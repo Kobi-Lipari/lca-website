@@ -18,6 +18,7 @@
 import { roleTabs, type RoleSection, type TabsHolder } from '@/components/dashboard/dashboardTabs'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
 import {
+  announceAllowed,
   centralToday,
   dayOf,
   entriesOwing,
@@ -67,7 +68,9 @@ export interface RailPerson extends TabsHolder {
   /** Who sends the LCA newsletter (an LCA admin, the President seat's holder, the Media manager), with its page on. */
   readonly sendsNewsletter: boolean
   /** The mailAsk switch: clubs and directors may ask LCA to announce an event. */
-  readonly announceOn: boolean
+  readonly mailAsk: boolean
+  /** The mailOnePage switch: the one Email page the requests go to. Announce an event needs both it and mailAsk. */
+  readonly mailOnePage: boolean
   /** The Board entry's switches (boardBios or boardPhotosSelf): a seat holder has a Board page entry item. */
   readonly boardEntryOn: boolean
 }
@@ -119,7 +122,7 @@ export function railGroups(person: RailPerson): RailGroup[] {
   if (has('mail')) items.mail.push('mail')
 
   // Announce an event: a club rep's, or else a director's; one item, in the first group that is the person's.
-  if (person.announceOn) {
+  if (announceAllowed(person)) {
     if (has('club')) items.club.push('announce')
     else if (has('tournaments')) items.tournaments.push('announce')
   }
@@ -156,7 +159,7 @@ const sumKnown = (...parts: Array<number | null>): number | null => {
  * - Membership: 1 when the LCA membership is expired or none.
  * - Waiting for an admin (an LCA admin) and Review queue (a regional seat): club requests and events in review.
  * - Board page entry: 1 when the photo or bio is missing.
- * - Email: announce requests waiting and addresses not delivered.
+ * - Email: announce requests waiting and addresses not delivered (the latter only when the person has no Mail tools item, which counts them).
  * - Mail tools: addresses not delivered.
  * - Announce an event: own events that can be announced and have no request yet, not past.
  * - Events you direct: the ones still to come.
@@ -178,9 +181,10 @@ export function railCounts(person: RailPerson, facts: TodoFacts, now: Date, dire
   set('admin', person.role === 'lca_admin' ? queue : null)
   set('review', facts.reviewItem === 'review' ? queue : null)
   set('entry', facts.boardEntryMissing === null ? null : facts.boardEntryMissing ? 1 : 0)
-  set('email', sumKnown(facts.announceRequests, facts.notDelivered))
+  // Not delivered is counted once: a person who has Mail tools too has it there.
+  set('email', sumKnown(facts.announceRequests, have.has('mail') ? null : facts.notDelivered))
   set('mail', facts.notDelivered)
-  set('announce', facts.announceEvents ? facts.announceEvents.filter((e) => e.canAnnounce && !e.hasRequest && (dayOf(e.date) ?? '') >= today).length : null)
+  set('announce', facts.announceOn && facts.announceEvents ? facts.announceEvents.filter((e) => e.canAnnounce && !e.hasRequest && (dayOf(e.date) ?? '') >= today).length : null)
   set('events', directed.filter((e) => e.status === 'upcoming' && (dayOf(e.date) ?? '') >= today).length)
   set('support', facts.answeredTickets ? facts.answeredTickets.length : null)
   for (const id of have) if (!(id in out)) out[id] = null

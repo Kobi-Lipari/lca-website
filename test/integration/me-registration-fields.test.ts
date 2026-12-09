@@ -39,6 +39,7 @@ async function counts() {
 }
 
 const extras = (row: Row) => ({
+  tournament_is_rated: row.tournament_is_rated,
   payment_amount: row.payment_amount,
   registration_closes_at: row.registration_closes_at,
   tournament_end_date: row.tournament_end_date,
@@ -63,6 +64,7 @@ describe('GET /api/me: the four read-only fields on each registration row', () =
       payment_amount: 25,
       registration_closes_at: '2026-10-20',
       tournament_end_date: '2026-10-25',
+      tournament_is_rated: 0,
       first_round_at: '2026-10-24 10:00',
     })
     expect(myRegistrationExtrasSchema.safeParse(extras(rows[0])).success).toBe(true)
@@ -74,7 +76,7 @@ describe('GET /api/me: the four read-only fields on each registration row', () =
     await seedRegistration({ tournamentId: event, memberId: parent, paymentStatus: 'paid' })
 
     const [row] = await read(parent)
-    expect(extras(row)).toEqual({ payment_amount: null, registration_closes_at: null, tournament_end_date: null, first_round_at: null })
+    expect(extras(row)).toEqual({ payment_amount: null, registration_closes_at: null, tournament_end_date: null, tournament_is_rated: 0, first_round_at: null })
     for (const field of ['id', 'tournament_id', 'member_id', 'section', 'payment_status', 'registered_at', 'tournament_name', 'tournament_date', 'tournament_location', 'player_name', 'is_child_entry', 'withdrawn_at', 'waitlisted_at']) {
       expect(Object.hasOwn(row, field), field).toBe(true)
     }
@@ -111,8 +113,45 @@ describe('GET /api/me: the four read-only fields on each registration row', () =
       payment_amount: 20,
       registration_closes_at: '2026-11-04',
       tournament_end_date: '2026-11-08',
+      tournament_is_rated: 0,
       first_round_at: '2026-11-07',
     })
+  })
+
+  it('takes round 1 only: null when round 1 has a blank date and round 2 has one, and null when there is no round 1 row', async () => {
+    const parent = await seedMember({ fullName: 'Pat Parent' })
+    const blankFirst = await seedTournament({ name: 'Made-up Blank First', date: '2026-10-24' })
+    await env.DB.prepare('UPDATE tournaments SET round_schedule = ? WHERE id = ?').bind(JSON.stringify([
+      { round: 1, date: '  ', time: '10:00' },
+      { round: 2, date: '2026-10-24', time: '13:00' },
+    ]), blankFirst).run()
+    const noFirst = await seedTournament({ name: 'Made-up No First', date: '2026-10-25' })
+    await env.DB.prepare('UPDATE tournaments SET round_schedule = ? WHERE id = ?').bind(JSON.stringify([{ round: 2, date: '2026-10-25', time: '13:00' }]), noFirst).run()
+    const blankTime = await seedTournament({ name: 'Made-up Blank Time', date: '2026-10-26' })
+    await env.DB.prepare('UPDATE tournaments SET round_schedule = ? WHERE id = ?').bind(JSON.stringify([{ round: 1, date: ' 2026-10-26 ', time: '  ' }]), blankTime).run()
+    for (const event of [blankFirst, noFirst, blankTime]) await seedRegistration({ tournamentId: event, memberId: parent, paymentStatus: 'paid' })
+
+    const byName = Object.fromEntries((await read(parent)).map((r) => [String(r.tournament_name), r.first_round_at]))
+    expect(byName).toEqual({ 'Made-up Blank First': null, 'Made-up No First': null, 'Made-up Blank Time': '2026-10-26' })
+  })
+
+  it('falls back to the registration deadline when the event has no closing time of its own', async () => {
+    const parent = await seedMember({ fullName: 'Pat Parent' })
+    const event = await seedTournament({ name: 'Made-up Deadline' })
+    await env.DB.prepare('UPDATE tournaments SET registration_deadline = ? WHERE id = ?').bind('2026-10-18', event).run()
+    await seedRegistration({ tournamentId: event, memberId: parent, paymentStatus: 'paid' })
+    expect((await read(parent))[0].registration_closes_at).toBe('2026-10-18')
+    await env.DB.prepare('UPDATE tournaments SET registration_closes_at = ? WHERE id = ?').bind('2026-10-20', event).run()
+    expect((await read(parent))[0].registration_closes_at).toBe('2026-10-20')
+  })
+
+  it('says whether the event is rated, as stored', async () => {
+    const parent = await seedMember({ fullName: 'Pat Parent' })
+    const rated = await seedTournament({ name: 'Made-up Rated', isRated: true })
+    const unrated = await seedTournament({ name: 'Made-up Unrated', isRated: false })
+    for (const event of [rated, unrated]) await seedRegistration({ tournamentId: event, memberId: parent, paymentStatus: 'paid' })
+    const byName = Object.fromEntries((await read(parent)).map((r) => [String(r.tournament_name), r.tournament_is_rated]))
+    expect(byName).toEqual({ 'Made-up Rated': 1, 'Made-up Unrated': 0 })
   })
 
   it('never doubles an entry when it has more than one payment row, and takes the latest', async () => {

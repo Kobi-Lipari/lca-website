@@ -107,6 +107,9 @@ export const ANCHOR_ITEMS: Readonly<Record<string, RailItemId>> = {
 
 const has = (table: object, key: string) => Object.prototype.hasOwnProperty.call(table, key)
 
+/** Where a part opens when its item is not the person's: the Board part of a holder with no entry item opens the Board inbox, as the roles tab did. */
+const ANCHOR_FALLBACK: Readonly<Partial<Record<RailItemId, RailItemId>>> = { entry: 'inbox' }
+
 /** The item a "#" part of the address is on, or null for a part the page does not know. */
 export function itemForAnchor(anchor: string): RailItemId | null {
   let name: string
@@ -128,6 +131,8 @@ export function itemForAnchor(anchor: string): RailItemId | null {
 export function railItemFromAddress(search: string, hash: string, available: ReadonlyArray<RailItemId>): RailItemId {
   const byAnchor = hash ? itemForAnchor(hash) : null
   if (byAnchor && available.includes(byAnchor)) return byAnchor
+  const fallback = byAnchor ? ANCHOR_FALLBACK[byAnchor] : undefined
+  if (fallback && available.includes(fallback)) return fallback
   const asked = new URLSearchParams(search).get(TAB_PARAM)
   if (!asked) return 'home'
   if (isRailItemId(asked) && !has(TAB_ITEMS, asked) && available.includes(asked)) return asked

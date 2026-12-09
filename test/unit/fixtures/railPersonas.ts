@@ -58,6 +58,8 @@ interface EntryFacts {
   child?: boolean
   paid: boolean
   amount?: number | null
+  rated?: boolean
+  checkedIn?: boolean
   registeredAt?: string
   withdrawn?: boolean
   waitlisted?: boolean
@@ -82,6 +84,8 @@ export function reg(f: EntryFacts): ApiRegistration {
     payment_amount: f.amount === undefined ? 25 : f.amount,
     registration_closes_at: null,
     tournament_end_date: f.endDate ?? null,
+    tournament_is_rated: f.rated === false ? 0 : 1,
+    checked_in_at: f.checkedIn ? '2026-12-09 09:00:00' : null,
     first_round_at: null,
   }
 }
@@ -100,7 +104,8 @@ function personOf(key: PersonaKey, extra: Partial<RailPerson> = {}, mediaManager
     managedClubs: answers.mySeats.managedClubs.length,
     childAccount: false,
     sendsNewsletter: false,
-    announceOn: false,
+    mailAsk: false,
+    mailOnePage: false,
     boardEntryOn: true,
     ...extra,
   }
@@ -158,7 +163,8 @@ export function railCases(): RailCase[] {
   })
 
   // A club rep with two events of their own that can be announced: one in 3 weeks, one in 7.
-  add('club-rep', 'a club rep who can ask LCA to announce an event', personOf('club-rep', { announceOn: true }), baseFacts('club-rep', {
+  add('club-rep', 'a club rep who can ask LCA to announce an event', personOf('club-rep', { mailAsk: true, mailOnePage: true }), baseFacts('club-rep', {
+    announceOn: true,
     announceEvents: [
       { id: 'fx-t-club-1', name: 'Fixture Capital Quads', date: '2026-12-30', canAnnounce: true, hasRequest: false },
       { id: 'fx-t-club-2', name: 'Fixture Capital Open', date: '2027-01-30', canAnnounce: true, hasRequest: false },
@@ -174,7 +180,8 @@ export function railCases(): RailCase[] {
   }))
 
   // The director of one event, who may also ask LCA to announce it.
-  add('tournament-director', 'the director of one event', personOf('director', { announceOn: true }), baseFacts('director', {
+  add('tournament-director', 'the director of one event', personOf('director', { mailAsk: true, mailOnePage: true }), baseFacts('director', {
+    announceOn: true,
     announceEvents: [{ id: 'fx-t-open', name: 'Fixture Fall Open', date: '2026-12-26', canAnnounce: true, hasRequest: false }],
   }), directedOf('director').map((d) => ({ ...d, date: '2026-12-26' })))
 
@@ -215,12 +222,14 @@ export function railCases(): RailCase[] {
     accountRole: 'club_rep',
     clubId: 'fx-club-north',
     directedTournaments: 1,
-    announceOn: true,
+    mailAsk: true,
+    mailOnePage: true,
   }), baseFacts('regional-rep', {
     clubRequests: 1,
     eventsInReview: 0,
     reviewItem: 'review',
     boardEntryMissing: true,
+    announceOn: true,
     announceEvents: [{ id: 'fx-t-quads', name: 'Fixture Saturday Quads', date: '2027-01-02', canAnnounce: true, hasRequest: false }],
   }), [{ id: 'fx-t-quads', date: '2027-01-02', status: 'upcoming' }])
 

@@ -20,7 +20,7 @@
 //  7 Board entry without a photo or bio           Add photo and bio
 //  8 addresses on the Not delivered list          Review
 //  9 a support ticket answered                    Open ticket
-// 10 USCF ID missing with an entry, or its expiry before the event
+// 10 US Chess ID missing with an entry in a rated event, or its expiry before the event
 // 11 LCA membership ends within 30 days           Renew early
 // 12 family membership, no children added         Add your children
 import type { ApiMember } from '@/areas/membership/api'
@@ -91,6 +91,8 @@ export interface TodoFacts {
   /** Clubs' requests to announce an event waiting, for a sender. */
   readonly announceRequests: number | null
   readonly announceHref: string
+  /** Whether the person may ask LCA to announce an event (announceAllowed): the row and the count need it. */
+  readonly announceOn: boolean
   /** The events the person runs that an announcement can be asked for; null when they cannot ask. */
   readonly announceEvents: ReadonlyArray<AnnounceEvent> | null
   /** True when the Board entry has no photo or no bio. */
@@ -110,6 +112,7 @@ export const NO_FACTS: TodoFacts = {
   reviewItem: null,
   announceRequests: null,
   announceHref: '/admin/newsletter',
+  announceOn: false,
   announceEvents: null,
   boardEntryMissing: null,
   notDelivered: null,
@@ -148,9 +151,19 @@ export function isUpcoming(reg: ApiRegistration, now: Date): boolean {
   return !!days && days.last >= centralToday(now)
 }
 
-/** An entry that is on: not withdrawn and not waiting on the waitlist. */
+/** An entry that is on: not withdrawn, not waiting on the waitlist and not refunded. */
 function isOn(reg: ApiRegistration): boolean {
-  return !reg.withdrawn_at && !reg.waitlisted_at
+  return !reg.withdrawn_at && !reg.waitlisted_at && reg.payment_status !== 'refunded'
+}
+
+/** An entry that can still ask something of the person: on, and not yet checked in. */
+function isOpen(reg: ApiRegistration): boolean {
+  return isOn(reg) && !reg.checked_in_at
+}
+
+/** Whether the person may ask LCA to announce an event: both mailAsk and mailOnePage are on. */
+export function announceAllowed(switches: { readonly mailAsk: boolean; readonly mailOnePage: boolean }): boolean {
+  return switches.mailAsk && switches.mailOnePage
 }
 
 /**
@@ -158,7 +171,7 @@ function isOn(reg: ApiRegistration): boolean {
  * over, and not a free one (a payment row of $0 has nothing to pay).
  */
 export function owesPayment(reg: ApiRegistration, now: Date): boolean {
-  return isOn(reg) && reg.payment_status === 'pending' && reg.payment_amount !== 0 && isUpcoming(reg, now)
+  return isOpen(reg) && reg.payment_status === 'pending' && reg.payment_amount !== 0 && isUpcoming(reg, now)
 }
 
 /** The entries that owe a payment: what the Registrations item counts. */
@@ -223,7 +236,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
       add({
         id: `pay:${reg.id}`,
         rank: soon ? 1 : 2,
-        words: `Pay for ${name ? `${name}’s` : 'your'} entry in ${eventName(reg)}`,
+        words: `Pay for ${reg.is_child_entry && name ? `${name}’s` : 'your'} entry in ${eventName(reg)}`,
         button: 'Pay now',
         action: { kind: 'pay', registrationId: reg.id },
         date: days.first,
@@ -235,7 +248,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
   // 3 and 11: the LCA membership.
   if (member) {
     const state = membershipState(member, today)
-    const ownUpcoming = !!regs && regs.some((reg) => !reg.is_child_entry && isOn(reg) && isUpcoming(reg, now))
+    const ownUpcoming = !!regs && regs.some((reg) => !reg.is_child_entry && isOpen(reg) && isUpcoming(reg, now))
     if (state === 'none' || (state === 'expired' && ownUpcoming)) {
       const ended = dayOf(member.membership_expiry)
       add({
@@ -287,7 +300,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
   }
 
   // 6: an own event within 30 days that can be announced and has no request.
-  if (facts.announceEvents) {
+  if (facts.announceOn && facts.announceEvents) {
     for (const event of facts.announceEvents) {
       const first = dayOf(event.date)
       if (!first || !event.canAnnounce || event.hasRequest) continue
@@ -330,13 +343,13 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
     })
   }
 
-  // 10: the US Chess ID, for an event the person is entered in.
+  // 10: the US Chess ID, for a rated event the person is entered in.
   if (member && regs) {
-    const own = regs.filter((reg) => !reg.is_child_entry && isOn(reg) && isUpcoming(reg, now))
+    const own = regs.filter((reg) => !reg.is_child_entry && isOpen(reg) && isUpcoming(reg, now) && !!reg.tournament_is_rated)
     const soonest = [...own].sort((a, b) => eventDays(a)!.first.localeCompare(eventDays(b)!.first))
     if (!member.uscf_id && soonest.length > 0) {
       const reg = soonest[0]
-      add({ id: 'uscf-id', rank: 10, words: `Add your USCF ID for ${eventName(reg)}`, button: 'Add USCF ID', action: { kind: 'item', item: 'profile' }, date: eventDays(reg)!.first, requestedAt: null })
+      add({ id: 'uscf-id', rank: 10, words: `Add your US Chess ID for ${eventName(reg)}`, button: 'Add US Chess ID', action: { kind: 'item', item: 'profile' }, date: eventDays(reg)!.first, requestedAt: null })
     } else if (member.uscf_id && member.uscf_expiration) {
       const expires = dayOf(member.uscf_expiration)
       const reg = expires ? soonest.find((r) => expires < eventDays(r)!.first) : undefined

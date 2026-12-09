@@ -46,17 +46,19 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     `SELECT r.*, t.name as tournament_name, t.date as tournament_date, t.location as tournament_location,
             p.full_name AS player_name, (r.member_id != ?1) AS is_child_entry,
             -- Read-only, for the dashboard (decision 126, domain/contracts/me.ts): the amount Pay now reads, when
-            -- entry closes, the event's last day, and round 1 of the entry's schedule as the setup wrote it.
+            -- entry closes, the event's last day, whether it is rated, and round 1 of the entry's schedule as the setup wrote it.
             (SELECT pay.amount FROM payments pay WHERE pay.reference_id = r.id AND pay.type = 'tournament'
               ORDER BY pay.created_at DESC, pay.rowid DESC LIMIT 1) AS payment_amount,
-            t.registration_closes_at AS registration_closes_at,
+            COALESCE(t.registration_closes_at, t.registration_deadline) AS registration_closes_at,
             t.end_date AS tournament_end_date,
-            (SELECT CASE WHEN COALESCE(sr.time, '') = '' THEN sr.date ELSE sr.date || ' ' || sr.time END
+            t.is_rated AS tournament_is_rated,
+            (SELECT CASE WHEN TRIM(COALESCE(sr.date, '')) = '' THEN NULL
+                         WHEN TRIM(COALESCE(sr.time, '')) = '' THEN TRIM(sr.date)
+                         ELSE TRIM(sr.date) || ' ' || TRIM(sr.time) END
                FROM tournament_schedule_rounds sr
               WHERE sr.schedule_id = COALESCE(r.schedule_id, (SELECT ps.id FROM tournament_schedules ps
                                                               WHERE ps.tournament_id = r.tournament_id AND ps.is_primary = 1 AND ps.archived_at IS NULL))
-                AND COALESCE(sr.date, '') <> ''
-              ORDER BY sr.round ASC LIMIT 1) AS first_round_at
+                AND sr.round = 1) AS first_round_at
      FROM registrations r
      JOIN tournaments t ON t.id = r.tournament_id
      JOIN members p ON p.id = r.member_id

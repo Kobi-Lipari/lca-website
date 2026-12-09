@@ -184,6 +184,18 @@ describe('every "#" part', () => {
     expect(railItemFromAddress('?tab=email', '', member)).toBe('home')
   })
 
+  it('opens the Board inbox for the Board entry parts of a Board holder who has no entry item, and Home for someone with no Board part', () => {
+    const noEntry = railItemIds({ ...railCase('officer').person, seats: 0, role: 'lca_officer', boardEntryOn: true }).filter((id) => id !== 'entry')
+    expect(noEntry).toContain('inbox')
+    const noItem = railItemIds({ ...railCase('board-member').person, boardEntryOn: false })
+    expect(noItem).not.toContain('entry')
+    for (const part of ['board-photo-heading', 'board-entry-prompt-heading']) {
+      expect(railItemFromAddress('', `#${part}`, noItem), part).toBe('inbox')
+      expect(railItemFromAddress('', `#${part}`, railItemIds(railCase('board-member').person)), part).toBe('entry')
+      expect(railItemFromAddress('', `#${part}`, railItemIds(railCase('member').person)), part).toBe('home')
+    }
+  })
+
   it('opens Family for the old address of Add your children and the My LCA menu\'s Family row', () => {
     expect(railItemFromAddress('?family=setup', '#family', ALL)).toBe('family')
     expect(railItemFromAddress('?tab=profile', '#family', ALL)).toBe('family')

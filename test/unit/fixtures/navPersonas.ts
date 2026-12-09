@@ -149,8 +149,8 @@ function child(today: Date, id: string, fullName: string, rating: number | null,
 
 /** The seed's events that someone here is entered in: name, place and days from today. */
 const ENTERED_EVENTS = {
-  'fx-t-open': { name: 'Fixture Fall Open', place: 'Baton Rouge, LA', inDays: 24, endsInDays: 25, closesInDays: 22 },
-  'fx-t-done': { name: 'Fixture Summer Championship', place: 'Baton Rouge, LA', inDays: -30, endsInDays: null, closesInDays: null },
+  'fx-t-open': { name: 'Fixture Fall Open', place: 'Baton Rouge, LA', inDays: 24, endsInDays: 25, closesInDays: 22, rated: 1 },
+  'fx-t-done': { name: 'Fixture Summer Championship', place: 'Baton Rouge, LA', inDays: -30, endsInDays: null, closesInDays: null, rated: 1 },
 } as const
 
 interface EntryFacts {
@@ -187,6 +187,7 @@ function entry(today: Date, facts: EntryFacts): ApiRegistration {
     payment_amount: null,
     registration_closes_at: event.closesInDays === null ? null : dateFrom(today, event.closesInDays),
     tournament_end_date: event.endsInDays === null ? null : dateFrom(today, event.endsInDays),
+    tournament_is_rated: event.rated,
     first_round_at: null,
   }
 }

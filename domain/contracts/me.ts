@@ -11,7 +11,7 @@
 //   second factor;
 // - GET /api/me/children/:id (decision 104), one of the person's own
 //   children, with the child's entries, for the child's page;
-// - the four read-only fields GET /api/me adds to each registration row
+// - the five read-only fields GET /api/me adds to each registration row
 //   (decision 126), for the signed-in dashboard's To do and Coming up.
 //
 // Response schemas are strict, like the other contracts: a field the
@@ -130,24 +130,29 @@ export const childPageResponseSchema = z.strictObject({
 })
 
 /**
- * The four fields GET /api/me adds to each registration row (decision 126),
+ * The five fields GET /api/me adds to each registration row (decision 126),
  * all read-only and all null when there is nothing to say; the rest of the row
  * (SELECT r.* and the event and player columns) is as it was.
  * - payment_amount: the amount of the entry's payment row (type tournament,
- *   reference_id the entry), the same row Pay now reads; null when the entry
- *   has none, such as an entry made before payments were kept.
+ *   reference_id the entry), in dollars, the same row Pay now reads; the latest
+ *   when there are two; null when the entry has none, such as an entry made
+ *   before payments were kept.
  * - registration_closes_at: when entry closes, as the event stores it
- *   (tournaments.registration_closes_at), or null when none is set.
+ *   (tournaments.registration_closes_at, else its registration_deadline, the
+ *   fallback the event page makes too), or null when neither is set.
  * - tournament_end_date: the event's last day, or null for a one-day event.
+ * - tournament_is_rated: whether the event is rated, as the column stores it
+ *   (1 or 0); null when unknown.
  * - first_round_at: round 1 of the entry's own schedule (its primary one when
- *   the entry has none), as the setup wrote it and never reformatted: the date
- *   and a space and the time ("2026-10-24 10:00"), or the date alone while the
- *   time is not set; null while the round has no date.
+ *   the entry has none), as the setup wrote it, trimmed and never reformatted:
+ *   the date and a space and the time ("2026-10-24 10:00"), or the date alone
+ *   while the time is blank; null while there is no round 1 or its date is blank.
  */
 export const myRegistrationExtrasSchema = z.strictObject({
   payment_amount: z.number().nullable(),
   registration_closes_at: z.string().nullable(),
   tournament_end_date: z.string().nullable(),
+  tournament_is_rated: z.number().nullable(),
   first_round_at: z.string().nullable(),
 })
 

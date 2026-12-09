@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   MORE_SHOWN,
+  announceAllowed,
   NO_FACTS,
   centralToday,
   daysBetween,
@@ -116,17 +117,28 @@ describe('membershipState', () => {
 })
 
 describe('ranks 1 and 2: a payment pending', () => {
+  it('words an own entry "your" and a child\'s by the child\'s name', () => {
+    const rows = todoRows(facts({ registrations: [owing('own', '2026-12-12'), owing('kid', '2026-12-12', { child: true, playerName: 'Robin Fixture', memberId: 'm-2' })] }), NOW)
+    expect(rows.map((r) => r.words).sort()).toEqual(['Pay for Robin Fixture’s entry in Event kid', 'Pay for your entry in Event own'])
+  })
+
   it('words it for the player and a button that pays, rank 1 for an event within 7 days and rank 2 for one later', () => {
     const rows = todoRows(facts({ registrations: [owing('near', '2026-12-16', { playerName: 'Robin Fixture', child: true }), owing('far', '2026-12-17')] }), NOW)
     expect(rows.map((r) => [r.id, r.rank, r.words, r.button, r.action])).toEqual([
       ['pay:near', 1, 'Pay for Robin Fixture’s entry in Event near', 'Pay now', { kind: 'pay', registrationId: 'near' }],
-      ['pay:far', 2, 'Pay for Riley Fixture’s entry in Event far', 'Pay now', { kind: 'pay', registrationId: 'far' }],
+      ['pay:far', 2, 'Pay for your entry in Event far', 'Pay now', { kind: 'pay', registrationId: 'far' }],
     ])
   })
 
   it('counts the day itself and an event already begun as within 7 days', () => {
     const rows = todoRows(facts({ registrations: [owing('today', '2026-12-09'), owing('begun', '2026-12-08', { endDate: '2026-12-10' })] }), NOW)
     expect(ranks(rows)).toEqual([1, 1])
+  })
+
+  it('never makes a Pay now row of a checked in entry or a refunded one, though it is pending and for a day to come', () => {
+    const refunded = { ...owing('refunded', '2026-12-12'), payment_status: 'refunded' as const }
+    expect(todoRows(facts({ registrations: [owing('checked', '2026-12-12', { checkedIn: true }), refunded] }), NOW)).toEqual([])
+    expect(owesPayment(owing('checked', '2026-12-12', { checkedIn: true }), NOW)).toBe(false)
   })
 
   it('leaves out an entry that is paid, withdrawn, waitlisted, for a past event or free, and says "your" when the entry has no name', () => {
@@ -141,7 +153,7 @@ describe('ranks 1 and 2: a payment pending', () => {
     ] }), NOW)
     expect(rows.map((r) => [r.id, r.words])).toEqual([
       ['pay:nameless', 'Pay for your entry in Event nameless'],
-      ['pay:unknown-amount', 'Pay for Riley Fixture’s entry in Event unknown-amount'],
+      ['pay:unknown-amount', 'Pay for your entry in Event unknown-amount'],
     ])
   })
 
@@ -184,6 +196,12 @@ describe('rank 3: no LCA membership, or it ended', () => {
     expect(rows).toEqual([])
   })
 
+  it('does not count a checked in or a refunded entry as an event to come', () => {
+    const ended = member({ membership_status: 'expired', membership_expiry: '2026-11-19' })
+    const refunded = { ...owing('r', '2026-12-20', { paid: true }), payment_status: 'refunded' as const }
+    expect(todoRows(facts({ member: ended, registrations: [owing('c', '2026-12-20', { paid: true, checkedIn: true }), refunded] }), NOW)).toEqual([])
+  })
+
   it('treats an active membership whose end date has passed as ended', () => {
     const rows = todoRows(facts({ member: member({ membership_expiry: '2026-12-08' }), registrations: [owing('r', '2026-12-20', { paid: true })] }), NOW)
     expect(ids(rows)).toEqual(['membership'])
@@ -223,7 +241,7 @@ describe('rank 6: an own event within 30 days that can be announced and has no r
   const event = (id: string, date: string, over: Record<string, unknown> = {}) => ({ id, name: `Event ${id}`, date, canAnnounce: true, hasRequest: false, ...over })
 
   it('asks for the soonest first, from today through the 30th day', () => {
-    const rows = todoRows(facts({ announceEvents: [event('c', '2027-01-08'), event('a', '2026-12-09'), event('b', '2026-12-20'), event('d', '2027-01-09')] }), NOW)
+    const rows = todoRows(facts({ announceOn: true, announceEvents: [event('c', '2027-01-08'), event('a', '2026-12-09'), event('b', '2026-12-20'), event('d', '2027-01-09')] }), NOW)
     expect(rows.map((r) => [r.id, r.words, r.button, r.action])).toEqual([
       ['announce:a', 'Ask LCA to announce Event a', 'Ask LCA to announce', { kind: 'link', href: '/admin/tournaments/a/announce' }],
       ['announce:b', 'Ask LCA to announce Event b', 'Ask LCA to announce', { kind: 'link', href: '/admin/tournaments/b/announce' }],
@@ -232,9 +250,14 @@ describe('rank 6: an own event within 30 days that can be announced and has no r
   })
 
   it('leaves out an event past, one that cannot be announced, one already asked, and everything for a person who may not ask', () => {
-    const rows = todoRows(facts({ announceEvents: [event('past', '2026-12-08'), event('no', '2026-12-20', { canAnnounce: false }), event('asked', '2026-12-20', { hasRequest: true })] }), NOW)
+    const rows = todoRows(facts({ announceOn: true, announceEvents: [event('past', '2026-12-08'), event('no', '2026-12-20', { canAnnounce: false }), event('asked', '2026-12-20', { hasRequest: true })] }), NOW)
     expect(rows).toEqual([])
-    expect(todoRows(facts({ announceEvents: null }), NOW)).toEqual([])
+    expect(todoRows(facts({ announceOn: true, announceEvents: null }), NOW)).toEqual([])
+    // Both mailAsk and mailOnePage must be on: announceAllowed is their both.
+    expect(announceAllowed({ mailAsk: true, mailOnePage: true })).toBe(true)
+    expect(announceAllowed({ mailAsk: true, mailOnePage: false })).toBe(false)
+    expect(announceAllowed({ mailAsk: false, mailOnePage: true })).toBe(false)
+    expect(todoRows(facts({ announceOn: false, announceEvents: [event('a', '2026-12-20')] }), NOW)).toEqual([])
   })
 })
 
@@ -268,11 +291,11 @@ describe('ranks 7, 8 and 9: the Board entry, the Not delivered list and an answe
   })
 })
 
-describe('rank 10: the USCF ID', () => {
+describe('rank 10: the US Chess ID', () => {
   it('asks for one of a member with an entry to come and none, for the soonest event', () => {
     const rows = todoRows(facts({ member: member({ uscf_id: null }), registrations: [owing('b', '2026-12-30', { paid: true }), owing('a', '2026-12-20', { paid: true })] }), NOW)
     expect(rows.map((r) => [r.id, r.rank, r.words, r.button, r.action, r.date])).toEqual([
-      ['uscf-id', 10, 'Add your USCF ID for Event a', 'Add USCF ID', { kind: 'item', item: 'profile' }, '2026-12-20'],
+      ['uscf-id', 10, 'Add your US Chess ID for Event a', 'Add US Chess ID', { kind: 'item', item: 'profile' }, '2026-12-20'],
     ])
   })
 
@@ -281,6 +304,18 @@ describe('rank 10: the USCF ID', () => {
     expect(todoRows(facts({ member: none }), NOW)).toEqual([])
     expect(todoRows(facts({ member: none, registrations: [owing('c', '2026-12-20', { paid: true, child: true })] }), NOW)).toEqual([])
     expect(todoRows(facts({ member: none, registrations: [owing('p', '2026-12-01', { paid: true }), owing('w', '2026-12-20', { paid: true, waitlisted: true })] }), NOW)).toEqual([])
+  })
+
+  it('asks only for a rated event: never for an unrated one, a checked in entry or a refunded one', () => {
+    const none = member({ uscf_id: null })
+    expect(todoRows(facts({ member: none, registrations: [owing('u', '2026-12-20', { paid: true, rated: false })] }), NOW)).toEqual([])
+    expect(todoRows(facts({ member: none, registrations: [owing('c', '2026-12-20', { paid: true, checkedIn: true })] }), NOW)).toEqual([])
+    const refunded = { ...owing('r', '2026-12-20', { paid: true }), payment_status: 'refunded' as const }
+    expect(todoRows(facts({ member: none, registrations: [refunded] }), NOW)).toEqual([])
+    const rows = todoRows(facts({ member: none, registrations: [owing('u', '2026-12-12', { paid: true, rated: false }), owing('v', '2026-12-20', { paid: true })] }), NOW)
+    expect(rows.map((r) => r.words)).toEqual(['Add your US Chess ID for Event v'])
+    const expires = member({ uscf_expiration: '2026-12-19' })
+    expect(todoRows(facts({ member: expires, registrations: [owing('u', '2026-12-20', { paid: true, rated: false })] }), NOW)).toEqual([])
   })
 
   it('says so when the US Chess membership ends before an event, and not when it ends on its first day or later', () => {
@@ -327,6 +362,7 @@ describe('the order of the list and the hero', () => {
       answeredTickets: [{ id: 't', answeredAt: '2026-12-08 10:00:00' }],
       notDelivered: 2,
       boardEntryMissing: true,
+      announceOn: true,
       announceEvents: [{ id: 'e', name: 'Event e', date: '2026-12-25', canAnnounce: true, hasRequest: false }],
       announceRequests: 1,
       clubRequests: 1,
@@ -366,7 +402,7 @@ describe('never on the list', () => {
   it('leaves out a waitlisted entry, a checked in entry\'s event once past, a past event and anything about a waiver', () => {
     const rows = todoRows(facts({ registrations: [
       owing('waitlisted', '2026-12-12', { waitlisted: true }),
-      { ...owing('checked-in', '2026-12-01', { paid: true }), checked_in_at: '2026-12-01 09:00:00' } as never,
+      owing('checked-in', '2026-12-12', { checkedIn: true }),
       owing('past', '2026-12-01'),
     ] }), NOW)
     expect(rows).toEqual([])

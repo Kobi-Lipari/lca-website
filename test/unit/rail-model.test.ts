@@ -100,10 +100,12 @@ describe('the groups and items of each person', () => {
   })
 
   it('gives Announce an event only with mailAsk on, to a club rep in My club and to a director in Tournaments', () => {
-    expect(railItemIds({ ...railCase('club-rep').person, announceOn: false })).not.toContain('announce')
-    expect(railItemIds({ ...railCase('tournament-director').person, announceOn: false })).not.toContain('announce')
+    expect(railItemIds({ ...railCase('club-rep').person, mailAsk: false })).not.toContain('announce')
+    expect(railItemIds({ ...railCase('tournament-director').person, mailAsk: false })).not.toContain('announce')
     expect(railItemIds(railCase('three-roles').person).filter((id) => id === 'announce')).toHaveLength(1)
-    expect(railItemIds({ ...railCase('member').person, announceOn: true })).not.toContain('announce')
+    expect(railItemIds({ ...railCase('club-rep').person, mailOnePage: false })).not.toContain('announce')
+    expect(railItemIds({ ...railCase('tournament-director').person, mailOnePage: false })).not.toContain('announce')
+    expect(railItemIds({ ...railCase('member').person, mailAsk: true, mailOnePage: true })).not.toContain('announce')
   })
 
   it('gives the Board page entry only to a seat holder with its switches on', () => {
@@ -139,7 +141,7 @@ describe('the counts of each person', () => {
     'board-member': { home: 1, entry: 1 },
     officer: {},
     admin: { home: 4, admin: 3, email: 5 },
-    'media-manager': { home: 3, entry: 1, mail: 4, email: 5 },
+    'media-manager': { home: 3, entry: 1, mail: 4, email: 1 },
     president: { home: 1, email: 3 },
     'three-roles': { home: 3, review: 1, entry: 1, events: 1, announce: 1 },
   }
@@ -205,6 +207,23 @@ describe('the counts of each person', () => {
     expect(railCounts({ ...admin.person, role: 'lca_officer' }, admin.facts, NOW).admin).toBeNull()
   })
 
+  it('counts Not delivered once for a person who has both Email and Mail tools, and in Email for one who has no Mail tools', () => {
+    const mm = railCase('media-manager')
+    const both = railCounts(mm.person, mm.facts, NOW)
+    expect(both.mail).toBe(4)
+    expect(both.email).toBe(1)
+    const groups = railGroups(mm.person)
+    expect(groupCount(groups.find((g) => g.id === 'mail')!, both)).toBe(5)
+    const admin = railCase('admin')
+    expect(railCounts(admin.person, admin.facts, NOW).email).toBe(5)
+  })
+
+  it('has Announce an event count nothing unless both switches are on', () => {
+    const c = railCase('club-rep')
+    expect(railCounts(c.person, c.facts, NOW).announce).toBe(2)
+    expect(railCounts(c.person, { ...c.facts, announceOn: false }, NOW).announce).toBeNull()
+  })
+
   it('counts nothing for Family, My club, Clubs in your region, Board inbox, Profile and Security', () => {
     for (const c of railCases()) {
       const counts = railCounts(c.person, c.facts, NOW, c.directed)
@@ -224,7 +243,7 @@ describe('what a count says aloud, and a phone\'s tab', () => {
     const c = railCase('media-manager')
     const counts = railCounts(c.person, c.facts, NOW, c.directed)
     const groups = railGroups(c.person)
-    expect(groups.map((g) => [g.id, groupCount(g, counts)])).toEqual([['me', 3], ['board', 1], ['mail', 9], ['account', null]])
+    expect(groups.map((g) => [g.id, groupCount(g, counts)])).toEqual([['me', 3], ['board', 1], ['mail', 5], ['account', null]])
     expect(groupCount(groups[0], {})).toBeNull()
   })
 })
