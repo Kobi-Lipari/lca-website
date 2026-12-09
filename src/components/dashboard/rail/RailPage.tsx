@@ -8,7 +8,8 @@
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
 // Steps 3 to 5 draw every item: the Me group, the role groups a person holds (their cards are the page's own, passed
-// as `roles`) and Account. ?view=classic still draws the tabs page.
+// as `roles`) and Account. ?view=classic still draws the tabs page. On a phone (step 6) the same items are a bar of
+// tabs (Me) and a More sheet (the role groups, then Account).
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 
@@ -20,6 +21,7 @@ import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -62,11 +64,14 @@ export interface RailPageProps {
   readonly tools?: ReactNode
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
+  /** Below 768 pixels: the Me group as a bar of tabs with a More sheet, one column, no side rail. */
+  readonly phone?: boolean
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
   const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
+  const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -115,7 +120,7 @@ export function RailPage(props: RailPageProps) {
 
   return (
     <div>
-      <a
+      {!phone && <a
         href="#my-lca-content"
         onClick={(event) => {
           event.preventDefault()
@@ -124,7 +129,7 @@ export function RailPage(props: RailPageProps) {
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:font-semibold focus:text-ink focus:shadow-lg focus:ring-2 focus:ring-ring"
       >
         Skip to My LCA content
-      </a>
+      </a>}
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
@@ -135,7 +140,7 @@ export function RailPage(props: RailPageProps) {
           </p>
         ) : undefined}
       />
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-6 py-10'}>
         {loading && <RailSkeleton />}
         {!loading && error && (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-ink">
@@ -145,14 +150,15 @@ export function RailPage(props: RailPageProps) {
           </div>
         )}
         {!loading && !error && (
-          <div className="grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]">
-            <DashboardRail groups={groups} current={current} counts={counts} />
+          <div className={phone ? 'block' : 'grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]'}>
+            {!phone && <DashboardRail groups={groups} current={current} counts={counts} />}
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
               <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {RAIL_ITEM_LABELS[current]}
               </h2>
               {panel}
             </div>
+            {phone && <RailTabBar groups={groups} current={current} counts={counts} focusHeading={() => heading.current?.focus()} />}
           </div>
         )}
       </div>

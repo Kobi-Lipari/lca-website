@@ -7,7 +7,7 @@
 // list holds the events not completed, and the completed ones are read 50 at a
 // time when "Show completed" is pressed, with "Show 50 more" under them. The
 // caller scopes their lines as it scopes the list, so the count is the same.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EyeOff, Plus, Trophy, Users } from 'lucide-react'
 
@@ -59,6 +59,15 @@ export function TournamentList({
   const [showCreate, setShowCreate] = useState(false)
   const [directorsFor, setDirectorsFor] = useState<ApiTournamentListItem | null>(null)
   const [showCompleted, setShowCompleted] = useState(false)
+  // Where the focus goes once the rows a last page brought are drawn: the first of them, or, with none, the Show or Hide button.
+  const focusAfterDraw = useRef<{ first: string | null } | null>(null)
+  const [drawn, setDrawn] = useState(0)
+  useEffect(() => {
+    const goal = focusAfterDraw.current
+    if (!goal) return
+    focusAfterDraw.current = null
+    ;(document.getElementById(`completed-row-${goal.first}`) ?? document.getElementById('completed-toggle'))?.focus()
+  }, [drawn, pages?.rows.length])
 
   const current = tournaments.filter((t) => t.status !== 'completed')
   const completed = pages ? pages.rows : tournaments.filter((t) => t.status === 'completed').reverse()
@@ -81,7 +90,8 @@ export function TournamentList({
     // With none left the button goes: the focus moves to the first row it brought, or, when it brought none, to the
     // Show or Hide button above.
     if (!failed && left === 0) {
-      setTimeout(() => (document.getElementById(`completed-row-${first}`) ?? document.getElementById('completed-toggle'))?.focus())
+      focusAfterDraw.current = { first: first ?? null }
+      setDrawn((n) => n + 1)
     }
   }
 

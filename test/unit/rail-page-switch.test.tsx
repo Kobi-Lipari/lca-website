@@ -2,11 +2,10 @@
 //
 // My LCA with dashboardRail (decision 126, step 3), drawn whole by the real
 // page with fetch stubbed: off, the page is the tabs page it was; on, from
-// 768 pixels, the rail; on, below 768, still the tabs page. An address that
-// opens an item the rail does not draw yet (none for this person now), and "More of My LCA", draw the
-// tabs page of the same person. Failed loads show one alert and Try again
+// 768 pixels, the rail; on, below 768, a bar of tabs and a More sheet (steps 5 and 6). ?view=classic draws
+// the tabs page of the same person. Failed loads show one alert and Try again
 // asks again. No request leaves the test.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -108,11 +107,79 @@ describe('dashboardRail', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My LCA')
   })
 
-  it('on, below 768 pixels: still the tabs page', async () => {
+  it('on, below 768 pixels: one column with a bar of four tabs and More, no side rail and no tablist', async () => {
     wide = false
     draw()
+    const nav = await rail()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getAllByRole('navigation', { name: 'My LCA sections' })).toHaveLength(1)
+    const names = Array.from(nav.querySelectorAll('a, button')).map((el) => el.textContent?.replace(/^\d+/, '').trim())
+    expect(names).toEqual(['Home', 'Registrations', 'Membership', 'Family', 'More'])
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: 'Skip to My LCA content' })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Home/ }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on, below 768 pixels: More opens a sheet with Account and no way to the tabs page; choosing Profile opens it and focuses its heading', async () => {
+    wide = false
+    draw()
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByText('Account')).toBeTruthy()
+    expect(within(sheet).queryByRole('link', { name: 'More of My LCA' })).toBeNull()
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Profile' }))
+    const h2 = await screen.findByRole('heading', { level: 2, name: 'Profile' })
+    await waitFor(() => expect(document.activeElement).toBe(h2))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on, below 768 pixels: the More sheet lists the role groups before Account, counts spoken only when known, and a role item opens with the focus on its heading', async () => {
+    wide = false
+    const director = { role: 'tournament_director', directedTournaments: [{ id: 't-9', name: 'Sample Open', date: '2099-02-01' }] }
+    draw('/dashboard', director)
+    const nav = await rail()
+    expect(within(nav).queryByRole('link', { name: /^Events you direct/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    const labels = Array.from(sheet.querySelectorAll('p[id^="rail-sheet-"]')).map((el) => el.textContent)
+    expect(labels).toEqual(['Tournaments', 'Account'])
+    expect(within(sheet).getByRole('link', { name: /^Events you direct, 1 waiting$/ })).toBeTruthy()
+    for (const name of ['Profile', 'Security', 'Support']) expect(within(sheet).getByRole('link', { name: new RegExp(`^${name}`) })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('link', { name: /^Events you direct/ }))
+    const h2 = await screen.findByRole('heading', { level: 2, name: 'Events you direct' })
+    await waitFor(() => expect(document.activeElement).toBe(h2))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Manage Sample Open' }).getAttribute('href')).toBe('/admin/tournaments/t-9')
+  })
+
+  it('on, below 768 pixels: a role count that is unknown is not spoken in the sheet, and a club rep reaches My club from it', async () => {
+    wide = false
+    draw('/dashboard', { role: 'lca_admin', member: { ...ME, role: 'lca_admin' } })
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('link', { name: 'Waiting for an admin' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard', { role: 'club_rep', member: { ...ME, role: 'club_rep', club_id: 'club-1' } })
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'My club' }))
+    expect(await screen.findByRole('link', { name: 'Edit club page' })).toBeTruthy()
+  })
+
+  it('on, below 768 pixels, old addresses still open their items', async () => {
+    wide = false
+    draw('/dashboard?tab=membership')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Membership' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard#security')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Security' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard?view=classic')
     await tabs()
-    expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
   })
 
   it('opens an item by its address, and Registrations by #registrations too', async () => {

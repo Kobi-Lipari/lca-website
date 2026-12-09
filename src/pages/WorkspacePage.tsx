@@ -171,10 +171,10 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="min-h-11">
               <Link to={`/clubs/${club.id}`}><ExternalLink className="mr-1.5 size-3.5" /> Public page</Link>
             </Button>
-            <Button asChild size="sm" className={GOLD}>
+            <Button asChild size="sm" className={`${GOLD} min-h-11`}>
               <Link to={editTo}>Edit club</Link>
             </Button>
           </div>

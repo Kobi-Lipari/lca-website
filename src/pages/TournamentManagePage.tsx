@@ -1360,11 +1360,12 @@ export function TournamentManagePage() {
     : null
 
   return (
-    <div>
+    // Every control on the page is at least 44 pixels each way (a tick box keeps its own size).
+    <div className="[&_button]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden])]:min-h-11 [&_button]:min-w-11">
       {/* Hero */}
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-12">
-          <Link to={backToRegion ? '/workspace/region' : backHref} className="inline-flex items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
+          <Link to={backToRegion ? '/workspace/region' : backHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
             <ArrowLeft className="size-4" />{backToRegion ? 'My region' : 'All Tournaments'}
           </Link>
           <div className="mt-4 flex items-start justify-between gap-4 flex-wrap">
@@ -1859,6 +1860,7 @@ export function TournamentManagePage() {
                 <div className="space-y-2">
                   <Label>Registration status</Label>
                   <select
+                    aria-label="Registration status"
                     className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                     value={registrationStatus}
                     onChange={(e) => setRegistrationStatus(e.target.value)}
@@ -2025,6 +2027,7 @@ export function TournamentManagePage() {
                             </td>
                             <td className="px-3 py-2">
                               <select
+                                aria-label={`Section for ${player.full_name}`}
                                 className="rounded-md border bg-background px-2 py-1 text-sm"
                                 value={player.section}
                                 disabled={busy || withdrawn}
@@ -2037,6 +2040,7 @@ export function TournamentManagePage() {
                             </td>
                             <td className="px-3 py-2">
                               <select
+                                aria-label={`Payment status for ${player.full_name}`}
                                 className={cn(
                                   'rounded-md border px-2 py-1 text-xs font-medium',
                                   player.payment_status === 'paid'
@@ -2248,6 +2252,7 @@ export function TournamentManagePage() {
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-muted-foreground">Time between rounds</p>
                   <select
+                    aria-label="Time between rounds"
                     className="rounded-md border bg-background px-3 py-1.5 text-sm"
                     value={autoFillGap}
                     onChange={(e) => setAutoFillGap(Number(e.target.value))}
@@ -2411,7 +2416,7 @@ export function TournamentManagePage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Section</Label>
-                    <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    <select aria-label="Section" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                       value={pairingForm.section}
                       onChange={(e) => setPairingForm((p) => ({ ...p, section: e.target.value }))}>
                       {sections.map((s) => (
@@ -2426,7 +2431,7 @@ export function TournamentManagePage() {
                   </div>
                   <div className="space-y-2">
                     <Label>White</Label>
-                    <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    <select aria-label="White" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                       value={pairingForm.whiteMemberId}
                       onChange={(e) => setPairingForm((p) => ({ ...p, whiteMemberId: e.target.value }))}>
                       <option value="">Select player…</option>
@@ -2441,7 +2446,7 @@ export function TournamentManagePage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Black (empty = bye)</Label>
-                    <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    <select aria-label="Black (empty = bye)" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                       value={pairingForm.blackMemberId}
                       onChange={(e) => setPairingForm((p) => ({ ...p, blackMemberId: e.target.value }))}>
                       <option value="">Bye</option>
@@ -2468,6 +2473,7 @@ export function TournamentManagePage() {
                 {sectionsInGames.length > 0 && (
                   <div className="flex items-center gap-2">
                     <select
+                      aria-label="Section to delete pairings for"
                       className="rounded-md border bg-background px-2 py-1 text-sm"
                       value={deleteSection}
                       onChange={(e) => setDeleteSection(e.target.value)}
@@ -2718,7 +2724,7 @@ export function TournamentManagePage() {
 
         {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}
         <div>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="min-h-11">
             <Link to={`/tournaments/${id}`}>View public tournament page</Link>
           </Button>
         </div>

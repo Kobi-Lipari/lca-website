@@ -319,7 +319,7 @@ export function DashboardPage() {
     boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
-  const railDraws = FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
+  const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
   // The Account cards sit under the item's own h2 in the rail, so their own names are one level down there.
   const AccountHeading = railDraws ? 'h3' : 'h2'
   // The events a club rep or director may ask LCA to announce: asked only for a person with that item (the item's rule is
@@ -992,6 +992,7 @@ export function DashboardPage() {
           announce: <AnnouncePanel events={announceEvents} />,
           mail: <MailTabHead items={itemsIn('mail')} />,
         }}
+        phone={!tablet}
         account={{
           profile: <>{profileCard}{boardNote}</>,
           security: securityCard,
