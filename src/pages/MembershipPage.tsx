@@ -453,6 +453,7 @@ export function MembershipPage() {
     <div>
       <PageHero
         title="LCA membership"
+        trail={[{ label: 'Home', to: '/' }, { label: 'Membership' }]}
         subtitle="Join the Louisiana Chess Association and support chess across the state."
       />
 

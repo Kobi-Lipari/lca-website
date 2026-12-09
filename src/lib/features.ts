@@ -366,6 +366,17 @@ const SWITCHES = {
    * On; set it to false to bring back the one long page.
    */
   dashboardTabs: true,
+
+  /**
+   * The "Seal Left" page header (decision 127): on every section page the
+   * official logo on a plate to the left of the page title, in the same spot
+   * on each page, with the hero staying navy in both themes under a gold
+   * edge. The page's trail of links sits above the title, and on a phone it
+   * becomes one back link. Covers the shared page hero (Tournaments, Clubs,
+   * Membership, News and the rest), the About and governance pages, and both
+   * event page heroes. Off, every hero draws exactly what it drew before.
+   */
+  pageHeaderSeal: false,
 } as const
 
 /** The name of one switch. */

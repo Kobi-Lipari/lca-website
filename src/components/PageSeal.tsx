@@ -1,0 +1,88 @@
+// src/components/PageSeal.tsx
+//
+// The two parts of the "Seal Left" page header (decision 127), shared by the
+// page hero and the two event page heroes so every section page puts them in
+// the same place:
+//
+//   PageSeal  — the official logo on a plate, left of the page title. The
+//               picture has its own white ground edge to edge, so the plate is
+//               that picture at 124 pixels (68 on a phone) with a gold ring and
+//               a soft shadow around it; nothing is laid over the logo and it is
+//               never recoloured (LcaLogo takes no class, filter or opacity).
+//   HeroTrail — the breadcrumbs above the title from 640 pixels, and on a phone
+//               one back link to the parent page (the trail's second to last
+//               step), 44 pixels tall.
+//
+// Both are drawn only while the pageHeaderSeal switch is on; the callers keep
+// their own markup for the off path.
+
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { LcaLogo } from '@/components/LcaLogo'
+import { FEATURES } from '@/lib/features'
+
+/** One step of a trail: a link, or (with no `to`) the page itself, which is last. */
+export interface TrailStep {
+  label: string
+  to?: string
+}
+
+/** The logo plate: 124 pixels from 640 pixels wide, 68 below. Decoration beside the title, so its words are empty. */
+export function PageSeal() {
+  return (
+    <span
+      data-slot="page-seal"
+      className="block size-17 flex-none rounded-xl shadow-lg ring-2 ring-lca-gold sm:size-31 [&>img]:size-full"
+    >
+      <LcaLogo width={124} height={124} alt="" />
+    </span>
+  )
+}
+
+/** The breadcrumbs, and on a phone the back link to the step above the page. */
+export function HeroTrail({ trail, className }: { trail: readonly TrailStep[]; className?: string }) {
+  if (trail.length < 2) return null
+  const parent = trail[trail.length - 2]
+  return (
+    <div data-slot="hero-trail" className={className}>
+      {parent.to && (
+        <Link
+          to={parent.to}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-lca-gold sm:hidden"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" /> {parent.label}
+        </Link>
+      )}
+      <nav aria-label="Breadcrumb" className="hidden sm:block">
+        <ol className="flex flex-wrap items-center gap-x-1.5 text-sm text-white/70">
+          {trail.map((step, i) => (
+            <li key={`${i}-${step.label}`} className="inline-flex items-center gap-1.5">
+              {i > 0 && <ChevronRight className="size-3.5 text-white/45" aria-hidden="true" />}
+              {step.to && i < trail.length - 1 ? (
+                <Link to={step.to} className="inline-flex min-h-11 items-center transition-colors hover:text-lca-gold">{step.label}</Link>
+              ) : (
+                <span aria-current="page" className="font-medium text-white">{step.label}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+  )
+}
+
+/**
+ * The seal beside whatever the caller's hero puts under it, for the two event
+ * page heroes, which are not PageHero. With the switch off it draws its
+ * children in the plain min-w-0 box they had, so those heroes' markup stays what it was.
+ */
+export function WithSeal({ children }: { children: ReactNode }) {
+  if (!FEATURES.pageHeaderSeal) return <div className="min-w-0">{children}</div>
+  return (
+    <div className="flex min-w-0 items-center gap-4 sm:gap-7">
+      <PageSeal />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}

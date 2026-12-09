@@ -29,6 +29,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
+import { PageHeroSeal } from '@/components/PageHeroSeal'
+import type { TrailStep } from '@/components/PageSeal'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 export interface PageHeroProps {
@@ -37,6 +40,8 @@ export interface PageHeroProps {
   eyebrow?: string | null
   subtitle?: ReactNode
   backTo?: { to: string; label: string }
+  /** The page's breadcrumbs, Home first and the page itself last (with no `to`). Read only with pageHeaderSeal on. */
+  trail?: readonly TrailStep[]
   badges?: ReactNode
   meta?: ReactNode
   aside?: ReactNode
@@ -51,6 +56,7 @@ export function PageHero({
   eyebrow,
   subtitle,
   backTo,
+  trail,
   badges,
   meta,
   aside,
@@ -61,6 +67,16 @@ export function PageHero({
 }: PageHeroProps) {
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
+  if (FEATURES.pageHeaderSeal) {
+    return (
+      <PageHeroSeal
+        title={title} eyebrow={eyebrow} subtitle={subtitle} backTo={backTo} trail={trail} badges={badges} meta={meta}
+        aside={aside} asideAlign={asideAlign} size={size} className={className} headingHook={hook('display')} since={since}
+      >
+        {children}
+      </PageHeroSeal>
+    )
+  }
   return (
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div

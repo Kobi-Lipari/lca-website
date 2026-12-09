@@ -49,6 +49,7 @@ const PHASE_0 = [
   'homeWeek',
   'homeRecap',
   'rosterShortNames',
+  'pageHeaderSeal',
 ] as const
 
 const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as const
