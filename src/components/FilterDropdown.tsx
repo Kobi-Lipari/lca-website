@@ -15,7 +15,7 @@
 // up with. Escape closes the menu and gives the focus back to its button.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface FilterOption<T extends string> {
@@ -45,6 +45,8 @@ export function FilterDropdown<T extends string>({
   icon,
   align = 'right',
   active,
+  onClear,
+  clearLabel,
 }: {
   value: T
   options: FilterOption<T>[]
@@ -63,6 +65,14 @@ export function FilterDropdown<T extends string>({
    * a check as well as a tint, so it is not told by colour alone.
    */
   active?: boolean
+  /**
+   * Takes this filter off. When given, an active filter draws a small x at the
+   * right edge of its own button, joined to it, so the filter in force can be
+   * turned off where it is shown, with no row of its own (Tournaments page).
+   */
+  onClear?: () => void
+  /** The x's name for a screen reader, such as "Remove State filter: Louisiana". */
+  clearLabel?: string
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -79,6 +89,8 @@ export function FilterDropdown<T extends string>({
     document.addEventListener('mousedown', handle)
     return () => document.removeEventListener('mousedown', handle)
   }, [])
+
+  const clearable = isActive && onClear !== undefined
 
   const triggerClass =
     on === 'navy'
@@ -101,6 +113,7 @@ export function FilterDropdown<T extends string>({
         }
       }}
     >
+      <div className="flex">
       <button
         ref={trigger}
         type="button"
@@ -110,6 +123,7 @@ export function FilterDropdown<T extends string>({
         className={cn(
           'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
           triggerClass,
+          clearable && 'rounded-r-none border-r-0',
           marked && isActive && 'font-semibold ring-1 ring-inset ring-lca-gold/70',
         )}
       >
@@ -118,6 +132,21 @@ export function FilterDropdown<T extends string>({
         {words}
         <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
       </button>
+      {clearable && (
+        <button
+          type="button"
+          aria-label={clearLabel ?? `Remove ${label ?? 'this'} filter`}
+          onClick={() => { setOpen(false); onClear?.() }}
+          className={cn(
+            'inline-flex min-h-11 w-11 items-center justify-center rounded-r-md border border-l-0 transition-colors',
+            triggerClass,
+            marked && 'ring-1 ring-inset ring-lca-gold/70',
+          )}
+        >
+          <X className="size-3.5" aria-hidden="true" />
+        </button>
+      )}
+      </div>
       {open && (
         <div className={cn(
           'absolute top-full z-50 mt-1 max-h-72 min-w-[170px] overflow-y-auto rounded-lg border border-border bg-popover shadow-md',

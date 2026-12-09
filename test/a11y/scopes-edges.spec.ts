@@ -973,3 +973,35 @@ test.describe('the filter menu in the /tournaments hero', () => {
     expect(external).toEqual([])
   })
 })
+
+test.describe('"Skip the map" on /clubs under the keyboard', () => {
+  for (const project of [ON, OFF]) {
+    test(`${project}: the link comes before the map's stops, shows when focused, and Enter puts the focus on the list`, async ({ page, external }, testInfo) => {
+      only(testInfo, project, `the page this link is on, drawn by ${project}`)
+      await openDrawn(page, CLUBS.route, CLUBS.drawn(page))
+      const skip = page.getByRole('link', { name: 'Skip the map' })
+      const list = page.locator('#club-cards')
+      await expect(skip).toHaveCount(1)
+      // Hidden from the eye until it has the focus.
+      expect(await skip.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
+      // The first Tab stop of the map's column is the link, ahead of the map's group, pins and zoom buttons.
+      await page.getByRole('searchbox', { name: 'Search clubs' }).focus()
+      const before: string[] = []
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab')
+        if (await skip.evaluate((el) => el === document.activeElement)) break
+        before.push(await stop(page))
+      }
+      await expect(skip).toBeFocused()
+      expect(before.filter((at) => /on the map|Zoom|Club map|show all/i.test(at)), 'nothing of the map comes before the link').toEqual([])
+      const box = await skip.boundingBox()
+      expect(box && box.width > 40 && box.height >= 44, 'shown, and 44 pixels tall').toBe(true)
+      await page.keyboard.press('Enter')
+      await expect(list).toBeFocused()
+      // The next Tab reaches the list's own first control, Clubs near me, not the map.
+      await page.keyboard.press('Tab')
+      expect(await stop(page)).toBe('BUTTON Clubs near me')
+      expect(external).toEqual([])
+    })
+  }
+})

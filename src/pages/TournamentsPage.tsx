@@ -380,7 +380,7 @@ export function TournamentsPage() {
   }
 
   const filtersActive = hasActiveFilters(query) || rightSelection !== null
-  const chips = activeFilters(query, FEATURES.tournamentQuickFilters)
+  const filtersInForce = activeFilters(query, FEATURES.tournamentQuickFilters).length
 
   /** Every filter off, State included (decision 120): what "Clear all" and the map's "Clear filters" do. */
   function clearFilters() {
@@ -548,7 +548,7 @@ export function TournamentsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Tournaments"
+        title="Tournaments" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
         <div className="flex flex-wrap items-center gap-2 py-1">
@@ -601,6 +601,8 @@ export function TournamentsPage() {
               value={query.state}
               onChange={handleState}
               active={query.state !== 'all'}
+              onClear={() => handleState('all')}
+              clearLabel={`Remove State filter: ${STATE_OPTIONS.find((o) => o.value === query.state)?.label ?? query.state}`}
               icon={<MapPin className="hidden size-3 lg:block" aria-hidden="true" />}
               options={STATE_OPTIONS.map(s => ({
                 value: s.value,
@@ -615,6 +617,8 @@ export function TournamentsPage() {
               value={query.when}
               onChange={(when) => update({ when })}
               active={query.when !== 'any'}
+              onClear={() => update(withoutFilter(query, 'when'))}
+              clearLabel={`Remove When filter: ${WHEN_OPTIONS.find((o) => o.value === query.when)?.label ?? query.when}`}
               icon={<Calendar className="hidden size-3 lg:block" aria-hidden="true" />}
               options={WHEN_OPTIONS.map(o => ({ ...o, dividerBefore: o.value === 'past' }))}
             />
@@ -625,6 +629,8 @@ export function TournamentsPage() {
               value={query.type}
               onChange={(type) => update({ type })}
               active={query.type !== 'all' || query.lcaOnly || query.rated || query.here}
+              onClear={() => update({ type: 'all', lcaOnly: false, rated: false, here: false })}
+              clearLabel={`Remove Type filter: ${typeDisplay}`}
               display={typeDisplay}
               icon={<Shapes className="hidden size-3 lg:block" aria-hidden="true" />}
               options={[...TYPE_OPTIONS]}
@@ -639,25 +645,8 @@ export function TournamentsPage() {
                   : []),
               ]}
             />
-          </div>
-
-          {/* The filters in force, each a chip that takes just it off, and Clear all from two (decision 120). */}
-          <div className="order-last flex w-full flex-wrap items-center gap-x-2 gap-y-1" aria-label="Active filters" role="group">
-            <p role="status" className="sr-only">{activeLoading ? '' : `Showing ${filtered.length} ${filtered.length === 1 ? 'tournament' : 'tournaments'}`}</p>
-            {chips.map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-8 items-center rounded-full border border-white/40 pl-3 text-xs font-medium text-white">
-                {chip.label}
-                <button
-                  type="button"
-                  aria-label={chip.removeLabel}
-                  onClick={() => (chip.key === 'state' ? handleState('all') : update(withoutFilter(query, chip.key), chip.key === 'q'))}
-                  className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full text-white/80 transition-colors hover:text-white"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-            {chips.length >= 2 && (
+            {/* From two filters in force: one quiet link at the end of the same row, no row of its own. */}
+            {filtersInForce >= 2 && (
               <button
                 type="button"
                 onClick={clearFilters}
@@ -667,6 +656,9 @@ export function TournamentsPage() {
               </button>
             )}
           </div>
+
+          {/* Each filter in force shows a small x on its own button that takes just it off (decision 120); no row of chips. The count is told to a screen reader. */}
+          <p role="status" className="sr-only">{activeLoading ? '' : `Showing ${filtered.length} ${filtered.length === 1 ? 'tournament' : 'tournaments'}`}</p>
         </div>
       </PageHero>
 

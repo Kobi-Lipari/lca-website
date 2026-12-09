@@ -79,7 +79,7 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
               )}
             </Button>
           )}
-          <Link to="/tournaments" className="text-sm font-medium text-white underline-offset-4 hover:underline">All tournaments</Link>
+          <Link to="/tournaments" className="inline-flex min-h-11 items-center text-sm font-medium text-white underline-offset-4 hover:underline">All tournaments</Link>
         </div>
       </div>
     </div>
