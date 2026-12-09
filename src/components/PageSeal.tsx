@@ -33,7 +33,7 @@ export function PageSeal() {
   return (
     <span
       data-slot="page-seal"
-      className="block size-17 flex-none rounded-xl shadow-lg ring-2 ring-lca-gold sm:size-31 [&>img]:size-full"
+      className="block size-17 flex-none rounded-xl shadow-lg ring-2 ring-lca-gold forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText] sm:size-31 [&>img]:size-full"
     >
       <LcaLogo width={124} height={124} alt="" />
     </span>

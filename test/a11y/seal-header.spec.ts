@@ -45,7 +45,7 @@ const PAGES: readonly HeaderPage[] = [
   { name: 'Clubs', route: '/clubs', last: 'Clubs', parent: HOME, builds: [SEAL] },
   { name: 'Membership', route: '/membership', last: 'Membership', parent: HOME, builds: [SEAL] },
   { name: 'News', route: '/news', last: 'News', parent: HOME, builds: [SEAL] },
-  { name: 'a news post', route: '/news/fx-post-recap', last: 'Fixture Summer Championship recap', parent: { label: 'News', to: '/news' }, builds: [SEAL] },
+  { name: 'a news post', route: '/news/fixture-summer-recap', last: 'Fixture Summer Championship recap', parent: { label: 'News', to: '/news' }, builds: [SEAL] },
   { name: 'an event page (today\'s hero)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL] },
   { name: 'an event page (the new band)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL_EVENT] },
 ]
@@ -139,9 +139,14 @@ for (const scheme of SCHEMES) {
           })
           expect(stops.length, 'the hero has a stop to reach').toBeGreaterThan(0)
           expect(stops[0].inTrail, 'the first stop in the hero is the trail').toBe(true)
-          for (let i = 1; i < stops.length; i++) {
-            const a = stops[i - 1]
-            const b = stops[i]
+          expect(await hero.evaluate((el) => el.querySelectorAll('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])').length), 'no tabindex above 0 in the hero').toBe(0)
+          // The trail's own stops go top to bottom, left to right (the hero's other controls, such as a page's filters,
+          // are the page's own and come after the trail in the page's order, which the first stop above shows).
+          const inTrail = stops.filter((s) => s.inTrail)
+          expect(stops.slice(0, inTrail.length).every((s) => s.inTrail), 'the trail is reached before anything else in the hero').toBe(true)
+          for (let i = 1; i < inTrail.length; i++) {
+            const a = inTrail[i - 1]
+            const b = inTrail[i]
             const sameRow = Math.abs(a.top - b.top) < 12
             expect(sameRow ? b.left >= a.left : b.top >= a.top, `${p.name}: Tab goes from "${a.text}" to "${b.text}"`).toBe(true)
           }
