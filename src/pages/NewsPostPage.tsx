@@ -89,7 +89,7 @@ export function NewsPostPage() {
       <PageHero
         size="compact"
         eyebrow={null}
-        backTo={{ to: '/news', label: 'All news' }}
+        backTo={{ to: '/news', label: 'All news' }} trail={[{ label: 'Home', to: '/' }, { label: 'News', to: '/news' }, { label: post.title }]}
         title={post.title}
         meta={
           <span className="inline-flex items-center gap-3 text-sm text-white/70">

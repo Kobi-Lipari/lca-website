@@ -548,7 +548,7 @@ export function TournamentsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Tournaments"
+        title="Tournaments" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
         <div className="flex flex-wrap items-center gap-2 py-1">
