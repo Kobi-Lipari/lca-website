@@ -46,8 +46,8 @@ const SURFACE: Record<string, string> = {
   heritage: 'rgb(255, 255, 255)', // the base look's since decision 119
   scholastic: 'rgb(255, 255, 255)',
   live: 'rgb(14, 21, 38)',
-  'base in dark mode': 'rgb(17, 26, 44)',
-  'heritage in dark mode': 'rgb(17, 26, 44)',
+  'base in dark mode': 'rgb(26, 37, 64)',
+  'heritage in dark mode': 'rgb(26, 37, 64)',
 }
 const WHITE = 'rgb(255, 255, 255)'
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'

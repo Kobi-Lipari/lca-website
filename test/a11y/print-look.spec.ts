@@ -101,8 +101,8 @@ test('newLook on: the pairing sheet is dark on the screen, and printed it takes 
   await open(page, SHEET)
   const screen = await readSheet(page, GRAY_600)
   expect([screen.look, screen.dark]).toEqual(['new', true])
-  expect(screen.ink).toBe('#e8ecf4')
-  expect([screen.words, screen.ground]).toEqual(['rgb(154, 166, 191)', 'rgb(11, 18, 32)'])
+  expect(screen.ink).toBe('#e4e8f1')
+  expect([screen.words, screen.ground]).toEqual(['rgb(166, 177, 200)', 'rgb(19, 28, 49)'])
   expect(ratio(screen.words, screen.ground)).toBeGreaterThanOrEqual(4.5)
 
   await page.emulateMedia({ media: 'print' })

@@ -332,7 +332,7 @@ function pinned(box: Locator) {
   })
 }
 
-for (const [scheme, look, surface] of [['light', 'base', 'rgb(255, 255, 255)'], ['dark', 'base', 'rgb(17, 26, 44)'], ['light', 'live', 'rgb(14, 21, 38)']] as const) {
+for (const [scheme, look, surface] of [['light', 'base', 'rgb(255, 255, 255)'], ['dark', 'base', 'rgb(26, 37, 64)'], ['light', 'live', 'rgb(14, 21, 38)']] as const) {
   test.describe(`pinned columns at 390 pixels, ${look} look, ${scheme} device`, () => {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce', viewport: { width: 390, height: 900 } })
 
