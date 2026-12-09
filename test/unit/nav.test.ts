@@ -913,7 +913,7 @@ describe('the guard on the five switches that point rows at later pages', () => 
     expect(Object.fromEntries(EARLY.map((name) => [name, pathsFor(name)]))).toEqual({
       newAbout: ['/about/board', '/about/bylaws', '/about/minutes'],
       newNews: ['/about/champions', '/results'],
-      newMembership: ['/dashboard/you', '/give'],
+      newMembership: ['/dashboard', '/give'],
       newClubs: ['/clubs/suggest'],
       myLcaRail: ['/workspace/lookup'],
     })

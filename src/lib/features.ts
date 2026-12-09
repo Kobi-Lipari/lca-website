@@ -366,6 +366,16 @@ const SWITCHES = {
    * On; set it to false to bring back the one long page.
    */
   dashboardTabs: true,
+
+  /**
+   * My LCA's signed-in dashboard as a left rail (decision 126): the groups Me,
+   * the person's roles and Account, a To do list with one main button, and
+   * Coming up. Every address that works today keeps working: /dashboard, ?tab=
+   * and every "#" part open the item that now holds what they held. Off until
+   * the rail is built and checked on a preview; it is turned on together with
+   * myLcaRail. Site only: the server needs no switch.
+   */
+  dashboardRail: false,
 } as const
 
 /** The name of one switch. */

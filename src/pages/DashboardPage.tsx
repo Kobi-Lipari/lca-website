@@ -19,11 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import {
-  ApiError,
-  getMe,
-  getMyTickets,
   updateMe,
-  type ApiMember,
   type ApiRegistration,
   type ApiSupportTicket,
 } from '@/lib/api'
@@ -72,6 +68,7 @@ import {
   type TabsHolder,
 } from '@/components/dashboard/dashboardTabs'
 import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
+import { useDashboardData } from '@/components/dashboard/useDashboardData'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
 
@@ -109,15 +106,8 @@ export function DashboardPage() {
   const mayBeMediaManager = FEATURES.mailLists && isBoardMember && (!canAccessAdmin(role) || (isViewOnlyAdmin(role) && seats.length > 0))
   const mediaManager = useMediaManager(mayBeMediaManager)
   const sendsNewsletter = FEATURES.mailPage && (role === 'lca_admin' || holdsPresidentSeat(seats) || (mayBeMediaManager && mediaManager.mediaManager))
-  const [member, setMember] = useState<ApiMember | null>(null)
-  const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
-  // The children on the account, for "Switch to" (decision 104); kept in step with the family card.
-  const [children, setChildren] = useState<Array<{ id: string; full_name: string }>>([])
   // Goes up when the photo or bio is changed below, so the Board page reminder reads the list again.
   const [boardEntryVersion, setBoardEntryVersion] = useState(0)
-  const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
-  const [loadingData, setLoadingData] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [fullName, setFullName] = useState('')
   // With nameParts on, the name is asked for in two parts.
@@ -142,6 +132,14 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
+  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError } = useDashboardData(user?.id, (loaded) => {
+    setFullName(loaded.full_name)
+    setFirstName(partsOf(loaded).first)
+    setLastName(partsOf(loaded).last)
+    setEmailInput(loaded.email)
+    setUscfIdDraft(loaded.uscf_id ?? '')
+  })
+
   usePageTitle('My LCA')
   const location = useLocation()
   const navigate = useNavigate()
@@ -159,45 +157,6 @@ export function DashboardPage() {
     }, 0)
     return () => window.clearTimeout(timer)
   }, [loadingData, location.search, location.hash])
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const data = await getMe()
-        setMember(data.member)
-        setRegistrations(data.registrations)
-        setChildren(data.children ?? [])
-        setFullName(data.member.full_name)
-        setFirstName(partsOf(data.member).first)
-        setLastName(partsOf(data.member).last)
-        setEmailInput(data.member.email)
-        setUscfIdDraft(data.member.uscf_id ?? '')
-        setLoadError(null)
-      } catch (err) {
-        // AuthContext signs out on a 401, so ProtectedRoute is about to send
-        // them to /login — say something human in the moment before it does,
-        // rather than flashing a bare "Unauthorized".
-        setLoadError(
-          err instanceof ApiError && err.status === 401
-            ? 'Your session has expired. Taking you back to the login page…'
-            : err instanceof Error
-              ? err.message
-              : 'Failed to load profile',
-        )
-      } finally {
-        setLoadingData(false)
-      }
-      // Tickets load separately and best-effort: a support hiccup should
-      // never block the dashboard itself.
-      try {
-        const t = await getMyTickets()
-        setTickets(t.tickets)
-      } catch {
-        // leave tickets empty; the section still links to /support
-      }
-    }
-    load()
-  }, [user?.id])
 
   /**
    * Proves the person at the keyboard knows the current password, not just

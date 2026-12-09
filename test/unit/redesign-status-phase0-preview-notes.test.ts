@@ -138,10 +138,13 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     expect(status.slice(last + 1).startsWith("## Phase 0: the club page's one contact line\n")).toBe(true)
     const lastOne = status.indexOf('\n## ', last + 1)
     expect(status.slice(lastOne).startsWith('\n## Decision 120:')).toBe(true)
-    // Decision 124's section follows decision 120's and is the last of the file.
+    // Decision 124's section follows decision 120's.
     const dark = status.indexOf('\n## ', lastOne + 1)
     expect(status.slice(dark).startsWith('\n## Decision 124:')).toBe(true)
-    expect(status.indexOf('\n## ', dark + 1)).toBe(-1)
+    // Moved again by decision 126, the signed in dashboard's rail: its section follows decision 124's, and is the last of the file.
+    const rail = status.indexOf('\n## ', dark + 1)
+    expect(status.slice(rail).startsWith('\n## Decision 126:')).toBe(true)
+    expect(status.indexOf('\n## ', rail + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })

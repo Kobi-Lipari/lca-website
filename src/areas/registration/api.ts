@@ -27,6 +27,18 @@ export interface ApiRegistration {
   is_child_entry?: number
   withdrawn_at?: string | null
   waitlisted_at?: string | null
+  /** The amount of the entry's payment in dollars, null when it has none (decision 126; GET /api/me only). */
+  payment_amount?: number | null
+  /** When entry closes: the event's own, else its registration deadline. */
+  registration_closes_at?: string | null
+  /** The event's last day, null for a one-day event. */
+  tournament_end_date?: string | null
+  /** Whether the event is rated, 1 or 0 as stored; null when unknown. */
+  tournament_is_rated?: number | null
+  /** Round 1 of the entry's schedule as the setup wrote it, "2026-10-24 10:00" or the date alone. */
+  first_round_at?: string | null
+  /** When the player checked in; null before. */
+  checked_in_at?: string | null
 }
 
 export interface ApiMyRegistration {
