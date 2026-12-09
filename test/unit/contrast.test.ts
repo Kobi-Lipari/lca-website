@@ -916,7 +916,9 @@ function staysDark(n: JsxNode): boolean {
   return (
     own(n).some((t) => t.modifier === '' && (t.utility === 'bg-brand-navy' || t.utility === 'bg-lca-navy' || t.utility === 'bg-(--color-brand-navy)')) ||
     /backgroundColor:\s*(LCA\.navy|NAVY|['"]#1a2744['"])\s*[,}]/.test(n.style) ||
-    n.tag === 'PageHero'
+    n.tag === 'PageHero' ||
+    // GovLayout hands its meta to the navy PageHero.
+    (n.parent?.tag === 'GovLayout' && n.via === 'meta')
   )
 }
 

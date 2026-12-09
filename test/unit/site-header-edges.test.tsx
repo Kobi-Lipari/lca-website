@@ -393,7 +393,7 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
   it('gives the current About row its dark ground and words as plain tokens, with no opacity form, so dark mode needs no colour mixing', () => {
     draw('/champions')
     fireEvent.click(bar().getByRole('button', { name: 'More' }))
-    const row = bar().getByRole('link', { name: 'State Champions' })
+    const row = bar().getByRole('link', { name: 'Governance' })
     const dark = [row, ...row.querySelectorAll('*')].flatMap((el) => classesOf(el).filter((c) => c.startsWith('dark:')))
     expect(dark.sort()).toEqual(['dark:bg-muted', 'dark:text-ink'])
   })
@@ -429,8 +429,9 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
 
   it.each([
     ['/governance/minutes?year=2025#march', 'More', 'Governance'],
-    ['/about/', 'More', 'About LCA'],
-    ['/champions#records', 'More', 'State Champions'],
+    ['/about/', 'More', 'Governance'],
+    ['/champions#records', 'More', 'Governance'],
+    ['/meeting/', 'More', 'Governance'],
     ['/contact?subject=club', 'More', 'Contact'],
     ['/tournaments?when=weekend#list', 'Tournaments', null],
     ['/clubs#map', 'Clubs', null],

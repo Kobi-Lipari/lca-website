@@ -357,8 +357,9 @@ describe('the sheet\'s About rows', () => {
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows.map((r) => navEntry(r.entry, features).href).sort()).toEqual([...menu].sort())
-        // About LCA is the level's own page, so it reads "All of About LCA" there (decision 118).
-        expect(about.rows.map(sheetRowLabel)).toEqual([`All of ${navLabel('aboutLca')}`, ...labelsOf(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
+        // Governance is the level's one row, and no row says "All of" (decision 123).
+        expect(about.rows.map(sheetRowLabel)).toEqual(labelsOf(ABOUT_ROWS.filter((id) => id !== 'contact')))
+        expect(about.rows.map(sheetRowLabel)).toEqual([navLabel('governance')])
         expect(about.current, pathname).toBe(pathname !== '/')
       }
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {

@@ -294,7 +294,8 @@ describe('what the sheet holds, for each of the twelve people', () => {
     for (const section of model.sections.filter((s) => s.rows.length > 0)) {
       openLevel(section.section)
       expect(levelRows(), section.section).toEqual(section.rows.map(sheetRowLabel))
-      expect(levelRows()[0]).toBe(`All of ${section.title}`)
+      // The About level has Governance alone (decision 123); the others open on "All of" their section.
+      expect(levelRows()[0]).toBe(section.section === 'about' ? 'Governance' : `All of ${section.title}`)
       fireEvent.click(inSheet().getByRole('button', { name: 'Back' }))
     }
     // This weekend, Results and Suggest a club wait for their switches.
@@ -504,9 +505,10 @@ describe('the second levels', () => {
     ['/tournaments', 'tournaments', 'All of Tournaments'],
     ['/scanner', 'tournaments', 'Scoresheet Scanner'],
     ['/clubs', 'clubs', 'All of Clubs'],
-    ['/about', 'about', 'All of About LCA'],
+    ['/about', 'about', 'Governance'],
+    ['/meeting', 'about', 'Governance'],
     ['/governance/minutes', 'about', 'Governance'],
-    ['/champions', 'about', 'State Champions'],
+    ['/champions', 'about', 'Governance'],
     ['/Governance/Minutes', 'about', 'Governance'],
   ] as const)('at %s marks the page\'s own row of the %s level, and it alone, "You are here" on its tint and aria-current="page"', (path, section, row) => {
     draw(path)
@@ -533,7 +535,7 @@ describe('the second levels', () => {
     draw('/contact')
     expect(tileOf('about').getAttribute('aria-current')).toBe('true')
     openLevel('about')
-    expect(levelRows()).toEqual(['All of About LCA', 'Governance', 'Annual Meeting', 'State Champions'])
+    expect(levelRows()).toEqual(['Governance'])
     expect(level()!.querySelectorAll('[aria-current]')).toHaveLength(0)
   })
 

@@ -405,12 +405,16 @@ export function headerUtilities(account: NavAccount): NavId[] {
 
 /**
  * The About level's rows in the Menu sheet, in order, before the More card's
- * Contact is taken out: Governance is the one governance row (decision 121).
+ * Contact is taken out: Governance is the one row, since its tabs reach
+ * About LCA, Annual Meeting and State Champions (decision 123).
  */
-export const ABOUT_ROWS = ['aboutLca', 'governance', 'annualMeeting', 'stateChampions', 'contact'] as const satisfies readonly NavId[]
+export const ABOUT_ROWS = ['governance', 'contact'] as const satisfies readonly NavId[]
 
 /** The More menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
+
+/** The heading over the More menu's last group, LCA on Facebook and LCA on Instagram. */
+export const ABOUT_FOOTER_TITLE = 'Follow LCA'
 
 /** One group of the More menu's rows: under its heading, or at the menu's top with none. */
 export interface AboutGroup {
@@ -419,37 +423,39 @@ export interface AboutGroup {
 }
 
 /**
- * The More menu's groups: the desktop header's About button became More
- * again (decision 121) and holds what the About menu held. About LCA, State
- * Champions, Governance, Annual Meeting and Scoresheet Scanner (decision 113)
- * at the top; Governance is one row that opens Board & Regions, and the
- * governance page's own side navigation reaches the other governance pages.
- * Then Get in Touch (Contact, Website Help), and last Support LCA with
- * Donate, which the header's bar does not hold (decision 68), so the bar fits
- * its window at any text size.
+ * The More menu's groups (decision 123): Governance and Scoresheet Scanner
+ * (decision 113) at the top under no heading, then Get in Touch (Contact,
+ * Website Help), and Support LCA with Donate, which the header's bar does not
+ * hold (decision 68), so the bar fits its window at any text size. The social
+ * links follow as the last group, under ABOUT_FOOTER_TITLE. Governance is one
+ * row that opens Board & Regions; the governance pages' own side tabs reach
+ * About LCA, Annual Meeting and State Champions, so the menu does not repeat
+ * them.
  */
 export const ABOUT_GROUPS: readonly AboutGroup[] = [
-  { title: null, rows: ['aboutLca', 'stateChampions', 'governance', 'annualMeeting', 'scanner'] },
+  { title: null, rows: ['governance', 'scanner'] },
   { title: 'Get in Touch', rows: ['contact', 'websiteHelp'] },
   { title: 'Support LCA', rows: ['donate'] },
 ]
 
 /**
  * The addresses a row counts as its own for the "You are here" mark: its own
- * address, but Governance, which is current on every governance page, not
- * only on Board & Regions (the About page's three tabs once newAbout is on).
+ * address, but Governance, which is current on every page its side tabs
+ * reach (decision 123): About LCA and its tabs, the governance pages, Annual
+ * Meeting and State Champions, at the addresses they have with newAbout and
+ * newNews on or off.
  */
 export function rowAddresses(id: NavId, features: Features = FEATURES): string[] {
   const entry = navEntry(id, features)
   if (entry.href === null) return []
-  if (id === 'governance') return features.newAbout ? ['/about/board', '/about/bylaws', '/about/minutes'] : ['/governance']
+  if (id === 'governance') return ['/about', '/meeting', ...(features.newAbout ? [] : ['/governance']), ...(features.newNews ? [] : ['/champions'])]
   return [entry.href.split(/[?#]/)[0]]
 }
 
 /**
  * The More menu: its groups, each a list of live rows, rows those rows in
  * order, and LCA on Facebook below them. footerRows is what the menu draws
- * below the rule: LCA on Facebook, and LCA on Instagram under it while the
+ * in its last group: LCA on Facebook, and LCA on Instagram under it while the
  * instagram switch is on.
  */
 export function aboutMenu(features: Features = FEATURES): { groups: AboutGroup[]; rows: NavId[]; footer: NavId; footerRows: NavId[] } {
@@ -659,7 +665,7 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   scholastic: [],
   news: [],
   membership: [],
-  about: ABOUT_ROWS.filter((entry) => !MORE_ROWS.includes(entry)).map((entry) => ({ entry, all: entry === 'aboutLca' })),
+  about: ABOUT_ROWS.filter((entry) => !MORE_ROWS.includes(entry)).map((entry) => ({ entry, all: false })),
 }
 
 /** The words of a row of a second level: the entry's label, or "All of" and the entry's label for the section's own page. */

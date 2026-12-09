@@ -373,6 +373,19 @@ function drawnNames(children: ts.NodeArray<ts.JsxChild>): Set<string> {
   return out
 }
 
+/**
+ * The names an element hands on as props, written as an attribute's whole
+ * value: meta={meta}. A layout that gives a prop to a component with its own
+ * ground, as GovLayout gives its meta to the navy PageHero, draws it there.
+ */
+function passedNames(opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement): Set<string> {
+  const out = new Set<string>()
+  for (const a of opening.attributes.properties) {
+    if (ts.isJsxAttribute(a) && a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression && ts.isIdentifier(a.initializer.expression)) out.add(a.initializer.expression.text)
+  }
+  return out
+}
+
 /** The module and the name a lazy() import loads: lazy(() => import('x')), or lazy(() => import('x').then((m) => ({ default: m.Name }))). */
 function lazyImportOf(e: ts.Expression): Binding | null {
   if (!ts.isCallExpression(e) || !/^(?:React\.)?lazy$/.test(e.expression.getText())) return null
@@ -476,7 +489,7 @@ export function parseFile(file: string, source: string): ParsedFile {
         component: componentOf(n),
         parent,
         via,
-        slots: ts.isJsxElement(n) ? drawnNames(n.children) : new Set(),
+        slots: new Set([...(ts.isJsxElement(n) ? drawnNames(n.children) : []), ...passedNames(opening)]),
         takesClassName: false,
         spreads: false,
         opening: oneLine(opening.getText(sf)).slice(0, 160),
