@@ -10483,7 +10483,7 @@ A change of its own, outside the workstreams. Decision 127 chose Option 1 of the
 - **The three one-off scripts are dry runs unless `--apply` is given.** `scripts/provision-members.mjs`, `scripts/provision-users.mjs` and `scripts/send-launch-emails.mjs` now write or send nothing without `--apply`, as `scripts/apply-memberships.mjs` already did; `--dry-run` is no longer a flag. `provision-members.mjs` reads the database id from the `D1_DATABASE_ID` environment variable and stops with a plain message when it is not set, and no longer carries the id in the file. `wrangler.toml` is untouched.
 - **Wording.** "The lead" in `migrations/README.md` and in two lines of this record now reads "the project owner", and `scanner/SCANNER_SPEC.md` and `scanner/STATUS.md` read as plain project notes.
 - **Test addresses.** The invented people in `test/unit/mail-address.test.ts` use the invented `.lca` domain instead of real mail domains. `example.org` was tried first and cannot stand in: list mail refuses the example domains by design.
-- **Left for the project owner.** `.claude/`, `public/_headers`, the CORS code, the Zoom details in `AnnualMeetingPage.tsx`, every migration, `scripts/apply-memberships.mjs` (it still carries the database id) and the real contact address in `domain/mail/addresses.ts` are not changed here.
+- **Left for the project owner.** the hidden settings folder at the repo root, `public/_headers`, the CORS code, the Zoom details in `AnnualMeetingPage.tsx`, every migration, `scripts/apply-memberships.mjs` (it still carries the database id) and the real contact address in `domain/mail/addresses.ts` are not changed here.
 
 ## Accessibility sweep, part 2: the signed in manage pages
 
