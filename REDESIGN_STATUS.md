@@ -10478,6 +10478,13 @@ A change of its own, outside the workstreams. Decision 127 chose Option 1 of the
 - **Screenshots.** Taken on builds with the switch on (the a11y-on switches and `pageHeaderSeal`, and once more with `newEventPage`) against the test fixtures' made-up events and clubs: the plate's left edge is at the same place on every page (88 pixels at 1280, 24 at 390), with no sideways scroll, light and dark.
 - **Checks.** On the finished tree on Wednesday, December 9, 2026: `npx tsc --noEmit` on `tsconfig.app.json` and `tsconfig.node.json`, `npx eslint` on every file this change touches, the full unit suite (828 files and 16,501 tests at the last full run, 3 skipped as before, and the four files that run found out of date, which were the Decision 120 last-section pin, the official logo's importers and two switch counts, moved and run again, every one passing), and the browser specs on `a11y-on` and `a11y-off` with `--trace off` (777 passed, 0 failed; the 368 the specs skip are the ones they skip for the other build, unchanged).
 
+## Repo hygiene: the provisioning scripts, wording and test addresses
+
+- **The three one-off scripts are dry runs unless `--apply` is given.** `scripts/provision-members.mjs`, `scripts/provision-users.mjs` and `scripts/send-launch-emails.mjs` now write or send nothing without `--apply`, as `scripts/apply-memberships.mjs` already did; `--dry-run` is no longer a flag. `provision-members.mjs` reads the database id from the `D1_DATABASE_ID` environment variable and stops with a plain message when it is not set, and no longer carries the id in the file. `wrangler.toml` is untouched.
+- **Wording.** "The lead" in `migrations/README.md` and in two lines of this record now reads "the project owner", and `scanner/SCANNER_SPEC.md` and `scanner/STATUS.md` read as plain project notes.
+- **Test addresses.** The invented people in `test/unit/mail-address.test.ts` use the invented `.lca` domain instead of real mail domains. `example.org` was tried first and cannot stand in: list mail refuses the example domains by design.
+- **Left for the project owner.** `.claude/`, `public/_headers`, the CORS code, the Zoom details in `AnnualMeetingPage.tsx`, every migration, `scripts/apply-memberships.mjs` (it still carries the database id) and the real contact address in `domain/mail/addresses.ts` are not changed here.
+
 ## Accessibility sweep, part 2: the signed in manage pages
 
 **Status:** built on Wednesday, December 9, 2026. No pull request is open.
