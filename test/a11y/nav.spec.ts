@@ -215,6 +215,8 @@ const LOADING = 'Loading…'
 const NAVY = 'rgb(26, 39, 68)'
 /** The raised surface in dark mode, #243253: what a light surface of the chrome is there (it was the navy until decision 124). */
 const RAISED_DARK = 'rgb(36, 50, 83)'
+/** gold-ink in dark mode, #d8bf6a (decision 124); it was brand gold. */
+const GOLD_INK_DARK = 'rgb(216, 191, 106)'
 const GOLD = 'rgb(200, 169, 74)'
 const WHITE = 'rgb(255, 255, 255)'
 /** The browser bar's two colours, as index.html and src/lib/colorScheme.ts give them. */
@@ -1227,7 +1229,7 @@ test.describe('the new desktop header with the chrome on', () => {
         // In dark mode the row takes the look's muted ground and the words the menu's ink, never the gold.
         expect(here.colour, 'the menu\'s ink').toBe(here.ink)
         expect(here.row).not.toBe(HERE_ROW)
-        expect(here.ground).toBe(NAVY)
+        expect(here.ground).toBe(RAISED_DARK)
       }
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // A click outside closes it.
@@ -2485,7 +2487,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       } else {
         // In dark mode the row takes the look's raised navy and the words the sheet's ink, never the gold.
         expect(here.colour, 'the sheet\'s ink').toBe(here.ink)
-        expect(here.row).toBe(NAVY)
+        expect(here.row).toBe(RAISED_DARK)
       }
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // Back, then the Tournaments level: no row the build's switches leave out, in either level.
@@ -2903,7 +2905,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
           // The tab keeps its word, is drawn as the current tab and names the sheet, behind the sheet and hidden from screen readers with the rest of the page.
           expect(await tabState(page), `${scheme}, ${way}: open`).toEqual({ words: NEW_NAMES.menu, expanded: 'true', controls: await sheet.getAttribute('id'), hidden: true, marked: [NEW_NAMES.menu] })
           // Its icon in the gold-ink token: #866a1e in the light look, brand gold in dark mode.
-          expect(await menuTab(page).locator('svg').evaluate((icon) => getComputedStyle(icon).color), `${scheme}: the gold icon`).toBe(scheme === 'light' ? SHEET_HERE_WORDS : GOLD)
+          expect(await menuTab(page).locator('svg').evaluate((icon) => getComputedStyle(icon).color), `${scheme}: the gold icon`).toBe(scheme === 'light' ? SHEET_HERE_WORDS : GOLD_INK_DARK)
           // The focus stays inside: Tab from its last control comes back to its first, and Shift+Tab goes the other way.
           await last.focus()
           await page.keyboard.press('Tab')

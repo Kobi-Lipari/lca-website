@@ -379,8 +379,8 @@ test.describe('newLook on: Appearance', () => {
   test('the menu the state filter opens in the /tournaments hero gives its options the look\'s own ring, drawn inside them, light and dark', async ({ page }, testInfo) => {
     only(testInfo, ON)
     const measured: Record<string, unknown> = {}
-    // The menu is --popover: white in the light look, navy in dark mode.
-    for (const [scheme, own, ground] of [['light', NAVY, 'rgb(255, 255, 255)'], ['dark', GOLD, NAVY]] as const) {
+    // The menu is --popover: white in the light look, the raised #243253 in dark mode.
+    for (const [scheme, own, ground] of [['light', NAVY, 'rgb(255, 255, 255)'], ['dark', GOLD, 'rgb(36, 50, 83)']] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/tournaments')
       await page.waitForLoadState('networkidle')
