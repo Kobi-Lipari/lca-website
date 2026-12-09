@@ -32,7 +32,7 @@ import { canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/adm
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { getMyAnnounceRequests, getOpenAnnounceRequests } from '@/areas/admin/api'
 import { FEATURES } from '@/lib/features'
-import { EMAIL_REQUESTS_HREF, askerRows, isLcaSender, mayAsk, requestsWaiting, yourToolsRows, type AskableEvent, type ToolRow, type ToolsHolder } from './yourTools'
+import { EMAIL_REQUESTS_HREF, REGION_CARD_ID, askerRows, isLcaSender, mayAsk, requestsWaiting, yourToolsRows, type AskableEvent, type ToolRow, type ToolsHolder } from './yourTools'
 
 /** Where the Help card's "Got it" is remembered. */
 export const TOOLS_HELP_KEY = 'lca.myLca.toolsHelp'
@@ -150,10 +150,19 @@ function ToolName({ row }: { row: ToolRow }) {
   return <Link to={row.href} className={LINK}>{row.name}</Link>
 }
 
-export function YourTools() {
+/**
+ * `headingLevel` is the card's heading level (2 on the page, 3 under the rail's Home heading). `clubsAddress`, with the
+ * rail, is where the region clubs are drawn, since the page's own #region-clubs place is not on Home.
+ */
+export function YourTools({ headingLevel = 2, clubsAddress, askable }: { headingLevel?: 2 | 3; clubsAddress?: string; askable?: readonly AskableEvent[] } = {}) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const holder = useToolsHolder()
-  const asks = useAskableEvents(mayAsk(holder))
-  const rows = [...yourToolsRows(holder), ...askerRows(asks)]
+  // With `askable` given (the rail's page-level read), no read of its own is made.
+  const ownAsks = useAskableEvents(askable === undefined && mayAsk(holder))
+  const asks = askable ?? ownAsks
+  const rows = [...yourToolsRows(holder), ...askerRows(asks)].map((row) =>
+    clubsAddress && row.href === `#${REGION_CARD_ID}` ? { ...row, href: clubsAddress, line: 'The clubs in your region, on Clubs in your region.' } : row,
+  )
   const sender = isLcaSender(holder)
   const waiting = requestsWaiting(useRequestsWaiting(sender) ?? 0)
   const [helpOpen, setHelpOpen] = useState(() => !helpSeen())
@@ -186,9 +195,9 @@ export function YourTools() {
   return (
     <section aria-labelledby="your-tools-heading" className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="your-tools-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+        <Heading id="your-tools-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
           <Wrench className="size-5 text-ink" aria-hidden="true" /> Your tools
-        </h2>
+        </Heading>
         <Button
           ref={helpButton}
           type="button"

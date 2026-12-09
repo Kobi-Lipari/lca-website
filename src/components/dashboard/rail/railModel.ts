@@ -86,6 +86,12 @@ export interface RailGroup {
   readonly items: ReadonlyArray<RailItem>
 }
 
+/** The rule of mayAsk (yourTools.ts) over the rail's person: switches on, and a club rep with a club or a director of an event. */
+export function mayAskAnnounce(person: RailPerson): boolean {
+  if (!announceAllowed(person) || person.role === 'lca_admin') return false
+  return (person.role === 'club_rep' && !!person.clubId) || person.directedTournaments > 0
+}
+
 const item = (id: RailItemId): RailItem => ({ id, label: RAIL_ITEM_LABELS[id] })
 
 /**
@@ -121,8 +127,10 @@ export function railGroups(person: RailPerson): RailGroup[] {
   if (has('club')) items.club.push('club')
   if (has('mail')) items.mail.push('mail')
 
-  // Announce an event: a club rep's, or else a director's; one item, in the first group that is the person's.
-  if (announceAllowed(person)) {
+  // Announce an event: a club rep's, or else a director's; one item, in the first group that is the person's. Only for
+  // someone the server is asked about (mayAsk): a club rep with a club or a director of an event, never an LCA admin, so
+  // a standing director with no event has none.
+  if (mayAskAnnounce(person)) {
     if (has('club')) items.club.push('announce')
     else if (has('tournaments')) items.tournaments.push('announce')
   }
@@ -159,8 +167,8 @@ const sumKnown = (...parts: Array<number | null>): number | null => {
  * - Membership: 1 when the LCA membership is expired or none.
  * - Waiting for an admin (an LCA admin) and Review queue (a regional seat): club requests and events in review.
  * - Board page entry: 1 when the photo or bio is missing.
- * - Email: announce requests waiting and addresses not delivered (the latter only when the person has no Mail tools item, which counts them).
- * - Mail tools: addresses not delivered.
+ * - Email: announce requests waiting and addresses not delivered, as its panel lists them.
+ * - Mail tools: addresses not delivered, for a person with no Email item.
  * - Announce an event: own events that can be announced and have no request yet, not past.
  * - Events you direct: the ones still to come.
  * - Support: tickets answered and waiting on the person.
@@ -181,9 +189,10 @@ export function railCounts(person: RailPerson, facts: TodoFacts, now: Date, dire
   set('admin', person.role === 'lca_admin' ? queue : null)
   set('review', facts.reviewItem === 'review' ? queue : null)
   set('entry', facts.boardEntryMissing === null ? null : facts.boardEntryMissing ? 1 : 0)
-  // Not delivered is counted once: a person who has Mail tools too has it there.
-  set('email', sumKnown(facts.announceRequests, have.has('mail') ? null : facts.notDelivered))
-  set('mail', facts.notDelivered)
+  // The Email panel lists the announce requests and the addresses not delivered, so the Email count is both; Mail tools
+  // has none of its own then. Without an Email item, Mail tools keeps the not delivered count.
+  set('email', sumKnown(facts.announceRequests, facts.notDelivered))
+  set('mail', have.has('email') ? null : facts.notDelivered)
   set('announce', facts.announceOn && facts.announceEvents ? facts.announceEvents.filter((e) => e.canAnnounce && !e.hasRequest && (dayOf(e.date) ?? '') >= today).length : null)
   set('events', directed.filter((e) => e.status === 'upcoming' && (dayOf(e.date) ?? '') >= today).length)
   set('support', facts.answeredTickets ? facts.answeredTickets.length : null)

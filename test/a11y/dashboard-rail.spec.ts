@@ -9,6 +9,8 @@
 // button on the page, every link and button in the rail and the content is 44
 // pixels tall, the skip link comes first, choosing an item moves the focus to
 // its heading and puts it in the address, and the page never scrolls sideways.
+// Step 5 adds the role items (My club, Clubs in your region, Review queue, Board inbox, Events you
+// direct, Waiting for an admin and Email) for the people who hold the roles, light and dark, and the old role addresses.
 // Step 4 adds the Account items (Profile, Security, Support) at 1280 and 768,
 // light and dark, the old addresses ?tab=profile, #security and ?tab=support
 // opening them, and the tabs page still drawn for ?view=classic. Step 6 adds the
@@ -50,15 +52,18 @@ function personFor(key: RailPersonaKey): NavPersona {
 }
 
 async function open(page: Page, baseURL: string, key: RailPersonaKey, address = '/dashboard') {
+  return openAs(page, baseURL, personFor(key), key === 'member', address)
+}
+
+async function openAs(page: Page, baseURL: string, person: NavPersona, noTickets: boolean, address = '/dashboard') {
   await switchOn(page)
   await page.clock.setFixedTime(NOW)
-  const person = personFor(key)
   await page.route((url) => url.pathname === '/api/me/children', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ children: person.answers?.me.children ?? [] }),
   }))
   // Support's tickets: made up, one answered and one resolved, so the list and its count are drawn.
   await page.route((url) => url.pathname === '/api/support', (route) => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ tickets: key === 'member' ? [] : [
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tickets: noTickets ? [] : [
       { id: 'fx-tk-1', subject: 'Question about my entry', status: 'answered', last_message: 'Thanks, it is fixed.', message_count: 2, updated_at: '2026-12-07 15:00:00' },
       { id: 'fx-tk-2', subject: 'Receipt for my membership', status: 'resolved', last_message: 'Sent.', message_count: 3, updated_at: '2026-11-20 12:00:00' },
     ] }),
@@ -227,11 +232,76 @@ test.describe('the rail, keys and focus', () => {
     await page.goto('/dashboard?view=classic&tab=profile')
     await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
+    // The temporary "More of My LCA" item is gone.
     await page.goto('/dashboard')
-    await page.getByRole('link', { name: 'More of My LCA' }).click()
+    await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('link', { name: 'More of My LCA' })).toHaveCount(0)
+  })
+
+})
+
+// Step 5: the role groups, drawn from the page's own role cards, for the people who hold the roles (made up).
+const ROLE_ITEMS = [
+  ['club-rep', 'My club', '/dashboard?tab=club', 'My club'],
+  ['regional-rep', 'Clubs in your region', '/dashboard#region-clubs', 'Region'],
+  ['regional-rep', 'Review queue', '/dashboard?tab=region', 'Region'],
+  ['officer', 'Board inbox', '/dashboard?tab=board', 'Board'],
+  ['director', 'Events you direct', '/dashboard?tab=tournaments', 'Tournaments'],
+  ['admin', 'Waiting for an admin', '/dashboard?tab=admin', 'Admin'],
+  ['admin', 'Email', '/dashboard#newsletter-card-heading', 'Admin'],
+] as const
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`the role items at 1280 pixels, ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+    })
+
+    for (const [key, item, address, group] of ROLE_ITEMS) {
+      test(`${key}: ${item} is clean under axe, one h1, its name an h2, in the ${group} group, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
+        const visit = await openAs(page, baseURL!, navPersona(key, NOW), true, address)
+        const nav = page.getByRole('navigation', { name: 'My LCA sections' })
+        await expect(nav).toBeVisible({ timeout: 15_000 })
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+        await expect(page.getByRole('heading', { level: 2, name: item })).toBeVisible()
+        await expect(nav.getByRole('link', { name: new RegExp(`^${item}`) })).toHaveAttribute('aria-current', 'page')
+        await expect(nav.locator('p[id^="rail-group-"]', { hasText: new RegExp(`^${group}$`) })).toBeVisible()
+        await expect(nav.getByRole('link', { name: 'More of My LCA' })).toHaveCount(0)
+        await expect(page.getByRole('tablist', { name: 'My LCA' })).toHaveCount(0)
+        const small = await page.locator('nav[aria-label="My LCA sections"] a, #my-lca-content a:not(p a), #my-lca-content button').evaluateAll((els) =>
+          els.filter((el) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height < 43.5).map((el) => `${el.textContent?.trim()} ${el.getBoundingClientRect().height}`))
+        expect(small).toEqual([])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        expect(await axeFaults(page)).toEqual([])
+        expect(visit.signInCalls).toEqual([])
+      })
+    }
+  })
+}
+
+test.describe('the role items, old addresses', () => {
+  test.use({ colorScheme: 'light', reducedMotion: 'reduce' })
+  test('?tab=roles and the role anchors open their items; a person with no role has none', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openAs(page, baseURL!, navPersona('club-rep', NOW), true, '/dashboard?tab=roles')
+    await expect(page.getByRole('heading', { level: 2, name: 'My club' })).toBeVisible({ timeout: 15_000 })
+    for (const [address, name] of [['/dashboard#role-club', 'My club'], ['/dashboard?tab=club', 'My club']] as const) {
+      await page.goto(address)
+      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible({ timeout: 15_000 })
+    }
+    await page.goto('/dashboard?view=classic&tab=roles')
     await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
   })
 
+  test('a member with no role sees no role group, and a role address opens Home', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openAs(page, baseURL!, personFor('member'), true, '/dashboard?tab=roles')
+    const nav = page.getByRole('navigation', { name: 'My LCA sections' })
+    await expect(nav).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 2, name: 'Home' })).toBeVisible()
+    for (const group of ['Admin', 'Board', 'Region', 'Tournaments', 'My club', 'Mail']) await expect(nav.getByText(group, { exact: true })).toHaveCount(0)
+  })
 })
 
 // Step 6: the phone layout. Under 768 pixels the Me group is a bar of tabs and the other groups are in a More sheet; the
@@ -316,4 +386,40 @@ for (const scheme of ['light', 'dark'] as const) {
       })
     })
   }
+}
+
+// Steps 5 and 6 together: on a phone the role items are in the More sheet, after the Me tabs, with Account below them.
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`the role items from the More sheet at 390 pixels, ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+    })
+
+    for (const [key, item, , group] of ROLE_ITEMS) {
+      test(`${key}: ${item} is in the ${group} group of the sheet with Account, opens its page, one h1, its name an h2 with the focus, clean under axe`, async ({ page, baseURL }) => {
+        const visit = await openAs(page, baseURL!, navPersona(key, NOW), true, '/dashboard')
+        const bar = page.getByRole('navigation', { name: 'My LCA sections' })
+        await expect(bar).toBeVisible({ timeout: 15_000 })
+        await expect(bar.getByRole('link', { name: new RegExp(`^${item}`) })).toHaveCount(0)
+        await bar.getByRole('button', { name: 'More' }).click()
+        const sheet = page.getByRole('dialog')
+        await expect(sheet).toBeVisible()
+        await expect(sheet.locator('p[id^="rail-sheet-"]', { hasText: new RegExp(`^${group}$`) })).toBeVisible()
+        for (const account of ['Profile', 'Security', 'Support']) await expect(sheet.getByRole('link', { name: new RegExp(`^${account}`) })).toBeVisible()
+        await expect(sheet.getByRole('link', { name: 'More of My LCA' })).toHaveCount(0)
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+        for (const el of await sheet.locator('a, button').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+        expect(await axeFaults(page)).toEqual([])
+        await sheet.getByRole('link', { name: new RegExp(`^${item}`) }).click()
+        await expect(sheet).toHaveCount(0)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+        await expect(page.getByRole('heading', { level: 2, name: item })).toBeFocused()
+        await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        expect(await axeFaults(page)).toEqual([])
+        expect(visit.signInCalls).toEqual([])
+      })
+    }
+  })
 }

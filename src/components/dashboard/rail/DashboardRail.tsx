@@ -6,12 +6,8 @@
 // 2 with payment pending") and drawn in a pill that is hidden from a screen
 // reader so it is heard once. A count that is not known is left out, never 0.
 //
-// Steps 3 and 4 of the build draw the Me group and Account. The model keeps a
-// slot for every role group (railModel.ts); they come in step 5.
-// TEMPORARY: until then the last item, "More of My LCA", opens the tabs page of
-// the same person (the page as it is with the switch off), so nothing that
-// the tabs hold is out of reach. It goes when the groups it stands in for do.
-import { CalendarDays, CreditCard, Home, KeyRound, LayoutList, LifeBuoy, User, Users } from 'lucide-react'
+// Every group is drawn here (steps 3 to 5): Me, the role groups a person holds, then Account.
+import { Building2, CalendarDays, CreditCard, FileText, Flag, Home, Inbox, KeyRound, LifeBuoy, Mail, Megaphone, Send, Shield, Trophy, User, UserRound, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -20,17 +16,15 @@ import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
 
-const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
+const ICONS: Partial<Record<RailItemId, typeof Home>> = { admin: Shield, email: Send, inbox: Inbox, entry: UserRound, review: FileText, clubs: Building2, events: Trophy, club: Flag, announce: Megaphone, mail: Mail, home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
 
-/** The address of the tabs page of the same person, while the groups it holds are not in the rail. TEMPORARY. */
-export const CLASSIC_VIEW_HREF = '/dashboard?view=classic'
 
 export function DashboardRail({ groups, current, counts, onChoose }: {
   groups: ReadonlyArray<RailGroup>
   current: RailItemId
   counts: Partial<Record<RailItemId, number | null>>
-  /** Told when a person picks an item, so the page can move the focus to its heading. */
-  onChoose: () => void
+  /** Told when a person picks an item. */
+  onChoose?: () => void
 }) {
   const row = 'flex min-h-11 items-center gap-3 rounded-lg border-l-4 px-3 py-2 text-sm text-ink'
   return (
@@ -68,13 +62,6 @@ export function DashboardRail({ groups, current, counts, onChoose }: {
           </ul>
         </div>
       ))}
-      {/* TEMPORARY (step 5): the role groups are not in the rail yet. */}
-      <div className="border-t pt-3">
-        <Link to={CLASSIC_VIEW_HREF} className={cn(row, 'border-l-transparent hover:bg-card/70')}>
-          <LayoutList className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="min-w-0 flex-1">More of My LCA</span>
-        </Link>
-      </div>
     </nav>
   )
 }

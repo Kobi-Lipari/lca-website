@@ -141,7 +141,7 @@ describe('the counts of each person', () => {
     'board-member': { home: 1, entry: 1 },
     officer: {},
     admin: { home: 4, admin: 3, email: 5 },
-    'media-manager': { home: 3, entry: 1, mail: 4, email: 1 },
+    'media-manager': { home: 3, entry: 1, email: 5 },
     president: { home: 1, email: 3 },
     'three-roles': { home: 3, review: 1, entry: 1, events: 1, announce: 1 },
   }
@@ -207,13 +207,14 @@ describe('the counts of each person', () => {
     expect(railCounts({ ...admin.person, role: 'lca_officer' }, admin.facts, NOW).admin).toBeNull()
   })
 
-  it('counts Not delivered once for a person who has both Email and Mail tools, and in Email for one who has no Mail tools', () => {
+  it('counts Not delivered in Email, as its panel lists it, and in Mail tools only for a person with no Email item', () => {
     const mm = railCase('media-manager')
     const both = railCounts(mm.person, mm.facts, NOW)
-    expect(both.mail).toBe(4)
-    expect(both.email).toBe(1)
+    expect(both.mail).toBeNull()
+    expect(both.email).toBe(5)
     const groups = railGroups(mm.person)
     expect(groupCount(groups.find((g) => g.id === 'mail')!, both)).toBe(5)
+    expect(railCounts({ ...mm.person, sendsNewsletter: false }, mm.facts, NOW).mail).toBe(4)
     const admin = railCase('admin')
     expect(railCounts(admin.person, admin.facts, NOW).email).toBe(5)
   })

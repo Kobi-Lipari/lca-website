@@ -2,9 +2,8 @@
 //
 // My LCA with dashboardRail (decision 126, step 3), drawn whole by the real
 // page with fetch stubbed: off, the page is the tabs page it was; on, from
-// 768 pixels, the rail; on, below 768, still the tabs page. An address that
-// opens an item the rail does not draw yet (none for this person now), and "More of My LCA", draw the
-// tabs page of the same person. Failed loads show one alert and Try again
+// 768 pixels, the rail; on, below 768, a bar of tabs and a More sheet (steps 5 and 6). ?view=classic draws
+// the tabs page of the same person. Failed loads show one alert and Try again
 // asks again. No request leaves the test.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -72,10 +71,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function draw(entry = '/dashboard') {
+function draw(entry = '/dashboard', as: Record<string, unknown> = {}) {
   const auth = {
     user: { id: ME.id, email: ME.email }, member: ME, session: null, role: 'member', loading: false, memberLoading: false, seats: [], managedClubs: [],
-    isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [],
+    isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [], ...as,
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
@@ -121,19 +120,54 @@ describe('dashboardRail', () => {
     expect(screen.getByRole('link', { name: /^Home/ }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('on, below 768 pixels: More opens a sheet with Account and the way to the tabs page; choosing Profile opens it and focuses its heading', async () => {
+  it('on, below 768 pixels: More opens a sheet with Account and no way to the tabs page; choosing Profile opens it and focuses its heading', async () => {
     wide = false
     draw()
     await rail()
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByText('Account')).toBeTruthy()
-    expect(within(sheet).getByRole('link', { name: 'More of My LCA' }).getAttribute('href')).toBe('/dashboard?view=classic')
+    expect(within(sheet).queryByRole('link', { name: 'More of My LCA' })).toBeNull()
     fireEvent.click(within(sheet).getByRole('link', { name: 'Profile' }))
     const h2 = await screen.findByRole('heading', { level: 2, name: 'Profile' })
     await waitFor(() => expect(document.activeElement).toBe(h2))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on, below 768 pixels: the More sheet lists the role groups before Account, counts spoken only when known, and a role item opens with the focus on its heading', async () => {
+    wide = false
+    const director = { role: 'tournament_director', directedTournaments: [{ id: 't-9', name: 'Sample Open', date: '2099-02-01' }] }
+    draw('/dashboard', director)
+    const nav = await rail()
+    expect(within(nav).queryByRole('link', { name: /^Events you direct/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    const labels = Array.from(sheet.querySelectorAll('p[id^="rail-sheet-"]')).map((el) => el.textContent)
+    expect(labels).toEqual(['Tournaments', 'Account'])
+    expect(within(sheet).getByRole('link', { name: /^Events you direct, 1 waiting$/ })).toBeTruthy()
+    for (const name of ['Profile', 'Security', 'Support']) expect(within(sheet).getByRole('link', { name: new RegExp(`^${name}`) })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('link', { name: /^Events you direct/ }))
+    const h2 = await screen.findByRole('heading', { level: 2, name: 'Events you direct' })
+    await waitFor(() => expect(document.activeElement).toBe(h2))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Manage Sample Open' }).getAttribute('href')).toBe('/admin/tournaments/t-9')
+  })
+
+  it('on, below 768 pixels: a role count that is unknown is not spoken in the sheet, and a club rep reaches My club from it', async () => {
+    wide = false
+    draw('/dashboard', { role: 'lca_admin', member: { ...ME, role: 'lca_admin' } })
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('link', { name: 'Waiting for an admin' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard', { role: 'club_rep', member: { ...ME, role: 'club_rep', club_id: 'club-1' } })
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'My club' }))
+    expect(await screen.findByRole('link', { name: 'Edit club page' })).toBeTruthy()
   })
 
   it('on, below 768 pixels, old addresses still open their items', async () => {
@@ -219,10 +253,10 @@ describe('dashboardRail', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Security' })).toBeTruthy()
   })
 
-  it('"More of My LCA" opens the tabs page of the same person', async () => {
+  it('the temporary "More of My LCA" item is gone, and ?view=classic still draws the tabs page of the same person', async () => {
     draw()
-    const link = await screen.findByRole('link', { name: 'More of My LCA' })
-    expect(link.getAttribute('href')).toBe('/dashboard?view=classic')
+    await rail()
+    expect(screen.queryByRole('link', { name: 'More of My LCA' })).toBeNull()
     cleanup()
     draw('/dashboard?view=classic')
     await tabs()
@@ -255,5 +289,49 @@ describe('dashboardRail', () => {
     await rail()
     await waitFor(() => expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy())
     expect(document.body.textContent).not.toMatch(/\b0 waiting\b/)
+  })
+
+  it('a club rep has the My club group, and the old roles addresses open its item', async () => {
+    const rep = { role: 'club_rep', member: { ...ME, role: 'club_rep', club_id: 'club-1' } }
+    draw('/dashboard?tab=roles', rep)
+    const nav = await rail()
+    expect(nav.textContent).toContain('My club')
+    expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-1')
+    expect(screen.getByRole('link', { name: 'My club' }).getAttribute('aria-current')).toBe('page')
+    cleanup()
+    draw('/dashboard#role-club', rep)
+    await rail()
+    expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard?tab=club', rep)
+    await rail()
+    expect(await screen.findByRole('link', { name: 'Edit club page' })).toBeTruthy()
+  })
+
+  it('a person with no role sees no role group, and a role address opens Home', async () => {
+    draw('/dashboard?tab=roles')
+    const nav = await rail()
+    expect(nav.textContent).not.toContain('My club')
+    expect(nav.textContent).not.toContain('Admin')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Home' })).toBeTruthy()
+  })
+
+  it('a tournament director has Events you direct, drawn from the same card as the roles tab', async () => {
+    const director = { role: 'tournament_director', directedTournaments: [{ id: 't-9', name: 'Sample Open', date: '2099-02-01' }] }
+    draw('/dashboard?tab=tournaments', director)
+    const nav = await rail()
+    expect(nav.textContent).toContain('Tournaments')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Events you direct' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Manage Sample Open' }).getAttribute('href')).toBe('/admin/tournaments/t-9')
+    expect(screen.getByRole('link', { name: /^Events you direct, 1 waiting$/ })).toBeTruthy()
+  })
+
+  it('an unknown role queue is not drawn as 0: an admin whose region answer fails gets no count on Waiting for an admin', async () => {
+    draw('/dashboard?tab=admin', { role: 'lca_admin', member: { ...ME, role: 'lca_admin' } })
+    const nav = await rail()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Waiting for an admin' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Waiting for an admin' })).toBeTruthy()
+    expect(nav.textContent).not.toMatch(/Waiting for an admin\s*0/)
   })
 })
