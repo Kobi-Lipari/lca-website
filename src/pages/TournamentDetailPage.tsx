@@ -500,7 +500,7 @@ export function TournamentDetailPage() {
   } as Record<typeof stage, React.ReactNode>)[stage]
   const subNav: SubNavItem[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'sections', label: 'Sections and prizes' },
+    ...(tournament.sections.length > 0 ? [{ id: 'sections', label: 'Sections and prizes' }] : []),
     ...((tournament.schedules ?? []).some((sc) => sc.rounds.length > 0) ? [{ id: 'schedule', label: 'Schedule' }] : []),
     { id: 'whos-coming', label: "Who's coming" },
     { id: 'venue', label: 'Venue and travel' },
@@ -890,7 +890,7 @@ export function TournamentDetailPage() {
 
             {FEATURES.newEventPage && (
               <EventFactsCard
-                date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
+                name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
                 organizer={tournament.organizer ?? null}
                 fees={feeLadder(tournament.sections, tournament, nowMs)}
                 over={stage === 'live' || stage === 'finished'}
@@ -1059,7 +1059,7 @@ export function TournamentDetailPage() {
                         <Label htmlFor="section">Section</Label>
                         <select
                           id="section"
-                          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                          className={cn('w-full rounded-md border bg-background px-3 py-2 text-sm', FEATURES.newEventPage && 'min-h-11')}
                           value={selectedSection}
                           onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); refreshNow() }}
                           required
