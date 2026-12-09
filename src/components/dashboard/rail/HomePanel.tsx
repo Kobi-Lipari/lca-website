@@ -23,7 +23,7 @@ function TodoRowView({ row, registrations, hero }: { row: TodoRow; registrations
   const reg = action.kind === 'pay' ? registrations.find((r) => r.id === action.registrationId) : undefined
   const detail = reg ? payDetail(reg) : null
   // A second Pay now row names whom it is for on the button itself ("Pay now for Ada"); the hero's reads as it did.
-  const entrant = !hero && reg?.player_name?.trim() ? reg.player_name.trim().split(/\s+/)[0] : null
+  const entrant = !hero && reg?.is_child_entry && reg?.player_name?.trim() ? reg.player_name.trim().split(/\s+/)[0] : null
   const button = entrant ? `${row.button} for ${entrant}` : row.button
   return (
     <li

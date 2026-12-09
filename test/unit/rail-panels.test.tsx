@@ -55,6 +55,7 @@ function pageProps(key: Parameters<typeof railCase>[0], over: Partial<RailPagePr
     onRetry: () => {},
     family: { planActive: true, openToAll: true, hadFamilyPlan: true, setup: false, onChildrenChange: () => {} },
     now: NOW,
+    account: { profile: null, security: null, support: null },
     ...over,
   }
 }

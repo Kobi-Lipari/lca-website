@@ -561,7 +561,7 @@ export function DashboardPage() {
           <UscfSearchInput
             onSelect={(player) => setUscfPlayer(player)}
             onIdChange={setUscfIdDraft}
-            initialUscfId={member?.uscf_id ?? ''}
+            initialUscfId={uscfPlayer?.uscfId ?? uscfIdDraft}
           />
 
           {/* Show current USCF ID if they haven't changed it */}
@@ -955,7 +955,7 @@ export function DashboardPage() {
         account={{
           profile: <>{profileCard}{boardNote}</>,
           security: securityCard,
-          support: <SupportBlock tickets={tickets} headingLevel={3} />,
+          support: <SupportBlock tickets={tickets} headingLevel={3} ticketsState={ticketsState} />,
         }}
         family={{
           planActive: member?.membership_type === 'family' && member?.membership_status === 'active',
@@ -1126,7 +1126,7 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
 }
 
 /** My Support Tickets: the three most recently updated, and the way to the rest. */
-function SupportBlock({ tickets, headingLevel = 2 }: { tickets: ApiSupportTicket[]; headingLevel?: 2 | 3 }) {
+function SupportBlock({ tickets, headingLevel = 2, ticketsState = 'ready' }: { tickets: ApiSupportTicket[]; headingLevel?: 2 | 3; ticketsState?: 'loading' | 'ready' | 'failed' }) {
   const Title = headingLevel === 3 ? 'h3' : 'h2'
   // Most recently updated first; the dashboard shows the top 3.
   const recentTickets = [...tickets]
@@ -1152,7 +1152,7 @@ function SupportBlock({ tickets, headingLevel = 2 }: { tickets: ApiSupportTicket
             Questions and issues you've raised with the LCA team, and our replies.
           </p>
         </div>
-        <Button asChild className={cn(goldButtonClass, 'min-h-11')}>
+        <Button asChild className={cn(goldButtonClass, headingLevel === 3 && 'min-h-11')}>
           <Link to="/support?new=1">
             <Plus className="size-4" />
             New ticket
@@ -1203,6 +1203,20 @@ function SupportBlock({ tickets, headingLevel = 2 }: { tickets: ApiSupportTicket
             </p>
           )}
         </>
+      ) : ticketsState !== 'ready' ? (
+        <div className="mt-6 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          {ticketsState === 'loading' ? (
+            <p role="status">Loading your tickets…</p>
+          ) : (
+            <p role="alert">
+              We could not load your tickets.{' '}
+              <Link to="/support" className="font-medium text-ink underline underline-offset-4">
+                View them on the Support page
+              </Link>
+              .
+            </p>
+          )}
+        </div>
       ) : (
         <div className="mt-6 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
           <p>

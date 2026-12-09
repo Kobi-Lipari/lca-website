@@ -170,9 +170,9 @@ describe('dashboardRail', () => {
     draw('/dashboard?tab=support')
     await rail()
     expect(screen.getByRole('heading', { level: 3, name: 'My Support Tickets' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Cannot see my entry/ }).getAttribute('href')).toBe('/support?ticket=tk-1')
+    expect((await screen.findByRole('link', { name: /Cannot see my entry/ })).getAttribute('href')).toBe('/support?ticket=tk-1')
     expect(screen.getByRole('link', { name: /New ticket/ }).getAttribute('href')).toBe('/support?new=1')
-    expect(screen.getByRole('link', { name: 'Support, 1 waiting' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Support, 1 waiting' })).toBeTruthy()
   })
 
   it('the rail has an Account group with Profile, Security and Support, and the tabs page keeps its own headings', async () => {
