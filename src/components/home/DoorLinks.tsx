@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils'
 
 export function DoorLinks({ door, hero }: { door: Door; hero: boolean }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-1">
       {door.links.map((l) => (
         <li key={l.label}>
-          <Link to={l.to} className={cn('text-sm font-medium underline-offset-4 hover:underline', hero ? 'text-white' : 'text-ink')}>
+          <Link to={l.to} className={cn('inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline', hero ? 'text-white' : 'text-ink')}>
             {l.label}
           </Link>
-          <p className={cn('text-xs', hero ? 'text-white/60' : 'text-ink-muted')}>Opens {l.lands}</p>
+          <p className={cn('-mt-2 text-xs', hero ? 'text-white/60' : 'text-ink-muted')}>Opens {l.lands}</p>
         </li>
       ))}
     </ul>
