@@ -127,7 +127,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yNewsVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -218,8 +218,33 @@ export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
-/** All seven builds: the two, the clubs build, the email build, the home build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
+/** The News build's type, apart from A11yVariant for the same reason as the clubs build's. */
+export interface A11yNewsVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-news'
+  /** Seed files loaded after SEED_FILE into this build's database alone. */
+  extraSeeds: readonly string[]
+}
+
+/**
+ * The eighth build, for the new News page and the results index alone: the a11y-on build's switches and newNews, nothing
+ * else, on its own port, inspector port and database, served from the tree's functions/. The News pages' own spec files
+ * (test/a11y/news-*.spec.ts) run on it, and so do the rows of test/a11y/scopes.spec.ts's matrix that name it. newNews
+ * stays off in the app itself; only this build turns it on. It is a build of its own, and not a switch added to
+ * a11y-on, since newNews moves State Champions and brings Results into the header, which test/a11y/nav.spec.ts reads
+ * with it off.
+ */
+export const A11Y_NEWS_VARIANT: A11yNewsVariant = {
+  name: 'a11y-news',
+  dist: 'dist-a11y-news',
+  flags: `${a11yOnFlags()},newNews`,
+  port: 8809,
+  inspectorPort: 9239,
+  persist: `${A11Y_PERSIST}/news`,
+  extraSeeds: ['scripts/seed/news-fixtures.sql'],
+}
+
+/** All eight builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, then the News build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_NEWS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }
@@ -373,6 +398,15 @@ export function buildDatabase(variant: AnyA11yVariant): void {
     WRANGLER_ENV,
     true,
   )
+  // A build that reads rows the shared seed does not hold loads its own file after it (the News build's).
+  for (const extra of 'extraSeeds' in variant ? variant.extraSeeds : []) {
+    run(
+      `load ${extra} into ${variant.persist}`,
+      [WRANGLER, 'd1', 'execute', 'lca-db', '--local', '--persist-to', variant.persist, `--file=${extra}`, '--yes'],
+      WRANGLER_ENV,
+      true,
+    )
+  }
 }
 
 /** The one file of functions/ the clubs server's copy changes, by its path inside functions/. */

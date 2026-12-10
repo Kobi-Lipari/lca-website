@@ -90,10 +90,10 @@ describe('scripts/db/build-local-sqlite.ts', () => {
   // default five on a busy runner. They get room, as the repository's other long cases do.
   const BUILD_TIME = 30_000
 
-  it('writes one database holding the 51 tables and the ten triggers, built from all 86 migrations', () => {
+  it('writes one database holding the 51 tables and the ten triggers, built from all 87 migrations', () => {
     const out = join(scratch(), 'nested/introspect.sqlite')
-    expect(buildLocalSqlite(out)).toEqual({ files: 86, tables: 51 }) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
-    expect(migrationFiles()).toHaveLength(86) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
+    expect(buildLocalSqlite(out)).toEqual({ files: 87, tables: 51 }) // moved to 87 by the News rebuild (migration 0097), and before it by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
+    expect(migrationFiles()).toHaveLength(87) // moved to 87 by the News rebuild (migration 0097), and before it by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
     const db = new DatabaseSync(out, { readOnly: true })
     const names = (type: string) => (db.prepare('SELECT name FROM sqlite_master WHERE type = ? ORDER BY name').all(type) as Array<{ name: string }>).map((r) => r.name)
     expect(names('trigger')).toEqual([
@@ -197,12 +197,12 @@ describe('the runners', () => {
     expect(existsSync(join(ROOT, 'migrations/meta'))).toBe(false)
   })
 
-  it('does not change what wrangler runs: 86 files, one duplicate 0022 prefix, the last 0092', () => {
+  it('does not change what wrangler runs: 87 files, one duplicate 0022 prefix, the last 0097', () => {
     const sql = readdirSync(join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
-    expect(sql).toHaveLength(86) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
+    expect(sql).toHaveLength(87) // moved to 87 by the News rebuild (migration 0097), and before it by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
     expect(sql[0].startsWith('0001_')).toBe(true)
     expect(sql.filter((f) => f.startsWith('0022_'))).toHaveLength(2)
-    expect(sql.at(-1)).toBe('0092_uscf_state.sql') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
+    expect(sql.at(-1)).toBe('0097_news_rebuild.sql') // moved to 0097 by the News rebuild (WS10), and before it by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
   })
 })
 

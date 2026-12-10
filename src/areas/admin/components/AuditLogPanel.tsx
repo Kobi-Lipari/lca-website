@@ -122,6 +122,9 @@ const ACTION_META: Record<
   banner_create: { label: 'Created a site banner', icon: Megaphone, className: 'bg-info-100 text-info-800' },
   banner_publish: { label: 'Turned on a site banner', icon: Globe, className: 'bg-ok-100 text-ok' },
   banner_delete: { label: 'Deleted a site banner', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  news_promote: { label: 'Gave a Facebook post its own page', icon: Newspaper, className: 'bg-ok-100 text-ok' },
+  news_hide: { label: 'Hid a Facebook post from the site', icon: Trash2, className: 'bg-muted text-muted-foreground' },
+  news_unhide: { label: 'Put a Facebook post back on the site', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
   mail_address_cleared: { label: 'Cleared a not delivered address', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
 }
 

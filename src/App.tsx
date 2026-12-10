@@ -48,6 +48,8 @@ const MembershipPage = lazy(() => import('@/pages/MembershipPage').then(m => ({ 
 const MembershipSuccessPage = lazy(() => import('@/pages/MembershipSuccessPage').then(m => ({ default: m.MembershipSuccessPage })))
 const MinutesPage = lazy(() => import('@/pages/MinutesPage').then(m => ({ default: m.MinutesPage })))
 const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.NewsPage })))
+const NewsFeedPage = lazy(() => import('@/pages/NewsFeedPage').then(m => ({ default: m.NewsFeedPage })))
+const ResultsPage = lazy(() => import('@/pages/ResultsPage').then(m => ({ default: m.ResultsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
@@ -222,7 +224,9 @@ function App() {
             {clubPagesOn()
               ? <Route path="/clubs/:id" element={<ClubListingPage />} />
               : <Route path="/clubs/:id" element={<ClubDetailPage />} />}
-            <Route path="/news" element={<NewsPage />} />
+            {/* The new News page and the results index with newNews on (WS10); with it off the address draws today's page, and /results is not a route. */}
+            <Route path="/news" element={FEATURES.newNews ? <NewsFeedPage /> : <NewsPage />} />
+            {FEATURES.newNews && <Route path="/results" element={<ResultsPage />} />}
             <Route path="/news/:slug" element={<NewsPostPage />} />
             {/* Public on purpose: signed-out visitors see what it does and a
                 prompt to log in. Scanning itself is members-only (the API

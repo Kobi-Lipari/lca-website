@@ -239,6 +239,13 @@
       "when": 1796690194701,
       "tag": "0033_uscf_state",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1796864125640,
+      "tag": "0034_news_rebuild",
+      "breakpoints": true
     }
   ]
 }
