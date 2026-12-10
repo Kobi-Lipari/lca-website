@@ -3,7 +3,7 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
@@ -102,7 +102,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 

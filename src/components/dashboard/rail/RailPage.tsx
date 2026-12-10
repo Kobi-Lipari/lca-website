@@ -25,10 +25,11 @@ import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
+import { usePayNow } from '@/components/dashboard/rail/usePayNow'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { RAIL_ITEM_LABELS, railCounts, railGroups, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { dayWords } from '@/components/dashboard/rail/railWords'
-import { dayOf, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { dayOf, owesPayment, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 
 export interface RailPageProps {
   readonly person: RailPerson
@@ -43,6 +44,8 @@ export interface RailPageProps {
   readonly loading: boolean
   readonly error: string | null
   readonly onRetry: () => void
+  /** Reads the entries again; called when Back brings the page out of memory, so a paid entry stops offering Pay now. */
+  readonly onRefresh?: () => void | Promise<unknown>
   /** What the family card needs; the page holds the switches that decide them. */
   readonly family: {
     readonly planActive: boolean
@@ -70,12 +73,18 @@ export interface RailPageProps {
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
+  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools, onRefresh } = props
   const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const drawn = useRef<{ item: RailItemId; key: string | undefined } | null>(null)
+  // One Pay now guard for the whole page, whichever panel is open.
+  const pay = usePayNow({
+    onReturn: onRefresh,
+    owes: (id) => registrations.some((reg) => reg.id === id && owesPayment(reg, now)),
+    focusFallback: () => heading.current,
+  })
 
   // A change of the open item after the first draw (a click in the rail, or a link in a panel such as the Profile note
   // or a To do button) moves the focus to the new item's heading; a first visit leaves it where it is.
@@ -109,8 +118,8 @@ export function RailPage(props: RailPageProps) {
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
 
   let panel: ReactNode = null
-  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} />{tools && <div className="mt-8">{tools}</div>}</>
-  else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
+  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />{tools && <div className="mt-8">{tools}</div>}</>
+  else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} pay={pay} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security

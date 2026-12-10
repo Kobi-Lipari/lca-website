@@ -1,7 +1,7 @@
 // src/App.tsx
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
 import { WRITE_PEOPLE_PATH } from '@/areas/admin/mail/mailTabs'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -50,6 +50,7 @@ const MinutesPage = lazy(() => import('@/pages/MinutesPage').then(m => ({ defaul
 const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.NewsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
+const SearchPage = lazy(() => import('@/pages/SearchPage').then(m => ({ default: m.SearchPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ default: m.RegisterPage })))
 const FinishProfilePage = lazy(() => import('@/pages/FinishProfilePage').then(m => ({ default: m.FinishProfilePage })))
@@ -87,12 +88,27 @@ const HERITAGE_PAGES = (
   <>
     <Route path="/meeting" element={<AnnualMeetingPage />} />
     <Route path="/about" element={<AboutPage />} />
-    <Route path="/governance/board" element={<BoardPage />} />
     <Route path="/champions" element={<ChampionsPage />} />
-    <Route path="/governance/bylaws" element={<BylawsPage />} />
-    <Route path="/governance/minutes" element={<MinutesPage />} />
+    {FEATURES.newAbout ? (
+      <>
+        <Route path="/about/board" element={<BoardPage />} />
+        <Route path="/about/bylaws" element={<BylawsPage />} />
+        <Route path="/about/minutes" element={<MinutesPage />} />
+      </>
+    ) : (
+      <>
+        <Route path="/governance/board" element={<BoardPage />} />
+        <Route path="/governance/bylaws" element={<BylawsPage />} />
+        <Route path="/governance/minutes" element={<MinutesPage />} />
+      </>
+    )}
   </>
 )
+/** With newAbout on, an old /governance/<page> address opens the About page's matching tab. */
+function GovernanceTabRedirect() {
+  const { tab } = useParams()
+  return <Navigate to={tab === 'board' || tab === 'bylaws' || tab === 'minutes' ? `/about/${tab}` : '/about'} replace />
+}
 /** The page's main, where "Skip to content" takes the focus. */
 const MAIN_ID = 'main-content'
 
@@ -233,6 +249,7 @@ function App() {
             <Route path="/membership" element={<MembershipPage />} />
             <Route path="/membership/success" element={<MembershipSuccessPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -249,10 +266,16 @@ function App() {
             {FEATURES.themeHeritage ? <Route element={<HeritageLayout />}>{HERITAGE_PAGES}</Route> : HERITAGE_PAGES}
             {/* The old governance landing page is retired: the navbar opens on
                 Board members, and GovLayout links to the rest from there. */}
-            <Route path="/governance" element={<Navigate to="/governance/board" replace />} />
+            {/* With newAbout on, the governance addresses redirect to the About page's tabs. */}
+            {FEATURES.newAbout
+              ? <Route path="/governance" element={<Navigate to="/about/board" replace />} />
+              : <Route path="/governance" element={<Navigate to="/governance/board" replace />} />}
             <Route path="/state-champions" element={<Navigate to="/champions" replace />} />
-            {/* RulesPage retired: its content merged into /governance/bylaws */}
-            <Route path="/governance/rules" element={<Navigate to="/governance/bylaws" replace />} />
+            {/* RulesPage retired: its content merged into the bylaws page */}
+            {FEATURES.newAbout
+              ? <Route path="/governance/rules" element={<Navigate to="/about/bylaws#tournament-rules" replace />} />
+              : <Route path="/governance/rules" element={<Navigate to="/governance/bylaws" replace />} />}
+            {FEATURES.newAbout && <Route path="/governance/:tab" element={<GovernanceTabRedirect />} />}
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}

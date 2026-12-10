@@ -109,6 +109,16 @@ const PAGES = [
 type HeritagePage = (typeof PAGES)[number]
 const pageAt = (route: string): HeritagePage => PAGES.find((p) => p.route === route)!
 
+/**
+ * With newAbout on (the a11y-on build) the three governance pages are the
+ * About page's tabs and their old addresses redirect to them, so the pages
+ * are opened and moved to at the tab addresses there.
+ */
+const TAB_ADDRESS: Record<string, string> = { '/governance/board': '/about/board', '/governance/bylaws': '/about/bylaws', '/governance/minutes': '/about/minutes' }
+let tabsOn = false
+test.beforeEach(({ page }, testInfo) => { void page; tabsOn = testInfo.project.name === ON })
+const at = (route: string) => (tabsOn ? TAB_ADDRESS[route] ?? route : route)
+
 test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
 /** What a heritage page shows once it is drawn: its heading and the words of its data. */
@@ -204,7 +214,7 @@ test.describe('what the home page asks for', () => {
   test('/about asks for the stylesheet on a11y-on and not on a11y-off, and for no serif font file on either', async ({ page, external }, testInfo) => {
     const asked: string[] = []
     page.on('request', (request) => asked.push(local(request.url())))
-    await openDrawn(page, '/about', content(page, pageAt('/about')))
+    await openDrawn(page, at('/about'), content(page, pageAt('/about')))
     await page.evaluate(() => document.fonts.ready)
     const css = asked.filter((u) => HERITAGE_CSS.test(u))
     const fonts = asked.filter((u) => SERIF_FONTS.test(u))
@@ -642,7 +652,7 @@ function expectRules(count: number, route: string, where: string) {
 test.describe('the six pages in the heritage scope', () => {
   for (const p of PAGES) {
     test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, in the site's sans with no accent face or serif, one Since 1915 mark and no seal; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
-      await openDrawn(page, p.route, content(page, p))
+      await openDrawn(page, at(p.route), content(page, p))
       await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
       const r = await page.evaluate(readPage, SITE)
@@ -773,7 +783,7 @@ test.describe('axe on three heritage pages', () => {
         const found: string[] = []
         for (const width of [1280, 390]) {
           await page.setViewportSize({ width, height: 800 })
-          await openDrawn(page, route, content(page, pageAt(route)))
+          await openDrawn(page, at(route), content(page, pageAt(route)))
           await page.evaluate(() => document.fonts.ready)
           expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(scheme === 'dark')
           const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
@@ -800,7 +810,7 @@ async function moveTo(page: Page, route: string) {
   await page.evaluate((to) => {
     window.history.pushState(null, '', to)
     window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
-  }, route)
+  }, at(route))
 }
 
 interface Moved {
@@ -872,7 +882,7 @@ test.describe('moving inside the site to a heritage page', () => {
       for (const [width, height] of [[390, 844], [1280, 800]] as const) {
         await page.setViewportSize({ width, height })
         const start = from === '/' ? [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })] : content(page, pageAt(from))
-        await openDrawn(page, from, start)
+        await openDrawn(page, at(from), start)
         await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
         await page.evaluate(() => document.fonts.ready)
         await frames(page)
@@ -987,7 +997,7 @@ test.describe('the ornaments and the cards as drawn', () => {
       test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
       await page.emulateMedia({ colorScheme: scheme })
       for (const p of PAGES) {
-        await openDrawn(page, p.route, content(page, p))
+        await openDrawn(page, at(p.route), content(page, p))
         await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
         const drawn = await page.evaluate(readOrnaments)
         const where = `${p.route}, ${scheme}`
@@ -1015,7 +1025,7 @@ test.describe('the ornaments and the cards as drawn', () => {
     test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
     await page.setViewportSize({ width: 390, height: 844 })
     for (const p of PAGES) {
-      await openDrawn(page, p.route, content(page, p))
+      await openDrawn(page, at(p.route), content(page, p))
       const drawn = await page.evaluate(readOrnaments)
       expect(drawn.seals, p.route).toBe(0)
       expect(drawn.marks.map((m) => [m.words, m.shown, m.overTitle]), p.route).toEqual([['Since 1915', true, true]])
@@ -1072,7 +1082,7 @@ test.describe('the header and the footer on a heritage page', () => {
       const homePaint = await footerPaint(page)
       expect(homePaint).toEqual(homePaint.map(() => NAVY))
       for (const p of PAGES) {
-        await openDrawn(page, p.route, content(page, p))
+        await openDrawn(page, at(p.route), content(page, p))
         await page.evaluate(() => document.fonts.ready)
         expect(await page.evaluate(readFrame, SITE), `${p.route}, ${scheme} (${testInfo.project.name})`).toEqual(home)
         // The layout casts its ground down under the footer; the footer, drawn after it, covers it.

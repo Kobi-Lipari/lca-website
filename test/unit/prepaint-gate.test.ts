@@ -126,7 +126,7 @@ describe('newNavInBuild', () => {
     ['a11y', 'newLook'],
     ['a11y', 'newNav'],
     ['a11y', ' newLook , newNav'],
-    ['a11y', 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker'],
+    ['a11y', 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout'],
   ])('agrees with applyFlagOverrides in mode %s with VITE_FLAGS %j', (mode, flags) => {
     expect(newNavInBuild(FEATURES_OFF, mode, flags)).toBe(applyFlagOverrides(WRITTEN_OFF, mode, flags).newNav)
   })

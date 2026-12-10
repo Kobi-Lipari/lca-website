@@ -837,6 +837,9 @@ describe('the gold guard on the tree', () => {
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
     const clubEvents = read('src/areas/clubs/components/ClubEvents.tsx').split('\n').findIndex((l) => l.includes('<StatusBadge')) + 1
     expect(clubEvents).toBeGreaterThan(0)
+    // WS02 step 10: a search result's tag, on the row's light ground.
+    const searchRow = read('src/components/search/SearchResults.tsx').split('\n').findIndex((l) => l.includes('<StatusBadge')) + 1
+    expect(searchRow).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
@@ -848,6 +851,7 @@ describe('the gold guard on the tree', () => {
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
+      `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:65 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out
@@ -1238,13 +1242,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'a style colour of LCA.gold on the home page',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" style={{ color: LCA.gold }} />' },
-      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
+      'src/pages/HomePage.tsx:274 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2), then by the search band's import and place under the hero (WS02 step 10)
       'can be brand gold, as text on a light ground',
     ],
     [
       'the same trophy given brand gold through its color prop',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" color={LCA.gold} />' },
-      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
+      'src/pages/HomePage.tsx:274 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2), then by the search band's import and place under the hero (WS02 step 10)
       'can be brand gold, as text on a light ground',
     ],
     [
