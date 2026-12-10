@@ -9,7 +9,7 @@
 //
 // It builds and starts nothing. Serve the live pages' build first, the way
 // the accessibility tests do (npm run test:a11y builds dist-a11y-live and its
-// database in .wrangler/a11y/live; wrangler pages dev serves them on port 8809),
+// database in .wrangler/a11y/live; wrangler pages dev serves them on port 8810),
 // then run this against that server. What it does:
 //   1. checks that the address is this computer's (127.0.0.1 or localhost; any
 //      other host is refused) and that something answers there;
@@ -28,7 +28,7 @@
 //
 // Usage (see package.json):
 //   npm run perf:live [-- --url <address>] [-- --persist <folder>] [-- --keep]
-//     --url <address>    where the server listens (http://127.0.0.1:8809)
+//     --url <address>    where the server listens (http://127.0.0.1:8810)
 //     --persist <folder> the server's database folder, inside .wrangler
 //                        (.wrangler/a11y/live)
 //     --keep             leave the seeded event in the database

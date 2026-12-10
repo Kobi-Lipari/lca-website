@@ -6,9 +6,9 @@ import { EVENT_ID, LOAD_LIMIT_MS, PLAYERS, SECTIONS, cleanupSql, isLocalAddress,
 
 describe('the address guard', () => {
   it('takes this computer\'s addresses only', () => {
-    expect(isLocalAddress('http://127.0.0.1:8809')).toBe(true)
-    expect(isLocalAddress('http://localhost:8809/')).toBe(true)
-    for (const other of ['https://louisianachess.org', 'http://192.168.1.4:8809', 'http://127.0.0.1.example.org', 'not a url', '']) {
+    expect(isLocalAddress('http://127.0.0.1:8810')).toBe(true)
+    expect(isLocalAddress('http://localhost:8810/')).toBe(true)
+    for (const other of ['https://louisianachess.org', 'http://192.168.1.4:8810', 'http://127.0.0.1.example.org', 'not a url', '']) {
       expect(isLocalAddress(other), other).toBe(false)
     }
   })
@@ -21,7 +21,7 @@ describe('the address guard', () => {
   })
 
   it('defaults to the live pages\' own server and database, and keeps nothing', () => {
-    expect(parseOptions([])).toEqual({ url: 'http://127.0.0.1:8809', persist: '.wrangler/a11y/live', keep: false })
+    expect(parseOptions([])).toEqual({ url: 'http://127.0.0.1:8810', persist: '.wrangler/a11y/live', keep: false })
     expect(parseOptions(['--keep', '--url', 'http://localhost:9000/']).url).toBe('http://localhost:9000')
   })
 })

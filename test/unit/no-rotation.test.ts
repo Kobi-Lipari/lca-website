@@ -469,7 +469,7 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the eleven repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another, with the live pages' poll and the hall TV's two timers (WS07)', () => {
+  it('finds the eleven repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another, with the live pages poll and the two hall TV timers (WS07)', () => {
     const where = tree.intervals.map((f) => f.file)
     // Moved by the one Email page (mailOnePage): its Sent tab's poll.
     // Moved by the scanner's reading job (WS15): its poll in a .ts hook.
