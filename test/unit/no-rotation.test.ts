@@ -92,6 +92,18 @@ const ALLOWED: Allowed[] = [
       'Sending later: while a letter holds a time, the page reads the clock every 15 seconds so the words for the close and the time stay true, and once the time has come it reads the letter and the send again every minute until it has gone or is held. Nothing on show moves on by itself.',
   },
   {
+    file: 'src/hooks/useLivePoll.ts',
+    count: 1,
+    reason:
+      'The live pages ask the server for anything new every 20 seconds while the page is visible, and stop while it is hidden. Nothing on show moves on by itself; a new answer replaces the figures, and Refresh asks at once.',
+  },
+  {
+    file: 'src/pages/TournamentTvPage.tsx',
+    count: 2,
+    reason:
+      'The hall TV steps to the next section (or between pairings and standings) every 15 seconds, as a wall screen must, and reads the clock every second for the round countdown. It carries a visible Pause button and Space, never moves with reduced motion asked for, and has no motion between frames.',
+  },
+  {
     file: 'src/hooks/useNow.ts',
     count: 1,
     reason:
@@ -450,10 +462,10 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the seven repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
+  it('finds the ten repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
     const where = tree.intervals.map((f) => f.file)
     // Moved by the one Email page (mailOnePage): its Sent tab's poll.
-    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx'])
+    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/hooks/useLivePoll.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/TournamentTvPage.tsx', 'src/pages/TournamentTvPage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {

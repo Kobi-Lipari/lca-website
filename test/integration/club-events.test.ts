@@ -62,6 +62,7 @@ import { onRequestPatch as patchRegistration } from '../../functions/api/registr
 import { onRequestPost as payRegistration } from '../../functions/api/registrations/[id]/pay'
 import { onRequestGet as tournamentsGet } from '../../functions/api/tournaments'
 import { onRequestGet as tournamentGet } from '../../functions/api/tournaments/[id]'
+import { onRequestGet as liveGet } from '../../functions/api/tournaments/[id]/live'
 import {
   ALREADY_APPROVED,
   APPROVAL_CLOSED,
@@ -551,6 +552,7 @@ function callers(event: string, entry: string): Caller[] {
     { label: 'POST /api/admin/tournaments/[id]/announce', file: 'api/admin/tournaments/[id]/announce.ts', kind: 'guarded', run: (as) => status(invoke(announce, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'GET /api/admin/tournaments/[id]/directors', file: 'api/admin/tournaments/[id]/directors.ts', kind: 'guarded', run: (as) => status(invoke(getDirectors, { as, params: at() })) },
     { label: 'GET /api/tournaments/[id]', file: 'api/tournaments/[id].ts', kind: 'detail', run: (as) => status(invoke(tournamentGet, { as, params: at() })) },
+    { label: 'GET /api/tournaments/[id]/live', file: 'api/tournaments/[id]/live.ts', kind: 'detail', run: (as) => status(invoke(liveGet, { as, params: at() })) },
     {
       label: 'POST /api/me/payout-request',
       file: 'api/me/payout-request.ts',

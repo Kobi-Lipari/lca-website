@@ -48,6 +48,10 @@
 //      tree's functions/ like the first two. The two switches are off in the app
 //      itself; only this build turns them on.
 //
+//   5. builds an eighth time, for the live pages alone (WS07):
+//        dist-a11y-live   the a11y-on build's switches and newLive, nothing else
+//      with its own database in .wrangler/a11y/live (port 8809), served from the tree's functions/.
+//
 // npm run test:a11y runs this, then Playwright, whose webServer entries in
 // playwright.config.ts serve each build with `wrangler pages dev` on its own
 // database built here. It runs before Playwright rather than as Playwright's
@@ -127,7 +131,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yLiveVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -218,8 +222,27 @@ export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
-/** All seven builds: the two, the clubs build, the email build, the home build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
+/** The live pages build's type, apart from A11yVariant for the same reason as the clubs build's. */
+export interface A11yLiveVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-live'
+}
+
+/**
+ * The eighth build, for the live pages alone (WS07): the a11y-on build's switches and newLive, nothing else, on its own
+ * port, inspector port and database, served from the tree's functions/. Only the live pages' own spec files
+ * (test/a11y/live-*.spec.ts and hall-tv.spec.ts) run on it. newLive stays off in the app itself; only this build turns it on.
+ */
+export const A11Y_LIVE_VARIANT: A11yLiveVariant = {
+  name: 'a11y-live',
+  dist: 'dist-a11y-live',
+  flags: `${a11yOnFlags()},newLive`,
+  port: 8809,
+  inspectorPort: 9239,
+  persist: `${A11Y_PERSIST}/live`,
+}
+
+/** All eight builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, then the live pages build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_LIVE_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

@@ -10,6 +10,7 @@
 // '@/lib/api', which re-exports this file.
 
 import type { RawScan } from '@/lib/scanner/types'
+import type { LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 
 export interface ApiTournamentPairing {
@@ -149,4 +150,39 @@ export async function scanScoresheet(
     body: photo,
   })
   return handleResponse(response)
+}
+
+// ── Live pages (WS07) ──────────────────────────────────────────────
+
+export type LiveGame = ContractGame
+export type LiveNowEvent = ContractNowEvent
+export type LiveNowResponse = ContractNow
+export type LivePublication = ContractPublication
+export type LiveResponse = ContractLive
+export type LiveSection = ContractSection
+export type LiveStanding = ContractStanding
+
+/** What a poll of /live answers: new data, or "nothing changed" (304). */
+export type LiveFetch = { kind: 'changed'; data: LiveResponse; etag: string | null } | { kind: 'same' }
+
+/**
+ * One event's live data. Sends the last ETag so a quiet round answers 304;
+ * a 404 throws an ApiError the page words as "event not found".
+ */
+export async function getLive(tournamentId: string, etag?: string | null, signal?: AbortSignal): Promise<LiveFetch> {
+  const headers = await authHeaders()
+  const response = await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}/live`, {
+    headers: etag ? { ...headers, 'If-None-Match': etag } : headers,
+    signal,
+  })
+  if (response.status === 304) return { kind: 'same' }
+  const data = await handleResponse<LiveResponse>(response)
+  return { kind: 'changed', data, etag: response.headers.get('ETag') }
+}
+
+/** Every listed LCA event being played now; null when none (the endpoint answers 204). */
+export async function getLiveNow(signal?: AbortSignal): Promise<LiveNowResponse | null> {
+  const response = await fetch('/api/live/now', { signal })
+  if (response.status === 204) return null
+  return handleResponse<LiveNowResponse>(response)
 }

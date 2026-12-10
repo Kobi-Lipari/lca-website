@@ -50,9 +50,9 @@ const named = (needle: RegExp) => SRC.filter((f) => /\.tsx?$/.test(f) && strings
 const LOADER = 'src/lib/scopeStylesheets.ts'
 
 describe('where ThemeScope is used', () => {
-  it('the fixture page, the heritage layout, the governance documents and the Board page render it, and the site entry and routes do not import it', () => {
+  it('the fixture page, the heritage layout, the governance documents, the live pages frame and the Board page render it, and the site entry and routes do not import it', () => {
     const users = mentions(/from '@\/components\/ThemeScope'/)
-    expect(users).toEqual(['src/areas/governance/components/GovernanceDocuments.tsx', 'src/layouts/HeritageLayout.tsx', 'src/pages/BoardPage.tsx', 'src/pages/fixtures/ScopeFixturePage.tsx'])
+    expect(users).toEqual(['src/areas/governance/components/GovernanceDocuments.tsx', 'src/areas/live/components/LivePageFrame.tsx', 'src/layouts/HeritageLayout.tsx', 'src/pages/BoardPage.tsx', 'src/pages/fixtures/ScopeFixturePage.tsx'])
     for (const file of ['src/main.tsx', 'src/App.tsx']) expect(read(file), file).not.toMatch(/ThemeScope/)
   })
 

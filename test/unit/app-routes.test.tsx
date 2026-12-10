@@ -42,7 +42,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 48 with the asker's view of the one Email page (mailOnePage and mailAsk): src/pages/AnnounceAskPage.tsx is the 48th.
     // 49 with the Page not found page (the chrome design review that followed decision 118): src/pages/NotFoundPage.tsx, drawn at any unknown address with the chrome on.
     // 50 with WS02 step 10: src/pages/SearchPage.tsx, /search, behind siteSearch.
-    expect(pages.length).toBe(50)
+    // 52 with WS07: src/pages/TournamentStandingsPage.tsx and src/pages/TournamentTvPage.tsx, behind newLive.
+    expect(pages.length).toBe(52)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

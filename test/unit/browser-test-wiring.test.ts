@@ -88,6 +88,8 @@ describe('the scripts', () => {
     // And the two Seal Left header projects (test/unit/a11y-seal-build.test.ts).
     expect(script).toContain('--project=a11y-seal')
     expect(script).toContain('--project=a11y-seal-event')
+    // And the live pages' (test/a11y/live-*.spec.ts, test/a11y/hall-tv.spec.ts).
+    expect(script).toContain('--project=a11y-live')
     expect(script).not.toMatch(/e2e/)
     expect(existsSync(join(ROOT, 'test/a11y/global-setup.ts'))).toBe(true)
   })
