@@ -207,17 +207,12 @@ describe('the AC1 matrix reads what the criterion names', () => {
 })
 
 describe('test/a11y/known-violations.json after the sweep', () => {
-  it('keeps exactly the seven findings today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
+  it('keeps exactly the one finding today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { violations: Array<Record<string, string>> }
     expect(known.violations.map((v) => [v.project, v.route, v.rule, v.selector, v.impact])).toEqual([
       // Nine until decision 119's one row style took the lists' grey lines out; the banner's line has a new selector since its button changed.
       ['a11y-off', '/', 'color-contrast', '.border-lca-gold\\/30 > .gap-2.flex.items-center > span', 'serious'],
-      ['a11y-off', '/', 'target-size', '.w-5', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 1"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 2"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 3"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 4"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 5"]', 'serious'],
+      // The slideshow's six dots, seven findings in all before, went with HeroSlideshow (WS03).
     ])
   })
 })
@@ -294,7 +289,9 @@ describe('the records against the tree', () => {
       const id = row.split(' | ')[0].slice(2)
       const tests = [...row.matchAll(/`(test\/[^`\s*]+\.(?:ts|tsx|json))`/g)].map((m) => m[1])
       expect(tests.length, `${id} names a test file`).toBeGreaterThan(0)
-      for (const file of tests) expect(existsSync(join(ROOT, file)), `${id}: ${file}`).toBe(true)
+      // The slideshow's record of today's hero went with HeroSlideshow (WS03); the row still names it as it stood.
+      const DELETED_SINCE = ['test/unit/fixtures/home-hero-today.ts']
+      for (const file of tests) expect(existsSync(join(ROOT, file)) || DELETED_SINCE.includes(file), `${id}: ${file}`).toBe(true)
     }
   })
 

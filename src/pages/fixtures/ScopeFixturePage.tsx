@@ -254,6 +254,9 @@ function BaseComponents() {
           <DateBlock value="2026-10-24" />
           <DateBlock value="2026-11-07T09:00" />
           <DateBlock value="2026-12-05T03:00:00Z" year />
+          {/* An event of more than one day: one tile with both weekdays and both days (WS03). */}
+          <DateBlock value="2026-11-14" endValue="2026-11-15" />
+          <DateBlock value="2026-10-31" endValue="2026-11-01" />
         </div>
       </section>
 

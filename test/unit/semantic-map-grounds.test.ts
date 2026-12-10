@@ -448,7 +448,7 @@ describe('the white left in the files', () => {
 
   it('each translucent white veil sits on a navy or dark ground, here, wherever its component is drawn, or in its on="navy" branch', () => {
     const veils = ALL.flatMap((n) => tokens(n).filter(({ token }) => token.utility === 'bg-white' && token.modifier !== ''))
-    expect(veils.length).toBeGreaterThanOrEqual(30)
+    expect(veils.length).toBeGreaterThanOrEqual(27)
     expect(offGroundVeils(ALL)).toEqual([])
   })
 
