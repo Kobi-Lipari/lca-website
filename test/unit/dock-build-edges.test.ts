@@ -28,7 +28,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import ts from 'typescript'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import viteConfig, { COVER_VIEWPORT, TODAYS_VIEWPORT, inlineAsset, prepaintPlugin } from '../../vite.config'
 import { PREPAINT_SCRIPT } from '@/lib/colorScheme'
 
@@ -67,10 +67,6 @@ function transformed(mode: string, flags: string | undefined, featuresFile: stri
 const SCRIPT = { tag: 'script', children: PREPAINT_SCRIPT, injectTo: 'head-prepend' }
 /** The site's own page with viewport-fit=cover. */
 const COVERED = SITE_PAGE.replace(TODAYS_VIEWPORT, COVER_VIEWPORT)
-/** A made-up instant the build's clock is held at, so the meta the plugin writes is known. */
-const NOW = '2026-10-31T14:42:00.000Z'
-/** The site's own page as the chrome's build gives it: viewport-fit=cover, and the build's date on the next line, at the tag's indent. */
-const DATED = COVERED.replace(COVER_VIEWPORT, `${COVER_VIEWPORT}\n    <meta name="build-date" content="${NOW}" />`)
 
 describe('the viewport plugin\'s hooks, called as vite calls them', () => {
   const dirs: string[] = []
@@ -78,12 +74,6 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
     if (offFile) rmSync(dirname(offFile), { recursive: true, force: true })
     for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
   }, 60_000)
-  // Each build works out its own instant once; here its clock is held at NOW.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(NOW))
-  })
-  afterEach(() => vi.useRealTimers())
   /** A features file with the two switches written as given. */
   function featuresFile(look: boolean, nav: boolean): string {
     const dir = mkdtempSync(join(tmpdir(), 'lca-dock-features-'))
@@ -109,7 +99,7 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
     const result = transformed('a11y', flags)
     if (gives === 'the page as it is') expect(result).toBeUndefined()
     else if (gives === 'the script alone') expect(result).toEqual([SCRIPT])
-    else expect(result).toEqual({ html: DATED, tags: [SCRIPT] })
+    else expect(result).toEqual({ html: COVERED, tags: [SCRIPT] })
   })
 
   it.each(['production', 'development', 'test', 'A11Y'])('in the %s build, which reads no VITE_FLAGS, leaves the page as it is though VITE_FLAGS names both switches', (mode) => {
@@ -118,15 +108,15 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
 
   it('reads both switches from the features file in any build: the tag with both written on, the script alone with newLook on alone, and the page as it is with newNav on alone', () => {
     for (const mode of ['production', 'development', 'a11y']) {
-      expect(transformed(mode, undefined, featuresFile(true, true)), mode).toEqual({ html: DATED, tags: [SCRIPT] })
+      expect(transformed(mode, undefined, featuresFile(true, true)), mode).toEqual({ html: COVERED, tags: [SCRIPT] })
       expect(transformed(mode, undefined, featuresFile(true, false)), mode).toEqual([SCRIPT])
       expect(transformed(mode, undefined, featuresFile(false, true)), mode).toBeUndefined()
       expect(transformed(mode, undefined, featuresFile(false, false)), mode).toBeUndefined()
     }
     // The file as it is, both on since decision 117: the script and the tag in every build.
-    for (const mode of ['production', 'development', 'a11y']) expect(transformed(mode, undefined, join(ROOT, 'src/lib/features.ts')), mode).toEqual({ html: DATED, tags: [SCRIPT] })
+    for (const mode of ['production', 'development', 'a11y']) expect(transformed(mode, undefined, join(ROOT, 'src/lib/features.ts')), mode).toEqual({ html: COVERED, tags: [SCRIPT] })
     // Written on in the file, a switch needs no VITE_FLAGS; written off, VITE_FLAGS turns it on in the accessibility test build alone.
-    expect(transformed('a11y', 'newNav', featuresFile(true, false))).toEqual({ html: DATED, tags: [SCRIPT] })
+    expect(transformed('a11y', 'newNav', featuresFile(true, false))).toEqual({ html: COVERED, tags: [SCRIPT] })
     expect(transformed('production', 'newNav', featuresFile(true, false))).toEqual([SCRIPT])
   })
 
@@ -141,22 +131,16 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
     expect(COVERED.indexOf('<meta charset="UTF-8" />')).toBeLessThan(COVERED.indexOf(COVER_VIEWPORT))
   })
 
-  it('with the chrome on, adds the build\'s date as one line right after the viewport tag, at its indent, and changes no other line of the page', () => {
+  it('with the chrome on, changes the viewport tag alone and writes no build-date meta', () => {
     const result = transformed('a11y', 'newLook,newNav') as { html: string }
-    expect(result.html).toBe(DATED)
-    const before = COVERED.split('\n')
-    const after = result.html.split('\n')
-    const at = before.findIndex((line) => line.includes(COVER_VIEWPORT))
-    expect(at).toBeGreaterThan(0)
-    expect(after).toEqual([...before.slice(0, at + 1), `    <meta name="build-date" content="${NOW}" />`, ...before.slice(at + 1)])
-    expect(result.html.match(/name="build-date"/g)).toHaveLength(1)
-    expect(result.html.indexOf('<meta charset="UTF-8" />')).toBeLessThan(result.html.indexOf('name="build-date"'))
+    expect(result.html).toBe(COVERED)
+    expect(result.html).not.toContain('build-date')
   })
 
   it('gives each build its own answer: one build\'s switches never carry over to the next made with the same plugin', () => {
     const plugin = prepaintPlugin(writtenOff()) as unknown as Hooks
     plugin.configResolved({ mode: 'a11y', env: { VITE_FLAGS: 'newLook,newNav' } })
-    expect(plugin.transformIndexHtml(SITE_PAGE)).toEqual({ html: DATED, tags: [SCRIPT] })
+    expect(plugin.transformIndexHtml(SITE_PAGE)).toEqual({ html: COVERED, tags: [SCRIPT] })
     plugin.configResolved({ mode: 'a11y', env: { VITE_FLAGS: 'newLook' } })
     expect(plugin.transformIndexHtml(SITE_PAGE)).toEqual([SCRIPT])
     plugin.configResolved({ mode: 'a11y', env: {} })
