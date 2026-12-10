@@ -20,6 +20,13 @@ import {
   announceRequestReadSchema,
   announceRequestSaveSchema,
 } from './announceRequests'
+import {
+  adminSummaryResponseSchema,
+  automationSeenRequestSchema,
+  automationSeenResponseSchema,
+  automationsResponseSchema,
+  queueResponseSchema,
+} from './adminHome'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   campaignScheduleRequestSchema,
@@ -156,7 +163,24 @@ import {
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
+import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
+import {
+  eventScannedGamesResponseSchema,
+  gameSharingRequestSchema,
+  gameSharingResponseSchema,
+  myGamesResponseSchema,
+  myTournamentGamesResponseSchema,
+  scanJobCreatedResponseSchema,
+  scanJobFormSchema,
+  scanJobStateResponseSchema,
+  scannedGamePatchRequestSchema,
+  scannedGamePatchResponseSchema,
+  scannedGameRemovedResponseSchema,
+  scannedGameResponseSchema,
+  scannedGameUnlinkedResponseSchema,
+  sharedGameResponseSchema,
+} from './scanner'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 export type ContractMethod = (typeof CONTRACT_METHODS)[number]
@@ -244,6 +268,19 @@ export const contracts = {
   // The letter pickers' member search, by name, answering ids and names alone.
   'admin/mail/people-search': {
     GET: { response: mailPeopleSearchResponseSchema },
+  },
+  // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/queue': {
+    GET: { response: queueResponseSchema },
+  },
+  'admin/automations': {
+    GET: { response: automationsResponseSchema },
+  },
+  'admin/automations/[id]/seen': {
+    POST: { request: automationSeenRequestSchema, response: automationSeenResponseSchema },
+  },
+  'admin/summary': {
+    GET: { response: adminSummaryResponseSchema },
   },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {
@@ -409,6 +446,10 @@ export const contracts = {
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },
   },
+  // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
+  'me/event-mode': {
+    GET: { response: eventModeResponseSchema },
+  },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },
   },
@@ -441,6 +482,38 @@ export const contracts = {
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },
+  },
+  // The scanner (WS15). POST scan/jobs takes a form, not JSON: its fields beside the photos are checked by
+  // scanJobFormSchema. The photo address, games/[id]/photos/[page], answers with the image and is on the coverage
+  // test's excluded list.
+  'scan/jobs': {
+    POST: { request: scanJobFormSchema, response: scanJobCreatedResponseSchema },
+  },
+  'scan/jobs/[id]': {
+    GET: { response: scanJobStateResponseSchema },
+  },
+  'me/games': {
+    GET: { response: myGamesResponseSchema },
+  },
+  'me/tournament-games': {
+    GET: { response: myTournamentGamesResponseSchema },
+  },
+  'me/children/[id]/game-sharing': {
+    PUT: { request: gameSharingRequestSchema, response: gameSharingResponseSchema },
+  },
+  'games/[id]': {
+    GET: { response: scannedGameResponseSchema },
+    PATCH: { request: scannedGamePatchRequestSchema, response: scannedGamePatchResponseSchema },
+    DELETE: { response: scannedGameRemovedResponseSchema },
+  },
+  'games/shared/[slug]': {
+    GET: { response: sharedGameResponseSchema },
+  },
+  'tournaments/[id]/scanned-games': {
+    GET: { response: eventScannedGamesResponseSchema },
+  },
+  'admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink': {
+    POST: { response: scannedGameUnlinkedResponseSchema },
   },
 } satisfies Record<string, RouteContracts>
 

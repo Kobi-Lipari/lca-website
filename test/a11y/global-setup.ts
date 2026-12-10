@@ -3,7 +3,7 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
@@ -11,6 +11,8 @@
 //      a11y-on turns on the new look, the heritage look and the five switches
 //      of the new header, menus, footer, search and event strip, which show
 //      only with the new look on as well (chromeOn in src/lib/nav.ts).
+//      a11y-on also turns on scanner2 (WS15), so /scanner and the scanner's
+//      pages are read with the new scanner; a11y-off keeps it off.
 //      The mode is what lets src/lib/features.ts read VITE_FLAGS and what
 //      adds the /__fixtures/:name page; every value the build reads is given
 //      on the command line here, so a developer's own .env files never leak
@@ -102,7 +104,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 
@@ -127,7 +129,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yTournamentsVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yTournamentsVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -218,13 +220,33 @@ export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
+/** The Scholastic build's type, apart from A11yVariant for the same reason as the email build's. */
+export interface A11yScholasticVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-scholastic'
+}
+
+/**
+ * The ninth build, for the new Scholastic page and its look alone: the a11y-on build's seven switches, newScholastic and
+ * themeScholastic, nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
+ * test/a11y/scholastic-*.spec.ts runs on it. The two switches stay
+ * off in the app itself; only this build turns them on.
+ */
+export const A11Y_SCHOLASTIC_VARIANT: A11yScholasticVariant = {
+  name: 'a11y-scholastic',
+  dist: 'dist-a11y-scholastic',
+  flags: `${a11yOnFlags()},newScholastic,themeScholastic`,
+  port: 8809,
+  inspectorPort: 9239,
+  persist: `${A11Y_PERSIST}/scholastic`,
+}
+
 /** The new Tournaments page's build type, apart from A11yVariant for the same reason as the clubs build's. */
 export interface A11yTournamentsVariant extends Omit<A11yVariant, 'name'> {
   name: 'a11y-tournaments'
 }
 
 /**
- * The eighth build, for the new Tournaments page and its partner pages (WS04): the a11y-on build's switches and
+ * The tenth build, for the new Tournaments page and its partner pages (WS04): the a11y-on build's switches and
  * newTournaments, nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
  * test/a11y/tournaments-new.spec.ts, and the pages of scopes.spec.ts that name this build, run on it. newTournaments
  * stays off in the app itself; only this build turns it on.
@@ -233,13 +255,13 @@ export const A11Y_TOURNAMENTS_VARIANT: A11yTournamentsVariant = {
   name: 'a11y-tournaments',
   dist: 'dist-a11y-tournaments',
   flags: `${a11yOnFlags()},newTournaments`,
-  port: 8809,
-  inspectorPort: 9239,
+  port: 8810,
+  inspectorPort: 9240,
   persist: `${A11Y_PERSIST}/tournaments`,
 }
 
-/** All eight builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, then the tournaments build. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_TOURNAMENTS_VARIANT]
+/** All ten builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, then the tournaments build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

@@ -38,7 +38,7 @@ describe('the tournaments build', () => {
 
   it('has a folder, port, inspector port and database of its own', () => {
     expect([A11Y_TOURNAMENTS_VARIANT.dist, A11Y_TOURNAMENTS_VARIANT.port, A11Y_TOURNAMENTS_VARIANT.inspectorPort, A11Y_TOURNAMENTS_VARIANT.persist])
-      .toEqual(['dist-a11y-tournaments', 8809, 9239, `${A11Y_PERSIST}/tournaments`])
+      .toEqual(['dist-a11y-tournaments', 8810, 9240, `${A11Y_PERSIST}/tournaments`])
     for (const key of ['dist', 'port', 'inspectorPort', 'persist'] as const) {
       expect(new Set(A11Y_ALL_VARIANTS.map((v) => v[key])).size, key).toBe(A11Y_ALL_VARIANTS.length)
     }
@@ -58,12 +58,12 @@ describe('the tournaments build', () => {
     expect(runs(project('a11y-tournaments'), join(A11Y, 'home.spec.ts'))).toBe(false)
     for (const other of config.projects.filter((p) => p.name.startsWith('a11y') && p.name !== 'a11y-tournaments')) expect(runs(other, own), other.name).toBe(false)
     expect(runs(project('a11y-on'), scopes)).toBe(true)
-    expect(project('a11y-tournaments').use?.baseURL).toBe('http://127.0.0.1:8809')
+    expect(project('a11y-tournaments').use?.baseURL).toBe('http://127.0.0.1:8810')
   })
 
   it('starts its server only when its project is asked for', async () => {
-    expect((await configFor('a11y-on')).webServer.some((s) => s.url.includes(':8809'))).toBe(false)
+    expect((await configFor('a11y-on')).webServer.some((s) => s.url.includes(':8810'))).toBe(false)
     const asked = await configFor('a11y-tournaments')
-    expect(asked.webServer.find((s) => s.url.includes(':8809'))?.command).toContain('pages dev dist-a11y-tournaments')
+    expect(asked.webServer.find((s) => s.url.includes(':8810'))?.command).toContain('pages dev dist-a11y-tournaments')
   })
 })

@@ -1,5 +1,5 @@
 // src/pages/ScholasticPage.tsx
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Calendar, ExternalLink, MapPin, Trophy, Users } from 'lucide-react'
 
@@ -13,6 +13,10 @@ import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { FEATURES } from '@/lib/features'
+import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
+import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
+import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
 
 function ScholasticCard({ t }: { t: UnifiedTournament }) {
   const isLca = t.is_lca === 1
@@ -83,7 +87,7 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
   )
 }
 
-export function ScholasticPage() {
+function ScholasticPageToday() {
   usePageTitle('Scholastic chess')
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
@@ -183,6 +187,9 @@ export function ScholasticPage() {
 
             </div>
 
+            {/* The notation kit's line, on the new Scholastic page only (scanner2 and newScholastic). */}
+            <ScholasticKitLine />
+
             <div className="mt-6 rounded-xl border-[3px] border-lca-gold bg-brand-navy p-5 text-white">
               <h3 className="font-semibold">Get involved</h3>
               <p className="mt-2 text-sm text-white/65 leading-relaxed">
@@ -197,5 +204,25 @@ export function ScholasticPage() {
         </div>
       </section>
     </div>
+  )
+}
+
+/**
+ * The Scholastic page. With newScholastic off it is today's page; with it on
+ * it is the one page for parents. The Bright Scholastic look wraps it when
+ * themeScholastic and newLook are on too, and the page waits (three seconds
+ * at most) for the look's stylesheet and faces before it first paints.
+ */
+export function ScholasticPage() {
+  if (!FEATURES.newScholastic) return <ScholasticPageToday />
+  const look = FEATURES.themeScholastic && FEATURES.newLook
+  if (!look) return <ScholasticParents afterBring={<ScholasticKitLine />} />
+  return (
+    <ThemeScope scope="scholastic" layout="box" data-layout="scholastic" className="bg-ground text-ink">
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <ScholasticParents afterBring={<ScholasticKitLine />} />
+        <ScopeStylesheetReady scope="scholastic" />
+      </Suspense>
+    </ThemeScope>
   )
 }

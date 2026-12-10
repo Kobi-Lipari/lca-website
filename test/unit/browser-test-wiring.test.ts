@@ -88,6 +88,8 @@ describe('the scripts', () => {
     // And the two Seal Left header projects (test/unit/a11y-seal-build.test.ts).
     expect(script).toContain('--project=a11y-seal')
     expect(script).toContain('--project=a11y-seal-event')
+    // A sixth, the Scholastic page's, is named too (test/a11y/scholastic-fonts.spec.ts).
+    expect(script).toContain('--project=a11y-scholastic')
     expect(script).not.toMatch(/e2e/)
     expect(existsSync(join(ROOT, 'test/a11y/global-setup.ts'))).toBe(true)
   })
@@ -281,7 +283,8 @@ describe('.dev.vars.a11y holds fake values only', () => {
     walk('functions')
     expect(used.size).toBeGreaterThan(5)
     // ASSETS is Pages' binding to the built site, which the page function of `/` reads the hero picture's file list from.
-    const resources = ['DB', 'CLUB_LOGOS', 'ASSETS']
+    // SCANS is the R2 bucket that keeps a scan's photo for 30 days (WS15).
+    const resources = ['DB', 'CLUB_LOGOS', 'ASSETS', 'SCANS']
     for (const name of used) {
       const covered = name in values || (A11Y_EMPTY_SECRETS as readonly string[]).includes(name) || resources.includes(name)
       expect(covered, `functions read env.${name}; add it to .dev.vars.a11y (fake) or A11Y_EMPTY_SECRETS`).toBe(true)

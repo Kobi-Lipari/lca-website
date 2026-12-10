@@ -10,7 +10,8 @@
 //   node --no-warnings --experimental-strip-types scripts/split-api.ts --check [--compare <rev>] [--map <path>] [--root <dir>]
 //
 // The map (scripts/moves/api-split.json by default) is a JSON object of
-// top-level name to target: 'http' or one of the eight areas. It names every
+// top-level name to target: 'http' or one of the areas (the eight of the
+// split, and the scanner area WS15 added, to which the scan call moved). It names every
 // top-level declaration in src/lib/api.ts, exported or not, so a private
 // helper goes where the map says (to http when several areas use it).
 //
@@ -34,9 +35,13 @@
 // 1. src/lib/api.ts holds nothing but export-from lines, and the names it
 //    exports equal the snapshot taken before the split
 //    (test/unit/fixtures/api-exports.json), each through one line only;
-// 2. each of those names is exported by exactly one of http.ts and the eight
-//    area modules, and each module declares exactly the names the map gives
-//    it;
+// 2. each of those names is exported by exactly one of http.ts and the area
+//    modules, and each module declares exactly the names the map gives it.
+//    An area module may re-export a file of its own folder
+//    (`export * from './gamesApi'`, the scanner's): that file counts as part
+//    of the module, and a name it re-exports from a module outside the
+//    client (`export type { ... } from '@domain/contracts'`) counts as one
+//    it declares;
 // 3. no area module imports src/lib/api.ts, http.ts imports nothing from
 //    src/areas or src/lib/api.ts, and no area index.ts re-exports api.ts.
 // With --compare <rev> it also reads src/lib/api.ts as it was at <rev> and
@@ -57,8 +62,8 @@ export const HTTP_PATH = 'src/lib/http.ts'
 export const MAP_PATH = 'scripts/moves/api-split.json'
 export const SNAPSHOT_PATH = 'test/unit/fixtures/api-exports.json'
 
-/** The areas, in the order the barrel re-exports them. */
-export const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance'] as const
+/** The areas, in the order the barrel re-exports them: the split's eight, then the scanner (WS15). */
+export const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance', 'scanner'] as const
 
 export type Target = 'http' | (typeof AREAS)[number]
 
@@ -108,6 +113,10 @@ const DESCRIPTIONS: Record<Target, string[]> = {
   governance: [
     "The governance area's calls to the site's API: board seats and officer",
     'photos, board members, governance documents and the board inbox.',
+  ],
+  scanner: [
+    "The scanner area's calls to the site's API: the scoresheet scanner and",
+    'its reading jobs, and the games it saves.',
   ],
 }
 
@@ -337,7 +346,7 @@ export function planSplit(apiText: string, map: Record<string, string>): Plan {
   const targetOf = new Map<string, Target>()
 
   for (const [name, target] of Object.entries(map)) {
-    if (!(TARGETS as readonly string[]).includes(target)) problems.push({ where: MAP_PATH, reason: `${name} names '${target}', which is not http or one of the eight areas` })
+    if (!(TARGETS as readonly string[]).includes(target)) problems.push({ where: MAP_PATH, reason: `${name} names '${target}', which is not http or one of the areas` })
     else if (!byName.has(name)) problems.push({ where: MAP_PATH, reason: `${name} is in the map but not declared in ${API_PATH}` })
     else targetOf.set(name, target as Target)
   }
@@ -500,6 +509,29 @@ function declaredNames(sf: ts.SourceFile): string[] {
   return sf.statements.filter((s) => !ts.isImportDeclaration(s) && !ts.isExportDeclaration(s)).flatMap(namesOf)
 }
 
+/** The files of its own folder a module re-exports whole (`export * from './x'`). */
+function siblingsOf(path: string, sf: ts.SourceFile): string[] {
+  const out: string[] = []
+  for (const s of sf.statements) {
+    if (ts.isExportDeclaration(s) && !s.exportClause && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && /^\.\/[\w-]+$/.test(s.moduleSpecifier.text)) {
+      const p = resolveSpecifier(path, s.moduleSpecifier.text)
+      if (p) out.push(p)
+    }
+  }
+  return out
+}
+
+/** The names a module re-exports by name from a module outside the client (`export type { A } from '@domain/contracts'`). */
+function outsideReexports(sf: ts.SourceFile): string[] {
+  const out: string[] = []
+  for (const s of sf.statements) {
+    if (ts.isExportDeclaration(s) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && !/^[.@]\//.test(s.moduleSpecifier.text) && s.exportClause && ts.isNamedExports(s.exportClause)) {
+      for (const e of s.exportClause.elements) out.push(e.name.text)
+    }
+  }
+  return out
+}
+
 export interface CheckResult {
   lines: string[]
   problems: string[]
@@ -521,6 +553,18 @@ export function checkSplit(root: string, map: Record<string, string>, snapshot: 
     }
     return sources.get(p)!
   }
+  /** A module's files: itself and the files of its folder it re-exports whole. */
+  const filesOf = (path: string, sf: ts.SourceFile): Array<[string, ts.SourceFile]> => [
+    [path, sf],
+    ...siblingsOf(path, sf).flatMap((p): Array<[string, ts.SourceFile]> => {
+      const sib = load(p)
+      return sib ? [[p, sib]] : []
+    }),
+  ]
+  /** What a module exports, with the files it re-exports whole. */
+  const moduleExports = (path: string, sf: ts.SourceFile) => filesOf(path, sf).flatMap(([, f]) => [...exportsOf(f), ...outsideReexports(f)])
+  /** What a module declares, with the files it re-exports whole and the names they re-export from outside the client. */
+  const moduleDeclared = (path: string, sf: ts.SourceFile) => filesOf(path, sf).flatMap(([, f]) => [...declaredNames(f), ...outsideReexports(f)])
   for (const s of barrel.statements) {
     if (!ts.isExportDeclaration(s) || !s.moduleSpecifier || !ts.isStringLiteral(s.moduleSpecifier) || s.isTypeOnly) {
       problems.push(`${API_PATH}:${lineOf(barrel, s.getStart(barrel))} is not an export-from line`)
@@ -533,7 +577,7 @@ export function checkSplit(root: string, map: Record<string, string>, snapshot: 
       problems.push(`${API_PATH} re-exports '${spec}', which is not a module in the repository`)
       continue
     }
-    const names = s.exportClause && ts.isNamedExports(s.exportClause) ? s.exportClause.elements.map((e) => e.name.text) : exportsOf(sf)
+    const names = s.exportClause && ts.isNamedExports(s.exportClause) ? s.exportClause.elements.map((e) => e.name.text) : moduleExports(target, sf)
     for (const n of names) viaBarrel.set(n, [...(viaBarrel.get(n) ?? []), target])
   }
   const want = new Set(snapshot)
@@ -553,14 +597,14 @@ export function checkSplit(root: string, map: Record<string, string>, snapshot: 
       problems.push(`${targetPath(t)} does not exist`)
       continue
     }
-    for (const n of exportsOf(sf)) owners.set(n, [...(owners.get(n) ?? []), t])
-    const declared = declaredNames(sf)
+    for (const n of moduleExports(targetPath(t), sf)) owners.set(n, [...(owners.get(n) ?? []), t])
+    const declared = moduleDeclared(targetPath(t), sf)
     const mapped = Object.entries(map).filter(([, v]) => v === t).map(([k]) => k)
     const notMapped = declared.filter((n) => !mapped.includes(n))
     const absent = mapped.filter((n) => !declared.includes(n))
     if (notMapped.length) problems.push(`${targetPath(t)} declares names the map gives elsewhere or not at all: ${notMapped.join(', ')}`)
     if (absent.length) problems.push(`${targetPath(t)} lacks names the map gives it: ${absent.join(', ')}`)
-    lines.push(`  ${targetPath(t)}: ${declared.length} declarations, ${exportsOf(sf).length} exports.`)
+    lines.push(`  ${targetPath(t)}: ${declared.length} declarations, ${moduleExports(targetPath(t), sf).length} exports.`)
   }
   for (const n of snapshot) {
     const o = owners.get(n) ?? []
@@ -572,12 +616,13 @@ export function checkSplit(root: string, map: Record<string, string>, snapshot: 
   const isApi = (from: string, spec: string) => spec === '@/lib/api' || resolveSpecifier(from, spec) === API_PATH
   const isArea = (from: string, spec: string) => (resolveSpecifier(from, spec) ?? '').startsWith('src/areas/')
   for (const t of TARGETS) {
-    const p = targetPath(t)
-    const sf = sources.get(p)
+    const sf = sources.get(targetPath(t))
     if (!sf) continue
-    for (const spec of specifiersOf(sf)) {
-      if (isApi(p, spec)) problems.push(`${p} imports '${spec}' (src/lib/api.ts)`)
-      if (t === 'http' && isArea(p, spec)) problems.push(`${p} imports '${spec}' from src/areas`)
+    for (const [p, f] of filesOf(targetPath(t), sf)) {
+      for (const spec of specifiersOf(f)) {
+        if (isApi(p, spec)) problems.push(`${p} imports '${spec}' (src/lib/api.ts)`)
+        if (t === 'http' && isArea(p, spec)) problems.push(`${p} imports '${spec}' from src/areas`)
+      }
     }
   }
   for (const a of AREAS) {

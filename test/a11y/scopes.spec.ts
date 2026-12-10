@@ -102,6 +102,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
+  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet Scanner'), words(page, 'Log in to scan a scoresheet')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & regional leadership'), words(page, 'Fixture Secretary')] },
   { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
@@ -115,6 +116,10 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments?view=map', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), words(page, 'Fixture Fall Open')] },
   { route: '/tournaments/p/fx-partner-1', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Fixture Gulf Coast Open'), page.locator('main').getByRole('region', { name: 'Facts' })] },
   { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] },
+  // The admin home and its Needs attention queue, drawn from made-up data on fixture pages until the test servers can
+  // sign in (WS08 criterion 28).
+  { route: '/__fixtures/admin-home', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Open the queue'), words(page, 'Automations · 2 needs a look')] },
+  { route: '/__fixtures/admin-queue', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Wrong date on a partner listing'), words(page, 'Monthly club check emails')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */

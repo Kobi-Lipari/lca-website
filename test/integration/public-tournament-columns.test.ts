@@ -106,10 +106,11 @@ describe('with the four columns there', () => {
     member = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
   })
 
-  it('has the four columns at the end of the table, as 0070 adds them, then the events slug of 0093 and live mode\'s four of 0094', async () => {
-    expect((await columnsOf()).slice(-9, -5)).toEqual([...FOUR])
-    expect((await columnsOf()).slice(-5, -4)).toEqual(['slug'])
-    expect((await columnsOf()).slice(-4)).toEqual(LIVE_MODE)
+  it('has the four columns at the end of the table, as 0070 adds them, then the events slug of 0093, live mode\'s four of 0094 and the scanner\'s two of 0098', async () => {
+    expect((await columnsOf()).slice(-11, -7)).toEqual([...FOUR])
+    expect((await columnsOf()).slice(-7, -6)).toEqual(['slug'])
+    expect((await columnsOf()).slice(-6, -2)).toEqual(LIVE_MODE)
+    expect((await columnsOf()).slice(-2)).toEqual(['scan_allowance', 'key_game_id'])
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {
