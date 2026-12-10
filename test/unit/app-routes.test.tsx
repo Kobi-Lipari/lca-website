@@ -43,7 +43,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 49 with the Page not found page (the chrome design review that followed decision 118): src/pages/NotFoundPage.tsx, drawn at any unknown address with the chrome on.
     // 50 with WS02 step 10: src/pages/SearchPage.tsx, /search, behind siteSearch.
     // 55 with WS15's five pages behind scanner2: My games, the game review, the shared game and the kit's two pages (GameReviewPage, MyGamesPage, ScannerKitPage, ScannerKitPrintPage, SharedGamePage).
-    expect(pages.length).toBe(55)
+    // 56 with the Champions tab's page behind aboutChampions (AboutChampionsPage).
+    expect(pages.length).toBe(56)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

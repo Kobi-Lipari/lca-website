@@ -222,15 +222,6 @@ const SWITCHES = {
   /** The new tabbed About page and its redirects; the new menus read it for their governance rows too. */
   newAbout: false,
 
-  /**
-   * The Champions tab of the About page, at /about/champions: the honor roll
-   * as a tabbed page of state and scholastic champions, by title and year,
-   * with filters, a name search and a detail for each champion. It shows only
-   * when newAbout is on as well. /champions stays as it is until the News
-   * work moves it (newNews).
-   */
-  aboutChampions: false,
-
   /** The new scoresheet scanner for active LCA members, with private drafts, My games and the printed kit. */
   scanner2: false,
 
@@ -396,6 +387,15 @@ const SWITCHES = {
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
   pageHeaderSeal: false,
+
+  /**
+   * The Champions tab of the About page, at /about/champions: the honor roll
+   * as a tabbed page of state and scholastic champions, by title and year,
+   * with filters, a name search and a detail for each champion. It shows only
+   * when newAbout is on as well. /champions stays as it is until the News
+   * work moves it (newNews).
+   */
+  aboutChampions: false,
 } as const
 
 /** The name of one switch. */

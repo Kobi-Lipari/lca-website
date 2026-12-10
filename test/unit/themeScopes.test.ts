@@ -25,7 +25,7 @@
 // - The nesting rule: base inside heritage is the one nesting allowed.
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { ALWAYS_BASE_PREFIXES, HERITAGE_ROUTES, HERITAGE_ROUTES_ABOUT, THEME_SCOPES, dataThemeOf, isThemeScope, nestingProblem, routeScope } from '@/lib/themeScopes'
+import { ALWAYS_BASE_PREFIXES, HERITAGE_ROUTES, HERITAGE_ROUTES_ABOUT, HERITAGE_ROUTE_CHAMPIONS, THEME_SCOPES, dataThemeOf, isThemeScope, nestingProblem, routeScope } from '@/lib/themeScopes'
 import { applies, indexCssRules, matchesScope, read, rootTokens, scopeTokens, specificity, substitute, type RootState } from './helpers/cssTokens'
 
 const rules = indexCssRules()
@@ -307,9 +307,9 @@ function layoutRoutes(source: string): LayoutRoutes {
  * HERITAGE_ROUTES_ABOUT (newAbout on), the three addresses they share
  * counted once. Exact set equality, as before.
  */
-const LAYOUT_ROUTES: readonly string[] = [...new Set([...HERITAGE_ROUTES, ...HERITAGE_ROUTES_ABOUT])]
+const LAYOUT_ROUTES: readonly string[] = [...new Set([...HERITAGE_ROUTES, ...HERITAGE_ROUTES_ABOUT, HERITAGE_ROUTE_CHAMPIONS])]
 /** Whether an address inside the layout resolves to heritage under at least one state of newAbout. */
-const heritageInEither = (p: string) => routeScope(p, { newAbout: false }) === 'heritage' || routeScope(p, { newAbout: true }) === 'heritage'
+const heritageInEither = (p: string) => routeScope(p, { newAbout: false }) === 'heritage' || routeScope(p, { newAbout: true }) === 'heritage' || routeScope(p, { newAbout: true, aboutChampions: true }) === 'heritage'
 
 /** Every problem with how an App.tsx gives the heritage layout its routes. */
 function layoutProblems(source: string): string[] {
@@ -368,7 +368,7 @@ describe('the heritage layout\'s routes in src/App.tsx (step 31)', () => {
     expect(layoutProblems(app.replace('FEATURES.themeHeritage ?', 'true ?'))).toEqual(['the layout route is chosen by true'])
     // A layout route written round the working routes, beside the right one.
     const second = app.replace('{/* ── Protected ── */}', '<Route element={<HeritageLayout />}><Route path="/dashboard" element={<DashboardPage />} /></Route>\n            {/* ── Protected ── */}')
-    expect(layoutProblems(second)).toEqual(expect.arrayContaining(['2 heritage layout routes', 'the layout lacks: /about, /governance/board, /governance/bylaws, /governance/minutes, /meeting, /champions, /about/board, /about/bylaws, /about/minutes']))
+    expect(layoutProblems(second)).toEqual(expect.arrayContaining(['2 heritage layout routes', 'the layout lacks: /about, /governance/board, /governance/bylaws, /governance/minutes, /meeting, /champions, /about/board, /about/bylaws, /about/minutes, /about/champions']))
   })
 })
 
@@ -400,6 +400,10 @@ describe('routeScope with newAbout on', () => {
     const { heritageRoutes } = await import('@/lib/themeScopes')
     expect([...heritageRoutes({ newAbout: true })].sort()).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/champions', '/meeting'])
     for (const p of ['/about/board', '/about/bylaws', '/about/minutes', '/about', '/meeting']) expect(routeScope(p, { newAbout: true }), p).toBe('heritage')
+    // The Champions tab is heritage only with aboutChampions on as well, and never with newAbout off.
+    expect(routeScope('/about/champions', { newAbout: true }), '/about/champions').toBe('base')
+    expect(routeScope('/about/champions', { newAbout: true, aboutChampions: true }), '/about/champions').toBe('heritage')
+    expect(routeScope('/about/champions', { aboutChampions: true }), '/about/champions').toBe('base')
     for (const p of ['/governance/board', '/governance/bylaws', '/governance/minutes', '/governance']) expect(routeScope(p, { newAbout: true }), p).toBe('base')
   })
   it('keeps the six pages as they were with it off', () => {

@@ -179,7 +179,7 @@ describe('REDESIGN_STATUS.md, checkpoint X, W taken in: the parts against the fi
     expect(read('test/integration/harness.ts')).toContain('if (url.hostname === \'challenges.cloudflare.com\' && url.pathname === \'/turnstile/v0/siteverify\') {')
     if (!latest) return
     expect(filesUnder('functions').filter((f) => /\bawait limit\(/.test(codeOf(f)))).toEqual([CONFIRM])
-    expect(migrationFiles()).toHaveLength(68)
+    expect(migrationFiles()).toHaveLength(69)
     expect(migrationFiles().at(-1)).toBe('0071_rate_limits.sql')
     expect((JSON.parse(read('drizzle/meta/_journal.json')) as { entries: unknown[] }).entries).toHaveLength(17)
   })

@@ -74,11 +74,14 @@ export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
   '/champions',
 ]
 
+/** The Champions tab's address, a heritage page once aboutChampions is on (with newAbout). */
+export const HERITAGE_ROUTE_CHAMPIONS = '/about/champions'
+
 /** The heritage addresses under a set of switches. */
 export function heritageRoutes(switches: { newAbout: boolean; aboutChampions?: boolean }): readonly string[] {
   if (!switches.newAbout) return HERITAGE_ROUTES
   // The Champions tab, once aboutChampions puts it in the row.
-  return switches.aboutChampions ? [...HERITAGE_ROUTES_ABOUT, '/about/champions'] : HERITAGE_ROUTES_ABOUT
+  return switches.aboutChampions ? [...HERITAGE_ROUTES_ABOUT, HERITAGE_ROUTE_CHAMPIONS] : HERITAGE_ROUTES_ABOUT
 }
 
 /**
