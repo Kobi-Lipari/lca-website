@@ -66,6 +66,13 @@ import {
   workspaceRegionResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
+import {
+  confirmRequestSchema,
+  confirmResponseSchema,
+  gameReportResponseSchema,
+  reportQueueResponseSchema,
+  reportRequestSchema,
+} from './resultReports'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -161,6 +168,14 @@ import {
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
+import {
+  followRequestSchema,
+  followsResponseSchema,
+  roundAlertsLinkResponseSchema,
+  roundAlertsRequestSchema,
+  roundAlertsResponseSchema,
+  roundAlertsUnsubscribedResponseSchema,
+} from './liveAlerts'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 export type ContractMethod = (typeof CONTRACT_METHODS)[number]
@@ -420,14 +435,27 @@ export const contracts = {
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },
   },
+  'me/follows': {
+    GET: { response: followsResponseSchema },
+    POST: { request: followRequestSchema, response: followsResponseSchema },
+    DELETE: { request: followRequestSchema, response: followsResponseSchema },
+  },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },
   },
   'me/payout-request': {
     POST: { request: payoutRequestRequestSchema, response: payoutRequestResponseSchema },
   },
+  'me/round-alerts': {
+    GET: { response: roundAlertsResponseSchema },
+    PUT: { request: roundAlertsRequestSchema, response: roundAlertsResponseSchema },
+  },
   'me/tournament-creation': {
     GET: { response: tournamentCreationResponseSchema },
+  },
+  'round-alerts/unsubscribe/[token]': {
+    GET: { response: roundAlertsLinkResponseSchema },
+    POST: { response: roundAlertsUnsubscribedResponseSchema },
   },
   registrations: {
     POST: { request: createRegistrationRequestSchema, response: createRegistrationResponseSchema },
@@ -449,6 +477,16 @@ export const contracts = {
   },
   'tournaments/[id]': {
     GET: { response: tournamentDetailResponseSchema },
+  },
+  'tournaments/[id]/games/[gameId]/report': {
+    GET: { response: gameReportResponseSchema },
+    POST: { request: reportRequestSchema, response: gameReportResponseSchema },
+  },
+  'admin/tournaments/[id]/reports': {
+    GET: { response: reportQueueResponseSchema },
+  },
+  'admin/tournaments/[id]/games/[gameId]/confirm': {
+    POST: { request: confirmRequestSchema, response: confirmResponseSchema },
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },

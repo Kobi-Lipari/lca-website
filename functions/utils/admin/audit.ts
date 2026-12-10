@@ -176,6 +176,10 @@ export type AdminAction =
   | 'email_not_sent'
   // An LCA admin marked a failed or partial automation run seen (WS08, adminHome): the job's key, and the run's id in the detail.
   | 'automation_seen'
+  // A player's report of a game's result (WS07), and a director's confirm of a result: the event, the round and the
+  // board in the detail, never the player's words or an address.
+  | 'result_reported'
+  | 'result_confirmed'
 
 export interface AuditEntry {
   action: AdminAction

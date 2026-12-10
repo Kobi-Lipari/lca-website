@@ -92,7 +92,7 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/admin/campaigns/[id]/schedule.ts, a letter to chosen people's time changed or stopped (migration 0090): 131.
     // functions/api/admin/mail/people-search.ts, the letter pickers' names-only member search: 132.
     // functions/api/home.ts, GET /api/home for the redesigned homepage (WS03): 133.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(137)
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(143)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).

@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
+import { ResultReportsFixture } from '@/pages/fixtures/ResultReportsFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 
@@ -61,8 +62,9 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name.startsWith('admin-') || name === 'result-reports' ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
+  if (name === 'result-reports') return <ResultReportsFixture />
 
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
