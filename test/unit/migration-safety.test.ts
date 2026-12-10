@@ -120,7 +120,8 @@ describe('migrations never silently delete rows through cascades', () => {
     // 0076 (WS16 part 3, change B) adds six SET NULL links: newsletter_issues' club and request, and the four of announce_requests.
     // 0079 (the entrant sends) adds two CASCADE links: entrant_sends' event and entrant_send_rows' send.
     // 0090 (a letter to chosen people sent later) adds two SET NULL links: email_campaign_schedules' scheduled_by and created_by.
-    expect(links()).toHaveLength(33) // moved by the entrant sends (migration 0079), then by migration 0090
+    // 0094 (live mode) adds one CASCADE link: result_reports' game.
+    expect(links()).toHaveLength(34) // moved by the entrant sends (migration 0079), then by migration 0090, then by migration 0094
   })
 
   it('lists the sections and schedules tables of 0052 as cascade children', () => {

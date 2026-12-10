@@ -1,10 +1,13 @@
 // src/pages/BylawsPage.tsx
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
+import { BylawsReader } from '@/areas/governance/components/BylawsReader'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
+import { FEATURES } from '@/lib/features'
 import { canEditGovernance } from '@/areas/admin/roles'
 
 const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
@@ -20,12 +23,17 @@ export function BylawsPage() {
   const isAdmin = canEditGovernance(role)
   // In the heritage layout, under the new look, a thick-thin rule parts each list of documents from the next, and from the rules.
   const ornaments = useHeritageOrnaments()
+  const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'amendments'] : null)
 
   return (
     <GovLayout
       title="Bylaws & Rules"
       subtitle="The LCA constitution, amendments, and tournament rules"
+      updated={updatedLine(FEATURES.newAbout, stamp)}
     >
+      {FEATURES.newAbout ? (
+        <BylawsReader isAdmin={isAdmin} />
+      ) : (
       <div className="space-y-8">
         {/* RulesPage was retired; its document category lives on here so the
             board can still publish rules/policy documents when they exist.
@@ -57,6 +65,7 @@ export function BylawsPage() {
           </div>
         </div>
       </div>
+      )}
     </GovLayout>
   )
 }

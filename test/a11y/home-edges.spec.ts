@@ -169,13 +169,9 @@ test.describe('the still picture in its box', () => {
 test.describe('the hero when the lists below it fail', () => {
   test.use({ colorScheme: 'light' })
 
-  test('both builds: with both lists answering "database is locked", the hero is drawn in full, as it is when they answer', async ({ page }, testInfo) => {
-    const still = testInfo.project.name === ON
-    // The slideshow with newLook off waits on the page clock, so both loads show its first slide.
-    const start = new Date('2026-10-21T12:00:00-05:00')
-    await page.clock.install({ time: start })
-    await page.clock.pauseAt(new Date(start.getTime() + 1000))
-    const answered = await (await openHome(page, still)).evaluate((el) => el.outerHTML)
+  test('both builds: with both lists answering "database is locked", the hero is drawn in full, as it is when they answer', async ({ page }) => {
+    // Both builds draw the one still picture since WS03 deleted the slideshow, so both wait for it.
+    const answered = await (await openHome(page, true)).evaluate((el) => el.outerHTML)
 
     const lists: string[] = []
     for (const pattern of ['**/api/clearinghouse*', '**/api/clubs']) {
@@ -184,7 +180,7 @@ test.describe('the hero when the lists below it fail', () => {
         return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: LOCKED }) })
       })
     }
-    const hero = await openHome(page, still)
+    const hero = await openHome(page, true)
     await expect(page.getByText('No upcoming tournaments.')).toBeVisible()
     await expect(page.getByText('No clubs listed yet.')).toBeVisible()
     expect([...new Set(lists)].sort()).toEqual(['/api/clearinghouse', '/api/clubs'])

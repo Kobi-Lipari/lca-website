@@ -104,7 +104,7 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
     ['newLook,themeHeritage', 'the script alone'],
     ['newLook,newNav', 'the script and the tag'],
     [' newNav , newLook ', 'the script and the tag'],
-    ['newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker', 'the script and the tag'],
+    ['newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout', 'the script and the tag'],
   ])('in the accessibility test build with VITE_FLAGS %j, the switches written off, gives %s', (flags, gives) => {
     const result = transformed('a11y', flags)
     if (gives === 'the page as it is') expect(result).toBeUndefined()

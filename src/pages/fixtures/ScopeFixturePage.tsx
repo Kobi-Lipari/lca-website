@@ -64,7 +64,7 @@ export function ScopeFixturePage() {
   usePageTitle(known || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
 
-  if (!known) {
+  if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-bold">No fixture named "{name}"</h1>
@@ -254,6 +254,9 @@ function BaseComponents() {
           <DateBlock value="2026-10-24" />
           <DateBlock value="2026-11-07T09:00" />
           <DateBlock value="2026-12-05T03:00:00Z" year />
+          {/* An event of more than one day: one tile with both weekdays and both days (WS03). */}
+          <DateBlock value="2026-11-14" endValue="2026-11-15" />
+          <DateBlock value="2026-10-31" endValue="2026-11-01" />
         </div>
       </section>
 
@@ -380,3 +383,5 @@ function HeritageParts() {
     </section>
   )
 }
+
+import { WorkspaceFixturePage } from '@/pages/fixtures/WorkspaceFixturePage'

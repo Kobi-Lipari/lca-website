@@ -25,7 +25,7 @@
 // - The nesting rule: base inside heritage is the one nesting allowed.
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { ALWAYS_BASE_PREFIXES, HERITAGE_ROUTES, THEME_SCOPES, dataThemeOf, isThemeScope, nestingProblem, routeScope } from '@/lib/themeScopes'
+import { ALWAYS_BASE_PREFIXES, HERITAGE_ROUTES, HERITAGE_ROUTES_ABOUT, THEME_SCOPES, dataThemeOf, isThemeScope, nestingProblem, routeScope } from '@/lib/themeScopes'
 import { applies, indexCssRules, matchesScope, read, rootTokens, scopeTokens, specificity, substitute, type RootState } from './helpers/cssTokens'
 
 const rules = indexCssRules()
@@ -298,6 +298,16 @@ function layoutRoutes(source: string): LayoutRoutes {
   return out
 }
 
+/**
+ * The layout holds the routes of both switch states, each written once: the
+ * six of HERITAGE_ROUTES (newAbout off) and the About tabs of
+ * HERITAGE_ROUTES_ABOUT (newAbout on), the three addresses they share
+ * counted once. Exact set equality, as before.
+ */
+const LAYOUT_ROUTES: readonly string[] = [...new Set([...HERITAGE_ROUTES, ...HERITAGE_ROUTES_ABOUT])]
+/** Whether an address inside the layout resolves to heritage under at least one state of newAbout. */
+const heritageInEither = (p: string) => routeScope(p, { newAbout: false }) === 'heritage' || routeScope(p, { newAbout: true }) === 'heritage'
+
 /** Every problem with how an App.tsx gives the heritage layout its routes. */
 function layoutProblems(source: string): string[] {
   const found = layoutRoutes(source)
@@ -306,12 +316,12 @@ function layoutProblems(source: string): string[] {
   for (const layout of found.layouts) {
     if (layout.path !== null) problems.push(`the layout route has a path of its own: ${layout.path}`)
     if (layout.redirects > 0) problems.push(`the layout holds ${layout.redirects} redirect(s)`)
-    const extra = layout.holds.filter((p) => !HERITAGE_ROUTES.includes(p))
-    const missing = HERITAGE_ROUTES.filter((p) => !layout.holds.includes(p))
+    const extra = layout.holds.filter((p) => !LAYOUT_ROUTES.includes(p))
+    const missing = LAYOUT_ROUTES.filter((p) => !layout.holds.includes(p))
     if (extra.length > 0) problems.push(`the layout holds routes that are not heritage pages: ${extra.join(', ')}`)
     if (missing.length > 0) problems.push(`the layout lacks: ${missing.join(', ')}`)
     if (layout.holds.length !== new Set(layout.holds).size) problems.push('the layout holds a route twice')
-    for (const p of layout.holds) if (routeScope(p.replace(/:\w+/g, 'fx-1')) !== 'heritage') problems.push(`${p} inside the layout resolves to ${routeScope(p)}`)
+    for (const p of layout.holds) if (!heritageInEither(p.replace(/:\w+/g, 'fx-1'))) problems.push(`${p} inside the layout resolves to ${routeScope(p)}`)
   }
   if (found.condition !== 'FEATURES.themeHeritage') problems.push(`the layout route is chosen by ${found.condition ?? 'nothing'}`)
   return problems
@@ -323,7 +333,7 @@ describe('the heritage layout\'s routes in src/App.tsx (step 31)', () => {
   it('one layout route, with no path of its own, holds exactly the six heritage routes and nothing else', () => {
     expect(layoutProblems(app)).toEqual([])
     const { layouts } = layoutRoutes(app)
-    expect([...layouts[0].holds].sort()).toEqual([...HERITAGE_ROUTES].sort())
+    expect([...layouts[0].holds].sort()).toEqual([...LAYOUT_ROUTES].sort())
   })
 
   it('is drawn only when themeHeritage is on; with it off the same six routes are listed with the rest, written once', () => {
@@ -331,10 +341,10 @@ describe('the heritage layout\'s routes in src/App.tsx (step 31)', () => {
     expect(found.condition).toBe('FEATURES.themeHeritage')
     expect(found.otherwise).toBe('HERITAGE_PAGES')
     // Each of the six is written once in the file, inside the one constant both branches draw.
-    for (const path of HERITAGE_ROUTES) expect(APP_ROUTES.filter((p) => p === path), path).toHaveLength(1)
+    for (const path of LAYOUT_ROUTES) expect(APP_ROUTES.filter((p) => p === path), path).toHaveLength(1)
     // Outside the layout every route is base: the working routes, the redirects and the rest.
-    const outside = found.outside.filter((p) => !HERITAGE_ROUTES.includes(p))
-    expect(outside.length).toBe(APP_ROUTES.length - HERITAGE_ROUTES.length)
+    const outside = found.outside.filter((p) => !LAYOUT_ROUTES.includes(p))
+    expect(outside.length).toBe(APP_ROUTES.length - LAYOUT_ROUTES.length)
     for (const path of outside) expect(routeScope(filled(path)), path).toBe('base')
   })
 
@@ -355,7 +365,7 @@ describe('the heritage layout\'s routes in src/App.tsx (step 31)', () => {
     expect(layoutProblems(app.replace('FEATURES.themeHeritage ?', 'true ?'))).toEqual(['the layout route is chosen by true'])
     // A layout route written round the working routes, beside the right one.
     const second = app.replace('{/* ── Protected ── */}', '<Route element={<HeritageLayout />}><Route path="/dashboard" element={<DashboardPage />} /></Route>\n            {/* ── Protected ── */}')
-    expect(layoutProblems(second)).toEqual(expect.arrayContaining(['2 heritage layout routes', 'the layout lacks: /about, /governance/board, /governance/bylaws, /governance/minutes, /meeting, /champions']))
+    expect(layoutProblems(second)).toEqual(expect.arrayContaining(['2 heritage layout routes', 'the layout lacks: /about, /governance/board, /governance/bylaws, /governance/minutes, /meeting, /champions, /about/board, /about/bylaws, /about/minutes']))
   })
 })
 
@@ -379,5 +389,18 @@ describe('nestingProblem: scopes nest one level only', () => {
     expect(nestingProblem(['heritage', 'base'], 'base')).toMatch(/one level only/)
     expect(nestingProblem(['heritage', 'base'], 'heritage')).toMatch(/one level only/)
     expect(nestingProblem(['heritage', 'base'], 'live')).toMatch(/one level only/)
+  })
+})
+
+describe('routeScope with newAbout on', () => {
+  it('draws the About tabs and the annual meeting in heritage, and the old governance addresses in base', async () => {
+    const { heritageRoutes } = await import('@/lib/themeScopes')
+    expect([...heritageRoutes({ newAbout: true })].sort()).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/champions', '/meeting'])
+    for (const p of ['/about/board', '/about/bylaws', '/about/minutes', '/about', '/meeting']) expect(routeScope(p, { newAbout: true }), p).toBe('heritage')
+    for (const p of ['/governance/board', '/governance/bylaws', '/governance/minutes', '/governance']) expect(routeScope(p, { newAbout: true }), p).toBe('base')
+  })
+  it('keeps the six pages as they were with it off', () => {
+    expect(routeScope('/about/board', { newAbout: false })).toBe('base')
+    expect(routeScope('/governance/board', { newAbout: false })).toBe('heritage')
   })
 })

@@ -30,8 +30,8 @@ import { listedWhere } from '../../functions/utils/events/listing'
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
-/** The files whose public queries of tournaments take the listing condition from listedWhere. */
-const LISTED = ['functions/api/search.ts', 'functions/utils/search.ts', 'functions/sitemap.xml.ts', 'functions/utils/clubs/pageAnswer.ts']
+/** The files whose public queries of tournaments take the listing condition from listedWhere; WS03 added the home page's own four: GET /api/home and its reader, GET /api/clearinghouse and GET /api/champions. */
+const LISTED = ['functions/api/search.ts', 'functions/utils/search.ts', 'functions/sitemap.xml.ts', 'functions/utils/clubs/pageAnswer.ts', 'functions/api/home.ts', 'functions/utils/events/home.ts', 'functions/api/clearinghouse.ts', 'functions/api/champions.ts']
 
 /** The rule's one home, which names the column. */
 const HOME = 'functions/utils/events/listing.ts'

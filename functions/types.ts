@@ -2,6 +2,8 @@
 import type { NameCheck } from '../domain/members/nameParts'
 export interface Env {
   DB: D1Database
+  /** Cloudflare Pages' binding to the site's built files; absent where the runtime gives none, as in a test. */
+  ASSETS?: Fetcher
   SUPABASE_URL: string
   SUPABASE_SERVICE_ROLE_KEY: string
   STRIPE_SECRET_KEY: string
@@ -157,6 +159,14 @@ export interface TournamentRow {
   approved_at: string | null
   /** The LCA admin who approved it, a members id; null until then (0070). */
   approved_by: string | null
+  /** 'idle', 'live' or 'finished' (0094). */
+  live_state: string
+  /** The round last published; null until one is (0094). */
+  current_round: number | null
+  /** The hall TV layout, 'cycle' or 'all' (0094). */
+  tv_layout: string
+  /** 1 when the hall TV also shows the standings (0094). */
+  tv_show_standings: number
 }
 
 export interface RegistrationRow {

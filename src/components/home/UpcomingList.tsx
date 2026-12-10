@@ -19,7 +19,7 @@ function Row({ t }: { t: UnifiedTournament }) {
   const place = placeLine(t)
   const body = (
     <>
-      <DateBlock value={t.start_date.slice(0, 10)} />
+      <DateBlock value={t.start_date.slice(0, 10)} endValue={t.end_date?.slice(0, 10)} />
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold text-ink">{t.name}</span>
         <span className="mt-0.5 block text-sm text-ink-muted">{eventDates(t)}{place ? ` · ${place}` : ''}</span>
