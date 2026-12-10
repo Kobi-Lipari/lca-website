@@ -231,7 +231,7 @@ describe('the committed map', () => {
 describe('the modules import in one direction', () => {
   it('only names what a module may import', () => {
     const allowed = (file: string, i: ImportInfo): boolean => {
-      if (file === HTTP) return i.specifier === '@/lib/supabase'
+      if (file === HTTP) return i.specifier === '@/lib/authClient'
       if (i.specifier === '@/lib/http') return !i.typeOnly
       if (i.specifier === '@domain/contracts') return i.typeOnly
       if (i.specifier === '@/lib/scanner/types') return i.typeOnly
@@ -297,8 +297,8 @@ describe('the modules import in one direction', () => {
     }
     visit(BARREL, [])
     expect(cycles).toEqual([])
-    // The walk reached the whole client, and src/lib/supabase beyond it.
-    for (const file of [HTTP, ...AREAS.map(moduleOf), 'src/lib/supabase.ts']) expect(state.get(file), file).toBe('done')
+    // The walk reached the whole client, and src/lib/authClient beyond it (which fetches src/lib/supabase on demand, so the walk does not follow it).
+    for (const file of [HTTP, ...AREAS.map(moduleOf), 'src/lib/authClient.ts']) expect(state.get(file), file).toBe('done')
   })
 
   it('imports no server code, zod or database package', () => {
