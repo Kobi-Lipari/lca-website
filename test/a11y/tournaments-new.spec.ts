@@ -28,6 +28,8 @@ const STATES = [
 
 const FIXTURE_ROW = 'Fixture Fall Open'
 
+const PARTNER = { name: 'the partner page', route: '/tournaments/p/fx-partner-1' } as const
+
 async function open(page: Page, route: string) {
   await openDrawn(page, route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Tournaments' }), page.getByRole('main').getByText(FIXTURE_ROW).first()])
   await page.evaluate(() => document.fonts.ready)
@@ -53,6 +55,23 @@ for (const scheme of SCHEMES) {
         expect(external, 'requests to hosts other than the local server').toEqual([])
       })
     }
+  }
+}
+
+for (const scheme of SCHEMES) {
+  for (const width of WIDTHS) {
+    test(`${PARTNER.name} reads clean on a ${scheme} device at ${width} pixels, with the organizer's site opening in a new tab`, async ({ page, external }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.setViewportSize({ width, height: 900 })
+      await openDrawn(page, PARTNER.route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Fixture Gulf Coast Open' }), page.getByRole('region', { name: 'Facts' })])
+      const site = page.getByRole('link', { name: /Registers on the organizer's site/ })
+      await expect(site).toHaveAttribute('target', '_blank')
+      await expect(site).toHaveAttribute('rel', /noopener/)
+      const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+      expect(results.violations.map((v) => `${v.id} at ${v.nodes.map((n) => n.target.map(String).join(' ')).join('; ')}`)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+      expect(external, 'requests to hosts other than the local server').toEqual([])
+    })
   }
 }
 

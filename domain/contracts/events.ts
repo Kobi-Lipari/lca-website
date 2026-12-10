@@ -951,6 +951,38 @@ export const eventsQuerySchema = z.looseObject({
   sort: z.string().optional(),
 })
 
+/**
+ * GET /api/events/partner/:slug (WS04): one partner listing for its page. Every
+ * field of the listing is as the clearinghouse sync wrote it, so any may be
+ * null; the page says "Not in the listing yet" for a blank one. `also_near` is
+ * the other upcoming events in the same city.
+ */
+export const partnerEventResponseSchema = z.strictObject({
+  listing: z.strictObject({
+    id: idSchema,
+    slug: z.string(),
+    name: z.string(),
+    start_date: z.string(),
+    end_date: z.string().nullable(),
+    organizer: z.string().nullable(),
+    city: z.string().nullable(),
+    state: z.string().nullable(),
+    venue: z.string().nullable(),
+    rating_system: z.string().nullable(),
+    eligibility: z.string().nullable(),
+    contact: z.string().nullable(),
+    link: z.string().nullable(),
+    synced_at: z.string().nullable(),
+  }),
+  also_near: z.array(z.strictObject({
+    id: idSchema,
+    source: z.enum(['lca', 'partner']),
+    slug: z.string().nullable(),
+    name: z.string(),
+    start_date: z.string(),
+  })),
+})
+
 export type TournamentStatus = z.infer<typeof tournamentStatusSchema>
 export type TournamentSection = z.infer<typeof tournamentSectionSchema>
 export type TournamentListItem = z.infer<typeof tournamentListItemSchema>
@@ -973,6 +1005,7 @@ export type RatingReportResponse = z.infer<typeof ratingReportResponseSchema>
 export type ClearinghouseResponse = z.infer<typeof clearinghouseResponseSchema>
 export type EventRow = z.infer<typeof eventRowSchema>
 export type EventsResponse = z.infer<typeof eventsResponseSchema>
+export type PartnerEventResponse = z.infer<typeof partnerEventResponseSchema>
 export type TournamentDirectorRequest = z.infer<typeof tournamentDirectorRequestSchema>
 export type TournamentDirectorsResponse = z.infer<typeof tournamentDirectorsResponseSchema>
 export type TournamentApprovalRequest = z.infer<typeof tournamentApprovalRequestSchema>

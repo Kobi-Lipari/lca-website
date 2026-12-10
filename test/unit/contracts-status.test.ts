@@ -40,7 +40,8 @@ describe('REDESIGN_STATUS.md, step 7', () => {
     // GET /api/clubs/[id]/photos/[photoId] (WS09 step 36) and GET /api/letter-images/[name] (a newsletter letter's
     // picture) answer with a JPEG, not JSON, so they have no contract and no pending line:
     // test/unit/contract-coverage.test.ts leaves them out, with the reason.
-    const pictures = 2
+    // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is the third left out the same way.
+    const pictures = 3
     expect(contracted + PENDING_COUNT + pictures).toBe(apiMethods.length)
   })
 
@@ -49,7 +50,8 @@ describe('REDESIGN_STATUS.md, step 7', () => {
       .filter((r) => r.segments[0] !== 'api' && r.segments[0] !== 'utils' && r.segments[0] !== 'db')
       .map((r) => r.file.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((f) => exportedMethods(readFileSync(join(ROOT, f), 'utf8')).length > 0)
-    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts'])
+    // WS04 added a partner listing's page, /tournaments/p/:slug.
+    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     for (const f of pageFiles) expect(status, f).toContain(`\`${f}\``)
   })
 

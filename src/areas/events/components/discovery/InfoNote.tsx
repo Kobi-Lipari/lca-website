@@ -9,7 +9,7 @@ import { Info } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { rangeWords } from './eventsView'
 
-export function InfoNote({ rows }: { rows: readonly EventRow[] }) {
+export function InfoNote({ rows, feedHref }: { rows: readonly EventRow[]; feedHref?: string | null }) {
   const lca = rows.filter((r) => r.source === 'lca').length
   const partner = rows.length - lca
   return (
@@ -18,6 +18,7 @@ export function InfoNote({ rows }: { rows: readonly EventRow[] }) {
       <p>
         {rows.length > 0 ? <>{rangeWords(rows)} · {lca} register on LCA · {partner} partner {partner === 1 ? 'listing' : 'listings'}. </> : 'No tournaments match these filters. '}
         LCA events register here. Partner events come from the Gulf South Tournament Clearinghouse and register on the organizer&apos;s site, which opens in a new tab.
+        {feedHref && <> <a href={feedHref} className="font-medium text-ink underline underline-offset-2">Subscribe to this list</a></>}
       </p>
     </div>
   )

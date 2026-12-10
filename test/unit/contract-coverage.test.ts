@@ -31,6 +31,10 @@ const EXCLUDED: Record<string, string> = {
     "Page route: serves the sitemap's XML, the site's club and event page addresses for search engines, or passes on to the site's HTML, not JSON.",
   'GET /tournaments/[id]':
     "Page route: serves the site's HTML with the event's link-preview tags in the head, not JSON.",
+  'GET /tournaments/p/[slug]':
+    "Page route: serves the site's HTML with a partner listing's link-preview tags and Event data in the head, not JSON (WS04).",
+  'GET /api/events/feed':
+    "Serves the events list as an iCalendar feed (text/calendar), the file behind webcal://, not JSON and not the site's HTML (WS04).",
   'GET /clubs/[id]':
     "Page route: serves the site's HTML with the club's link-preview tags in the head, not JSON.",
   'GET /news/[slug]':
@@ -173,12 +177,16 @@ describe('contract coverage', () => {
       'functions/robots.txt.ts',
       'functions/sitemap.xml.ts',
       'functions/tournaments/[id].ts',
+      'functions/tournaments/p/[slug].ts',
     ])
     // The two addresses under functions/api left out: each answers with the picture itself, a club's photo (WS09 step 36)
     // and a newsletter letter's picture.
     const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]']
-    expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures].sort())
+    // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is left out the same way, its reason saying it is not the site's HTML.
+    const feed = 'GET /api/events/feed'
+    expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures, feed].sort())
     for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)
+    expect(EXCLUDED[feed]).toMatch(/text\/calendar/)
   })
 
   it('has a contract test for every contract', () => {

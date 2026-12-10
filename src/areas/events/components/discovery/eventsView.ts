@@ -158,3 +158,12 @@ export function rangeWords(rows: readonly Pick<EventRow, 'start_date'>[]): strin
   return first === last ? `Showing ${formatDate(first)}` : `Showing ${formatDate(first)} to ${formatDate(last)}`
 }
 
+
+/**
+ * The calendar feed for the list as it is filtered, as a webcal:// address on this site: the same filters as the
+ * list, so a subscriber's calendar holds what the page shows. Null where there is no feed to give (the Results tab).
+ */
+export function feedAddress(filterText: string, host: string): string {
+  return `webcal://${host}/api/events/feed${filterText}`
+}
+

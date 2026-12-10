@@ -5,7 +5,9 @@
 // name, date, place and spots left. Hidden drafts keep the generic preview.
 // Nested paths (/tournaments/:id/pairings) are not matched by this file.
 import type { Env } from '../types'
-import { formatPreviewDate, withLinkPreview } from '../utils/events/linkPreview'
+import { eventJsonLd } from '../../domain/events/jsonLd'
+import { formatPreviewDate, pageAddress, withLinkPreview } from '../utils/events/linkPreview'
+import { splitLocation } from '../utils/events/discovery'
 
 interface TournamentPreviewRow {
   name: string
@@ -20,6 +22,8 @@ interface TournamentPreviewRow {
   status: string | null
   club_name: string | null
   registered: number
+  organizer: string | null
+  min_fee: number | null
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -28,7 +32,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const id = context.params.id as string
     const t = await context.env.DB.prepare(
       `SELECT t.name, t.date, t.end_date, t.location, t.venue, t.rounds, t.time_control,
-              t.max_players, t.registration_status, t.status, c.name AS club_name,
+              t.max_players, t.registration_status, t.status, c.name AS club_name, t.organizer,
+              (SELECT MIN(COALESCE(s.fee_regular, t.entry_fee)) FROM tournament_sections s WHERE s.tournament_id = t.id AND s.archived_at IS NULL) AS min_fee,
               (SELECT COUNT(*) FROM registrations r
                 WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered
          FROM tournaments t
@@ -55,7 +60,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .filter(Boolean)
       .join(' · ')
 
-    return withLinkPreview(shell, { title: t.name, description, type: 'article' }, context.env, context.request)
+    // Structured data for a listed event (the query above reads listed events only): its place, organizer and entry.
+    const place = splitLocation(t.location ?? '')
+    const address = pageAddress(context.env, context.request)
+    const open = t.registration_status === 'open'
+    const jsonLd = eventJsonLd({
+      name: t.name, start: t.date, end: t.end_date, venue: t.venue, city: place.city, state: place.state,
+      organizer: t.organizer ?? t.club_name ?? 'Louisiana Chess Association', url: address,
+      offer: t.min_fee !== null && t.status !== 'completed'
+        ? { price: t.min_fee, availability: !open ? 'announced' : t.max_players && t.registered >= t.max_players ? 'full' : 'open', url: address }
+        : null,
+    })
+    return withLinkPreview(shell, { title: t.name, description, type: 'article', jsonLd }, context.env, context.request)
   } catch (err) {
     console.error('tournament link preview failed', err)
     return shell

@@ -109,6 +109,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments?view=table', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('rowheader', { name: 'Fixture Fall Open' })] },
   { route: '/tournaments?view=calendar', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('grid')] },
   { route: '/tournaments?view=map', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), words(page, 'Fixture Fall Open')] },
+  { route: '/tournaments/p/fx-partner-1', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Fixture Gulf Coast Open'), page.locator('main').getByRole('region', { name: 'Facts' })] },
   { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] },
 ]
 

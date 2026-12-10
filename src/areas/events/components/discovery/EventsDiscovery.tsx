@@ -8,7 +8,7 @@
 // restore it and the address is the link: there is no "Copy link" control.
 // Keyboard: J and K move through the rows, Esc closes the preview and returns
 // the rail. The filters keep decision 120's x button on each filter in force.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
@@ -24,7 +24,7 @@ import { PreviewPane } from './PreviewPane'
 import { Rail } from './Rail'
 import { TableView } from './TableView'
 import { TabSwitcher, ViewSwitcher } from './ViewSwitcher'
-import { eventKey } from './eventsView'
+import { eventKey, feedAddress } from './eventsView'
 import { useEvents } from './useEvents'
 
 const VIEW_WORDS: Record<View, string> = { list: 'list', calendar: 'calendar', map: 'map', table: 'table' }
@@ -68,6 +68,10 @@ export function EventsDiscovery() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-event-row="${key}"]`)?.focus())
   }, [go, query, selectedKey])
 
+  // The row the keys last moved to, kept apart from the address so two presses in one breath step twice.
+  const movedTo = useRef<string | null>(null)
+  useEffect(() => { movedTo.current = selectedKey }, [selectedKey])
+
   // J and K move through the rows, Esc closes the preview. Typing in a field is left alone.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -77,10 +81,11 @@ export function EventsDiscovery() {
       if ((e.key !== 'j' && e.key !== 'k') || query.view === 'map') return
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
       if (rows.length === 0) return
-      const at = rows.findIndex((r) => eventKey(r) === selectedKey)
+      const at = rows.findIndex((r) => eventKey(r) === movedTo.current)
       const next = rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'j' ? 1 : -1)))]
       if (next) {
         e.preventDefault()
+        movedTo.current = eventKey(next)
         go({ ...query, event: eventKey(next) }, true)
         requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-event-row="${eventKey(next)}"]`)?.scrollIntoView?.({ block: 'nearest' }))
       }
@@ -128,7 +133,7 @@ export function EventsDiscovery() {
               />
               </div>
             </div>
-            <InfoNote rows={rows} />
+            <InfoNote rows={rows} feedHref={query.tab === 'upcoming' ? feedAddress(apiQueryString(query, todayDay), window.location.host) : null} />
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {loading && answer.rows.length === 0 ? (

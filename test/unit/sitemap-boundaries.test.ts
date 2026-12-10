@@ -55,6 +55,7 @@ describe('the sitemap route in the tree', () => {
       'functions/robots.txt.ts',
       'functions/sitemap.xml.ts',
       'functions/tournaments/[id].ts',
+      'functions/tournaments/p/[slug].ts',
     ])
   })
 
