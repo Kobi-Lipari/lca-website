@@ -193,7 +193,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     expect(route).toContain('root: clubPageBody(answer),')
     expect(codeOf(PREVIEW)).toContain('    rewriter.on(\'#root\', {')
     expect(codeOf(HTML)).toContain('\'@type\': \'SportsClub\'')
-    expect(read('public/_headers')).not.toMatch(/Content-Security-Policy/i)
+    expect(read('public/_headers')).not.toMatch(/^\s*Content-Security-Policy:/im)
   })
 
   it('names the 301s and the order they follow, as the route and the shared finder hold them', () => {
