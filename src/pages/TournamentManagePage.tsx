@@ -1,8 +1,10 @@
 // src/pages/TournamentManagePage.tsx
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { EventConsolePage } from '@/pages/EventConsolePage'
+import { EventSetupPage } from '@/pages/EventSetupPage'
 import {
-  AlertTriangle, ArrowLeft, Download, Eye, EyeOff, FileText, Mail, Plus,
+  AlertTriangle, ArrowLeft, Eye, EyeOff, Plus,
   Sparkles, Trash2, Trophy, UserPlus,
 } from 'lucide-react'
 
@@ -47,14 +49,11 @@ import { useAuth } from '@/contexts/auth-context'
 import { canAccessAdmin, canUseMailing, isViewOnlyAdmin, toolsHomeFor, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
-import { StandingsTable } from '@/areas/live/components/StandingsTable'
 import { ResultsEntry } from '@/areas/live/components/ResultsEntry'
 import { SectionRulesEditor } from '@/areas/events/components/SectionRulesEditor'
 import { gradeRangeText, parseGradeRange } from '@/lib/sectionRules'
 import { PrizesEditor } from '@/areas/events/components/PrizesEditor'
-import { UsChessUploadPanel } from '@/areas/events/components/UsChessUploadPanel'
-import { Crosstable } from '@/areas/live/components/Crosstable'
-import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
+import { ManageEmailTab, ManageStandingsTab, buildReportCsv } from '@/areas/workspace'
 import { FeeNotice, FeeNoticeStatus } from '@/areas/admin/components/FeeNotice'
 import { FEES_NEED_PAYOUT_ACCOUNT, feesRaised } from '@domain/events/creation'
 import { tierFees } from '@domain/events/sections'
@@ -203,34 +202,21 @@ function refusedForFees(err: unknown): boolean {
 
 const ALL_SECTIONS = '__all__'
 
-function buildReportCsv(report: ApiRatingReport): string {
-  const rounds = report.tournament.rounds
-  const header = ['Section', 'Pairing#', 'Name', 'USCF ID', 'Pre-Rating', 'Total']
-  for (let r = 1; r <= rounds; r++) {
-    header.push(`Rd${r}`, `Rd${r} Opp`, `Rd${r} Color`)
-  }
-  const esc = (v: string | number | null) => {
-    const s = v == null ? '' : String(v)
-    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const lines = [header.join(',')]
-  for (const section of report.sections) {
-    for (const p of section.players) {
-      const row = [
-        esc(section.name), p.pairingNum, esc(p.name), esc(p.uscfId),
-        p.preRating ?? '', p.score,
-      ]
-      for (let r = 1; r <= rounds; r++) {
-        const entry = p.rounds.find((x) => x.round === r)
-        row.push(entry?.code ?? 'U', entry?.opponentPairingNum ?? '', entry?.color ?? '')
-      }
-      lines.push(row.join(','))
-    }
-  }
-  return lines.join('\n')
+/**
+ * The manage page, and, with tdConsole on, the two director screens that
+ * share its chunk and its guard: the console at /admin/tournaments/:id?view=live
+ * and the setup checklist at ?view=setup. With the switch off, or with no
+ * view, this is today's page.
+ */
+export function TournamentManagePage() {
+  const [params] = useSearchParams()
+  const view = params.get('view')
+  if (FEATURES.tdConsole && view === 'live') return <EventConsolePage />
+  if (FEATURES.tdConsole && view === 'setup') return <EventSetupPage />
+  return <ManageEditor />
 }
 
-export function TournamentManagePage() {
+function ManageEditor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -2528,214 +2514,37 @@ export function TournamentManagePage() {
 
         {/* ══════════ STANDINGS ══════════ */}
         {activeTab === 'standings' && (
-          <>
-            {tournament && !viewOnly && (() => {
-              const pendingCount = games.filter((g) => g.result === 'pending').length
-              const roundsDone = sections.every((sec) =>
-                games.some((g) => g.section === sec.name && g.round >= tournament.rounds))
-              const finished = tournament.status === 'completed'
-              return (
-                <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4',
-                  finished ? 'border-ok-200 bg-ok-50' : 'bg-card')}>
-                  <div className="text-sm">
-                    <p className="font-semibold text-ink">
-                      {finished ? 'This event is finished' : roundsDone && pendingCount === 0 ? 'All rounds are in' : 'Event in progress'}
-                    </p>
-                    <p className="text-muted-foreground">
-                      {finished
-                        ? 'The public page shows final standings. Reopen it if a result needs correcting.'
-                        : pendingCount > 0
-                          ? `${pendingCount} result${pendingCount === 1 ? '' : 's'} still to enter.`
-                          : 'Finish the event to show final standings and close it out.'}
-                    </p>
-                  </div>
-                  <Button type="button" variant={finished ? 'outline' : 'default'} size="sm"
-                    className={finished ? '' : goldButtonClass}
-                    disabled={savingStatus || (!finished && pendingCount > 0)}
-                    onClick={() => handleSetStatus(finished ? 'active' : 'completed')}>
-                    {finished ? 'Reopen event' : 'Finish event'}
-                  </Button>
-                </div>
-              )
-            })()}
-            <div className="rounded-xl border bg-card p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-ink">Standings</h2>
-                {standings.length > 0 && (
-                  <div className="inline-flex rounded-lg border p-0.5 text-sm" role="tablist" aria-label="Standings view">
-                    {(['standings', 'crosstable'] as const).map((v) => (
-                      <button key={v} type="button" role="tab" aria-selected={standingsView === v} onClick={() => setStandingsView(v)}
-                        className={standingsView === v ? 'rounded-md bg-brand-navy px-3 py-1 font-medium text-white' : 'rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}>
-                        {v === 'standings' ? 'Standings' : 'Crosstable'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {standings.length === 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">Standings appear once results are recorded.</p>
-              ) : (
-                <div className="mt-4">
-                  {sections.map((sec) => (
-                    <div key={sec.name}>
-                      <PrizeWinners
-                        prizes={prizes}
-                        standings={standings}
-                        sectionName={sec.name}
-                        note={tournament?.status === 'completed'
-                          ? 'Shown on the public page.'
-                          : 'Provisional: updates as results come in, and goes on the public page when you finish the event.'}
-                      />
-                      {standingsView === 'standings'
-                        ? <StandingsTable standings={standings} sectionName={sec.name} showHeading={sections.length > 1} />
-                        : <Crosstable standings={standings} pairings={games} sectionName={sec.name} rounds={tournament?.rounds ?? 0} showHeading={sections.length > 1} />}
-                    </div>
-                  ))}
-                  {sections.every((s) => !s.prizes) && (
-                    <p className="text-xs text-muted-foreground">
-                      Set prizes on the Details tab (Sections, Prizes column) and the winners are worked out here, with ties split the US Chess way.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* US Chess rating report */}
-            {isRated && (
-              <div className="rounded-xl border bg-card p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="size-5 text-gold-ink" />
-                    <h2 className="text-lg font-bold text-ink">US Chess rating report</h2>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={reportLoading} onClick={handleLoadReport}>
-                      {reportLoading ? 'Loading…' : report ? 'Refresh report' : 'View report'}
-                    </Button>
-                    {report && (
-                      <Button type="button" variant="outline" size="sm" onClick={handleDownloadCsv}>
-                        <Download className="mr-1 size-3.5" />Download CSV
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Submit at uschess.org → your affiliate dashboard → Tournament Rating Reports → New Event.
-                  Upload the three files made below, or choose Start Blank and key in each section from the
-                  table. Only affiliate-authorized certified TDs can submit.
-                </p>
-
-                {report && (
-                  <div className="mt-4 space-y-6">
-                    {id && <UsChessUploadPanel key={JSON.stringify(report.upload?.settings ?? null)} tournamentId={id} report={report} canEdit={!viewOnly} />}
-                    {report.validationErrors.length > 0 && (
-                      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                        <p className="font-semibold">Fix these before submitting to US Chess:</p>
-                        <ul className="mt-1 list-disc pl-5">
-                          {report.validationErrors.map((e, i) => <li key={i}>{e}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    {report.sections.map((section) => (
-                      <div key={section.name}>
-                        <h3 className="mb-2 text-base font-semibold text-ink">{section.name}</h3>
-                        <div className="overflow-x-auto rounded-lg border">
-                          <table className="w-full text-left text-sm">
-                            <thead>
-                              <tr className="border-b bg-muted/50">
-                                <th className="px-3 py-2">#</th>
-                                <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">USCF ID</th>
-                                <th className="px-3 py-2">Rating</th>
-                                <th className="px-3 py-2">Total</th>
-                                {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (
-                                  <th key={r} className="px-3 py-2">Rd {r}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {section.players.map((p) => (
-                                <tr key={p.pairingNum} className="border-b last:border-0">
-                                  <td className="px-3 py-2 font-medium">{p.pairingNum}</td>
-                                  <td className="px-3 py-2">{p.name}</td>
-                                  <td className={cn('px-3 py-2 font-mono text-xs', !p.uscfId && 'text-destructive font-semibold')}>
-                                    {p.uscfId ?? 'MISSING'}
-                                  </td>
-                                  <td className="px-3 py-2 text-muted-foreground">{p.preRating ?? 'unr.'}</td>
-                                  <td className="px-3 py-2 font-semibold">
-                                    {p.score % 1 === 0 ? p.score : p.score.toFixed(1)}
-                                  </td>
-                                  {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => {
-                                    const entry = p.rounds.find((x) => x.round === r)
-                                    return (
-                                      <td key={r} className="px-3 py-2 font-mono text-xs">
-                                        {entry
-                                          ? `${entry.code}${entry.opponentPairingNum ?? ''}${entry.color ? `/${entry.color}` : ''}`
-                                          : 'U'}
-                                      </td>
-                                    )
-                                  })}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
+          <ManageStandingsTab
+            tournament={tournament}
+            tournamentId={id}
+            viewOnly={viewOnly}
+            sections={sections}
+            games={games}
+            standings={standings}
+            prizes={prizes}
+            standingsView={standingsView}
+            onStandingsView={setStandingsView}
+            savingStatus={savingStatus}
+            onSetStatus={handleSetStatus}
+            isRated={isRated}
+            report={report}
+            reportLoading={reportLoading}
+            onLoadReport={handleLoadReport}
+            onDownloadCsv={handleDownloadCsv}
+          />
         )}
 
         {/* ══════════ EMAIL ══════════ */}
         {activeTab === 'email' && (
-          <div className="rounded-xl border bg-card p-6 shadow-sm">
-            <div className="flex items-center gap-2">
-              <Mail className="size-5 text-gold-ink" />
-              <h2 className="text-lg font-bold text-ink">Email all entrants</h2>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Will send to {roster.filter((p) => !p.withdrawn_at && !p.member_id.startsWith('guest-')).length} active
-              entrants. Walk-ins and withdrawn players are not emailed.
-            </p>
-            <div className="mt-4 space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="announce-subject">Subject</Label>
-                <Input
-                  id="announce-subject"
-                  value={announce.subject}
-                  placeholder="e.g. Round 3 moved to 3:00 PM"
-                  onChange={(e) => setAnnounce((p) => ({ ...p, subject: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="announce-body">Message</Label>
-                <textarea
-                  id="announce-body"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[120px]"
-                  value={announce.body}
-                  onChange={(e) => setAnnounce((p) => ({ ...p, body: e.target.value }))}
-                />
-              </div>
-              <div role="status" aria-live="polite">
-                {announceResult ? (
-                  <p className="text-sm font-medium text-ink">{announceResult}</p>
-                ) : lastAnnouncement ? (
-                  <p className="text-sm text-muted-foreground">{lastAnnouncement}</p>
-                ) : null}
-              </div>
-              <Button
-                type="button"
-                className={goldButtonClass}
-                disabled={announceSending || !announce.subject.trim() || !announce.body.trim()}
-                onClick={handleSendAnnouncement}
-              >
-                {announceSending ? 'Sending…' : 'Send announcement'}
-              </Button>
-            </div>
-          </div>
+          <ManageEmailTab
+            roster={roster}
+            announce={announce}
+            onAnnounce={setAnnounce}
+            announceResult={announceResult}
+            lastAnnouncement={lastAnnouncement}
+            announceSending={announceSending}
+            onSend={handleSendAnnouncement}
+          />
         )}
 
         {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}
