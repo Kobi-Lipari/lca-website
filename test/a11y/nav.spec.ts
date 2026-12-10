@@ -163,7 +163,7 @@
 //   rows, its dots at 1100 alone, and at 700 the four fold buttons over one column,
 //   the trust line one fact a line. AC18 at 1280: the governance links and
 //   State champions at today's addresses, each page there when followed, and
-//   no Calendar, Results or Suggest a club. Q32 on / at 1280 by 800 and 390
+//   no Calendar or Results. Q32 on / at 1280 by 800 and 390
 //   by 844: the rook mark, which took the official logo's place in that
 //   review, 44 pixels, white, with nothing behind it but the footer's navy
 //   and nothing recolouring it, and no response carrying the bytes of a logo
@@ -1980,10 +1980,10 @@ const SHEET_HERE_ROW = 'rgb(251, 250, 246)'
 const CLOSE_MENU = 'Close menu'
 /** The sheet's list, the region that scrolls inside it. */
 const SHEET_LIST = 'Sections and links'
-/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments, newNews and newClubs). */
-const WAITING_ROWS = ['This weekend', 'Results', 'Suggest a club']
-/** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs off; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
-const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club']
+/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments and newNews); Suggest a club is drawn since newClubs ships on. */
+const WAITING_ROWS = ['This weekend', 'Results']
+/** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
+const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
 /** The sheet's tiles, each its title and its line, as src/lib/nav.ts gives them (decision 118). */
 const SHEET_TILES = [
   ['Tournaments', 'Calendar, map and results'],
@@ -2998,7 +2998,7 @@ const EMAIL = 'LouisianaChess@gmail.com'
  */
 const FOOTER_COLUMNS = [
   ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
-  ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['News', '/news'], FACEBOOK_ROW]],
+  ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual Meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
 ] as const
@@ -3024,10 +3024,12 @@ const ONE_LABEL = [
   ['Contact', '/contact'],
 ] as const
 /** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for. */
-const FOOTER_WAITING = ['Calendar', 'Results', 'Suggest a club'] as const
-const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/clubs/suggest', '/about/champions', '/give'] as const
+const FOOTER_WAITING = ['Calendar', 'Results'] as const
+const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/about/champions', '/give'] as const
 /** The Clubs page's map as the page draws it (decision 120): its own labelled group, drawn from the page's code with no map service. */
 const MAP_NAME = 'Club map'
+/** The new Clubs page's map (the clubs pages ship on with the new look): the same page code drawn over a plain sheet, which the page asks for with this flag in the browser tests. */
+const NEW_MAP_NAME = 'Map of the clubs'
 
 /** A footer control as the focus names it: a link by its words, or a button by its words when it has no address. */
 const stopName = (words: string, href: string | null) => `${href === null ? 'button' : 'a'} ${words}`
@@ -3656,7 +3658,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 by 800: AC18, the footer\'s governance links and State champions at today\'s addresses, in its columns alone, each page there when followed; no Calendar, Results or Suggest a club, and no link to a page that is not built', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 by 800: AC18, the footer\'s governance links and State champions at today\'s addresses, in its columns alone, each page there when followed; no Calendar or Results, and no link to a page that is not built', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [1280], 'the new footer\'s links')
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -3857,7 +3859,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
   test('a11y-on at 390 by 844 and 1280 by 800: the clubs page, /clubs#map bringing the map\'s wrapper, the page\'s one #map, under the header once the clubs load, a press on the footer\'s Club map bringing it back, and /clubs alone staying at the top', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s Club map')
-    const standIn = page.locator('main').getByRole('group', { name: MAP_NAME })
+    await page.addInitScript((flag) => { (window as unknown as Record<string, unknown>)[flag] = true }, 'lcaMapStandIn')
+    const standIn = page.locator('main').getByRole('group', { name: NEW_MAP_NAME })
     /** The map's wrapper against the header: how far below the header's foot its top is, and how far the page is scrolled. */
     const mapAt = () =>
       page.evaluate((site) => {
@@ -3875,7 +3878,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await page.setViewportSize({ width, height })
       await openDrawn(page, '/clubs#map', [standIn])
       await expect(page.locator('#map'), `${width}: one #map`).toHaveCount(1)
-      await expect(page.locator('#map').getByRole('group', { name: MAP_NAME }), `${width}: the map's wrapper`).toBeVisible()
+      await expect(page.locator('#map').getByRole('group', { name: NEW_MAP_NAME }), `${width}: the map's wrapper`).toBeVisible()
       // Under the header, by the wrapper's own 80 pixel margin, and the page scrolled to it.
       await expect.poll(async () => (await mapAt())?.gap, `${width}: the map under the header`).toBe(80)
       const arrived = (await mapAt())!
