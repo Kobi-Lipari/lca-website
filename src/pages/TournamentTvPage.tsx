@@ -8,7 +8,7 @@
 // a new answer from the server changes it. A visible Pause control (and
 // Space) stops the changes; the arrow keys step and S shows the standings
 // now. The QR code opens the phone view.
-import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { Pause, Play } from 'lucide-react'
 
@@ -49,16 +49,19 @@ export function TournamentTvPage() {
  * picture as a 1080p one and nothing reflows between sizes.
  */
 function TvStage({ polish, children }: { polish: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(() => tvScale(window.innerWidth, window.innerHeight))
   useEffect(() => {
     if (!polish) return
-    const onResize = () => setScale(tvScale(window.innerWidth, window.innerHeight))
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    // The width is the stage's own, since the site's frame may leave less than the window.
+    const fit = () => setScale(tvScale(box.current?.clientWidth || window.innerWidth, window.innerHeight))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [polish])
   if (!polish) return <div className="min-h-screen px-10 py-6 text-[28px]">{children}</div>
   return (
-    <div className="overflow-x-hidden overflow-y-auto" style={{ width: '100%', height: TV_STAGE.height * scale }} data-testid="tv-stage" data-scale={scale}>
+    <div ref={box} className="overflow-x-hidden overflow-y-auto" style={{ width: '100%', height: TV_STAGE.height * scale }} data-testid="tv-stage" data-scale={scale}>
       <div className="px-10 py-6 text-[28px]" style={{ width: TV_STAGE.width, minHeight: TV_STAGE.height, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
         {children}
       </div>
