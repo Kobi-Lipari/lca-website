@@ -178,10 +178,7 @@ export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/l
         // What the page's own head already preloads.
         const already = new Set([...html.matchAll(/<link rel="modulepreload"[^>]*href="\/([^"]+)"/g)].map((m) => m[1]))
         for (const c of chunks) if (c.isEntry) already.add(c.fileName)
-        const table: Array<[string, string[]]> = []
-        for (const { pattern, page } of ROUTE_PRELOADS) {
-          const chunk = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith(`/src/pages/${page}.tsx`))
-          if (!chunk) continue
+        const filesOf = (chunk: (typeof chunks)[number]): string[] => {
           const files: string[] = []
           const seen = new Set<string>()
           const visit = (name: string) => {
@@ -190,17 +187,31 @@ export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/l
             const c = byName.get(name)
             if (!c) return
             for (const dep of c.imports) visit(dep)
-            if (!already.has(name)) files.push(name)
+            if (!already.has(name)) files.push(`/${name}`)
           }
           visit(chunk.fileName)
-          table.push([pattern.source, files.map((f) => `/${f}`)])
+          return files
         }
-        if (table.length === 0) return undefined
+        const table: Array<[string, string[]]> = []
+        for (const { pattern, page } of ROUTE_PRELOADS) {
+          const chunk = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith(`/src/pages/${page}.tsx`))
+          if (chunk) table.push([pattern.source, filesOf(chunk)])
+        }
+        // The sign-in library, for a visitor whose browser holds a session
+        // (a name starting "sb-" in localStorage): it is fetched beside the
+        // first script, not after it has run.
+        const library = chunks.find((c) => c.name === 'supabase' || c.moduleIds.some((id) => id.replace(/\\/g, '/').endsWith('/src/lib/supabase.ts')))
+        const libraryFiles = library ? filesOf(library) : []
+        if (table.length === 0 && libraryFiles.length === 0) return undefined
         const rows = table.map(([source, files]) => `[new RegExp(${JSON.stringify(source)}),${JSON.stringify(files)}]`).join(',')
+        const add = 'function a(h){var l=document.createElement("link");l.rel="modulepreload";l.href=h;document.head.appendChild(l)}'
         const script =
-          `(function(){var p=location.pathname,t=[${rows}];` +
-          `for(var i=0;i<t.length;i++)if(t[i][0].test(p)){for(var j=0;j<t[i][1].length;j++){` +
-          `var l=document.createElement("link");l.rel="modulepreload";l.href=t[i][1][j];document.head.appendChild(l)}break}})()`
+          `(function(){${add}var p=location.pathname,t=[${rows}];` +
+          `for(var i=0;i<t.length;i++)if(t[i][0].test(p)){for(var j=0;j<t[i][1].length;j++)a(t[i][1][j]);break}` +
+          (libraryFiles.length
+            ? `try{for(var k=0;k<localStorage.length;k++)if((localStorage.key(k)||"").indexOf("sb-")===0){var f=${JSON.stringify(libraryFiles)};for(var m=0;m<f.length;m++)a(f[m]);break}}catch(e){}`
+            : '') +
+          `})()`
         return [{ tag: 'script', children: script, injectTo: 'head' as const }]
       },
     },

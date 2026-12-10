@@ -11,6 +11,7 @@
 // A visitor with neither is known to be signed out without the library,
 // which then loads after the page has settled (afterSettled).
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { FEATURES } from '@/lib/features'
 
 let loaded = false
 let pending: Promise<SupabaseClient> | null = null
@@ -38,6 +39,15 @@ export function mayHaveSession(): boolean {
   if (/(^|[#&])(access_token|refresh_token|error|error_code|error_description|type)=/.test(hash)) return true
   if (/[?&](code|token_hash|error|error_code|error_description)=/.test(location.search)) return true
   return false
+}
+
+/**
+ * Whether this visitor is known to be signed out without the library: the
+ * lazyAuth switch is on and mayHaveSession says no. With the switch off it
+ * is always false, so the library loads with the page as it always has.
+ */
+export function knownSignedOut(): boolean {
+  return FEATURES.lazyAuth && !mayHaveSession()
 }
 
 /** Whether the library's module has been fetched and has built its client. */

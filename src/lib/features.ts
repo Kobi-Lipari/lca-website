@@ -387,6 +387,17 @@ const SWITCHES = {
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
   pageHeaderSeal: false,
+
+  /**
+   * The sign-in library loads after the first paint on public pages: a
+   * visitor with no stored session and no sign-in link in the address is
+   * known to be signed out without it, so the page draws signed out at once
+   * and the library (about 200 KB) is fetched once the page has settled, or
+   * at once for a stored session, a link or an action that needs it. Off,
+   * the library loads with the page and the first draw waits for it, as it
+   * always has. Site only: the server needs no switch.
+   */
+  lazyAuth: false,
 } as const
 
 /** The name of one switch. */

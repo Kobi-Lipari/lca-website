@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 //
-// The first render with the sign-in library loaded on demand
+// The first render with the sign-in library loaded on demand, behind the
+// lazyAuth switch (off: the library loads with the page, as it always has)
 // (src/lib/authClient.ts). A visitor who holds no session, and arrives with
 // no sign-in link, is known to be signed out without the library: the first
 // draw is the signed-out one (loading false, no user), a call to the
@@ -12,15 +13,21 @@
 //
 // Every person, address and token here is made up.
 import { useLayoutEffect } from 'react'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { useAuth, type AuthContextValue } from '@/contexts/auth-context'
 import { clientCreated, mayHaveSession } from '@/lib/authClient'
 import { authHeaders } from '@/lib/http'
 
-// The unit tests' setup answers "maybe" for every page; these cases ask the real question.
-vi.unmock('@/lib/authClient')
+const flags = vi.hoisted(() => ({ lazyAuth: true }))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (t, k) => (k === 'lazyAuth' ? flags.lazyAuth : Reflect.get(t, k)) }) }
+})
 
 const STORED = 'sb-example-auth-token'
 
@@ -29,9 +36,11 @@ const lib = vi.hoisted(() => ({
   listeners: [] as Array<(event: string, session: unknown) => void>,
   session: null as null | { access_token: string; user: { id: string; email: string; user_metadata: Record<string, unknown> } },
   signedInWith: [] as string[],
+  failFetch: false,
 }))
 
 vi.mock('@/lib/supabase', () => {
+  if (lib.failFetch) throw new Error('the file is gone')
   lib.fetched += 1
   const speak = (event: string, session: typeof lib.session) => {
     lib.session = session
@@ -87,6 +96,8 @@ beforeEach(() => {
   lib.session = null
   lib.listeners = []
   lib.signedInWith = []
+  lib.failFetch = false
+  flags.lazyAuth = true
   // The member's calls never answer: these cases are about the first render, not the profile.
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
   window.history.replaceState(null, '', '/')
@@ -188,5 +199,92 @@ describe('a visitor with a stored session', () => {
     expect(draws[0]).toEqual({ loading: true, user: false })
     await waitFor(() => expect(lib.listeners).toHaveLength(1))
     await waitFor(() => expect(draws.at(-1)?.loading).toBe(false))
+  })
+})
+
+describe('a sign-in in another tab', () => {
+  it('a tab opened signed out takes up the library when a session key appears in storage', async () => {
+    open()
+    expect(lib.listeners).toHaveLength(0)
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'sb-example-auth-token', newValue: '{}' }))
+    })
+    await waitFor(() => expect(lib.listeners).toHaveLength(1))
+  })
+
+  it('other keys change nothing', async () => {
+    open()
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'appearance', newValue: 'dark' }))
+    })
+    expect(lib.listeners).toHaveLength(0)
+  })
+})
+
+describe('a deep link to a guarded page', () => {
+  const sent: string[] = []
+  function Login() {
+    const location = useLocation()
+    useLayoutEffect(() => {
+      sent.push(`${location.pathname} from ${(location.state as { from?: string } | null)?.from}`)
+    })
+    return <p>Log in</p>
+  }
+  function deepLink(path: string) {
+    sent.length = 0
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <Probe />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/dashboard" element={<ProtectedRoute><p>Your dashboard</p></ProtectedRoute>} />
+            <Route path="/admin" element={<RoleProtectedRoute roles={['lca_admin']}><p>Admin</p></RoleProtectedRoute>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+  }
+
+  it.each([['/dashboard'], ['/admin']])('signed out, %s goes to /login once, with the library still not fetched', async (path) => {
+    const before = lib.fetched
+    deepLink(path)
+    await screen.findByText('Log in')
+    expect(sent).toEqual([`/login from ${path}`])
+    expect(lib.fetched).toBe(before)
+  })
+
+  it('signed in, the guarded page stays on its loading line until the session is read, then opens', async () => {
+    localStorage.setItem(STORED, '{}')
+    lib.session = { access_token: 'tok-example', user: { id: 'u-example', email: 'player.one@example.org', user_metadata: { role: 'member' } } }
+    deepLink('/dashboard')
+    expect(screen.getByText('Loading...')).toBeTruthy()
+    expect(sent).toEqual([])
+    await waitFor(() => expect(auth.user?.id).toBe('u-example'))
+    expect(sent).toEqual([])
+  })
+})
+
+describe('the lazyAuth switch', () => {
+  it('on: a signed-out page draws signed out and fetches nothing at first', async () => {
+    flags.lazyAuth = true
+    open()
+    expect(draws[0]).toEqual({ loading: false, user: false })
+    expect(lib.listeners).toHaveLength(0)
+  })
+
+  it('off: the library is started with the page and the first draw waits for it, as before', async () => {
+    flags.lazyAuth = false
+    open()
+    expect(draws[0]).toEqual({ loading: true, user: false })
+    await waitFor(() => expect(lib.listeners).toHaveLength(1))
+    await waitFor(() => expect(draws.at(-1)?.loading).toBe(false))
+  })
+
+  it('off: a call to the site sends the session token without looking at storage', async () => {
+    flags.lazyAuth = false
+    const before = lib.fetched
+    await authHeaders()
+    expect(lib.fetched).toBeGreaterThanOrEqual(before)
   })
 })

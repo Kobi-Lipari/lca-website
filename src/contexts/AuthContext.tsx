@@ -18,7 +18,7 @@ import { getMe, syncMember as apiSyncMember, type ApiDirectedTournament, type Ap
 import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governance/api'
 import { type ApiRegistration } from '@/areas/registration/api'
 import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/roles'
-import { afterSettled, loadAuthClient, mayHaveSession, whenClientCreated } from '@/lib/authClient'
+import { afterSettled, knownSignedOut, loadAuthClient, whenClientCreated } from '@/lib/authClient'
 
 interface ImpersonationTarget {
   /** Needed to pair the audit log's start and end entries. */
@@ -131,6 +131,11 @@ async function currentAssurance() {
   return { current: data.currentLevel, next: data.nextLevel }
 }
 
+/** What a form shows when the sign-in library could not be fetched. */
+function loadFailureMessage(err: unknown): string {
+  return err instanceof Error && err.message ? err.message : 'Sign-in could not be loaded. Check your connection and try again.'
+}
+
 function readStashedTarget(): ImpersonationTarget | null {
   try {
     const stashed = sessionStorage.getItem(IMPERSONATION_TARGET_KEY)
@@ -153,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A visitor who holds no session and arrives with no sign-in link is known
   // to be signed out before the sign-in library loads, so a public page
   // draws with its signed-out chrome at once (src/lib/authClient.ts).
-  const [loading, setLoading] = useState(mayHaveSession)
+  const [loading, setLoading] = useState(() => !knownSignedOut())
   const [memberLoading, setMemberLoading] = useState(false)
   const [assuranceLevel, setAssuranceLevel] = useState<string | null>(null)
   const [impersonating, setImpersonating] = useState<ImpersonationTarget | null>(
@@ -331,20 +336,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // The listener goes in during the turn that builds the client, as it
         // did when the client was built with the page.
         whenClientCreated(attach)
-        started = loadAuthClient().then(attach)
+        started = loadAuthClient().then(attach, (err) => {
+          // A failed fetch is not kept: the next action asks again.
+          started = null
+          throw err
+        })
       }
       return started
     }
     startAuth.current = start
 
     let cancelSettled: (() => void) | null = null
-    // A failed fetch of the library is the stale-page case reloadOnStaleChunk handles.
-    if (mayHaveSession()) start().catch(() => {})
-    else cancelSettled = afterSettled(() => void start().catch(() => {}))
+    // A failed fetch of the library is the stale-page case reloadOnStaleChunk
+    // handles; where the page stays, the visitor is shown as signed out and
+    // the next action asks for the library again.
+    const startQuietly = () => void start().catch(() => setLoading(false))
+    let onStorage: ((event: StorageEvent) => void) | null = null
+    if (!knownSignedOut()) startQuietly()
+    else {
+      cancelSettled = afterSettled(startQuietly)
+      // A sign-in in another tab writes the session to storage: take up the
+      // library then, so this tab hears it.
+      onStorage = (event) => {
+        if (event.key?.startsWith('sb-')) startQuietly()
+      }
+      window.addEventListener('storage', onStorage)
+    }
 
     return () => {
       cancelled = true
       cancelSettled?.()
+      if (onStorage) window.removeEventListener('storage', onStorage)
       unsubscribe?.()
     }
   }, [listenToAuth])
@@ -402,8 +424,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session])
 
   const signIn = useCallback(async (email: string, password: string) => {
-    await startAuth.current()
-    const supabase = await loadAuthClient()
+    let supabase: SupabaseClient
+    try {
+      await startAuth.current()
+      supabase = await loadAuthClient()
+    } catch (err) {
+      return { error: loadFailureMessage(err) }
+    }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: authErrorMessage(error) }
   }, [])
@@ -414,8 +441,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string },
     ) => {
-      await startAuth.current()
-      const supabase = await loadAuthClient()
+      let supabase: SupabaseClient
+      try {
+        await startAuth.current()
+        supabase = await loadAuthClient()
+      } catch (err) {
+        return { error: loadFailureMessage(err), needsEmailConfirmation: false, alreadyRegistered: false }
+      }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
