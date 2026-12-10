@@ -581,6 +581,12 @@
 @media screen {
     :root[data-look="new"] [data-theme="live"] {
         color-scheme: dark;
+        /* The live type (WS07): Barlow Condensed for headings, board numbers and the TV's big type, Barlow for
+         * body text. The faces arrive with src/styles/themes/live.css, which only live pages ask for; figures,
+         * moves and clocks keep the monospace face. */
+        --font-sans: 'Barlow', 'Geist Variable', sans-serif;
+        --font-heading: 'Barlow Condensed', 'Barlow', 'Geist Variable', sans-serif;
+        font-family: var(--font-sans);
         --ground: #070b14;
         --surface: #0e1526;
         --surface-2: #070b14;

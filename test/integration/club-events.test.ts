@@ -64,6 +64,7 @@ import { onRequestPatch as patchRegistration } from '../../functions/api/registr
 import { onRequestPost as payRegistration } from '../../functions/api/registrations/[id]/pay'
 import { onRequestGet as tournamentsGet } from '../../functions/api/tournaments'
 import { onRequestGet as tournamentGet } from '../../functions/api/tournaments/[id]'
+import { onRequestGet as liveGet } from '../../functions/api/tournaments/[id]/live'
 import { onRequestGet as eventScannedGames } from '../../functions/api/tournaments/[id]/scanned-games'
 import { onRequestPost as unlinkScannedGame } from '../../functions/api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink'
 import {
@@ -557,6 +558,7 @@ function callers(event: string, entry: string): Caller[] {
     { label: 'POST /api/admin/tournaments/[id]/announce', file: 'api/admin/tournaments/[id]/announce.ts', kind: 'guarded', run: (as) => status(invoke(announce, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'GET /api/admin/tournaments/[id]/directors', file: 'api/admin/tournaments/[id]/directors.ts', kind: 'guarded', run: (as) => status(invoke(getDirectors, { as, params: at() })) },
     { label: 'GET /api/tournaments/[id]', file: 'api/tournaments/[id].ts', kind: 'detail', run: (as) => status(invoke(tournamentGet, { as, params: at() })) },
+    { label: 'GET /api/tournaments/[id]/live', file: 'api/tournaments/[id]/live.ts', kind: 'detail', run: (as) => status(invoke(liveGet, { as, params: at() })) },
     // The scanner's two (WS15): taking a game off the crosstable, and the linked games of a hidden event.
     { label: 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', file: 'api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink.ts', kind: 'guarded', run: (as) => status(invoke(unlinkScannedGame, { method: 'POST', as, params: { id: event, scannedGameId: 'example-no-such-game' } })) },
     { label: 'GET /api/tournaments/[id]/scanned-games', file: 'api/tournaments/[id]/scanned-games.ts', kind: 'detail', run: (as) => status(invoke(eventScannedGames, { as, params: at() })) },

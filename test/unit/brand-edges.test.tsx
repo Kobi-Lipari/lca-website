@@ -416,6 +416,8 @@ describe('where the tree draws the rook and the official logo', () => {
     expect(importers('@/components/LcaMark')).toEqual([
       'src/areas/admin/newsletter/LetterEditor.tsx',
       'src/areas/admin/newsletter/SidePreview.tsx',
+      // WS07: the rook at the centre of an LCA event's QR codes (D1).
+      'src/areas/live/components/QrCode.tsx',
       'src/components/Seal.tsx',
       'src/components/StatusBadge.tsx',
       'src/components/layout/MobileAppBar.tsx',
@@ -425,8 +427,9 @@ describe('where the tree draws the rook and the official logo', () => {
     ])
     // Decision 118's Menu sheet draws it at 42 pixels on its own white ground in the sheet's navy band; today's footer
     // (Footer.tsx) and /about draw it too, and the new footer no longer does.
+    // WS07: the print kit's hall poster and final report of an LCA event (D1 gives the kit the official logo).
     // WS15's LCA scoresheet carries it at the head of the sheet, as Scan-S draws it (Q9).
-    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
+    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
     // Decision 127's page header plate (PageSeal.tsx, behind pageHeaderSeal) draws it on the heroes of the section pages.
     // D1's places that exist and are left for later draw neither yet.
     for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {

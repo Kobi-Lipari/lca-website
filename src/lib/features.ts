@@ -177,6 +177,11 @@ const SWITCHES = {
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
   rosterShortNames: false,
 
+  // newLive stays off until a director's publish action writes round_publications: the live pages show an event
+  // under way only for rounds that are published, and nothing writes that table yet, so turning it on today would
+  // hide the pairings of every event in play. Its server side is NEW_LIVE_ON in functions/utils/live/published.ts,
+  // set in the same change (test/unit/new-live-switch.test.ts).
+
   /** The new live pages: pairings, standings, My board, Find your board, the hall TV and the print kit. */
   newLive: false,
 
