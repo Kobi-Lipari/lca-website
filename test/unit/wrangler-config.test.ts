@@ -11,6 +11,9 @@
 //   environment, so every one of them is repeated under [env.preview]
 // - previews bind CLUB_LOGOS to their own bucket, lca-club-logos-preview,
 //   never to production's lca-club-logos (WS09 step 36)
+// - previews bind SCANS, the scoresheet photos, to lca-scans-preview, never
+//   to production's lca-scans (WS15), and the scheduled-jobs worker binds
+//   production's lca-scans for its retention phase
 // - scripts/db/preview-guard.ts refuses a placeholder id, production's id
 //   and production's name, and every preview npm script runs it first
 import { afterAll, describe, expect, it } from 'vitest'
@@ -54,8 +57,16 @@ describe('wrangler.toml: production', () => {
     ])
   })
 
-  it('still binds CLUB_LOGOS to lca-club-logos', () => {
-    expect(config.r2_buckets).toEqual([{ binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos' }])
+  it('still binds CLUB_LOGOS to lca-club-logos, and SCANS to lca-scans (WS15)', () => {
+    expect(config.r2_buckets).toEqual([
+      { binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos' },
+      { binding: 'SCANS', bucket_name: 'lca-scans' },
+    ])
+  })
+
+  it('binds SCANS to lca-scans in the scheduled-jobs worker too, for its retention phase (WS15)', () => {
+    const worker = parse(readFileSync(join(ROOT, 'workers/daily-emails/wrangler.toml'), 'utf8')) as unknown as { r2_buckets?: R2[] }
+    expect(worker.r2_buckets).toEqual([{ binding: 'SCANS', bucket_name: 'lca-scans' }])
   })
 
   it('has the ten [vars] keys the preview block repeats', () => {
@@ -91,9 +102,23 @@ describe('wrangler.toml: [env.preview]', () => {
     expect(preview.vars?.VITE_SITE_URL).toBe(config.vars.VITE_SITE_URL)
   })
 
-  it('binds CLUB_LOGOS to the preview\'s own bucket, lca-club-logos-preview, never production\'s (WS09 step 36)', () => {
-    expect(preview.r2_buckets).toEqual([{ binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos-preview' }])
-    for (const bucket of preview.r2_buckets ?? []) expect(bucket.bucket_name).not.toBe('lca-club-logos')
+  it('binds CLUB_LOGOS to the preview\'s own bucket, lca-club-logos-preview, never production\'s (WS09 step 36), and SCANS to lca-scans-preview (WS15)', () => {
+    expect(preview.r2_buckets).toEqual([
+      { binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos-preview' },
+      { binding: 'SCANS', bucket_name: 'lca-scans-preview' },
+    ])
+    for (const bucket of preview.r2_buckets ?? []) {
+      expect(bucket.bucket_name).not.toBe('lca-club-logos')
+      expect(bucket.bucket_name).not.toBe('lca-scans')
+    }
+  })
+
+  it('binds every top-level bucket under the same binding name, to a bucket of its own', () => {
+    const names = (list: R2[] | undefined) => (list ?? []).map((b) => b.binding).sort()
+    expect(names(preview.r2_buckets)).toEqual(names(config.r2_buckets))
+    for (const prod of config.r2_buckets) {
+      for (const bucket of preview.r2_buckets ?? []) expect(bucket.bucket_name).not.toBe(prod.bucket_name)
+    }
   })
 
   it('repeats every non-inheritable key the top level sets', () => {

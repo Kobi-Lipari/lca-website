@@ -161,7 +161,7 @@
   "ApiTicketMessage": "governance",
   "addBoardTicketNote": "governance",
   "adminRemoveBoardSeatHolder": "governance",
-  "scanScoresheet": "live",
+  "scanScoresheet": "scanner",
   "ApiPost": "events",
   "ApiPostInput": "events",
   "getPosts": "events",

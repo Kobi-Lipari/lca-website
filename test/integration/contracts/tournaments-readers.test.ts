@@ -303,10 +303,11 @@ describe('the pages read what they read before', () => {
     // The list and the detail are read signed out, and since the Phase 0
     // trim neither answers a visitor these keys (the trim's three,
     // review_notified_at, which WS08 step 2 added, and the four of the
-    // approval wait, which WS09 step 16 added); every answer an admin reads
-    // still carries them, equal to the row.
+    // approval wait, which WS09 step 16 added, and the scanner's two, which
+    // WS15 added); every answer an admin reads still carries them, equal to
+    // the row.
     const signedOut = ['list', 'detail']
-    const managersOnly = ['created_by', 'keep_apart', 'report_settings', 'review_notified_at', 'needs_lca_approval', 'approval_requested_at', 'approved_at', 'approved_by']
+    const managersOnly = ['created_by', 'keep_apart', 'report_settings', 'review_notified_at', 'needs_lca_approval', 'approval_requested_at', 'approved_at', 'approved_by', 'scan_allowance', 'key_game_id']
     expect(columns).toEqual(expect.arrayContaining(managersOnly))
     for (const [endpoint, tournament] of Object.entries(tournaments)) {
       for (const column of columns.filter((c) => c !== 'sections' && c !== 'round_schedule')) {
