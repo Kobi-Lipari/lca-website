@@ -1304,3 +1304,53 @@ export const emailCampaignSchedules = sqliteTable('email_campaign_schedules', {
   index('idx_campaign_schedules_due').on(table.status, table.sendAt),
   index('idx_campaign_schedules_campaign').on(table.campaignId),
 ])
+
+/**
+ * One household checkout: a payer, the event, one total in integer cents and the plan that made it (the memberships
+ * added in the same payment). The row is written pending with the checkout and claimed once when the payment lands
+ * (functions/utils/registration/householdOrders.ts). The idempotency key is the browser's, one per attempt, so a
+ * double tap returns the same checkout rather than a second one.
+ */
+export const registrationOrders = sqliteTable('registration_orders', {
+  id: text().primaryKey(),
+  /** No foreign keys on the payer or the event: deleting a member or an event is never blocked by an old order. */
+  payerMemberId: text('payer_member_id').notNull(),
+  tournamentId: text('tournament_id').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  /** pending, paid, review (charged an amount the order does not say) or cancelled. */
+  status: text().default('pending').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  /** The cart's membership plan as JSON, kept so a receipt can be drawn again. */
+  planJson: text('plan_json').notNull(),
+  stripeSessionId: text('stripe_session_id'),
+  checkoutUrl: text('checkout_url'),
+  stripePaymentIntent: text('stripe_payment_intent'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  completedAt: text('completed_at'),
+},
+(table) => [
+  uniqueIndex('idx_registration_orders_key').on(table.payerMemberId, table.idempotencyKey),
+  index('idx_registration_orders_session').on(table.stripeSessionId),
+])
+
+/** The lines of an order, in cents: an entry, an adjustment, a membership or a place a held Family membership covers. */
+export const registrationOrderLines = sqliteTable('registration_order_lines', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  orderId: text('order_id').notNull().references(() => registrationOrders.id, { onDelete: 'cascade' }),
+  kind: text().notNull(),
+  memberId: text('member_id'),
+  registrationId: text('registration_id'),
+  paymentId: text('payment_id'),
+  label: text().notNull(),
+  amountCents: integer('amount_cents').notNull(),
+},
+(table) => [
+  index('idx_registration_order_lines_order').on(table.orderId),
+])
+
+/** Stripe events already acted on, by their id, so a delivery that comes twice settles once. */
+export const stripeEvents = sqliteTable('stripe_events', {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  receivedAt: text('received_at').default(sql`(datetime('now'))`).notNull(),
+})

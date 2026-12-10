@@ -5,6 +5,8 @@ import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
 import { resolveSiteUrl } from '../../utils/site'
 import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
+import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
+import { settleHouseholdOrder } from '../../utils/registration/householdOrders'
 
 /**
  * The answer to a delivery that could not be recorded yet: a payment row
@@ -25,6 +27,8 @@ export { renewalExpiry } from '../../utils/membership/membershipActivation'
  * forces the metadata lookups below to be guarded instead of assumed.
  */
 interface StripeWebhookEvent {
+  /** The event's own id (evt_…), recorded once an order is settled. */
+  id?: string
   type?: string
   data?: {
     object?: {
@@ -38,6 +42,7 @@ interface StripeWebhookEvent {
         type?: string
         member_id?: string
         registration_id?: string
+        order_id?: string
       }
     }
   }
@@ -100,6 +105,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       if (session.id) {
         const outcome = await settleFamilyCheckout(context.env, resolveSiteUrl(context.env, context.request), {
           sessionId: session.id, paymentIntent: session.payment_intent ?? null, chargedCents,
+        })
+        if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
+      }
+      return jsonResponse({ received: true })
+    }
+
+    // A household order: one payment for entries and memberships together.
+    // Ignored (as an unknown type is) while the household checkout is off.
+    if (type === 'household_order' && HOUSEHOLD_CHECKOUT_ON) {
+      const orderId = session.metadata?.order_id
+      if (orderId) {
+        const outcome = await settleHouseholdOrder(context.env, resolveSiteUrl(context.env, context.request), {
+          orderId, paymentIntent: session.payment_intent ?? null, chargedCents, eventId: event.id ?? null,
         })
         if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
       }
