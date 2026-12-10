@@ -89,17 +89,19 @@ describe('the clubs server\'s copy of functions/', () => {
     writeFileSync(join(folder, 'functions', 'extra.ts'), 'export {}\n')
     rmSync(join(folder, 'functions', 'robots.txt.ts'), { force: true })
     const problems = copyDifferences(FUNCTIONS, join(folder, 'functions'))
-    expect(problems).toContain(`${CLUB_PAGES_FILE} differs in 2 lines, not in the one CLUB_PAGES_ON line alone`)
+    // The tree's line is set, so the copy must be the tree's unchanged: the one changed line is itself a problem.
+    expect(problems).toContain(`${CLUB_PAGES_FILE} differs in 1 lines, though functions/ already holds the CLUB_PAGES_ON line set`)
     expect(problems).toContain('types.ts differs')
     expect(problems).toContain('extra.ts is in the copy and not in functions/')
     expect(problems).toContain('robots.txt.ts is missing from the copy')
   })
 
-  it('finds a copy that was not changed at all', () => {
+  it('finds nothing in a copy that was not changed at all, the tree\'s line being set', () => {
     const folder = mkdtempSync(join(tmpdir(), 'a11y-clubs-'))
     made.push(folder)
     cpSync(FUNCTIONS, join(folder, 'functions'), { recursive: true })
-    expect(copyDifferences(FUNCTIONS, join(folder, 'functions'))).toEqual([`${CLUB_PAGES_FILE} differs in 0 lines, not in the one CLUB_PAGES_ON line alone`])
+    // The tree's line is set, so a copy that was not changed is the copy it must be.
+    expect(copyDifferences(FUNCTIONS, join(folder, 'functions'))).toEqual([])
   })
 
   // Once the club pages ship on, the tree's file holds the line set: the setup then makes the server from an

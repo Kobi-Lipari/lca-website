@@ -16,9 +16,9 @@
 // change. mailPageSend, the real Send on the newsletter's own page, has been
 // turned on the same way, with MAIL_PAGE_SEND_ON, and is out since the Send's
 // own switch-on change.
-// WS09's switch still off, newClubs, is held off in WS09 below; it is turned
-// on with its constant in functions/utils/clubs/pages.ts, in the same change
-// that takes its name out of WS09, and in the order
+// WS09's last switch, newClubs, has been turned on with its constant in
+// functions/utils/clubs/pages.ts, in the same change that took its name out of
+// WS09 and held it on in CLUBS_PAGES below, in the order
 // test/unit/club-pages-switch.test.ts holds.
 // clubKeepers has been turned on that way, with CLUB_KEEPERS_ON.
 // regionEvents has been turned on that way too, with REGION_EVENTS_ON.
@@ -80,8 +80,11 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
  */
 const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 
-/** WS09, clubs as living listings: its switches still off, each held off until it is turned on in its order. */
-const WS09 = ['newClubs'] as const
+/** WS09, clubs as living listings: no switch of it is still off. */
+const WS09 = [] as const
+
+/** The new clubs directory and club pages: on, turned on with CLUB_PAGES_ON in functions/utils/clubs/pages.ts, in the same change. */
+const CLUBS_PAGES = ['newClubs'] as const
 
 /** A club's photos in the club editor (WS09 step 36): on, turned on with CLUB_PHOTOS_ON in the same change. */
 const CLUB_PHOTOS = ['clubPhotos'] as const
@@ -181,10 +184,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(WS09)('%s exists, is a boolean and is off', (key) => {
+  it.each(CLUBS_PAGES)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(CLUB_PHOTOS)('%s exists, is a boolean and is on', (key) => {
@@ -279,7 +282,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {
