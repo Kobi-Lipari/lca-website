@@ -152,6 +152,7 @@ import {
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
+import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -395,6 +396,10 @@ export const contracts = {
   },
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },
+  },
+  // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
+  'me/event-mode': {
+    GET: { response: eventModeResponseSchema },
   },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },
