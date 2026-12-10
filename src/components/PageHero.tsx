@@ -123,11 +123,11 @@ export function PageHero({
             )}
             {badges ? (
               <div className={cn(!seal && 'mb-2', 'flex flex-wrap items-center gap-2')}>
-                <h1 data-heritage={hook('display')} className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+                <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words')}>{title}</h1>
                 {badges}
               </div>
             ) : (
-              <h1 data-heritage={hook('display')} className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+              <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words')}>{title}</h1>
             )}
             {!seal && subtitle && (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>

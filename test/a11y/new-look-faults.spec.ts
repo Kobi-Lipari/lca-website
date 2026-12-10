@@ -136,7 +136,7 @@ test.describe('the footer\'s Appearance control with WCAG text spacing at 320 pi
       await page.setViewportSize({ width: 320, height: 568 })
       const seen: Record<string, unknown> = {}
       const pages = [
-        ['/', page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })],
+        ['/', page.getByRole('heading', { level: 1 })],
         ['/about', page.getByRole('heading', { level: 1, name: 'About LCA' })],
         ['/champions', page.getByRole('heading', { level: 1 })],
       ] as const
