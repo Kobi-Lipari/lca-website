@@ -1,0 +1,46 @@
+// src/areas/admin/adminGroups.ts
+//
+// The grouped sidebar of the admin home (WS08, Work-I): Home; Needs attention; Members; Tournaments; Clubs; Content;
+// Board; Email; Site; Audit. Each row opens one of the existing sections, or the home's own: home, needs-attention
+// and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
+// Home is /admin.
+import { Award, Building2, ClipboardList, Crown, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
+
+export type HomeSection =
+  | 'home' | 'needs-attention' | 'site'
+  | 'members' | 'tournaments' | 'clubs' | 'champions'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'activity'
+
+export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
+export interface HomeGroup { label: string; items: HomeItem[] }
+
+/** The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). */
+export function homeGroups(emailLabel: string, mailing: boolean): HomeGroup[] {
+  const groups: HomeGroup[] = [
+    { label: 'Overview', items: [
+      { id: 'home', label: 'Home', icon: Home },
+      { id: 'needs-attention', label: 'Needs attention', icon: ClipboardList },
+    ] },
+    { label: 'Members', items: [{ id: 'members', label: 'Members & export', icon: Users }] },
+    { label: 'Tournaments', items: [{ id: 'tournaments', label: 'Tournaments', icon: Trophy }] },
+    { label: 'Clubs', items: [{ id: 'clubs', label: 'Clubs', icon: Building2 }] },
+    { label: 'Content', items: [
+      { id: 'news', label: 'News posts', icon: Newspaper },
+      { id: 'announcements', label: 'Site banners', icon: Megaphone },
+      { id: 'champions', label: 'State champions', icon: Crown },
+    ] },
+    { label: 'Board', items: [
+      { id: 'board-seats', label: 'Board seats', icon: Award },
+      { id: 'support', label: 'Support tickets', icon: MessageSquare },
+    ] },
+  ]
+  if (mailing) groups.push({ label: 'Email', items: [{ id: 'email', label: emailLabel, icon: Mail }] })
+  groups.push(
+    { label: 'Site', items: [{ id: 'site', label: 'Automations & health', icon: Settings }] },
+    { label: 'Audit', items: [{ id: 'activity', label: 'Audit log', icon: History }] },
+  )
+  return groups
+}
+
+/** The address of a row. */
+export const homePath = (id: HomeSection): string => (id === 'home' ? '/admin' : `/admin/${id}`)

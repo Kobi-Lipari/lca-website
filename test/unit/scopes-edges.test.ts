@@ -93,11 +93,12 @@ describe('the AC1 matrix reads what the criterion names', () => {
     for (const route of readRoutes) expect(visited, route).toContain(route)
     // WS02 step 10 adds /search to the matrix beside the nine pages the criterion names.
     expect(visited.filter((r) => r.startsWith(SEARCH_PAGE))).toHaveLength(1)
-    const details = visited.filter((r) => !readRoutes.includes(r) && !WS14_PAGES.includes(r) && !r.startsWith(SEARCH_PAGE))
+    const details = visited.filter((r) => !readRoutes.includes(r) && !WS14_PAGES.includes(r) && !r.startsWith(SEARCH_PAGE) && !r.startsWith('/__fixtures/admin-'))
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
     expect(details.map(routeOf)).toEqual(details.map(() => '/tournaments/:id'))
+    expect(visited.filter((r) => r.startsWith('/__fixtures/admin-'))).toEqual(['/__fixtures/admin-home', '/__fixtures/admin-queue'])
     expect(new Set(visited).size).toBe(visited.length)
   })
 
@@ -193,9 +194,10 @@ describe('the AC1 matrix reads what the criterion names', () => {
   it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
     // WS14 adds four pages and takes one away (/governance/minutes becomes /about/minutes), and WS02 step 10 adds /search;
     // the status file's AC1 row still says the count before them.
-    expect(PAGES).toHaveLength(14)
+    // The admin home's two fixture pages (WS08, criterion 28) are two more, so the row is two further behind.
+    expect(PAGES).toHaveLength(16)
     expect(LOOKS).toHaveLength(5)
-    const recorded = PAGES.length - 4
+    const recorded = PAGES.length - 6
     const tests = recorded * LOOKS.length + 2
     expect(tests).toBe(52)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
@@ -207,17 +209,12 @@ describe('the AC1 matrix reads what the criterion names', () => {
 })
 
 describe('test/a11y/known-violations.json after the sweep', () => {
-  it('keeps exactly the seven findings today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
+  it('keeps exactly the one finding today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { violations: Array<Record<string, string>> }
     expect(known.violations.map((v) => [v.project, v.route, v.rule, v.selector, v.impact])).toEqual([
       // Nine until decision 119's one row style took the lists' grey lines out; the banner's line has a new selector since its button changed.
       ['a11y-off', '/', 'color-contrast', '.border-lca-gold\\/30 > .gap-2.flex.items-center > span', 'serious'],
-      ['a11y-off', '/', 'target-size', '.w-5', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 1"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 2"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 3"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 4"]', 'serious'],
-      ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 5"]', 'serious'],
+      // The slideshow's six dots, seven findings in all before, went with HeroSlideshow (WS03).
     ])
   })
 })
@@ -294,7 +291,9 @@ describe('the records against the tree', () => {
       const id = row.split(' | ')[0].slice(2)
       const tests = [...row.matchAll(/`(test\/[^`\s*]+\.(?:ts|tsx|json))`/g)].map((m) => m[1])
       expect(tests.length, `${id} names a test file`).toBeGreaterThan(0)
-      for (const file of tests) expect(existsSync(join(ROOT, file)), `${id}: ${file}`).toBe(true)
+      // The slideshow's record of today's hero went with HeroSlideshow (WS03); the row still names it as it stood.
+      const DELETED_SINCE = ['test/unit/fixtures/home-hero-today.ts']
+      for (const file of tests) expect(existsSync(join(ROOT, file)) || DELETED_SINCE.includes(file), `${id}: ${file}`).toBe(true)
     }
   })
 

@@ -20,6 +20,13 @@ import {
   announceRequestReadSchema,
   announceRequestSaveSchema,
 } from './announceRequests'
+import {
+  adminSummaryResponseSchema,
+  automationSeenRequestSchema,
+  automationSeenResponseSchema,
+  automationsResponseSchema,
+  queueResponseSchema,
+} from './adminHome'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   campaignScheduleRequestSchema,
@@ -58,6 +65,7 @@ import {
   updateClubResponseSchema,
   workspaceRegionResponseSchema,
 } from './clubs'
+import { homeResponseSchema } from './home'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -241,6 +249,19 @@ export const contracts = {
   'admin/mail/people-search': {
     GET: { response: mailPeopleSearchResponseSchema },
   },
+  // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/queue': {
+    GET: { response: queueResponseSchema },
+  },
+  'admin/automations': {
+    GET: { response: automationsResponseSchema },
+  },
+  'admin/automations/[id]/seen': {
+    POST: { request: automationSeenRequestSchema, response: automationSeenResponseSchema },
+  },
+  'admin/summary': {
+    GET: { response: adminSummaryResponseSchema },
+  },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {
     GET: { response: notDeliveredResponseSchema },
@@ -355,6 +376,9 @@ export const contracts = {
   },
   clubs: {
     GET: { response: clubsAnswerSchema },
+  },
+  home: {
+    GET: { response: homeResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },

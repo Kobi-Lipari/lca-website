@@ -1,0 +1,86 @@
+// test/integration/home-page.test.ts
+// The page function for `/` (functions/index.ts): in a rung that draws the hall
+// photo, the first HTML names the hero picture through a preload built from
+// the files the build wrote down; in every other rung, or with no such file, it
+// serves the shell untouched. Every name is made up.
+import { env } from 'cloudflare:test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { onRequestGet as homePage } from '../../functions/index'
+import type { Env } from '../../functions/types'
+import { seedTournament } from './factories'
+import { day, freezeClock, thawClock } from './homeClock'
+import { resetHarness } from './harness'
+
+beforeEach(async () => {
+  resetHarness()
+  vi.stubGlobal('caches', undefined)
+  freezeClock()
+  await env.DB.batch([env.DB.prepare('DELETE FROM tournaments'), env.DB.prepare('DELETE FROM clearinghouse')])
+})
+afterEach(() => { vi.unstubAllGlobals(); thawClock() })
+
+const SHELL = '<!doctype html><html><head><title>LCA</title></head><body><div id="root"></div></body></html>'
+const MANIFEST = { avif: [{ src: '/assets/LCA_Slide_1-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_1-1600-def.avif', width: 1600 }] }
+
+async function open(assets: Env['ASSETS'] | undefined, shell = new Response(SHELL, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) {
+  const context = {
+    request: new Request('https://lca-website.pages.dev/'),
+    env: { ...(env as unknown as Env), ASSETS: assets },
+    params: {}, data: {}, functionPath: '/', waitUntil: () => {}, passThroughOnException: () => {},
+    next: async () => shell,
+  } as unknown as EventContext<Env, string, unknown>
+  const res = await homePage(context)
+  return { res, html: await res.text() }
+}
+
+const assetsWith = (body: unknown, type = 'application/json'): Env['ASSETS'] => ({
+  fetch: async (req: Request) => (new URL(req.url).pathname === '/hero-preload.json'
+    ? new Response(JSON.stringify(body), { headers: { 'Content-Type': type } })
+    : new Response('not found', { status: 404 })),
+}) as unknown as Env['ASSETS']
+
+describe('the first HTML of /', () => {
+  it('names the hero picture in a rung that draws the hall photo', async () => {
+    await seedTournament({ name: 'Sample Fall Open', date: day(10) })
+    const { html } = await open(assetsWith(MANIFEST))
+    expect(html).toContain('<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/LCA_Slide_1-640-abc.avif 640w, /assets/LCA_Slide_1-1600-def.avif 1600w"')
+    expect(html).toContain('imagesizes="(max-width: 695px) 696px, 100vw"')
+    expect(html.indexOf('<link rel="preload"')).toBeLessThan(html.indexOf('</head>'))
+  })
+
+  it('writes the preload for an event being played and an announced one too', async () => {
+    await seedTournament({ date: day(0) })
+    expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
+    await env.DB.prepare('DELETE FROM tournaments').run()
+    await seedTournament({ date: day(40), registrationStatus: 'draft' })
+    expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
+  })
+
+  it('writes nothing in the quiet and clubs rungs, which draw no hall photo', async () => {
+    expect((await open(assetsWith(MANIFEST))).html).toBe(SHELL)
+    await seedTournament({ date: day(100) })
+    expect((await open(assetsWith(MANIFEST))).html).toBe(SHELL)
+  })
+
+  it('serves the shell untouched when the build wrote no file, a file that is not JSON, or no list', async () => {
+    await seedTournament({ date: day(10) })
+    expect((await open(undefined)).html).toBe(SHELL)
+    expect((await open({ fetch: async () => new Response('missing', { status: 404 }) } as unknown as Env['ASSETS'])).html).toBe(SHELL)
+    expect((await open(assetsWith(MANIFEST, 'text/html'))).html).toBe(SHELL)
+    expect((await open(assetsWith({ avif: 'no' }))).html).toBe(SHELL)
+    expect((await open(assetsWith({ avif: [] }))).html).toBe(SHELL)
+  })
+
+  it('leaves a shell that is not HTML alone', async () => {
+    await seedTournament({ date: day(10) })
+    const { res, html } = await open(assetsWith(MANIFEST), new Response('x', { status: 404 }))
+    expect(res.status).toBe(404)
+    expect(html).toBe('x')
+  })
+
+  it('writes no personal word: the head is the same for every visitor', async () => {
+    await seedTournament({ date: day(10) })
+    const { html } = await open(assetsWith(MANIFEST))
+    expect(html).not.toMatch(/entered|finished|member/i)
+  })
+})

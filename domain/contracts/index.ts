@@ -2,6 +2,7 @@
 // The request and response contracts for the endpoints under functions/api.
 // The server and the tests import the schemas; the site imports only their
 // types (`import type`), so zod never reaches the site bundle.
+export * from './adminHome'
 export * from './announceRequests'
 export * from './board'
 export * from './campaigns'
@@ -16,6 +17,7 @@ export * from './clubRequests'
 export * from './common'
 export * from './events'
 export * from './feedStale'
+export * from './home'
 export * from './instagram'
 export * from './mail'
 export * from './mailPeople'

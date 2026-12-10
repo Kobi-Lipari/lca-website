@@ -18,3 +18,13 @@
 /clubs/reply/*
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
+
+# The admin home and every Admin screen (WS08) are for signed-in LCA admins and the view-only roles. They are served
+# to no shared cache and asked of no search engine; the data they draw comes from /api/admin/*, which answers
+# Cache-Control: private, no-store as well.
+/admin
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex
+/admin/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex

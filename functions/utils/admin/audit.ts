@@ -174,6 +174,8 @@ export type AdminAction =
   // its kind, reason and tries, and the address with most of it hidden.
   // Never a full address or the subject.
   | 'email_not_sent'
+  // An LCA admin marked a failed or partial automation run seen (WS08, adminHome): the job's key, and the run's id in the detail.
+  | 'automation_seen'
 
 export interface AuditEntry {
   action: AdminAction

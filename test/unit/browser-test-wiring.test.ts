@@ -282,7 +282,8 @@ describe('.dev.vars.a11y holds fake values only', () => {
     }
     walk('functions')
     expect(used.size).toBeGreaterThan(5)
-    const resources = ['DB', 'CLUB_LOGOS']
+    // ASSETS is Pages' binding to the built site, which the page function of `/` reads the hero picture's file list from.
+    const resources = ['DB', 'CLUB_LOGOS', 'ASSETS']
     for (const name of used) {
       const covered = name in values || (A11Y_EMPTY_SECRETS as readonly string[]).includes(name) || resources.includes(name)
       expect(covered, `functions read env.${name}; add it to .dev.vars.a11y (fake) or A11Y_EMPTY_SECRETS`).toBe(true)
@@ -461,14 +462,15 @@ describe('test/a11y/known-violations.json', () => {
     // Until step 32 the two builds listed the same nine. The sweep found
     // none of them under the new look, so the a11y-on entries came out and
     // that build fails on any finding at all; the a11y-off entries are the
-    // site as it is today, three muted grey lines and the slideshow's dots.
+    // site as it is today, three muted grey lines (and the slideshow's dots until WS03 deleted it).
     // Decision 119's one row style took two of the grey lines out: one is left, the banner's.
     const forProject = (p: string) => known.violations.filter((v: any) => v.project === p).map((v: any) => `${v.rule}|${v.selector}`).sort() // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(forProject('a11y-on')).toEqual([])
     const today = forProject('a11y-off')
     expect(today.filter((k) => k.startsWith('color-contrast|'))).toHaveLength(1)
-    expect(today.filter((k) => k.startsWith('target-size|'))).toHaveLength(6)
-    expect(today).toHaveLength(7)
+    // The slideshow's six dots went with HeroSlideshow (WS03), so no target-size entry is left.
+    expect(today.filter((k) => k.startsWith('target-size|'))).toHaveLength(0)
+    expect(today).toHaveLength(1)
   })
 
   it('only names real axe rules, and none of them is a rule turned off', () => {
