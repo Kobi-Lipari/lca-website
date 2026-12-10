@@ -55,6 +55,7 @@ import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments
 import { onRequestGet as ratingReport } from '../../functions/api/admin/tournaments/[id]/rating-report'
 import { onRequestPatch as registrationSettings } from '../../functions/api/admin/tournaments/[id]/registration'
 import { onRequestDelete as deleteRound } from '../../functions/api/admin/tournaments/[id]/rounds/[round]'
+import { onRequestPost as publishRoundRoute } from '../../functions/api/admin/tournaments/[id]/rounds/[round]/publish'
 import { onRequestPost as offerWaitlist } from '../../functions/api/admin/tournaments/[id]/waitlist'
 import { onRequestPost as walkIn } from '../../functions/api/admin/tournaments/[id]/walk-ins'
 import { onRequestPost as payoutRequest } from '../../functions/api/me/payout-request'
@@ -545,6 +546,7 @@ function callers(event: string, entry: string): Caller[] {
     { label: 'PATCH /api/admin/tournaments/[id]/games/[gameId]', file: 'api/admin/tournaments/[id]/games/[gameId].ts', kind: 'guarded', run: (as) => status(invoke(patchGame, { method: 'PATCH', as, params: { id: event, gameId: 'example-no-such-game' }, body: {} })) },
     { label: 'POST /api/admin/tournaments/[id]/generate-pairings', file: 'api/admin/tournaments/[id]/generate-pairings.ts', kind: 'guarded', run: (as) => status(invoke(generatePairings, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'DELETE /api/admin/tournaments/[id]/rounds/[round]', file: 'api/admin/tournaments/[id]/rounds/[round].ts', kind: 'guarded', run: (as) => status(invoke(deleteRound, { method: 'DELETE', as, params: { id: event, round: '9' }, path: `/api/admin/tournaments/${event}/rounds/9?section=Open` })) },
+    { label: 'POST /api/admin/tournaments/[id]/rounds/[round]/publish', file: 'api/admin/tournaments/[id]/rounds/[round]/publish.ts', kind: 'guarded', run: (as) => status(invoke(publishRoundRoute, { method: 'POST', as, params: { id: event, round: '9' } })) },
     { label: 'POST /api/admin/tournaments/[id]/waitlist', file: 'api/admin/tournaments/[id]/waitlist.ts', kind: 'guarded', run: (as) => status(invoke(offerWaitlist, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'POST /api/admin/tournaments/[id]/walk-ins', file: 'api/admin/tournaments/[id]/walk-ins.ts', kind: 'guarded', run: (as) => status(invoke(walkIn, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'PATCH /api/registrations/[id]', file: 'api/registrations/[id].ts', kind: 'guarded', run: (as) => status(invoke(patchRegistration, { method: 'PATCH', as, params: { id: entry }, body: {} })) },

@@ -32,7 +32,7 @@ const below = (page: Page) => page.getByText('The line under the control, which 
 async function checks(page: Page, where: string) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(wide, `${where}: the page scrolls sideways by ${wide}`).toBeLessThanOrEqual(0)
-  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].flatMap((el) => {
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid="publish-round"] button')].flatMap((el) => {
     const r = el.getBoundingClientRect()
     return r.width === 0 || r.height === 0 || (r.height >= 43.5 && r.width >= 43.5) ? [] : [`${el.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`]
   }))

@@ -28,15 +28,15 @@ async function readBody(request: Request): Promise<{ sectionIds: string[] | null
 
 function answer(outcome: PublishOutcome) {
   if (!outcome.ok) return errorResponse(outcome.error, outcome.status)
-  return jsonResponse(outcome)
+  return jsonResponse({ round: outcome.round, changed: outcome.changed, sections: outcome.sections, liveState: outcome.liveState, currentRound: outcome.currentRound })
 }
 
 async function guard(context: Parameters<PagesFunction<Env>>[0]) {
-  if (!PUBLISH_ROUNDS_ON) return errorResponse('Not found', 404)
   const tournamentId = context.params.id as string
   const round = Number(context.params.round)
   const authed = await requireTournamentManager(context.request, context.env, tournamentId)
   if (isResponse(authed)) return authed
+  if (!PUBLISH_ROUNDS_ON) return errorResponse('Not found', 404)
   return { tournamentId, round, member: authed.member }
 }
 

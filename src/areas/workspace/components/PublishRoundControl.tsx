@@ -69,7 +69,7 @@ export function PublishRoundControl({ tournamentId, round, canEdit, api = LIVE_A
   const status = problem || note || (state ? describeRound(round, sections) : 'Checking whether players can see this round.')
 
   return (
-    <div className="min-h-[7.5rem] space-y-2 rounded-lg border bg-muted/40 p-3" data-testid="publish-round">
+    <div className="min-h-[12rem] sm:min-h-[10rem] space-y-2 rounded-lg border bg-muted/40 p-3" data-testid="publish-round">
       <p role="status" aria-live="polite" className={`text-sm ${problem ? 'text-bad-800 dark:text-bad-100' : 'text-ink'}`}>{status}</p>
       {canEdit && state && sections.length > 0 && (ask ? (
         <div className="space-y-2">
@@ -80,7 +80,7 @@ export function PublishRoundControl({ tournamentId, round, canEdit, api = LIVE_A
             <button type="button" className={PRIMARY} disabled={working} onClick={() => run(ask)}>
               {working ? 'Saving…' : ask === 'publish' ? `Publish round ${round}` : `Take back round ${round}`}
             </button>
-            <button type="button" className={PLAIN} disabled={working} onClick={() => { setAsk(null); mainRef.current?.focus() }}>Cancel</button>
+            <button type="button" className={PLAIN} disabled={working} onClick={() => { setAsk(null); requestAnimationFrame(() => mainRef.current?.focus()) }}>Cancel</button>
           </div>
         </div>
       ) : (
