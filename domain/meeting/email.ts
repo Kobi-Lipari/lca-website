@@ -5,7 +5,7 @@
 // invitation, 1 hour before for the reminder). Pure. The letter goes through the newsletter's own machinery (start,
 // save, test, schedule), so its words are held to that letter's rules; every value is escaped here, and only the tags
 // the letter keeps are written.
-import { lcaTimeToMs } from '../format/centralTime'
+import { LCA_TIME_ZONE, lcaTimeToMs } from '../format/centralTime'
 import { centralDayTime, toSendAt } from '../mail/sendLater'
 import { DEFAULT_MEETING_TITLE, type MeetingDetails } from './details'
 
@@ -22,8 +22,8 @@ export function startWords(startsAt: string): string | null {
   const ms = lcaTimeToMs(`${startsAt}:00`)
   if (!Number.isFinite(ms)) return null
   const at = new Date(ms)
-  const date = at.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-  const time = at.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })
+  const date = at.toLocaleDateString('en-US', { timeZone: LCA_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  const time = at.toLocaleTimeString('en-US', { timeZone: LCA_TIME_ZONE, hour: 'numeric', minute: '2-digit' })
   return `${date} at ${time} Central`
 }
 
@@ -66,6 +66,6 @@ export function meetingEmail(d: Partial<MeetingDetails>, kind: MeetingEmailKind)
     details.length ? `<p>If the link does not open, join from the meeting app with:</p><ul>${details.join('')}</ul>` : '',
     agenda ? `<h2>Agenda</h2>${agenda}` : '',
   ].join('')
-  const monthLabel = new Date(startMs).toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'long', year: 'numeric' })
+  const monthLabel = new Date(startMs).toLocaleDateString('en-US', { timeZone: LCA_TIME_ZONE, month: 'long', year: 'numeric' })
   return { subject, preheader: `${when}. Join online.`.slice(0, 120), monthLabel, bodyHtml, suggested }
 }
