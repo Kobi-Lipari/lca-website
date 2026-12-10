@@ -2,8 +2,7 @@
 //
 // The new home page (the newHome switch) read in the browser on the a11y-home
 // build: the a11y-on build's switches and newHome, nothing else. The switch
-// is off in the app itself; only this build turns it on. Run by the a11y-home
-// project alone.
+// is on in the app itself. Run by the a11y-home project alone.
 //
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing at 1280
 //   and 390 pixels, in light and in dark

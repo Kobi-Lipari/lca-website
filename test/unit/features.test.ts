@@ -42,7 +42,6 @@ const PHASE_0 = [
   'eventStrip',
   'eventStripLive',
   'liveMarker',
-  'newHome',
   'homeResults',
   'homeChampions',
   'homeLive',
@@ -137,7 +136,10 @@ const FAMILY_VIEW = ['familyView'] as const
  */
 const NAME_PARTS = ['nameParts'] as const
 
-/** The "Seal Left" page header (decision 127): off until checked on a preview. Site only, with no server constant. */
+/** The new homepage (WS03 step 2): on, taken out of PHASE_0 in the same change; site only, with no server constant. */
+const NEW_HOME = ['newHome'] as const
+
+/** The "Seal Left" page header (decision 127): on, taken out of the off lists in the same change. Site only, with no server constant. */
 const PAGE_HEADER_SEAL = ['pageHeaderSeal'] as const
 
 /**
@@ -243,10 +245,16 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(PAGE_HEADER_SEAL)('%s exists, is a boolean and is off', (key) => {
+  it.each(NEW_HOME)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(PAGE_HEADER_SEAL)('%s exists, is a boolean and is on', (key) => {
     expect(key in FEATURES).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
@@ -281,12 +289,20 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {
     // Only files that ask for jsdom get a DOM; this one does not.
     expect(typeof window).toBe('undefined')
     expect(typeof document).toBe('undefined')
+  })
+})
+
+// WS07: the live pages' switches start off. roundAlerts is held by WS05's case.
+describe('the live pages\' switches', () => {
+  it.each(['newLive', 'resultReports', 'followerAlerts'] as const)('%s exists, is a boolean and is off', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
   })
 })

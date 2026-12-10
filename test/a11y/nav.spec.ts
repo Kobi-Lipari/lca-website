@@ -284,7 +284,7 @@ const frames = (page: Page) =>
 
 /** What each page shows once it is drawn. */
 const PAGES: Record<string, (page: Page) => Locator[]> = {
-  '/': (page) => [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })],
+  '/': (page) => [page.getByRole('heading', { level: 1 })],
   '/tournaments': (page) => [page.locator('main').getByRole('button', { name: /Fixture Fall Open/ }).first()],
   '/about': (page) => [page.getByRole('heading', { level: 1, name: 'About LCA' }), page.getByText('Who we are').first()],
   '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'LCA Membership' })],

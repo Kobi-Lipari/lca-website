@@ -60,6 +60,15 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     .bind(tournamentId, section, round)
     .run()
 
+  // A round that is paired again is not public until a director publishes it again.
+  await context.env.DB.prepare(
+    `DELETE FROM round_publications
+      WHERE tournament_id = ? AND round = ?
+        AND section_id IN (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ?)`,
+  )
+    .bind(tournamentId, round, tournamentId, section)
+    .run()
+
   const t = await context.env.DB.prepare('SELECT name FROM tournaments WHERE id = ?')
     .bind(tournamentId).first<{ name: string }>()
   await recordAdminAction(context.env.DB, authResult.member, {

@@ -99,6 +99,18 @@ const ALLOWED: Allowed[] = [
       'The scanner\'s reading job (WS15): the job card asks where the reading of a sheet just sent is about every 3 seconds, only while the page is visible and the reading has not ended, to tick its stages in words. Nothing on show moves on by itself.',
   },
   {
+    file: 'src/hooks/useLivePoll.ts',
+    count: 1,
+    reason:
+      'The live pages ask the server for anything new every 20 seconds while the page is visible, and stop while it is hidden. Nothing on show moves on by itself; a new answer replaces the figures, and Refresh asks at once.',
+  },
+  {
+    file: 'src/pages/TournamentTvPage.tsx',
+    count: 2,
+    reason:
+      'The hall TV steps to the next section (or between pairings and standings) every 15 seconds, as a wall screen must, and reads the clock every second for the round countdown. It carries a visible Pause button and Space, never moves with reduced motion asked for, and has no motion between frames.',
+  },
+  {
     file: 'src/hooks/useNow.ts',
     count: 1,
     reason:
@@ -457,11 +469,12 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the eight repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another', () => {
+  it('finds the eleven repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another, with the live pages poll and the two hall TV timers (WS07)', () => {
     const where = tree.intervals.map((f) => f.file)
     // Moved by the one Email page (mailOnePage): its Sent tab's poll.
     // Moved by the scanner's reading job (WS15): its poll in a .ts hook.
-    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/areas/scanner/jobPolling.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx'])
+    // Moved by the live pages (WS07): their poll in a .ts hook, and the hall TV's step and clock.
+    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/areas/scanner/jobPolling.ts', 'src/hooks/useLivePoll.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/TournamentTvPage.tsx', 'src/pages/TournamentTvPage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {

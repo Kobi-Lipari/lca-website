@@ -90,9 +90,9 @@ const heading = (page: Page, name: string | RegExp) => page.getByRole('heading',
 const words = (page: Page, text: string | RegExp) => page.locator('main').getByText(text).first()
 
 const PAGES: readonly AcPage[] = [
-  { route: '/', heritage: false, drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] },
+  { route: '/', heritage: false, drawn: (page) => [page.getByRole('heading', { level: 1 }), words(page, 'Fixture Fall Open')] },
   { route: '/tournaments', heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
-  { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] },
+  { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] },
   { route: '/tournaments/fx-t-open', heritage: false, drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] },
   { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Chess clubs in Louisiana').or(heading(page, 'Find your chess community')), words(page, 'Fixture Capital Chess Club')] }, // the new directory's heading where the club pages are on, today's where they are not
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },

@@ -56,7 +56,7 @@
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import { expect, openDrawn, test } from './support'
+import { expect, openDrawn, test, holdTodaysHome, holdTodaysEventPage } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -92,9 +92,9 @@ interface Drawn {
 const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
 const words = (page: Page, text: string) => page.locator('main').getByText(text).first()
 
-const HOME: Drawn = { route: '/', drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] }
+const HOME: Drawn = { route: '/', drawn: (page) => [page.getByRole('heading', { level: 1 }), words(page, 'Fixture Fall Open')] }
 const TOURNAMENTS: Drawn = { route: '/tournaments', drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] }
-const DONE: Drawn = { route: '/tournaments/fx-t-done', drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] }
+const DONE: Drawn = { route: '/tournaments/fx-t-done', drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] }
 const OPEN: Drawn = { route: '/tournaments/fx-t-open', drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] }
 // The new directory's heading where the club pages are on (a11y-on), today's where they are not (a11y-off).
 const CLUBS: Drawn = { route: '/clubs', drawn: (page) => [heading(page, 'Chess clubs in Louisiana').or(heading(page, 'Find your chess community')), words(page, 'Fixture Capital Chess Club')] }
@@ -310,6 +310,8 @@ test.describe('AC1: the contrast checks axe could not finish, read on their pixe
     for (const reading of READINGS) {
       test(`${p.route}, ${reading.name}, at 1280 and 390 pixels`, async ({ page, external }, testInfo) => {
         only(testInfo, ON, 'the looks are drawn on the a11y-on build only')
+        // newHome ships on; the hero's picture read here is today's homepage's.
+        if (p === HOME) await holdTodaysHome(page)
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.emulateMedia({ colorScheme: reading.scheme })
@@ -435,7 +437,7 @@ test.describe('the State champions link on /tournaments', () => {
 })
 
 /** The live "See pairings / results" link in the finished event's hero. */
-const pairingsLink = (page: Page) => page.locator('main').getByRole('link', { name: /See pairings/ })
+const pairingsLink = (page: Page) => page.locator('main').getByRole('link', { name: /See (pairings|results)/ })
 
 /** The link's colour, and axe's contrast reading of it in the state it is in. */
 async function pairingsReading(page: Page, link: Locator) {
@@ -455,6 +457,8 @@ async function pairingsReading(page: Page, link: Locator) {
 test.describe('"See pairings / results" on the finished event\'s page', () => {
   test('a11y-on: white words that axe reads at 4.5:1 or more at rest, on hover and under the keyboard, light and dark', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the fix is the new look\'s, on a11y-on')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
@@ -489,6 +493,8 @@ test.describe('"See pairings / results" on the finished event\'s page', () => {
 
   test('a11y-off: today\'s navy words, on a light and a dark device', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s button, on a11y-off')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
@@ -522,6 +528,8 @@ const fit = (page: Page) =>
 test.describe('the events\' pages on a phone', () => {
   test('a11y-on: neither page scrolls sideways at 390 or 320 pixels; the sections table scrolls in its own named box', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the fix is the new look\'s, on a11y-on')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     const seen: string[] = []
     for (const width of [390, 320]) {
       for (const p of [DONE, OPEN]) {
@@ -540,6 +548,8 @@ test.describe('the events\' pages on a phone', () => {
 
   test('a11y-off: today\'s page too fits a 390 pixel phone, and its sections box is the same named region', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s page, on a11y-off')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     await page.setViewportSize({ width: 390, height: 900 })
     const seen: string[] = []
     for (const p of [DONE, OPEN]) {
@@ -559,6 +569,8 @@ test.describe('the events\' pages on a phone', () => {
 test.describe('the sections table\'s box under the keyboard', () => {
   test('a11y-on: Tab after the heading reaches the box, its ring reads 3:1 or more on the page, and the arrow keys scroll it, light and dark', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the fix is the new look\'s, on a11y-on')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     await page.setViewportSize({ width: 390, height: 900 })
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
@@ -589,6 +601,8 @@ test.describe('the sections table\'s box under the keyboard', () => {
 
   test('a11y-off: in today\'s look too Tab after the heading reaches the box', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s page, on a11y-off')
+    // newEventPage ships on; this reads today's event page.
+    await holdTodaysEventPage(page)
     await page.setViewportSize({ width: 390, height: 900 })
     await openDrawn(page, OPEN.route, OPEN.drawn(page))
     await page.getByRole('heading', { level: 2, name: 'Sections' }).click()

@@ -109,13 +109,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // A board with one player is a full-point bye.
     const [w, b] = white ? [white, black] : [black, null]
     statements.push(db.prepare(
-      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result, section_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? ORDER BY archived_at IS NOT NULL, archived_at DESC LIMIT 1))
        ON CONFLICT(tournament_id, round, board, section) DO UPDATE SET
+         section_id = COALESCE(excluded.section_id, tournament_games.section_id),
          white_member_id = excluded.white_member_id,
          black_member_id = excluded.black_member_id,
          result = excluded.result`,
-    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye'))
+    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye', tournamentId, section))
+  }
+  // A round that has a board re-paired is not public until a director publishes it again.
+  if (current.some((g) => boardsBeingSet.has(g.board))) {
+    statements.push(db.prepare(
+      `DELETE FROM round_publications
+        WHERE tournament_id = ? AND round = ?
+          AND section_id IN (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ?)`,
+    ).bind(tournamentId, round, tournamentId, section))
   }
   await db.batch(statements)
 

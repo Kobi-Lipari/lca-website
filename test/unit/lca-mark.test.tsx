@@ -137,7 +137,8 @@ describe('LcaMark: the favicon\'s rook, in the colour of its words', () => {
     // mark above its preview (src/areas/admin/newsletter/SidePreview.tsx), white on navy, a size alone each; and since the
     // chrome design review that followed decision 118 the new footer's brand block (src/components/layout/SiteFooter.tsx),
     // white on its navy, a size alone too.
-    expect(calls).toHaveLength(8)
+    // And since WS07 the centre of an LCA event's QR code (src/areas/live/components/QrCode.tsx), a size alone on its white square.
+    expect(calls).toHaveLength(9)
     expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
     expect(calls.filter((c) => c.startsWith('src/components/Seal.tsx: '))).toHaveLength(1)
     for (const call of calls) {
