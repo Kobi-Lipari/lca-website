@@ -30,7 +30,7 @@ export function SetupChecklist({ eventId, source, initialStep }: {
 
   return (
     <div className="space-y-4">
-      <header data-ground="dark" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-navy p-5 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-navy p-5 text-white">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-white/80">{source.published ? 'Published' : 'Draft'}</p>
           <h1 className="text-2xl font-bold">{source.name || 'Untitled event'}</h1>

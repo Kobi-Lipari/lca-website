@@ -21,11 +21,6 @@ import { clubPagesOn } from '@/areas/clubs/switches'
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m => ({ default: m.AnnualMeetingPage })))
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
-const EventConsolePage = lazy(() => import('@/pages/EventConsolePage').then(m => ({ default: m.EventConsolePage })))
-const EventSetupPage = lazy(() => import('@/pages/EventSetupPage').then(m => ({ default: m.EventSetupPage })))
-const WorkspaceFixturePage = import.meta.env.MODE === 'a11y'
-  ? lazy(() => import('@/pages/fixtures/WorkspaceFixturePage').then(m => ({ default: m.WorkspaceFixturePage })))
-  : null
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
@@ -309,12 +304,6 @@ function App() {
             )}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
-            {FEATURES.tdConsole && (
-              <>
-                <Route path="/workspace/tournaments/:id/live" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><EventConsolePage /></RoleProtectedRoute>} />
-                <Route path="/workspace/tournaments/:id/setup" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><EventSetupPage /></RoleProtectedRoute>} />
-              </>
-            )}
             <Route path="/admin/tournaments/:id" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><TournamentManagePage /></RoleProtectedRoute>} />
             {/* The asker's view of the one Email page (decision 109), only with mailOnePage and mailAsk on: whoever may manage
                 the event writes the email they would like LCA to send, beside the email members will get. The route lets
@@ -325,13 +314,6 @@ function App() {
             {/* ── Accessibility test build only (see ScopeFixturePage above) ── */}
             {import.meta.env.MODE === 'a11y' && ScopeFixturePage && (
               <Route path="/__fixtures/:name" element={<ScopeFixturePage />} />
-            )}
-            {import.meta.env.MODE === 'a11y' && WorkspaceFixturePage && (
-              <>
-                <Route path="/__fixtures/console" element={<WorkspaceFixturePage name="console" />} />
-                <Route path="/__fixtures/console-closeout" element={<WorkspaceFixturePage name="console-closeout" />} />
-                <Route path="/__fixtures/setup" element={<WorkspaceFixturePage name="setup" />} />
-              </>
             )}
             {/* ── With the chrome on only (the chrome design review that followed decision 118) ──
                 /signup is sent on to /register, keeping its query, and any other unknown address draws the Page not

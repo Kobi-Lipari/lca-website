@@ -28,7 +28,7 @@ export function ConsoleStatusBand({ eventId, name, date, players, sections, roun
 }) {
   const plain = timeControl ? describeTimeControl(timeControl) : ''
   return (
-    <header data-ground="dark" className="rounded-xl bg-brand-navy p-5 text-white">
+    <header className="rounded-xl bg-brand-navy p-5 text-white">
       <p className="text-xs font-semibold uppercase tracking-wide text-white/80">
         {formatDate(date, { year: true })}
       </p>

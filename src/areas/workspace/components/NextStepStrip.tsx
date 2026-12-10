@@ -5,6 +5,7 @@
 // (which waits until every result is in, as the pairing endpoint holds), then
 // the pairings are on the public page.
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { NextStep } from '../consoleState'
 
 export function NextStepStrip({ step, busy, canPair, onAction }: {
@@ -21,7 +22,7 @@ export function NextStepStrip({ step, busy, canPair, onAction }: {
     <section aria-label="Next step" className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4">
       <ol className="flex flex-1 flex-wrap gap-x-6 gap-y-2 text-sm">
         {['Confirm results', 'Pair the next round', 'Players see it'].map((text, i) => (
-          <li key={text} aria-current={i === at ? 'step' : undefined} className={i === at ? 'font-semibold text-ink' : 'text-ink-muted'}>
+          <li key={text} aria-current={i === at ? 'step' : undefined} className={cn(i === at ? 'font-semibold text-ink' : 'text-ink-muted')}>
             <span className="mr-2 inline-flex size-6 items-center justify-center rounded-full border text-xs font-bold">{i + 1}</span>
             {text}
             {i === at && step.detail && step.key !== 'results' ? <span className="ml-2 font-mono text-xs">· {step.detail}</span> : null}

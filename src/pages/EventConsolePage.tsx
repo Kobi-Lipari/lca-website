@@ -1,6 +1,6 @@
 // src/pages/EventConsolePage.tsx
 //
-// The TD console at /workspace/tournaments/:id/live, behind tdConsole: the
+// The TD console at /admin/tournaments/:id?view=live, behind tdConsole: the
 // event's check-in, rounds, Hall TV and close-out, one stage at a time. With
 // the switch off the address goes to today's manage page. The page only
 // composes the workspace area.
@@ -13,7 +13,7 @@ import { useViewOnly } from '@/hooks/useViewOnly'
 import { FEATURES } from '@/lib/features'
 
 export function EventConsolePage() {
-  const { id } = useParams<{ id: string }>()
+  const { id } = useParams<{ id: string }>() // /admin/tournaments/:id?view=live
   const { role, member } = useAuth()
   const viewOnly = useViewOnly()
   const c = useEventConsole(FEATURES.tdConsole ? id : undefined)

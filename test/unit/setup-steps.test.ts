@@ -24,10 +24,10 @@ describe('the setup steps', () => {
     const steps = buildSetupSteps(source({ sections: [], roundSchedule: [], timeControl: null }))
     expect(publishBlockers(steps)).toEqual(['Basics', 'Sections', 'Fees', 'Schedule'])
   })
-  it('flag a free event with a note, and say there is no member price', () => {
+  it('flag a free event with a note, and say one price for everyone', () => {
     const steps = buildSetupSteps(source({ sections: [{ name: 'Open', entryFee: 0 }] }))
     expect(steps[2]).toMatchObject({ status: '1 note' })
-    expect(buildSetupSteps(source())[2].summary).toContain('there is no member price')
+    expect(buildSetupSteps(source())[2].summary).toContain('the same for everyone')
   })
   it('say Off for what is optional and empty, and count prizes', () => {
     const steps = buildSetupSteps(source({ venue: null }))

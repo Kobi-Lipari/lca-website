@@ -1,6 +1,6 @@
 // src/pages/EventSetupPage.tsx
 //
-// The setup checklist at /workspace/tournaments/:id/setup, behind tdConsole:
+// The setup checklist at /admin/tournaments/:id?view=setup, behind tdConsole:
 // the ten steps one at a time. With the switch off the address goes to
 // today's manage page. A new event is made from the events list, as today.
 import { useEffect, useState } from 'react'

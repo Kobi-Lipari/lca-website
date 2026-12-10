@@ -72,8 +72,8 @@ export function buildSetupSteps(e: SetupSource): SetupStepState[] {
       id: 'fees', title: 'Fees', required: true, tab: 'registration',
       status: !sectionsSet ? 'To do' : free ? '1 note' : 'Done',
       summary: !sectionsSet ? 'Fees follow the sections.'
-        : free ? 'Every section is free. There is one price per section and no member price.'
-          : `${e.sections.map((s) => `${s.name} $${feeOf(s)}`).join(', ')}. One price per section; there is no member price.`,
+        : free ? 'Every section is free. There is one price per section, the same for everyone.'
+          : `${e.sections.map((s) => `${s.name} $${feeOf(s)}`).join(', ')}. One price per section, the same for everyone.`,
       changes: 'The entry fee shown on each section.',
     },
     {

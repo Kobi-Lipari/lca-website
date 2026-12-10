@@ -1,6 +1,8 @@
 // src/pages/TournamentManagePage.tsx
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { EventConsolePage } from '@/pages/EventConsolePage'
+import { EventSetupPage } from '@/pages/EventSetupPage'
 import {
   AlertTriangle, ArrowLeft, Eye, EyeOff, Plus,
   Sparkles, Trash2, Trophy, UserPlus,
@@ -197,7 +199,21 @@ function refusedForFees(err: unknown): boolean {
 
 const ALL_SECTIONS = '__all__'
 
+/**
+ * The manage page, and, with tdConsole on, the two director screens that
+ * share its chunk and its guard: the console at /admin/tournaments/:id?view=live
+ * and the setup checklist at ?view=setup. With the switch off, or with no
+ * view, this is today's page.
+ */
 export function TournamentManagePage() {
+  const [params] = useSearchParams()
+  const view = params.get('view')
+  if (FEATURES.tdConsole && view === 'live') return <EventConsolePage />
+  if (FEATURES.tdConsole && view === 'setup') return <EventSetupPage />
+  return <ManageEditor />
+}
+
+function ManageEditor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
