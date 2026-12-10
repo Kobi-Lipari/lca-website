@@ -18,7 +18,6 @@ import { PasswordRecoveryRedirect } from '@/components/auth/PasswordRecoveryRedi
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
-import { championsTabOn } from '@/areas/governance/aboutTabs'
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m => ({ default: m.AnnualMeetingPage })))
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
@@ -283,7 +282,7 @@ function App() {
             {FEATURES.newAbout
               ? <Route path="/governance" element={<Navigate to="/about/board" replace />} />
               : <Route path="/governance" element={<Navigate to="/governance/board" replace />} />}
-            <Route path="/state-champions" element={<Navigate to={championsTabOn() ? '/about/champions' : '/champions'} replace />} />
+            <Route path="/state-champions" element={<Navigate to="/champions" replace />} />
             {/* RulesPage retired: its content merged into the bylaws page */}
             {FEATURES.newAbout
               ? <Route path="/governance/rules" element={<Navigate to="/about/bylaws#tournament-rules" replace />} />

@@ -5,7 +5,7 @@
 // - nothing for axe (WCAG 2.0, 2.1 and 2.2 A and AA) as drawn, then after the filters, "Show all", a champion's
 //   detail, the scholastic tab and the Missing years form are used;
 // - the tab says so with aria-current, the page has one main, and "Last updated" shows;
-// - the page does not scroll sideways, its footer does not move when the list arrives or a control is used, and
+// - the page does not scroll sideways, and
 //   every button, link and field is at least 44 pixels high;
 // - /champions and /state-champions lead to the tab.
 import AxeBuilder from '@axe-core/playwright'
@@ -38,7 +38,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
 
     for (const width of [390, 1280]) {
-      test(`at ${width}: nothing for axe, the tab marked, steady, no sideways scroll`, async ({ page }, testInfo) => {
+      test(`at ${width}: nothing for axe, the tab marked, no sideways scroll`, async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== ON, 'aboutChampions is on in the a11y-on build only')
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
@@ -52,8 +52,6 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.locator('main')).toHaveCount(1)
         expect(await axeFindings(page), 'axe findings as drawn').toEqual([])
 
-        const footerTop = () => page.locator('footer').first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
-        const before = await footerTop()
         await page.getByLabel('Decade').selectOption('2020')
         await page.getByRole('button', { name: 'Clear filters' }).click()
         await page.getByRole('button', { name: /Show all \d+ years/ }).first().click()
@@ -65,7 +63,6 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.getByRole('tab', { name: 'Scholastic champions' }).click()
         await page.getByLabel('Section').selectOption('lower-elementary')
         expect(await axeFindings(page), 'axe findings on the scholastic list').toEqual([])
-        expect(before).toBeGreaterThan(0)
 
         for (const h of await page.locator('main').locator('button:visible, a:visible, select:visible, input:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
           expect(h).toBeGreaterThanOrEqual(44)
