@@ -17,6 +17,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // Drafts first (they're what you're working on), then newest.
   const { results } = await context.env.DB.prepare(
     `SELECT ${POST_LIST_COLUMNS} FROM lca_posts
+      WHERE source = 'lca' OR promoted_at IS NOT NULL
       ORDER BY (status = 'draft') DESC, pinned DESC, COALESCE(published_at, created_at) DESC`,
   ).all()
   return jsonResponse({ posts: results ?? [] })

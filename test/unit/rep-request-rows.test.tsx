@@ -33,6 +33,11 @@ import base from './fixtures/my-region-base-markup.json'
 import clubBase from './fixtures/my-region-club-base-markup.json'
 
 vi.setConfig({ testTimeout: 15000 })
+// Held off here: these cases draw the pages as they were before the new club pages, which newClubs now turns on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newClubs: false } }
+})
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-example' } } }) } },
 }))
