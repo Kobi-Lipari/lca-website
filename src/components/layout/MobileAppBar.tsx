@@ -27,7 +27,7 @@
 // holds the one Menu sheet that this bar, the tablet header and the Menu tab
 // all open, so the sheet stays open as the window crosses 768 pixels; drawn
 // on its own the bar holds a sheet of its own, as in WS02 step 6. With
-// siteSearch on, a 44 by 44 Search link to /search?q= stands before them.
+// siteSearch on, a 44 by 44 Search link to /search?q= ends the row.
 //
 // The sheet's code is fetched the first time Menu is pressed, and the
 // donation dialog's the first time the sheet's Donate is, rather than with
@@ -118,9 +118,8 @@ export function MobileAppBar() {
             <span className="text-[11px] font-medium text-white/80">Association</span>
           </span>
         </Link>
-        {searchOn() && <SearchTrigger form="link" className="ml-auto" />}
         {section && (
-          <span data-slot="app-bar-section" className={cn(!searchOn() && 'ml-auto', 'min-w-0 truncate pr-1 text-[15px] font-semibold')}>
+          <span data-slot="app-bar-section" className="ml-auto min-w-0 truncate pr-1 text-[15px] font-semibold">
             {navLabel(section)}
           </span>
         )}
@@ -135,12 +134,15 @@ export function MobileAppBar() {
             onClick={(event) => (dock ? dock.openSheet(event.currentTarget) : ownSheet.show())}
             onFocus={() => setMenuHeld(true)}
             onBlur={() => setMenuHeld(false)}
-            className={cn(section || searchOn() ? 'ml-1' : 'ml-auto', MENU_BUTTON)}
+            className={cn(!section && 'ml-auto', MENU_BUTTON)}
           >
             <MenuIcon aria-hidden="true" className="size-5" />
             {navLabel('menu')}
           </button>
         )}
+        {/* Last in the row, at its right edge, so the Menu button going when the tab bar draws moves nothing; pulled 6 pixels
+            toward the edge so the brand, Menu and Search fit 320 pixels without the name wrapping. */}
+        {searchOn() && <SearchTrigger form="link" className={cn('-mr-1.5', !section && !menuButton && 'ml-auto')} />}
       </div>
       {sheet.drawn && (
         <OnDemand
