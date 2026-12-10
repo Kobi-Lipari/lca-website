@@ -3,7 +3,7 @@
 // The admin and Workspace lists in a real browser, signed in as a made-up LCA
 // admin (the planted session of test/a11y/signedIn.ts), at 390 by 844 and at
 // 1280 by 800, in light mode and, on the build that has it, dark:
-// Admin › Tournaments, Admin › Clubs, Admin › Board seats, Admin › Support
+// Admin › Tournaments, Admin › Clubs, Admin › Board seats, Admin › Annual meeting, Admin › Support
 // tickets and the Board inbox, each with rows and a ticket open, and the
 // Workspace's Events for a made-up club rep.
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing in main;
@@ -59,6 +59,11 @@ async function standIn(page: Page) {
       history: HISTORY,
       regionClubs: [{ region: 'Capital', clubs: 2 }],
     } }))
+  // The annual meeting's details: all four boxes empty, a save answered with what was sent.
+  await page.route((url) => url.pathname === '/api/admin/meeting', (route) => {
+    const sent = route.request().method() === 'PATCH' ? route.request().postDataJSON() : { joinUrl: '', meetingId: '', passcode: '', dialIn: '' }
+    return route.fulfill({ status: 200, json: { meeting: sent } })
+  })
   await page.route((url) => url.pathname.startsWith('/api/admin/support'), (route) => {
     const id = route.request().url().split('/api/admin/support/')[1]?.split('?')[0]
     if (!id) return route.fulfill({ status: 200, json: { tickets: SUPPORT } })
@@ -144,6 +149,14 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
       await replace.click()
       await expect(replace).toHaveAttribute('aria-expanded', 'true')
       await expect(page.getByRole('textbox', { name: 'Search members by name or email, to hold Sample region seat' })).toBeVisible()
+    },
+  },
+  {
+    name: 'Admin › Annual meeting',
+    route: '/admin/meeting',
+    ready: async (page) => {
+      for (const label of ['Join link', 'Meeting ID', 'Passcode', 'Dial-in number']) await expect(page.getByRole('textbox', { name: label })).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('button', { name: 'Save meeting details' })).toBeVisible()
     },
   },
   {
