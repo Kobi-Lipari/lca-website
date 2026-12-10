@@ -194,7 +194,7 @@ test.describe('what the home page asks for', () => {
     const asked: string[] = []
     page.on('request', (request) => asked.push(local(request.url())))
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(siteFooter(page)).toBeVisible()
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
@@ -881,7 +881,7 @@ test.describe('moving inside the site to a heritage page', () => {
       const report: string[] = []
       for (const [width, height] of [[390, 844], [1280, 800]] as const) {
         await page.setViewportSize({ width, height })
-        const start = from === '/' ? [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })] : content(page, pageAt(from))
+        const start = from === '/' ? [page.getByRole('heading', { level: 1 })] : content(page, pageAt(from))
         await openDrawn(page, at(from), start)
         await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
         await page.evaluate(() => document.fonts.ready)
@@ -1073,7 +1073,7 @@ test.describe('the header and the footer on a heritage page', () => {
     test(`${scheme}: each of the six pages draws the header and the footer exactly as the home page does, and nothing of the page is painted over the footer`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== ON && scheme === 'dark', 'a11y-off has no dark mode')
       await page.emulateMedia({ colorScheme: scheme })
-      await openDrawn(page, '/', [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })])
+      await openDrawn(page, '/', [page.getByRole('heading', { level: 1 })])
       await page.evaluate(() => document.fonts.ready)
       const home = await page.evaluate(readFrame, SITE)
       expect(home.header).not.toBeNull()

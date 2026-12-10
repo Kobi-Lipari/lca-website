@@ -47,7 +47,7 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, Response } from '@playwright/test'
 import { SITE, brandLink, footerImages, footerLogo, headerImages, ifToday, onlyNew, onlyToday, rookMark, siteFooter } from './chrome'
-import { expect, test } from './support'
+import { expect, test, holdTodaysHero } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -330,6 +330,8 @@ test.describe('/about', () => {
 
   test('a11y-off at 1280 and 390 pixels: no logo and no frame, and no sideways scroll', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== OFF, 'today\'s /about is drawn with newLook off, on a11y-off')
+    // pageHeaderSeal ships on and draws the logo plate under either look; this reads the hero as it was before.
+    await holdTodaysHero(page)
     for (const width of [1280, 390]) {
       await openAbout(page, width)
       await expect(page.locator('[data-slot="lca-logo-mat"], [data-slot="lca-logo"]')).toHaveCount(0)

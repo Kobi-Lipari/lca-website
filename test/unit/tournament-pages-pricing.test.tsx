@@ -32,6 +32,11 @@ const api = vi.hoisted(() => ({
   getTournamentReminderStatus: vi.fn(async () => ({ opted_in: false })),
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// This file reads the prices in today's section list, so the new event page is held off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newEventPage: false } }
+})
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')

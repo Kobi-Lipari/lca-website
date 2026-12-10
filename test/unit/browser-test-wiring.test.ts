@@ -92,6 +92,8 @@ describe('the scripts', () => {
     expect(script).toContain('--project=a11y-scholastic')
     // And the News pages' project (test/unit/a11y-news-build.test.ts).
     expect(script).toContain('--project=a11y-news')
+    // And the live pages' (test/a11y/live-*.spec.ts, test/a11y/hall-tv.spec.ts).
+    expect(script).toContain('--project=a11y-live')
     // And the follow star's project (test/a11y/follows-star.spec.ts).
     expect(script).toContain('--project=a11y-follows')
     expect(script).not.toMatch(/e2e/)

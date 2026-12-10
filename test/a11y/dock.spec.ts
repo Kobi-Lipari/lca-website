@@ -104,7 +104,7 @@ const tabWords = () => ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, N
 
 /** What each page read here shows once it is drawn. */
 const PAGES: Record<string, (page: Page) => Locator> = {
-  '/': (page) => page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' }),
+  '/': (page) => page.getByRole('heading', { level: 1 }),
   '/forgot-password': (page) => page.getByRole('heading', { level: 1, name: 'Forgot Password' }),
   '/login': (page) => page.getByLabel('Email'),
   '/tournaments': (page) => page.locator('main').getByRole('button', { name: /Fixture Fall Open/ }).first(),
