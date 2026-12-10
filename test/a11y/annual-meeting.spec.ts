@@ -11,7 +11,7 @@ import type { Page } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const FILLED = { joinUrl: 'https://meet.example.org/j/1000?pwd=sample', meetingId: '100 000 000', passcode: '123456', dialIn: '+1 555 010 0100' }
+const FILLED = { joinUrl: 'https://example.zoom.us/my/lcasample', meetingId: '100 000 000', passcode: '123456', dialIn: '+1 555 010 0100' }
 
 async function answer(page: Page, meeting: Record<string, string>) {
   await page.route('**/api/meeting', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meeting }) }))

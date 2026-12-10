@@ -405,6 +405,34 @@ const SWITCHES = {
    * functions/utils/series/switch.ts, set in the same change (test/unit/series-switch.test.ts).
    */
   gpSeries: false,
+
+  /**
+   * The Champions tab of the About page, at /about/champions: the honor roll
+   * as a tabbed page of state and scholastic champions, by title and year,
+   * with filters, a name search and a detail for each champion. It shows only
+   * when newAbout is on as well. /champions stays as it is until the News
+   * work moves it (newNews).
+   */
+  aboutChampions: false,
+
+  /**
+   * The member's event-day card and digital membership card, at
+   * /dashboard/card: today's events for the person and their children in the
+   * event-mode words, and a card with their name, membership and US Chess ID.
+   * Off, the page is not routed. Site only: the server needs no switch.
+   */
+  eventDayCard: false,
+
+  /**
+   * The sign-in library loads after the first paint on public pages: a
+   * visitor with no stored session and no sign-in link in the address is
+   * known to be signed out without it, so the page draws signed out at once
+   * and the library (about 200 KB) is fetched once the page has settled, or
+   * at once for a stored session, a link or an action that needs it. Off,
+   * the library loads with the page and the first draw waits for it, as it
+   * always has. Site only: the server needs no switch.
+   */
+  lazyAuth: false,
 } as const
 
 /** The name of one switch. */

@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { supabase } from '@/lib/supabase'
+import { whenClientCreated } from '@/lib/authClient'
 
 /**
  * Sends someone arriving on a password-recovery link to the page that can
@@ -23,15 +23,27 @@ export function PasswordRecoveryRedirect() {
   const location = useLocation()
 
   useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== 'PASSWORD_RECOVERY') return
-      if (location.pathname === '/reset-password') return
-      navigate('/reset-password', { replace: true })
+    // Registered in the turn that builds the client (so the recovery event is
+    // not missed), and only once the sign-in library is loaded: a recovery
+    // link's tokens in the address make the page load it at once.
+    let cancelled = false
+    let unsubscribe: (() => void) | null = null
+    whenClientCreated((supabase) => {
+      if (cancelled) return
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (event !== 'PASSWORD_RECOVERY') return
+        if (location.pathname === '/reset-password') return
+        navigate('/reset-password', { replace: true })
+      })
+      unsubscribe = () => subscription.unsubscribe()
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
   }, [navigate, location.pathname])
 
   return null

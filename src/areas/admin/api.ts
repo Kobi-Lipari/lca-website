@@ -1199,10 +1199,19 @@ export async function adminMarkAutomationSeen(runId: number): Promise<void> {
 
 /** The meeting's join details (domain/meeting/details), each a string, empty where not filled in. */
 export interface ApiMeetingDetails {
+  title: string
+  intro: string
+  /** Central time, "YYYY-MM-DD HH:MM". */
+  startsAt: string
+  lengthMinutes: string
+  agenda: string
   joinUrl: string
   meetingId: string
   passcode: string
   dialIn: string
+  bannerLeadHours: string
+  /** "off" keeps the site-wide banner from showing. */
+  banner: string
 }
 
 /** The public page's details: only the fields that are filled in are present. */
