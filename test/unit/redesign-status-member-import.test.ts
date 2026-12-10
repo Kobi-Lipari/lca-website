@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
     expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 158 handler files') // moved by the Group email preview's removal (decision 107), then by Group email's own stop, then by Group email's own stop, then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search, then by GET /api/home (WS03), then by the scanner's ten handler files (WS15)
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 160 handler files') // moved by the Group email preview's removal (decision 107), then by Group email's own stop, then by Group email's own stop, then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search, then by GET /api/home (WS03), then by the scanner's ten handler files (WS15)
     expect(block).toContain('`main` was taken in at `6d11808`')
   })
 

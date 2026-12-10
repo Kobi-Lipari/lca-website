@@ -19,6 +19,7 @@ import { Crosstable } from '@/areas/live/components/Crosstable'
 import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime } from '@/lib/format'
+import { LivePairingsPage } from '@/areas/live/pages/LivePairingsPage'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -138,7 +139,12 @@ function RoundAccordion({
 
 // ── Main page ────────────────────────────────────────────────────────────────
 
+/** The new pairings page with newLive on; today's page otherwise, as it always was. */
 export function TournamentPairingsPage() {
+  return FEATURES.newLive ? <LivePairingsPage /> : <TodaysPairingsPage />
+}
+
+function TodaysPairingsPage() {
   const { id } = useParams<{ id: string }>()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)

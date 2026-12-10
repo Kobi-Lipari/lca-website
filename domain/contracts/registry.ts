@@ -75,6 +75,7 @@ import {
   workspaceRegionResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
+import { liveNowResponseSchema, liveResponseSchema } from './live'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -438,6 +439,13 @@ export const contracts = {
   },
   home: {
     GET: { response: homeResponseSchema },
+  },
+  // The live pages' data (WS07, newLive): one event's published pairings and confirmed standings, and the events being played now.
+  'live/now': {
+    GET: { response: liveNowResponseSchema },
+  },
+  'tournaments/[id]/live': {
+    GET: { response: liveResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },
