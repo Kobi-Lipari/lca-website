@@ -59,11 +59,18 @@ async function standIn(page: Page) {
       history: HISTORY,
       regionClubs: [{ region: 'Capital', clubs: 2 }],
     } }))
-  // The annual meeting's details: all four boxes empty, a save answered with what was sent.
+  // The annual meeting's details: a start and a Zoom link saved, so the Email everyone panel offers its controls; a save is
+  // answered with what was sent. The newsletter's own start, save and count are answered here too, so nothing is written.
   await page.route((url) => url.pathname === '/api/admin/meeting', (route) => {
-    const sent = route.request().method() === 'PATCH' ? route.request().postDataJSON() : { joinUrl: '', meetingId: '', passcode: '', dialIn: '' }
+    const saved = { title: '', intro: '', startsAt: '2031-09-05 16:30', lengthMinutes: '', agenda: '', joinUrl: 'https://example.zoom.us/my/lcasample', meetingId: '', passcode: '', dialIn: '', bannerLeadHours: '', banner: '' }
+    const sent = route.request().method() === 'PATCH' ? route.request().postDataJSON() : saved
     return route.fulfill({ status: 200, json: { meeting: sent } })
   })
+  await page.route((url) => url.pathname === '/api/admin/mail/newsletter/issue/start', (route) =>
+    route.fulfill({ status: 201, json: { issue: { id: 'issue-sample', version: 1, monthLabel: 'September 2031', subject: '', preheader: '', bodyHtml: '', createdAt: '', updatedAt: '' }, state: 'draft', lastSavedBy: null, lastSavedAt: null } }))
+  await page.route((url) => url.pathname === '/api/admin/mail/newsletter/issue', (route) =>
+    route.fulfill({ status: 200, json: { id: 'issue-sample', version: 2, savedAt: '2031-01-01 00:00:00', bodyHtml: null } }))
+  await page.route((url) => url.pathname === '/api/admin/mail/newsletter/issue/send', (route) => route.fulfill({ status: 200, json: { willGet: 42 } }))
   await page.route((url) => url.pathname.startsWith('/api/admin/support'), (route) => {
     const id = route.request().url().split('/api/admin/support/')[1]?.split('?')[0]
     if (!id) return route.fulfill({ status: 200, json: { tickets: SUPPORT } })
@@ -155,8 +162,15 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
     name: 'Admin › Annual meeting',
     route: '/admin/meeting',
     ready: async (page) => {
-      for (const label of ['Join link', 'Meeting ID', 'Passcode', 'Dial-in number']) await expect(page.getByRole('textbox', { name: label })).toBeVisible({ timeout: 15_000 })
-      await expect(page.getByRole('button', { name: 'Save meeting details' })).toBeVisible()
+      for (const label of ['Page title', 'Intro line', 'Start', 'Length', 'Agenda note', 'Join link', 'Meeting ID', 'Passcode', 'Dial-in number', 'Banner lead time']) await expect(page.getByLabel(label, { exact: true })).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('button', { name: 'Save meeting page' })).toBeVisible()
+      // The email panel: its button, then its confirm step, then the letter made and its count and time controls.
+      await page.getByRole('button', { name: 'Email everyone to join' }).click()
+      await expect(page.getByRole('group', { name: 'Confirm the email' })).toBeVisible()
+      await page.getByRole('button', { name: 'Make the email' }).click()
+      await expect(page.getByTestId('recipient-count')).toHaveText('It goes to 42 people.')
+      await expect(page.getByRole('button', { name: 'Send me a test' })).toBeVisible()
+      await expect(page.getByLabel('Send it at (Central time)')).toBeVisible()
     },
   },
   {
