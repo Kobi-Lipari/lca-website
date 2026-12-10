@@ -6,7 +6,7 @@
 // own and are recorded. The three tables the emails use are made here, as the brief writes them (their migration is
 // pending). Every person, address and event here is made up; the mail catch point is the harness's, never a service.
 import { env } from 'cloudflare:test'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as roundAlertsGet, onRequestPut as roundAlertsPut } from '../../functions/api/me/round-alerts'
 import { enqueueRoundAlerts, expireStaleAlerts, sendRoundAlerts, type AlertsEnv } from '../../functions/utils/live/roundAlerts'
 import { ALERT_TABLES_MISSING_LOG } from '../../functions/utils/live/alertsDb'
@@ -73,8 +73,6 @@ async function world(over: { createdBy?: string | null; clubId?: string | null }
 }
 const publish = (w: World, extra: Record<string, unknown> = {}) => enqueueRoundAlerts(env.DB, { tournamentId: w.tournamentId, round: 3, notify: true, ...extra })
 
-beforeAll(createAlertTables)
-afterAll(dropAlertTables)
 beforeEach(async () => {
   resetHarness()
   flags.round = true

@@ -253,6 +253,13 @@
       "when": 1796882750023,
       "tag": "0035_scanned_games",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1796916527392,
+      "tag": "0036_alert_tables",
+      "breakpoints": true
     }
   ]
 }

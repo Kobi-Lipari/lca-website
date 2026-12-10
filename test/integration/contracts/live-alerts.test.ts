@@ -3,7 +3,7 @@
 // their follows and the signed unsubscribe link. The three tables they use are made here (their migration is pending).
 // Every person and address is made up.
 import { env } from 'cloudflare:test'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema } from '../../../domain/contracts'
 import { onRequestDelete as followsDelete, onRequestGet as followsGet, onRequestPost as followsPost } from '../../../functions/api/me/follows'
 import { onRequestGet as alertsGet, onRequestPut as alertsPut } from '../../../functions/api/me/round-alerts'
@@ -13,7 +13,7 @@ import { MAX_FOLLOWS } from '../../../functions/utils/live/alertsDb'
 import { signToken } from '../../../functions/utils/tokens'
 import { seedClub, seedMember, seedRegistration, seedTournament } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
-import { clearAlertTables, createAlertTables, dropAlertTables } from '../helpers/alertTables'
+import { clearAlertTables } from '../helpers/alertTables'
 
 const flags = vi.hoisted(() => ({ round: true }))
 vi.mock('../../../functions/utils/live/alerts', async (importOriginal) => {
@@ -36,8 +36,6 @@ async function kid(parent: string, name: string, email: string) {
   return id
 }
 
-beforeAll(createAlertTables)
-afterAll(dropAlertTables)
 beforeEach(async () => {
   resetHarness()
   flags.round = true

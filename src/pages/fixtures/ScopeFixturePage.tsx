@@ -23,7 +23,6 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
-import { ResultReportsFixture } from '@/pages/fixtures/ResultReportsFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 import { ScannerFixturePage } from './ScannerFixturePage'
@@ -63,9 +62,8 @@ export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
   usePageTitle(known || name === 'scanner' || name === 'result-reports' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
-  if (name === 'scanner') return <ScannerFixturePage />
+  if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
-  if (name === 'result-reports') return <ResultReportsFixture />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -417,3 +415,4 @@ function FaceHold({ name, children }: { name: string; children: ReactNode }) {
  * of 288).
  */
 const PARTNER_AND_LCA_TOGETHER = '[&>[data-status=live]]:mr-[100vw]'
+import { ResultReportsFixture } from '@/pages/fixtures/ResultReportsFixturePage'

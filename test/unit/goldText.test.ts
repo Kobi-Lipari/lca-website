@@ -864,12 +864,12 @@ describe('the gold guard on the tree', () => {
       'src/pages/TournamentsPage.tsx:598 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:613 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:625 <FilterDropdown> on=navy -> navy',
+      'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:117 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:118 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:215 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:219 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:220 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:213 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:217 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:218 <StatusBadge> on=light -> light',
     ])
   })
 

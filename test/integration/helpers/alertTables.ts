@@ -1,9 +1,8 @@
 // test/integration/helpers/alertTables.ts
 //
-// The three tables of live mode's data model that no migration adds yet (REDESIGN_SPEC.md, WS07 data model):
-// `notifications` (the outbox), `round_alert_optouts` and `follows`. The migration that adds them is pending, so the
-// tests that need them make them here, as the brief writes them, and drop them again after. Nothing in the code reads
-// this file.
+// The three tables of migration 0101: `notifications` (the outbox), `round_alert_optouts` and `follows`. The test
+// database already has them from the migration. The guard test drops them to see the code before the migration, and
+// puts them back with createAlertTables. Nothing in the code reads this file.
 import { env } from 'cloudflare:test'
 
 const DDL = [

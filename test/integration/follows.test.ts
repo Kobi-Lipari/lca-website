@@ -3,12 +3,12 @@
 // follow for a registered child, since the child's entry already reaches them (the follower's own line is never added
 // on top of it). The three tables are made here, their migration being pending. Every person is made up.
 import { env } from 'cloudflare:test'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestDelete as followsDelete, onRequestGet as followsGet, onRequestPost as followsPost } from '../../functions/api/me/follows'
 import { enqueueRoundAlerts } from '../../functions/utils/live/roundAlerts'
 import { seedMember, seedRegistration, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
-import { clearAlertTables, createAlertTables, dropAlertTables } from './helpers/alertTables'
+import { clearAlertTables } from './helpers/alertTables'
 
 const flags = vi.hoisted(() => ({ follower: true }))
 vi.mock('../../functions/utils/live/alerts', async (importOriginal) => {
@@ -24,8 +24,6 @@ vi.mock('../../functions/utils/live/alerts', async (importOriginal) => {
   }
 })
 
-beforeAll(createAlertTables)
-afterAll(dropAlertTables)
 beforeEach(async () => {
   resetHarness()
   await clearAlertTables()
