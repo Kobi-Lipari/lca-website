@@ -38,7 +38,7 @@ vi.mock('../../functions/utils/supabase', async (importOriginal) => {
 
 const { CLUB_SLUGS_UNREAD_LOG, onRequestPost: clubCreate } = await import('../../functions/api/admin/clubs')
 const { CLUB_PHOTOS_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG, onRequestDelete: clubDelete } = await import('../../functions/api/admin/clubs/[id]')
-const { CLUB_REFERENCES_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
+const { CLUB_REFERENCES_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
 const { CHILD_CLUB_REFERENCES_UNCLEARED_LOG, CHILD_PHOTOS_UNCLEARED_LOG, onRequestDelete: childDelete } = await import('../../functions/api/me/children/[id]')
 const { isMissingTableOrColumn } = await import('../../functions/utils/clubs/migrationLag')
 
@@ -216,7 +216,7 @@ describe('on a database built to 0076, before the club photos of 0077 (WS09 step
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true,"authDeleted":false}')
     // and 0079's entrant sends, which the member delete meets with its own line after the delete (moved by the entrant sends (migration 0079)).
-    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
+    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([PHOTOS_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
     expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(db.prepare(`SELECT told_by FROM clubs WHERE id = 'example-chess-club'`).get()).toEqual({ told_by: null })
     expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 0 })

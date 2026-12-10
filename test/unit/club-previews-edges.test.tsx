@@ -18,6 +18,11 @@ import { PageChecklist } from '@/areas/clubs/components/PageChecklist'
 import { SearchPreview } from '@/areas/clubs/components/SearchPreview'
 import { pageChecklist } from '@/areas/clubs/previews'
 
+// Held off here: these cases draw the pages as they were before the new club pages, which newClubs now turns on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newClubs: false } }
+})
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-example' } } }) } },
 }))

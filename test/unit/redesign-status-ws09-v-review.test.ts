@@ -276,7 +276,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     for (const piece of ['"FOREIGN KEY constraint failed", answered 500 by the runtime', 'with `approved_by` on the event still theirs', 'its first and third cases pass there', 'because `main` never clears `approved_by`']) {
       expect(b1, piece).toContain(piece)
     }
-    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])') // moved by club photos (WS09 step 36), then by the entrant sends (migration 0079)
+    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])') // moved to a fourth line by the News rebuild's columns (migration 0097, WS10), and before it by club photos (WS09 step 36), then by the entrant sends (migration 0079)
   })
 
   it('C1 and C2: the naming refused in words with no query more, and the emails left out only while the constant is set', () => {
@@ -450,7 +450,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     // 35 with the Board page's photo stand-in, whose initials are a sixth pill on navy (decision 119); 34 once decision 119 took the contact page's pill away;
     // 35 with the new homepage hero's eyebrow, a pill on navy (WS03 step 2).
     expect(read('test/unit/goldText.test.ts')).toContain('expect(result.badgeUses).toHaveLength(35)')
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 89') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 88') // moved to 88 by GET /api/news getting its contract (WS10, the list's one line out), and before it: moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
   })
 
   it('names the judgement calls: the limit of five, the emails kept back, the rows in review alone, Submit for an LCA admin and the delete\'s clear in the batch', () => {

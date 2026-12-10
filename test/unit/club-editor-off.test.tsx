@@ -27,7 +27,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 // file gives each case 15 seconds.
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: false, clubEmailHidden: false }))
+const flags = vi.hoisted(() => ({ clubKeepers: false, clubEmailHidden: false, newClubs: false }))
 const loads = vi.hoisted(() => ({ editor: 0 }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()

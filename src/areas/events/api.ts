@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { ClearinghouseResponse, CompletedTournamentLine, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { AdminNewsRow, ClearinghouseResponse, CompletedTournamentLine, NewsFeedResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -147,6 +147,50 @@ export interface ApiNewsItem {
 export async function getClearinghouse(upcoming: boolean, view?: 'home'): Promise<ClearinghouseResponse> {
   const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}${view ? `&view=${view}` : ''}`)
   return response.json()
+}
+
+/** What the News page reads (WS10): Latest, Recent tournaments and From the clubs, under the filters in the address. */
+export async function getNewsFeed(filters: { source?: string; category?: string; year?: number | null; cursor?: string | null } = {}): Promise<NewsFeedResponse> {
+  const query = new URLSearchParams()
+  if (filters.source && filters.source !== 'all') query.set('source', filters.source)
+  if (filters.category) query.set('category', filters.category)
+  if (filters.year) query.set('year', String(filters.year))
+  if (filters.cursor) query.set('cursor', filters.cursor)
+  const response = await fetch(`/api/news?${query.toString()}`)
+  return handleResponse<NewsFeedResponse>(response)
+}
+
+/** The results index: the finished LCA events of one year (the newest year with any when none is asked for). */
+export async function getResults(filters: { year?: number | null; championshipOnly?: boolean } = {}): Promise<ResultsResponse> {
+  const query = new URLSearchParams()
+  if (filters.year) query.set('year', String(filters.year))
+  if (filters.championshipOnly) query.set('type', 'championship')
+  const response = await fetch(`/api/results?${query.toString()}`)
+  return handleResponse<ResultsResponse>(response)
+}
+
+/** Content › News: every post with its source and state. */
+export async function adminGetNews(): Promise<AdminNewsRow[]> {
+  const response = await fetch('/api/admin/news', { headers: await authHeaders() })
+  const data = await handleResponse<{ posts: AdminNewsRow[] }>(response)
+  return data.posts
+}
+
+/** Promote to story: a mirrored Facebook post gets a headline, a category and a page of its own. */
+export async function adminPromoteNews(id: string, body: { title: string; category: string; image?: string | null }): Promise<AdminNewsRow> {
+  const response = await fetch(`/api/admin/news/${id}/promote`, { method: 'POST', headers: await authHeaders(), body: JSON.stringify(body) })
+  const data = await handleResponse<{ post: AdminNewsRow }>(response)
+  return data.post
+}
+
+/** Hide a mirrored Facebook post on the site (Facebook is untouched), or put it back. */
+export async function adminSetNewsHidden(id: string, hidden: boolean): Promise<AdminNewsRow> {
+  const headers = await authHeaders()
+  const response = hidden
+    ? await fetch(`/api/admin/news/${id}/hide`, { method: 'POST', headers })
+    : await fetch(`/api/admin/news/${id}/unhide`, { method: 'POST', headers })
+  const data = await handleResponse<{ post: AdminNewsRow }>(response)
+  return data.post
 }
 
 /** Aggregate club-news feed for the News page, newest first. */
@@ -523,6 +567,8 @@ export interface ApiPost {
   pinned: number
   published_at: string | null
   updated_at?: string
+  /** A story promoted from a Facebook post: where it was first posted. */
+  facebook_url?: string | null
 }
 
 export interface ApiPostInput {

@@ -27,7 +27,7 @@ const api = vi.hoisted(() => ({
   adminRemoveClubOfficer: vi.fn(),
 }))
 // A switch a case sets itself is read from here; every other switch is read as it ships.
-const flags = vi.hoisted(() => ({}) as { regionEvents?: boolean })
+const flags = vi.hoisted(() => ({ newClubs: false }) as { regionEvents?: boolean; newClubs?: boolean })
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
