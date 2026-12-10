@@ -89,7 +89,7 @@ interface Drawn {
   drawn: (page: Page) => Locator[]
 }
 
-const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
 const words = (page: Page, text: string) => page.locator('main').getByText(text).first()
 
 const HOME: Drawn = { route: '/', drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] }
@@ -110,7 +110,7 @@ const AC1_PAGES: readonly Drawn[] = [
   { route: '/scholastic', drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
   { route: '/about', drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/champions', drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
+  { route: '/champions', drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */

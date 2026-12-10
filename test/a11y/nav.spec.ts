@@ -3665,7 +3665,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & regional leadership'],
       [SITE.footerColumn, 'Bylaws & Rules', '/about/bylaws', 'Bylaws & Rules'],
       [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
-      [SITE.footerColumn, 'State Champions', '/champions', 'State Champions'],
+      // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.
+      [SITE.footerColumn, 'State Champions', '/about/champions', 'Champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')
