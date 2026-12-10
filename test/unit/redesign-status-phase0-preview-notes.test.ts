@@ -147,8 +147,11 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     // Decision 127, the Seal Left page header, follows decision 126's.
     const seal = status.indexOf('\n## ', rail + 1)
     expect(status.slice(seal).startsWith('\n## Decision 127:')).toBe(true)
-    // Moved again by the accessibility sweep's second part: its section follows decision 127's and is the last of the file.
-    const sweep = status.indexOf('\n## ', seal + 1)
+    // Moved again by the repo hygiene note: its section follows decision 127's.
+    const hygiene = status.indexOf('\n## ', seal + 1)
+    expect(status.slice(hygiene).startsWith('\n## Repo hygiene: the provisioning scripts, wording and test addresses\n')).toBe(true)
+    // Moved again by the accessibility sweep's second part: its section follows the repo hygiene note's and is the last of the file.
+    const sweep = status.indexOf('\n## ', hygiene + 1)
     expect(status.slice(sweep).startsWith('\n## Accessibility sweep, part 2: the signed in manage pages\n')).toBe(true)
     expect(status.indexOf('\n## ', sweep + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])

@@ -4,7 +4,7 @@ Last updated: 2026-09-28 (scanner page)
 
 ## Where things stand
 
-Week 1 (the decoder core) is complete and was recovered from the August work sessions and now lives in `src/lib/scanner/`. Every check was re-run after the recovery, and the numbers match the originals exactly.
+Week 1 (the decoder core) is complete and was recovered from the August work and now lives in `src/lib/scanner/`. Every check was re-run after the recovery, and the numbers match the originals exactly.
 
 | Check | Result |
 |---|---|
@@ -72,7 +72,7 @@ Three changes, output identical (snapshot hash) apart from one tie in 60 sheets:
 - Daily limit: 20 scans per member per UTC day, in D1 (`migrations/0035_scan_usage.sql`). Claimed with one upsert so parallel scans can't slip past it; handed back when the model fails or answers with junk.
 - Errors: 401 anonymous, 415 wrong type, 400 empty, 413 too big, 429 over the limit, 502 model failed or unreadable reply, 503 model busy or key not set.
 - Client: `downscaleImage()` in `src/lib/resizeImage.ts` (1568px long edge, JPEG 0.8, honours phone rotation) and `scanScoresheet()` in `src/lib/api.ts`.
-- Tests: `test/unit/scan-raw.test.ts` (23 cases; passed here with a stand-in runner) and `test/integration/scan.test.ts` (auth, input checks, prompt contents, recovery, refunds, limit). The harness now mocks `api.anthropic.com`.
+- Tests: `test/unit/scan-raw.test.ts` (23 cases; run once with a stand-in runner) and `test/integration/scan.test.ts` (auth, input checks, prompt contents, recovery, refunds, limit). The harness now mocks `api.anthropic.com`.
 
 **Before it works live:**
 
@@ -81,7 +81,7 @@ Three changes, output identical (snapshot hash) apart from one tie in 60 sheets:
 
 Run the migration first. Without the key, `/api/scan` answers 503; with the key but no table, it would fail with a 500. Nothing else on the site is affected either way.
 
-### Decisions made (defaults from the spec, change if another choice is preferred)
+### Decisions made (defaults from the spec; revisit if needed)
 
 - Rate limit lives in D1, not KV: one tiny table, no new binding.
 - Limit resets at midnight UTC (7pm Central in winter, 6pm in summer).

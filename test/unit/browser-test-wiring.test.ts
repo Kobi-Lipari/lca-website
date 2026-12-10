@@ -85,6 +85,9 @@ describe('the scripts', () => {
     expect(script).toContain('--project=a11y-email')
     // A fifth, the new home page's, is named too (test/a11y/home-new.spec.ts).
     expect(script).toContain('--project=a11y-home')
+    // And the two Seal Left header projects (test/unit/a11y-seal-build.test.ts).
+    expect(script).toContain('--project=a11y-seal')
+    expect(script).toContain('--project=a11y-seal-event')
     // A sixth, the Scholastic page's, is named too (test/a11y/scholastic-fonts.spec.ts).
     expect(script).toContain('--project=a11y-scholastic')
     expect(script).not.toMatch(/e2e/)
@@ -200,7 +203,7 @@ describe('ignored and committed files', () => {
   // Each server has its own local database folder inside .wrangler/a11y (on
   // and off), since two servers on one SQLite file locked each other out
   // ("database is locked: SQLITE_BUSY"); both folders' files are ignored.
-  it.each(['dist-a11y-on/index.html', 'dist-a11y-off/assets/x.js', 'dist-a11y-clubs/assets/x.js', 'dist-a11y-email/assets/x.js', '.wrangler/a11y/on/v3/d1/x.sqlite', '.wrangler/a11y/off/v3/d1/x.sqlite', 'test-results/x/trace.zip', 'playwright-report/index.html'])(
+  it.each(['dist-a11y-on/index.html', 'dist-a11y-off/assets/x.js', 'dist-a11y-clubs/assets/x.js', 'dist-a11y-email/assets/x.js', 'dist-a11y-seal/assets/x.js', 'dist-a11y-seal-event/assets/x.js', '.wrangler/a11y/on/v3/d1/x.sqlite', '.wrangler/a11y/off/v3/d1/x.sqlite', 'test-results/x/trace.zip', 'playwright-report/index.html'])(
     'ignores %s',
     (path) => {
       expect(ignored(path)).toBe(true)
