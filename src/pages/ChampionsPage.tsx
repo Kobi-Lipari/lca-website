@@ -8,9 +8,10 @@
 // scrolls a century to answer one question. Entered by admins (Admin → State
 // champions).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Calendar, Crown, MapPin, Search, Trophy } from 'lucide-react'
 
+import { championsTabOn } from '@/areas/governance/aboutTabs'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -22,7 +23,14 @@ import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
 const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
+/** With the Champions tab open (newAbout and aboutChampions) this address leads to it, its hash and all; otherwise it is today's page. */
 export function ChampionsPage() {
+  const { hash } = useLocation()
+  if (championsTabOn()) return <Navigate to={`/about/champions${hash === '#scholastic-champions' ? '?title=scholastic' : ''}`} replace />
+  return <ChampionsHonorRollPage />
+}
+
+function ChampionsHonorRollPage() {
   usePageTitle('State Champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])

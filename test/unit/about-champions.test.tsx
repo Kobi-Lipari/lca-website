@@ -7,7 +7,7 @@
 // words, "Last updated", and one main. With the switch off nothing of it
 // shows.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ApiChampion } from '@/lib/api'
 
@@ -23,7 +23,14 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return { ...real, getChampions: async () => ({ champions: answer.champions, upcoming: [] }) }
 })
 
+const submitted = vi.hoisted(() => ({ calls: [] as unknown[], fail: false }))
+vi.mock('@/areas/admin/api', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/areas/admin/api')>()
+  return { ...real, submitContact: async (d: unknown) => { submitted.calls.push(d); if (submitted.fail) throw new Error('no'); return { ticketId: 't', routedTo: null } } }
+})
+
 const { AboutChampionsPage } = await import('@/pages/AboutChampionsPage')
+const { ChampionsPage } = await import('@/pages/ChampionsPage')
 const { aboutTabs, tabOf } = await import('@/areas/governance/aboutTabs')
 
 afterEach(cleanup)
@@ -135,5 +142,62 @@ describe('the honor roll', () => {
     expect(detail.id).toBe(name.getAttribute('aria-controls'))
     fireEvent.click(name)
     expect(screen.queryByRole('group', { name: /every title/ })).toBeNull()
+  })
+})
+
+describe('the archive links, the missing years card and the old addresses', () => {
+  it('links a year to its results page when the event is in the archive', async () => {
+    answer.champions = [row(2020, 'Player A', 'State Champion', { results_id: 'fx-t-done' }), row(2019, 'Player B')]
+    await act(async () => { render(<MemoryRouter initialEntries={['/about/champions']}><Routes><Route path="/about/champions" element={<AboutChampionsPage />} /></Routes></MemoryRouter>) })
+    await screen.findByRole('tablist', { name: 'Champions' })
+    expect(screen.getByRole('link', { name: '2020 results' }).getAttribute('href')).toBe('/tournaments/fx-t-done')
+    expect(screen.queryByRole('link', { name: '2019 results' })).toBeNull()
+  })
+
+  it('opens the list ?title=scholastic names', async () => {
+    await page('/about/champions?title=scholastic')
+    expect(screen.getByRole('tab', { name: 'Scholastic champions' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('writes to the board about missing years as a general message', async () => {
+    submitted.calls = []
+    await page()
+    expect(screen.getByText(/No champion is on record for 2013 to 2015/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Tell the board' }))
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'A Reader' } })
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'reader@example.com' } })
+    fireEvent.change(screen.getByLabelText('The year, the title and the champion'), { target: { value: '2014, State Champion, Someone' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send to the board' })) })
+    expect(submitted.calls).toEqual([{ name: 'A Reader', email: 'reader@example.com', subject: 'Missing champion years', body: '2014, State Champion, Someone' }])
+    expect(screen.getByText('Thank you. The board has your message.')).toBeTruthy()
+  })
+
+  it('keeps the form and says so when the message does not go through', async () => {
+    submitted.fail = true
+    await page()
+    fireEvent.click(screen.getByRole('button', { name: 'Tell the board' }))
+    for (const [label, value] of [['Your name', 'A'], ['Your email', 'a@example.com'], ['The year, the title and the champion', 'x']]) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send to the board' })) })
+    expect(screen.getByRole('alert').textContent).toContain('did not go through')
+    submitted.fail = false
+  })
+
+  function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p> }
+  async function oldAddress(path: string) {
+    await act(async () => { render(<MemoryRouter initialEntries={[path]}><Where /><Routes><Route path="/champions" element={<ChampionsPage />} /><Route path="/about/champions" element={<p>tab</p>} /></Routes></MemoryRouter>) })
+  }
+  it('sends /champions to the tab with the switch on, and keeps the scholastic list', async () => {
+    await oldAddress('/champions')
+    expect(screen.getByTestId('where').textContent).toBe('/about/champions')
+    cleanup()
+    await oldAddress('/champions#scholastic-champions')
+    expect(screen.getByTestId('where').textContent).toBe('/about/champions?title=scholastic')
+  })
+  it('leaves /champions as it is with the switch off', async () => {
+    flags.aboutChampions = false
+    answer.champions = ROWS
+    await oldAddress('/champions')
+    expect(screen.getByTestId('where').textContent).toBe('/champions')
+    flags.aboutChampions = true
   })
 })
