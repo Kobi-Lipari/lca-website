@@ -170,6 +170,7 @@ import {
   walkInResponseSchema,
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
@@ -505,6 +506,9 @@ export const contracts = {
   },
   'feed-stale-report': {
     POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'donations/checkout': {
+    POST: { request: donationCheckoutRequestSchema, response: donationCheckoutResponseSchema },
   },
   'instagram-posts': {
     GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },
