@@ -62,6 +62,36 @@ export interface ApiTournamentGame {
   black_name?: string
 }
 
+// Follows (WS07, followerAlerts): what the signed-in person follows. Private to the follower. The types come from the
+// contracts with `import type`, so zod stays out of the site bundle.
+import type { FollowEntry, FollowListResponse, FollowTargetKind } from '@domain/contracts'
+
+/** The signed-in person's follows, oldest first. */
+export async function getFollows(): Promise<FollowEntry[]> {
+  const response = await fetch('/api/me/follows', { headers: await authHeaders() })
+  return (await handleResponse<FollowListResponse>(response)).follows
+}
+
+/** Follows a player (by US Chess ID), a club or an event (by id); answers the whole list. */
+export async function addFollow(kind: FollowTargetKind, key: string): Promise<FollowEntry[]> {
+  const response = await fetch('/api/me/follows', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ kind, key }),
+  })
+  return (await handleResponse<FollowListResponse>(response)).follows
+}
+
+/** Stops following; answers the whole list. */
+export async function removeFollow(kind: FollowTargetKind, key: string): Promise<FollowEntry[]> {
+  const response = await fetch('/api/me/follows', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ kind, key }),
+  })
+  return (await handleResponse<FollowListResponse>(response)).follows
+}
+
 export async function adminCreatePairings(
   tournamentId: string,
   body: {

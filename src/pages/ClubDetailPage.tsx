@@ -16,6 +16,7 @@ import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/club
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
+import { FollowStar } from '@/areas/live/components/FollowStar'
 import { ACTION_SIZE, GOLD_BUTTON, LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
@@ -181,6 +182,7 @@ export function ClubDetailPage() {
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
             {club.name}
           </h1>
+          <FollowStar kind="club" targetKey={club.id} name={club.name} showWord onDark />
         </div>
         <div className="flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:flex-wrap sm:gap-x-5">
           <span className="inline-flex items-center gap-1.5">

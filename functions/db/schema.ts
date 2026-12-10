@@ -506,6 +506,19 @@ export const resultReports = sqliteTable('result_reports', {
   index('idx_result_reports_queue').on(table.tournamentId, table.round, table.status),
 ])
 
+// What a signed-in person follows (0101): a player by US Chess ID, a club or an event by its id. A follow is
+// private to the follower; nothing public reads this table. kind is held by a CHECK in the migration.
+export const follows = sqliteTable('follows', {
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  targetKind: text('target_kind').notNull(),
+  targetKey: text('target_key').notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.memberId, table.targetKind, table.targetKey], name: 'follows_member_id_target_kind_target_key_pk' }),
+  index('idx_follows_target').on(table.targetKind, table.targetKey),
+])
+
 export const emailCampaigns = sqliteTable('email_campaigns', {
   id: text().primaryKey(),
   subject: text().notNull(),

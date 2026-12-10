@@ -751,7 +751,7 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:46'])
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:47'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
@@ -781,9 +781,9 @@ describe('the gold guard on the tree', () => {
       'src/pages/AdminClubPage.tsx:428 the style colour color: clubTextColor(color) -> light',
       // Lines 239, 293 and 335 until the Phase 0 trim, whose switch import, its
       // reading and the contact link's branches above them move them to 248, 302 and 349, decision 119's comments to 249, 303 and 351, and decision 122's one contact line (three lines more in the card above them) to 252, 306 and 354.
-      'src/pages/ClubDetailPage.tsx:252 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:306 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:354 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:254 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:308 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:356 the style colour color: textColor -> light',
       // Line 74 until WS02 step 8, whose one import line among the page's imports moves it to 75, and decision 119's fallback for a logo that fails to load to 78.
       'src/pages/ClubsPage.tsx:83 the style colour color: clubTextColor(club.color) -> light',
     ])
@@ -1177,7 +1177,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
     // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:46'])
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:47'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {

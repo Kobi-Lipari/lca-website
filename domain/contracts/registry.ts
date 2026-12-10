@@ -161,6 +161,7 @@ import {
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
+import { followBodySchema, followListResponseSchema } from './follows'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -440,6 +441,12 @@ export const contracts = {
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {
     GET: { response: eventModeResponseSchema },
+  },
+  // What the person follows (WS07): a player, a club or an event. Private to the follower.
+  'me/follows': {
+    GET: { response: followListResponseSchema },
+    POST: { request: followBodySchema, response: followListResponseSchema },
+    DELETE: { request: followBodySchema, response: followListResponseSchema },
   },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },

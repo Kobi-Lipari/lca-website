@@ -253,6 +253,13 @@
       "when": 1796882750023,
       "tag": "0035_scanned_games",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1796913639424,
+      "tag": "0036_follows",
+      "breakpoints": true
     }
   ]
 }
