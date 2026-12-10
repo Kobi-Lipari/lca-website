@@ -39,6 +39,8 @@ const EXCLUDED: Record<string, string> = {
     "Page route: serves the site's HTML with the club's link-preview tags in the head, not JSON.",
   'GET /news/[slug]':
     "Page route: serves the site's HTML with the post's link-preview tags in the head, not JSON.",
+  'GET /news/rss.xml':
+    "Page route: serves the news feed's RSS XML at an address beside the site's HTML pages, not JSON (WS10).",
   'GET /api/clubs/[id]/photos/[photoId]':
     "Serves one of a club's photos, the JPEG from the bucket, not JSON (WS09 step 36).",
   'GET /api/letter-images/[name]':
@@ -176,6 +178,7 @@ describe('contract coverage', () => {
     expect(pageRoutes.map((e) => e.file).sort()).toEqual([
       'functions/clubs/[id].ts',
       'functions/news/[slug].ts',
+      'functions/news/rss.xml.ts',
       'functions/robots.txt.ts',
       'functions/sitemap.xml.ts',
       'functions/tournaments/[id].ts',

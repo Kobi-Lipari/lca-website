@@ -39,6 +39,18 @@ export const adminPostSchema = z.strictObject({
   body_html: z.string(),
   created_by: idSchema.nullable(),
   updated_by: idSchema.nullable(),
+  // The News rebuild's columns (migration 0097, WS10): the post's category, where it came from, and, for a post mirrored
+  // from the LCA Facebook page, its address, when it was posted and who gave it a page of its own or hid it.
+  category: z.string().nullable(),
+  source: z.enum(['lca', 'facebook']),
+  facebook_post_id: z.string().nullable(),
+  facebook_url: z.string().nullable(),
+  facebook_created_at: z.string().nullable(),
+  promoted_at: z.string().nullable(),
+  promoted_by: idSchema.nullable(),
+  hidden_at: z.string().nullable(),
+  hidden_by: idSchema.nullable(),
+  pinned_until: z.string().nullable(),
 })
 
 /** GET /api/admin/posts: every post, drafts first, then pinned, then newest. */

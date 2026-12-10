@@ -22,6 +22,10 @@ vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
     ...real,
+    // These cases were written with CLUB_PAGES_ON unset, the answers as they were before the club pages went on, so it is held unset here.
+    get CLUB_PAGES_ON() {
+      return false
+    },
     get REGION_EVENTS_ON() {
       return false
     },

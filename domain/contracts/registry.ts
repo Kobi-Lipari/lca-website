@@ -37,6 +37,15 @@ import {
   createCampaignResponseSchema,
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
+import {
+  adminNewsPostResponseSchema,
+  adminNewsResponseSchema,
+  newsFeedResponseSchema,
+  newsQuerySchema,
+  promoteRequestSchema,
+  resultsQuerySchema,
+  resultsResponseSchema,
+} from './news'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -125,6 +134,7 @@ import {
   namesSplitRequestSchema,
   namesSplitResponseSchema,
 } from './members'
+import { adminMeetingRequestSchema, adminMeetingResponseSchema, publicMeetingResponseSchema } from './meeting'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -214,6 +224,25 @@ export const contracts = {
     PATCH: { request: adminBannerRequestSchema, response: adminBannerResponseSchema },
     DELETE: { response: adminRemovedResponseSchema },
   },
+  // The News rebuild (WS10): Content › News and a mirrored Facebook post's three actions, LCA admins only.
+  'admin/news': {
+    GET: { response: adminNewsResponseSchema },
+  },
+  'admin/news/[id]/promote': {
+    POST: { request: promoteRequestSchema, response: adminNewsPostResponseSchema },
+  },
+  'admin/news/[id]/hide': {
+    POST: { response: adminNewsPostResponseSchema },
+  },
+  'admin/news/[id]/unhide': {
+    POST: { response: adminNewsPostResponseSchema },
+  },
+  news: {
+    GET: { query: newsQuerySchema, response: newsFeedResponseSchema },
+  },
+  results: {
+    GET: { query: resultsQuerySchema, response: resultsResponseSchema },
+  },
   'admin/posts': {
     GET: { response: adminPostsResponseSchema },
     POST: { request: adminPostRequestSchema, response: adminPostResponseSchema },
@@ -270,6 +299,10 @@ export const contracts = {
     GET: { response: mailPeopleSearchResponseSchema },
   },
   // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/meeting': {
+    GET: { response: adminMeetingResponseSchema },
+    PATCH: { request: adminMeetingRequestSchema, response: adminMeetingResponseSchema },
+  },
   'admin/queue': {
     GET: { response: queueResponseSchema },
   },
@@ -442,6 +475,9 @@ export const contracts = {
   'mail/unsubscribe/[token]': {
     GET: { response: unsubscribeLinkResponseSchema },
     POST: { response: unsubscribeResponseSchema },
+  },
+  'meeting': {
+    GET: { response: publicMeetingResponseSchema },
   },
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },

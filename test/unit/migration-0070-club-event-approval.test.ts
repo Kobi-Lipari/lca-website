@@ -37,7 +37,7 @@ vi.mock('../../functions/utils/supabase', async (importOriginal) => {
   return { ...real, deleteSupabaseUser: async () => false }
 })
 
-const { APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
+const { APPROVALS_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -219,7 +219,7 @@ describe('the member delete on either side of 0070', () => {
     // Built before 0070, the database lacks 0077's club_photos as well, which WS09 step 36's clear meets with its own line
     // (moved by club photos (WS09 step 36)).
     // and 0079's entrant sends, which the member delete meets with its own line after the delete (moved by the entrant sends (migration 0079)).
-    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
+    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
     expect(APPROVALS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(one(db, `SELECT COUNT(*) AS n FROM members WHERE id = 'player-four'`)).toEqual({ n: 0 })

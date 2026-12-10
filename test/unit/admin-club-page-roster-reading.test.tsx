@@ -19,6 +19,11 @@ const api = vi.hoisted(() => ({
   adminGetClub: vi.fn(),
   adminGetClubNews: vi.fn(),
 }))
+// Held off here: these cases draw the pages as they were before the new club pages, which newClubs now turns on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newClubs: false } }
+})
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 vi.mock('@/areas/clubs/components/ClubLocationPicker', () => ({ ClubLocationPicker: () => null }))

@@ -79,6 +79,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       // On since decision 117; held off here, so the header and the footer are today's chrome.
       newNav: false,
+      // Held off here: the copy is Admin's club page from before the new club pages, which newClubs now turns on.
+      newClubs: false,
       get mailLists() {
         return flags.mailLists
       },
@@ -942,7 +944,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     }
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
     expect(email.where).toBe('/admin/email')
-    expect(sectionLinks(email.markup)).toEqual(['/admin/email'])
+    expect(sectionLinks(email.markup)).toEqual(['/admin/email', '/admin/meeting'])
     expect(email.markup).not.toContain('See everything across the LCA.')
     expect(email.markup).not.toContain('Manage members, clubs, tournaments and communications across the LCA.')
     expect(email.markup).not.toContain('View only')

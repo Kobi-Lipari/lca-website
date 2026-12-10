@@ -41,6 +41,7 @@ import { zonedParts } from '../../domain/format/date'
 import { SEARCH_QUERY_MAX, SEARCH_QUERY_MIN, matchesSearch, normalizeSearchText } from '../../domain/format/searchText'
 import type { Env } from '../types'
 import { listedWhere } from './events/listing'
+import { pagePostWhere } from './news/readers'
 import { isRegion } from './regions'
 import { errorResponse, jsonResponse } from './response'
 import { LCA_TIME_ZONE, hasPassed } from './time'
@@ -240,7 +241,7 @@ const CLUBS_SQL = `
 const POSTS_SQL = `
   SELECT slug, title, published_at
     FROM lca_posts
-   WHERE status = 'published' AND published_at >= ?
+   WHERE ${pagePostWhere()} AND published_at >= ?
    ORDER BY published_at DESC, title ASC
    LIMIT ?`
 

@@ -243,22 +243,36 @@
     {
       "idx": 34,
       "version": "6",
-      "when": 1796852462940,
-      "tag": "0034_events_slug",
+      "when": 1796851475951,
+      "tag": "0034_live_mode",
       "breakpoints": true
     },
     {
       "idx": 35,
       "version": "6",
-      "when": 1796852462941,
-      "tag": "0035_live_mode",
+      "when": 1796882750023,
+      "tag": "0035_scanned_games",
       "breakpoints": true
     },
     {
       "idx": 36,
       "version": "6",
-      "when": 1796882750023,
-      "tag": "0036_scanned_games",
+      "when": 1796913646909,
+      "tag": "0036_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1796921979305,
+      "tag": "0037_news_rebuild",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796921979306,
+      "tag": "0038_events_slug",
       "breakpoints": true
     }
   ]

@@ -13,7 +13,7 @@
 //   member's email, US Chess ID, rating or membership status, or tells them
 //   whether a member id is on the club's roster;
 // - replaying the migration on this database changes no row.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke } from './harness'
 import { migrationModules, splitSql } from './setup'
@@ -36,6 +36,16 @@ import {
 } from '../../functions/api/admin/clubs/[id]/news'
 import { onRequestPost as logoPost } from '../../functions/api/admin/clubs/[id]/logo'
 import { REGIONS } from '../../domain/clubs/regions'
+// These cases were written with CLUB_PAGES_ON unset, the answers as they were before the club pages went on, so it is held unset here.
+vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
+  return {
+    ...real,
+    get CLUB_PAGES_ON() {
+      return false
+    },
+  }
+})
 
 const COUNTS: Record<string, number> = {
   'New Orleans Metro': 12,

@@ -60,8 +60,8 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`, the events' address parts `0093`, live mode's data model `0094`, the scanned games `0098`; `0099` is next), adds a header and writes it here as
-   `0099_club_notes.sql`. Commit it together with the new snapshot in
+   `0092`, the events' address parts `0093`, live mode's data model `0094`, the scanned games `0098`, the News rebuild `0097`, the site settings `0100`; `0101` is next), adds a header and writes it here as
+   `0101_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -70,7 +70,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0098_scanned_games.sql` in this folder it gives `0099` next. Two streams of
+`0100_site_settings.sql` in this folder it gives `0101` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -110,17 +110,19 @@ the same day. `0092`, each player's US Chess state for the rating report's
 upload file, was made with `--number`, the number the project owner gave the same day,
 and its drizzle snapshot follows `0091`'s. The events work took `0093`, the
 events' address parts, with `--number`, the number reserved for it on
-Wednesday, December 9, 2026, and its drizzle snapshot follows `0092`'s.
-`0094`, live mode's data model (the round publications, the live state and TV
-settings, the result reports and the fill of each game's section link), was
-made with `--number` and `--custom`, and its drizzle snapshot follows `0093`'s.
-`0098`, the scanned games of the scanner (WS15), was made with `--number` and
-`--custom`, the number the redesign's lead gave it, and its drizzle snapshot
-follows `0094`'s. `0095`, the event page, is held by other open work:
-whichever file reaches `main` after it renumbers its own drizzle snapshot, and
-the number a file made without `--number` gets is the highest prefix on `main`
-plus one. A file made without `--number` gets `0099`, the highest prefix here
-plus one.
+Wednesday, December 9, 2026; it merged after the News rebuild, so its drizzle
+snapshot is `0038`'s, after `0037`'s. `0094`, live mode's data model
+(the round publications, the live state and TV settings, the result reports
+and the fill of each game's section link), was made with `--number` and
+`--custom`. `0098`, the scanned games of the scanner (WS15), was made with
+`--number` and `--custom`, the number the redesign's lead gave it, and its
+drizzle snapshot follows `0094`'s. `0095`, the event page, is held by other
+open work: whichever file reaches `main` after it renumbers its own drizzle
+snapshot, and the number a file made without `--number` gets is the highest
+prefix on `main` plus one. A file made without `--number` gets `0101`, the
+highest prefix here plus one. `0100`, the site settings (one table of named
+settings, the first of them the annual meeting's join details), was made with
+`--number`, the number the project owner gave.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

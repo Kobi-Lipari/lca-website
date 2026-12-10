@@ -159,7 +159,7 @@ describe('with mailTools on', () => {
     const who = person('member', [MEDIA_MANAGER])
     await admin('/admin/news', who, true)
     expect(where()).toBe('/admin/news')
-    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners'])
+    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners', 'Annual meeting'])
     expect(pressable('New post')).toBe(true)
     expect(screen.getByText('Sample post')).toBeTruthy()
     cleanup()
@@ -189,7 +189,7 @@ describe('with mailTools on', () => {
   it('gives a member who holds the President seat and the Media manager seat News posts and Site banners beside Group email', async () => {
     await admin('/admin/news', person('member', ['president', MEDIA_MANAGER]), true)
     expect(where()).toBe('/admin/news')
-    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners'])
+    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners', 'Annual meeting'])
     expect(pressable('New post')).toBe(true)
   })
 

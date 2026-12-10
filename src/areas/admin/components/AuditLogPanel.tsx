@@ -31,6 +31,7 @@ const FILTERS: { value: string; label: string }[] = [
   ...(FEATURES.mailLater ? [{ value: 'group_email_scheduled,group_email_time_changed,group_email_unscheduled,group_email_held', label: 'Scheduled group email' }] : []),
   // News posts and site banners (mailTools): each created, published or turned on, and deleted.
   ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
+  { value: 'meeting_details_set', label: 'Annual meeting' },
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
 
@@ -122,6 +123,10 @@ const ACTION_META: Record<
   banner_create: { label: 'Created a site banner', icon: Megaphone, className: 'bg-info-100 text-info-800' },
   banner_publish: { label: 'Turned on a site banner', icon: Globe, className: 'bg-ok-100 text-ok' },
   banner_delete: { label: 'Deleted a site banner', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  news_promote: { label: 'Gave a Facebook post its own page', icon: Newspaper, className: 'bg-ok-100 text-ok' },
+  news_hide: { label: 'Hid a Facebook post from the site', icon: Trash2, className: 'bg-muted text-muted-foreground' },
+  news_unhide: { label: 'Put a Facebook post back on the site', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
+  meeting_details_set: { label: 'Saved the annual meeting details', icon: Pencil, className: 'bg-info-100 text-info-800' },
   mail_address_cleared: { label: 'Cleared a not delivered address', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
 }
 
@@ -166,6 +171,10 @@ function describeDetail(entry: ApiAuditEntry): string | null {
       return `"${parsed.subject ?? ''}": ${groupSendWords(sendCounts(parsed), 'minutes', 'past')}`
     case 'registration_open_emailed':
       return groupSendWords(sendCounts(parsed), 'morning', 'past')
+    case 'meeting_details_set': {
+      const names: Record<string, string> = { joinUrl: 'join link', meetingId: 'meeting ID', passcode: 'passcode', dialIn: 'dial-in number' }
+      return Array.isArray(parsed.changed) ? `Changed ${parsed.changed.map((f) => names[String(f)] ?? String(f)).join(', ')}` : null
+    }
     case 'club_edit':
       return Array.isArray(parsed.fields) ? `Changed ${parsed.fields.join(', ').replace(/_/g, ' ')}` : null
     case 'seat_assign':

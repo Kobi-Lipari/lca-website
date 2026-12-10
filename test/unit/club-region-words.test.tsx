@@ -19,13 +19,13 @@ import type { ApiClubListItem } from '@/lib/api'
 
 // The clubs switch is set by the one case that reads it and put back after;
 // every other case sees the switches as they are.
-const flags = vi.hoisted(() => ({ clubKeepers: undefined as boolean | undefined }))
+const flags = vi.hoisted(() => ({ dashboardRail: false, clubKeepers: undefined as boolean | undefined }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'clubKeepers' && flags.clubKeepers !== undefined ? flags.clubKeepers : Reflect.get(target, key)),
+      get: (target, key) => (key === 'dashboardRail' ? flags.dashboardRail : key === 'clubKeepers' && flags.clubKeepers !== undefined ? flags.clubKeepers : Reflect.get(target, key)),
     }),
   }
 })

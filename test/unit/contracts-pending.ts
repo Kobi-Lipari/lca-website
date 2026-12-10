@@ -14,7 +14,7 @@
 // only, or move to the coverage test's excluded list with that reason, is
 // decided when each is next changed.
 
-export const PENDING_COUNT = 89
+export const PENDING_COUNT = 88
 
 export const PENDING_CONTRACTS: readonly string[] = [
   'GET admin/audit',
@@ -89,7 +89,6 @@ export const PENDING_CONTRACTS: readonly string[] = [
   'DELETE me/children/[id]',
   'POST membership/checkout',
   'POST membership/confirm',
-  'GET news',
   'GET officer-photos/[key]', // serves an image
   'GET post-images/[id]', // serves an image
   'GET posts',

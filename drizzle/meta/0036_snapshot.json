@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "77484f5a-462c-45a2-a3ed-97accb5256f2",
-  "prevId": "47f85be1-d0d5-4db8-ad00-334b0a758bc6",
+  "id": "5ac3d020-8073-4d49-8a72-9ac39323f389",
+  "prevId": "77484f5a-462c-45a2-a3ed-97accb5256f2",
   "tables": {
     "admin_audit_log": {
       "name": "admin_audit_log",
@@ -768,13 +768,6 @@
           "notNull": false,
           "autoincrement": false,
           "default": "(datetime('now'))"
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -791,13 +784,6 @@
             "start_date"
           ],
           "isUnique": false
-        },
-        "idx_clearinghouse_slug": {
-          "name": "idx_clearinghouse_slug",
-          "columns": [
-            "slug"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {},
@@ -5052,6 +5038,45 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "site_settings": {
+      "name": "site_settings",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(datetime('now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "state_champions": {
       "name": "state_champions",
       "columns": {
@@ -6612,13 +6637,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": 1
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -6635,13 +6653,6 @@
             "status"
           ],
           "isUnique": false
-        },
-        "idx_tournaments_slug": {
-          "name": "idx_tournaments_slug",
-          "columns": [
-            "slug"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {

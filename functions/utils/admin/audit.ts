@@ -169,6 +169,11 @@ export type AdminAction =
   | 'banner_create'
   | 'banner_publish'
   | 'banner_delete'
+  // A post mirrored from the LCA Facebook page given a headline and a page of its own, taken off the site, or put
+  // back (WS10, LCA admins only): the post's title and id; Facebook itself is never touched.
+  | 'news_promote'
+  | 'news_hide'
+  | 'news_unhide'
   // An address taken off the Not delivered list (decision 107), so mail goes to it again, written only while
   // MAIL_TOOLS_ON is set by functions/utils/mail/notDelivered.ts: the address masked and why it had been stopped.
   | 'mail_address_cleared'
@@ -179,6 +184,9 @@ export type AdminAction =
   | 'email_not_sent'
   // An LCA admin marked a failed or partial automation run seen (WS08, adminHome): the job's key, and the run's id in the detail.
   | 'automation_seen'
+  // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
+  // the names of the fields that changed, never their values.
+  | 'meeting_details_set'
 
 export interface AuditEntry {
   action: AdminAction
