@@ -52,9 +52,8 @@ const PHASE_0 = [
 ] as const
 
 /**
- * The signed-in dashboard's left rail (decision 126): held off until it is built and checked on a preview, and turned on
- * together with the My LCA menu's rail switch. Turning it on means taking its name out of this list in the same change; site only, with no
- * server constant.
+ * The signed-in dashboard's left rail (decision 126): on, taken out of the off lists in the same change. The My LCA
+ * menu's own rail switch is a separate switch and stays off. Site only, with no server constant.
  */
 const DASHBOARD_RAIL = ['dashboardRail'] as const
 
@@ -154,10 +153,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is off', (key) => {
+  it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(LOOK_AND_NAV)('%s exists, is a boolean and is on', (key) => {

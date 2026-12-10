@@ -23,14 +23,16 @@ import { navPersona } from '../unit/fixtures/navPersonas'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
-/** Checks that the build's switches file holds dashboardTabs on, once, and serves it unchanged. */
+/** Checks that the build's switches file holds dashboardTabs on, once, and serves it with dashboardRail turned off, so the tabs page is the one drawn. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
     const found = text.match(/dashboardTabs:!0/g) ?? []
     if (found.length !== 1) throw new Error(`expected dashboardTabs:!0 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text })
+    const rail = text.match(/dashboardRail:!0/g) ?? []
+    if (rail.length !== 1) throw new Error(`expected dashboardRail:!0 once in the switches file, found it ${rail.length} times`)
+    await route.fulfill({ response, body: text.replace('dashboardRail:!0', 'dashboardRail:!1') })
   })
 }
 
