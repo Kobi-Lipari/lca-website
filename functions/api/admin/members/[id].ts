@@ -34,6 +34,9 @@ export const RUN_MARKS_UNCLEARED_LOG = 'member delete: the run record of migrati
 /** The one log line for the club photos of migration 0077 the delete could not clear; it names no member. */
 export const PHOTOS_UNCLEARED_LOG = 'member delete: the club photos of migration 0077 could not be read; the delete goes on without them'
 
+/** The one log line for the News columns of migration 0097 the delete could not clear; it names no member. */
+export const NEWS_UNCLEARED_LOG = 'member delete: the News columns of migration 0097 could not be read; the delete goes on without them'
+
 /** The one log line for the approval column of migration 0070 the delete could not clear; it names no member. */
 export const APPROVALS_UNCLEARED_LOG = 'member delete: the approval column of migration 0070 could not be read; the delete goes on without it'
 
@@ -512,6 +515,21 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     if (!isMissingTableOrColumn(err)) throw err
     console.warn(PHOTOS_UNCLEARED_LOG)
   }
+  // Migration 0097's two references to a member on lca_posts, none with a delete action: a Facebook post this member gave
+  // a page of its own keeps its date and loses the name, and one this member hid stays hidden, now in the name of the
+  // admin who deletes, so a later sync never takes it for a post the site took off by itself. Before 0097 has run the
+  // columns are not there, the clears are left out and the delete goes on with one log line.
+  let newsClear: D1PreparedStatement[] = []
+  try {
+    await context.env.DB.prepare('SELECT promoted_by, hidden_by FROM lca_posts LIMIT 0').all()
+    newsClear = [
+      context.env.DB.prepare('UPDATE lca_posts SET promoted_by = NULL WHERE promoted_by = ?').bind(memberId),
+      context.env.DB.prepare('UPDATE lca_posts SET hidden_by = ? WHERE hidden_by = ?').bind(authResult.member.id, memberId),
+    ]
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(NEWS_UNCLEARED_LOG)
+  }
   // Migration 0066's references to a member, none with a delete action: the
   // club pages' last save and last check keep their dates and lose the name,
   // a report or a rep request this member decided keeps its outcome, and the
@@ -706,6 +724,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
       ...clubClears,
       ...approvalsClear,
       ...photosClear,
+      ...newsClear,
       line,
       context.env.DB.prepare('DELETE FROM members WHERE id = ?').bind(memberId),
     ])

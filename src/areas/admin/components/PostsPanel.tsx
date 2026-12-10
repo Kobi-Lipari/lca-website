@@ -13,6 +13,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RichTextEditor } from '@/areas/governance'
+import { NewsMirrorPanel } from '@/areas/admin/components/NewsMirrorPanel'
+import { useAuth } from '@/contexts/auth-context'
+import { FEATURES } from '@/lib/features'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import {
   adminCreatePost,
@@ -60,6 +63,7 @@ const loadError = (err: unknown) => (err instanceof Error ? err.message : 'Faile
 export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
   const byRole = useViewOnly()
   const viewOnly = given ?? byRole
+  const { role } = useAuth()
   const [posts, setPosts] = useState<ApiPost[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ApiPost | null>(null)
@@ -141,6 +145,9 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
         )}
       </div>
       {error && <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+
+      {/* The LCA Facebook page's posts: Promote to story and Hide, for LCA admins (WS10). */}
+      {FEATURES.newNews && <NewsMirrorPanel canEdit={role === 'lca_admin'} />}
 
       {posts === null ? (
         <p className="text-muted-foreground" role="status">Loading…</p>

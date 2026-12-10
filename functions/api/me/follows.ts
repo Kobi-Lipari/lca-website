@@ -12,6 +12,20 @@ import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { addFollow, countFollows, guarded, MAX_FOLLOWS, readFollows, removeFollow } from '../../utils/live/alertsDb'
 import { followRequestSchema, type FollowsResponse } from '../../../domain/contracts/liveAlerts'
+import { limit } from '../../utils/rateLimit'
+
+/** The limit's route, one count for a person's follows and unfollows together, and what it lets through an hour. */
+export const FOLLOWS_ROUTE = 'me/follows'
+export const FOLLOW_CHANGES_AN_HOUR = 120
+/** The words of the 429, once the hour's count is used up. */
+export const FOLLOWING_TOO_FAST = 'You are changing follows too fast. Try again later.'
+
+/** Counts one change for this person, and answers the refusal in these words, or null while the count is within the hour's. */
+async function tooFast(context: Parameters<PagesFunction<Env>>[0], memberId: string): Promise<Response | null> {
+  const counted = await limit(context.env, context.request, FOLLOWS_ROUTE, { perHour: FOLLOW_CHANGES_AN_HOUR, key: memberId })
+  if (counted.ok) return null
+  return errorResponse(counted.status === 429 ? FOLLOWING_TOO_FAST : counted.error, counted.status)
+}
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 const CANT_NOW = "We can't save this right now."
@@ -41,6 +55,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   } else if (body.kind === 'club') {
     if (!(await db.prepare('SELECT 1 AS ok FROM clubs WHERE id = ?').bind(body.key).first())) return errorResponse('No such club.', 404)
   }
+  const refused = await tooFast(context, authed.member.id)
+  if (refused) return refused
   const done = await guarded(async () => {
     const held = await readFollows(db, authed.member.id)
     if (held.some((f) => f.kind === body.kind && f.key === body.key)) return true
@@ -58,6 +74,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (isResponse(authed)) return authed
   const body = await parseBody(context.request, followRequestSchema)
   if (isResponse(body)) return body
+  const refused = await tooFast(context, authed.member.id)
+  if (refused) return refused
   const done = await guarded(() => removeFollow(context.env.DB, authed.member.id, body.kind, body.key))
   if (done.missing) return errorResponse(CANT_NOW, 503)
   return listAnswer(context.env.DB, authed.member.id)

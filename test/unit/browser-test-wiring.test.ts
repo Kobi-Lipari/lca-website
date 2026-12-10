@@ -90,7 +90,9 @@ describe('the scripts', () => {
     expect(script).toContain('--project=a11y-seal-event')
     // A sixth, the Scholastic page's, is named too (test/a11y/scholastic-fonts.spec.ts).
     expect(script).toContain('--project=a11y-scholastic')
-    // A seventh, the follow star's, is named too (test/a11y/follows-star.spec.ts).
+    // And the News pages' project (test/unit/a11y-news-build.test.ts).
+    expect(script).toContain('--project=a11y-news')
+    // And the follow star's project (test/a11y/follows-star.spec.ts).
     expect(script).toContain('--project=a11y-follows')
     expect(script).not.toMatch(/e2e/)
     expect(existsSync(join(ROOT, 'test/a11y/global-setup.ts'))).toBe(true)

@@ -60,7 +60,7 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`, live mode's data model `0094`, the scanned games `0098`, the site settings `0100`, the alert tables `0101`; `0102` is next), adds a header and writes it here as
+   `0092`, live mode's data model `0094`, the scanned games `0098`, the News rebuild `0097`, the site settings `0100`, the alert tables `0101`; `0102` is next), adds a header and writes it here as
    `0102_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.

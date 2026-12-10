@@ -14,13 +14,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ familyView: true }))
+const flags = vi.hoisted(() => ({ dashboardRail: false, familyView: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'familyView' ? flags.familyView : Reflect.get(target, key)),
+      get: (target, key) => (key === 'familyView' ? flags.familyView : key === 'dashboardRail' ? flags.dashboardRail : Reflect.get(target, key)),
     }),
   }
 })

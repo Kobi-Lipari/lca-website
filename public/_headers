@@ -28,3 +28,16 @@
 /admin/*
   Cache-Control: private, no-store
   X-Robots-Tag: noindex
+
+# Content-Security-Policy-Report-Only: every page. REPORT ONLY: the browser
+# checks each load against this list and logs what would have been blocked in
+# its console, but blocks nothing. It is built from what the site loads today:
+# its own files, the Cloudflare Turnstile check (script and frame), Google Maps
+# (script, plus maps.gstatic.com for its helper scripts), the Supabase sign-in
+# service (https and websocket), pictures from any https address (news, Facebook
+# and Instagram posts, map tiles), and the scanner's background worker. Inline
+# styles are allowed because the React pages set style attributes. Stripe is
+# reached by sending the browser to its checkout page, which this list does not
+# govern, so Stripe is not named. See docs/security-headers.md for the plan.
+/*
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'

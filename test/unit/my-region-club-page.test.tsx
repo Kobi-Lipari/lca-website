@@ -29,7 +29,7 @@ vi.setConfig({ testTimeout: 20000 })
 
 // clubPhotos is held off here, as these cases were written: Cover and photos, its own status and alert and its read of the
 // photos are in test/unit/club-editor-photos.test.tsx, with the switch on.
-const flags = vi.hoisted(() => ({ clubKeepers: false, clubPhotos: false }))
+const flags = vi.hoisted(() => ({ clubKeepers: false, clubPhotos: false, newClubs: false }))
 /** Whether the page's file was ever fetched, read by the cases with the switch off, which run first. */
 const loaded = vi.hoisted(() => ({ page: false }))
 vi.mock('@/lib/features', async (importOriginal) => {

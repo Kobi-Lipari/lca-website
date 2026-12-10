@@ -512,7 +512,7 @@ export const notifications = sqliteTable('notifications', {
   id: integer().primaryKey({ autoIncrement: true }),
   kind: text().notNull(),
   channel: text().default('email').notNull(),
-  memberId: text('member_id').references(() => members.id),
+  memberId: text('member_id').references(() => members.id, { onDelete: 'cascade' }),
   email: text(),
   dedupeKey: text('dedupe_key'),
   payloadJson: text('payload_json').notNull(),
@@ -528,7 +528,7 @@ export const notifications = sqliteTable('notifications', {
 // A row turns round emails off for one person on one entry (0101); no row means they are on.
 export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
   registrationId: text('registration_id').notNull().references(() => registrations.id, { onDelete: 'cascade' }),
-  memberId: text('member_id').notNull().references(() => members.id),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
 },
 (table) => [
@@ -537,7 +537,7 @@ export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
 
 // Whom a person follows (0101): a player, a club or an event. target_kind is 'player', 'club' or 'event' (a CHECK in the migration).
 export const follows = sqliteTable('follows', {
-  memberId: text('member_id').notNull().references(() => members.id),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
   targetKind: text('target_kind').notNull(),
   targetKey: text('target_key').notNull(),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
@@ -770,9 +770,27 @@ export const lcaPosts = sqliteTable('lca_posts', {
   updatedBy: text('updated_by').references(() => members.id),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   updatedAt: text('updated_at').default(sql`(datetime('now'))`).notNull(),
+  // The News rebuild (0097). The values of category ('results', 'announcements', 'clubs',
+  // 'scholastic', 'board') and source ('lca', 'facebook') are one constant in
+  // domain/news/categories.ts, checked in code, so a list change is not a table rebuild.
+  category: text(),
+  source: text().default('lca').notNull(),
+  // A mirrored post of the LCA Facebook page: its id, its address, and the times and
+  // people that gave it a page of its own (promoted) or took it off the site (hidden).
+  facebookPostId: text('facebook_post_id'),
+  facebookUrl: text('facebook_url'),
+  // When the post went up on Facebook (an ISO time, UTC): what the sync's window is held against.
+  facebookCreatedAt: text('facebook_created_at'),
+  promotedAt: text('promoted_at'),
+  promotedBy: text('promoted_by').references(() => members.id),
+  hiddenAt: text('hidden_at'),
+  hiddenBy: text('hidden_by').references(() => members.id),
+  // The one pin's last day; the pin drops off by itself after it.
+  pinnedUntil: text('pinned_until'),
 },
 (table) => [
   index('idx_lca_posts_status_date').on(table.status, table.publishedAt),
+  uniqueIndex('idx_lca_posts_facebook').on(table.facebookPostId).where(sql`${table.facebookPostId} IS NOT NULL`),
 ])
 
 export const emailCampaignRecipients = sqliteTable('email_campaign_recipients', {

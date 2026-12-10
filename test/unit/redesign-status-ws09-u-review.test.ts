@@ -156,7 +156,7 @@ describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks', () => 
       expect(sql, file).not.toMatch(/^\s*(?:DROP|ALTER|UPDATE|DELETE|INSERT)\b/m)
     }
     // The headers file named one address at checkpoint U; WS09 step 27 adds the Reply through LCA page's, after it.
-    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*']) // the admin home's two rules follow (WS08, adminHome)
+    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*', '/*']) // the admin home's two rules follow (WS08, adminHome); then the report-only content security policy for every page
   })
 
   it('names what is owed before clubKeepers goes on as still open, step 15 by agreement, and the days for the merge', () => {
@@ -283,8 +283,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
     // The seat that is not shown publicly adds a label and a detail case above it, so it moves on to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312;
     // the registration-open email's activity row, the mail tools (decision 107) and the Not delivered list move it on to 330.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:350 \',') // moved by Group email's own stop, whose label and detail sit above it, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
-    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[349]).toContain('<span') // moved by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:353 \',') // moved by Group email's own stop, whose label and detail sit above it, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
+    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[352]).toContain('<span') // moved by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
     expect(read('test/unit/redesign-status-ws09-step12.test.ts')).toContain('expect(prLine.startsWith(\'**PR:** checkpoint S (steps 1 to 5) merged into `main` as pull request 130')
     for (const file of ['test/unit/redesign-status-ws09-u-notice.test.ts', 'test/unit/redesign-status-ws09-u-reload.test.ts']) {
       expect(read(file), file).toContain('expect(tagged(followUps).map(head).filter((h) => h !== \'The run record\\\'s prune and the read of `seen_by` (WS09 checkpoint U).\')).toEqual([])')
