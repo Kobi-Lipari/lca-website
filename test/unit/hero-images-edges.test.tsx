@@ -64,6 +64,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      newHome: false,
       get newLook() {
         return flags.newLook
       },

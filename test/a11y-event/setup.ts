@@ -21,8 +21,8 @@ export const A11Y_EVENT_VARIANT = {
   persist: `${A11Y_PERSIST}/event`,
 } as unknown as A11yEmailVariant & { name: 'a11y-event' }
 
-/** The same build with newEventPage off, to compare the old page's links with the new one's. Its database is a copy. */
-export const A11Y_EVENT_OLD_VARIANT = { ...A11Y_EVENT_VARIANT, name: 'a11y-event-old', dist: 'dist-a11y-event-old', flags: on.flags, port: 8806, inspectorPort: 9236, persist: `${A11Y_PERSIST}/event-old` } as unknown as typeof A11Y_EVENT_VARIANT
+/** The same build with newEventPage turned off (it ships on), to compare the old page's links with the new one's. Its database is a copy. */
+export const A11Y_EVENT_OLD_VARIANT = { ...A11Y_EVENT_VARIANT, name: 'a11y-event-old', dist: 'dist-a11y-event-old', flags: `${on.flags},-newEventPage`, port: 8806, inspectorPort: 9236, persist: `${A11Y_PERSIST}/event-old` } as unknown as typeof A11Y_EVENT_VARIANT
 
 export const EVENT_SEED = 'scripts/seed/event-page.sql'
 

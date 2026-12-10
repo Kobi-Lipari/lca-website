@@ -85,6 +85,8 @@ async function standIn(page: Page) {
 
 /** axe's findings in main, every rule on both builds. */
 async function axeFindings(page: Page): Promise<string[]> {
+  // Scanned from the top of the page: a row's control scrolled into view can leave the first sidebar link partly under the sticky header, which axe reports as an obscured target.
+  await page.evaluate(() => window.scrollTo(0, 0))
   const results = await new AxeBuilder({ page }).include('main').withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? 'no impact given'}) at ${n.target.map(String).join(' ')}`))
 }
