@@ -1099,7 +1099,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
 
   it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link, and its photo stand-in', () => {
     const inHeritage = pairs.filter((p) => heritageFiles.has(p.where.split(':')[0]))
-    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/areas/events/components/ChampionHeadlines.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    // The champions' label and icons moved into ChampionHeadlines.tsx when the Champions tab began to draw them too (WS14).
     for (const [look, tokens] of Object.entries(LOOKS).filter(([look]) => look.startsWith('heritage'))) {
       for (const pair of inHeritage) for (const [base, r] of goldRatios(pair, tokens)) expect(r, `${look} ${pair.where} ${pair.words} over ${base}`).toBeGreaterThanOrEqual(pair.icon ? 3 : 4.5)
     }

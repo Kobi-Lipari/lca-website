@@ -73,7 +73,7 @@ export function ReigningChampions({ reigning, onEvery }: { reigning: readonly Re
                       </p>
                     )}
                     {entry && entry.wins.length > 1 && (
-                      <a href={`#${entry.anchor}`} className="mt-3 inline-block text-sm font-medium text-ink underline underline-offset-4"
+                      <a href={`#${entry.anchor}`} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4"
                         onClick={(e) => { e.preventDefault(); onEvery(entry) }}>
                         Every title
                       </a>

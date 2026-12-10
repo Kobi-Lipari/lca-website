@@ -64,7 +64,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const PEOPLE = 'functions/api/admin/clubs/[id]/officers.ts'
     // Moved by WS16 part 3, change F: asking LCA to announce an event calls the limit alone, counted by the member.
     const ASK = 'functions/api/admin/mail/announce-requests.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK].sort())
+    // Moved by WS14: the Champions tab's Missing years card sends a general message through POST /api/contact, counted per place (5 an hour), and nothing else there is counted.
+    const GENERAL = 'functions/api/contact.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, GENERAL].sort())
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB].sort())
     expect(codeOf(CONFIRM)).toContain('const counted = await limit(context.env, context.request, LINK_LIMIT_ROUTE, { perHour: LINK_CALLS_AN_HOUR })')
     // Only once the token holds: after the forged link's refusal and before the club is read.
