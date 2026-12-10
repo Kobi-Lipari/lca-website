@@ -1,6 +1,8 @@
 // src/pages/AboutPage.tsx
 import { Link } from 'react-router-dom'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
+import { RecordsList } from '@/areas/governance/components/RecordsList'
+import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { LcaLogo } from '@/components/LcaLogo'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -11,8 +13,9 @@ export function AboutPage() {
   usePageTitle('About LCA')
   // In the heritage layout, under the new look, a thick-thin rule sets the page's words apart from its call to join.
   const ornaments = useHeritageOrnaments()
+  const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'minutes', 'treasurer'] : null)
   return (
-    <GovLayout title="About LCA" subtitle="The Louisiana Chess Association" trail={[{ label: 'Home', to: '/' }, { label: 'About' }]}>
+    <GovLayout title="About LCA" subtitle="The Louisiana Chess Association" trail={[{ label: 'Home', to: '/' }, { label: 'About' }]} updated={updatedLine(FEATURES.newAbout, stamp)}>
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         {/* Under the new look the official logo heads the page's words (decision
             D1 gives it the About and history pages), framed on the surface:
@@ -44,6 +47,7 @@ export function AboutPage() {
           <h2 className="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
           <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
         </div>
+        {FEATURES.newAbout && <RecordsList />}
         {ornaments && <ThickThinRule />}
         <div className="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
           <h3 className="mb-2 font-semibold">Get involved</h3>
