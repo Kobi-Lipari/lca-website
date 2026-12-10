@@ -31,11 +31,14 @@ const LISTS: ReadonlyArray<{ kind: ChampionKind; label: string; intro: string }>
 
 const SELECT = 'h-11 w-full rounded-md border bg-background px-3 text-sm text-ink sm:w-auto'
 
-export function HonorBoard({ champions, title, onTitle }: {
+export function HonorBoard({ champions, title, onTitle, query, onQuery }: {
   champions: readonly ApiChampion[]
   /** The title filter, a title's slug, from the address's ?title=. */
   title: string
   onTitle: (slug: string) => void
+  /** The name search, held by the page so the reigning cards' "Every title" can fill it. */
+  query: string
+  onQuery: (query: string) => void
 }) {
   const lists = useMemo(() => LISTS.map((l) => ({ ...l, titles: groupByTitle(champions, l.kind), people: new Map(groupByPerson([...champions], l.kind).map((e) => [e.anchor, e])) })).filter((l) => l.titles.length > 0), [champions])
   const [picked, setPicked] = useState<ChampionKind>('state')
@@ -44,7 +47,6 @@ export function HonorBoard({ champions, title, onTitle }: {
   const named = lists.find((l) => l.titles.some((t) => t.slug === title)) ?? lists.find((l) => l.kind === title)
   const current = named ?? lists.find((l) => l.kind === picked) ?? lists[0]
   const [decade, setDecade] = useState('')
-  const [query, setQuery] = useState('')
   const [more, setMore] = useState<ReadonlySet<string>>(new Set())
   const [open, setOpen] = useState<string | null>(null)
   const hook = useHeritageHook()
@@ -71,12 +73,12 @@ export function HonorBoard({ champions, title, onTitle }: {
   }
   function clear() {
     setDecade('')
-    setQuery('')
+    onQuery('')
     onTitle('')
   }
 
   return (
-    <div>
+    <div id="honor-roll" className="scroll-mt-24">
       <div role="tablist" aria-label="Champions" className="-mb-px flex gap-1 overflow-x-auto border-b">
         {lists.map((l, index) => {
           const selected = l.kind === current.kind
@@ -119,7 +121,7 @@ export function HonorBoard({ champions, title, onTitle }: {
           <div className="relative flex flex-col gap-1">
             <label htmlFor="honor-search" className="text-sm font-medium text-ink">Find a name</label>
             <Search className="pointer-events-none absolute bottom-3.5 left-3 size-4 text-muted-foreground" aria-hidden="true" />
-            <input id="honor-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
+            <input id="honor-search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} autoComplete="off"
               className="h-11 w-full rounded-md border bg-background pl-9 pr-3 text-sm text-ink outline-none focus:border-ink/50" />
           </div>
           <button type="button" onClick={clear} disabled={!filtered}

@@ -18,14 +18,17 @@ export function MissingYears() {
   const [email, setEmail] = useState('')
   const [body, setBody] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  const [why, setWhy] = useState('The message did not go through. Try again in a moment.')
 
   async function send(event: FormEvent) {
     event.preventDefault()
     setState('sending')
     try {
-      await submitContact({ name: name.trim(), email: email.trim(), subject: 'Missing champion years', body: body.trim() })
+      await submitContact({ name: name.trim(), email: email.trim(), subject: 'Missing champion years', body: body.trim(), source: 'missing-years' })
       setState('sent')
-    } catch {
+    } catch (e) {
+      // The server's own words for a refusal, such as the hour's limit; a network failure gets ours.
+      if (e instanceof Error && e.message) setWhy(e.message)
       setState('failed')
     }
   }
@@ -65,7 +68,7 @@ export function MissingYears() {
                   {state === 'sending' ? 'Sending…' : 'Send to the board'}
                 </button>
               </div>
-              {state === 'failed' && <p role="alert" className="text-sm text-destructive">The message did not go through. Try again in a moment.</p>}
+              {state === 'failed' && <p role="alert" className="text-sm text-destructive">{why}</p>}
             </form>
           )}
         </>

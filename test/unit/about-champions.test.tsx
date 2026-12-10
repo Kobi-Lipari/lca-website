@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ApiChampion } from '@/lib/api'
+import type { ApiChampion, ApiChampionshipEvent } from '@/lib/api'
 
 const flags = vi.hoisted(() => ({ aboutChampions: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -17,16 +17,16 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return { ...real, FEATURES: { ...real.FEATURES, newAbout: true, themeHeritage: false, get aboutChampions() { return flags.aboutChampions } } }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-const answer = vi.hoisted(() => ({ champions: [] as ApiChampion[] }))
+const answer = vi.hoisted(() => ({ champions: [] as ApiChampion[], upcoming: [] as ApiChampionshipEvent[] }))
 vi.mock('@/lib/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/api')>()
-  return { ...real, getChampions: async () => ({ champions: answer.champions, upcoming: [] }) }
+  return { ...real, getChampions: async () => ({ champions: answer.champions, upcoming: answer.upcoming }) }
 })
 
-const submitted = vi.hoisted(() => ({ calls: [] as unknown[], fail: false }))
+const submitted = vi.hoisted(() => ({ calls: [] as unknown[], fail: null as string | null }))
 vi.mock('@/areas/admin/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/areas/admin/api')>()
-  return { ...real, submitContact: async (d: unknown) => { submitted.calls.push(d); if (submitted.fail) throw new Error('no'); return { ticketId: 't', routedTo: null } } }
+  return { ...real, submitContact: async (d: unknown) => { submitted.calls.push(d); if (submitted.fail !== null) throw new Error(submitted.fail); return { ticketId: 't', routedTo: null } } }
 })
 
 const { AboutChampionsPage } = await import('@/pages/AboutChampionsPage')
@@ -168,18 +168,21 @@ describe('the archive links, the missing years card and the old addresses', () =
     fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'reader@example.com' } })
     fireEvent.change(screen.getByLabelText('The year, the title and the champion'), { target: { value: '2014, State Champion, Someone' } })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send to the board' })) })
-    expect(submitted.calls).toEqual([{ name: 'A Reader', email: 'reader@example.com', subject: 'Missing champion years', body: '2014, State Champion, Someone' }])
+    expect(submitted.calls).toEqual([{ name: 'A Reader', email: 'reader@example.com', subject: 'Missing champion years', body: '2014, State Champion, Someone', source: 'missing-years' }])
     expect(screen.getByText('Thank you. The board has your message.')).toBeTruthy()
   })
 
   it('keeps the form and says so when the message does not go through', async () => {
-    submitted.fail = true
+    submitted.fail = ''
     await page()
     fireEvent.click(screen.getByRole('button', { name: 'Tell the board' }))
     for (const [label, value] of [['Your name', 'A'], ['Your email', 'a@example.com'], ['The year, the title and the champion', 'x']]) fireEvent.change(screen.getByLabelText(label), { target: { value } })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send to the board' })) })
     expect(screen.getByRole('alert').textContent).toContain('did not go through')
-    submitted.fail = false
+    submitted.fail = 'Too many messages from here. Try again in an hour.'
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send to the board' })) })
+    expect(screen.getByRole('alert').textContent).toBe('Too many messages from here. Try again in an hour.')
+    submitted.fail = null
   })
 
   function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p> }
@@ -199,5 +202,33 @@ describe('the archive links, the missing years card and the old addresses', () =
     await oldAddress('/champions')
     expect(screen.getByTestId('where').textContent).toBe('/champions')
     flags.aboutChampions = true
+  })
+})
+
+describe('the reigning champions and the upcoming championships on the tab', () => {
+  it('draw today\'s two blocks above the honor roll', async () => {
+    answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State Championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
+    await page()
+    expect(screen.getByRole('heading', { name: 'Upcoming state championships' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Fixture State Championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
+    expect(screen.getByRole('heading', { name: /Reigning champions?/ })).toBeTruthy()
+    answer.upcoming = []
+  })
+
+  it('"Every title" opens the state list with the name searched', async () => {
+    answer.champions = [row(2026, 'Player A'), row(2020, 'Player A'), row(2019, 'Player B'), row(2022, 'Kid One', 'K-5', { kind: 'scholastic' })]
+    await act(async () => { render(<MemoryRouter initialEntries={['/about/champions']}><Routes><Route path="/about/champions" element={<AboutChampionsPage />} /></Routes></MemoryRouter>) })
+    await screen.findByRole('tablist', { name: 'Champions' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Scholastic champions' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Every title' }))
+    expect(screen.getByRole('tab', { name: 'State champions' }).getAttribute('aria-selected')).toBe('true')
+    expect((screen.getByLabelText('Find a name') as HTMLInputElement).value).toBe('Player A')
+    expect(screen.getByRole('status').textContent).toBe('2 champions in 1 title.')
+  })
+
+  it('leave nothing of today\'s page out: no upcoming block when there are none', async () => {
+    answer.upcoming = []
+    await page()
+    expect(screen.queryByRole('heading', { name: 'Upcoming state championships' })).toBeNull()
   })
 })

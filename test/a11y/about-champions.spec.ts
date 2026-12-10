@@ -24,8 +24,10 @@ const ROWS = [
   ...['K-5', 'Lower Elementary', 'High School'].flatMap((t, k) => Array.from({ length: 12 }, (_, i) => row(2025 - i, `Kid ${k}${i}`, t, 'scholastic'))),
 ]
 
+const UPCOMING = [{ id: 'fx-t-next', name: 'Fixture State Championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
+
 async function answer(page: Page) {
-  await page.route('**/api/champions', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ champions: ROWS, upcoming: [] }) }))
+  await page.route('**/api/champions', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ champions: ROWS, upcoming: UPCOMING }) }))
 }
 
 async function axeFindings(page: Page) {
