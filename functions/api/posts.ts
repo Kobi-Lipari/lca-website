@@ -1,5 +1,6 @@
 // functions/api/posts.ts — public list of published LCA news posts.
 import type { Env } from '../types'
+import { pagePostWhere } from '../utils/news/readers'
 import { POST_LIST_COLUMNS } from '../utils/posts'
 import { handleOptions, jsonResponse } from '../utils/response'
 
@@ -11,7 +12,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const { results } = await context.env.DB.prepare(
     `SELECT ${POST_LIST_COLUMNS} FROM lca_posts
-      WHERE status = 'published'
+      WHERE ${pagePostWhere()}
       ORDER BY pinned DESC, published_at DESC, created_at DESC
       LIMIT ?`,
   ).bind(limit).all()

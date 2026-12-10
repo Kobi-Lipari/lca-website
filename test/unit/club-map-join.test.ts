@@ -22,7 +22,7 @@
 // Every club and town here is made up.
 import { describe, expect, it } from 'vitest'
 import {
-  CIRCLE_BOX, PIN_BOX, PIN_GAP, circleHolding, drawMarks, groupName, joinTouching, markId, pinsInOrder, spreadPlaced, stillOpen, zoomedOut,
+  CIRCLE_BOX, PIN_BOX, PIN_DRAWN, PIN_GAP, circleHolding, drawMarks, groupName, joinTouching, markId, pinsInOrder, spreadPlaced, stillOpen, zoomedOut,
   type ClosedMark, type MapMark, type MarkFrame, type PinClub,
 } from '@/areas/clubs/directoryPins'
 
@@ -86,16 +86,19 @@ describe('closed marks that would touch', () => {
     expect(joinTouching([pin('a', 200, 150), pin('b', 204, 150)], PHONE)).toEqual([{ ids: ['a', 'b'], x: 202, y: 150 }])
   })
 
-  it('join a mark that a circle moved in from the frame\'s edge, or from under All of Louisiana, then touches', () => {
-    // At the left edge: a and b, each moved in to 13, join at 7 and are moved in to 17. A pin at 46 touches the circle's
-    // box (29 apart, under 32) but neither pin's (33 apart, 28 or more), so it joins only once the circle is moved in.
-    expect(joinTouching([pin('a', 5, 200), pin('b', 9, 200)], PHONE)).toEqual([{ ids: ['a', 'b'], x: 17, y: 200 }])
+  it('join a mark that a circle moved in from the frame\'s edge, or from under All of Louisiana, still touches, and leave one it does not touch', () => {
+    // The box that is pressed is the same size for a pin and for a circle (44 by 44), so a circle moved in from the edge
+    // stands where the pins it joined were moved to.
+    // At the left edge: a and b, each moved in to 22, join at 7 and are moved in to 22. A pin at 46 touches (24 apart,
+    // under 46) and joins; a pin at 70 is 48 apart, 46 or more, and stays out.
+    expect(joinTouching([pin('a', 5, 200), pin('b', 9, 200)], PHONE)).toEqual([{ ids: ['a', 'b'], x: 22, y: 200 }])
     expect(joinTouching([pin('a', 5, 200), pin('b', 9, 200), pin('c', 46, 200)], PHONE).map((j) => j.ids)).toEqual([['a', 'b', 'c']])
+    expect(joinTouching([pin('a', 5, 200), pin('b', 9, 200), pin('c', 70, 200)], PHONE).map((j) => j.ids)).toEqual([['a', 'b']])
     expect(joinTouching([pin('c', 46, 200)], PHONE)).toEqual([])
-    // Under All of Louisiana: a and b join at (102, 50), moved down to (102, 73). A pin at (133, 90) touches the wider
-    // circle (31 apart, under 32) but neither pin, each moved down to 90 (33 and 29 apart, 28 or more).
-    expect(joinTouching([pin('a', 100, 50), pin('b', 104, 50)], PHONE)).toEqual([{ ids: ['a', 'b'], x: 102, y: 73 }])
-    expect(joinTouching([pin('a', 100, 50), pin('b', 104, 50), pin('c', 133, 90)], PHONE).map((j) => j.ids)).toEqual([['a', 'b', 'c']])
+    // Under All of Louisiana: a and b join at (102, 50), moved down to (102, 78), the middle of a box that starts below All of Louisiana. A pin at (133, 120) touches (31 across and 4 down) and joins; one at (150, 95) is 48 across and stays out.
+    expect(joinTouching([pin('a', 100, 50), pin('b', 104, 50)], PHONE)).toEqual([{ ids: ['a', 'b'], x: 102, y: 78 }])
+    expect(joinTouching([pin('a', 100, 50), pin('b', 104, 50), pin('c', 133, 120)], PHONE).map((j) => j.ids)).toEqual([['a', 'b', 'c']])
+    expect(joinTouching([pin('a', 100, 50), pin('b', 104, 50), pin('c', 150, 95)], PHONE).map((j) => j.ids)).toEqual([['a', 'b']])
   })
 })
 
@@ -118,7 +121,7 @@ const shape = (marks: MapMark[]) => marks.map((m) => (m.kind === 'pin' ? `pin:${
 
 /** Whether two drawn marks' boxes overlap, a pin's standing up from its point and a circle's round it. */
 function overlap(a: { x: number; y: number; circle: boolean }, b: { x: number; y: number; circle: boolean }) {
-  const box = (m: typeof a) => (m.circle ? { cx: m.x, cy: m.y, ...CIRCLE_BOX } : { cx: m.x, cy: m.y - PIN_BOX.height / 2, ...PIN_BOX })
+  const box = (m: typeof a) => (m.circle ? { cx: m.x, cy: m.y, ...CIRCLE_BOX } : { cx: m.x, cy: m.y - PIN_DRAWN.height / 2, ...PIN_BOX })
   const [p, q] = [box(a), box(b)]
   return Math.abs(p.cx - q.cx) < (p.width + q.width) / 2 && Math.abs(p.cy - q.cy) < (p.height + q.height) / 2
 }

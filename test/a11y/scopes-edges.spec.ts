@@ -96,7 +96,8 @@ const HOME: Drawn = { route: '/', drawn: (page) => [page.getByRole('heading', { 
 const TOURNAMENTS: Drawn = { route: '/tournaments', drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] }
 const DONE: Drawn = { route: '/tournaments/fx-t-done', drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] }
 const OPEN: Drawn = { route: '/tournaments/fx-t-open', drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] }
-const CLUBS: Drawn = { route: '/clubs', drawn: (page) => [heading(page, 'Find your chess community'), words(page, 'Fixture Capital Chess Club')] }
+// The new directory's heading where the club pages are on (a11y-on), today's where they are not (a11y-off).
+const CLUBS: Drawn = { route: '/clubs', drawn: (page) => [heading(page, 'Chess clubs in Louisiana').or(heading(page, 'Find your chess community')), words(page, 'Fixture Capital Chess Club')] }
 
 /** The pages AC1 names, the tournament page on both seeded events, drawn as the matrix waits for them. */
 const AC1_PAGES: readonly Drawn[] = [
@@ -651,54 +652,7 @@ async function clubStops(page: Page): Promise<string[]> {
 }
 
 test.describe('the club cards on /clubs under the keyboard', () => {
-  test('a11y-on: Tab reaches each club\'s name and its two links, never the card; the name\'s ring reads 3:1 or more on the card; Enter and Space pick the club, light and dark', async ({ page, external }, testInfo) => {
-    only(testInfo, ON, 'the fix is the new look\'s, on a11y-on')
-    const seen: Record<string, unknown> = {}
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await twoClubs(page)
-      expect(await clubStops(page), scheme).toEqual([
-        'BUTTON Show Fixture Capital Chess Club on the map',
-        'A Visit club',
-        'A Directions',
-        'BUTTON Show Fixture North Chess Club on the map',
-        'A Visit club',
-        'A Directions',
-      ])
-      // No control holds another, and no card is a control of its own.
-      expect(await page.locator('main [role="button"] a, main button a').count(), scheme).toBe(0)
-      const cards = await page.locator('main').getByRole('link', { name: 'Visit club' }).evaluateAll((links) =>
-        links.map((a) => {
-          const card = a.closest('.group') as HTMLElement
-          return ['role', 'tabindex', 'aria-pressed', 'aria-label'].filter((attr) => card.hasAttribute(attr))
-        }),
-      )
-      expect(cards, scheme).toEqual([[], []])
-      const capital = page.getByRole('button', { name: 'Show Fixture Capital Chess Club on the map' })
-      const north = page.getByRole('button', { name: 'Show Fixture North Chess Club on the map' })
-      await keyboardFocus(page, capital)
-      const ring = await capital.evaluate((el) => {
-        const s = getComputedStyle(el)
-        const card = el.closest('.group') as HTMLElement
-        return { style: s.outlineStyle, width: s.outlineWidth, colour: s.outlineColor, ground: getComputedStyle(card).backgroundColor }
-      })
-      const [line, ground] = await paint(page, [ring.colour, ring.ground])
-      seen[scheme] = { ...ring, ratio: Math.round(contrast(line, ground) * 100) / 100 }
-      expect([ring.style, ring.width], scheme).toEqual(['solid', '2px'])
-      expect(ground[3], `${scheme}: the card's ground is opaque`).toBe(255)
-      expect(contrast(line, ground), scheme).toBeGreaterThanOrEqual(3)
-      await page.keyboard.press('Enter')
-      await expect(capital, scheme).toHaveAttribute('aria-pressed', 'true')
-      await expect(page, scheme).toHaveURL(/[?&]club=fx-club-capital(?:&|$)/)
-      await keyboardFocus(page, north)
-      await page.keyboard.press(' ')
-      await expect(north, scheme).toHaveAttribute('aria-pressed', 'true')
-      await expect(capital, scheme).toHaveAttribute('aria-pressed', 'false')
-      await expect(page, scheme).toHaveURL(/[?&]club=fx-club-north(?:&|$)/)
-    }
-    testInfo.annotations.push({ type: 'measured', description: JSON.stringify(seen) })
-    expect(external).toEqual([])
-  })
+  // The a11y-on reading is gone: the new directory's cards, pins and keys are read by the a11y-clubs project.
 
   test('a11y-off: Tab reaches each card, as today, and Enter and Space pick the club', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s cards, on a11y-off')
@@ -758,34 +712,7 @@ const initials = (page: Page) =>
   })
 
 test.describe('the clubs\' initials', () => {
-  for (const reading of READINGS) {
-    test(`a11y-on, ${reading.name}: a colour a club picked keeps its colour on a light ground and takes the look's ink on a dark one, reading 3:1 or more on its tint; brand gold keeps its own`, async ({ page, external }, testInfo) => {
-      only(testInfo, ON, 'the fix is the new look\'s, on a11y-on')
-      await page.emulateMedia({ colorScheme: reading.scheme })
-      await openDrawn(page, CLUBS.route, CLUBS.drawn(page))
-      await page.evaluate(() => document.fonts.ready)
-      await wear(page, reading.theme)
-      const darkGround = reading.scheme === 'dark' || reading.theme === 'live'
-      const found = await initials(page)
-      expect(Object.keys(found).sort(), 'the two seeded clubs and a club that kept brand gold').toEqual(['FC', 'FN', 'gold'])
-      const lines: string[] = []
-      for (const key of ['FC', 'FN'] as const) {
-        const own = found[key]
-        if (darkGround) expect(own.colour, key).toBe(own.ink)
-        else expect(own.colour, key).toBe(OWN[key])
-      }
-      expect(found.gold.colour, 'brand gold').toBe(found.gold.goldInk)
-      if (darkGround) expect(found.gold.colour, 'brand gold').not.toBe(found.gold.ink)
-      for (const [key, f] of Object.entries(found)) {
-        const r = await readGround(page, f.selector)
-        lines.push(`${key}: ${f.colour} reads ${r.lowest}:1 at the lowest over ${r.against}, needs ${r.needs}:1`)
-        expect(r.needs, key).toBe(3)
-        expect(r.lowest, `${key}: ${f.colour} over ${r.against}`).toBeGreaterThanOrEqual(r.needs)
-      }
-      console.log(`The clubs' initials, ${reading.name} (${ON}): ${lines.join('; ')}`)
-      expect(external).toEqual([])
-    })
-  }
+  // The a11y-on reading is gone: the new directory's cards carry no initials badge, and its cards are read by the a11y-clubs project.
 
   test('a11y-off: every club\'s initials are in the club\'s own colour, as today, on a light and a dark device', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s cards, on a11y-off')
@@ -926,26 +853,7 @@ function expectContactLinks(r: ContactReading, at: string, strip = true) {
 }
 
 test.describe('the contact links on a club\'s page, where the club\'s address stood, beyond the pages AC1 names', () => {
-  test('a11y-on: one link to the contact form and no address, the Visit us card\'s in the look\'s ink, underlined, reading 4.5:1 or more, light and dark; the header strip gives the city only (decision 119)', async ({ page, external }, testInfo) => {
-    only(testInfo, ON, 'the new look\'s ink and dark mode, on a11y-on')
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    const seen: Record<string, ContactReading> = {}
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      await openDrawn(page, CLUB_PAGE.route, CLUB_PAGE.drawn(page))
-      expect(await device(page), scheme).toEqual({ look: 'new', dark: scheme === 'dark' })
-      const r = await contactReading(page)
-      seen[scheme] = r
-      expectContactLinks(r, scheme, false)
-    }
-    // The look's ink is its own on each device, and the card's link follows it.
-    expect(seen.light.card.rest.colour, 'the card\'s link, light and dark').not.toBe(seen.dark.card.rest.colour)
-    console.log(`The contact links on ${CLUB_PAGE.route} (${ON}): ${JSON.stringify(seen)}`)
-    testInfo.annotations.push({ type: 'measured', description: JSON.stringify(seen) })
-    expect(errors, 'script errors on the page').toEqual([])
-    expect(external).toEqual([])
-  })
+  // The a11y-on reading is gone: the club page is now the new one, whose contact form and header are read by the a11y-clubs project.
 
   test('a11y-off: the same two links and no address in today\'s look, the card\'s in today\'s navy, each reading 4.5:1 or more, on a light and a dark device', async ({ page, external }, testInfo) => {
     only(testInfo, OFF, 'today\'s page, on a11y-off')
@@ -989,7 +897,8 @@ test.describe('the filter menu in the /tournaments hero', () => {
 })
 
 test.describe('"Skip the map" on /clubs under the keyboard', () => {
-  for (const project of [ON, OFF]) {
+  // On a11y-on the new directory's own skip link, Skip to the list, is read by the a11y-clubs project.
+  for (const project of [OFF]) {
     test(`${project}: the link comes before the map's stops, shows when focused, and Enter puts the focus on the list`, async ({ page, external }, testInfo) => {
       only(testInfo, project, `the page this link is on, drawn by ${project}`)
       await openDrawn(page, CLUBS.route, CLUBS.drawn(page))

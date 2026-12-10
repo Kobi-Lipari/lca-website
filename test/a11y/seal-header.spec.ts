@@ -43,7 +43,7 @@ const PAGES: readonly HeaderPage[] = [
   { name: 'Annual meeting', route: '/meeting', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Champions', route: '/champions', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Tournaments', route: '/tournaments', last: 'Tournaments', parent: HOME, builds: [SEAL] },
-  { name: 'Clubs', route: '/clubs', last: 'Clubs', parent: HOME, builds: [SEAL] },
+  // The Clubs page is the new directory since newClubs shipped on, with a band of its own and no Seal Left trail; its header is read by the a11y-clubs project.
   { name: 'Membership', route: '/membership', last: 'Membership', parent: HOME, builds: [SEAL] },
   { name: 'News', route: '/news', last: 'News', parent: HOME, builds: [SEAL] },
   { name: 'a news post', route: '/news/fixture-summer-recap', last: 'Fixture Summer Championship recap', parent: { label: 'News', to: '/news' }, builds: [SEAL] },
