@@ -136,9 +136,8 @@
 //   width. AC7 at 390 by 844 and 1280 by 800, light and dark: the Contact
 //   column, its fold opened on the phone, opens with
 //   LouisianaChess@gmail.com as a mailto link, and the
-//   trust line ends with "Site last updated" and a <time> whose dateTime is
-//   the page's build-date, an instant no later than the test's own now, and
-//   whose words are that instant's Louisiana day with its weekday and year.
+//   trust line holds its two facts and nothing else, no date and no <time>,
+//   the page holding no build-date meta.
 //   AC8 and AC11 at both sizes: the footer's links and buttons are the
 //   entries' words and addresses in their order, Play's four, Community's
 //   five, About LCA's five and Contact's four, the brand block's two and no
@@ -3051,18 +3050,10 @@ const LOGO_400 = readFileSync(join(ROOT, 'src/assets/lca-logo.webp'))
 const LOGO_56 = readFileSync(join(ROOT, 'src/assets/lca-logo-56.webp'))
 const LOGO_112 = readFileSync(join(ROOT, 'src/assets/lca-logo-112.webp'))
 
-/** An instant's day in Louisiana, as the site writes a date with its year: "Sat, Oct 31, 2026". */
-function louisianaDay(instant: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).formatToParts(new Date(instant))
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value
-  return `${part('weekday')}, ${part('month')} ${part('day')}, ${part('year')}`
-}
-
 /**
  * The new footer as drawn: its slot and ring ground, the brand block's
  * name, sentence and controls, each column's name, heading and links with
- * its fold, the trust line's items, links, dots and date beside the page's
- * build-date, and the Appearance control's buttons. Each control with its
+ * its fold, the trust line's items, links and dots, and the Appearance control's buttons. Each control with its
  * tag, its words, its address and how it opens.
  */
 function footerAsDrawn(page: Page) {
@@ -3072,7 +3063,7 @@ function footerAsDrawn(page: Page) {
     const control = (el: Element) => ({ kind: el.tagName.toLowerCase(), words: words(el), href: el.getAttribute('href'), target: el.getAttribute('target'), rel: el.getAttribute('rel') })
     const brand = footer.querySelector(site.footerBrand)!
     const trust = footer.querySelector(site.trustLine)!
-    const time = trust.querySelector('time')
+    const times = trust.querySelectorAll('time').length
     return {
       slot: footer.getAttribute('data-slot'),
       ring: footer.getAttribute('data-ring-ground'),
@@ -3098,8 +3089,8 @@ function footerAsDrawn(page: Page) {
         items: [...trust.children].map((li) => words(li.lastElementChild)),
         dots: [...trust.querySelectorAll(':scope > li > [aria-hidden="true"]')].map((dot) => words(dot)),
         links: [...trust.querySelectorAll('a, button')].map(control),
-        time: time ? { dateTime: time.getAttribute('datetime') ?? '', words: words(time) } : null,
-        meta: document.querySelector('meta[name="build-date"]')?.getAttribute('content') ?? null,
+        times,
+        metas: document.querySelectorAll('meta[name="build-date"]').length,
       },
       appearance: [...footer.querySelectorAll(`${site.footerBase} [role="group"] button`)].map((button) => words(button)),
       controls: footer.querySelectorAll('a, button').length,
@@ -3338,7 +3329,7 @@ async function throughThePage(page: Page, open: () => number) {
 test.describe('the new footer with the chrome on (WS02 step 8)', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('a11y-on at 390 by 844 and 1280 by 800, light and dark: AC7, the Contact column opens with LouisianaChess@gmail.com as a mailto link, and the trust line ends with "Site last updated" and the build\'s date, a <time> whose dateTime is the page\'s build-date, an instant no later than now, and whose words are its Louisiana day with its weekday and year', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 and 1280 by 800, light and dark: AC7, the Contact column opens with LouisianaChess@gmail.com as a mailto link, and the trust line holds its two facts, with no date, no time element and no build-date meta', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s Contact column and trust line')
     const seen: Record<string, unknown> = {}
@@ -3356,18 +3347,12 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await expect(email, where).toHaveAttribute('href', `mailto:${EMAIL}`)
         expect(await email.getAttribute('target'), `${where}: the mail program, not a new tab`).toBeNull()
         await expect(email.locator('svg'), `${where}: its icon hidden from screen readers`).toHaveAttribute('aria-hidden', 'true')
-        // The trust line, its date read against the clock the moment it is read.
+        // The trust line: its two facts, no date, and no build-date meta in the page.
         const drawn = await footerAsDrawn(page)
-        const now = Date.now()
-        const time = drawn.trust.time
-        expect(time, `${where}: the date`).not.toBeNull()
         expect(drawn.trust.name, where).toBe('About this site')
-        expect(drawn.trust.items, where).toEqual([...TRUST_FACTS, ...FOOTER_TRUST.map(([words]) => words), `Site last updated ${time!.words}`])
-        expect(time!.dateTime, `${where}: the page's build-date`).toBe(drawn.trust.meta)
-        expect(time!.dateTime, where).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
-        expect(Date.parse(time!.dateTime), `${where}: the build's instant, no later than now`).toBeLessThanOrEqual(now)
-        expect(time!.words, where).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}$/)
-        expect(time!.words, `${where}: the Louisiana day of ${time!.dateTime}`).toBe(louisianaDay(time!.dateTime))
+        expect(drawn.trust.items, where).toEqual([...TRUST_FACTS, ...FOOTER_TRUST.map(([words]) => words)])
+        expect(drawn.trust.times, `${where}: no time element`).toBe(0)
+        expect(drawn.trust.metas, `${where}: no build-date meta`).toBe(0)
         // A middle dot between the items from 1024 pixels up (768 before WS02 step 9), hidden from screen readers, and none below.
         expect(drawn.trust.dots, where).toEqual(width < 1024 ? [] : Array(drawn.trust.items.length - 1).fill('·'))
         seen[where] = drawn.trust
@@ -3643,7 +3628,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       expect(aligned.length, `${where}: the lists shown`).toBe(form === 'phone' ? 0 : 4)
       for (const column of aligned) expect(Math.abs(column.words! - column.link!), `${where}: a heading and its first link`).toBeLessThanOrEqual(1)
       // The trust line: rows with a dot between its items in the desktop's form, rows with none in the tablet's, or one fact a line with none.
-      // A dot between each two of its items in the desktop's form: two facts and the date, with no link since the chrome design review that followed decision 118.
+      // A dot between each two of its items in the desktop's form: its two facts, with no link since the chrome design review that followed decision 118.
       expect([drawn.trust.display, drawn.trust.dots], `${where}: the trust line`).toEqual(form === 'phone' ? ['block', 0] : form === 'tablet' ? ['flex', 0] : ['flex', drawn.trust.items.length - 1])
       drawn.trust.items.slice(1).forEach((item, i) => {
         const before = drawn.trust.items[i]
