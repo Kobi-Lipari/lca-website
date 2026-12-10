@@ -98,7 +98,10 @@ const PAGES: readonly AcPage[] = [
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
-  { route: '/governance/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
+  { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & regional leadership'), words(page, 'Fixture Secretary')] },
+  { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
+  { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
+  { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual business meeting'), words(page, 'Join the meeting')] },
   { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
 ]
 

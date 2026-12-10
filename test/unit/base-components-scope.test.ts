@@ -65,7 +65,8 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS09 step 31: the four answers of Ask to be its named rep are filter chips too.
     // Moved at WS09 step 34: the Clubs directory's filters are filter chips, drawn only with newClubs and newLook on.
     // Moved at WS03 step 2: the new homepage's hero and its upcoming rows each draw a date tile, drawn only with newHome and newLook on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', FIXTURE].sort())
+    // Moved at WS14: the governance search's year chips (with their counts) are filter chips, drawn only with newAbout on.
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {

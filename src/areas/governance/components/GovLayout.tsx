@@ -4,6 +4,9 @@ import { Link, useLocation } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import type { TrailStep } from '@/components/PageSeal'
 import { useHeritageOrnaments, useInHeritageLayout } from '@/contexts/heritage-layout'
+import { AboutTabs } from '@/areas/governance/components/AboutTabs'
+import { onAboutTab } from '@/areas/governance/aboutTabs'
+import { FEATURES } from '@/lib/features'
 import { chromeOn, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +20,17 @@ import { cn } from '@/lib/utils'
  * the meeting page and the honor roll too.
  */
 function govLinks() {
+  // With newAbout on, the governance pages are the About page's tabs.
+  if (FEATURES.newAbout) {
+    return [
+      { label: 'About LCA',        href: '/about' },
+      { label: 'Board & regions',  href: '/about/board' },
+      { label: 'Bylaws & rules',   href: '/about/bylaws' },
+      { label: 'Minutes',          href: '/about/minutes' },
+      { label: 'Annual Meeting',   href: '/meeting' },
+      { label: 'State Champions',  href: '/champions' },
+    ]
+  }
   if (!chromeOn()) {
     return [
       { label: 'About LCA',        href: '/about' },
@@ -120,6 +134,7 @@ export function GovLayout({
   eyebrow,
   meta,
   trail,
+  updated,
   children,
 }: {
   title: string
@@ -130,14 +145,25 @@ export function GovLayout({
   meta?: React.ReactNode
   /** The hero's breadcrumbs with pageHeaderSeal on: Home, About and the page by default; the About page passes Home and About. */
   trail?: readonly TrailStep[]
+  /**
+   * The "Last updated" line of an About tab (WS14): the words once the
+   * tab's records have loaded, or null while they load, when the line's room
+   * is held so the footer does not jump.
+   */
+  updated?: string | null
   children: React.ReactNode
 }) {
+  const { pathname } = useLocation()
+  // With newAbout on, the page is one of the About page's tabs, or the annual
+  // meeting or the champions page beside them.
+  const tabbed = FEATURES.newAbout && onAboutTab(pathname)
   // Inside HeritageLayout its column is a plain element, since the site's
   // own <main> (src/App.tsx) already holds the page and a page has one main
   // landmark. Elsewhere the column stays the main it has been. No rule opens
   // the page under its heading band: the hero's gold line is the one
   // (decision 119).
-  const Column = useInHeritageLayout() ? 'div' : 'main'
+  // With newAbout on the page draws no main of its own, whatever the look.
+  const Column = useInHeritageLayout() || FEATURES.newAbout ? 'div' : 'main'
   // Under the new look the hero carries the "Since 1915" mark, so a page's own
   // gold pill would stack a second mark over it: it is left out then, and
   // drawn as before everywhere else (decision 125).
@@ -146,13 +172,21 @@ export function GovLayout({
     <div>
       <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? [{ label: 'Home', to: '/' }, { label: 'About', to: '/about' }, { label: title }]} />
       <section className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex gap-8">
-          <GovSidebar />
-          <Column className="min-w-0 flex-1">
-            <GovTabs />
+        {tabbed ? (
+          <Column className="min-h-[40rem] min-w-0">
+            <p className="mb-4 min-h-5 text-sm text-muted-foreground" data-slot="last-updated">{updated ?? <span aria-hidden="true">&nbsp;</span>}</p>
+            <AboutTabs />
             {children}
           </Column>
-        </div>
+        ) : (
+          <div className="flex gap-8">
+            <GovSidebar />
+            <Column className="min-w-0 flex-1">
+              <GovTabs />
+              {children}
+            </Column>
+          </div>
+        )}
       </section>
     </div>
   )
