@@ -64,6 +64,8 @@ import {
   type MapScale,
   type MarkFrame,
   type PinGroup,
+  HIT,
+  PIN_DRAWN,
   PIN_GAP,
   PIN_RING,
 } from '@/areas/clubs/directoryPins'
@@ -107,7 +109,7 @@ function PinShape({ listed, state }: { listed: boolean; state: PinState }) {
   )
 }
 
-const MARK_BUTTON = 'pointer-events-auto absolute block rounded-full outline-none focus-visible:ring-3 focus-visible:ring-brand-navy'
+const MARK_BUTTON = 'pointer-events-auto absolute flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-brand-navy'
 
 /** The pins and circles, as buttons in the list's order. */
 function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, onCircle }: {
@@ -194,7 +196,8 @@ function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, o
         const style: CSSProperties = {
           left: at.x,
           top: at.y,
-          transform: 'translate(-50%, -100%)',
+          // The 44 by 44 button is centered on the drawn pin, whose tip is the point: 5 pixels of it lie below the tip.
+          transform: `translate(-50%, calc(-100% + ${(HIT - PIN_DRAWN.height) / 2}px))`,
           zIndex: state === 'selected' ? 1000 : state === 'lifted' ? 900 : 10,
         }
         return (
@@ -209,7 +212,7 @@ function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, o
             onClick={() => onPin(pin)}
             onFocus={took(pin.id)}
             onBlur={left}
-            className={cn(MARK_BUTTON, 'rounded-md leading-none')}
+            className={cn(MARK_BUTTON, 'leading-none')}
             style={style}
           >
             <PinShape listed={pin.listed} state={state} />

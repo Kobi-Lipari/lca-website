@@ -199,7 +199,7 @@ const SWITCHES = {
   adminHome: false,
 
   /** The new clubs directory and club pages; the new menus and footer read it for their club rows too. */
-  newClubs: false,
+  newClubs: true,
 
   /** The new News page, results index and /about/champions; the new menus read it for State champions too. */
   newNews: false,
