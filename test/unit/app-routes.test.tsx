@@ -24,6 +24,8 @@ const fileFor = (specifier: string) => join(ROOT, specifier.replace(/^@\//, 'src
 
 /** The accessibility test build's fixture page, the one lazy page outside src/pages itself. */
 const FIXTURE = '@/pages/fixtures/ScopeFixturePage'
+/** The director screens' fixture page (WS08), loaded only in the same build. */
+const WORKSPACE_FIXTURE = '@/pages/fixtures/WorkspaceFixturePage'
 /** The heritage pages' layout route, the one lazy target that is not a page. */
 const LAYOUT = '@/layouts/HeritageLayout'
 
@@ -31,7 +33,7 @@ describe('every lazy route in src/App.tsx resolves', () => {
   it('reads each lazy() call in App.tsx', () => {
     // A lazy() call in another shape would be missed, so the counts must agree.
     expect(routes.length).toBe((APP.match(/\blazy\(/g) ?? []).length)
-    const pages = routes.filter((r) => r.specifier !== FIXTURE && r.specifier !== LAYOUT)
+    const pages = routes.filter((r) => r.specifier !== FIXTURE && r.specifier !== WORKSPACE_FIXTURE && r.specifier !== LAYOUT)
     // 42 since WS09 step 27: src/pages/ClubReplyPage.tsx, the Reply through LCA page, is the 42nd.
     // 43 since WS09 step 30: src/pages/SuggestClubPage.tsx, Suggest a club and Start a club, is the 43rd.
     // 44 since WS09 step 33: src/pages/ClubsIndexPage.tsx, the page that chooses the Clubs directory or today's Clubs page, is the 44th.
@@ -41,10 +43,12 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 47 since the letter to chosen people moved onto the Email page's Write tab: its old address is sent on there, with no page of its own.
     // 48 with the asker's view of the one Email page (mailOnePage and mailAsk): src/pages/AnnounceAskPage.tsx is the 48th.
     // 49 with the Page not found page (the chrome design review that followed decision 118): src/pages/NotFoundPage.tsx, drawn at any unknown address with the chrome on.
-    expect(pages.length).toBe(49)
+    // 51 with the TD console and the setup checklist (tdConsole): src/pages/EventConsolePage.tsx is the 50th and EventSetupPage.tsx the 51st.
+    expect(pages.length).toBe(51)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])
+    expect(routes.filter((r) => r.specifier === WORKSPACE_FIXTURE)).toEqual([{ specifier: WORKSPACE_FIXTURE, name: 'WorkspaceFixturePage' }])
     // The layout is loaded once, and nothing else is loaded from src/layouts.
     expect(routes.filter((r) => r.specifier.startsWith('@/layouts/'))).toEqual([{ specifier: LAYOUT, name: 'HeritageLayout' }])
   })
