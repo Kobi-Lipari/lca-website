@@ -1,0 +1,1 @@
+var e=e=>Math.round(e*100)/100;function t(t,n){let r=t.feeRegular??n.entry_fee,i=n.early_discount??0,a=n.late_fee??0,o=r>0&&n.early_deadline&&i>0?Math.max(0,e(r-i)):null,s=r>0&&n.late_after&&a>0?e(r+a):null;return{regular:r,early:t.feeEarly??o,late:t.feeLate??s}}export{t};

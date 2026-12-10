@@ -67,10 +67,10 @@ function SignedInStar({ kind, targetKey, name, showWord = false, onDark = false,
         type="button"
         aria-pressed={on}
         aria-label={`Follow ${name}`}
-        disabled={busy}
+        aria-disabled={busy || undefined}
         onClick={toggle}
         className={cn(
-          'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+          'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-60',
           onDark ? 'text-white hover:underline' : 'text-foreground hover:bg-muted',
         )}
       >

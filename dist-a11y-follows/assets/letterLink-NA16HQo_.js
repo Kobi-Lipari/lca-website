@@ -1,0 +1,1 @@
+function e(e){let t=e.trim();if(!/^(?:https?:\/\/|mailto:)[^"'<>`\s]*$/i.test(t))return null;for(let e=0;e<t.length;e+=1){let n=t.charCodeAt(e);if(n<32||n>=127&&n<=159)return null}return t}export{e as t};

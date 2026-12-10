@@ -1,0 +1,1 @@
+var e={navy:`#1a2744`,gold:`#c8a94a`,cream:`#f4f4f0`},t=`bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`,n=`h-11 gap-2 px-5 text-sm font-semibold`,r=`max-h-[70vh] overflow-auto overscroll-contain`;export{e as i,r as n,t as r,n as t};

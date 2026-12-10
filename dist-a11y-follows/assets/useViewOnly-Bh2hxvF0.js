@@ -1,0 +1,1 @@
+import{n as e}from"./auth-context-Dt4sgAFk.js";import{d as t}from"./roles-BYh03hCS.js";function n(){let{role:n}=e();return t(n)}export{n as t};

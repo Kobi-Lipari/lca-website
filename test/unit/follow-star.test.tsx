@@ -132,7 +132,7 @@ describe('the control', () => {
     fireEvent.click(button)
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('You can follow up to 200'))
     expect(button.getAttribute('aria-pressed')).toBe('false')
-    expect((button as HTMLButtonElement).disabled).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBeNull()
   })
 
   it('ignores a second press while the first is on its way', async () => {

@@ -1,0 +1,1 @@
+var e=[[`Suggest a club`,`For a club that already meets and is not on the map yet.`],[`Start a club`,`For a club you would like to get going where you live.`]],t=`start`;function n(e){return e===`start`?`start_club`:`new_club`}export{e as n,n as r,t};
