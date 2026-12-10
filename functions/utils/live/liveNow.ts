@@ -12,6 +12,7 @@
 import type { LiveNowEvent } from '../../../domain/contracts/live'
 import { primarySchedule } from '../../../domain/events/schedules'
 import { zonedParts } from '../../../domain/format/date'
+import { lcaTimeToMs } from '../../../domain/format/centralTime'
 import { getDb } from '../../db/client'
 import { listedWhere } from '../events/listing'
 import { loadSchedules } from '../events/schedulesRepo'
@@ -45,7 +46,7 @@ export async function liveNowEvents(d1: D1Database, nowMs: number): Promise<Live
   const today = day(nowMs)
   const yesterday = day(nowMs - 86_400_000)
   const db = getDb(d1)
-  const out: Array<LiveNowEvent & { startsAt: string }> = []
+  const out: Array<LiveNowEvent & { startsAt: number }> = []
 
   for (const t of results ?? []) {
     const last = (t.end_date || t.date).slice(0, 10)
@@ -78,9 +79,9 @@ export async function liveNowEvents(d1: D1Database, nowMs: number): Promise<Live
       round,
       roundsTotal: Number(t.rounds) || round,
       publishedAt: pub.at,
-      startsAt: startOf(round) || pub.at,
+      startsAt: startOf(round) ? lcaTimeToMs(startOf(round)) : Date.parse(`${pub.at.replace(' ', 'T')}Z`),
     })
   }
-  out.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.tournamentId.localeCompare(b.tournamentId))
+  out.sort((a, b) => a.startsAt - b.startsAt || a.tournamentId.localeCompare(b.tournamentId))
   return out.map((e) => ({ tournamentId: e.tournamentId, name: e.name, href: e.href, round: e.round, roundsTotal: e.roundsTotal, publishedAt: e.publishedAt }))
 }

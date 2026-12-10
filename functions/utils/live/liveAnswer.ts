@@ -6,7 +6,7 @@
 // does. The contract is domain/contracts/live.ts.
 //
 // - A round shows only after a round_publications row exists for its section.
-//   An event with no row at all is an event from before rounds were
+//   A finished event with no row at all is an event from before rounds were
 //   published, and shows every game it has.
 // - A game's result is whatever tournament_games.result holds, and only a
 //   director or an admin ever writes that column. A player's report lives in
@@ -125,7 +125,10 @@ export async function loadLive(d1: D1Database, tournamentId: string, nowMs: numb
   const publications = pubRes.results ?? []
   const sectionName = new Map(sections.map((s) => [s.id, s.name]))
   const published = new Set(publications.map((p) => `${p.round}:${p.section_id}`))
-  const legacy = publications.length === 0
+  // An event with no publication row shows its games only when it is over: events finished before rounds were
+  // published have none, and every game of theirs is public. A live or upcoming event shows a round after its
+  // director publishes it, so a draft pairing never leaks.
+  const legacy = publications.length === 0 && (t.status === 'completed' || t.live_state === 'finished')
 
   const games: LiveGame[] = []
   for (const g of gameRes.results ?? []) {

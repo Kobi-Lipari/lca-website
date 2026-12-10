@@ -42,7 +42,8 @@ const logo = (c: HTMLElement) => c.querySelector('[data-slot="lca-logo"]')
 describe('the official logo', () => {
   it('sits on the hall poster and the final report of an LCA event', () => {
     for (const sheet of ['poster', 'final'] as const) {
-      const { container } = kit(sheet)
+      // The final report is drawn for the people who manage the event.
+      const { container } = kit(sheet, { manager: sheet === 'final' })
       expect(logo(container)).not.toBeNull()
       cleanup()
     }
@@ -63,7 +64,7 @@ describe('a member-created event', () => {
 
   it('carries the Organized by line and no logo, name block or rook mark on any sheet', () => {
     for (const sheet of ['poster', 'board', 'alpha', 'standings', 'wall', 'final'] as const) {
-      const { container } = kit(sheet, { memberEvent })
+      const { container } = kit(sheet, { memberEvent, manager: sheet === 'final' })
       expect(container.textContent).toContain('Organized by Sample Organizer. Not an LCA event.')
       expect(logo(container)).toBeNull()
       expect(container.querySelector('[data-slot="lca-mark"]')).toBeNull()
@@ -110,7 +111,7 @@ describe('scores and titles', () => {
     expect(container.textContent).toContain('US Chess rating report checklist')
     for (const sheet of ['poster', 'board', 'alpha', 'standings', 'wall', 'final'] as const) {
       cleanup()
-      expect(kit(sheet).container.textContent).not.toMatch(/[–—]/)
+      expect(kit(sheet, { manager: sheet === 'final' }).container.textContent).not.toMatch(/[–—]/)
     }
   })
 })

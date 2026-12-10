@@ -12,7 +12,7 @@
 //                                            of each board, the header typed
 //   ?what=blank                            — a blank LCA scoresheet
 // Plain black on white, no site header or footer when printed.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 
@@ -28,9 +28,9 @@ import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { PrintKit } from '@/areas/live/components/PrintKit'
+import { useManagesLiveEvent } from '@/hooks/useManagesLiveEvent'
 import type { SheetName } from '@/areas/live/components/printKitModel'
 import { useLivePoll } from '@/hooks/useLivePoll'
-import { useAuth } from '@/contexts/auth-context'
 
 type What = 'pairings' | 'alpha' | 'standings' | 'crosstable' | 'scoresheets' | 'blank'
 
@@ -254,11 +254,18 @@ function PrintKitPage() {
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
   const { data, error } = useLivePoll(id, 10 * 60_000)
-  const { role, directedTournamentIds } = useAuth()
+  const manager = useManagesLiveEvent(id)
   const [menu, setMenu] = useState(false)
+  // The Print Round N set button asks for the set, then prints once the set is on the page.
+  const printAsked = useRef(false)
+  const showingSet = params.get('what') === 'set' && !!data
+  useEffect(() => {
+    if (!printAsked.current || !showingSet) return
+    printAsked.current = false
+    window.print()
+  }, [showingSet])
   usePageTitle(data ? `Print · ${data.tournament.name}` : 'Print')
 
-  const manager = !!id && (role === 'lca_admin' || role === 'club_rep' || directedTournamentIds.includes(id))
   const names = useMemo(() => data?.sections.map((s) => s.name) ?? [], [data])
   const rounds = useMemo(() => [...new Set(data?.games.map((g) => g.round) ?? [])].sort((a, b) => a - b), [data])
 
@@ -266,8 +273,8 @@ function PrintKitPage() {
   if (!data || !id) return <p className="mx-auto max-w-3xl px-6 py-12 text-muted-foreground">Loading…</p>
 
   const wantedSheet = params.get('what')
-  const allowed = SHEET_LABELS.filter(([name]) => name !== 'checklist' || manager)
-  const sheet = (allowed.find(([name]) => name === wantedSheet)?.[0] ?? 'board') as SheetName | 'set'
+  const allowed = SHEET_LABELS.filter(([name]) => (name !== 'checklist' && name !== 'final') || manager)
+  const sheet: SheetName | 'set' = wantedSheet === 'set' ? 'set' : (allowed.find(([name]) => name === wantedSheet)?.[0] ?? 'board')
   const wantedSection = params.get('section')
   const section = wantedSection === 'all' || (wantedSection && names.includes(wantedSection)) ? wantedSection : 'all'
   const round = Number(params.get('round')) || data.tournament.currentRound || rounds[rounds.length - 1] || 1
@@ -303,7 +310,7 @@ function PrintKitPage() {
             </ul>
           )}
         </div>
-        <Button type="button" size="sm" className="ml-auto min-h-11" onClick={() => { set('what', 'set'); setTimeout(() => window.print(), 0) }}>
+        <Button type="button" size="sm" className="ml-auto min-h-11" onClick={() => { if (showingSet) window.print(); else { printAsked.current = true; set('what', 'set') } }}>
           <Printer className="size-4" /> Print Round {round} set
         </Button>
       </div>

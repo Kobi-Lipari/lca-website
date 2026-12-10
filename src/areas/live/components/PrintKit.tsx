@@ -105,7 +105,8 @@ function BoardTable({ games, scores }: { games: readonly LiveGame[]; scores: Map
 
 function AlphaTable({ games, scores, showSection }: { games: readonly (LiveGame)[]; scores: Map<string, number>; showSection: boolean }) {
   const rows = games.flatMap((g) => {
-    const list = [{ key: `${g.id}w`, name: g.whiteName ?? '', section: g.section, board: g.board, color: g.blackId ? 'White' : 'Bye', opponent: g.blackName ?? '', pts: scores.get(g.whiteId ?? '') ?? 0 }]
+    const byeWords = g.result === 'bye-half' ? 'H · requested bye, ½ point' : g.result === 'bye' ? 'B · pairing bye, 1 point' : 'U · not paired'
+    const list = [{ key: `${g.id}w`, name: g.whiteName ?? '', section: g.section, board: g.board, color: g.blackId ? 'White' : 'Bye', opponent: g.blackId ? g.blackName ?? '' : byeWords, pts: scores.get(g.whiteId ?? '') ?? 0 }]
     if (g.blackId) list.push({ key: `${g.id}b`, name: g.blackName ?? '', section: g.section, board: g.board, color: 'Black', opponent: g.whiteName ?? '', pts: scores.get(g.blackId) ?? 0 })
     return list
   }).sort((a, b) => a.name.localeCompare(b.name))
@@ -127,7 +128,7 @@ function AlphaTable({ games, scores, showSection }: { games: readonly (LiveGame)
             <th scope="row" className="py-1.5 pr-2 text-left font-medium">{r.name}</th>
             {showSection && <td className="py-1.5 pr-2">{r.section}</td>}
             <td className="py-1.5 text-center font-bold tabular-nums">{r.color === 'Bye' ? 'None' : r.board}</td>
-            <td className="py-1.5">{r.color === 'White' ? '○ White' : r.color === 'Black' ? '● Black' : 'Bye'}</td>
+            <td className="py-1.5">{r.color === 'White' ? '○ White' : r.color === 'Black' ? '● Black' : 'No color'}</td>
             <td className="py-1.5 pr-2">{r.opponent}</td>
             <td className="py-1.5 text-right tabular-nums">{formatScore(r.pts)}</td>
           </tr>
@@ -167,8 +168,8 @@ function StandingsSheetTable({ rows }: { rows: readonly LiveStanding[] }) {
 }
 
 /** One cell of the wall chart: the result letter, the colour as a ring or a disc, and the opponent's place. */
-function wallCell(g: LiveGame | undefined, me: string, place: Map<string, number>): string {
-  if (!g) return 'U'
+function wallCell(g: LiveGame | undefined, me: string, place: Map<string, number>, round: number, lastRound: number): string {
+  if (!g) return round > lastRound ? '' : 'U'
   const white = g.whiteId === me
   const oppId = white ? g.blackId : g.whiteId
   if (!oppId) return g.result === 'bye-half' ? 'H' : g.result === 'bye' ? 'B' : 'U'
@@ -183,6 +184,7 @@ function wallCell(g: LiveGame | undefined, me: string, place: Map<string, number
 
 function WallChart({ rows, games, rounds }: { rows: readonly LiveStanding[]; games: readonly LiveGame[]; rounds: number }) {
   const place = new Map(rows.map((s, i) => [s.member_id, i + 1]))
+  const lastRound = games.reduce((n, g) => (g.round > n ? g.round : n), 0)
   const cols = Array.from({ length: rounds }, (_, i) => i + 1)
   return (
     <table className="w-full border-collapse text-[13px]">
@@ -203,7 +205,7 @@ function WallChart({ rows, games, rounds }: { rows: readonly LiveStanding[]; gam
             <td className="py-1 text-right tabular-nums">{s.rating ?? 'unr'}</td>
             {cols.map((r) => (
               <td key={r} className="py-1 text-center font-mono whitespace-nowrap">
-                {wallCell(games.find((g) => g.round === r && (g.whiteId === s.member_id || g.blackId === s.member_id)), s.member_id, place)}
+                {wallCell(games.find((g) => g.round === r && (g.whiteId === s.member_id || g.blackId === s.member_id)), s.member_id, place, r, lastRound)}
               </td>
             ))}
             <td className="py-1 text-right font-bold tabular-nums">{formatScore(s.score)}</td>
@@ -287,6 +289,8 @@ export function PrintKit({ data, sheet, section, round, manager, memberEvent, ph
   }
 
   if (sheet === 'final') {
+    // The one-page final report is for the people who manage the event.
+    if (!manager) return null
     return (
       <Sheet data={data} title={`Final report · ${data.tournament.name}`} memberEvent={memberEvent} brand>
         {names.map((sec) => {

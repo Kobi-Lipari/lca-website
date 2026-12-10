@@ -42,12 +42,19 @@ describe('GET /api/tournaments/:id/live', () => {
     expect(live.tournament.currentRound).toBe(1)
   })
 
-  it('shows every game of an event that has no publication at all', async () => {
-    const s = await seedPlayedEvent()
+  it('shows every game of a finished event that has no publication at all', async () => {
+    const s = await seedPlayedEvent({ status: 'completed' })
     await seedGame(s, { round: 1, board: 1, white: s.players[0], black: s.players[1], result: '1-0' })
     const live = await (await read(s.tournamentId)).json<LiveResponse>()
     expect(live.games).toHaveLength(1)
     expect(live.progress).toEqual({ round: 1, confirmed: 1, total: 1 })
+  })
+
+  it('shows no game of an event under way before any round is published', async () => {
+    const s = await seedPlayedEvent({ live: true })
+    await seedGame(s, { round: 1, board: 1, white: s.players[0], black: s.players[1] })
+    const live = await (await read(s.tournamentId)).json<LiveResponse>()
+    expect(live.games).toEqual([])
   })
 
   it('keeps an undecided game pending and counts only entered results in the standings', async () => {
@@ -69,7 +76,7 @@ describe('GET /api/tournaments/:id/live', () => {
     const first = await read(s.tournamentId)
     const etag = first.response.headers.get('ETag')
     expect(etag).toMatch(/^"[0-9a-f]+"$/)
-    expect(first.response.headers.get('Cache-Control')).toContain('s-maxage=10')
+    expect(first.response.headers.get('Cache-Control')).toContain('s-maxage=5')
     const again = await read(s.tournamentId, { headers: { 'If-None-Match': etag as string } })
     expect(again.status).toBe(304)
     await env.DB.prepare(`UPDATE tournament_games SET result = '1-0' WHERE id = ?`).bind(gameId).run()

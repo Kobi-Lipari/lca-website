@@ -5,8 +5,9 @@
 // the top, or 204 with no body when none is. It feeds the public "Live" tag,
 // the Live tag on event rows and the homepage's live hero. Public, kept at the
 // edge for 30 seconds. It reads listed events only, so it never names a hidden
-// draft; partner listings are another table and never reach it; and a
-// member-created event, which WS08 adds, is kept out by liveNowEvents.
+// draft, and partner listings are another table and never reach it. A
+// member-created event, which WS08 adds, is to be left out in liveNowEvents
+// once its column exists.
 import type { Env } from '../../types'
 import { handleOptions, jsonResponse } from '../../utils/response'
 import { liveNowEvents } from '../../utils/live/liveNow'

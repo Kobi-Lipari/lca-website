@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRow
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { TextSize } from '../prefs'
-import { roundCell, rowDomId, type ColumnChoice } from '../standingsModel'
+import { lastGameRound, rowDomId, tableCell, type ColumnChoice } from '../standingsModel'
 
 const TIEBREAKS: ReadonlyArray<{ key: keyof LiveStanding['tiebreaks']; name: string }> = [
   { key: 'modifiedMedian', name: 'Modified median' },
@@ -61,6 +61,7 @@ export function ResultsTable({
   const lastRound = Math.max(rounds, ...own.map((g) => g.round))
   const roundList = Array.from({ length: lastRound }, (_, i) => i + 1)
   const numbers = new Map(rows.map((r, i) => [r.member_id, i + 1]))
+  const played = lastGameRound(own, sectionName)
   const showPrizes = columns.prizes && !!prizes && prizes.size > 0
   const jump = (memberId: string) => {
     const el = document.getElementById(rowDomId(sectionName, memberId))
@@ -113,7 +114,9 @@ export function ResultsTable({
                 <TableCell className="px-2 py-1.5 text-center font-mono text-muted-foreground">{p.wins}-{p.draws}-{p.losses}</TableCell>
                 {columns.rounds && roundList.map((r) => {
                   const game = own.find((g) => g.round === r && (g.whiteId === p.member_id || g.blackId === p.member_id))
-                  const c = roundCell(game, p.member_id, numbers)
+                  const c = tableCell(game, p.member_id, numbers, r, played)
+                  // A round not played yet is blank, never "did not play".
+                  if (!c) return <TableCell key={r} className="px-1 py-0.5" />
                   const cell = <ResultCell code={c.code} opponent={c.opponent} color={c.color} />
                   return (
                     <TableCell key={r} className="px-1 py-0.5 text-center">

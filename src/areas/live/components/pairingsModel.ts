@@ -5,6 +5,7 @@
 // game. Plain functions, so the page and its tests share them.
 import type { LiveGame, LiveResponse } from '../api'
 import { formatScore, formatTime } from '@/lib/format'
+import { lcaTimeToMs } from '@/lib/lcaTime'
 
 export type PairingsOrder = 'board' | 'name'
 
@@ -73,20 +74,46 @@ function fold(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
-/** Whether a game's players match what was typed (case and accents ignored). */
-export function matches(game: LiveGame, query: string): boolean {
+/** Whether one name matches what was typed (case and accents ignored). */
+export function matchesName(name: string | null, query: string): boolean {
   const q = fold(query)
   if (q.length === 0) return false
-  return fold(game.whiteName ?? '').includes(q) || fold(game.blackName ?? '').includes(q)
+  return fold(name ?? '').includes(q)
 }
 
-/** Minutes until a round's start, or null when unknown or already past. */
+/** Whether a game's players match what was typed (case and accents ignored). */
+export function matches(game: LiveGame, query: string): boolean {
+  return matchesName(game.whiteName, query) || matchesName(game.blackName, query)
+}
+
+/** Minutes until a round's start (read in Louisiana time, whatever the device's), or null when unknown or already past. */
 export function minutesUntil(date: string, time: string, now: number): number | null {
   if (!date || !time) return null
-  const t = Date.parse(`${date}T${time}:00`)
+  const t = lcaTimeToMs(`${date}T${time}:00`)
   if (Number.isNaN(t)) return null
   const mins = Math.round((t - now) / 60_000)
   return mins >= 0 ? mins : null
+}
+
+/** One player's line in the A to Z order: the game, the colour that player has, and the opponent. */
+export interface PlayerRow {
+  key: string
+  game: LiveGame
+  name: string
+  rating: number | null
+  color: 'white' | 'black' | null
+  opponent: string
+}
+
+/** One row for each player of each game (a bye has one), sorted by that player's name, then board. */
+export function playerRows(games: LiveGame[]): PlayerRow[] {
+  const rows: PlayerRow[] = []
+  for (const g of games) {
+    const bye = isBye(g)
+    if (g.whiteId) rows.push({ key: `${g.id}-w`, game: g, name: g.whiteName ?? '', rating: g.whiteRating, color: bye ? null : 'white', opponent: bye ? '' : playerLine(g.blackName, g.blackRating) })
+    if (g.blackId) rows.push({ key: `${g.id}-b`, game: g, name: g.blackName ?? '', rating: g.blackRating, color: bye && !g.whiteId ? null : 'black', opponent: bye ? '' : playerLine(g.whiteName, g.whiteRating) })
+  }
+  return rows.sort((a, b) => fold(a.name).localeCompare(fold(b.name)) || a.game.board - b.game.board)
 }
 
 export function sortGames(games: LiveGame[], order: PairingsOrder): LiveGame[] {

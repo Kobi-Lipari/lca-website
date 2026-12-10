@@ -30,9 +30,11 @@ export function useLivePoll(tournamentId: string | undefined, intervalMs = LIVE_
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const etag = useRef<{ id: string; tag: string | null } | null>(null)
   const inFlight = useRef<AbortController | null>(null)
+  // Set when the event is not there: nothing more is asked of the server until the page is opened again.
+  const gone = useRef(false)
 
   const poll = useCallback(async () => {
-    if (!tournamentId) return
+    if (!tournamentId || gone.current) return
     inFlight.current?.abort()
     const controller = new AbortController()
     inFlight.current = controller
@@ -49,6 +51,7 @@ export function useLivePoll(tournamentId: string | undefined, intervalMs = LIVE_
     } catch (err) {
       if (controller.signal.aborted) return
       const missing = err instanceof ApiError && err.status === 404
+      if (missing) gone.current = true
       setSnap((prev) => {
         const same = prev && prev.id === tournamentId ? prev : null
         if (missing) return { id: tournamentId, data: null, checkedAt: null, error: 'missing' }
@@ -58,9 +61,17 @@ export function useLivePoll(tournamentId: string | undefined, intervalMs = LIVE_
   }, [tournamentId])
 
   useEffect(() => {
-    void poll()
+    gone.current = false
+    // A hidden tab asks nothing: the first request waits for the page to be seen.
+    if (document.visibilityState === 'visible') void poll()
     let timer: ReturnType<typeof setInterval> | null = null
-    const start = () => { if (!timer) timer = setInterval(() => void poll(), intervalMs) }
+    const start = () => {
+      if (timer) return
+      timer = setInterval(() => {
+        if (gone.current) { stop(); return }
+        void poll()
+      }, intervalMs)
+    }
     const stop = () => { if (timer) { clearInterval(timer); timer = null } }
     const onVisibility = () => {
       if (document.visibilityState === 'visible') { void poll(); start() } else stop()

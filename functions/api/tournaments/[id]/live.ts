@@ -5,7 +5,7 @@
 // contract is domain/contracts/live.ts). Public. It answers for an event
 // exactly when GET /api/tournaments/:id does: a hidden draft only to the
 // people who manage it, and then with Cache-Control private, no-store. An
-// answer for an event anyone may open is kept at the edge for 10 seconds,
+// answer for an event anyone may open is kept at the edge for 5 seconds,
 // carries an ETag and honours If-None-Match with 304. It reads
 // tournament_games.result only, so a player's report changes nothing here.
 import type { Env, MemberRow } from '../../../types'
@@ -17,7 +17,7 @@ import { edgeCache } from '../../../utils/search'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
-const PUBLIC_CACHE = 'public, max-age=0, s-maxage=10'
+const PUBLIC_CACHE = 'public, max-age=0, s-maxage=5'
 const PRIVATE_CACHE = 'private, no-store'
 
 /** The 304 an If-None-Match that names this version earns, or null. */

@@ -36,6 +36,21 @@ export function roundCell(game: LiveGame | undefined, memberId: string, numbers:
   return { code: iWon ? 'W' : 'L', opponentId: oppId, opponent, color, points: iWon ? 1 : 0 }
 }
 
+/** The last round in which the section has any game; 0 before its first is paired. */
+export function lastGameRound(games: readonly LiveGame[], sectionName: string): number {
+  return games.reduce((n, g) => (g.section === sectionName && g.round > n ? g.round : n), 0)
+}
+
+/**
+ * A player's cell for one round of the table: null for a round after the
+ * section's last game (not played yet, so blank), 'U' for a round with games
+ * in which this player has none, and the game's own cell otherwise.
+ */
+export function tableCell(game: LiveGame | undefined, memberId: string, numbers: ReadonlyMap<string, number>, round: number, lastRound: number): RoundCell | null {
+  if (!game && round > lastRound) return null
+  return roundCell(game, memberId, numbers)
+}
+
 export const rowDomId = (section: string, memberId: string) => ['row', section.replace(/[^A-Za-z0-9]+/g, '-'), memberId].join('-')
 
 /** The crosstable of one section as CSV text: place, player, rating, score, each round, the tiebreaks. */
@@ -43,6 +58,7 @@ export function crosstableCsv(rows: LiveStanding[], games: LiveGame[], sectionNa
   const own = games.filter((g) => g.section === sectionName)
   const last = Math.max(rounds, ...own.map((g) => g.round), 0)
   const numbers = new Map(rows.map((r, i) => [r.member_id, i + 1]))
+  const finished = lastGameRound(games, sectionName)
   const q = (v: string | number) => {
     const s = String(v)
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
@@ -53,8 +69,8 @@ export function crosstableCsv(rows: LiveStanding[], games: LiveGame[], sectionNa
   const lines = rows.map((p) => {
     const cells = Array.from({ length: last }, (_, i) => {
       const game = own.find((g) => g.round === i + 1 && (g.whiteId === p.member_id || g.blackId === p.member_id))
-      const c = roundCell(game, p.member_id, numbers)
-      return `${c.code}${c.opponent ?? ''}`
+      const c = tableCell(game, p.member_id, numbers, i + 1, finished)
+      return c ? `${c.code}${c.opponent ?? ''}` : ''
     })
     return [p.placeLabel || p.place, p.full_name, p.rating ?? '', formatScore(p.score), `${p.wins}-${p.draws}-${p.losses}`, ...cells,
       formatScore(p.tiebreaks.modifiedMedian), formatScore(p.tiebreaks.solkoff), formatScore(p.tiebreaks.cumulative), formatScore(p.tiebreaks.oppCumulative)].map(q).join(',')

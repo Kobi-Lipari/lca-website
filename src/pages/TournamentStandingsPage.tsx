@@ -16,8 +16,7 @@ import { TextSizeMenu } from '@/areas/live/components/TextSizeMenu'
 import { useTextSizeState } from '@/areas/live/textSize'
 import type { LiveResponse, LiveStanding } from '@/areas/live/api'
 import { FilterChip } from '@/components/ui/filter-chip'
-import { isViewOnlyAdmin } from '@/areas/admin/roles'
-import { useAuth } from '@/contexts/auth-context'
+import { useManagesLiveEvent } from '@/hooks/useManagesLiveEvent'
 import { useLivePoll } from '@/hooks/useLivePoll'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useWideScreen } from '@/hooks/useWideScreen'
@@ -55,8 +54,7 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
   tournamentId: string
   night: { on: boolean; toggle: () => void }
 }) {
-  const { role, directedTournamentIds } = useAuth()
-  const manages = role === 'lca_admin' || isViewOnlyAdmin(role) || role === 'club_rep' || directedTournamentIds.includes(tournamentId)
+  const manages = useManagesLiveEvent(tournamentId)
   const [size, setSize] = useTextSizeState()
   const wide = useWideScreen()
   const [chosen, setChosen] = useState<ColumnChoice | null>(null)
@@ -70,7 +68,15 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
 
   const matches = typed.trim().length < 3 ? [] : data.standings.filter((s) => nameMatches(s.full_name, typed))
   const found = matches.length ? matches[hit % matches.length] : null
-  const shown = found && current && found.section !== current.name ? null : found
+  // The found row is in the section on show: finding someone in another section opens that section (see find below).
+  const shown = found && current && found.section === current.name ? found : null
+  const find = (nextTyped: string, nextHit: number) => {
+    setTyped(nextTyped)
+    setHit(nextHit)
+    const list = nextTyped.trim().length < 3 ? [] : data.standings.filter((s) => nameMatches(s.full_name, nextTyped))
+    const next = list.length ? list[nextHit % list.length] : null
+    if (next) setSectionName(next.section)
+  }
 
   const { round, confirmed, total } = data.progress
   const finished = data.tournament.liveState === 'finished'
@@ -87,14 +93,14 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex flex-1 basis-56 flex-col text-sm font-medium">
+        <label className="flex flex-1 basis-56 flex-col text-sm font-medium print:hidden">
           Find a player
           <input
             type="search"
             value={typed}
             autoComplete="off"
-            onChange={(e) => { setTyped(e.target.value); setHit(0) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && matches.length > 1) { e.preventDefault(); setHit((h) => h + 1) } }}
+            onChange={(e) => find(e.target.value, 0)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && matches.length > 1) { e.preventDefault(); find(typed, hit + 1) } }}
             className="mt-1 min-h-11 rounded-md border border-border bg-card px-3 text-base text-foreground"
           />
         </label>
@@ -111,7 +117,7 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
           ))}
         </div>
       )}
-      <ColumnChooser value={columns} onChange={setChosen} hidePrizes className="sm:hidden" />
+      <ColumnChooser value={columns} onChange={setChosen} hidePrizes className="lg:hidden" />
 
       {shown && <FoundPlayer player={shown} data={data} />}
 

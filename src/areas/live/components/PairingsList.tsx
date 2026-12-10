@@ -8,7 +8,8 @@
 // words with the standings' codes.
 import type { LiveGame } from '../api'
 import { Marked } from './FindYourBoard'
-import { byeWords, isBye, matches, playerLine, resultText, sortGames, type PairingsOrder } from './pairingsModel'
+import { ColorMark } from '@/components/ResultCell'
+import { byeWords, isBye, matches, matchesName, playerLine, playerRows, resultText, sortGames, type PairingsOrder } from './pairingsModel'
 import { useTextSize } from '../textSize'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -41,8 +42,50 @@ export function PairingsList({ name, games, order, query, open, onToggle, roomNo
       </h2>
       {roomNote && open && <p className="px-4 pb-2 text-sm text-muted-foreground">{roomNote}</p>}
       <div id={panelId} hidden={!open} className="overflow-x-auto">
+        {order === 'name' ? (
+          <Table className={BODY[size]}>
+            <caption className="sr-only">{name} pairings, alphabetical by player</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Player</TableHead>
+                <TableHead scope="col">Board</TableHead>
+                <TableHead scope="col">Color</TableHead>
+                <TableHead scope="col">Opponent</TableHead>
+                <TableHead scope="col">Result</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {playerRows(games).map((r) => {
+                const hit = matchesName(r.name, query)
+                const own = viewerId != null && (r.game.whiteId === viewerId || r.game.blackId === viewerId)
+                const result = resultText(r.game)
+                return (
+                  <TableRow
+                    key={r.key}
+                    data-game-id={r.game.id}
+                    data-match={hit ? 'true' : undefined}
+                    data-own={own ? 'true' : undefined}
+                    className={cn(hit && 'shadow-[inset_4px_0_0_var(--gold-ink)]', r.game.id === activeId && hit && 'shadow-[inset_8px_0_0_var(--gold-ink)]')}
+                  >
+                    <TableCell className="font-medium"><Marked text={playerLine(r.name, r.rating) || 'No player'} query={query} /></TableCell>
+                    <TableCell className={cn('font-mono font-bold tabular-nums', BOARD[size])}>{r.color ? r.game.board : ''}</TableCell>
+                    <TableCell>
+                      {r.color ? (
+                        <span className="inline-flex items-center gap-2"><ColorMark color={r.color} className="size-4" />{r.color === 'white' ? 'White' : 'Black'}</span>
+                      ) : <span className="italic">{byeWords(r.game)}</span>}
+                    </TableCell>
+                    <TableCell>{r.opponent}</TableCell>
+                    <TableCell className="font-mono tabular-nums">
+                      {result || (r.color ? <span className="sr-only">No result yet</span> : '')}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        ) : (
         <Table className={BODY[size]}>
-          <caption className="sr-only">{name} pairings, {order === 'board' ? 'by board' : 'alphabetical by player'}</caption>
+          <caption className="sr-only">{name} pairings, by board</caption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">Board</TableHead>
@@ -78,6 +121,7 @@ export function PairingsList({ name, games, order, query, open, onToggle, roomNo
             })}
           </TableBody>
         </Table>
+        )}
       </div>
     </section>
   )

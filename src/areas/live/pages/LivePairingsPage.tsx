@@ -105,7 +105,9 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
 
   const roundGames = gamesOf(data, round, null)
   const chips = sections.map((name) => ({ name, count: new Set(gamesOf(data, round, name).flatMap((g) => [g.whiteId, g.blackId]).filter(Boolean)).size }))
-  const shownSections = section ? [section] : sections
+  // Typing searches every section, so a chosen section chip never hides a match.
+  const finding = query.trim().length > 0
+  const shownSections = section && !finding ? [section] : sections
 
   const matchIds = shownSections.flatMap((s) => gamesOf(data, round, s).filter((g) => matches(g, query)).map((g) => g.id))
   const openedByMatch = new Set<string>()
@@ -122,7 +124,9 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
   // The first match scrolls into view, and Enter moves to the next.
   useEffect(() => {
     if (!activeId) return
-    const el = Array.from(document.querySelectorAll<HTMLElement>('[data-game-id]')).find((n) => n.dataset.gameId === activeId)
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-game-id]')).filter((n) => n.dataset.gameId === activeId)
+    // In A to Z a game has a row for each player; the one that matches is the one to show.
+    const el = rows.find((n) => n.dataset.match === 'true') ?? rows[0]
     el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   }, [activeId])
 
@@ -158,7 +162,7 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
       </header>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <LiveStatus checkedAt={checkedAt} onRefresh={onRefresh} />
+        <LiveStatus checkedAt={checkedAt} onRefresh={onRefresh} version={data.version} />
         <div className="flex items-center gap-2">
           <NightToggle on={night.on} onToggle={night.toggle} />
           <TextSizeMenu size={size} onChange={setSize} />
@@ -175,7 +179,7 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
         ))}
       </div>
 
-      <div className={cn('mt-4 space-y-4', phone === 'pairings' && 'hidden md:block')}>
+      <div className={cn('mt-4 space-y-4 print:block', phone === 'pairings' && 'hidden md:block')}>
         {pinned && viewerId && (
           <MyBoardCard game={pinned} viewerId={viewerId} startTime={start} roomNote={roomNote} minutesLeft={minutes} checkedAt={checkedAt} now={now} />
         )}
@@ -189,7 +193,8 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
         )}
       </div>
 
-      <div className={cn('mt-6 space-y-3', phone === 'board' && 'hidden md:block')}>
+      {/* On a phone, typing in the find box brings the pairings up under it, so a match is on screen. */}
+      <div className={cn('mt-6 space-y-3 print:block', phone === 'board' && !finding && 'hidden md:block')}>
         <RoundTabs rounds={rounds} current={round} onChange={(r) => setParam('round', String(r), 'section')} />
         <SectionChips sections={chips} current={section} onChange={(s) => setParam('section', s)} />
         <div role="group" aria-label="Order" className="flex gap-2 print:hidden">
