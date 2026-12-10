@@ -106,7 +106,7 @@ const SWITCHES = {
    * week in Louisiana, quiet weeks and clubs), the three doors in the quiet
    * and clubs heroes, and the new order of the blocks below.
    */
-  newHome: false,
+  newHome: true,
 
   /** The final standings hero on the homepage for 7 days after an LCA event. */
   homeResults: false,

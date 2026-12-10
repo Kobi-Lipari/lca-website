@@ -90,7 +90,7 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { level:
 const words = (page: Page, text: string | RegExp) => page.locator('main').getByText(text).first()
 
 const PAGES: readonly AcPage[] = [
-  { route: '/', heritage: false, drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] },
+  { route: '/', heritage: false, drawn: (page) => [page.getByRole('heading', { level: 1 }), words(page, 'Fixture Fall Open')] },
   { route: '/tournaments', heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
   { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] },
   { route: '/tournaments/fx-t-open', heritage: false, drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] },

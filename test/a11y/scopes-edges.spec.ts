@@ -56,7 +56,7 @@
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import { expect, openDrawn, test } from './support'
+import { expect, openDrawn, test, holdTodaysHome } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -92,7 +92,7 @@ interface Drawn {
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 const words = (page: Page, text: string) => page.locator('main').getByText(text).first()
 
-const HOME: Drawn = { route: '/', drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] }
+const HOME: Drawn = { route: '/', drawn: (page) => [page.getByRole('heading', { level: 1 }), words(page, 'Fixture Fall Open')] }
 const TOURNAMENTS: Drawn = { route: '/tournaments', drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] }
 const DONE: Drawn = { route: '/tournaments/fx-t-done', drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] }
 const OPEN: Drawn = { route: '/tournaments/fx-t-open', drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] }
@@ -309,6 +309,8 @@ test.describe('AC1: the contrast checks axe could not finish, read on their pixe
     for (const reading of READINGS) {
       test(`${p.route}, ${reading.name}, at 1280 and 390 pixels`, async ({ page, external }, testInfo) => {
         only(testInfo, ON, 'the looks are drawn on the a11y-on build only')
+        // newHome ships on; the hero's picture read here is today's homepage's.
+        if (p === HOME) await holdTodaysHome(page)
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.emulateMedia({ colorScheme: reading.scheme })

@@ -65,7 +65,6 @@ const CLOSE_MENU = 'Close menu'
 /** The sheet's list, the region that scrolls inside it. */
 const SHEET_LIST = 'Sections and links'
 /** The home page's heading, drawn once the page is there. */
-const HOME_HEADING = 'Play. Compete. Connect.'
 
 function only(testInfo: TestInfo, project: string, why = `checks the ${project} build`) {
   test.skip(testInfo.project.name !== project, why)
@@ -77,7 +76,7 @@ const frames = (page: Page) =>
 
 /** Opens the home page, waits until it is drawn and its fonts are in. */
 async function openHome(page: Page) {
-  await openDrawn(page, '/', [page.getByRole('heading', { level: 1, name: HOME_HEADING })])
+  await openDrawn(page, '/', [page.getByRole('heading', { level: 1 })])
   await page.evaluate(() => document.fonts.ready)
   await frames(page)
 }
@@ -147,7 +146,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     await expect(menuSheet(page)).toHaveCount(0)
     await expect(menu).toBeFocused()
     await expect.poll(() => sessionInPage(page), 'the session gone from the page').toBeNull()
-    await expect(page.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     // Signed out now: the sheet gives Log in and Join LCA, and no My LCA or Log out.
     const again = await openSheet(page)
     await expect(again.sheet.getByRole('link', { name: CHROME_NAMES.logIn, exact: true })).toBeVisible()
@@ -189,7 +188,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
       await expect(siteHeader(page)).toHaveCount(1)
       await expect(brandLink(page)).toHaveAccessibleName(NEW_NAMES.home)
       // A press in the page reaches it: the point at the middle of the page's heading is the heading's.
-      const heading = page.getByRole('heading', { level: 1, name: HOME_HEADING })
+      const heading = page.getByRole('heading', { level: 1 })
       const reached = await heading.evaluate((el) => {
         const box = el.getBoundingClientRect()
         const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)

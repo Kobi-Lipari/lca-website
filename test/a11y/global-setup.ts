@@ -177,7 +177,7 @@ export interface A11yHomeVariant extends Omit<A11yVariant, 'name'> {
 /**
  * The fifth build, for the new home page alone: the a11y-on build's seven switches and newHome, nothing else, on its own
  * port, inspector port and database, served from the tree's functions/. Only test/a11y/home-new.spec.ts runs on it.
- * newHome stays off in the app itself; only this build turns it on.
+ * newHome ships on in the app itself, so this build's flag changes nothing; it is kept so the build stays named for the page.
  */
 export const A11Y_HOME_VARIANT: A11yHomeVariant = {
   name: 'a11y-home',

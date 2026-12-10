@@ -31,7 +31,7 @@
 // says so through it.
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { appearanceControl, ifToday, siteFooter, widthOf } from './chrome'
-import { expect, openDrawn, test } from './support'
+import { expect, holdTodaysHome, openDrawn, test } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -357,6 +357,8 @@ test.describe('newLook on: Appearance', () => {
 
   test('the homepage hero and a club page hero, marked data-ground="dark" in step 23, give their links the gold ring', async ({ page }, testInfo) => {
     only(testInfo, ON)
+    // newHome ships on; this reads today's homepage hero.
+    await holdTodaysHome(page)
     await page.emulateMedia({ colorScheme: 'light' })
     // The homepage hero's second link is Find a club since decision 119.
     for (const [route, name] of [['/', 'Find a club'], ['/clubs/fx-club-north', 'All clubs']] as const) {
