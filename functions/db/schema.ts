@@ -623,6 +623,18 @@ export const scanUsage = sqliteTable('scan_usage', {
   primaryKey({ columns: [table.memberId, table.day], name: 'scan_usage_member_id_day_pk' }),
 ])
 
+/**
+ * One row per named setting an admin edits from the site (key, value, who and when). The first user is the annual
+ * meeting's join details, key 'annual_meeting', whose value is a small JSON object; see functions/utils/admin/meetingDetails.ts.
+ */
+export const siteSettings = sqliteTable('site_settings', {
+  key: text().primaryKey(),
+  value: text().notNull(),
+  /** The member's id as it was, with no foreign key: deleting a member must never be blocked by a setting they once saved (the audit row keeps who). */
+  updatedBy: text('updated_by'),
+  updatedAt: text('updated_at').default(sql`(datetime('now'))`).notNull(),
+})
+
 export const lcaPosts = sqliteTable('lca_posts', {
   id: text().primaryKey(),
   slug: text().notNull(),

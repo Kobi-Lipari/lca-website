@@ -2,14 +2,17 @@
 //
 // The annual business meeting. Public — anyone may attend.
 //
-// The join details live here rather than in the announcement banner on
-// purpose. A banner is one line: it cannot hold an agenda, and it cannot
-// offer the Meeting ID and passcode as text. Those matter, because a raw
-// zoom.us link behaves differently on every platform — on a phone without
-// Zoom installed it can bounce to the app store and lose the meeting
-// entirely. Anyone who hits that can read the ID off this page and type it
-// into the app, or dial in. That fallback is the whole reason for the page.
+// The join details are not in the code. The president, the media manager and
+// the LCA admins fill them in under Admin, Annual meeting; the page asks
+// GET /api/meeting for them and shows only what is filled in. With none, it
+// says the details will be posted here. The details sit on the page, not in
+// the announcement banner, because a banner is one line and cannot offer the
+// Meeting ID and passcode as text: a raw video-call link behaves differently
+// on every platform, and anyone it fails for can read the ID off this page
+// and type it into the app, or dial in.
 import { useEffect, useState } from 'react'
+import { digitsOf, type MeetingDetails } from '@domain/meeting/details'
+import { getMeetingDetails } from '@/lib/api'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { Button } from '@/components/ui/button'
@@ -17,40 +20,29 @@ import { useHeritageHook } from '@/contexts/heritage-layout'
 import { GOLD_BUTTON } from '@/lib/brand'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
-// ── Meeting details ──────────────────────────────────────────────────────
-// Edit these when the next meeting is scheduled. Kept as plain constants
-// rather than a database table: one meeting a year does not justify a CMS,
-// and a wrong date here is a one-line fix rather than an admin task.
+// ── Meeting start ────────────────────────────────────────────────────────
+// Edit this when the next meeting is scheduled. One meeting a year does not
+// justify more than a constant.
 
 /** Start time, with an explicit offset so it is unambiguous. CDT is UTC-5. */
 const MEETING_START = new Date('2026-09-06T16:30:00-05:00')
 
-const ZOOM_URL =
-  'https://us06web.zoom.us/j/83758873734?pwd=LKbohMPIWMLKPa3WctbYzb6GgOv70e.1'
-
-/** Displayed for anyone joining from the Zoom app rather than the link. */
-const MEETING_ID = '837 5887 3734'
-
 /**
- * Numeric passcode Zoom prompts for when joining by Meeting ID.
+ * One-tap: dials, then keys in the meeting ID and passcode as DTMF tones, or
+ * null when there is no number or ID to key in.
  *
- * Not derivable from the join link: the pwd parameter there is an encoded
- * token that satisfies the passcode automatically, which is why clicking
- * the link never asks for one. Typing the ID in by hand does.
+ * The commas are pauses and the hashes are literal keypresses, so they must
+ * be percent-encoded: a bare # in a URL starts a fragment and everything
+ * after it would never reach the dialler. A passcode with anything but
+ * digits cannot be keyed, so it is left to be typed.
  */
-const MEETING_PASSCODE = '778091'
-
-/** Zoom's US dial-in. The caller is prompted for the ID, then the passcode. */
-const DIAL_IN = { display: '+1 301 715 8592', tel: '+13017158592' }
-
-/**
- * One-tap: dials, then keys in the meeting ID and passcode as DTMF tones.
- *
- * The commas are pauses and the hashes are literal keypresses — so they
- * must be percent-encoded, because a bare # in a URL starts a fragment and
- * everything after it would never reach the dialler.
- */
-const ONE_TAP = `tel:${DIAL_IN.tel},,${MEETING_ID.replace(/ /g, '')}%23,,,,*${MEETING_PASSCODE}%23`
+function oneTapLink(d: Partial<MeetingDetails>): string | null {
+  const dial = d.dialIn ? digitsOf(d.dialIn) : ''
+  const id = d.meetingId ? digitsOf(d.meetingId) : ''
+  if (!dial || !id) return null
+  const pass = d.passcode && /^\d+$/.test(d.passcode) ? `,,,,*${d.passcode}%23` : ''
+  return `tel:${d.dialIn!.trim().startsWith('+') ? '+' : ''}${dial},,${id}%23${pass}`
+}
 
 /*
  * Agenda items, once published. Empty renders the "coming soon" state.
@@ -105,6 +97,19 @@ export function AnnualMeetingPage() {
   // In the heritage layout the card takes the look's card hook, and under
   // the new look a thick-thin rule opens the page under its heading band.
   const hook = useHeritageHook()
+  // undefined while the details load; {} once they are known to hold nothing (or could not be read).
+  const [details, setDetails] = useState<Partial<MeetingDetails> | undefined>(undefined)
+  useEffect(() => {
+    let cancelled = false
+    getMeetingDetails()
+      .then(({ meeting }) => { if (!cancelled) setDetails(meeting ?? {}) })
+      .catch(() => { if (!cancelled) setDetails({}) })
+    return () => { cancelled = true }
+  }, [])
+  const joinUrl = details?.joinUrl && /^https:\/\//i.test(details.joinUrl) ? details.joinUrl : undefined
+  const hasCredentials = !!(details?.meetingId || details?.passcode)
+  const oneTap = details ? oneTapLink(details) : null
+  const hasAny = !!(joinUrl || hasCredentials || details?.dialIn)
 
   return (
     <GovLayout
@@ -143,76 +148,95 @@ export function AnnualMeetingPage() {
                 : 'The room opens a few minutes before the start. No account is needed to join.'}
           </p>
 
-          <Button asChild className={`mt-3 ${GOLD_BUTTON}`} size="lg">
-            <a href={ZOOM_URL} target="_blank" rel="noopener noreferrer">
-              Join on Zoom
-              <ExternalLink className="ml-2 size-4" />
-            </a>
-          </Button>
+          {details === undefined ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">Loading the meeting details…</p>
+          ) : !hasAny ? (
+            <p className="mt-3 text-sm font-medium text-ink">Meeting details will be posted here.</p>
+          ) : (
+            <>
+              {joinUrl && (
+                <Button asChild className={`mt-3 min-h-11 ${GOLD_BUTTON}`} size="lg">
+                  <a href={joinUrl} target="_blank" rel="noopener noreferrer">
+                    Join online
+                    <ExternalLink className="ml-2 size-4" aria-hidden="true" />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </Button>
+              )}
 
-          {/*
-            Three columns, with the credentials in the middle: both routes
-            either side need the same two values, so they sit between rather
-            than being repeated in each. Same label treatment throughout —
-            uppercase caption over content — so the three read as one row and
-            not as three different kinds of block.
-          */}
-          <div className="mt-4 grid gap-5 border-t pt-4 sm:grid-cols-3 sm:gap-6">
-            <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                If the link doesn&apos;t open
-              </h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Open the Zoom app and choose{' '}
-                <strong className="text-ink">Join a Meeting</strong>.
-              </p>
-            </div>
+              {/*
+                Up to three columns, only those with something in them. The
+                credentials sit in the middle: both routes either side need
+                the same two values, so they sit between rather than being
+                repeated in each. Same label treatment throughout, uppercase
+                caption over content, so they read as one row.
+              */}
+              <div className="mt-4 grid gap-5 border-t pt-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:gap-6">
+                {joinUrl && (
+                  <div>
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      If the link doesn&apos;t open
+                    </h3>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      Open the meeting app and choose{' '}
+                      <strong className="text-ink">Join a Meeting</strong>.
+                    </p>
+                  </div>
+                )}
 
-            {/* Centred within its column: the two neighbours are prose that
-                fills its width, while these are short numbers that would
-                otherwise sit hard against the left and leave all the gap on
-                one side. Left-aligned once stacked, to match the rest. */}
-            <div className="space-y-3 sm:text-center">
-              <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Meeting ID
-                </h3>
-                <p className="mt-1.5 font-mono text-base font-medium tabular-nums text-ink select-all">
-                  {MEETING_ID}
-                </p>
+                {hasCredentials && (
+                  <div className="space-y-3 sm:text-center">
+                    {details.meetingId && (
+                      <div>
+                        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Meeting ID
+                        </h3>
+                        <p className="mt-1.5 font-mono text-base font-medium tabular-nums text-ink select-all">
+                          {details.meetingId}
+                        </p>
+                      </div>
+                    )}
+                    {details.passcode && (
+                      <div>
+                        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Passcode
+                        </h3>
+                        <p className="mt-1.5 font-mono text-base font-medium tabular-nums text-ink select-all">
+                          {details.passcode}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {details.dialIn && (
+                  <div>
+                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <Phone className="size-3.5 text-gold-ink" aria-hidden="true" />
+                      Join by phone
+                    </h3>
+                    <a
+                      href={`tel:${details.dialIn.trim().startsWith('+') ? '+' : ''}${digitsOf(details.dialIn)}`}
+                      className="mt-1.5 flex min-h-11 items-center font-mono text-base font-medium tabular-nums text-ink hover:underline select-all"
+                    >
+                      {details.dialIn}
+                    </a>
+                    {/* One tap enters the ID and passcode itself, the reliable route on a phone, where keying
+                        eleven digits into a live call is where people give up. Hidden on wider screens, where
+                        tel: does little. */}
+                    {oneTap && (
+                      <Button asChild variant="outline" size="sm" className="mt-2 min-h-11 sm:hidden">
+                        <a href={oneTap}>
+                          <Phone className="mr-1.5 size-3.5" aria-hidden="true" />
+                          Tap to call and join
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
-              <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Passcode
-                </h3>
-                <p className="mt-1.5 font-mono text-base font-medium tabular-nums text-ink select-all">
-                  {MEETING_PASSCODE}
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                <Phone className="size-3.5 text-gold-ink" />
-                Join by phone
-              </h3>
-              <a
-                href={`tel:${DIAL_IN.tel}`}
-                className="mt-1.5 block font-mono text-base font-medium tabular-nums text-ink hover:underline select-all"
-              >
-                {DIAL_IN.display}
-              </a>
-              {/* One tap enters both itself — the reliable route on a phone,
-                  where keying eleven digits into a live call is where people
-                  give up. Hidden on wider screens, where tel: does little. */}
-              <Button asChild variant="outline" size="sm" className="mt-2 min-h-11 sm:hidden">
-                <a href={ONE_TAP}>
-                  <Phone className="mr-1.5 size-3.5" />
-                  Tap to call and join
-                </a>
-              </Button>
-            </div>
-          </div>
+            </>
+          )}
         </div>
 
 
