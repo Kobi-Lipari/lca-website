@@ -26,6 +26,7 @@ const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').the
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
+const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
 const BylawsPage = lazy(() => import('@/pages/BylawsPage').then(m => ({ default: m.BylawsPage })))
 const ClubDetailPage = lazy(() => import('@/pages/ClubDetailPage').then(m => ({ default: m.ClubDetailPage })))
@@ -56,6 +57,7 @@ const ResultsPage = lazy(() => import('@/pages/ResultsPage').then(m => ({ defaul
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const GameReviewPage = lazy(() => import('@/pages/GameReviewPage').then(m => ({ default: m.GameReviewPage })))
+const MyCardPage = lazy(() => import('@/pages/MyCardPage').then(m => ({ default: m.MyCardPage })))
 const MyGamesPage = lazy(() => import('@/pages/MyGamesPage').then(m => ({ default: m.MyGamesPage })))
 const ScannerKitPage = lazy(() => import('@/pages/ScannerKitPage').then(m => ({ default: m.ScannerKitPage })))
 const ScannerKitPrintPage = lazy(() => import('@/pages/ScannerKitPrintPage').then(m => ({ default: m.ScannerKitPrintPage })))
@@ -105,6 +107,7 @@ const HERITAGE_PAGES = (
         <Route path="/about/board" element={<BoardPage />} />
         <Route path="/about/bylaws" element={<BylawsPage />} />
         <Route path="/about/minutes" element={<MinutesPage />} />
+        {FEATURES.aboutChampions && <Route path="/about/champions" element={<AboutChampionsPage />} />}
       </>
     ) : (
       <>
@@ -306,6 +309,7 @@ function App() {
             {FEATURES.newAbout && <Route path="/governance/:tab" element={<GovernanceTabRedirect />} />}
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            {FEATURES.eventDayCard && <Route path="/dashboard/card" element={<ProtectedRoute><MyCardPage /></ProtectedRoute>} />}
             {FEATURES.scanner2 && <Route path="/dashboard/games" element={<ProtectedRoute><MyGamesPage /></ProtectedRoute>} />}
             {FEATURES.scanner2 && <Route path="/dashboard/games/:id" element={<ProtectedRoute><GameReviewPage /></ProtectedRoute>} />}
             {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}
