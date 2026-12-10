@@ -41,7 +41,7 @@ afterEach(() => {
 describe('the three builds', () => {
   it('A11Y_VARIANTS is still the two builds, and the clubs build is a third entry beside them', () => {
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-news'])
+    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-news', 'a11y-live'])
   })
 
   it('the clubs build is the a11y-on build\'s switches and newClubs, nothing else', () => {
