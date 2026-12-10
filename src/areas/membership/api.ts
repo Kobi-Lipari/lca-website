@@ -311,14 +311,17 @@ export async function confirmMembership(paymentId?: string | null): Promise<{
   return handleResponse(response)
 }
 
-export async function createDonationCheckout(amount: number): Promise<{ paymentId: string; paymentUrl: string }> {
+export async function createDonationCheckout(
+  amount: number,
+  options?: { returnTo?: 'give' },
+): Promise<{ paymentId: string; paymentUrl: string }> {
   // Anyone may donate, but sending the session lets the server attribute the
   // payment to a signed-in member. The client no longer states who it is:
   // the server reads that from the token.
   const response = await fetch('/api/donations/checkout', {
     method: 'POST',
     headers: await authHeaders(),
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify(options?.returnTo ? { amount, returnTo: options.returnTo } : { amount }),
   })
   return handleResponse(response)
 }

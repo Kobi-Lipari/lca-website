@@ -258,7 +258,7 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the parts against the files', () => 
     expect(read('test/unit/routes.test.ts')).toContain('expect(real).toEqual(expect.arrayContaining([\'tournaments/[id]\', \'clubs/[id]\', \'news/[slug]\', \'sitemap.xml\']))')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /sitemap.xml\':')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)') // moved by club photos (WS09 step 36)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 88') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 87') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
     expect(read('domain/contracts/registry.ts')).not.toContain('sitemap')
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)

@@ -260,7 +260,7 @@ function JoinNowLink() {
  * button under them that names the choice and its price and starts the
  * checkout for that tier.
  */
-function TierChoice({ member }: { member: ApiMember | null }) {
+export function TierChoice({ member }: { member: ApiMember | null }) {
   const noteId = useId()
   const reasonId = useId()
   const boxId = useId()

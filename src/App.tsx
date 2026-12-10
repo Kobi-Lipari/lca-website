@@ -1,7 +1,7 @@
 // src/App.tsx
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
 import { WRITE_PEOPLE_PATH } from '@/areas/admin/mail/mailTabs'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -38,6 +38,8 @@ const ClubsIndexPage = lazy(() => import('@/pages/ClubsIndexPage').then(m => ({ 
 const ContactPage = lazy(() => import('@/pages/ContactPage').then(m => ({ default: m.ContactPage })))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
 const AccountSecurityPage = lazy(() => import('@/pages/AccountSecurityPage').then(m => ({ default: m.AccountSecurityPage })))
+const GivePage = lazy(() => import('@/pages/GivePage').then(m => ({ default: m.GivePage })))
+const GiveThanksPage = lazy(() => import('@/pages/GiveThanksPage').then(m => ({ default: m.GiveThanksPage })))
 const DonationSuccessPage = lazy(() => import('@/pages/DonationSuccessPage').then(m => ({ default: m.DonationSuccessPage })))
 const EmailPreferencesPage = lazy(() => import('@/pages/EmailPreferencesPage').then(m => ({ default: m.EmailPreferencesPage })))
 const EmailUnsubscribePage = lazy(() => import('@/pages/EmailUnsubscribePage').then(m => ({ default: m.EmailUnsubscribePage })))
@@ -46,6 +48,7 @@ const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then(
 const LoginPage = lazy(() => import('@/pages/LoginPage').then(m => ({ default: m.LoginPage })))
 const ManageClubPage = lazy(() => import('@/pages/ManageClubPage').then(m => ({ default: m.ManageClubPage })))
 const MembershipPage = lazy(() => import('@/pages/MembershipPage').then(m => ({ default: m.MembershipPage })))
+const NewMembershipPage = lazy(() => import('@/pages/NewMembershipPage').then(m => ({ default: m.NewMembershipPage })))
 const MembershipSuccessPage = lazy(() => import('@/pages/MembershipSuccessPage').then(m => ({ default: m.MembershipSuccessPage })))
 const MinutesPage = lazy(() => import('@/pages/MinutesPage').then(m => ({ default: m.MinutesPage })))
 const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.NewsPage })))
@@ -216,6 +219,12 @@ function PageFrame({ chrome, children }: { chrome: boolean; children: ReactNode 
  * but the Menu sheet, which is drawn at the body's end. With the chrome off
  * the page is today's.
  */
+/** A redirect that keeps the address's query, so a payment's id survives it. */
+function RedirectKeepingQuery({ to }: { to: string }) {
+  const { search } = useLocation()
+  return <Navigate to={`${to}${search}`} replace />
+}
+
 function App() {
   // Read on every draw, not when the module loads, so the switches a test sets are the ones it sees.
   const chrome = chromeOn()
@@ -264,7 +273,7 @@ function App() {
             {FEATURES.scanner2 && <Route path="/scanner/kit" element={<ScannerKitPage />} />}
             {FEATURES.scanner2 && <Route path="/scanner/kit/:sheet" element={<ScannerKitPrintPage />} />}
             {FEATURES.scanner2 && <Route path="/g/:slug" element={<SharedGamePage />} />}
-            <Route path="/membership" element={<MembershipPage />} />
+            <Route path="/membership" element={FEATURES.newMembership ? <NewMembershipPage /> : <MembershipPage />} />
             <Route path="/membership/success" element={<MembershipSuccessPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/search" element={<SearchPage />} />
@@ -273,7 +282,11 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/donate/success" element={<DonationSuccessPage />} />
+            {/* With newMembership on, the Give pages replace the Donate ones (WS12): /donate and /donate/success redirect, keeping the query. */}
+            <Route path="/donate/success" element={FEATURES.newMembership ? <RedirectKeepingQuery to="/give/thanks" /> : <DonationSuccessPage />} />
+            {FEATURES.newMembership && <Route path="/donate" element={<RedirectKeepingQuery to="/give" />} />}
+            {FEATURES.newMembership && <Route path="/give" element={<GivePage />} />}
+            {FEATURES.newMembership && <Route path="/give/thanks" element={<GiveThanksPage />} />}
             {/* The two pages a link in optional email opens (WS16), routed whatever the switches say, so a link in
                 mail already sent keeps opening its page. Each draws nothing in the main area, as an unknown path
                 does, unless the server says its link works; its own null fallback keeps the main area empty while

@@ -483,7 +483,7 @@ describe('the footer and the trust line', () => {
 
 describe('pages that hide the tab bar', () => {
   it('names today\'s three, each a route of src/App.tsx', () => {
-    expect([...HIDE_TAB_BAR_ROUTES]).toEqual(['/tournaments/:id/print', '/membership/success', '/donate/success'])
+    expect([...HIDE_TAB_BAR_ROUTES]).toEqual(['/tournaments/:id/print', '/membership/success', '/donate/success', '/give/thanks'])
     const app = read('src/App.tsx')
     for (const route of HIDE_TAB_BAR_ROUTES) expect(app, route).toContain(`<Route path="${route}"`)
   })
