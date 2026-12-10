@@ -39,9 +39,16 @@ bucket_name = "lca-club-logos"
 # daily-emails worker binds the same bucket for its retention phase. A
 # lifecycle rule on the bucket deletes anything under scans/ 31 days after
 # upload, as a backstop; it is set when the bucket is created.
-[[r2_buckets]]
-binding = "SCANS"
-bucket_name = "lca-scans"
+#
+# Held until the buckets exist: Cloudflare refuses to deploy a binding to a
+# bucket that has not been created, and lca-scans and lca-scans-preview are
+# not created yet. With no binding the scanner answers 503 and nothing else
+# changes. To restore, create both buckets, uncomment the two bindings (this
+# one and the preview's below) and set test/unit/wrangler-config.test.ts back
+# to the bound lists.
+# [[r2_buckets]]
+# binding = "SCANS"
+# bucket_name = "lca-scans"
 
 # ---------------------------------------------------------------------------
 # Preview deployments (every branch except main)
@@ -91,6 +98,7 @@ bucket_name = "lca-club-logos-preview"
 
 # The preview's own scoresheet photos (WS15), so a preview never stores a
 # member's photo in production's bucket.
-[[env.preview.r2_buckets]]
-binding = "SCANS"
-bucket_name = "lca-scans-preview"
+# Held with the production binding above, until lca-scans-preview exists.
+# [[env.preview.r2_buckets]]
+# binding = "SCANS"
+# bucket_name = "lca-scans-preview"
