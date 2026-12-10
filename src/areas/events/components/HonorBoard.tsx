@@ -192,7 +192,7 @@ function Champion({ row, shared, entry, all, open, onToggle }: {
   open: boolean
   onToggle: () => void
 }) {
-  const panel = `honor-detail-${row.id}`
+  const panel = `honor-detail-${row.id.replace(/[^A-Za-z0-9_-]+/g, '-')}`
   const chess = entry?.chessTitle ?? null
   return (
     <li className="min-w-0">
