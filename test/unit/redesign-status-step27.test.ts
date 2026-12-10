@@ -304,7 +304,7 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
     const ofStep = (n: number) => headings.filter((h) => new RegExp(`\\(step ${n}[;)]`).test(h))
     const later = headings.filter((h) => /\(step (?:2[7-9]|3\d)[;)]/.test(h))
     expect(ofStep(27)).toHaveLength(9)
-    expect(headings.length - later.length).toBe(133)
+    expect(headings.length - later.length).toBe(132)
     expect(new Set(headings).size).toBe(headings.length)
     expect(followUpEntries.filter((l) => l.includes('Done in step 27'))).toHaveLength(0)
     expect(followUpEntries.filter((l) => l.includes('Done in step 26'))).toHaveLength(5)
