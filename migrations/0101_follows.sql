@@ -1,7 +1,7 @@
 -- 0101_follows.sql
 --
 -- Hand-written migration (npm run db:generate -- <name> --custom), staged as
--- drizzle/0036_follows.sql. drizzle/meta now records functions/db/schema.ts as it
+-- drizzle/0037_follows.sql. drizzle/meta now records functions/db/schema.ts as it
 -- is, so write the SQL that brings the database to match it. Triggers, data
 -- changes and table rebuilds belong here; see migrations/README.md.
 --

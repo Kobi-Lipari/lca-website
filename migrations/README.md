@@ -60,7 +60,7 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`, live mode's data model `0094`, the scanned games `0098`, follows `0101`; `0102` is next), adds a header and writes it here as
+   `0092`, live mode's data model `0094`, the scanned games `0098`, the site settings `0100`, follows `0101`; `0102` is next), adds a header and writes it here as
    `0102_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
@@ -111,15 +111,13 @@ upload file, was made with `--number`, the number the project owner gave the sam
 and its drizzle snapshot follows `0091`'s. `0094`, live mode's data model
 (the round publications, the live state and TV settings, the result reports
 and the fill of each game's section link), was made with `--number` and
-`--custom`. `0101`, follows (WS07: a signed-in person's private marks on players, clubs and
-events), was made with `--number` and `--custom`, the number the redesign's lead gave it, and its drizzle
-snapshot follows `0098`'s. `0098`, the scanned games of the scanner (WS15), was made with
+`--custom`. `0098`, the scanned games of the scanner (WS15), was made with
 `--number` and `--custom`, the number the redesign's lead gave it, and its
 drizzle snapshot follows `0094`'s. `0093`, the events slug, and `0095`, the
 event page, are held by other open work: whichever of them reaches `main`
 after this file renumbers its own drizzle snapshot, and the number a file
 made without `--number` gets is the highest prefix on `main` plus one. A file
-made without `--number` gets `0102`, the highest prefix here plus one.
+made without `--number` gets `0102`, the highest prefix here plus one. `0101`, follows (WS07: a signed-in person's private marks on players, clubs and events), was made with `--number` and `--custom`, the number the redesign's lead gave it, and its drizzle snapshot follows `0100`'s. `0100`, the site settings (one table of named settings, the first of them the annual meeting's join details), was made with `--number`, the number the project owner gave.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

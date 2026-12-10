@@ -122,6 +122,7 @@ import {
   namesSplitRequestSchema,
   namesSplitResponseSchema,
 } from './members'
+import { adminMeetingRequestSchema, adminMeetingResponseSchema, publicMeetingResponseSchema } from './meeting'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -268,6 +269,10 @@ export const contracts = {
     GET: { response: mailPeopleSearchResponseSchema },
   },
   // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/meeting': {
+    GET: { response: adminMeetingResponseSchema },
+    PATCH: { request: adminMeetingRequestSchema, response: adminMeetingResponseSchema },
+  },
   'admin/queue': {
     GET: { response: queueResponseSchema },
   },
@@ -434,6 +439,9 @@ export const contracts = {
   'mail/unsubscribe/[token]': {
     GET: { response: unsubscribeLinkResponseSchema },
     POST: { response: unsubscribeResponseSchema },
+  },
+  'meeting': {
+    GET: { response: publicMeetingResponseSchema },
   },
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },

@@ -257,8 +257,15 @@
     {
       "idx": 36,
       "version": "6",
-      "when": 1796913639424,
-      "tag": "0036_follows",
+      "when": 1796913646909,
+      "tag": "0036_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1796920173404,
+      "tag": "0037_follows",
       "breakpoints": true
     }
   ]

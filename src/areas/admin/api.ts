@@ -1194,3 +1194,34 @@ export async function adminMarkAutomationSeen(runId: number): Promise<void> {
   const response = await fetch(`/api/admin/automations/${runId}/seen`, { method: 'POST', headers: await authHeaders(), body: '{}' })
   await handleResponse(response)
 }
+
+// ── Annual meeting details ───────────────────────────────────────
+
+/** The meeting's join details (domain/meeting/details), each a string, empty where not filled in. */
+export interface ApiMeetingDetails {
+  joinUrl: string
+  meetingId: string
+  passcode: string
+  dialIn: string
+}
+
+/** The public page's details: only the fields that are filled in are present. */
+export async function getMeetingDetails(): Promise<{ meeting: Partial<ApiMeetingDetails> }> {
+  const response = await fetch('/api/meeting')
+  return handleResponse(response)
+}
+
+/** The Admin form's details: all four, empty where not filled in. */
+export async function adminGetMeetingDetails(): Promise<{ meeting: ApiMeetingDetails }> {
+  const response = await fetch('/api/admin/meeting', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+export async function adminSaveMeetingDetails(body: ApiMeetingDetails): Promise<{ meeting: ApiMeetingDetails }> {
+  const response = await fetch('/api/admin/meeting', {
+    method: 'PATCH',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse(response)
+}
