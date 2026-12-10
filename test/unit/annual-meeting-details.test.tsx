@@ -15,10 +15,11 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/api', () => api)
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }))
 
+import { EMPTY_MEETING } from '@domain/meeting/details'
 import { MeetingDetailsPanel } from '@/areas/admin/components/MeetingDetailsPanel'
 import { AnnualMeetingPage } from '@/pages/AnnualMeetingPage'
 
-const FILLED = { joinUrl: 'https://meet.example.org/j/1000?pwd=sample', meetingId: '100 000 000', passcode: '123456', dialIn: '+1 555 010 0100' }
+const FILLED = { joinUrl: 'https://example.zoom.us/my/lcasample', meetingId: '100 000 000', passcode: '123456', dialIn: '+1 555 010 0100' }
 
 function page() {
   return render(<MemoryRouter><AnnualMeetingPage /></MemoryRouter>)
@@ -75,6 +76,39 @@ describe('the public page', () => {
   })
 })
 
+describe('the page\'s own words and times', () => {
+  it('says its default title and intro, and shows no date or countdown, while none is set', async () => {
+    api.getMeetingDetails.mockResolvedValue({ meeting: {} })
+    page()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Annual business meeting' })).toBeTruthy()
+    expect(screen.getByText(/Open to all members/)).toBeTruthy()
+    expect(screen.queryByText(/Central/)).toBeNull()
+    expect(screen.queryByText(/In \d+/)).toBeNull()
+  })
+
+  it('draws the editor\'s title, intro, agenda, and the start in Central time with its countdown', async () => {
+    const soon = new Date(Date.now() + 3 * 86_400_000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    // A Central wall-clock start about three days out; the page words it with its weekday and "Central".
+    const startsAt = `${soon.getUTCFullYear()}-${pad(soon.getUTCMonth() + 1)}-${pad(soon.getUTCDate())} 12:00`
+    api.getMeetingDetails.mockResolvedValue({ meeting: { title: 'Sample spring meeting', intro: 'A sample intro line.', agenda: 'First item\nSecond item', startsAt } })
+    page()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sample spring meeting' })).toBeTruthy()
+    expect(screen.getByText('A sample intro line.')).toBeTruthy()
+    expect(screen.getByText(/12:00 PM Central/)).toBeTruthy()
+    expect(screen.getByText(/^In \d+ day/)).toBeTruthy()
+    const agenda = screen.getByText(/First item/)
+    expect(agenda.textContent).toBe('First item\nSecond item')
+    expect(agenda.tagName).toBe('P')
+  })
+
+  it('says the meeting has ended once its length has run', async () => {
+    api.getMeetingDetails.mockResolvedValue({ meeting: { startsAt: '2020-01-05 12:00', lengthMinutes: '60' } })
+    page()
+    expect(await screen.findByText('This meeting has ended')).toBeTruthy()
+  })
+})
+
 describe('the Admin form', () => {
   it('loads what is saved, labels every box, gives each a 44 pixel height, and saves all four', async () => {
     api.adminGetMeetingDetails.mockResolvedValue({ meeting: FILLED })
@@ -82,31 +116,32 @@ describe('the Admin form', () => {
     render(<MeetingDetailsPanel />)
     const link = (await screen.findByLabelText('Join link')) as HTMLInputElement
     expect(link.value).toBe(FILLED.joinUrl)
-    for (const label of ['Join link', 'Meeting ID', 'Passcode', 'Dial-in number']) {
-      expect(screen.getByLabelText(label).className).toContain('min-h-11')
+    for (const label of ['Page title', 'Intro line', 'Start', 'Length', 'Agenda note', 'Join link', 'Meeting ID', 'Passcode', 'Dial-in number', 'Banner lead time']) {
+      if (label !== 'Agenda note') expect(screen.getByLabelText(label).className).toContain('min-h-11')
     }
+    expect(screen.getByLabelText('Banner with a Join link on every page').className).toContain('min-h-11')
     fireEvent.change(screen.getByLabelText('Passcode'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save meeting details' }))
-    await waitFor(() => expect(api.adminSaveMeetingDetails).toHaveBeenCalledWith({ ...FILLED, passcode: '' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save meeting page' }))
+    await waitFor(() => expect(api.adminSaveMeetingDetails).toHaveBeenCalledWith({ ...EMPTY_MEETING, ...FILLED, passcode: '' }))
     expect((await screen.findByRole('status')).textContent).toMatch(/Saved/)
-    expect(screen.getByRole('button', { name: 'Save meeting details' }).className).toContain('min-h-11')
+    expect(screen.getByRole('button', { name: 'Save meeting page' }).className).toContain('min-h-11')
   })
 
   it('refuses a link that is not https before it asks the server, and says why', async () => {
-    api.adminGetMeetingDetails.mockResolvedValue({ meeting: { joinUrl: '', meetingId: '', passcode: '', dialIn: '' } })
+    api.adminGetMeetingDetails.mockResolvedValue({ meeting: { ...EMPTY_MEETING } })
     render(<MeetingDetailsPanel />)
     fireEvent.change(await screen.findByLabelText('Join link'), { target: { value: 'http://meet.example.org/j/1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save meeting details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save meeting page' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/https/)
     expect(api.adminSaveMeetingDetails).not.toHaveBeenCalled()
   })
 
   it('shows the server\'s message when a save is refused', async () => {
-    api.adminGetMeetingDetails.mockResolvedValue({ meeting: { joinUrl: '', meetingId: '', passcode: '', dialIn: '' } })
+    api.adminGetMeetingDetails.mockResolvedValue({ meeting: { ...EMPTY_MEETING } })
     api.adminSaveMeetingDetails.mockRejectedValue(new Error('Forbidden'))
     render(<MeetingDetailsPanel />)
     await screen.findByLabelText('Passcode')
-    fireEvent.click(screen.getByRole('button', { name: 'Save meeting details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save meeting page' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Forbidden')
   })
 })

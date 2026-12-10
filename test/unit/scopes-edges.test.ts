@@ -109,8 +109,8 @@ describe('the AC1 matrix reads what the criterion names', () => {
   it('reads on the heritage layout\'s scope div the three pages of the nine the layout draws, on the build that turns themeHeritage on', () => {
     const heritagePages = app.slice(app.indexOf('const HERITAGE_PAGES = ('), app.indexOf('function App()'))
     const drawnInLayout = [...heritagePages.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1])
-    // The layout holds the routes of both states of newAbout: the six pages, and the three About tabs that take the place of the three governance pages.
-    expect(drawnInLayout).toHaveLength(9)
+    // The layout holds the routes of both states of newAbout: the six pages, and the three About tabs that take the place of the three governance pages, and the Champions tab behind aboutChampions.
+    expect(drawnInLayout).toHaveLength(10)
     expect(app).toContain('{FEATURES.themeHeritage ? <Route element={<HeritageLayout />}>{HERITAGE_PAGES}</Route> : HERITAGE_PAGES}')
     const expected = PAGES.filter((p) => drawnInLayout.includes(p.route)).map((p) => p.route)
     expect(expected).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/meeting', '/champions'])

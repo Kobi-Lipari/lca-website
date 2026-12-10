@@ -300,6 +300,14 @@ describe('what each import the site makes on demand meets when its file is gone'
       words: ['The moves were read, but checking them failed. Please try again.', 'Couldn\'t update the game. Please try that move again.'],
       names: ['src/lib/scanner/decodeInBackground.ts', 'src/lib/scanner/decoder.ts', 'src/pages/ScannerPage.tsx', 'src/areas/scanner/legacy/TodayScanner.tsx'],
     },
+    {
+      at: 'src/lib/authClient.ts: @/lib/supabase',
+      // The sign-in library, fetched on demand by the first call that needs a session; its failure reaches every caller as these words.
+      caller: 'src/lib/authClient.ts',
+      call: 'await import(\'@/lib/supabase\')',
+      words: ['Sign-in could not be loaded. Check your connection and try again.'],
+      names: ['src/lib/authClient.ts', 'src/lib/supabase.ts'],
+    },
   ]
 
   /** Whether the text at `at` sits inside a try block: a `try {` opens before it with no catch between, and a catch follows. */
