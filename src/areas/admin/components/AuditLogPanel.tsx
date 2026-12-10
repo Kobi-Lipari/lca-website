@@ -378,7 +378,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action] ?? ADMIN_HOME_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -520,4 +520,12 @@ function sendCounts(parsed: Record<string, unknown>): { sent: number; failed: nu
 /** A stopped group email's time, which its row keeps in UTC alone (send_at's form), in words: "Tuesday, December 15, 2026 at 7:00 PM", or null. */
 function sendAtWhen(parsed: Record<string, unknown>): string | null {
   return typeof parsed.sendAt === 'string' ? (sendAtWords(parsed.sendAt)?.when ?? null) : null
+}
+
+/**
+ * The admin home's one audit row (WS08, adminHome): an LCA admin marked a failed or partial automation run seen. Read
+ * by actionMeta last, and kept at the end of the file so the rows above keep their lines.
+ */
+const ADMIN_HOME_META: typeof ACTION_META = {
+  automation_seen: { label: 'Marked an automation run seen', icon: Clock, className: 'bg-muted text-muted-foreground' },
 }

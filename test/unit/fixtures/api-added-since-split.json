@@ -1,5 +1,7 @@
 {
   "paths": [
+    "/api/admin/automations",
+    "/api/admin/automations/*/seen",
     "/api/admin/campaigns/*/schedule",
     "/api/admin/campaigns/*/stop",
     "/api/admin/club-reports/*",
@@ -24,6 +26,7 @@
     "/api/admin/mail/people-search",
     "/api/admin/members/import",
     "/api/admin/members/names",
+    "/api/admin/queue",
     "/api/admin/tournaments/*/approval",
     "/api/clearinghouse",
     "/api/clubs/*/contact",
@@ -78,9 +81,12 @@
     "adminClearNotDelivered": "admin",
     "adminDeleteMemberStep": "membership",
     "adminFindMembers": "membership",
+    "adminGetAutomations": "admin",
     "adminGetNameChecks": "admin",
     "adminGetNotDelivered": "admin",
+    "adminGetQueue": "admin",
     "adminLastAnnouncement": "events",
+    "adminMarkAutomationSeen": "admin",
     "adminReactivateBoardSeat": "governance",
     "adminSetBoardBio": "governance",
     "adminSplitNames": "admin",
