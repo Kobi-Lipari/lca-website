@@ -10,6 +10,7 @@ import { EventConsole, useEventConsole } from '@/areas/workspace'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { formatTime } from '@domain/format'
 import { FEATURES } from '@/lib/features'
 
 export function EventConsolePage() {
@@ -45,6 +46,11 @@ export function EventConsolePage() {
         </ol>
         <Link to="/workspace?tab=events" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Exit console</Link>
       </nav>
+      {c.offlineCopyAt && (
+        <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm text-ink">
+          Offline copy from {formatTime(c.offlineCopyAt)}. The event could not be reached, so this is the last copy kept on this device. Results you enter are saved here and upload when the connection returns.
+        </p>
+      )}
       {c.error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{c.error}</p>}
       <EventConsole
         info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}

@@ -6,12 +6,22 @@
 import { Link } from 'react-router-dom'
 
 import { describeTimeControl, formatDate, formatTime } from '@domain/format'
+import { deviceStatusText } from '../deviceStatus'
 
 export interface SyncState {
   /** Changes waiting to reach the server. */
   waiting: number
   /** The last time a save reached the server, as an instant. */
   syncedAt: string | null
+  /** With the console outbox on: what the device holds. Without it, the band says what it always did. */
+  device?: {
+    pending: number
+    uploading: boolean
+    needsSignIn: boolean
+    savedAt: string | null
+    /** The copy of the event the screen shows is the one kept on the device, not the server's. */
+    offlineCopyAt: string | null
+  }
 }
 
 export function ConsoleStatusBand({ eventId, name, date, players, sections, rounds, timeControl, sync, playersSee }: {
@@ -43,7 +53,9 @@ export function ConsoleStatusBand({ eventId, name, date, players, sections, roun
           Public page
         </Link>
         <span role="status" className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-3 font-medium">
-          {sync.waiting > 0
+          {sync.device
+            ? deviceStatusText(sync.device)
+            : sync.waiting > 0
             ? `Offline · ${sync.waiting} change${sync.waiting === 1 ? '' : 's'} waiting · retrying`
             : sync.syncedAt
               ? `Saved · synced ${formatTime(sync.syncedAt)}`
