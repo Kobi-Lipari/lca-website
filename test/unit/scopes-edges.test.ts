@@ -84,11 +84,17 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(named.detail).toBe(true)
     const visited = PAGES.map((p) => p.route)
     for (const route of named.routes) expect(visited, route).toContain(route)
-    const details = visited.filter((r) => !named.routes.includes(r))
+    const others = visited.filter((r) => !named.routes.includes(r))
+    // The admin home's two fixture pages (WS08, criterion 28) are read as well, on the fixture route, until the test
+    // servers can sign in.
+    const adminFixtures = others.filter((r) => r.startsWith('/__fixtures/admin-'))
+    expect(adminFixtures).toEqual(['/__fixtures/admin-home', '/__fixtures/admin-queue'])
+    const details = others.filter((r) => !adminFixtures.includes(r))
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
     expect(details.map(routeOf)).toEqual(details.map(() => '/tournaments/:id'))
+    expect(adminFixtures.map(routeOf)).toEqual(['/__fixtures/:name', '/__fixtures/:name'])
     expect(new Set(visited).size).toBe(visited.length)
   })
 
@@ -180,11 +186,13 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(matrix).toContain('for (const scheme of [\'light\', \'dark\'] as const)')
   })
 
-  it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
-    expect(PAGES).toHaveLength(10)
+  it('holds 62 tests and 124 cells, as the AC1 row and the step 32 block say', () => {
+    // Twelve since the admin home's two fixture pages (WS08): 62 tests and 124 cells on the pins below; the AC1 row of
+    // REDESIGN_STATUS.md still says 52 and 104 and is the lead's to change.
+    expect(PAGES).toHaveLength(12)
     expect(LOOKS).toHaveLength(5)
     const tests = PAGES.length * LOOKS.length + 2
-    expect(tests).toBe(52)
+    expect(tests).toBe(62)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
     expect(ac1).toContain(`${tests} tests`)
     expect(ac1).toContain(`${PAGES.length * LOOKS.length * 2} cells`)

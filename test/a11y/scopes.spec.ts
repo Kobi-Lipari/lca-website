@@ -100,6 +100,10 @@ const PAGES: readonly AcPage[] = [
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
   { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
+  // The admin home and its Needs attention queue, drawn from made-up data on fixture pages until the test servers can
+  // sign in (WS08 criterion 28).
+  { route: '/__fixtures/admin-home', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Open the queue'), words(page, 'Automations · 2 needs a look')] },
+  { route: '/__fixtures/admin-queue', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Wrong date on a partner listing'), words(page, 'Monthly club check emails')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */

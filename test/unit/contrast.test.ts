@@ -852,7 +852,9 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
         }
       }
     }
+    // The admin home's sidebar (WS08, adminHome) marks its current row with the soon tint and words, as a chip that is on does.
     expect(found).toEqual([
+      'src/areas/admin/components/AdminSidebar.tsx:55 text-status-soon',
       'src/areas/events/components/AgendaList.tsx:131 text-status-open',
       'src/components/StatusBadge.tsx:59 text-status-open',
       'src/components/StatusBadge.tsx:60 text-status-soon',

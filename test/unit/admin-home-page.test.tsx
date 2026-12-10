@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+//
+// The admin home (WS08, adminHome) through the real AdminPage with fetch stubbed: with the switch on, /admin is the
+// home with the queue's five most urgent rows, Open the queue, the automations card heading "1 needs a look", the
+// grouped sidebar with Needs attention's count and aria-current on the current row, one main landmark (the page draws
+// none of its own), and Needs attention's own table with its filter chips. With the switch off, /admin is today's
+// Members section with today's sidebar and the page's own main.
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthContext } from '@/contexts/auth-context'
+import type { AuthContextValue } from '@/contexts/AuthContext'
+
+const flags = vi.hoisted(() => ({ adminHome: true }))
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-admin' } } }) } },
+}))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (t, k) => (k === 'adminHome' ? flags.adminHome : Reflect.get(t, k)) }) }
+})
+
+const { AdminPage } = await import('@/pages/AdminPage')
+
+const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 19).replace('T', ' ')
+const row = (kind: string, id: string, title: string, since: string, source: string) => ({ kind, id, source, title, detail: null, since, href: '/admin/support' })
+const COUNTS = { automation_failure: 1, email_failure: 0, approval: 0, support: 6, board_ticket: 0, club_report: 0, rep_request: 0, listing_report: 0, event_report: 0, payout_request: 0 }
+const QUEUE = {
+  total: 7,
+  counts: COUNTS,
+  items: [
+    row('support', 's1', 'Oldest question', days(10), 'Support ticket'),
+    row('support', 's2', 'Second question', days(5), 'Support ticket'),
+    row('support', 's3', 'Third question', days(4), 'Support ticket'),
+    row('support', 's4', 'Fourth question', days(3), 'Support ticket'),
+    row('support', 's5', 'Fifth question', days(2), 'Support ticket'),
+    row('support', 's6', 'Sixth question', days(1), 'Support ticket'),
+    row('automation_failure', 'daily:emails', 'Daily emails', days(0), 'Automation'),
+  ],
+}
+const AUTOMATIONS = {
+  needLook: 1,
+  jobs: [{ job: 'daily:emails', label: 'Daily emails', runId: 4, lastRunAt: days(0), outcome: 'partial', sentCount: 41, failedCount: 2, detail: null, seen: false, needsLook: true }],
+}
+
+beforeEach(() => {
+  flags.adminHome = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const path = url.split('?')[0]
+    const body = path === '/api/admin/queue' ? QUEUE : path === '/api/admin/automations' ? AUTOMATIONS : path === '/api/admin/audit' ? { entries: [] } : path === '/api/admin/members' ? { members: [], total: 0, page: 1, pageSize: 50 } : {}
+    return new Response(JSON.stringify(body), { status: 200 })
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function open(address: string) {
+  const member = { id: 'm-admin', role: 'lca_admin', club_id: null, full_name: 'Avery Thibodeaux' }
+  const auth = { user: { id: 'm-admin' }, member, session: null, role: 'lca_admin', loading: false, memberLoading: false, assuranceLevel: 'aal2', seats: [], directedTournamentIds: [], directedTournaments: [], refreshMember: async () => {} } as unknown as AuthContextValue
+  render(
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={[address]}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/:section" element={<AdminPage />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
+}
+
+describe('the admin home, with adminHome on', () => {
+  it('draws the five most urgent rows, Open the queue with its count, and the automations card with its heading', async () => {
+    open('/admin')
+    const card = (await screen.findByRole('heading', { name: 'Needs attention · 7' })).closest('section') as HTMLElement
+    expect(within(card).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(card).getByRole('link', { name: 'Open the queue (7)' }).getAttribute('href')).toBe('/admin/needs-attention')
+    expect(await screen.findByRole('heading', { name: 'Automations · 1 needs a look' })).toBeTruthy()
+    expect(screen.getByText(/41 sent, 2 failed/)).toBeTruthy()
+  })
+
+  it('groups the sidebar, counts Needs attention in words and marks the current row', async () => {
+    open('/admin')
+    const nav = await screen.findByRole('navigation', { name: 'Admin sections' })
+    for (const group of ['Overview', 'Members', 'Tournaments', 'Clubs', 'Content', 'Board', 'Email', 'Site', 'Audit']) expect(within(nav).getAllByText(group).length).toBeGreaterThan(0)
+    expect(within(nav).getByRole('link', { name: /Home/ }).getAttribute('aria-current')).toBe('page')
+    await screen.findByRole('heading', { name: 'Needs attention · 7' })
+    expect(within(nav).getByRole('link', { name: /Needs attention · 7/ }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('draws no main of its own, so the site\'s is the only one, and gives every sidebar row a 44 pixel height class', async () => {
+    open('/admin')
+    await screen.findByRole('heading', { name: 'Needs attention · 7' })
+    expect(document.querySelectorAll('main')).toHaveLength(0)
+    const nav = screen.getByRole('navigation', { name: 'Admin sections' })
+    for (const link of within(nav).getAllByRole('link')) expect(link.className).toContain('min-h-11')
+  })
+
+  it('opens Needs attention as one table, oldest first, with chips that filter it, amber words from 7 days', async () => {
+    open('/admin/needs-attention')
+    const table = await screen.findByRole('region', { name: 'Needs attention' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(7)
+    expect(within(rows[0]).getByText('10 days').className).toContain('text-warn-800')
+    expect(within(rows[1]).getByText('5 days').className).not.toContain('text-warn-800')
+    fireEvent.click(screen.getByRole('button', { name: /^Automation/ }))
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(7)
+  })
+
+  it('opens Site as the whole automations list', async () => {
+    open('/admin/site')
+    expect(await screen.findByRole('heading', { name: 'Automations & health' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Mark seen/ })).toBeTruthy()
+  })
+})
+
+describe('Admin with adminHome off', () => {
+  it('is today\'s Members section, its own sidebar and its own main, and asks for no queue', async () => {
+    flags.adminHome = false
+    open('/admin')
+    await screen.findByRole('heading', { name: /Members/ })
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(screen.queryByText('Needs attention')).toBeNull()
+    const asked = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]))
+    expect(asked.some((u) => u.includes('/api/admin/queue') || u.includes('/api/admin/automations'))).toBe(false)
+  })
+})

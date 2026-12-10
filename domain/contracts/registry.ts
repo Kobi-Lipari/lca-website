@@ -20,6 +20,13 @@ import {
   announceRequestReadSchema,
   announceRequestSaveSchema,
 } from './announceRequests'
+import {
+  adminSummaryResponseSchema,
+  automationSeenRequestSchema,
+  automationSeenResponseSchema,
+  automationsResponseSchema,
+  queueResponseSchema,
+} from './adminHome'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   campaignScheduleRequestSchema,
@@ -240,6 +247,19 @@ export const contracts = {
   // The letter pickers' member search, by name, answering ids and names alone.
   'admin/mail/people-search': {
     GET: { response: mailPeopleSearchResponseSchema },
+  },
+  // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/queue': {
+    GET: { response: queueResponseSchema },
+  },
+  'admin/automations': {
+    GET: { response: automationsResponseSchema },
+  },
+  'admin/automations/[id]/seen': {
+    POST: { request: automationSeenRequestSchema, response: automationSeenResponseSchema },
+  },
+  'admin/summary': {
+    GET: { response: adminSummaryResponseSchema },
   },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {
