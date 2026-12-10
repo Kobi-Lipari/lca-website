@@ -70,7 +70,7 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS02 step 10: the /search page's group chips are filter chips, drawn only with siteSearch on.
     // WS15: My games' filters with their counts and a guardian's Everyone and per-child chips, drawn only with scanner2 on.
     // Moved at WS15: the scanner review's move filters (All moves · Needs a look · Fixed automatically · You checked), drawn only with scanner2 on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/admin/components/NeedsAttentionQueue.tsx', 'src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', 'src/areas/scanner/components/MoveList.tsx', 'src/areas/scanner/components/MyGamesView.tsx', 'src/areas/workspace/components/CheckInStage.tsx', 'src/pages/SearchPage.tsx', FIXTURE].sort())
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/areas/events/components/ScholasticParents.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/admin/components/NeedsAttentionQueue.tsx', 'src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/events/components/HonorRollByBand.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', 'src/areas/scanner/components/MoveList.tsx', 'src/areas/scanner/components/MyGamesView.tsx', 'src/areas/workspace/components/CheckInStage.tsx', 'src/pages/SearchPage.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {
@@ -84,13 +84,13 @@ describe('the new components are drawn on the fixture page only', () => {
   })
 
   it('the statuses and their words are read by StatusBadge, the fixture page and the new club page\'s rows only', () => {
-    expect(importersOf('badgeStatus')).toEqual(['src/areas/clubs/clubPageRows.ts', 'src/components/StatusBadge.tsx', FIXTURE].sort())
+    expect(importersOf('badgeStatus')).toEqual(['src/areas/clubs/clubPageRows.ts', 'src/areas/events/scholasticEvents.ts', 'src/components/StatusBadge.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page and the new club page\'s events draw a status tag', () => {
     // WS03 step 2: the new homepage's upcoming rows draw a tag each (LCA or Partner, and how full), drawn only with newHome and newLook on.
     // WS02 step 10: a search result's tag (Registration open, Opens soon, Partner event), drawn only with siteSearch on.
-    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/components/home/UpcomingList.tsx', 'src/components/search/SearchResults.tsx', FIXTURE].sort())
+    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/areas/events/components/ScholasticParents.tsx', 'src/components/home/UpcomingList.tsx', 'src/components/search/SearchResults.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages, the member delete window and the Page not found page draw the gold Button', () => {

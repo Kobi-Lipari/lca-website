@@ -122,6 +122,7 @@ import {
   namesSplitRequestSchema,
   namesSplitResponseSchema,
 } from './members'
+import { adminMeetingRequestSchema, adminMeetingResponseSchema, publicMeetingResponseSchema } from './meeting'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -160,6 +161,7 @@ import {
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
+import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -266,6 +268,10 @@ export const contracts = {
     GET: { response: mailPeopleSearchResponseSchema },
   },
   // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  'admin/meeting': {
+    GET: { response: adminMeetingResponseSchema },
+    PATCH: { request: adminMeetingRequestSchema, response: adminMeetingResponseSchema },
+  },
   'admin/queue': {
     GET: { response: queueResponseSchema },
   },
@@ -433,8 +439,15 @@ export const contracts = {
     GET: { response: unsubscribeLinkResponseSchema },
     POST: { response: unsubscribeResponseSchema },
   },
+  'meeting': {
+    GET: { response: publicMeetingResponseSchema },
+  },
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },
+  },
+  // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
+  'me/event-mode': {
+    GET: { response: eventModeResponseSchema },
   },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },
