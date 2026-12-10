@@ -68,7 +68,7 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS14: the governance search's year chips (with their counts) are filter chips, drawn only with newAbout on.
     // Moved at WS08: the TD console's check-in stage draws its filters as filter chips, drawn only with tdConsole on.
     // Moved at WS02 step 10: the /search page's group chips are filter chips, drawn only with siteSearch on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', 'src/areas/workspace/components/CheckInStage.tsx', 'src/pages/SearchPage.tsx', FIXTURE].sort())
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/admin/components/NeedsAttentionQueue.tsx', 'src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', 'src/areas/workspace/components/CheckInStage.tsx', 'src/pages/SearchPage.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {
