@@ -59,7 +59,7 @@ describe('collectRoutes', () => {
 describe('collectRoutes on the real functions folder', () => {
   const real = collectRoutes(join(__dirname, '../../functions')).map((s) => s.join('/'))
 
-  it('finds the 154 handler files under api plus the page routes', () => {
+  it('finds the 156 handler files under api plus the page routes', () => {
     // 88 at the end of checkpoint F; functions/api/search.ts, a new route rather than a moved one, is the 89th since WS02 step 9;
     // functions/api/me/tournament-creation.ts and functions/api/me/payout-request.ts, two new routes, are the 90th and 91st since WS08 step 7;
     // functions/api/mail/unsubscribe/[token].ts and functions/api/mail/preferences/[token].ts, two new routes, are the 92nd and 93rd since WS16 step 3;
@@ -96,10 +96,11 @@ describe('collectRoutes on the real functions folder', () => {
     // me/children/[id]/game-sharing.ts, games/[id].ts, games/[id]/photos/[page].ts, games/shared/[slug].ts,
     // tournaments/[id]/scanned-games.ts and admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink.ts: 147.
     // functions/api/me/event-mode.ts, where the signed-in person's events stand (WS02 step 13): 148.
+    // functions/api/meeting.ts and functions/api/admin/meeting.ts, the annual meeting's join details, the public read and the editors' read and save: 150.
     // WS07: tournaments/[id]/games/[gameId]/report.ts, admin/tournaments/[id]/reports.ts and
     // admin/tournaments/[id]/games/[gameId]/confirm.ts for result reports, then me/round-alerts.ts, me/follows.ts and
-    // round-alerts/unsubscribe/[token].ts for the round emails: 154.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(154)
+    // round-alerts/unsubscribe/[token].ts for the round emails: 156.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(156)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).

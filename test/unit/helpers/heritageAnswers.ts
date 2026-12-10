@@ -51,4 +51,6 @@ export const heritageApi = {
   getBoardMembers: async () => MEMBERS,
   getGovernanceDocuments: async (category: ApiGovernanceDocument['category']) => DOCUMENTS[category] ?? [],
   getChampions: async () => CHAMPIONS,
+  // The annual meeting's join details: none posted, so the page draws its "will be posted" line.
+  getMeetingDetails: async () => ({ meeting: {} }),
 }
