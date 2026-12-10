@@ -375,6 +375,25 @@ export async function requirePostReader(
   return errorResponse('Forbidden', 403)
 }
 
+/**
+ * The annual meeting's join details, read and written (functions/api/admin/meeting.ts): an LCA admin with a second
+ * factor, the holder of the President seat and, while MAIL_TOOLS_ON is set (as it ships), the holder of the Media manager
+ * seat, whatever their role, each read at each request. The admin is held to a second factor as requireAdmin holds them; the two seat holders as the mail
+ * guards hold them (PRESIDENT_NEEDS_SECOND_FACTOR and MEDIA_MANAGER_NEEDS_SECOND_FACTOR, both unset as they ship).
+ * Everyone else, an observer included, gets 'Forbidden'.
+ */
+export async function requireMeetingEditor(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (await holdsPresidentSeat(env.DB, authed.member.id)) return presidentAdmitted(request, authed)
+  if (MAIL_TOOLS_ON && await holdsMediaManagerSeat(env.DB, authed.member.id)) return mediaManagerAdmitted(request, authed)
+  return errorResponse('Forbidden', 403)
+}
+
 /** The 403 the seat holder gets from the post guards, with mfaRequired, while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set and the session has no second factor; unset, as it ships, nobody gets it. */
 export const POSTS_SECOND_FACTOR = 'Two-factor sign-in is required to change News posts and site banners. Set it up in your account security settings.'
 

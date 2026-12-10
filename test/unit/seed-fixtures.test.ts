@@ -60,10 +60,10 @@ const isFixtureRow = (_table: string, row: Record<string, unknown>) =>
   ['id', 'tournament_id', 'seat_id', 'club_id'].some((k) => typeof row[k] === 'string' && (row[k] as string).startsWith('fx-'))
 
 describe('scripts/seed/fixtures.sql loads on the migrated schema', () => {
-  it('is written against migrations 0001 to 0094', () => {
+  it('is written against migrations 0001 to 0100', () => {
     const files = migrationFiles()
     expect(files[0]).toMatch(/^0001_/)
-    expect(files.at(-1)).toMatch(/^0094_/) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
+    expect(files.at(-1)).toMatch(/^0100_/) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
   })
 
   it('loads, and loads again with the same result, leaving the migrations\' own rows alone', () => {
