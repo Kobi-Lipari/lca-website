@@ -42,7 +42,7 @@ const TEXT_ORDER: MeetingField[] = ['title', 'intro']
 const WHEN_ORDER: MeetingField[] = ['startsAt', 'lengthMinutes']
 const JOIN_ORDER: MeetingField[] = ['joinUrl', 'meetingId', 'passcode', 'dialIn']
 
-export function MeetingDetailsPanel() {
+export function MeetingDetailsPanel({ onSaved }: { onSaved?: () => void } = {}) {
   const id = useId()
   const [form, setForm] = useState<ApiMeetingDetails>(BLANK)
   const [loading, setLoading] = useState(true)
@@ -71,6 +71,7 @@ export function MeetingDetailsPanel() {
     try {
       const { meeting } = await adminSaveMeetingDetails(form)
       setForm({ ...BLANK, ...meeting })
+      onSaved?.()
       setSaved(MEETING_FIELDS.every((f) => !meeting[f]) ? 'Saved. The meeting page shows its default words and no details.' : 'Saved. The meeting page shows these details now.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the meeting details.')
