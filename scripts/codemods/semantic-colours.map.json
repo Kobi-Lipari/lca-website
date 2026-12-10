@@ -55,14 +55,14 @@
       "reason": "The trophy icon on the gold square of the membership band: the gold is on the parent element, so the navy-on-gold rule cannot see it."
     },
     {
-      "file": "src/pages/ScannerPage.tsx",
+      "file": "src/areas/scanner/components/PageStrip.tsx",
       "contains": "absolute right-2 top-2 flex size-7",
       "from": "bg-white/90",
       "to": "bg-surface/90",
       "reason": "The remove button over a page photo. Its icon is text-foreground, which turns light in dark mode, so its ground follows the surface instead of staying white."
     },
     {
-      "file": "src/pages/ScannerPage.tsx",
+      "file": "src/areas/scanner/components/PageStrip.tsx",
       "contains": "absolute right-2 top-2 flex size-7",
       "from": "hover:bg-white",
       "to": "hover:bg-surface",

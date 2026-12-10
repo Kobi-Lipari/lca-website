@@ -246,6 +246,10 @@ const managedTournamentListItemSchema = z.strictObject({
   approved_at: storedTimestampSchema.nullable(),
   /** The LCA admin who approved it; null until then. */
   approved_by: idSchema.nullable(),
+  /** The scanner's sheets the event's directors may scan, set by an LCA admin; null is two for each game in the published pairings (0098). */
+  scan_allowance: z.number().int().min(0).nullable(),
+  /** The linked scanned game the results page shows as the Key game; null until one is chosen (0098). */
+  key_game_id: idSchema.nullable(),
   /** Live mode (0094): 'idle' until a round is published, then 'live', then 'finished'. */
   live_state: z.enum(['idle', 'live', 'finished']),
   /** The round last published; null until one is. */
@@ -269,13 +273,15 @@ const managedTournamentListItemSchema = z.strictObject({
  * and an assigned director): created_by, keep_apart and report_settings
  * since the Phase 0 trim, review_notified_at since WS08 step 2, and the
  * four columns of the approval wait since WS09 step 16, approved_by a
- * member's id among them. For anyone else, signed out included, the answer
+ * member's id among them, and the scanner's scan_allowance and key_game_id
+ * since WS15 (migration 0098). For anyone else, signed out included, the answer
  * leaves these keys out rather than sending them empty. The admin answers
  * always carry them.
  */
 export const MANAGER_ONLY_TOURNAMENT_KEYS = [
   'created_by', 'keep_apart', 'report_settings', 'review_notified_at',
   'needs_lca_approval', 'approval_requested_at', 'approved_at', 'approved_by',
+  'scan_allowance', 'key_game_id',
 ] as const
 
 /** The same keys as the mask zod's partial() takes. */

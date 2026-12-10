@@ -7,15 +7,20 @@
 //
 // - the committed map (scripts/moves/api-split.json) names every export in
 //   the snapshot and the three private helpers, gives each to http or one of
-//   the eight areas, and each real module declares exactly what the map gives
+//   the areas (the split's eight, and the scanner, where WS15 moved the scan
+//   call and the map followed), and each real module declares exactly what the map gives
 //   it, with the names the area modules have gained since the split
 //   (fixtures/api-added-since-split.json), which the map and the snapshot,
 //   the split's own record, leave out, and less the names removed since
 //   (that fixture's "removed"), which the two still hold
 // - the placement rules in REDESIGN_STATUS.md hold: the request helpers and
 //   ApiError in http, the contract-derived types in events, and the two
-//   answer types membership has gained since, the scan call in live, the
-//   member export's helper private to membership
+//   answer types membership has gained since, the scan call in scanner
+//   (moved from live by WS15) with its reading jobs, the member export's
+//   helper private to membership
+// - an area module is its api.ts and the files of its own folder it
+//   re-exports whole (the scanner's gamesApi.ts); such a file's names, and
+//   the contract types it re-exports by name, count as the module's own
 // - the modules import in one direction: nothing imports the barrel, http
 //   imports no area, areas import one another only as types and without a
 //   cycle, and the runtime import graph from the barrel has no cycle
@@ -44,7 +49,7 @@ const MAP = JSON.parse(readFileSync(join(ROOT, 'scripts/moves/api-split.json'), 
 const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
 /** The split's map with the names added since, each to its module, less the split's names removed since. */
 const JOINED: Record<string, string> = Object.fromEntries(Object.entries({ ...MAP, ...ADDED.exports }).filter(([name]) => !ADDED.removed.exports.includes(name)))
-const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
+const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance', 'scanner']
 const PRIVATE_HELPERS = ['authHeaders', 'handleResponse', 'exportQuery']
 const BARREL = 'src/lib/api.ts'
 const HTTP = 'src/lib/http.ts'
@@ -54,13 +59,39 @@ const MODULES = ['http', ...AREAS].map(moduleOf)
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
 const parse = (file: string) => ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
 
-/** The names a module declares at the top level (imports and export lists left out). */
-function declared(file: string): string[] {
+/** The names a file declares at the top level (imports and export lists left out). */
+function declaredIn(file: string): string[] {
   return parse(file).statements.flatMap((s) => {
     if (ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) return []
     if (ts.isVariableStatement(s)) return s.declarationList.declarations.map((d) => d.name.getText())
     return [(s as ts.Node & { name?: ts.Identifier }).name?.text ?? `<${ts.SyntaxKind[s.kind]}>`]
   })
+}
+
+/** The files of its own folder a module re-exports whole (`export * from './gamesApi'`). */
+function siblingsOf(file: string): string[] {
+  return parse(file).statements.flatMap((s) =>
+    ts.isExportDeclaration(s) && !s.exportClause && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && /^\.\/[\w-]+$/.test(s.moduleSpecifier.text)
+      ? [join(dirname(file), `${s.moduleSpecifier.text}.ts`)]
+      : [],
+  )
+}
+
+/** A module's files: its api.ts and the files of its folder it re-exports whole. */
+const filesOf = (file: string) => [file, ...siblingsOf(file)]
+/** Every file of the client's modules. */
+const MODULE_FILES = MODULES.flatMap(filesOf)
+
+/** The names a module declares: its files' own, and the contract types they re-export by name. */
+function declared(file: string): string[] {
+  return filesOf(file).flatMap((f) => [
+    ...declaredIn(f),
+    ...parse(f).statements.flatMap((s) =>
+      ts.isExportDeclaration(s) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === '@domain/contracts' && s.exportClause && ts.isNamedExports(s.exportClause)
+        ? s.exportClause.elements.map((e) => e.name.text)
+        : [],
+    ),
+  ])
 }
 
 interface ImportInfo {
@@ -98,7 +129,7 @@ describe('the committed map', () => {
     expect(Object.keys(JOINED).sort()).toEqual([...SNAPSHOT, ...Object.keys(ADDED.exports), ...PRIVATE_HELPERS].filter((name) => !ADDED.removed.exports.includes(name)).sort())
   })
 
-  it('takes no name the split already placed into the names added since, and gives each added name to one of the eight areas', () => {
+  it('takes no name the split already placed into the names added since, and gives each added name to one of the areas', () => {
     expect(Object.keys(ADDED.exports).filter((name) => name in MAP || SNAPSHOT.includes(name))).toEqual([])
     expect(Object.entries(ADDED.exports).filter(([, target]) => !AREAS.includes(target))).toEqual([])
   })
@@ -106,7 +137,9 @@ describe('the committed map', () => {
   it('gives each name to http or one of the eight areas', () => {
     const bad = Object.entries(JOINED).filter(([, target]) => target !== 'http' && !AREAS.includes(target))
     expect(bad).toEqual([])
+    // The scanner, the area WS15 added, holds the one name the map gives it: the scan call, moved from live.
     for (const target of ['http', ...AREAS]) expect(Object.values(MAP).filter((t) => t === target).length, target).toBeGreaterThan(0)
+    expect(Object.entries(MAP).filter(([, t]) => t === 'scanner')).toEqual([['scanScoresheet', 'scanner']])
   })
 
   it('matches the real modules: each declares exactly the names the map gives it, with the names added since the split', () => {
@@ -145,21 +178,29 @@ describe('the committed map', () => {
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
     ])
-    for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin'))) {
+    for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin') && f !== moduleOf('scanner'))) {
       expect(importsOf(file).filter((i) => i.specifier.startsWith('@domain/')), file).toEqual([])
+    }
+    // The scanner (WS15) takes its answers from the contracts in type-only lines too, in each of its files.
+    for (const file of filesOf(moduleOf('scanner'))) {
+      const domain = importsOf(file).filter((i) => i.specifier.startsWith('@domain/'))
+      expect(domain.length, file).toBeGreaterThan(0)
+      expect(domain.every((i) => i.specifier === '@domain/contracts' && i.typeOnly), file).toBe(true)
     }
   })
 
-  it('puts the scan call in live, with the RawScan type import and nowhere else', () => {
-    expect(MAP.scanScoresheet).toBe('live')
-    const holders = MODULES.filter((f) => importsOf(f).some((i) => i.specifier === '@/lib/scanner/types'))
-    expect(holders).toEqual([moduleOf('live')])
-    expect(importsOf(moduleOf('live')).find((i) => i.specifier === '@/lib/scanner/types')?.typeOnly).toBe(true)
-    // Any call that fetches a scan or scoresheet route sits in live.
-    for (const file of MODULES.filter((f) => f !== moduleOf('live'))) {
+  it('puts the scan call in the scanner area (moved from live), with the RawScan type import and nowhere else', () => {
+    // Moved by WS15: the scan call left live for the scanner area, with its type import, and the map followed.
+    expect(MAP.scanScoresheet).toBe('scanner')
+    const holders = MODULE_FILES.filter((f) => importsOf(f).some((i) => i.specifier === '@/lib/scanner/types'))
+    expect(holders).toEqual([moduleOf('scanner')])
+    expect(importsOf(moduleOf('scanner')).find((i) => i.specifier === '@/lib/scanner/types')?.typeOnly).toBe(true)
+    // Any call that fetches a scan or scoresheet route sits in the scanner, today's and the reading jobs' alike.
+    for (const file of MODULE_FILES.filter((f) => f !== moduleOf('scanner'))) {
       expect(read(file), file).not.toMatch(/fetch\(\s*[`'"]\/api\/(scan|scoresheet)/)
     }
-    expect(read(moduleOf('live'))).toMatch(/fetch\(\s*'\/api\/scan'/)
+    expect(read(moduleOf('scanner'))).toMatch(/fetch\(\s*'\/api\/scan'/)
+    expect(read(moduleOf('scanner'))).toMatch(/fetch\(\s*'\/api\/scan\/jobs'/)
   })
 
   it('keeps the member export helper private to membership, used only there', () => {
@@ -194,13 +235,21 @@ describe('the modules import in one direction', () => {
       if (i.specifier === '@/lib/scanner/types') return i.typeOnly
       return /^@\/areas\/\w+\/api$/.test(i.specifier) && i.typeOnly && i.specifier !== `@/areas/${file.split('/')[2]}/api`
     }
-    const stray = MODULES.flatMap((file) => importsOf(file).filter((i) => !allowed(file, i)).map((i) => `${file}: ${i.typeOnly ? 'import type' : 'import'} '${i.specifier}'`))
+    const stray = MODULE_FILES.flatMap((file) => importsOf(file).filter((i) => !i.reexport && !allowed(file, i)).map((i) => `${file}: ${i.typeOnly ? 'import type' : 'import'} '${i.specifier}'`))
     expect(stray).toEqual([])
-    for (const file of MODULES) expect(importsOf(file).some((i) => i.reexport), file).toBe(false)
+    // A module re-exports nothing but a file of its own folder, whole (the scanner's gamesApi.ts), and that file nothing but contract types, by name.
+    for (const file of MODULE_FILES) {
+      const reexports = importsOf(file).filter((i) => i.reexport)
+      const own = (i: ImportInfo) => MODULES.includes(file) && /^\.\/[\w-]+$/.test(i.specifier) && !i.typeOnly
+      const contractTypes = (i: ImportInfo) => !MODULES.includes(file) && i.specifier === '@domain/contracts' && i.typeOnly
+      expect(reexports.filter((i) => !own(i) && !contractTypes(i)), file).toEqual([])
+    }
+    expect(siblingsOf(moduleOf('scanner'))).toEqual(['src/areas/scanner/gamesApi.ts'])
+    for (const file of MODULES.filter((f) => f !== moduleOf('scanner'))) expect(importsOf(file).some((i) => i.reexport), file).toBe(false)
   })
 
   it('never imports the barrel, by alias or by relative path', () => {
-    for (const file of MODULES) {
+    for (const file of MODULE_FILES) {
       for (const i of importsOf(file)) expect(resolveSrc(file, i.specifier), `${file} -> ${i.specifier}`).not.toBe(BARREL)
     }
   })
@@ -251,7 +300,7 @@ describe('the modules import in one direction', () => {
   })
 
   it('imports no server code, zod or database package', () => {
-    for (const file of [BARREL, ...MODULES]) {
+    for (const file of [BARREL, ...MODULE_FILES]) {
       for (const i of importsOf(file)) expect(i.specifier, file).not.toMatch(/^(zod|drizzle-orm|hono)|functions\/|\/db\/|schema/)
     }
   })
@@ -319,6 +368,7 @@ describe('calls through the barrel send what they sent before', () => {
       ['clubs', () => api.getClubs(), '/api/clubs', { clubs: [] }],
       ['admin', () => api.getMyTickets(), '/api/support', { tickets: [] }],
       ['governance', () => api.getBoardSeats(), '/api/board/seats', { seats: [] }],
+      ['scanner', () => api.getScanJob('job-sample/1'), '/api/scan/jobs/job-sample%2F1', { status: 'reading', stage: 'reading', notes: [], gameIds: [] }],
     ]
     for (const [area, call, path, body] of cases) {
       calls.mockClear()
@@ -370,7 +420,10 @@ describe('calls through the barrel send what they sent before', () => {
     expect(ADDED.paths).toContain('/api/admin/campaigns/*/schedule')
     // Moved with the letter pickers' names-only member search: its one path is held on its own the same way.
     expect(ADDED.paths).toContain('/api/admin/mail/people-search')
-    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop' && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search' && p !== '/api/admin/queue' && !p.startsWith('/api/admin/automations')).sort()).toEqual([
+    // Moved with the scanner's reading jobs and saved games (WS15): the paths the scanner's module fetches are held on their own the same way.
+    const scannerPaths = filesOf(moduleOf('scanner')).flatMap((f) => [...read(f).matchAll(/fetch\(\s*[`'"](\/api\/[^`'"?]*)/g)].map((m) => m[1].replace(/\$\{[^}]*\}/g, '*').replace(/\/$/, '')))
+    expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/scan/jobs', '/api/scan/jobs/*']))
+    expect([...ADDED.paths].filter((p) => !scannerPaths.includes(p) && p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop' && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search' && p !== '/api/admin/queue' && !p.startsWith('/api/admin/automations')).sort()).toEqual([
       '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
       '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/picture', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',
@@ -537,7 +590,7 @@ describe('a bundle of the barrel', () => {
     for (const dir of TEMP_FOLDERS.splice(0)) rmSync(dir, { recursive: true, force: true })
   }, 60_000)
 
-  it('has no circular-import warning, no zod, and carries the calls of all eight areas', async () => {
+  it('has no circular-import warning, no zod, and carries the calls of all nine areas', async () => {
     const work = mkdtempSync(join(tmpdir(), 'api-bundle-'))
     TEMP_FOLDERS.push(work)
     const src = join(work, 'src')
@@ -562,7 +615,7 @@ describe('a bundle of the barrel', () => {
     expect(warnings.filter((w) => w.code === 'CIRCULAR_DEPENDENCY')).toEqual([])
     expect(findZod(out)).toEqual([])
     const code = readFileSync(join(out, 'page.js'), 'utf8')
-    for (const path of ['/api/tournaments', '/api/me/children', '/api/me', '/api/clubs', '/api/support', '/api/board/seats', '/api/scan']) {
+    for (const path of ['/api/tournaments', '/api/me/children', '/api/me', '/api/clubs', '/api/support', '/api/board/seats', '/api/scan', '/api/scan/jobs']) {
       expect(code, path).toContain(path)
     }
     expect(code).toContain('ApiError')

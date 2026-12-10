@@ -23,6 +23,18 @@ import { onRequestPut as clubPlacesPut } from '../../functions/api/admin/clubs/[
 import { onRequestPost as supportPost } from '../../functions/api/support'
 import { onRequestDelete as adminTicketDelete } from '../../functions/api/admin/support/[id]'
 import { onRequestPost as approvalPost } from '../../functions/api/admin/tournaments/[id]/approval'
+import { onRequestGet as scanJobGet } from '../../functions/api/scan/jobs/[id]'
+import { onRequestGet as myGamesGet } from '../../functions/api/me/games'
+import { onRequestGet as tournamentGamesGet } from '../../functions/api/me/tournament-games'
+import { onRequestDelete as gameDelete, onRequestGet as gameGet, onRequestPatch as gamePatch } from '../../functions/api/games/[id]'
+import { onRequestGet as gamePhotoGet } from '../../functions/api/games/[id]/photos/[page]'
+import { onRequestGet as sharedGameGet } from '../../functions/api/games/shared/[slug]'
+import { onRequestPut as gameSharingPut } from '../../functions/api/me/children/[id]/game-sharing'
+import { onRequestGet as eventScannedGamesGet } from '../../functions/api/tournaments/[id]/scanned-games'
+import { onRequestPost as scannedGameUnlink } from '../../functions/api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink'
+import { membershipRequiredBodySchema } from '../../domain/contracts'
+import { postScan, seedChild, seedPairing, seedScannedGame } from './scannerFixtures'
+import { newShareSlug } from '../../domain/scanner/shareSlug'
 
 const flags = vi.hoisted(() => ({ rolesOn: false, keepersOn: false, regionOn: false }))
 vi.mock('../../functions/utils/events/creation', async (importOriginal) => {
@@ -296,5 +308,116 @@ describe('the approval wait (WS09 step 18)', () => {
       [admin, 'tournament_changes_asked', { tournament_id: tournamentId }],
       [admin, 'tournament_approved', { tournament_id: tournamentId }],
     ])
+  })
+})
+
+describe('the scanner\'s routes (WS15)', () => {
+  /** A child's linked, shared game in an event with a director, and everyone who must not reach it. */
+  async function scannerWorld() {
+    const parent = await seedMember()
+    const child = await seedChild(parent, { sharingAllowed: true })
+    const opponent = await seedMember()
+    const tournamentId = await seedTournament()
+    const director = await seedMember()
+    await seedTournamentDirector(tournamentId, director)
+    const tg = await seedPairing({ tournamentId, white: child, black: opponent })
+    const slug = newShareSlug()
+    const { id, jobId } = await seedScannedGame({ memberId: child, gameId: tg, linked: true, shareSlug: slug, photos: true })
+    const otherDirector = await seedMember()
+    await seedTournamentDirector(await seedTournament(), otherDirector)
+    return { parent, child, opponent, tournamentId, director, otherDirector, id, jobId, slug, stranger: await seedMember(), admin: await seedAdmin() }
+  }
+  const stored = async (id: string) => ({
+    game: await env.DB.prepare('SELECT * FROM scanned_games WHERE id = ?').bind(id).first(),
+    log: (await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'scanned_game_unlinked'").first<{ n: number }>())?.n,
+  })
+
+  it('POST /api/scan/jobs: 401 signed out and 403 membership_required for a lapsed account, each in its body, counting nothing', async () => {
+    const signedOut = await postScan(undefined)
+    expect(signedOut.status).toBe(401)
+    await expectContract(signedOut, errorBodySchema)
+    const lapsed = await seedMember({ membershipStatus: 'expired' })
+    const refused = await postScan(lapsed)
+    expect(refused.status).toBe(403)
+    await expectContract(refused, membershipRequiredBodySchema)
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM scan_usage WHERE member_id = ?').bind(lapsed).first()).toEqual({ n: 0 })
+  })
+
+  it('a game, its photo and its job: the owner and the guardian only; a stranger, an LCA admin, the opponent and the event\'s director get 404, signed out 401, and nothing is written', async () => {
+    const w = await scannerWorld()
+    const before = await stored(w.id)
+    for (const who of [w.stranger, w.admin, w.opponent, w.director]) {
+      const answers = [
+        await invoke(gameGet, { as: who, params: { id: w.id } }),
+        await invoke(gamePatch, { method: 'PATCH', as: who, params: { id: w.id }, body: { shared: false, linked: false } }),
+        await invoke(gameDelete, { method: 'DELETE', as: who, params: { id: w.id } }),
+        await invoke(gamePhotoGet, { as: who, params: { id: w.id, page: '1' } }),
+        await invoke(scanJobGet, { as: who, params: { id: w.jobId } }),
+      ]
+      for (const answer of answers) {
+        expect(answer.status, who).toBe(404)
+        await expectContract(answer, errorBodySchema)
+      }
+    }
+    for (const answer of [
+      await invoke(gameGet, { params: { id: w.id } }),
+      await invoke(gamePatch, { method: 'PATCH', params: { id: w.id }, body: {} }),
+      await invoke(gameDelete, { method: 'DELETE', params: { id: w.id } }),
+      await invoke(gamePhotoGet, { params: { id: w.id, page: '1' } }),
+      await invoke(scanJobGet, { params: { id: w.jobId } }),
+      await invoke(myGamesGet, {}),
+      await invoke(tournamentGamesGet, {}),
+    ]) {
+      expect(answer.status).toBe(401)
+      await expectContract(answer, errorBodySchema)
+    }
+    expect(await stored(w.id)).toEqual(before)
+    for (const who of [w.child, w.parent]) expect((await invoke(gameGet, { as: who, params: { id: w.id } })).status).toBe(200)
+  })
+
+  it('My games and the picker answer each person with their own games alone', async () => {
+    const w = await scannerWorld()
+    for (const who of [w.stranger, w.admin, w.opponent, w.director]) {
+      const games = await (await invoke(myGamesGet, { as: who })).json<{ tournaments: unknown[]; otherGames: unknown[] }>()
+      expect(games.tournaments.length + games.otherGames.length, who).toBe(0)
+    }
+    const picker = await (await invoke(tournamentGamesGet, { as: w.stranger })).json<{ games: unknown[] }>()
+    expect(picker.games).toEqual([])
+  })
+
+  it('a guardian\'s OK: another parent, the child, an LCA admin and a stranger get 404, signed out 401, and nothing is written', async () => {
+    const w = await scannerWorld()
+    const before = await env.DB.prepare('SELECT game_sharing_allowed_by, game_sharing_allowed_at FROM members WHERE id = ?').bind(w.child).first()
+    for (const who of [w.child, w.admin, w.stranger, w.opponent]) {
+      const res = await invoke(gameSharingPut, { method: 'PUT', as: who, params: { id: w.child }, body: { allowed: false } })
+      expect(res.status, who).toBe(404)
+      await expectContract(res, errorBodySchema)
+    }
+    expect((await invoke(gameSharingPut, { method: 'PUT', params: { id: w.child }, body: { allowed: false } })).status).toBe(401)
+    expect(await env.DB.prepare('SELECT game_sharing_allowed_by, game_sharing_allowed_at FROM members WHERE id = ?').bind(w.child).first()).toEqual(before)
+    expect((await invoke(sharedGameGet, { params: { slug: w.slug } })).status).toBe(200)
+  })
+
+  it('taking a game off the crosstable: the owner, the opponent, a stranger and another event\'s director get 403, signed out 401, and nothing is written; the event\'s director may', async () => {
+    const w = await scannerWorld()
+    const before = await stored(w.id)
+    const params = { id: w.tournamentId, scannedGameId: w.id }
+    for (const who of [w.child, w.parent, w.opponent, w.stranger, w.otherDirector]) {
+      const res = await invoke(scannedGameUnlink, { method: 'POST', as: who, params })
+      expect(res.status, who).toBe(403)
+      expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'Forbidden' })
+    }
+    expect((await invoke(scannedGameUnlink, { method: 'POST', params })).status).toBe(401)
+    expect(await stored(w.id)).toEqual(before)
+    expect((await invoke(scannedGameUnlink, { method: 'POST', as: w.director, params })).status).toBe(200)
+  })
+
+  it('the public reads show a shared or linked game without signing in, and never its photo or its owner', async () => {
+    const w = await scannerWorld()
+    const shared = await (await invoke(sharedGameGet, { params: { slug: w.slug } })).json<{ game: Record<string, unknown> }>()
+    const listed = await (await invoke(eventScannedGamesGet, { params: { id: w.tournamentId } })).json<{ games: Array<Record<string, unknown>> }>()
+    for (const game of [shared.game, listed.games[0]]) {
+      expect(Object.keys(game).filter((k) => /photo|member|owner|reading|fixes|slug/i.test(k))).toEqual([])
+    }
   })
 })

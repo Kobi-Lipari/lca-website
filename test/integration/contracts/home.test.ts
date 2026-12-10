@@ -7,23 +7,20 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
-import { zonedParts } from '../../../domain/format/date'
 import { onRequestGet as homeGet } from '../../../functions/api/home'
 import { seedTournament } from '../factories'
+import { day, freezeClock, thawClock } from '../homeClock'
 import { expectContract, invoke, resetHarness } from '../harness'
 
 beforeEach(async () => {
   resetHarness()
   vi.stubGlobal('caches', undefined)
+  freezeClock()
   await env.DB.batch([env.DB.prepare('DELETE FROM tournaments'), env.DB.prepare('DELETE FROM clearinghouse')])
 })
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); thawClock() })
 
 const contract = contracts['home'].GET
-const day = (n: number) => {
-  const p = zonedParts(Date.now() + n * 86_400_000)!
-  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
-}
 
 async function answer() {
   return expectContract(await invoke(homeGet, { path: '/api/home' }), contract.response)

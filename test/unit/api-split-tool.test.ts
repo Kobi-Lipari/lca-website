@@ -14,7 +14,8 @@
 //   left empty, areas that would import each other, http importing an area,
 //   a statement kind the script does not move, and a comment it would strand
 // - --dry-run prints the per-area counts and writes nothing; the real run
-//   writes the nine modules and the barrel, and refuses to overwrite
+//   writes the ten modules (http and the nine areas, the scanner's added
+//   by WS15) and the barrel, and refuses to overwrite
 // - --check passes on its own output and, with --compare against the commit
 //   before, proves the text is the same; it fails for a name missing from the
 //   barrel, a name in two modules, a module importing the barrel, an index
@@ -61,6 +62,7 @@ const NAMES = {
   clubs: 'Club',
   admin: 'Ticket',
   governance: 'Seat',
+  scanner: 'Scan',
 } as const
 
 /** An unsplit client: header, imports, the http helpers, and one type and one call per area. */
@@ -321,7 +323,7 @@ describe('scripts/split-api.ts as a command', () => {
     const dir = repo('dry', fixtureFiles())
     const r = tool(['--dry-run', '--root', dir])
     expect(r.status).toBe(0)
-    expect(r.stdout).toContain('Plan (dry run, nothing written): 23 declarations from src/lib/api.ts into 9 modules.')
+    expect(r.stdout).toContain('Plan (dry run, nothing written): 25 declarations from src/lib/api.ts into 10 modules.')
     expect(r.stdout).toContain('src/lib/http.ts: 1 export (1 function or class, 0 types), private: authHeaders, handleResponse')
     expect(r.stdout).toContain('src/areas/membership/api.ts: 3 exports (2 functions or classes, 1 type), private: memberQuery')
     expect(r.stdout).toContain('Problems: 0')
@@ -358,7 +360,7 @@ describe('scripts/split-api.ts as a command', () => {
     const dir = repo('real', fixtureFiles())
     const run = tool(['--root', dir])
 
-    it('writes the nine modules and the barrel', () => {
+    it('writes the ten modules and the barrel', () => {
       expect(run.status, run.stderr).toBe(0)
       for (const f of ['src/lib/http.ts', ...AREAS.map((a) => `src/areas/${a}/api.ts`)]) expect(existsSync(join(dir, f)), f).toBe(true)
       expect(read(dir, 'src/lib/api.ts')).toContain("export * from '@/areas/live/api'")
@@ -395,10 +397,11 @@ describe('--check on a split fixture', () => {
     const dir = splitFixture('check-ok')
     const plain = check(dir)
     expect(plain.status, plain.stdout).toBe(0)
-    expect(plain.stdout).toContain('Barrel: 20 names, snapshot 20: the same set.')
+    // Moved by WS15: the scanner area's type and call make two names more, and two declarations more below.
+    expect(plain.stdout).toContain('Barrel: 22 names, snapshot 22: the same set.')
     const compared = check(dir, '--compare', 'HEAD')
     expect(compared.status, compared.stdout).toBe(0)
-    expect(compared.stdout).toMatch(/Compared: 23 declarations \(\d+ characters\) byte for byte/)
+    expect(compared.stdout).toMatch(/Compared: 25 declarations \(\d+ characters\) byte for byte/)
     expect(compared.stdout).toContain('Problems: 0')
   })
 
@@ -501,7 +504,9 @@ describe('--check on the committed map and the real tree', () => {
   /** A copy of the real client in a folder of its own, with the map and the snapshot the check reads there. */
   const realTree = (name: string, joinedMap: Record<string, string>, joinedSnapshot: string[]) => {
     const dir = join(work, name)
-    for (const f of ['src/lib/api.ts', 'src/lib/http.ts', ...AREAS.map((a) => `src/areas/${a}/api.ts`), ...AREAS.map((a) => `src/areas/${a}/index.ts`)]) {
+    // An area module's files: its api.ts and the files of its folder it re-exports whole (the scanner's gamesApi.ts).
+    const siblings = AREAS.flatMap((a) => [...readFileSync(join(ROOT, `src/areas/${a}/api.ts`), 'utf8').matchAll(/^export \* from '\.\/([\w-]+)'/gm)].map((m) => `src/areas/${a}/${m[1]}.ts`))
+    for (const f of ['src/lib/api.ts', 'src/lib/http.ts', ...AREAS.map((a) => `src/areas/${a}/api.ts`), ...siblings, ...AREAS.map((a) => `src/areas/${a}/index.ts`)]) {
       mkdirSync(dirname(join(dir, f)), { recursive: true })
       cpSync(join(ROOT, f), join(dir, f))
     }
