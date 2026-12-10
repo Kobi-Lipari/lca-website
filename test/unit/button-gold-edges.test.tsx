@@ -73,6 +73,7 @@ const IMPORTERS: Record<string, 'GOLD' | 'GOLD_BUTTON'> = {
   'src/pages/ContactPage.tsx': 'GOLD_BUTTON',
   'src/pages/NewsPostPage.tsx': 'GOLD',
   'src/pages/ScannerPage.tsx': 'GOLD_BUTTON',
+  'src/areas/events/components/ScholasticParents.tsx': 'GOLD_BUTTON',
   'src/pages/ScholasticPage.tsx': 'GOLD',
   'src/pages/SupportPage.tsx': 'GOLD_BUTTON',
   'src/pages/WorkspacePage.tsx': 'GOLD',

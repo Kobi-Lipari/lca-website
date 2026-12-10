@@ -2,8 +2,8 @@
 //
 // Each look's own stylesheet, fetched on demand: src/styles/themes/heritage.css
 // for heritage (its faces and the type rules its pages opt into) and
-// src/styles/themes/live.css for live. Scholastic's arrives with the
-// Scholastic work; base never has one. ThemeScope (src/components/ThemeScope.tsx)
+// src/styles/themes/live.css for live and src/styles/themes/scholastic.css for
+// scholastic (its two faces); base never has one. ThemeScope (src/components/ThemeScope.tsx)
 // is the only file that uses this one, so a page fetches a look's file only
 // when it draws that look.
 //
@@ -63,6 +63,7 @@ const timer: Wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const SCOPE_STYLESHEETS: Partial<Record<ThemeScopeName, StylesheetImport>> = {
   heritage: () => import('@/styles/themes/heritage.css'),
   live: () => import('@/styles/themes/live.css'),
+  scholastic: () => import('@/styles/themes/scholastic.css'),
 }
 
 const SETTLED: Promise<void> = Promise.resolve()
