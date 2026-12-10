@@ -226,6 +226,39 @@ export function scopeStylesheetLoader(
 
 const site = scopeStylesheetLoader(SCOPE_STYLESHEETS)
 
+/** The font waits made so far, by look: the promise, and whether it has settled. */
+const facesHeld = new Map<ThemeScopeName, { promise: Promise<void>; settled: boolean }>()
+
+/**
+ * What a page waits on, after its look's stylesheet has arrived, until the
+ * look's font faces (CSS font shorthands such as '700 1em "Baloo 2 Variable"')
+ * have loaded, so the page first paints in the faces and the swap from the
+ * fallback type never moves it. One promise per look, made the first time it
+ * is asked for, which settles when the faces have loaded, or could not be, or
+ * once HOLD_AT_MOST_MS have passed, whichever comes first. Null once it has
+ * settled, and where the browser has no font loading.
+ */
+export function scopeFacesPending(scope: ThemeScopeName, faces: readonly string[]): Promise<void> | null {
+  if (typeof document === 'undefined' || !document.fonts) return null
+  let held = facesHeld.get(scope)
+  if (!held) {
+    const entry = { promise: SETTLED, settled: false }
+    const loaded = Promise.all(faces.map((face) => document.fonts.load(face))).then(
+      () => undefined,
+      () => undefined,
+    )
+    entry.promise = Promise.race([loaded, timer(HOLD_AT_MOST_MS)]).then(() => {
+      entry.settled = true
+    })
+    facesHeld.set(scope, entry)
+    held = entry
+  }
+  return held.settled ? null : held.promise
+}
+
+/** Forgets the font waits, so a test can start them afresh. The site never calls it. */
+export const forgetFaceWaits = () => facesHeld.clear()
+
 /** Asks for a look's stylesheet, once for the whole visit; settles when it has loaded or could not be. */
 export const loadScopeStylesheet = site.load
 

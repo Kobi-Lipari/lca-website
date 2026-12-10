@@ -203,11 +203,14 @@ function ScholasticPageToday() {
   )
 }
 
+/** The faces the page's type uses: headings in Baloo 2, body text and bold in Nunito. */
+const FACES = ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"', '700 1em "Nunito Variable"']
+
 /**
  * The Scholastic page. With newScholastic off it is today's page; with it on
  * it is the one page for parents. The Bright Scholastic look wraps it when
  * themeScholastic and newLook are on too, and the page waits (three seconds
- * at most) for the look's faces before it first paints.
+ * at most) for the look's stylesheet and faces before it first paints.
  */
 export function ScholasticPage() {
   if (!FEATURES.newScholastic) return <ScholasticPageToday />
@@ -217,7 +220,7 @@ export function ScholasticPage() {
     <ThemeScope scope="scholastic" layout="box" data-layout="scholastic" className="bg-ground text-ink">
       <Suspense fallback={<div className="min-h-screen" />}>
         <ScholasticParents />
-        <ScopeStylesheetReady scope="scholastic" />
+        <ScopeStylesheetReady scope="scholastic" faces={FACES} />
       </Suspense>
     </ThemeScope>
   )

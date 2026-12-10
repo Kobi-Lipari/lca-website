@@ -39,7 +39,7 @@
 // rule is reported in the console in development, in the tests and in the
 // accessibility test build; the site's own build leaves the check out.
 import { createContext, use, useContext, useEffect, useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
-import { loadScopeStylesheet, scopeStylesheetPending } from '@/lib/scopeStylesheets'
+import { loadScopeStylesheet, scopeFacesPending, scopeStylesheetPending } from '@/lib/scopeStylesheets'
 import { dataThemeOf, nestingProblem, type ThemeScopeName } from '@/lib/themeScopes'
 
 /** The looks around this point of the page, outermost first. */
@@ -84,12 +84,17 @@ export function ThemeScope({ scope, layout = 'contents', as: Tag = 'div', style,
  * content first paints in the look's own type; never longer than the
  * loader's HOLD_AT_MOST_MS, so a slow or stalled file does not keep the page
  * from a visitor. It asks for the file when it renders, if no scope has
- * asked yet. Put it beside the content, inside the boundary, after the part
+ * asked yet. With faces (font shorthands such as '700 1em "Baloo 2 Variable"')
+ * it holds the content until they have loaded too, within the same limit, so
+ * the content first paints in them. Put it beside the content, inside the boundary, after the part
  * that loads on demand, so both are on their way at once. A look with no
  * stylesheet of its own holds nothing.
  */
-export function ScopeStylesheetReady({ scope }: { scope: ThemeScopeName }) {
+export function ScopeStylesheetReady({ scope, faces }: { scope: ThemeScopeName; faces?: readonly string[] }) {
   const pending = scopeStylesheetPending(scope)
   if (pending) use(pending)
+  // The faces are declared in the stylesheet, so their wait starts once it has arrived, and is bounded the same way.
+  const loading = faces && faces.length > 0 ? scopeFacesPending(scope, faces) : null
+  if (loading) use(loading)
   return null
 }
