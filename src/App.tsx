@@ -52,6 +52,11 @@ const NewsFeedPage = lazy(() => import('@/pages/NewsFeedPage').then(m => ({ defa
 const ResultsPage = lazy(() => import('@/pages/ResultsPage').then(m => ({ default: m.ResultsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
+const GameReviewPage = lazy(() => import('@/pages/GameReviewPage').then(m => ({ default: m.GameReviewPage })))
+const MyGamesPage = lazy(() => import('@/pages/MyGamesPage').then(m => ({ default: m.MyGamesPage })))
+const ScannerKitPage = lazy(() => import('@/pages/ScannerKitPage').then(m => ({ default: m.ScannerKitPage })))
+const ScannerKitPrintPage = lazy(() => import('@/pages/ScannerKitPrintPage').then(m => ({ default: m.ScannerKitPrintPage })))
+const SharedGamePage = lazy(() => import('@/pages/SharedGamePage').then(m => ({ default: m.SharedGamePage })))
 const SearchPage = lazy(() => import('@/pages/SearchPage').then(m => ({ default: m.SearchPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ default: m.RegisterPage })))
@@ -248,6 +253,9 @@ function App() {
                 prompt to log in. Scanning itself is members-only (the API
                 checks), because each scan is a paid model call. */}
             <Route path="/scanner" element={<ScannerPage />} />
+            {FEATURES.scanner2 && <Route path="/scanner/kit" element={<ScannerKitPage />} />}
+            {FEATURES.scanner2 && <Route path="/scanner/kit/:sheet" element={<ScannerKitPrintPage />} />}
+            {FEATURES.scanner2 && <Route path="/g/:slug" element={<SharedGamePage />} />}
             <Route path="/membership" element={<MembershipPage />} />
             <Route path="/membership/success" element={<MembershipSuccessPage />} />
             <Route path="/contact" element={<ContactPage />} />
@@ -280,6 +288,8 @@ function App() {
             {FEATURES.newAbout && <Route path="/governance/:tab" element={<GovernanceTabRedirect />} />}
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            {FEATURES.scanner2 && <Route path="/dashboard/games" element={<ProtectedRoute><MyGamesPage /></ProtectedRoute>} />}
+            {FEATURES.scanner2 && <Route path="/dashboard/games/:id" element={<ProtectedRoute><GameReviewPage /></ProtectedRoute>} />}
             {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}
             {FEATURES.memberImport && <Route path="/finish-profile" element={<ProtectedRoute finishingProfile><FinishProfilePage /></ProtectedRoute>} />}
             {/* A child's page (decision 104). Routed whatever familyView says: with it off the page says it is not available and reads nothing. */}

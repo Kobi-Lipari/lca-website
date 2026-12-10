@@ -41,6 +41,8 @@ const EXCLUDED: Record<string, string> = {
     "Serves one of a club's photos, the JPEG from the bucket, not JSON (WS09 step 36).",
   'GET /api/letter-images/[name]':
     "Serves one of a newsletter letter's pictures, the JPEG from the bucket, not JSON.",
+  'GET /api/games/[id]/photos/[page]':
+    "Serves one page's scoresheet photo to the game's owner, the JPEG (or PNG or WebP) from the bucket, not JSON (WS15).",
 }
 
 /** Methods with no body to contract: handleOptions answers OPTIONS, and HEAD has no body. */
@@ -167,7 +169,7 @@ describe('contract coverage', () => {
     expect(PENDING_CONTRACTS.length).toBe(PENDING_COUNT)
   })
 
-  it('excludes only the page routes outside functions/api and the two picture addresses, each with a reason', () => {
+  it('excludes only the page routes outside functions/api and the three picture addresses, each with a reason', () => {
     const pageRoutes = real.endpoints.filter((e) => !e.file.startsWith('functions/api/'))
     expect(pageRoutes.map((e) => e.file).sort()).toEqual([
       'functions/clubs/[id].ts',
@@ -177,9 +179,9 @@ describe('contract coverage', () => {
       'functions/sitemap.xml.ts',
       'functions/tournaments/[id].ts',
     ])
-    // The two addresses under functions/api left out: each answers with the picture itself, a club's photo (WS09 step 36)
-    // and a newsletter letter's picture.
-    const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]']
+    // The three addresses under functions/api left out: each answers with the picture itself, a club's photo (WS09 step 36),
+    // a newsletter letter's picture and a scoresheet's photo (WS15).
+    const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]', 'GET /api/games/[id]/photos/[page]']
     expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures].sort())
     for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)
   })

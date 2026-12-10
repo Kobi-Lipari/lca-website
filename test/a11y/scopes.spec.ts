@@ -98,6 +98,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
+  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet Scanner'), words(page, 'Log in to scan a scoresheet')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & regional leadership'), words(page, 'Fixture Secretary')] },
   { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },

@@ -3,7 +3,7 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
@@ -11,6 +11,8 @@
 //      a11y-on turns on the new look, the heritage look and the five switches
 //      of the new header, menus, footer, search and event strip, which show
 //      only with the new look on as well (chromeOn in src/lib/nav.ts).
+//      a11y-on also turns on scanner2 (WS15), so /scanner and the scanner's
+//      pages are read with the new scanner; a11y-off keeps it off.
 //      The mode is what lets src/lib/features.ts read VITE_FLAGS and what
 //      adds the /__fixtures/:name page; every value the build reads is given
 //      on the command line here, so a developer's own .env files never leak
@@ -102,7 +104,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 

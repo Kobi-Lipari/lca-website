@@ -472,7 +472,9 @@ describe('(g) the daily run on the free plan\'s budget', () => {
     expect(ran.filter((r) => r.sql.includes('mail_do_not_send'))).toHaveLength(1)
     expect(ran.filter((r) => /SET sent_registration_open = 1, registration_opened_notified_at = datetime\('now'\)\s+WHERE id = \? AND sent_registration_open = 0/.test(r.sql))).toHaveLength(25)
     expect(ran.filter((r) => /club_reports/.test(r.sql))).toHaveLength(1)
-    expect(ran.length).toBe(37)
+    // And the scanner's retention phase (WS15), its one read with nothing due.
+    expect(ran.filter((r) => /FROM scan_jobs/.test(r.sql))).toHaveLength(1)
+    expect(ran.length).toBe(38) // moved by the scanner's retention phase (WS15)
     expect(ran.length).toBeLessThan(50)
 
     // The registration-open query reads its rows again on a later day, so the next day's run sends the next 25.

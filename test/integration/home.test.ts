@@ -6,11 +6,11 @@
 // are in no block. Every name is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { zonedParts } from '../../domain/format/date'
 import { contracts } from '../../domain/contracts'
 import { onRequestGet as homeGet, onRequestOptions as homeOptions } from '../../functions/api/home'
 import { answerHome } from '../../functions/utils/events/home'
 import { seedTournament } from './factories'
+import { day, freezeClock, thawClock } from './homeClock'
 import { expectContract, invoke, resetHarness } from './harness'
 
 // The runtime's edge cache outlives a test, so every case but the caching one reads the rows: with no cache.
@@ -18,18 +18,12 @@ import { expectContract, invoke, resetHarness } from './harness'
 beforeEach(async () => {
   resetHarness()
   vi.stubGlobal('caches', undefined)
+  freezeClock()
   await env.DB.batch([env.DB.prepare('DELETE FROM tournaments'), env.DB.prepare('DELETE FROM clearinghouse')])
 })
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); thawClock() })
 
 const contract = contracts.home.GET
-const DAY = 86_400_000
-
-/** A Central calendar day `n` days from today, as YYYY-MM-DD. */
-function day(n: number): string {
-  const p = zonedParts(Date.now() + n * DAY)!
-  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
-}
 
 async function partner(id: string, startIn: number, o: { state?: string; syncedAt?: string } = {}): Promise<void> {
   await env.DB.prepare(

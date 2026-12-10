@@ -90,6 +90,8 @@ const SAVE = 'functions/api/admin/tournaments/[id].ts'
 const PANEL = 'src/areas/admin/components/AuditLogPanel.tsx'
 const EVENTS_TEST = 'test/integration/club-events.test.ts'
 const SAFETY_TEST = 'test/integration/role-safety.test.ts'
+/** The role-safety cases the scanner's routes add (WS15), after this step. */
+const SCANNER_SAFETY_CASES = 6
 const CONTRACT_TEST = 'test/integration/contracts/tournament-approval.test.ts'
 const LABELS_TEST = 'test/unit/audit-log-approval-labels.test.tsx'
 const SELF = 'test/unit/redesign-status-ws09-step18.test.ts'
@@ -218,7 +220,8 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the block', () => {
     for (const file of [HANDLER, ...NEW_TESTS]) expect(existsSync(join(ROOT, file)), file).toBe(true)
     for (const [file, after, before] of GROWN) {
       expect(files, file).toContain(`\`${file}\` (${after}, ${before} on the base: `)
-      expect(casesIn(file), file).toBe(after)
+      // WS15 (the scanner) adds its six role-safety cases after this step; the record keeps the step's own count.
+      expect(casesIn(file), file).toBe(file === SAFETY_TEST ? after + SCANNER_SAFETY_CASES : after)
     }
     expect(files).toContain('  - Grown with no change: none by a case')
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
