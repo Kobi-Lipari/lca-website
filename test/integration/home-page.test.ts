@@ -5,26 +5,22 @@
 // serves the shell untouched. Every name is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { zonedParts } from '../../domain/format/date'
 import { onRequestGet as homePage } from '../../functions/index'
 import type { Env } from '../../functions/types'
 import { seedTournament } from './factories'
+import { day, freezeClock, thawClock } from './homeClock'
 import { resetHarness } from './harness'
 
 beforeEach(async () => {
   resetHarness()
   vi.stubGlobal('caches', undefined)
+  freezeClock()
   await env.DB.batch([env.DB.prepare('DELETE FROM tournaments'), env.DB.prepare('DELETE FROM clearinghouse')])
 })
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); thawClock() })
 
 const SHELL = '<!doctype html><html><head><title>LCA</title></head><body><div id="root"></div></body></html>'
 const MANIFEST = { avif: [{ src: '/assets/LCA_Slide_1-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_1-1600-def.avif', width: 1600 }] }
-
-const day = (n: number) => {
-  const p = zonedParts(Date.now() + n * 86_400_000)!
-  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
-}
 
 async function open(assets: Env['ASSETS'] | undefined, shell = new Response(SHELL, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) {
   const context = {
