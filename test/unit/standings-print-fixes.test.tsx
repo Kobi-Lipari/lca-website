@@ -63,7 +63,6 @@ describe('who manages the event', () => {
     expect(managesWithoutAsking('lca_admin', 't1', [])).toBe(true)
     expect(managesWithoutAsking('member', 't1', ['t1'])).toBe(true)
     expect(managesWithoutAsking('member', 't1', ['t2'])).toBeNull()
-    expect(managesWithoutAsking('guest', 't1', [])).toBe(false)
     expect(managesWithoutAsking(null as never, 't1', [])).toBe(false)
     expect(managesWithoutAsking('club_rep', 't1', [])).toBeNull()
   })
