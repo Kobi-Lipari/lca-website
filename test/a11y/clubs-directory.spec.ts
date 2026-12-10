@@ -210,6 +210,16 @@ test('each card is one link; a card\'s pointer and focus lift its pin; no pin ca
     '2 clubs in Example City, show each', 'Example Kings Club, Example Port', 'Example Queens Club, Example Hamlet', 'Example Rooks Club, Example Village',
   ])
   for (const text of await map(page).locator('[data-pin]').allTextContents()) expect(text).toBe('')
+  // Every mark can be pressed on an area at least 44 by 44 pixels, whatever size it is drawn, and each is the mark found at its own middle.
+  const pressable = await marks.evaluateAll((els) => els.map((e) => {
+    const box = e.getBoundingClientRect()
+    const mid = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return { name: e.getAttribute('aria-label'), width: box.width, height: box.height, found: mid?.closest('[data-pin], [data-circle]') === e }
+  }))
+  expect(pressable.filter((m) => m.width < 44 || m.height < 44 || !m.found), 'marks under 44 by 44 pixels, or covered at their middle').toEqual([])
+  expect(pressable.length).toBe(4)
+  const drawnPin = (await map(page).locator('[data-pin="example-rooks-club"] svg').boundingBox())!
+  expect([Math.round(drawnPin.width), Math.round(drawnPin.height)], 'a pin is drawn 26 by 34').toEqual([26, 34])
   await map(page).getByRole('button', { name: '2 clubs in Example City, show each' }).click()
   expect(await map(page).locator('[data-pin]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual([
     'Example Bishops Club, Example City', 'Example Kings Club, Example Port', 'Example Knights Club, Example City', 'Example Queens Club, Example Hamlet', 'Example Rooks Club, Example Village',

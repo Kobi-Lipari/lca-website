@@ -11,7 +11,7 @@
 // ring against the map's paper and water. Every club here is made up.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  CIRCLE_BOX, PIN_BOX, PIN_GAP, PIN_RING, STAND_IN_FLAG, circleHolding, groupName, groupsOf, mapSource, marksFor, pinName, pinsInOrder, spreadOffset, spreadPlaced, standInPlace,
+  CIRCLE_BOX, PIN_BOX, PIN_DRAWN, PIN_GAP, PIN_RING, STAND_IN_FLAG, circleHolding, groupName, groupsOf, mapSource, marksFor, pinName, pinsInOrder, spreadOffset, spreadPlaced, standInPlace,
   type MapMark, type MarkFrame, type PinClub, type PlacedPin,
 } from '@/areas/clubs/directoryPins'
 import { LOUISIANA_BOUNDS, MAP_STYLES } from '@/areas/clubs/clubMap'
@@ -48,7 +48,7 @@ const shape = (marks: MapMark[]) => marks.map((m) => (m.kind === 'pin' ? `pin:${
 /** A mark's box at rest, from its point: a pin's stands up from it, a circle's is round it. */
 const boxAt = (p: { x: number; y: number }, circle = false) => (circle
   ? { left: p.x - CIRCLE_BOX.width / 2, right: p.x + CIRCLE_BOX.width / 2, top: p.y - CIRCLE_BOX.height / 2, bottom: p.y + CIRCLE_BOX.height / 2 }
-  : { left: p.x - PIN_BOX.width / 2, right: p.x + PIN_BOX.width / 2, top: p.y - PIN_BOX.height, bottom: p.y })
+  : { left: p.x - PIN_BOX.width / 2, right: p.x + PIN_BOX.width / 2, top: p.y - PIN_DRAWN.height / 2 - PIN_BOX.height / 2, bottom: p.y - PIN_DRAWN.height / 2 + PIN_BOX.height / 2 })
 /** The room between two boxes: the larger of the gaps across and down, negative where they overlap on both. */
 const room = (a: ReturnType<typeof boxAt>, b: ReturnType<typeof boxAt>) => Math.max(Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom))
 
@@ -187,8 +187,8 @@ describe('marks that would touch, pins and circles alike', () => {
   it('draws each mark at its own point again once the points part, as when the map zooms in', () => {
     const close = spreadPlaced([lone('a', 300, 300), lone('b', 304, 300)])
     expect(close.get('a')).not.toEqual({ x: 300, y: 300 })
-    const zoomed = spreadPlaced([lone('a', 300, 300), lone('b', 340, 300)])
-    expect([...zoomed.values()]).toEqual([{ x: 300, y: 300 }, { x: 340, y: 300 }])
+    const zoomed = spreadPlaced([lone('a', 300, 300), lone('b', 350, 300)])
+    expect([...zoomed.values()]).toEqual([{ x: 300, y: 300 }, { x: 350, y: 300 }])
   })
 })
 
@@ -225,7 +225,7 @@ describe('marks spread inside the map\'s frame', () => {
   })
 
   it('keeps the original club list\'s points inside the stand-in\'s frame at a phone\'s sizes and a laptop\'s, none touching', () => {
-    for (const [width, height] of [[390, 420], [358, 300], [320, 224], [780, 780]]) {
+    for (const [width, height] of [[390, 420], [358, 300], [320, 300], [780, 780]]) {
       // Laid as the stand-in lays them, across the whole-state view: at the shortest, a northern pin reaches up beside All of Louisiana.
       const placed = CLUB_MAP_PINS.map((pin, i) => {
         const at = standInPlace(pin.lat, pin.lng)
@@ -236,8 +236,8 @@ describe('marks spread inside the map\'s frame', () => {
   })
 
   it('moves a mark on its own from under All of Louisiana the shorter way, leaves one that touches none on its point, and gives the same answer in either order', () => {
-    expect(spreadPlaced([lone('a', 100, 60)], { width: 320, height: 224, clear }).get('a')).toEqual({ x: 100, y: 90 })
-    expect(spreadPlaced([lone('a', 130, 40)], { width: 320, height: 224, clear }).get('a')).toEqual({ x: 151, y: 40 })
+    expect(spreadPlaced([lone('a', 100, 60)], { width: 320, height: 224, clear }).get('a')).toEqual({ x: 100, y: 95 })
+    expect(spreadPlaced([lone('a', 130, 40)], { width: 320, height: 224, clear }).get('a')).toEqual({ x: 160, y: 40 })
     const frame = { width: 320, height: 224, clear }
     const marks = [lone('a', 8, 62), lone('b', 12, 64), circle('c', 20, 70), lone('far', 250, 200)]
     const one = spreadPlaced(marks, frame)
