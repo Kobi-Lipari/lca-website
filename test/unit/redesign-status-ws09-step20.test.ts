@@ -332,7 +332,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the Checks line', () => {
     const integration = /integration ([\d,]+) in (\d+) files \(([\d,]+) in (\d+) on the base\), every one passing but the one todo/.exec(checksLine)
     expect(integration, 'the integration counts').not.toBeNull()
     const [, after, afterFiles, before, beforeFiles] = integration!
-    expect(Number(beforeFiles)).toBe(157)
+    expect(Number(beforeFiles)).toBe(155)
     expect(num(before) + NEW_INTEGRATION.map((f) => writtenCount(files, f)).reduce((a, n) => a + n, 0)).toBe(num(after))
     expect(Number(afterFiles) - Number(beforeFiles)).toBe(NEW_INTEGRATION.length)
   })
