@@ -208,7 +208,7 @@ function BaseComponents() {
     <>
       <section aria-labelledby="fixture-statuses">
         <h2 id="fixture-statuses" className="text-xl font-semibold">Every status</h2>
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className={`mt-3 flex flex-wrap gap-3 ${PARTNER_AND_LCA_TOGETHER}`}>
           {BADGE_STATUSES.map((status) => (
             <StatusBadge key={status} status={status} on="light" />
           ))}
@@ -400,3 +400,18 @@ function FaceHold({ name, children }: { name: string; children: ReactNode }) {
     </Suspense>
   )
 }
+
+/**
+ * The partner tag and the LCA tag are drawn to be read side by side, and
+ * test/a11y/brand-edges.spec.ts holds them to one row at every width. In the
+ * row of every status they were the seventh and eighth tags, and whether they
+ * shared a row came down to a few pixels of text width: in the scholastic look
+ * the sixth tag (Live) ends 3.8 pixels short of the room a partner tag needs at
+ * 1280 pixels, so a font a pixel narrower (or the fallback face before the
+ * look's faces had loaded) put the partner tag on the sixth tag's row and the
+ * LCA tag on the next. The sixth tag is given a margin no row can hold beside
+ * it, so the row always breaks before the partner tag, and the two are always
+ * together on the next row, which holds both at 320 pixels (106.6 + 12 + 89
+ * of 288).
+ */
+const PARTNER_AND_LCA_TOGETHER = '[&>[data-status=live]]:mr-[100vw]'
