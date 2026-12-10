@@ -109,13 +109,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // A board with one player is a full-point bye.
     const [w, b] = white ? [white, black] : [black, null]
     statements.push(db.prepare(
-      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result, section_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? AND archived_at IS NULL))
        ON CONFLICT(tournament_id, round, board, section) DO UPDATE SET
+         section_id = COALESCE(excluded.section_id, tournament_games.section_id),
          white_member_id = excluded.white_member_id,
          black_member_id = excluded.black_member_id,
          result = excluded.result`,
-    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye'))
+    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye', tournamentId, section))
   }
   await db.batch(statements)
 

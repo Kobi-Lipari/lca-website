@@ -10,6 +10,7 @@
     "check:bundle": "node --no-warnings --experimental-strip-types scripts/check-bundle.ts",
     "images": "node scripts/images.mjs",
     "perf:home": "node --no-warnings --experimental-strip-types scripts/perf-home.ts",
+    "perf:live": "node --no-warnings --experimental-strip-types scripts/perf-live.ts",
     "preview": "vite preview",
     "pages:dev": "npm run build && wrangler pages dev dist --show-interactive-dev-session=false",
     "db:migrate:local": "wrangler d1 migrations apply lca-db --local",
