@@ -229,7 +229,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await ifNew(testInfo, 'header', width, 'My LCA in the new header', () => expectMyLcaInHeader(page, width), CHROME_BUILD)
         const tools = page.getByRole('region', { name: 'Your tools' })
         await expect(tools).toBeVisible({ timeout: 15_000 })
-        await expect(page.getByRole('heading', { level: 2, name: 'Your tools' })).toBeVisible()
+        // Under the rail's Home panel (the h2 of My LCA's page), so the heading is a level 3.
+        await expect(page.getByRole('heading', { level: 3, name: 'Your tools' })).toBeVisible()
         await expect(tools.locator('[data-tool="email"]').getByRole('link', { name: 'Email', exact: true })).toHaveAttribute('href', '/admin/mail')
         await expect(tools.locator('[data-tool="email"]').getByRole('link', { name: /1 request from a club waiting/ })).toHaveAttribute('href', '/admin/mail?tab=requests')
         await expect(page.getByRole('heading', { name: /^(Admin tools|Your tools card|Tools)$/ })).toHaveCount(0)

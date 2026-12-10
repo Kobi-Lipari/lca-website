@@ -26,7 +26,7 @@ import { resolveRole } from '@/areas/admin/roles'
 
 // The section's place is drawn on the long page, with dashboardTabs off; with it on, Your tools is on the Overview
 // tab (test/unit/dashboard-tabs-page.test.tsx).
-const flags = vi.hoisted(() => ({ mailOnePage: true, clubKeepers: true, dashboardTabs: false }))
+const flags = vi.hoisted(() => ({ dashboardRail: false, mailOnePage: true, clubKeepers: true, dashboardTabs: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

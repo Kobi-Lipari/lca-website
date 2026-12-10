@@ -698,6 +698,7 @@ describe('the sign-in service adapter', () => {
 describe('the database adapter', () => {
   const TOKEN = 'token-value-for-the-test'
   const ACCOUNT = 'account-value-for-the-test'
+  const DATABASE = 'database-value-for-the-test'
 
   function fakeFetch(answer: { status?: number; body: string }) {
     const requests: Array<{ url: string; init: RequestInit }> = []
@@ -710,9 +711,9 @@ describe('the database adapter', () => {
 
   it('sends one parameterised statement to the production database and reads results and changes', async () => {
     const { requests, fetchFn } = fakeFetch({ body: JSON.stringify({ success: true, result: [{ success: true, results: [{ id: 'm1' }], meta: { changes: 1 } }] }) })
-    const d1 = d1Http(fetchFn, TOKEN, ACCOUNT)
+    const d1 = d1Http(fetchFn, TOKEN, ACCOUNT, DATABASE)
     expect(await d1.query('SELECT id FROM members WHERE id = ?', ['m1'])).toEqual({ results: [{ id: 'm1' }], changes: 1 })
-    expect(requests[0].url).toBe(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/e891b93f-e7fe-48d0-9afc-8570d805ef08/query`)
+    expect(requests[0].url).toBe(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/${DATABASE}/query`)
     expect(requests[0].init.method).toBe('POST')
     expect(requests[0].init.headers).toEqual({ Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' })
     expect(JSON.parse(String(requests[0].init.body))).toEqual({ sql: 'SELECT id FROM members WHERE id = ?', params: ['m1'] })
@@ -720,7 +721,7 @@ describe('the database adapter', () => {
 
   it('reports changes as unknown when the answer leaves them out', async () => {
     const { fetchFn } = fakeFetch({ body: JSON.stringify({ success: true, result: [{ results: [] }] }) })
-    expect(await d1Http(fetchFn, TOKEN, ACCOUNT).query('UPDATE members SET full_name = ? WHERE id = ?', ['A', 'm1'])).toEqual({ results: [], changes: null })
+    expect(await d1Http(fetchFn, TOKEN, ACCOUNT, DATABASE).query('UPDATE members SET full_name = ? WHERE id = ?', ['A', 'm1'])).toEqual({ results: [], changes: null })
   })
 
   it('never repeats the token or the account id in an error', async () => {
@@ -728,7 +729,7 @@ describe('the database adapter', () => {
       status: 400,
       body: JSON.stringify({ success: false, errors: [{ code: 7003, message: `Could not route to /client/v4/accounts/${ACCOUNT}/d1/database/x/query (${TOKEN})` }] }),
     })
-    const failure = await d1Http(fetchFn, TOKEN, ACCOUNT).query('SELECT 1').catch((err: Error) => err)
+    const failure = await d1Http(fetchFn, TOKEN, ACCOUNT, DATABASE).query('SELECT 1').catch((err: Error) => err)
     expect(failure).toBeInstanceOf(Error)
     expect((failure as Error).message).toContain('/accounts/[account]/d1/database')
     expect((failure as Error).message).toContain('([token])')
@@ -738,9 +739,9 @@ describe('the database adapter', () => {
     const down = async () => {
       throw new Error(`connect failed for ${ACCOUNT}`)
     }
-    await expect(d1Http(down, TOKEN, ACCOUNT).query('SELECT 1')).rejects.toThrow('the database could not be reached: connect failed for [account]')
+    await expect(d1Http(down, TOKEN, ACCOUNT, DATABASE).query('SELECT 1')).rejects.toThrow('the database could not be reached: connect failed for [account]')
     const html = fakeFetch({ status: 502, body: '<html>Bad gateway</html>' })
-    await expect(d1Http(html.fetchFn, TOKEN, ACCOUNT).query('SELECT 1')).rejects.toThrow('the database answered HTTP 502 with something other than JSON')
+    await expect(d1Http(html.fetchFn, TOKEN, ACCOUNT, DATABASE).query('SELECT 1')).rejects.toThrow('the database answered HTTP 502 with something other than JSON')
   })
 })
 
@@ -778,10 +779,10 @@ describe('the command line', () => {
     const { code, out, err } = await run([planFile, '--apply'], { SUPABASE_URL: 'https://sign-in.example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'value-that-must-not-print' })
     expect(code).toBe(1)
     expect(out).toEqual([])
-    expect(err).toEqual(['Missing environment variables: CLOUDFLARE_API_TOKEN, CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID). Set them and run again.'])
+    expect(err).toEqual(['Missing environment variables: CLOUDFLARE_API_TOKEN, CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID), D1_DATABASE_ID. Set them and run again.'])
     expect(err.join(' ')).not.toContain('value-that-must-not-print')
 
-    const one = await run([planFile], { SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', CLOUDFLARE_ACCOUNT_ID: 'z' })
+    const one = await run([planFile], { SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', CLOUDFLARE_ACCOUNT_ID: 'z', D1_DATABASE_ID: 'd' })
     expect(one.err).toEqual(['Missing environment variable: CLOUDFLARE_API_TOKEN. Set it and run again.'])
   })
 
@@ -1136,7 +1137,7 @@ describe('nothing printed holds a credential', () => {
       const failure = new ServiceFailure(`request to https://api.example.invalid/accounts/${ACCOUNT_ID} failed with Bearer ${SECRET}; retry ${SECRET}`)
       throw failure
     }
-    const failure = (await d1Http(down, SECRET, ACCOUNT_ID).query('SELECT 1').catch((err: Error) => err)) as Error
+    const failure = (await d1Http(down, SECRET, ACCOUNT_ID, 'database-value-for-the-test').query('SELECT 1').catch((err: Error) => err)) as Error
     expect(failure.message).toBe('the database could not be reached: request to https://api.example.invalid/accounts/[account] failed with Bearer [token]; retry [token]')
     expect(failure.message).not.toContain(SECRET)
     expect(failure.message).not.toContain(ACCOUNT_ID)
@@ -1153,7 +1154,7 @@ describe('nothing printed holds a credential', () => {
         throw new ServiceFailure(`socket hang up for ${ACCOUNT_ID} with Bearer ${SECRET}`)
       }
       const code = await main([file, '--apply'], {
-        env: { SUPABASE_URL: 'https://sign-in.example.invalid', SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, CLOUDFLARE_API_TOKEN: SECRET, CF_ACCOUNT_ID: ACCOUNT_ID },
+        env: { SUPABASE_URL: 'https://sign-in.example.invalid', SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, CLOUDFLARE_API_TOKEN: SECRET, CF_ACCOUNT_ID: ACCOUNT_ID, D1_DATABASE_ID: 'database-value-for-the-test' },
         log: (line: string) => out.push(line),
         error: (line: string) => err.push(line),
         fetchFn,
@@ -1177,6 +1178,7 @@ describe('--apply with a variable missing', () => {
     SUPABASE_SERVICE_ROLE_KEY: 'service-value-for-the-test',
     CLOUDFLARE_API_TOKEN: 'token-value-for-the-test',
     CF_ACCOUNT_ID: 'account-value-for-the-test',
+    D1_DATABASE_ID: 'database-value-for-the-test',
   }
 
   async function apply(env: Record<string, string>, argv: string[] = [planFile, '--apply']) {
@@ -1196,6 +1198,7 @@ describe('--apply with a variable missing', () => {
     ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SERVICE_ROLE_KEY'],
     ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN'],
     ['CF_ACCOUNT_ID', 'CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID)'],
+    ['D1_DATABASE_ID', 'D1_DATABASE_ID'],
   ])('refuses when %s is missing: exit 1, says which, reaches no service, writes nothing', async (name, shown) => {
     const env: Record<string, string> = { ...FULL }
     delete env[name]
@@ -1236,7 +1239,7 @@ describe('--apply with a variable missing', () => {
     const result = spawnSync(process.execPath, ['scripts/apply-memberships.mjs', planFile, '--apply'], { cwd: ROOT, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } })
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
-    expect(result.stderr.trim()).toBe('Missing environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN, CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID). Set them and run again.')
+    expect(result.stderr.trim()).toBe('Missing environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN, CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID), D1_DATABASE_ID. Set them and run again.')
   }, 20_000)
 })
 
@@ -1291,6 +1294,7 @@ describe('text for people that the script never acts on', () => {
         SUPABASE_SERVICE_ROLE_KEY: 'service-value-for-the-test',
         CLOUDFLARE_API_TOKEN: 'token-value-for-the-test',
         CF_ACCOUNT_ID: 'account-value-for-the-test',
+        D1_DATABASE_ID: 'database-value-for-the-test',
       }
       await main([file], { env, log: (line: string) => out.push(line), error: (line: string) => err.push(line), fetchFn })
       expect(out.slice(1, 3)).toEqual([`Source: ${SOURCE}`, 'Decision: Tue, Nov 3, 2026: every individual membership is adult.'])
@@ -1841,7 +1845,7 @@ describe('a database whose answers leave out meta.changes', () => {
 
   async function apply(db: DatabaseSync, options: { meta?: boolean; before?: (sql: string) => void } = {}) {
     const api = sqliteApi(db, options)
-    const d1 = d1Http(api.fetchFn, 'token-value-for-the-test', 'account-value-for-the-test')
+    const d1 = d1Http(api.fetchFn, 'token-value-for-the-test', 'account-value-for-the-test', 'database-value-for-the-test')
     const lines: string[] = []
     const result = await execute(buildPlan(LARK_PLAN, await loadSnapshot(d1, LARK_PLAN), TODAY), { auth: noAccounts, d1, apply: true, log: (l: string) => lines.push(l) })
     /** The statement sent just after the first one that starts with `start`. */
@@ -2087,6 +2091,7 @@ describe('the command line, from a run whose audit log row failed to the run tha
     SUPABASE_SERVICE_ROLE_KEY: 'service-value-for-the-test',
     CLOUDFLARE_API_TOKEN: 'token-value-for-the-test',
     CF_ACCOUNT_ID: 'account-value-for-the-test',
+    D1_DATABASE_ID: 'database-value-for-the-test',
   }
 
   async function setUp() {

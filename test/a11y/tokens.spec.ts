@@ -355,11 +355,12 @@ test.describe('newLook on: Appearance', () => {
     expect(ratio(ring.outlineColor, ground)).toBeGreaterThanOrEqual(3)
   })
 
-  test('the homepage hero and a club page hero, marked data-ground="dark" in step 23, give their links the gold ring', async ({ page }, testInfo) => {
+  test('the homepage hero, marked data-ground="dark" in step 23, gives its link the gold ring', async ({ page }, testInfo) => {
     only(testInfo, ON)
     await page.emulateMedia({ colorScheme: 'light' })
     // The homepage hero's second link is Find a club since decision 119.
-    for (const [route, name] of [['/', 'Find a club'], ['/clubs/fx-club-north', 'All clubs']] as const) {
+    // The club page's own hero is gone with the new club page (a band with no data-ground), which the a11y-clubs project reads.
+    for (const [route, name] of [['/', 'Find a club']] as const) {
       const ground = page.locator('[data-ground="dark"]')
       // The club page draws its hero only once its data request answers; a page that drew its error instead is loaded once more.
       await openDrawn(page, route, [ground])
@@ -370,10 +371,7 @@ test.describe('newLook on: Appearance', () => {
       expect(ring.outlineColor, route).toBe(GOLD)
       expect(ring.outlineWidth, route).toBe('2px')
     }
-    // The club hero's navy is an inline style, so its ground can be read: gold on it is 6.51:1.
-    const hero = await page.locator('[data-ground="dark"]').evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(hero).toBe(NAVY)
-    expect(ratio(GOLD, hero)).toBeGreaterThanOrEqual(3)
+    // The old club page's hero, whose navy was an inline style and so could be read here (gold on it 6.51:1), is gone; the home hero's ground is a picture.
   })
 
   test('the menu the state filter opens in the /tournaments hero gives its options the look\'s own ring, drawn inside them, light and dark', async ({ page }, testInfo) => {
