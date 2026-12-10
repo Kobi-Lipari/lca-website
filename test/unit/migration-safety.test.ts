@@ -122,8 +122,7 @@ describe('migrations never silently delete rows through cascades', () => {
     // 0090 (a letter to chosen people sent later) adds two SET NULL links: email_campaign_schedules' scheduled_by and created_by.
     // 0094 (live mode) adds one CASCADE link: result_reports' game.
     // 0098 (the scanned games) adds four SET NULL links: scan_jobs' and scanned_games' game, scanned_games' suggested game and tournaments' key game.
-    // 0101 (follows) adds one CASCADE link: follows' member.
-    expect(links()).toHaveLength(39) // moved by the entrant sends (migration 0079), then by migration 0090, then by migration 0094, then by migration 0098, then by follows (migration 0101)
+    expect(links()).toHaveLength(39) // moved by the entrant sends (migration 0079), then by migration 0090, then by migration 0094, then by migration 0098, then by migration 0101 (round_alert_optouts' entry)
   })
 
   it('lists the sections and schedules tables of 0052 as cascade children', () => {

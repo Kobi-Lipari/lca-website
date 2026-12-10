@@ -12,8 +12,10 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/auth-context'
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
-import type { FollowTargetKind } from '@domain/contracts'
+import type { FollowsResponse } from '@domain/contracts'
 import { loadFollows, setFollowed, useFollowList } from '../followsStore'
+
+type FollowTargetKind = FollowsResponse['follows'][number]['kind']
 
 export interface FollowStarProps {
   kind: FollowTargetKind

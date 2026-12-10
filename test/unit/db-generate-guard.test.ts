@@ -130,8 +130,8 @@ describe('what the guard refuses', () => {
 })
 
 describe('numbering and naming', () => {
-  it('numbers the next file after the highest prefix in migrations/ (0102 today: 0101, follows, is the highest)', () => {
-    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0102') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by follows (migration 0101)
+  it('numbers the next file after the highest prefix in migrations/ (0102 today: 0101, the alert tables, is the highest)', () => {
+    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0102') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
   })
 
   it('ignores files without a four-digit prefix and copes with a duplicate prefix', () => {

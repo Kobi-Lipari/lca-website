@@ -61,8 +61,8 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name === 'scanner' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
-  if (name === 'scanner') return <ScannerFixturePage />
+  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
@@ -415,3 +415,4 @@ function FaceHold({ name, children }: { name: string; children: ReactNode }) {
  * of 288).
  */
 const PARTNER_AND_LCA_TOGETHER = '[&>[data-status=live]]:mr-[100vw]'
+import { ResultReportsFixture } from '@/pages/fixtures/ResultReportsFixturePage'

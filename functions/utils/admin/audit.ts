@@ -182,6 +182,10 @@ export type AdminAction =
   // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
   // the names of the fields that changed, never their values.
   | 'meeting_details_set'
+  // A player's report of a game's result (WS07), and a director's confirm of a result: the event, the round and the
+  // board in the detail, never the player's words or an address.
+  | 'result_reported'
+  | 'result_confirmed'
 
 export interface AuditEntry {
   action: AdminAction

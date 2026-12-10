@@ -4,8 +4,11 @@
 // star shows the same answer. The copy belongs to one member: another member, or signing out, clears it. A write
 // replaces the copy with the list the server answers, so what shows is what the server holds.
 import { useSyncExternalStore } from 'react'
-import type { FollowEntry, FollowTargetKind } from '@domain/contracts'
+import type { FollowsResponse } from '@domain/contracts'
 import { addFollow, getFollows, removeFollow } from './api'
+
+type FollowEntry = FollowsResponse['follows'][number]
+type FollowTargetKind = FollowEntry['kind']
 
 interface State {
   owner: string | null

@@ -233,6 +233,8 @@ const LATER_IMPORTERS: string[] = ['functions/utils/admin/campaignLater.ts', 'fu
 
 /** The admin home's (WS08, adminHome): the health read takes each job's expected interval from the run record's file, and records nothing. */
 const READ_IMPORTERS: string[] = ['functions/utils/admin/health.ts']
+/** The round-ready emails (WS07) sign their unsubscribe link with the tokens and read it in its endpoint. */
+const ROUND_ALERT_IMPORTERS: string[] = ['functions/api/round-alerts/unsubscribe/[token].ts', 'functions/utils/live/roundAlerts.ts']
 /** The scanner's (WS15): the daily retention phase and the five-minute sweep each answer a RunReport. */
 const SCANNER_IMPORTERS: string[] = ['functions/utils/scan/retention.ts']
 
@@ -268,8 +270,8 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     expect(code).not.toMatch(/\bconsole\.|\bprocess\.|\benv\b|Date\.now\(|node:|Buffer/)
   })
 
-  it('is imported, outside the tests, only by the files named in IMPORTERS, LATER_IMPORTERS, READ_IMPORTERS and SCANNER_IMPORTERS', () => {
+  it('is imported, outside the tests, only by the files named in IMPORTERS, LATER_IMPORTERS, READ_IMPORTERS, ROUND_ALERT_IMPORTERS and SCANNER_IMPORTERS', () => {
     const importers = codeFiles().filter((file) => specifiersOf(file).some((s) => s.startsWith('.') && [TOKENS, RUNS].includes(resolveImport(file, s) ?? '')))
-    expect(importers.sort()).toEqual([...IMPORTERS, ...LATER_IMPORTERS, ...READ_IMPORTERS, ...SCANNER_IMPORTERS].sort())
+    expect(importers.sort()).toEqual([...IMPORTERS, ...LATER_IMPORTERS, ...READ_IMPORTERS, ...ROUND_ALERT_IMPORTERS, ...SCANNER_IMPORTERS].sort())
   })
 })
