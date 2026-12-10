@@ -96,9 +96,10 @@ describe('collectRoutes on the real functions folder', () => {
     // me/children/[id]/game-sharing.ts, games/[id].ts, games/[id]/photos/[page].ts, games/shared/[slug].ts,
     // tournaments/[id]/scanned-games.ts and admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink.ts: 147.
     // functions/api/me/event-mode.ts, where the signed-in person's events stand (WS02 step 13): 148.
+    // functions/api/meeting.ts and functions/api/admin/meeting.ts, the annual meeting's join details, the public read and the editors' read and save: 150.
     // WS07: tournaments/[id]/games/[gameId]/report.ts, admin/tournaments/[id]/reports.ts and
     // admin/tournaments/[id]/games/[gameId]/confirm.ts for result reports, then me/round-alerts.ts, me/follows.ts and
-    // round-alerts/unsubscribe/[token].ts for the round emails: 154.
+    // round-alerts/unsubscribe/[token].ts for the round emails: 156.
     expect(real.filter((r) => r.startsWith('api/')).length).toBe(156)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))

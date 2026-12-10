@@ -117,7 +117,7 @@ drizzle snapshot follows `0094`'s. `0093`, the events slug, and `0095`, the
 event page, are held by other open work: whichever of them reaches `main`
 after this file renumbers its own drizzle snapshot, and the number a file
 made without `--number` gets is the highest prefix on `main` plus one. A file
-made without `--number` gets `0102`, the highest prefix here plus one. `0101`, the alert tables (the outbox of queued emails, the round email opt-outs and follows, WS07), was made with `--number`, and its drizzle snapshot follows `0100`'s. `0100`, the site settings (one table of named settings, the first of them the annual meeting's join details), was made with `--number`, the number the project owner gave.
+made without `--number` gets `0102`, the highest prefix here plus one. `0100`, the site settings (one table of named settings, the first of them the annual meeting's join details), was made with `--number`, the number the project owner gave.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

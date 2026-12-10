@@ -1,0 +1,1 @@
+import{U as e}from"./index-DJOpyzJx.js";var t=`How the club meets is not listed yet.`,n=[`Jan`,`Feb`,`Mar`,`Apr`,`May`,`Jun`,`Jul`,`Aug`,`Sep`,`Oct`,`Nov`,`Dec`];function r(t){if(t==null)return``;let r=e(t,{stored:`utc`});return r?`${n[r.month-1]} ${r.year}`:``}export{r as n,t};
