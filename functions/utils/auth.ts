@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js'
 import type { User } from '@supabase/supabase-js'
 
 import { LIST_MAILERS_ONLY, MEDIA_MANAGER_NEEDS_SECOND_FACTOR, PRESIDENT_NEEDS_SECOND_FACTOR } from '../../domain/mail/senders'
+import { hasActiveMembershipOn } from '../../domain/membership/requirement'
+import { scanDay } from '../../domain/scanner/scanDay'
+import { MEMBERSHIP_REQUIRED_CODE, WORDS } from '../../domain/scanner/words'
 import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
@@ -96,6 +99,26 @@ export async function requireAuthedMember(
   }
 
   return { user: userResult, member }
+}
+
+/**
+ * A signed-in account whose own profile holds a membership active on today's Louisiana date (WS15, decision 28):
+ * requireAuthedMember, then hasActiveMembershipOn, the test the checkout uses. A profile covered by a Family
+ * membership counts: syncFamilyCoverage (./family.ts) writes the family membership onto each covered child's own row,
+ * so a covered teen with her own login passes on her own profile. A pending, expired or missing membership gets 403
+ * with { error, code: 'membership_required' }, in plain words. `today` is the Louisiana date unless a test gives one.
+ */
+export async function requireActiveMember(
+  request: Request,
+  env: Env,
+  today: string = scanDay(),
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (!hasActiveMembershipOn(authed.member, today)) {
+    return jsonResponse({ error: WORDS.membershipRequired, code: MEMBERSHIP_REQUIRED_CODE }, 403)
+  }
+  return authed
 }
 
 /**

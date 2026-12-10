@@ -90,6 +90,15 @@
 // the daily run is kept there too, its claim held, so its day does not pass
 // it by, and so is each row of its phase after it, kept unsent; with the rules off such a reminder goes through sendKept and is
 // marked whatever came of it.
+//
+// The scanner (WS15) has two phases here, each isolated like the others: the
+// daily run's scanner retention (functions/utils/scan/retention.ts), which
+// deletes each scan's photos 30 days after the scan, removes sheets that
+// could not be read after 30 days and clears day counts older than 30 days,
+// recorded as daily:scanner_retention only on a day with something due; and,
+// in the five-minute run, the
+// sweep of reading jobs still reading 10 minutes after they started, marked
+// failed with their scans handed back, recorded only by a run that found one.
 
 import {
   trySendEmail,
@@ -117,6 +126,7 @@ import { runMonthlyCheck } from '../../../functions/utils/clubs/monthlyCheck'
 import { MAX_SENDS as CLOCK_SENDS, runReportClock } from '../../../functions/utils/clubs/reportClock'
 import { isCheckDue } from '../../../domain/clubs/monthlyCheck'
 import { CLUB_KEEPERS_ON } from '../../../functions/utils/clubs/pages'
+import { anyStuckJob, retentionDue, runScanRetention, runStuckSweep, SCAN_RETENTION_JOB, SCAN_SWEEP_JOB } from '../../../functions/utils/scan/retention'
 
 interface Env {
   DB: D1Database
@@ -139,6 +149,8 @@ interface Env {
   SES_SECRET_ACCESS_KEY?: string
   /** The key the monthly check's Still accurate links are signed with, the same as the site's. Without it the check sends nothing. */
   SIGNING_SECRET?: string
+  /** The scoresheet photos (WS15), production's bucket. Without it the retention phase deletes no photo and says so. */
+  SCANS?: R2Bucket
 }
 
 async function phase(name: string, fn: () => Promise<void>): Promise<void> {
@@ -572,6 +584,12 @@ export default {
       })
       await phase('campaign sweep', () => sweepCampaigns(env))
       await phase('entrant sends', () => entrantSends(env))
+      // A cheap read first: a run with no reading job stalled writes nothing, not even its run record.
+      await phase('scanner stuck jobs', async () => {
+        if (!(await anyStuckJob(env.DB))) return
+        const report = await recordRun(env.DB, SCAN_SWEEP_JOB, () => runStuckSweep(env.DB))
+        console.log(`scanner stuck jobs: ${report.detail ?? report.outcome}`)
+      })
       // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
       if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
       return
@@ -616,6 +634,13 @@ export default {
       const { lapsed } = await expireLapsedMemberships(env.DB, todayStr)
       // Silent on the usual day, when nobody lapsed.
       if (lapsed > 0) console.log(`membership expiry: ${lapsed} membership(s) lapsed`)
+    })
+
+    // The scanner's retention (WS15): photos 30 days after the scan, unread sheets, old day counts. No outside call. A
+    // cheap read first: a day with nothing due costs one query and writes nothing, not even its run record.
+    await phase('scanner retention', async () => {
+      if (!(await retentionDue(env.DB))) return
+      await recordRun(env.DB, SCAN_RETENTION_JOB, () => runScanRetention(env))
     })
 
     if (engineRulesOn()) {

@@ -50,9 +50,9 @@ const named = (needle: RegExp) => SRC.filter((f) => /\.tsx?$/.test(f) && strings
 const LOADER = 'src/lib/scopeStylesheets.ts'
 
 describe('where ThemeScope is used', () => {
-  it('the fixture page, the heritage layout, the governance documents, the live pages frame and the Board page render it, and the site entry and routes do not import it', () => {
+  it('the fixture page, the heritage layout, the governance documents, the live pages frame, the Board page and the Scholastic page render it, and the site entry and routes do not import it', () => {
     const users = mentions(/from '@\/components\/ThemeScope'/)
-    expect(users).toEqual(['src/areas/governance/components/GovernanceDocuments.tsx', 'src/areas/live/components/LivePageFrame.tsx', 'src/layouts/HeritageLayout.tsx', 'src/pages/BoardPage.tsx', 'src/pages/fixtures/ScopeFixturePage.tsx'])
+    expect(users).toEqual(['src/areas/governance/components/GovernanceDocuments.tsx', 'src/areas/live/components/LivePageFrame.tsx', 'src/layouts/HeritageLayout.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ScholasticPage.tsx', 'src/pages/fixtures/ScopeFixturePage.tsx'])
     for (const file of ['src/main.tsx', 'src/App.tsx']) expect(read(file), file).not.toMatch(/ThemeScope/)
   })
 
@@ -75,9 +75,9 @@ describe('where ThemeScope is used', () => {
     expect(loader).toMatch(/heritage:\s*\(\)\s*=>\s*import\('@\/styles\/themes\/heritage\.css'\)/)
     expect(loader).not.toMatch(/^import\s+['"]@\/styles/m)
     expect(loader).not.toMatch(/^import[^\n]*themes\//m)
-    // Only the two looks with fonts of their own have a file: base never does, and scholastic waits for its own work.
+    // Only the three looks with fonts of their own have a file: base never does.
     const fonts = loader.slice(loader.indexOf('const SCOPE_STYLESHEETS'), loader.indexOf('}', loader.indexOf('const SCOPE_STYLESHEETS')))
-    expect([...fonts.matchAll(/^\s*(\w+):\s*\(\)\s*=>\s*import\(/gm)].map((m) => m[1]).sort()).toEqual(['heritage', 'live'])
+    expect([...fonts.matchAll(/^\s*(\w+):\s*\(\)\s*=>\s*import\(/gm)].map((m) => m[1]).sort()).toEqual(['heritage', 'live', 'scholastic'])
     // ThemeScope keeps no import of its own.
     expect(read('src/components/ThemeScope.tsx')).not.toMatch(/import\(/)
   })

@@ -1,7 +1,8 @@
 // src/areas/live/api.ts
 //
-// The live area's calls to the site's API: pairings, results and the
-// scoresheet scanner, with the game, pairing and standings types.
+// The live area's calls to the site's API: pairings and results, with the
+// game, pairing and standings types. The scoresheet scanner's call moved to
+// src/areas/scanner/api.ts with Scanner 2.0 (WS15).
 //
 // Moved whole from src/lib/api.ts by scripts/split-api.ts, following
 // scripts/moves/api-split.json. src/lib/api.ts re-exports everything here,
@@ -9,9 +10,8 @@
 // another area owns is imported from that area's api.ts, never from
 // '@/lib/api', which re-exports this file.
 
-import type { RawScan } from '@/lib/scanner/types'
-import type { LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
+import type { LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
 
 export interface ApiTournamentPairing {
   id: string
@@ -135,21 +135,6 @@ export async function adminUpdateGameResult(
     },
   )
   return handleResponse<{ game: ApiTournamentGame }>(response)
-}
-
-// ── Scoresheet scanner ─────────────────────────────────────────────
-
-/** Send a photo already shrunk with downscaleImage (resizeImage.ts). */
-export async function scanScoresheet(
-  photo: Blob,
-): Promise<{ scan: RawScan; scansLeftToday: number }> {
-  const headers = await authHeaders()
-  const response = await fetch('/api/scan', {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': photo.type || 'image/jpeg' },
-    body: photo,
-  })
-  return handleResponse(response)
 }
 
 // ── Live pages (WS07) ──────────────────────────────────────────────

@@ -36,7 +36,7 @@ const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
 describe('the seal builds', () => {
   it('are the fifth and sixth entries, after the four that keep their names', () => {
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_ALL_VARIANTS.slice(5).map((v) => v.name)).toEqual(['a11y-seal', 'a11y-seal-event', 'a11y-live'])
+    expect(A11Y_ALL_VARIANTS.slice(5, 7).map((v) => v.name)).toEqual(['a11y-seal', 'a11y-seal-event'])
   })
 
   it('turn on the a11y-on build\'s switches and pageHeaderSeal (the second adds newEventPage), nothing else', () => {

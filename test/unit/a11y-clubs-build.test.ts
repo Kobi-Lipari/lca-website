@@ -41,13 +41,13 @@ afterEach(() => {
 describe('the three builds', () => {
   it('A11Y_VARIANTS is still the two builds, and the clubs build is a third entry beside them', () => {
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-live'])
+    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-live'])
   })
 
   it('the clubs build is the a11y-on build\'s switches and newClubs, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs`)
-    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(9)
+    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(10)
   })
 
   it('has its own folder, port, inspector port and database, inside the setup\'s folder, and runs from its copy of functions/', () => {

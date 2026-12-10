@@ -30,7 +30,7 @@
 // canonical link to the short address, no address of the club); the club's
 // id as the address answers 301 to the short address and the browser lands
 // there; and the switches the page itself loaded have the a11y-on build's
-// seven and newClubs on, which says this server serves the clubs build.
+// eight and newClubs on, which says this server serves the clubs build.
 //
 // Reads only: nothing here writes to the project's local database.
 import { existsSync, readdirSync } from 'node:fs'
@@ -47,7 +47,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }] as const
 
 /** The switches the a11y-on build turns on, and the one the clubs build adds. */
-const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'newClubs']
+const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'newClubs']
 
 /** A fixture club as scripts/seed/fixtures.sql writes it, and what its page must show. */
 interface FixtureClub {
