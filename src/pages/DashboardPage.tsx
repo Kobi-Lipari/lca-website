@@ -141,7 +141,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload } = useDashboardData(user?.id, (loaded) => {
+  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh } = useDashboardData(user?.id, (loaded) => {
     setFullName(loaded.full_name)
     setFirstName(partsOf(loaded).first)
     setLastName(partsOf(loaded).last)
@@ -977,6 +977,7 @@ export function DashboardPage() {
         loading={loadingData}
         error={loadError}
         onRetry={reload}
+        onRefresh={refresh}
         hash={location.hash}
         tools={FEATURES.mailOnePage ? <YourTools headingLevel={3} askable={announceEvents.state === 'ready' ? announceEvents.events : []} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsOffered && (toolsCardOnOverview(tabsHolder) || !railHoldsWorkspace) ? toolsCard : null}
         directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: 'upcoming' }))}

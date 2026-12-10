@@ -13,12 +13,14 @@ import type { ApiRegistration } from '@/areas/registration/api'
 import { Button } from '@/components/ui/button'
 import { Chip, EntryList, EntryRow, StatusChip } from '@/components/dashboard/rail/RailParts'
 import { searchForItem } from '@/components/dashboard/rail/railAddress'
+import { PayNowButton, PayNowNotice } from '@/components/dashboard/rail/payNow'
+import type { PayNow } from '@/components/dashboard/rail/usePayNow'
 import { rowHref } from '@/components/dashboard/rail/railLinks'
 import { dateBlock, entryStatus, eventHref, eventNameOf, nextStep, payDetail, rangeWords, splitRegistrations, whenParts } from '@/components/dashboard/rail/railWords'
 import { dayOf, nextEntry, splitTodo, type TodoRow } from '@/components/dashboard/rail/todoRules'
 import { cn } from '@/lib/utils'
 
-function TodoRowView({ row, registrations, hero }: { row: TodoRow; registrations: ReadonlyArray<ApiRegistration>; hero: boolean }) {
+function TodoRowView({ row, registrations, hero, pay }: { row: TodoRow; registrations: ReadonlyArray<ApiRegistration>; hero: boolean; pay: PayNow }) {
   const action = row.action
   const reg = action.kind === 'pay' ? registrations.find((r) => r.id === action.registrationId) : undefined
   const detail = reg ? payDetail(reg) : null
@@ -42,15 +44,19 @@ function TodoRowView({ row, registrations, hero }: { row: TodoRow; registrations
         <p className={cn('break-words text-ink', hero ? 'text-lg font-bold' : 'font-semibold')}>{row.words}</p>
         {detail && <p className="mt-1 break-words text-sm text-muted-foreground">{detail}</p>}
       </div>
-      <Button asChild variant={hero ? 'gold' : 'outline'} className="min-h-11 shrink-0 self-start sm:self-center">
-        <Link to={rowHref(row, registrations)} aria-label={`${button}, ${row.words}`}>{button}</Link>
-      </Button>
+      {action.kind === 'pay' && reg ? (
+        <PayNowButton pay={pay} registrationId={reg.id} label={`${button}, ${row.words}`} variant={hero ? 'gold' : 'outline'} className="self-start sm:self-center">{button}</PayNowButton>
+      ) : (
+        <Button asChild variant={hero ? 'gold' : 'outline'} className="min-h-11 shrink-0 self-start sm:self-center">
+          <Link to={rowHref(row, registrations)} aria-label={`${button}, ${row.words}`}>{button}</Link>
+        </Button>
+      )}
     </li>
   )
 }
 
 /** To do: the hero, at most two more rows, and the rest behind "Show n more", which keeps the focus on its own button. */
-export function TodoHero({ rows, registrations }: { rows: ReadonlyArray<TodoRow>; registrations: ReadonlyArray<ApiRegistration> }) {
+export function TodoHero({ rows, registrations, pay }: { rows: ReadonlyArray<TodoRow>; registrations: ReadonlyArray<ApiRegistration>; pay: PayNow }) {
   const [all, setAll] = useState(false)
   const { hero, more, later } = splitTodo(rows)
   if (!hero) {
@@ -64,9 +70,9 @@ export function TodoHero({ rows, registrations }: { rows: ReadonlyArray<TodoRow>
   return (
     <div>
       <ul className="space-y-3">
-        <TodoRowView row={hero} registrations={registrations} hero />
-        {more.map((row) => <TodoRowView key={row.id} row={row} registrations={registrations} hero={false} />)}
-        {all && later.map((row) => <TodoRowView key={row.id} row={row} registrations={registrations} hero={false} />)}
+        <TodoRowView row={hero} registrations={registrations} pay={pay} hero />
+        {more.map((row) => <TodoRowView key={row.id} row={row} registrations={registrations} pay={pay} hero={false} />)}
+        {all && later.map((row) => <TodoRowView key={row.id} row={row} registrations={registrations} pay={pay} hero={false} />)}
       </ul>
       {later.length > 0 && (
         <Button type="button" variant="outline" className="mt-3 min-h-11" aria-expanded={all} onClick={() => setAll((v) => !v)}>
@@ -120,10 +126,11 @@ export function NextEventCard({ reg, now, primary }: { reg: ApiRegistration; now
 }
 
 /** Home: To do, then Coming up. */
-export function HomePanel({ rows, registrations, now }: {
+export function HomePanel({ rows, registrations, now, pay }: {
   rows: ReadonlyArray<TodoRow>
   registrations: ReadonlyArray<ApiRegistration>
   now: Date
+  pay: PayNow
 }) {
   const next = nextEntry(registrations, now)
   const { upcoming } = splitRegistrations(registrations, now)
@@ -137,7 +144,8 @@ export function HomePanel({ rows, registrations, now }: {
           <h3 id="home-todo" className="text-lg font-bold text-ink">To do</h3>
           {waiting > 0 && <p className="text-sm text-muted-foreground">{waiting === 1 ? '1 thing waiting' : `${waiting.toLocaleString('en-US')} things waiting`}</p>}
         </div>
-        <TodoHero rows={rows} registrations={registrations} />
+        <PayNowNotice pay={pay} />
+        <TodoHero rows={rows} registrations={registrations} pay={pay} />
       </section>
 
       <section aria-labelledby="home-coming">
