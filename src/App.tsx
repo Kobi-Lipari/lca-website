@@ -26,6 +26,7 @@ const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').the
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
+const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
 const BylawsPage = lazy(() => import('@/pages/BylawsPage').then(m => ({ default: m.BylawsPage })))
 const ClubDetailPage = lazy(() => import('@/pages/ClubDetailPage').then(m => ({ default: m.ClubDetailPage })))
@@ -100,6 +101,7 @@ const HERITAGE_PAGES = (
         <Route path="/about/board" element={<BoardPage />} />
         <Route path="/about/bylaws" element={<BylawsPage />} />
         <Route path="/about/minutes" element={<MinutesPage />} />
+        {FEATURES.aboutChampions && <Route path="/about/champions" element={<AboutChampionsPage />} />}
       </>
     ) : (
       <>
