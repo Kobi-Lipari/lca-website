@@ -35,7 +35,8 @@ import { publicClubAnswer } from '../../functions/utils/clubs/publicAnswer'
 import { eventsManagedBy, publicRoster, publicTournamentAnswer, type RosterRead } from '../../functions/utils/events/publicAnswer'
 
 // The trim's three keys, review_notified_at, which WS08 step 2 added, and the four of the approval wait, which WS09 step 16 added.
-const MANAGERS_ONLY = ['created_by', 'keep_apart', 'report_settings', 'review_notified_at', 'needs_lca_approval', 'approval_requested_at', 'approved_at', 'approved_by']
+// The scanner's scan_allowance and key_game_id join the list since WS15 (migration 0098).
+const MANAGERS_ONLY = ['created_by', 'keep_apart', 'report_settings', 'review_notified_at', 'needs_lca_approval', 'approval_requested_at', 'approved_at', 'approved_by', 'scan_allowance', 'key_game_id']
 
 /** A tournament answer with the four keys and a few others. */
 const answer = () => ({ id: 't1', name: 'Fall Open', club_id: 'c1', created_by: 'm9', keep_apart: 'family', report_settings: '{"affiliateId":"A6000001"}', review_notified_at: '2026-11-03 21:00:00', sections: [] })
@@ -214,8 +215,8 @@ describe('the contracts', () => {
     expect(optionalKeys(tournamentManageResponseSchema.shape.tournament.shape)).toEqual([])
   })
 
-  it('keep 54 keys in the public row, the eight among them', () => {
-    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(54)
+  it('keep 56 keys in the public row, the ten among them', () => {
+    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(56) // moved by the scanner's two columns (WS15, migration 0098)
     expect(Object.keys(tournamentListItemSchema.shape)).toEqual(expect.arrayContaining(MANAGERS_ONLY))
   })
 

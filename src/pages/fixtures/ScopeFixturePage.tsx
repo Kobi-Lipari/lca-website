@@ -9,13 +9,13 @@
 // and, in the scholastic look, the grade band tiles; admin-home and admin-queue (WS08) draw the admin home from made-up data.
 // The colours change only in a build with newLook on. test/a11y/scope-switch.spec.ts switches data-theme on the container in
 // place to show a change of look moves nothing; components.spec.ts and chess-data.spec.ts check the base components and the chess data.
-import { useState } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DateBlock } from '@/components/DateBlock'
 import { ResultCell, ResultLegend, type ResultCellProps } from '@/components/ResultCell'
 import { ScrollPanel } from '@/components/ScrollPanel'
 import { StatusBadge, StatusDot } from '@/components/StatusBadge'
-import { ThemeScope } from '@/components/ThemeScope'
+import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { Button } from '@/components/ui/button'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { Input } from '@/components/ui/input'
@@ -26,7 +26,7 @@ import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
 import { ResultReportsFixture } from '@/pages/fixtures/ResultReportsFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
-
+import { ScannerFixturePage } from './ScannerFixturePage'
 /** Fixture name to the look its container is drawn in. */
 const FIXTURE_SCOPES: Record<string, ThemeScopeName> = {
   base: 'base',
@@ -62,17 +62,17 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name.startsWith('admin-') || name === 'result-reports' ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
   if (name === 'result-reports') return <ResultReportsFixture />
-
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-bold">No fixture named "{name}"</h1>
         <p className="mt-2">These fixtures exist:</p>
         <ul className="mt-2 list-disc pl-6">
-          {Object.keys(FIXTURE_SCOPES).map((n) => (
+          {[...Object.keys(FIXTURE_SCOPES), 'scanner'].map((n) => (
             <li key={n}>
               <Link className="underline" to={`/__fixtures/${n}`}>{n}</Link>
             </li>
@@ -83,7 +83,7 @@ export function ScopeFixturePage() {
   }
 
   return (
-    <ThemeScope scope={FIXTURE_SCOPES[name]} layout="box" data-fixture={name} className="bg-background text-foreground">
+    <ThemeScope scope={FIXTURE_SCOPES[name]} layout="box" data-fixture={name} className="bg-background text-foreground"><FaceHold name={name}>
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-12">
         <header>
           <h1 data-heritage={name === 'heritage' ? 'display' : undefined} className="text-3xl font-bold">Fixture: {name}</h1>
@@ -164,7 +164,7 @@ export function ScopeFixturePage() {
           </section>
         )}
       </div>
-    </ThemeScope>
+    </FaceHold></ThemeScope>
   )
 }
 
@@ -210,7 +210,7 @@ function BaseComponents() {
     <>
       <section aria-labelledby="fixture-statuses">
         <h2 id="fixture-statuses" className="text-xl font-semibold">Every status</h2>
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className={`mt-3 flex flex-wrap gap-3 ${PARTNER_AND_LCA_TOGETHER}`}>
           {BADGE_STATUSES.map((status) => (
             <StatusBadge key={status} status={status} on="light" />
           ))}
@@ -387,3 +387,33 @@ function HeritageParts() {
 }
 
 import { WorkspaceFixturePage } from '@/pages/fixtures/WorkspaceFixturePage'
+
+/**
+ * The scholastic fixture holds for its look's faces, as the Scholastic page
+ * does, so a reading never lands between the fallback type and the faces. It
+ * sits here, after the lines the gold guard pins, and wraps the page's
+ * content on the lines that were already there.
+ */
+function FaceHold({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      {name === 'scholastic' && <ScopeStylesheetReady scope="scholastic" />}
+      {children}
+    </Suspense>
+  )
+}
+
+/**
+ * The partner tag and the LCA tag are drawn to be read side by side, and
+ * test/a11y/brand-edges.spec.ts holds them to one row at every width. In the
+ * row of every status they were the seventh and eighth tags, and whether they
+ * shared a row came down to a few pixels of text width: in the scholastic look
+ * the sixth tag (Live) ends 3.8 pixels short of the room a partner tag needs at
+ * 1280 pixels, so a font a pixel narrower (or the fallback face before the
+ * look's faces had loaded) put the partner tag on the sixth tag's row and the
+ * LCA tag on the next. The sixth tag is given a margin no row can hold beside
+ * it, so the row always breaks before the partner tag, and the two are always
+ * together on the next row, which holds both at 320 pixels (106.6 + 12 + 89
+ * of 288).
+ */
+const PARTNER_AND_LCA_TOGETHER = '[&>[data-status=live]]:mr-[100vw]'

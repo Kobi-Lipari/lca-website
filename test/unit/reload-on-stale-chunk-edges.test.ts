@@ -161,6 +161,7 @@ describe('what leaving a stylesheet alone relies on', () => {
     ).toEqual([
       'src/lib/scopeStylesheets.ts: @/styles/themes/heritage.css',
       'src/lib/scopeStylesheets.ts: @/styles/themes/live.css',
+      'src/lib/scopeStylesheets.ts: @/styles/themes/scholastic.css',
       'src/main.tsx: ./index.css',
     ])
   })

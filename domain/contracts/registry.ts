@@ -167,7 +167,24 @@ import {
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
+import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
+import {
+  eventScannedGamesResponseSchema,
+  gameSharingRequestSchema,
+  gameSharingResponseSchema,
+  myGamesResponseSchema,
+  myTournamentGamesResponseSchema,
+  scanJobCreatedResponseSchema,
+  scanJobFormSchema,
+  scanJobStateResponseSchema,
+  scannedGamePatchRequestSchema,
+  scannedGamePatchResponseSchema,
+  scannedGameRemovedResponseSchema,
+  scannedGameResponseSchema,
+  scannedGameUnlinkedResponseSchema,
+  sharedGameResponseSchema,
+} from './scanner'
 import {
   followRequestSchema,
   followsResponseSchema,
@@ -440,6 +457,10 @@ export const contracts = {
     POST: { request: followRequestSchema, response: followsResponseSchema },
     DELETE: { request: followRequestSchema, response: followsResponseSchema },
   },
+  // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
+  'me/event-mode': {
+    GET: { response: eventModeResponseSchema },
+  },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },
   },
@@ -490,6 +511,38 @@ export const contracts = {
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },
+  },
+  // The scanner (WS15). POST scan/jobs takes a form, not JSON: its fields beside the photos are checked by
+  // scanJobFormSchema. The photo address, games/[id]/photos/[page], answers with the image and is on the coverage
+  // test's excluded list.
+  'scan/jobs': {
+    POST: { request: scanJobFormSchema, response: scanJobCreatedResponseSchema },
+  },
+  'scan/jobs/[id]': {
+    GET: { response: scanJobStateResponseSchema },
+  },
+  'me/games': {
+    GET: { response: myGamesResponseSchema },
+  },
+  'me/tournament-games': {
+    GET: { response: myTournamentGamesResponseSchema },
+  },
+  'me/children/[id]/game-sharing': {
+    PUT: { request: gameSharingRequestSchema, response: gameSharingResponseSchema },
+  },
+  'games/[id]': {
+    GET: { response: scannedGameResponseSchema },
+    PATCH: { request: scannedGamePatchRequestSchema, response: scannedGamePatchResponseSchema },
+    DELETE: { response: scannedGameRemovedResponseSchema },
+  },
+  'games/shared/[slug]': {
+    GET: { response: sharedGameResponseSchema },
+  },
+  'tournaments/[id]/scanned-games': {
+    GET: { response: eventScannedGamesResponseSchema },
+  },
+  'admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink': {
+    POST: { response: scannedGameUnlinkedResponseSchema },
   },
 } satisfies Record<string, RouteContracts>
 

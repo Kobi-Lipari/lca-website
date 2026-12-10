@@ -2,8 +2,8 @@
 //
 // Each look's own stylesheet, fetched on demand: src/styles/themes/heritage.css
 // for heritage (its faces and the type rules its pages opt into) and
-// src/styles/themes/live.css for live. Scholastic's arrives with the
-// Scholastic work; base never has one. ThemeScope (src/components/ThemeScope.tsx)
+// src/styles/themes/live.css for live and src/styles/themes/scholastic.css for
+// scholastic (its two faces); base never has one. ThemeScope (src/components/ThemeScope.tsx)
 // is the only file that uses this one, so a page fetches a look's file only
 // when it draws that look.
 //
@@ -63,6 +63,7 @@ const timer: Wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const SCOPE_STYLESHEETS: Partial<Record<ThemeScopeName, StylesheetImport>> = {
   heritage: () => import('@/styles/themes/heritage.css'),
   live: () => import('@/styles/themes/live.css'),
+  scholastic: () => import('@/styles/themes/scholastic.css'),
 }
 
 const SETTLED: Promise<void> = Promise.resolve()
@@ -224,6 +225,39 @@ export function scopeStylesheetLoader(
 }
 
 const site = scopeStylesheetLoader(SCOPE_STYLESHEETS)
+
+/** The font waits made so far, by look: the promise, and whether it has settled. */
+const facesHeld = new Map<ThemeScopeName, { promise: Promise<void>; settled: boolean }>()
+
+/**
+ * What a page waits on, after its look's stylesheet has arrived, until the
+ * look's font faces (CSS font shorthands such as '700 1em "Baloo 2 Variable"')
+ * have loaded, so the page first paints in the faces and the swap from the
+ * fallback type never moves it. One promise per look, made the first time it
+ * is asked for, which settles when the faces have loaded, or could not be, or
+ * once HOLD_AT_MOST_MS have passed, whichever comes first. Null once it has
+ * settled, and where the browser has no font loading.
+ */
+export function scopeFacesPending(scope: ThemeScopeName, faces: readonly string[]): Promise<void> | null {
+  if (typeof document === 'undefined' || !document.fonts) return null
+  let held = facesHeld.get(scope)
+  if (!held) {
+    const entry = { promise: SETTLED, settled: false }
+    const loaded = Promise.all(faces.map((face) => document.fonts.load(face))).then(
+      () => undefined,
+      () => undefined,
+    )
+    entry.promise = Promise.race([loaded, timer(HOLD_AT_MOST_MS)]).then(() => {
+      entry.settled = true
+    })
+    facesHeld.set(scope, entry)
+    held = entry
+  }
+  return held.settled ? null : held.promise
+}
+
+/** Forgets the font waits, so a test can start them afresh. The site never calls it. */
+export const forgetFaceWaits = () => facesHeld.clear()
 
 /** Asks for a look's stylesheet, once for the whole visit; settles when it has loaded or could not be. */
 export const loadScopeStylesheet = site.load
