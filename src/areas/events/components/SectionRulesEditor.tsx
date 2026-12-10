@@ -80,7 +80,7 @@ export function SectionRulesEditor({ section, onChange }: {
                 onChange={(e) => set({ ratingMin: numOrNull(e.target.value) })}
               />
             </label>
-            <label className="flex items-center gap-1.5">
+            <label className="flex min-h-11 items-center gap-1.5">
               <input
                 type="checkbox" checked={rules.unratedOk !== false}
                 onChange={(e) => set({ unratedOk: e.target.checked })}

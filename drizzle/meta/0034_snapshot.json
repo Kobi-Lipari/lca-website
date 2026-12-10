@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b6d59d42-c9c1-4ab8-a88d-ff4c2d4891b6",
+  "id": "47f85be1-d0d5-4db8-ad00-334b0a758bc6",
   "prevId": "537e05ff-9f2c-4b30-b98a-4d862de4cd83",
   "tables": {
     "admin_audit_log": {
@@ -2667,77 +2667,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'lca'"
-        },
-        "facebook_post_id": {
-          "name": "facebook_post_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "facebook_url": {
-          "name": "facebook_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "facebook_created_at": {
-          "name": "facebook_created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promoted_at": {
-          "name": "promoted_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promoted_by": {
-          "name": "promoted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_at": {
-          "name": "hidden_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_by": {
-          "name": "hidden_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "pinned_until": {
-          "name": "pinned_until",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -2748,14 +2677,6 @@
             "published_at"
           ],
           "isUnique": false
-        },
-        "idx_lca_posts_facebook": {
-          "name": "idx_lca_posts_facebook",
-          "columns": [
-            "facebook_post_id"
-          ],
-          "isUnique": true,
-          "where": "\"lca_posts\".\"facebook_post_id\" IS NOT NULL"
         }
       },
       "foreignKeys": {
@@ -2778,32 +2699,6 @@
           "tableTo": "members",
           "columnsFrom": [
             "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lca_posts_promoted_by_members_id_fk": {
-          "name": "lca_posts_promoted_by_members_id_fk",
-          "tableFrom": "lca_posts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "promoted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lca_posts_hidden_by_members_id_fk": {
-          "name": "lca_posts_hidden_by_members_id_fk",
-          "tableFrom": "lca_posts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "hidden_by"
           ],
           "columnsTo": [
             "id"
@@ -4033,6 +3928,269 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "result_reports": {
+      "name": "result_reports",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "game_id": {
+          "name": "game_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tournament_id": {
+          "name": "tournament_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round": {
+          "name": "round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reporter_member_id": {
+          "name": "reporter_member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reporter_side": {
+          "name": "reporter_side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "reported_at": {
+          "name": "reported_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(datetime('now'))"
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_result_reports_open": {
+          "name": "idx_result_reports_open",
+          "columns": [
+            "game_id",
+            "reporter_member_id"
+          ],
+          "isUnique": true,
+          "where": "status = 'open'"
+        },
+        "idx_result_reports_queue": {
+          "name": "idx_result_reports_queue",
+          "columns": [
+            "tournament_id",
+            "round",
+            "status"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "result_reports_game_id_tournament_games_id_fk": {
+          "name": "result_reports_game_id_tournament_games_id_fk",
+          "tableFrom": "result_reports",
+          "tableTo": "tournament_games",
+          "columnsFrom": [
+            "game_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "result_reports_tournament_id_tournaments_id_fk": {
+          "name": "result_reports_tournament_id_tournaments_id_fk",
+          "tableFrom": "result_reports",
+          "tableTo": "tournaments",
+          "columnsFrom": [
+            "tournament_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "result_reports_reporter_member_id_members_id_fk": {
+          "name": "result_reports_reporter_member_id_members_id_fk",
+          "tableFrom": "result_reports",
+          "tableTo": "members",
+          "columnsFrom": [
+            "reporter_member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "result_reports_resolved_by_members_id_fk": {
+          "name": "result_reports_resolved_by_members_id_fk",
+          "tableFrom": "result_reports",
+          "tableTo": "members",
+          "columnsFrom": [
+            "resolved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "round_publications": {
+      "name": "round_publications",
+      "columns": {
+        "tournament_id": {
+          "name": "tournament_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round": {
+          "name": "round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "section_id": {
+          "name": "section_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "published_by": {
+          "name": "published_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "round_publications_tournament_id_tournaments_id_fk": {
+          "name": "round_publications_tournament_id_tournaments_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "tournaments",
+          "columnsFrom": [
+            "tournament_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "round_publications_section_id_tournament_sections_id_fk": {
+          "name": "round_publications_section_id_tournament_sections_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "tournament_sections",
+          "columnsFrom": [
+            "section_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "round_publications_published_by_members_id_fk": {
+          "name": "round_publications_published_by_members_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "members",
+          "columnsFrom": [
+            "published_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "round_publications_tournament_id_round_section_id_pk": {
+          "columns": [
+            "tournament_id",
+            "round",
+            "section_id"
+          ],
+          "name": "round_publications_tournament_id_round_section_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "scan_usage": {
       "name": "scan_usage",
       "columns": {
@@ -4905,6 +5063,27 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
+        },
+        "section_id": {
+          "name": "section_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_confirmed_by": {
+          "name": "result_confirmed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_confirmed_at": {
+          "name": "result_confirmed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -4949,6 +5128,32 @@
           "tableTo": "members",
           "columnsFrom": [
             "black_member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tournament_games_section_id_tournament_sections_id_fk": {
+          "name": "tournament_games_section_id_tournament_sections_id_fk",
+          "tableFrom": "tournament_games",
+          "tableTo": "tournament_sections",
+          "columnsFrom": [
+            "section_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tournament_games_result_confirmed_by_members_id_fk": {
+          "name": "tournament_games_result_confirmed_by_members_id_fk",
+          "tableFrom": "tournament_games",
+          "tableTo": "members",
+          "columnsFrom": [
+            "result_confirmed_by"
           ],
           "columnsTo": [
             "id"
@@ -5379,6 +5584,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
+        },
+        "room_note": {
+          "name": "room_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -5773,6 +5985,37 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "live_state": {
+          "name": "live_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'idle'"
+        },
+        "current_round": {
+          "name": "current_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tv_layout": {
+          "name": "tv_layout",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'cycle'"
+        },
+        "tv_show_standings": {
+          "name": "tv_show_standings",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
         }
       },
       "indexes": {

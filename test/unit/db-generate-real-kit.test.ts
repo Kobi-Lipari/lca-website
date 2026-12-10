@@ -99,7 +99,7 @@ describe('drizzle-kit generate on the committed baseline', () => {
     const run = runDrizzleKit(['generate', '--name', 'check'], root)
     expect(run.status).toBe(0)
     expect(run.output).toMatch(/No schema changes/)
-    expect(run.output).toMatch(/51 tables/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090)
+    expect(run.output).toMatch(/53 tables/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's data model (migration 0094)
     expect({ drizzle: tree(join(root, 'drizzle')), migrations: tree(join(root, 'migrations')) }).toEqual(before)
   }, TIMEOUT)
 
@@ -113,7 +113,7 @@ describe('drizzle-kit generate on the committed baseline', () => {
   it('keeps the baseline, the two step 8 entries, the step 15 entry, the two champions entries the membership status entry, the 2026 champion entry, the ticket kinds entry, the mail lists entry, the club regions entry, the club pages entry, the club pages seed entry, the automation runs entry, the club check marks entry, the club event approval entry, the newsletter issues entry, the seat listing entry, the rate limits entry, the send later entry, the club and event entry, the member delete entry, the club photos entry, the newsletter hidden entry, the entrant sends entry, the kept mail entry and the campaign send later entry in drizzle/meta, and no SQL in drizzle/', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { dialect: string; entries: unknown[] }
     expect(journal.dialect).toBe('sqlite')
-    expect(journal.entries).toHaveLength(35) // moved to 35 by the News rebuild (migration 0097), and before it by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092)
+    expect(journal.entries).toHaveLength(36) // moved to 36 by the News rebuild (migration 0097), and before it by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     expect(readdirSync(join(ROOT, 'drizzle')).filter((f) => f.endsWith('.sql'))).toEqual([])
     expect(existsSync(join(ROOT, 'drizzle/meta/0000_snapshot.json'))).toBe(true)
   })
@@ -123,14 +123,14 @@ describe('db:generate with the real drizzle-kit', () => {
   it('writes an added column as 0098, runs on the migrated database, and leaves only meta in drizzle/', () => {
     const root = sandbox(addClubColumn)
     const result = generateMigration({ name: 'club nickname', root })
-    expect(result).toMatchObject({ ok: true, file: '0098_club_nickname.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(result).toMatchObject({ ok: true, file: '0098_club_nickname.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     const file = join(root, 'migrations/0098_club_nickname.sql')
     const text = readFileSync(file, 'utf8')
-    expect(text).toMatch(/^-- 0098_club_nickname\.sql\n/) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(text).toMatch(/^-- 0098_club_nickname\.sql\n/) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     expect(text).toMatch(/ALTER TABLE `clubs` ADD `nickname` text;/)
     expect(splitSql(text)).toHaveLength(1)
     expect(readdirSync(join(root, 'drizzle'))).toEqual(['meta'])
-    expect(readdirSync(join(root, 'drizzle/meta')).sort()).toEqual(['0000_snapshot.json', '0001_snapshot.json', '0002_snapshot.json', '0003_snapshot.json', '0004_snapshot.json', '0005_snapshot.json', '0006_snapshot.json', '0007_snapshot.json', '0008_snapshot.json', '0009_snapshot.json', '0010_snapshot.json', '0011_snapshot.json', '0012_snapshot.json', '0013_snapshot.json', '0014_snapshot.json', '0015_snapshot.json', '0016_snapshot.json', '0017_snapshot.json', '0018_snapshot.json', '0019_snapshot.json', '0020_snapshot.json', '0021_snapshot.json', '0022_snapshot.json', '0023_snapshot.json', '0024_snapshot.json', '0025_snapshot.json', '0026_snapshot.json', '0027_snapshot.json', '0028_snapshot.json', '0029_snapshot.json', '0030_snapshot.json', '0031_snapshot.json', '0032_snapshot.json', '0033_snapshot.json', '0034_snapshot.json', '0035_snapshot.json', '_journal.json']) // moved to 0035 by the News rebuild's own snapshot (migration 0097, 0034), and before it by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(readdirSync(join(root, 'drizzle/meta')).sort()).toEqual(['0000_snapshot.json', '0001_snapshot.json', '0002_snapshot.json', '0003_snapshot.json', '0004_snapshot.json', '0005_snapshot.json', '0006_snapshot.json', '0007_snapshot.json', '0008_snapshot.json', '0009_snapshot.json', '0010_snapshot.json', '0011_snapshot.json', '0012_snapshot.json', '0013_snapshot.json', '0014_snapshot.json', '0015_snapshot.json', '0016_snapshot.json', '0017_snapshot.json', '0018_snapshot.json', '0019_snapshot.json', '0020_snapshot.json', '0021_snapshot.json', '0022_snapshot.json', '0023_snapshot.json', '0024_snapshot.json', '0025_snapshot.json', '0026_snapshot.json', '0027_snapshot.json', '0028_snapshot.json', '0029_snapshot.json', '0030_snapshot.json', '0031_snapshot.json', '0032_snapshot.json', '0033_snapshot.json', '0034_snapshot.json', '0035_snapshot.json', '0036_snapshot.json', '_journal.json']) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
 
     // The runner still reads it like any other migration.
     const plain = new DatabaseSync(':memory:')
@@ -147,7 +147,7 @@ describe('db:generate with the real drizzle-kit', () => {
   it('writes a new table with a cascading foreign key', () => {
     const root = sandbox(addNotesTable)
     const result = generateMigration({ name: 'tournament notes', root })
-    expect(result).toMatchObject({ ok: true, file: '0098_tournament_notes.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(result).toMatchObject({ ok: true, file: '0098_tournament_notes.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     const text = readFileSync(join(root, 'migrations/0098_tournament_notes.sql'), 'utf8')
     expect(text).toMatch(/CREATE TABLE `tournament_notes`/)
     expect(text).toMatch(/REFERENCES `tournaments`\(`id`\) ON UPDATE no action ON DELETE cascade/)
@@ -199,7 +199,7 @@ describe('db:generate with the real drizzle-kit', () => {
   it('--custom keeps a rebuild out of the file: it is only comments, and the snapshot is kept', () => {
     const root = sandbox(clubIdSetNull)
     const result = generateMigration({ name: 'club set null', custom: true, root })
-    expect(result).toMatchObject({ ok: true, file: '0098_club_set_null.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(result).toMatchObject({ ok: true, file: '0098_club_set_null.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     const text = readFileSync(join(root, 'migrations/0098_club_set_null.sql'), 'utf8')
     expect(text).toContain('-- DROP TABLE `tournaments`;')
     expect(splitSql(text)).toEqual([])
@@ -209,7 +209,7 @@ describe('db:generate with the real drizzle-kit', () => {
   it('--custom with no schema change writes an empty file for a data migration', () => {
     const root = sandbox()
     const result = generateMigration({ name: 'backfill sections', custom: true, root })
-    expect(result).toMatchObject({ ok: true, file: '0098_backfill_sections.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092)
+    expect(result).toMatchObject({ ok: true, file: '0098_backfill_sections.sql' }) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a letter to chosen people sent later (migration 0090), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094)
     const text = readFileSync(join(root, 'migrations/0098_backfill_sections.sql'), 'utf8')
     expect(text).not.toContain('Custom SQL migration file')
     expect(splitSql(text)).toEqual([])

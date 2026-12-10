@@ -57,9 +57,9 @@ describe('the sync', () => {
     await run([post('200')])
     expect((await run([post('200', { message: 'Edited post. Now with new words.' })])).updated).toBe(1)
     expect((await rows())[0]).toMatchObject({ title: 'Edited post.', summary: 'Edited post. Now with new words.' })
-    const before = await env.DB.prepare(`SELECT * FROM lca_posts WHERE source = 'facebook'`).all()
+    const before = (await env.DB.prepare(`SELECT * FROM lca_posts WHERE source = 'facebook'`).all()).results
     expect(await run([post('200', { message: 'Edited post. Now with new words.' })])).toEqual({ inserted: 0, updated: 0, removed: 0, restored: 0 })
-    expect(await env.DB.prepare(`SELECT * FROM lca_posts WHERE source = 'facebook'`).all()).toEqual(before)
+    expect((await env.DB.prepare(`SELECT * FROM lca_posts WHERE source = 'facebook'`).all()).results).toEqual(before)
   })
 
   it('takes a post off only when the fetch covered its time and it did not come back', async () => {

@@ -250,6 +250,24 @@ function Frames({ email, onLoaded }: { email: string; onLoaded?: () => void }) {
     focusLeft.current = false
     if (left || (off !== null && document.activeElement === off)) on?.focus()
   }, [shown, writes])
+  // Whether the keyboard's focus is inside a frame's own document: the frame element then matches neither :focus nor
+  // :focus-within in every browser, so the ring round the box is drawn from here, from the window's own focus events.
+  const [inFrame, setInFrame] = useState(false)
+  useEffect(() => {
+    const read = () => {
+      const active = document.activeElement
+      setInFrame(!!active && (active === firstFrame.current || active === secondFrame.current))
+    }
+    const later = () => { window.setTimeout(read, 0) }
+    window.addEventListener('blur', later)
+    window.addEventListener('focus', later)
+    document.addEventListener('focusin', later)
+    return () => {
+      window.removeEventListener('blur', later)
+      window.removeEventListener('focus', later)
+      document.removeEventListener('focusin', later)
+    }
+  }, [])
   const other = shown === 0 ? 1 : 0
   if (email !== docs[shown]) {
     if (email !== docs[other]) {
@@ -262,7 +280,7 @@ function Frames({ email, onLoaded }: { email: string; onLoaded?: () => void }) {
   }
   return (
     // A ring round the box while the email's frame holds the focus, since the frame's own document shows none.
-    <div className="relative h-full w-full bg-background focus-within:ring-3 focus-within:ring-focus">
+    <div className={cn('relative h-full w-full bg-background focus-within:ring-3 focus-within:ring-focus', inFrame && 'ring-3 ring-focus')}>
       {([0, 1] as const).map((index) => (
         <iframe
           key={`${index}-${writes[index]}`}
