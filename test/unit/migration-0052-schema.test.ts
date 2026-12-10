@@ -52,7 +52,7 @@ describe('tournament_sections', () => {
     const c = cols('tournament_sections')
     expect(Object.keys(c).sort()).toEqual([
       'archived_at', 'cap', 'created_at', 'extra_json', 'fee_early', 'fee_late', 'fee_regular', 'grade_max', 'grade_min',
-      'id', 'name', 'position', 'prize_fund', 'prizes_json', 'rating_max', 'rating_min', 'rules_set', 'tournament_id', 'unrated_ok',
+      'id', 'name', 'position', 'prize_fund', 'prizes_json', 'rating_max', 'rating_min', 'room_note', 'rules_set', 'tournament_id', 'unrated_ok',
     ])
     const required = Object.values(c).filter((x) => x.notnull === 1 && x.pk === 0).map((x) => x.name).sort()
     expect(required).toEqual(['created_at', 'name', 'position', 'rules_set', 'tournament_id'])
