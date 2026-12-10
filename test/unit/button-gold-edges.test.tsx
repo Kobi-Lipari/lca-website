@@ -74,6 +74,7 @@ const IMPORTERS: Record<string, 'GOLD' | 'GOLD_BUTTON'> = {
   // The contact and support pages' gold actions read it since decision 119, as does the club page above.
   'src/pages/ContactPage.tsx': 'GOLD_BUTTON',
   'src/pages/NewsPostPage.tsx': 'GOLD',
+  'src/areas/events/components/ScholasticParents.tsx': 'GOLD_BUTTON',
   'src/pages/ScholasticPage.tsx': 'GOLD',
   'src/pages/SupportPage.tsx': 'GOLD_BUTTON',
   'src/pages/WorkspacePage.tsx': 'GOLD',

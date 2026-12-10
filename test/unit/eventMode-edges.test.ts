@@ -419,12 +419,13 @@ describe('the module stays pure and plain', () => {
   })
 
   it('is the only definition of the phase list', () => {
-    const files = ['functions/utils/eventMode.ts', 'functions/api/me/event-mode.ts']
-    for (const f of files) {
-      let exists = true
-      try { read(f) } catch { exists = false }
-      expect(exists, `${f} must not exist yet; WS02 imports the domain module`).toBe(false)
-    }
+    // There is no server copy of the module: the endpoint (WS02 step 13) imports the domain module.
+    let exists = true
+    try { read('functions/utils/eventMode.ts') } catch { exists = false }
+    expect(exists, 'functions/utils/eventMode.ts must not exist; WS02 imports the domain module').toBe(false)
+    const endpoint = read('functions/utils/events/eventModeAnswer.ts')
+    expect(endpoint).toMatch(/from '\.\.\/\.\.\/\.\.\/domain\/events\/eventMode'/)
+    expect(endpoint).not.toMatch(/EVENT_PHASES\s*=|function eventPhase\b/)
   })
 })
 

@@ -25,6 +25,15 @@ export type ThemeScopeName = 'base' | 'heritage' | 'live' | 'scholastic'
 /** Every look, base first. */
 export const THEME_SCOPES: readonly ThemeScopeName[] = ['base', 'heritage', 'live', 'scholastic']
 
+/**
+ * The font faces a look's pages should have loaded before they first paint, as
+ * CSS font shorthands (ScopeStylesheetReady holds for them). Only the
+ * scholastic look has them: Baloo 2 for headings and Nunito for the text.
+ */
+export const SCOPE_FACES: Readonly<Partial<Record<ThemeScopeName, readonly string[]>>> = {
+  scholastic: ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"', '700 1em "Nunito Variable"'],
+}
+
 /** Whether a value names a look. */
 export function isThemeScope(value: unknown): value is ThemeScopeName {
   return typeof value === 'string' && (THEME_SCOPES as readonly string[]).includes(value)
@@ -98,16 +107,17 @@ function under(path: string, prefix: string): boolean {
 
 /**
  * The look a page is drawn in, from its address. The working pages are
- * always base, the six heritage pages are heritage, and everything else is
- * base. React Router matches addresses without regard to case, so this does
- * too. The live and scholastic looks are not chosen by address here: live
- * follows an event's state, and the Scholastic pages get their look when the
- * Scholastic work adds it.
+ * always base, the six heritage pages are heritage, /scholastic is scholastic
+ * when the caller says its look is on, and everything else is base. React Router matches addresses without regard to case, so this does
+ * too. The live look is not chosen by address here: it follows an event's
+ * state.
  */
-export function routeScope(pathname: string, switches: { newAbout: boolean } = { newAbout: false }): ThemeScopeName {
+export function routeScope(pathname: string, switches: { newAbout?: boolean; scholastic?: boolean } = {}): ThemeScopeName {
   const path = normalise(pathname)
   if (ALWAYS_BASE_PREFIXES.some((prefix) => under(path, prefix))) return 'base'
-  if (heritageRoutes(switches).includes(path)) return 'heritage'
+  if (heritageRoutes({ newAbout: switches.newAbout ?? false }).includes(path)) return 'heritage'
+  // Only the Scholastic page itself, and only once its look is switched on: never registration, checkout, an event page, pairings or standings.
+  if (switches.scholastic && path === '/scholastic') return 'scholastic'
   return 'base'
 }
 
