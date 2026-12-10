@@ -399,6 +399,12 @@ const SWITCHES = {
    * motion. It changes nothing unless newLive is on as well.
    */
   hallTvPolish: false,
+
+  /**
+   * The Grand Prix series standings page (/series/:id), read-only. The server's half is SERIES_ON in
+   * functions/utils/series/switch.ts, set in the same change (test/unit/series-switch.test.ts).
+   */
+  gpSeries: false,
 } as const
 
 /** The name of one switch. */
