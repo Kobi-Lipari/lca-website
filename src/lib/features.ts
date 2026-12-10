@@ -392,6 +392,13 @@ const SWITCHES = {
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
   pageHeaderSeal: true,
+
+  /**
+   * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
+   * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
+   * motion. It changes nothing unless newLive is on as well.
+   */
+  hallTvPolish: false,
 } as const
 
 /** The name of one switch. */

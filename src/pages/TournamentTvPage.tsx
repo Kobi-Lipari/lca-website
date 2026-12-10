@@ -8,16 +8,19 @@
 // a new answer from the server changes it. A visible Pause control (and
 // Space) stops the changes; the arrow keys step and S shows the standings
 // now. The QR code opens the phone view.
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { Pause, Play } from 'lucide-react'
 
 import { LivePageFrame } from '@/areas/live/components/LivePageFrame'
 import { QrCode } from '@/areas/live/components/QrCode'
 import { TvPairings, TvStandings } from '@/areas/live/components/TvBoard'
+import { TvClock } from '@/areas/live/components/TvClock'
+import { TV_STAGE, tvPosition, tvScale } from '@/areas/live/components/tvPolish'
 import { countdownWords, TV_STEP_MS, tvCycleReducer, tvFrames, type TvFrame } from '@/areas/live/components/tvCycle'
 import { useLivePoll } from '@/hooks/useLivePoll'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { FEATURES } from '@/lib/features'
 import { formatTime } from '@/lib/format'
 import { lcaTimeToMs } from '@/lib/lcaTime'
 
@@ -29,18 +32,54 @@ export function TournamentTvPage() {
   return (
     <LivePageFrame forceLive>
       {() => (
-        <div className="min-h-screen px-10 py-6 text-[28px]">
+        <TvStage polish={FEATURES.hallTvPolish}>
           {error === 'missing' && <p className="text-[32px]">Event not found.</p>}
           {error === 'failed' && <p className="text-[32px]">The pairings could not be loaded. Trying again.</p>}
           {!data && !error && <p className="text-[32px]">Loading the pairings.</p>}
-          {data && id && <TvScreen id={id} data={data} />}
-        </div>
+          {data && id && <TvScreen id={id} data={data} polish={FEATURES.hallTvPolish} />}
+        </TvStage>
       )}
     </LivePageFrame>
   )
 }
 
-function TvScreen({ id, data }: { id: string; data: NonNullable<ReturnType<typeof useLivePoll>['data']> }) {
+/**
+ * Plain, the screen fills its window. Polished, it is drawn once at 1920 by
+ * 1080 and scaled whole to the window, so a 1280 by 720 screen shows the same
+ * picture as a 1080p one and nothing reflows between sizes.
+ */
+function TvStage({ polish, children }: { polish: boolean; children: ReactNode }) {
+  const [scale, setScale] = useState(() => tvScale(window.innerWidth, window.innerHeight))
+  useEffect(() => {
+    if (!polish) return
+    const onResize = () => setScale(tvScale(window.innerWidth, window.innerHeight))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [polish])
+  if (!polish) return <div className="min-h-screen px-10 py-6 text-[28px]">{children}</div>
+  return (
+    <div className="overflow-x-hidden overflow-y-auto" style={{ width: '100%', height: TV_STAGE.height * scale }} data-testid="tv-stage" data-scale={scale}>
+      <div className="px-10 py-6 text-[28px]" style={{ width: TV_STAGE.width, minHeight: TV_STAGE.height, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReduced(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return reduced
+}
+
+function TvScreen({ id, data, polish }: { id: string; data: NonNullable<ReturnType<typeof useLivePoll>['data']>; polish: boolean }) {
+  const reducedMotion = useReducedMotion()
   const t = data.tournament
   const round = t.currentRound ?? data.progress.round ?? Math.max(0, ...data.games.map((g) => g.round))
   const roundGames = useMemo(() => data.games.filter((g) => g.round === round), [data.games, round])
@@ -84,6 +123,7 @@ function TvScreen({ id, data }: { id: string; data: NonNullable<ReturnType<typeo
   const startMs = scheduled?.date && scheduled.time ? lcaTimeToMs(`${scheduled.date} ${scheduled.time}`) : Number.NaN
   const countdown = Number.isFinite(startMs) ? countdownWords(startMs, now) : null
   const frame: TvFrame | undefined = frames[Math.min(state.index, frames.length - 1)]
+  const position = tvPosition(frames, state.index, standingsNow)
   const phoneUrl = `${window.location.origin}/tournaments/${id}/pairings`
 
   return (
@@ -98,6 +138,7 @@ function TvScreen({ id, data }: { id: string; data: NonNullable<ReturnType<typeo
           </p>
         </div>
         <div className="flex items-center gap-6">
+          {polish && <TvClock nowMs={now} showSeconds={!reducedMotion} />}
           <button
             type="button"
             onClick={() => dispatch({ type: 'toggle' })}
@@ -114,7 +155,17 @@ function TvScreen({ id, data }: { id: string; data: NonNullable<ReturnType<typeo
         </div>
       </header>
 
-      <div>
+      {polish && position.caption && (
+        <div className="mb-4 flex items-center gap-4" data-testid="tv-position">
+          <p className="font-heading text-[36px] leading-none font-bold">{position.caption}</p>
+          {position.dots.length > 1 && (
+            <ul className="flex items-center gap-3" aria-hidden="true">
+              {position.dots.map((d) => <li key={d.key} className={d.current ? 'size-5 rounded-full bg-foreground' : 'size-5 rounded-full border-2 border-foreground'} />)}
+            </ul>
+          )}
+        </div>
+      )}
+      <div className={polish ? 'min-h-[620px]' : undefined}>
         {frames.length === 0 || !frame ? (
           <p className="text-[32px]">Round {round > 0 ? round : ''} pairings are not posted yet.</p>
         ) : standingsNow || frame.kind === 'standings-all' ? (
