@@ -38,7 +38,7 @@ vi.mock('../../functions/utils/supabase', async (importOriginal) => {
   return { ...real, deleteSupabaseUser: async () => false }
 })
 
-const { APPROVALS_UNCLEARED_LOG, CLUB_REFERENCES_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, RUN_MARKS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
+const { APPROVALS_UNCLEARED_LOG, CLUB_REFERENCES_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, RUN_MARKS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
 const { MAX_DETAIL_LENGTH, RUN_NOT_RECORDED_LOG, lastRun, plainDetail, recordRun } = await import('../../functions/utils/admin/automations')
 
 afterEach(() => {
@@ -118,7 +118,7 @@ describe('before migration 0068 has run', () => {
     // Built to 0067, the database lacks 0070's approved_by as well, which WS09 step 16's clear meets with its own line,
     // and 0077's club_photos, which WS09 step 36's clear meets with its own line in the same way (moved by club photos (WS09 step 36)).
     // and 0079's entrant sends, which the member delete meets with its own line after the delete (moved by the entrant sends (migration 0079)).
-    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
+    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, NEWS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
     expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(RUN_MARKS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(RUN_MARKS_UNCLEARED_LOG).not.toBe(CLUB_REFERENCES_UNCLEARED_LOG)
