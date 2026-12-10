@@ -1035,8 +1035,10 @@ import type {
   AnnounceRequestOne,
   AnnounceRequestMine,
   AnnounceRequestOpen,
+  AutomationsResponse,
   NotDeliveredClearResponse,
   NotDeliveredResponse,
+  QueueResponse,
 } from '@domain/contracts'
 
 /** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
@@ -1171,4 +1173,24 @@ export async function adminClearNotDelivered(address: string): Promise<NotDelive
     body: JSON.stringify({ address }),
   })
   return handleResponse(response)
+}
+
+// ── The admin home (WS08, adminHome) ──
+
+/** GET /api/admin/queue: every row of Needs attention, oldest first, and how many each source holds. */
+export async function adminGetQueue(): Promise<QueueResponse> {
+  const response = await fetch('/api/admin/queue', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** GET /api/admin/automations: the health of the scheduled jobs. */
+export async function adminGetAutomations(): Promise<AutomationsResponse> {
+  const response = await fetch('/api/admin/automations', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** POST /api/admin/automations/:id/seen: marks a failed run seen. */
+export async function adminMarkAutomationSeen(runId: number): Promise<void> {
+  const response = await fetch(`/api/admin/automations/${runId}/seen`, { method: 'POST', headers: await authHeaders(), body: '{}' })
+  await handleResponse(response)
 }

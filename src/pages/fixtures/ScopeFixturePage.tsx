@@ -5,12 +5,10 @@
 // registers the route behind import.meta.env.MODE). Each name draws the
 // shared controls in one look through ThemeScope (data-theme, "" for base):
 // buttons, a text field, status badges, the base components (BaseComponents,
-// below) with a crosstable's result cells, pinned columns and bounded box,
-// a table with figures in the monospace face and, in the scholastic look,
-// the grade band tiles. The colours change only in a build with newLook on.
-// test/a11y/scope-switch.spec.ts switches data-theme on the container in
-// place to show a change of look moves nothing; components.spec.ts and
-// chess-data.spec.ts check the base components and the chess data.
+// below) with a crosstable's result cells, pinned columns and bounded box, a table with figures in the monospace face
+// and, in the scholastic look, the grade band tiles; admin-home and admin-queue (WS08) draw the admin home from made-up data.
+// The colours change only in a build with newLook on. test/a11y/scope-switch.spec.ts switches data-theme on the container in
+// place to show a change of look moves nothing; components.spec.ts and chess-data.spec.ts check the base components and the chess data.
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DateBlock } from '@/components/DateBlock'
@@ -24,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 import { ScannerFixturePage } from './ScannerFixturePage'
@@ -62,8 +61,9 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name === 'scanner' ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name === 'scanner' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'scanner') return <ScannerFixturePage />
+  if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">

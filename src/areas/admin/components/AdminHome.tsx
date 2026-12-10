@@ -1,0 +1,104 @@
+// src/areas/admin/components/AdminHome.tsx
+//
+// The admin home (WS08, Work-J): the title with its weekday date, a shortcuts row, the Needs attention card with the
+// five rows that rank first and Open the queue, and beside it the health of the automations and the latest audit
+// lines with Open the audit log. At 1024 the columns stack with the queue first. Empty: "The queue is empty."
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { adminGetAuditLog, type ApiAuditEntry } from '@/areas/admin/api'
+import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { waitingIsAmber, waitingWords } from '@/areas/admin/queueWords'
+import type { AdminQueueState } from '@/areas/admin/useAdminQueue'
+import { formatDate, formatTime } from '@domain/format'
+import { cn } from '@/lib/utils'
+
+const SHORTCUTS: { to: string; label: string }[] = [
+  { to: '/admin/tournaments', label: 'New tournament' },
+  { to: '/admin/announcements', label: 'Post a site banner' },
+  { to: '/admin/email', label: 'Email a group' },
+  { to: '/admin/members', label: 'Log in as a member' },
+  { to: '/admin/members', label: 'Export members' },
+]
+
+const LINK = 'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus'
+
+interface Props {
+  state: AdminQueueState
+  canMark: boolean
+  /** The shortcuts a view-only role cannot use are left out. */
+  viewOnly: boolean
+  /** The latest audit lines, given by a page that draws the home from fixed data; otherwise they are read. */
+  audit?: ApiAuditEntry[]
+}
+
+export function AdminHome({ state, canMark, viewOnly, audit: given }: Props) {
+  const { queue, automations, error, reload } = state
+  const [read, setRead] = useState<ApiAuditEntry[] | null>(null)
+  useEffect(() => {
+    if (given) return
+    adminGetAuditLog({ limit: 4 }).then(setRead).catch(() => setRead([]))
+  }, [given])
+  const audit = given ?? read
+
+  const top = (queue?.items ?? []).slice(0, 5)
+  const today = formatDate(new Date(), { long: true })
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold text-ink">Admin home</h2>
+      <p className="mt-0.5 text-sm text-ink-muted">{today}</p>
+
+      {!viewOnly && (
+        <ul aria-label="Shortcuts" className="mt-4 flex flex-wrap gap-x-2">
+          {SHORTCUTS.map((s) => <li key={s.label}><Link to={s.to} className={LINK}>{s.label}</Link></li>)}
+        </ul>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="home-queue-heading" className="rounded-lg border bg-card p-4">
+          <h2 id="home-queue-heading" className="text-base font-bold text-ink">Needs attention{queue ? ` · ${queue.total}` : ''}</h2>
+          {error && <p role="alert" className="mt-2 text-sm text-bad-800">{error}</p>}
+          {!queue && !error && <p className="mt-2 text-sm text-ink-muted">Loading…</p>}
+          {queue && top.length === 0 && <p className="mt-2 text-sm text-ink">The queue is empty.</p>}
+          {top.length > 0 && (
+            <ul className="mt-3 divide-y divide-hairline">
+              {top.map((i) => (
+                <li key={`${i.kind}:${i.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink">{i.title}</p>
+                    <p className="text-sm text-ink-muted">
+                      {i.source} · <span className={cn(waitingIsAmber(i.since) && 'font-medium text-warn-800')}>{waitingWords(i.since)}</span>
+                    </p>
+                  </div>
+                  <Link to={i.href} className={LINK}>Open<span className="sr-only"> {i.title}</span></Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3"><Link to="/admin/needs-attention" className={LINK}>Open the queue{queue ? ` (${queue.total})` : ''}</Link></p>
+        </section>
+
+        <div className="space-y-6">
+          <AutomationHealth data={automations} error={error} compact canMark={canMark} onChanged={() => void reload()} />
+          <section aria-labelledby="home-audit-heading" className="rounded-lg border bg-card p-4">
+            <h2 id="home-audit-heading" className="text-base font-bold text-ink">Latest changes</h2>
+            {!audit && <p className="mt-2 text-sm text-ink-muted">Loading…</p>}
+            {audit && audit.length === 0 && <p className="mt-2 text-sm text-ink-muted">Nothing recorded yet.</p>}
+            {audit && audit.length > 0 && (
+              <ul className="mt-3 divide-y divide-hairline">
+                {audit.map((e) => (
+                  <li key={e.id} className="py-2 text-sm text-ink">
+                    {e.action.replace(/_/g, ' ')}{e.target_label ? ` · ${e.target_label}` : ''}
+                    <span className="block text-ink-muted">{formatDate(e.created_at, { stored: 'utc' })} · {formatTime(e.created_at, { stored: 'utc' })}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3"><Link to="/admin/activity" className={LINK}>Open the audit log</Link></p>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
