@@ -25,7 +25,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'clubKeepers' && flags.clubKeepers !== undefined ? flags.clubKeepers : Reflect.get(target, key)),
+      get: (target, key) => (key === 'dashboardRail' ? flags.dashboardRail : key === 'clubKeepers' && flags.clubKeepers !== undefined ? flags.clubKeepers : Reflect.get(target, key)),
     }),
   }
 })
