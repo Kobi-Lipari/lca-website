@@ -351,6 +351,7 @@ describe('what each import the site makes on demand meets when its file is gone'
         ...CAUGHT_BY_THEIR_CALLER.map((c) => c.at),
         'src/lib/scopeStylesheets.ts: @/styles/themes/heritage.css',
         'src/lib/scopeStylesheets.ts: @/styles/themes/live.css',
+        'src/lib/scopeStylesheets.ts: @/styles/themes/scholastic.css',
       ].sort(),
     )
   })
