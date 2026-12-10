@@ -92,7 +92,7 @@ const words = (page: Page, text: string | RegExp) => page.locator('main').getByT
 const PAGES: readonly AcPage[] = [
   { route: '/', heritage: false, drawn: (page) => [heading(page, 'Play. Compete. Connect.'), words(page, 'Fixture Fall Open')] },
   { route: '/tournaments', heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
-  { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] },
+  { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] },
   { route: '/tournaments/fx-t-open', heritage: false, drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] },
   { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Find your chess community'), words(page, 'Fixture Capital Chess Club')] },
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },

@@ -145,7 +145,7 @@ const SWITCHES = {
    * membership line, entry limits by section, schedules, side events and
    * the Venue & travel block.
    */
-  newEventPage: false,
+  newEventPage: true,
 
   /** The public festival page and the festivals admin. */
   festivals: false,
