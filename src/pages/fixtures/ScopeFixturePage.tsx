@@ -64,7 +64,7 @@ export function ScopeFixturePage() {
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
   usePageTitle(known ? `Fixture: ${name}` : 'Fixture not found')
 
-  if (!known) {
+  if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-bold">No fixture named "{name}"</h1>
@@ -380,3 +380,5 @@ function HeritageParts() {
     </section>
   )
 }
+
+import { WorkspaceFixturePage } from '@/pages/fixtures/WorkspaceFixturePage'
