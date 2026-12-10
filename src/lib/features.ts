@@ -199,7 +199,7 @@ const SWITCHES = {
   adminHome: false,
 
   /** The new clubs directory and club pages; the new menus and footer read it for their club rows too. */
-  newClubs: false,
+  newClubs: true,
 
   /** The new News page, results index and /about/champions; the new menus read it for State champions too. */
   newNews: false,
@@ -375,7 +375,7 @@ const SWITCHES = {
    * the rail is built and checked on a preview; it is turned on together with
    * myLcaRail. Site only: the server needs no switch.
    */
-  dashboardRail: false,
+  dashboardRail: true,
 
   /**
    * The "Seal Left" page header (decision 127): on every section page the

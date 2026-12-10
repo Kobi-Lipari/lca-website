@@ -108,7 +108,7 @@ const NEW_WORDS = [
   `Add ${THE_ID} to your profile →`,
 ]
 /** The files whose cases moved in place, each with its count of cases, which this change keeps; the browser file once for each of its two cases. */
-const MOVED: ReadonlyArray<readonly [string, number]> = [[SWEEP, 20], [STEP32, 25], [STEP1, 33], [BROWSER, 19], [BROWSER, 19]]
+const MOVED: ReadonlyArray<readonly [string, number]> = [[SWEEP, 20], [STEP32, 25], [STEP1, 33], [BROWSER, 16], [BROWSER, 16]]
 /** The two browser cases, each with its old and its new title. */
 const BROWSER_TITLES: ReadonlyArray<readonly [string, string]> = [
   ['a11y-off: today\'s page is wider than a 390 pixel phone, and its sections box is no region', 'a11y-off: today\'s page too fits a 390 pixel phone, and its sections box is the same named region'],
