@@ -61,7 +61,8 @@ async function standIn(page: Page) {
     } }))
   // The annual meeting's details: all four boxes empty, a save answered with what was sent.
   await page.route((url) => url.pathname === '/api/admin/meeting', (route) => {
-    const sent = route.request().method() === 'PATCH' ? route.request().postDataJSON() : { joinUrl: '', meetingId: '', passcode: '', dialIn: '' }
+    const none = { title: '', intro: '', startsAt: '', lengthMinutes: '', agenda: '', joinUrl: '', meetingId: '', passcode: '', dialIn: '', bannerLeadHours: '', banner: '' }
+    const sent = route.request().method() === 'PATCH' ? route.request().postDataJSON() : none
     return route.fulfill({ status: 200, json: { meeting: sent } })
   })
   await page.route((url) => url.pathname.startsWith('/api/admin/support'), (route) => {
@@ -155,8 +156,8 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
     name: 'Admin › Annual meeting',
     route: '/admin/meeting',
     ready: async (page) => {
-      for (const label of ['Join link', 'Meeting ID', 'Passcode', 'Dial-in number']) await expect(page.getByRole('textbox', { name: label })).toBeVisible({ timeout: 15_000 })
-      await expect(page.getByRole('button', { name: 'Save meeting details' })).toBeVisible()
+      for (const label of ['Page title', 'Intro line', 'Start', 'Length', 'Agenda note', 'Join link', 'Meeting ID', 'Passcode', 'Dial-in number', 'Banner lead time']) await expect(page.getByLabel(label, { exact: true })).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('button', { name: 'Save meeting page' })).toBeVisible()
     },
   },
   {
