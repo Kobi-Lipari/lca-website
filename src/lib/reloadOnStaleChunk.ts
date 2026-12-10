@@ -22,8 +22,10 @@
 // screen. The loader names a stylesheet it could not load in its error's
 // message, and the guard leaves that event as it is.
 //
-// Two imports are not loaded through lazy() but awaited by a handler inside
-// a try of its own: the governance documents' file reader, in handleFile of
+// Three imports are not loaded through lazy() but awaited inside a try of
+// their own (the third, the sign-in library in src/lib/authClient.ts, throws
+// its own words when it cannot be fetched). The first two are: the
+// governance documents' file reader, in handleFile of
 // src/areas/governance/components/GovernanceDocuments.tsx, and the scanner's
 // decoder, which src/lib/scanner/decodeInBackground.ts loads on demand only
 // in a browser without Web Workers. The one reload comes before that

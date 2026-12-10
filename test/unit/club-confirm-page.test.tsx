@@ -72,6 +72,8 @@ vi.mock('@/components/auth/PasswordRecoveryRedirect', () => ({ PasswordRecoveryR
 const { default: App } = await import('@/App')
 const { AuthProvider } = await import('@/contexts/AuthContext')
 const { useAuth } = await import('@/contexts/auth-context')
+const { clientCreated } = await import('@/lib/authClient')
+const { supabase: standInClient } = await import('@/lib/supabase')
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -88,6 +90,8 @@ let answers: Record<string, () => Response | Promise<Response>> = {}
 
 beforeEach(() => {
   window.localStorage.clear()
+  // As src/lib/supabase.ts reports the client it builds, in the turn it builds it.
+  clientCreated(standInClient as never)
   signIn.session = null
   asked = []
   answers = {

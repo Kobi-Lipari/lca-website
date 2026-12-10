@@ -9,7 +9,8 @@ import { expectContract, invoke, resetHarness } from '../harness'
 
 beforeEach(() => resetHarness())
 
-const SAMPLE = { joinUrl: 'https://meet.example.org/j/1000', meetingId: '100 000 000', passcode: 'sample1', dialIn: '+1 555 010 0100' }
+const OTHERS = { title: '', intro: '', startsAt: '', lengthMinutes: '', agenda: '', bannerLeadHours: '', banner: '' }
+const SAMPLE = { ...OTHERS, joinUrl: 'https://example.zoom.us/my/lcasample', meetingId: '100 000 000', passcode: 'sample1', dialIn: '+1 555 010 0100' }
 
 describe('the annual meeting contracts', () => {
   it('keeps the public answer, empty and filled', async () => {
