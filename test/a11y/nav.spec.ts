@@ -1302,10 +1302,10 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1024 by 800, signed out: as the row gets tighter its one step is the two-line name, hidden while the brand link keeps its name; Donate is never in the bar but the About menu\'s Support LCA row above LCA on Facebook ↗ at both levels, where it opens the donation dialog; no section, Log in or Join LCA leaves the bar, and the window and the header\'s height stay as they were', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 by 800, signed out: as the row gets tighter its one step is the two-line name, hidden while the brand link keeps its name; Donate is never in the bar but the About menu\'s Support LCA row above LCA on Facebook ↗ at both levels, where it opens the donation dialog; no section, Log in or Join LCA leaves the bar, and the window and the header\'s height stay as they were', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
-    onlyNew(testInfo, 'header', [1024], 'the new header\'s squeeze')
-    await page.setViewportSize({ width: 1024, height: 800 })
+    onlyNew(testInfo, 'header', [1280], 'the new header\'s squeeze')
+    await page.setViewportSize({ width: 1280, height: 800 })
     await openQuiet(page, '/')
     const words = siteHeader(page).locator('[data-slot="site-header-name"]')
     const steps: { spacing: number; name: boolean }[] = []
@@ -1338,7 +1338,7 @@ test.describe('the new desktop header with the chrome on', () => {
       const now = await squeezeAsDrawn(page)
       steps.push({ spacing, name: now.name })
       const at = `at ${spacing} pixels of letter spacing`
-      expect(now.window, at).toEqual({ width: 1024, height: 800 })
+      expect(now.window, at).toEqual({ width: 1280, height: 800 })
       expect(now.height, at).toBe(64)
       expect(now.fits, `${at}: nothing runs past the header`).toBe(true)
       expect(now.sections, `${at}: all six sections in the bar`).toBe(6)
@@ -1660,7 +1660,8 @@ function rowRoom(page: Page) {
     const header = document.querySelector(site.header)!
     const row = header.querySelector('[data-slot="site-header-row"]') as HTMLElement
     const name = header.querySelector('[data-slot="site-header-name"]') as HTMLElement
-    const brand = header.querySelector('[data-slot="site-header-brand"]') as HTMLElement
+    // The brand's side column holds the brand link and, with siteSearch on, the Search link beside it (WS02 step 10).
+    const brand = (header.querySelector('[data-slot="site-header-start"]') ?? header.querySelector('[data-slot="site-header-brand"]')) as HTMLElement
     const nav = header.querySelector('[data-slot="site-header-sections"]') as HTMLElement
     const utilities = row.lastElementChild as HTMLElement
     const style = getComputedStyle(row)
@@ -1874,7 +1875,8 @@ test.describe('the new desktop header at its edges', () => {
     expect(external).toEqual([])
   })
 
-  for (const [key, width] of [['signed-out', 1024], ['expired-member', 1280]] as const) {
+  // With Search beside the brand (WS02 step 10) the name is hidden from the start at 1024, so the name's step is read at 1280.
+  for (const [key, width] of [['signed-out', 1280], ['expired-member', 1280]] as const) {
     const person = navPersona(key)
     test(`a11y-on at ${width} by 800, ${person.title}: the row gives way exactly where its parts stop fitting inside its padding, by the layout's own measure, half a pixel either side of its one step, the name's, with no Donate in the bar`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
@@ -2186,8 +2188,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       expect(drawn.brand.mark, `${width}: the mark 28 pixels square`).toEqual([28, 28])
       expect([drawn.brand.ground, drawn.brand.markGround], `${width}: no plate behind the mark`).toEqual([CLEAR, CLEAR])
       expect(drawn.name, `${width}`).toEqual([{ words: 'Louisiana Chess', wraps: false }, { words: 'Association', wraps: false }])
-      // The row: the brand link, and nothing else beside the tab bar, whose Menu tab opens the sheet (WS02 step 7).
-      expect(drawn.controls.map((c) => c.words), `${width}`).toEqual([NEW_NAMES.home])
+      // The row: the brand link and the Search link (WS02 step 10, siteSearch on), and nothing else beside the tab bar, whose Menu tab opens the sheet (WS02 step 7).
+      expect(drawn.controls.map((c) => c.words), `${width}`).toEqual([NEW_NAMES.home, 'Search'])
       expectOneRow(drawn, `${width}`)
       expect(drawn.nav, `${width}: no nav in the bar`).toBeNull()
       await expect(page.getByRole('navigation', { name: 'Main', exact: true }), `${width}: one nav named Main on the page, the tab bar's`).toHaveCount(1)
@@ -2235,12 +2237,12 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
           expect(drawn.nav?.map((l) => l.words), where).toEqual(SECTION_WORDS.slice(0, 2))
           expect(drawn.nav?.filter((l) => l.current === 'page').map((l) => l.words), where).toEqual(current ? [current] : [])
           for (const l of drawn.nav ?? []) expect(drawnShadows(l.line), `${where}: ${l.words}'s line`).toEqual(l.words === current ? [SECTION_LINE] : [])
-          // The row: the brand link, the two sections, Log in or My LCA, and Menu; Donate is the drawer's (decision 68).
-          const account = drawn.controls[3]
-          expect(drawn.controls.map((c) => c.words).filter((_, i) => i !== 3), where).toEqual([NEW_NAMES.home, ...SECTION_WORDS.slice(0, 2), NEW_NAMES.menu])
+          // The row: the brand link, Search (WS02 step 10), the two sections, Log in or My LCA, and Menu; Donate is the drawer's (decision 68).
+          const account = drawn.controls[4]
+          expect(drawn.controls.map((c) => c.words).filter((_, i) => i !== 4), where).toEqual([NEW_NAMES.home, 'Search', ...SECTION_WORDS.slice(0, 2), NEW_NAMES.menu])
           if (person.user) expect(account.words, where).toBe(NEW_NAMES.myLca)
           else expect([account.href, account.words.length > 0], `${where}: the link to the sign-in page`).toEqual(['/login', true])
-          expect(drawn.controls, `${where}: five controls`).toHaveLength(5)
+          expect(drawn.controls, `${where}: six controls`).toHaveLength(6)
           expectOneRow(drawn, where)
           await expect(page.getByRole('navigation', { name: 'Main', exact: true }), `${where}: the one nav named Main, the bar's, so no tab bar`).toHaveCount(1)
           expect(drawn.written, where).toBe('64px')
@@ -2753,7 +2755,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await openHeader(page, '/clubs')
       const row = siteHeader(page).locator('[data-slot="site-header-row"]').locator('a, button')
       const count = await row.count()
-      expect(count, 'the brand link, two sections, Log in and Menu').toBe(5)
+      expect(count, 'the brand link, Search, two sections, Log in and Menu').toBe(6)
       for (let i = 0; i < count; i++) {
         const r = await ringOnGround(page, row.nth(i))
         seen[`${scheme} tablet ${r.name}`] = r

@@ -95,6 +95,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See pairings/ })] },
   { route: '/tournaments/fx-t-open', heritage: false, drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] },
   { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Find your chess community'), words(page, 'Fixture Capital Chess Club')] },
+  { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
