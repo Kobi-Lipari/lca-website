@@ -9,10 +9,11 @@
 //
 // Only the two Seal Left builds run this file (playwright.config.ts): a11y-seal turns pageHeaderSeal on, and
 // a11y-seal-event adds newEventPage, so the new event page's band (EventBand) is read there and today's event hero
-// (EventHeader's sibling in TournamentDetailPage) on a11y-seal.
+// (EventHeader's sibling in TournamentDetailPage) on a11y-seal, where newEventPage, which ships on, is turned
+// off in the page's switches file for that row.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './support'
+import { expect, holdTodaysEventPage, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const WIDTHS = [1280, 390] as const
@@ -67,6 +68,7 @@ for (const scheme of SCHEMES) {
         test(`${p.name} at ${width} in ${scheme}: clean for axe, one h1, a named trail ending in the page, a 44 pixel back link on a phone, a hidden plate picture, no sideways scroll, a focus order that follows the page`, async ({ page, external }, testInfo) => {
           test.skip(!p.builds.includes(testInfo.project.name), `${p.name} is read on ${p.builds.join(' and ')}`)
           await page.setViewportSize({ width, height: 900 })
+          if (p.name.includes('today')) await holdTodaysEventPage(page)
           await open(page, p.route)
           const phone = width < 640
           if (scheme === 'dark') expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true)
@@ -176,6 +178,7 @@ test.describe('forced colours', () => {
       test(`${p.name} at ${width} with the browser's colours forced: the plate stays drawn and the title and trail stay readable`, async ({ page }, testInfo) => {
         test.skip(!p.builds.includes(testInfo.project.name), `${p.name} is read on ${p.builds.join(' and ')}`)
         await page.setViewportSize({ width, height: 900 })
+        if (p.name.includes('today')) await holdTodaysEventPage(page)
         await open(page, p.route)
         expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
         const hero = page.locator('[data-slot="hero-trail"]').locator('xpath=ancestor::section[1]')

@@ -6,7 +6,8 @@
 //
 //   PageSeal  — the official logo on a plate, left of the page title. The
 //               picture has its own white ground edge to edge, so the plate is
-//               that picture at 124 pixels (68 on a phone) with a gold ring and
+//               that picture at 124 pixels (68 on a phone), in pixels so that
+//               larger text leaves the title its room, with a gold ring and
 //               a soft shadow around it; nothing is laid over the logo and it is
 //               never recoloured (LcaLogo takes no class, filter or opacity).
 //   HeroTrail — the breadcrumbs above the title from 640 pixels, and on a phone
@@ -33,7 +34,7 @@ export function PageSeal() {
   return (
     <span
       data-slot="page-seal"
-      className="block size-17 flex-none rounded-xl shadow-lg ring-2 ring-lca-gold forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText] sm:size-31 [&>img]:size-full"
+      className="block size-[68px] flex-none rounded-xl shadow-lg ring-2 ring-lca-gold forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText] sm:size-[124px] [&>img]:size-full"
     >
       <LcaLogo width={124} height={124} alt="" />
     </span>

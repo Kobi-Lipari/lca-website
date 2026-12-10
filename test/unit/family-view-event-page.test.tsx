@@ -16,13 +16,13 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMember, ApiTournamentDetail } from '@/lib/api'
 
-const flags = vi.hoisted(() => ({ familyView: true }))
+const flags = vi.hoisted(() => ({ familyView: true, newEventPage: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'familyView' ? flags.familyView : Reflect.get(target, key)),
+      get: (target, key) => (key === 'familyView' ? flags.familyView : key === 'newEventPage' ? flags.newEventPage : Reflect.get(target, key)),
     }),
   }
 })

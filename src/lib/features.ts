@@ -106,7 +106,7 @@ const SWITCHES = {
    * week in Louisiana, quiet weeks and clubs), the three doors in the quiet
    * and clubs heroes, and the new order of the blocks below.
    */
-  newHome: false,
+  newHome: true,
 
   /** The final standings hero on the homepage for 7 days after an LCA event. */
   homeResults: false,
@@ -145,7 +145,7 @@ const SWITCHES = {
    * membership line, entry limits by section, schedules, side events and
    * the Venue & travel block.
    */
-  newEventPage: false,
+  newEventPage: true,
 
   /** The public festival page and the festivals admin. */
   festivals: false,
@@ -386,7 +386,7 @@ const SWITCHES = {
    * Membership, News and the rest), the About and governance pages, and both
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
-  pageHeaderSeal: false,
+  pageHeaderSeal: true,
 } as const
 
 /** The name of one switch. */
