@@ -36,11 +36,11 @@ describe('REDESIGN_STATUS.md, step 7', () => {
     expect(PENDING_COUNT).toBeLessThanOrEqual(110)
   })
 
-  it('accounts for every api method: contracted plus pending, and the two that serve a picture', () => {
-    // GET /api/clubs/[id]/photos/[photoId] (WS09 step 36) and GET /api/letter-images/[name] (a newsletter letter's
-    // picture) answer with a JPEG, not JSON, so they have no contract and no pending line:
-    // test/unit/contract-coverage.test.ts leaves them out, with the reason.
-    const pictures = 2
+  it('accounts for every api method: contracted plus pending, and the three that serve a picture', () => {
+    // GET /api/clubs/[id]/photos/[photoId] (WS09 step 36), GET /api/letter-images/[name] (a newsletter letter's
+    // picture) and GET /api/games/[id]/photos/[page] (a scoresheet's photo, WS15) answer with the image, not JSON, so
+    // they have no contract and no pending line: test/unit/contract-coverage.test.ts leaves them out, with the reason.
+    const pictures = 3
     expect(contracted + PENDING_COUNT + pictures).toBe(apiMethods.length)
   })
 

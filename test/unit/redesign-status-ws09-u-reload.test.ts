@@ -99,9 +99,10 @@ const READERS = [GUARD, 'src/components/layout/headerParts.ts', 'src/areas/admin
  * Readers a later change added: Add past members' "Finish your profile" step (decision 103), whose one check in
  * profileStep.ts waits for the member before deciding and answers "go on" whenever memberImport is off, read by
  * ProtectedRoute, the step's own page, and the hook that sends a person to the step from an event's Register and
- * Notify buttons.
+ * Notify buttons. Then the new scanner (WS15, scanner2), which shows its loading line while the member is read and
+ * only then chooses between the capture and the members-only card.
  */
-const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts']
+const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts', 'src/areas/scanner/components/NewScanner.tsx']
 
 /** A test file's cases as vitest counts them: each plain `it(` and each row of an `it.each` table, named or written in place. */
 function casesIn(file: string): number {
