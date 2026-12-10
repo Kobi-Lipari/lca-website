@@ -176,6 +176,7 @@ export async function getLiveNow(signal?: AbortSignal): Promise<LiveNowResponse 
 export interface ApiRoundPublication {
   round: number
   changed: boolean
+  resultsEntered: number
   sections: Array<{ id: string; name: string; published: boolean }>
   liveState: string
   currentRound: number | null
@@ -194,6 +195,8 @@ export async function adminPublishRound(tournamentId: string, round: number): Pr
 }
 
 /** Takes a round's pairings back from players. Safe to repeat. */
-export async function adminUnpublishRound(tournamentId: string, round: number): Promise<ApiRoundPublication> {
-  return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, { method: 'DELETE', headers: await authHeaders() }))
+export async function adminUnpublishRound(tournamentId: string, round: number, force = false): Promise<ApiRoundPublication> {
+  return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, {
+    method: 'DELETE', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify(force ? { force: true } : {}),
+  }))
 }

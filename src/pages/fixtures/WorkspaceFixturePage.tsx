@@ -68,7 +68,7 @@ function Console({ stage }: { stage: 'checkin' | 'closeout' }) {
 /** Fixed answers for the publish control: nothing is called, and the state lives in this page. */
 function fixtureApi(): PublishApi {
   let published = false
-  const answer = () => ({ round: 2, changed: true, liveState: 'live', currentRound: 2, sections: [{ id: 'fx-open', name: 'Open', published }, { id: 'fx-u12', name: 'Under 1200', published }] })
+  const answer = () => ({ round: 2, changed: true, resultsEntered: 0, liveState: 'live', currentRound: 2, sections: [{ id: 'fx-open', name: 'Open', published }, { id: 'fx-u12', name: 'Under 1200', published }] })
   return {
     get: async () => answer(),
     publish: async () => { published = true; return answer() },

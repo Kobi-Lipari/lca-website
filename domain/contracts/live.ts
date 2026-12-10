@@ -140,6 +140,8 @@ export const roundPublicationResponseSchema = z.strictObject({
   round: z.number().int(),
   /** False when the request changed nothing (a repeat). */
   changed: z.boolean(),
+  /** Results entered in the round (byes and pending left out); taking the round back needs force when it is above 0. */
+  resultsEntered: z.number().int(),
   sections: z.array(z.strictObject({ id: z.string(), name: z.string(), published: z.boolean() })),
   liveState: z.enum(['idle', 'live', 'finished']),
   currentRound: z.number().int().nullable(),
@@ -150,6 +152,8 @@ export const publishRoundRequestSchema = z.strictObject({
   sectionIds: z.array(z.string()).optional(),
   /** Only a true asks for round emails; the console's Notify players sends it. */
   notify: z.boolean().optional(),
+  /** DELETE only: take the round back although it has results entered. */
+  force: z.boolean().optional(),
 })
 
 export type RoundPublicationResponse = z.infer<typeof roundPublicationResponseSchema>

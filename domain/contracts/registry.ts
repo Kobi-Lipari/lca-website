@@ -442,7 +442,7 @@ export const contracts = {
   'admin/tournaments/[id]/rounds/[round]/publish': {
     GET: { response: roundPublicationResponseSchema },
     POST: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
-    DELETE: { response: roundPublicationResponseSchema },
+    DELETE: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },

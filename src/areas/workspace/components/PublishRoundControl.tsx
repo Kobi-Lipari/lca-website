@@ -12,7 +12,7 @@ import { adminGetRoundPublication, adminPublishRound, adminUnpublishRound, type 
 export interface PublishApi {
   get: (tournamentId: string, round: number) => Promise<ApiRoundPublication>
   publish: (tournamentId: string, round: number) => Promise<ApiRoundPublication>
-  unpublish: (tournamentId: string, round: number) => Promise<ApiRoundPublication>
+  unpublish: (tournamentId: string, round: number, force?: boolean) => Promise<ApiRoundPublication>
 }
 
 const LIVE_API: PublishApi = { get: adminGetRoundPublication, publish: adminPublishRound, unpublish: adminUnpublishRound }
@@ -51,7 +51,7 @@ export function PublishRoundControl({ tournamentId, round, canEdit, api = LIVE_A
   async function run(kind: 'publish' | 'unpublish') {
     setWorking(true); setProblem('')
     try {
-      const next = await (kind === 'publish' ? api.publish : api.unpublish)(tournamentId, round)
+      const next = await (kind === 'publish' ? api.publish(tournamentId, round) : api.unpublish(tournamentId, round, (state?.resultsEntered ?? 0) > 0))
       setState(next)
       setNote(kind === 'publish' ? `Round ${round} is published. Players can now see its pairings.` : `Round ${round} is taken back. Players no longer see its pairings.`)
     } catch (e) {
@@ -74,7 +74,9 @@ export function PublishRoundControl({ tournamentId, round, canEdit, api = LIVE_A
       {canEdit && state && sections.length > 0 && (ask ? (
         <div className="space-y-2">
           <p ref={askRef} tabIndex={-1} className="text-sm font-semibold text-ink outline-none">
-            {ask === 'publish' ? `Players will see pairings for round ${round}.` : `Players will no longer see pairings for round ${round}.`}
+            {ask === 'publish'
+              ? `Players will see pairings for round ${round}.`
+              : `Players will no longer see pairings for round ${round}.${(state?.resultsEntered ?? 0) > 0 ? ` Its ${state?.resultsEntered} entered result${state?.resultsEntered === 1 ? '' : 's'} will be hidden from players too.` : ''}`}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={PRIMARY} disabled={working} onClick={() => run(ask)}>

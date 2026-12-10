@@ -10,8 +10,8 @@ import { PublishRoundControl, describeRound, type PublishApi } from '@/areas/wor
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 afterEach(cleanup)
 
-const answer = (published: boolean[], changed = true) => ({
-  round: 2, changed, liveState: 'live', currentRound: 2,
+const answer = (published: boolean[], changed = true, resultsEntered = 0) => ({
+  round: 2, changed, resultsEntered, liveState: 'live', currentRound: 2,
   sections: published.map((p, i) => ({ id: `s${i}`, name: ['Open', 'Under 1200'][i], published: p })),
 })
 const api = (over: Partial<PublishApi> = {}, start = [false]): PublishApi => ({
@@ -57,7 +57,24 @@ describe('PublishRoundControl', () => {
     expect(screen.getByText('Players will no longer see pairings for round 2.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Take back round 2' }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Round 2 is taken back. Players no longer see its pairings.'))
-    expect(unpublish).toHaveBeenCalledWith('t1', 2)
+    expect(unpublish).toHaveBeenCalledWith('t1', 2, false)
+  })
+
+  it('warns when results are entered and takes the round back only with force', async () => {
+    const unpublish = vi.fn(async () => answer([false]))
+    draw(api({ get: async () => answer([true], true, 3), unpublish }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Take back round 2' }))
+    expect(screen.getByText('Players will no longer see pairings for round 2. Its 3 entered results will be hidden from players too.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Take back round 2' }))
+    await waitFor(() => expect(unpublish).toHaveBeenCalledWith('t1', 2, true))
+  })
+
+  it('sends no force when no result is entered', async () => {
+    const unpublish = vi.fn(async () => answer([false]))
+    draw(api({ unpublish }, [true]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Take back round 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Take back round 2' }))
+    await waitFor(() => expect(unpublish).toHaveBeenCalledWith('t1', 2, false))
   })
 
   it('shows the server\'s reason when a publish is refused', async () => {

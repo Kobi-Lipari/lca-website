@@ -3,7 +3,8 @@
 // GET    status of the round for the console: each section with pairings in it, published or not.
 // POST   publish the round for every section that has pairings in it, or for the sections named in the body
 //        ({ sectionIds?: string[], notify?: boolean }). Idempotent; rounds go out in order.
-// DELETE take it back (the latest published round of each section only). Idempotent.
+// DELETE take it back (the latest published round of each section only; refused while results are entered unless
+//        the body says { force: true }). Idempotent.
 // Both writes need someone who manages the event and are audited. The logic is in utils/live/publishRound.
 import type { Env } from '../../../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../../../utils/auth'
@@ -15,20 +16,20 @@ import { publishRoundFor, roundStatus, unpublishRoundFor, type PublishOutcome } 
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
-async function readBody(request: Request): Promise<{ sectionIds: string[] | null; notify: boolean } | null> {
+async function readBody(request: Request): Promise<{ sectionIds: string[] | null; notify: boolean; force: boolean } | null> {
   const text = await request.text()
-  if (!text.trim()) return { sectionIds: null, notify: false }
+  if (!text.trim()) return { sectionIds: null, notify: false, force: false }
   let body: unknown
   try { body = JSON.parse(text) } catch { return null }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null
-  const { sectionIds, notify } = body as { sectionIds?: unknown; notify?: unknown }
+  const { sectionIds, notify, force } = body as { sectionIds?: unknown; notify?: unknown; force?: unknown }
   if (sectionIds !== undefined && (!Array.isArray(sectionIds) || sectionIds.some((s) => typeof s !== 'string'))) return null
-  return { sectionIds: (sectionIds as string[] | undefined) ?? null, notify: notify === true }
+  return { sectionIds: (sectionIds as string[] | undefined) ?? null, notify: notify === true, force: force === true }
 }
 
 function answer(outcome: PublishOutcome) {
   if (!outcome.ok) return errorResponse(outcome.error, outcome.status)
-  return jsonResponse({ round: outcome.round, changed: outcome.changed, sections: outcome.sections, liveState: outcome.liveState, currentRound: outcome.currentRound })
+  return jsonResponse({ round: outcome.round, changed: outcome.changed, resultsEntered: outcome.resultsEntered, sections: outcome.sections, liveState: outcome.liveState, currentRound: outcome.currentRound })
 }
 
 async function guard(context: Parameters<PagesFunction<Env>>[0]) {
@@ -79,7 +80,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (g instanceof Response) return g
   const body = await readBody(context.request)
   if (!body) return errorResponse('Invalid request body', 400)
-  const outcome = await unpublishRoundFor(context.env.DB, { tournamentId: g.tournamentId, round: g.round, sectionIds: body.sectionIds })
+  const outcome = await unpublishRoundFor(context.env.DB, { tournamentId: g.tournamentId, round: g.round, sectionIds: body.sectionIds, force: body.force })
   if (outcome.ok && outcome.changed) {
     await audit(context, g.member, 'round_unpublish', g.tournamentId, g.round, outcome.sections.filter((s) => !s.published).map((s) => s.name))
   }
