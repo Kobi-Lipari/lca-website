@@ -127,7 +127,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -218,8 +218,28 @@ export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
-/** All seven builds: the two, the clubs build, the email build, the home build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
+/** The Scholastic build's type, apart from A11yVariant for the same reason as the email build's. */
+export interface A11yScholasticVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-scholastic'
+}
+
+/**
+ * The ninth build, for the new Scholastic page and its look alone: the a11y-on build's seven switches, newScholastic and
+ * themeScholastic, nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
+ * test/a11y/scholastic-*.spec.ts runs on it. The two switches stay
+ * off in the app itself; only this build turns them on.
+ */
+export const A11Y_SCHOLASTIC_VARIANT: A11yScholasticVariant = {
+  name: 'a11y-scholastic',
+  dist: 'dist-a11y-scholastic',
+  flags: `${a11yOnFlags()},newScholastic,themeScholastic`,
+  port: 8809,
+  inspectorPort: 9239,
+  persist: `${A11Y_PERSIST}/scholastic`,
+}
+
+/** All nine builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, then the Scholastic build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

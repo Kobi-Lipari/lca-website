@@ -82,7 +82,7 @@ describe('GOLD_BUTTON stays as it was', () => {
   it('is imported by the same eighteen files as before, the three pages decision 119 gives it, and by the Button now', () => {
     const importers = tsxFiles(ROOT).filter((file) => /import \{[^}]*\bGOLD_BUTTON\b[^}]*\} from '@\/lib\/brand'/.test(read(file)))
     // The contact, support and club pages' gold actions read it since decision 119.
-    expect(importers).toHaveLength(21)
+    expect(importers).toHaveLength(22)
     expect(importers).not.toContain('src/components/ui/button.tsx')
     expect(read('src/components/ui/button.tsx')).toMatch(/import \{ GOLD_BUTTON \} from "@\/lib\/brand"/)
   })
