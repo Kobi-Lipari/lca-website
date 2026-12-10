@@ -29,11 +29,19 @@ const FIXTURES = [
 
 test.use({ reducedMotion: 'reduce' })
 
-/** Linear colour value, for the contrast ratio. */
-const channel = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
-const luminance = ([r, g, b]: number[]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-const rgb = (css: string) => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
-const ratio = (a: number[], b: number[]) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+/** Contrast ratio of two CSS colours, read as sRGB through a canvas, so oklch() values count. */
+const ratioOf = (page: Page, fg: string, bg: string) => page.evaluate(([a, b]) => {
+  const rgb = (css: string) => {
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.fillStyle = css
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+  }
+  const lum = ([r, g, b2]: number[]) => [r, g, b2].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 })
+    .reduce((acc, v, i) => acc + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}, [fg, bg])
 
 async function open(page: Page, route: string, h2: string | RegExp, size: { width: number; height: number }) {
   await page.setViewportSize(size)
@@ -82,7 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const s = getComputedStyle(el)
       return [s.color, s.backgroundColor]
     })
-    expect(ratio(rgb(fg), rgb(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+    expect(await ratioOf(page, fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
     const row = await here.evaluate((el) => el.closest('li')?.getBoundingClientRect().height ?? 0)
     expect(row).toBeGreaterThanOrEqual(64)
   })

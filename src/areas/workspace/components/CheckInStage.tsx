@@ -53,14 +53,14 @@ export function CheckInStage({ roster, saving, canEdit, onCheckIn, onCheckInMany
       </p>
       <div className="space-y-1">
         <Label htmlFor={field}>Name or US Chess ID</Label>
-        <Input id={field} type="search" value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+        <Input id={field} className="min-h-11" type="search" value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
       </div>
       <QrCheckIn roster={active} disabled={!canEdit} onCheckIn={(p) => onCheckIn(p, true)} />
-      <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-        <FilterChip label="All" pressed={filter === 'all'} count={active.length} onPressedChange={() => setFilter('all')} />
-        <FilterChip label="Needs a look" pressed={filter === 'needs'} count={active.filter(needsLook).length} onPressedChange={() => setFilter('needs')} />
-        <FilterChip label="Not here" pressed={filter === 'notHere'} count={left.length} onPressedChange={() => setFilter('notHere')} />
-        <FilterChip label="Byes" pressed={filter === 'byes'} count={counts.byes + active.filter((p) => p.checked_in_at && p.bye_rounds.includes(1)).length} onPressedChange={() => setFilter('byes')} />
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-2 [&_button]:min-h-11">
+        <FilterChip className="min-h-11" label="All" pressed={filter === 'all'} count={active.length} onPressedChange={() => setFilter('all')} />
+        <FilterChip className="min-h-11" label="Needs a look" pressed={filter === 'needs'} count={active.filter(needsLook).length} onPressedChange={() => setFilter('needs')} />
+        <FilterChip className="min-h-11" label="Not here" pressed={filter === 'notHere'} count={left.length} onPressedChange={() => setFilter('notHere')} />
+        <FilterChip className="min-h-11" label="Byes" pressed={filter === 'byes'} count={counts.byes + active.filter((p) => p.checked_in_at && p.bye_rounds.includes(1)).length} onPressedChange={() => setFilter('byes')} />
       </div>
       {canEdit && left.length > 0 && (
         <Button type="button" variant="outline" className="min-h-11" disabled={saving !== null} onClick={() => onCheckInMany(left)}>

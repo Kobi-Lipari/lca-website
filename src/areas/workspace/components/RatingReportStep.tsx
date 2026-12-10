@@ -14,7 +14,7 @@ export function RatingReportStep({ report }: { report: ApiRatingReport }) {
       {report.sections.map((section) => (
         <div key={section.name}>
           <h3 className="mb-2 text-base font-semibold text-ink">{section.name}</h3>
-          <div className="overflow-x-auto rounded-lg border">
+          <div role="region" aria-label={`${section.name} players`} tabIndex={0} className="overflow-x-auto rounded-lg border">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">{section.name}: the players as the report holds them</caption>
               <thead>

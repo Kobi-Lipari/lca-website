@@ -60,7 +60,7 @@ export function CloseOutStage({ tournamentId, checks, report, reportLoading, can
           {!resultsIn && <p className="text-sm text-ink-muted">No file is built while a result is missing. Enter it in its round first.</p>}
           {report && (
             <div className="space-y-6">
-              <UsChessUploadPanel key={JSON.stringify(report.upload?.settings ?? null)} tournamentId={tournamentId} report={report} canEdit={canEdit} />
+              <div className="space-y-6 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11"><UsChessUploadPanel key={JSON.stringify(report.upload?.settings ?? null)} tournamentId={tournamentId} report={report} canEdit={canEdit} /></div>
               <RatingReportStep report={report} />
             </div>
           )}
