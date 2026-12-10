@@ -45,6 +45,7 @@
 //   export SUPABASE_SERVICE_ROLE_KEY=...   service role, not anon
 //   export CLOUDFLARE_API_TOKEN=...
 //   export CF_ACCOUNT_ID=...               or CLOUDFLARE_ACCOUNT_ID
+//   export D1_DATABASE_ID=...              the lca-db database id (see the dashboard)
 //   node scripts/apply-memberships.mjs <plan.json>           1. dry run
 //   node scripts/apply-memberships.mjs <plan.json> --apply   2. the real run
 // The dry run only reads (member rows and sign-in accounts, and the audit log
@@ -103,8 +104,6 @@ try {
 }
 /** How many children one family membership covers (domain/households/family.ts). */
 const FAMILY_SIZE = familyRules?.FAMILY_MEMBERSHIP_CHILDREN
-
-const D1_DATABASE_ID = 'e891b93f-e7fe-48d0-9afc-8570d805ef08' // lca-db
 
 /** Children one account may hold (functions/api/me/children.ts). */
 const MAX_CHILDREN = 8
@@ -1486,10 +1485,10 @@ export function supabaseAuth(client, { pageSize = 200, maxPages = 100 } = {}) {
  *
  * @returns {D1Adapter}
  */
-export function d1Http(fetchFn, token, account, databaseId = D1_DATABASE_ID) {
+export function d1Http(fetchFn, token, account, databaseId) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${databaseId}/query`
   const scrub = (text) =>
-    [[token, '[token]'], [account, '[account]']].reduce(
+    [[token, '[token]'], [account, '[account]'], [databaseId, '[database]']].reduce(
       (out, [secret, mask]) => (secret ? out.split(secret).join(mask) : out),
       String(text),
     )
@@ -1634,6 +1633,7 @@ export async function main(
   const accountName = env.CF_ACCOUNT_ID ? 'CF_ACCOUNT_ID' : 'CLOUDFLARE_ACCOUNT_ID'
   const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'CLOUDFLARE_API_TOKEN'].filter((name) => !env[name])
   if (!env[accountName]) missing.push('CF_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID)')
+  if (!env.D1_DATABASE_ID) missing.push('D1_DATABASE_ID')
   if (missing.length) {
     error(`Missing environment variable${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}. Set ${missing.length === 1 ? 'it' : 'them'} and run again.`)
     return 1
@@ -1644,7 +1644,7 @@ export async function main(
     auth: { autoRefreshToken: false, persistSession: false },
   })
   const auth = supabaseAuth(client)
-  const d1 = d1Http(fetchFn, env.CLOUDFLARE_API_TOKEN, env[accountName])
+  const d1 = d1Http(fetchFn, env.CLOUDFLARE_API_TOKEN, env[accountName], env.D1_DATABASE_ID)
   const today = centralToday()
 
   log(`Plan file: ${planPath}`)
