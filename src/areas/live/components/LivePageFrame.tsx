@@ -14,7 +14,7 @@ export function LivePageFrame({ children, forceLive = false, className }: { chil
   const on = forceLive || night
   const toggle = () => { setNight((n) => { writeNight(!n); return !n }) }
   return (
-    <ThemeScope scope={on ? 'live' : 'base'} layout="box" className={cn('min-h-[60vh] bg-background text-foreground', className)} data-testid="live-frame">
+    <ThemeScope scope={on ? 'live' : 'base'} layout="box" className={cn('min-h-svh bg-background text-foreground', className)} data-testid="live-frame">
       <Suspense fallback={null}>
         {on && <ScopeStylesheetReady scope="live" />}
         {children({ on, toggle })}
