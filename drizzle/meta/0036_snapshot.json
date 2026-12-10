@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9e668b1a-02e0-4fb5-b63c-66b5e5cc8321",
+  "id": "5ac3d020-8073-4d49-8a72-9ac39323f389",
   "prevId": "77484f5a-462c-45a2-a3ed-97accb5256f2",
   "tables": {
     "admin_audit_log": {
@@ -2667,77 +2667,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'lca'"
-        },
-        "facebook_post_id": {
-          "name": "facebook_post_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "facebook_url": {
-          "name": "facebook_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "facebook_created_at": {
-          "name": "facebook_created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promoted_at": {
-          "name": "promoted_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promoted_by": {
-          "name": "promoted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_at": {
-          "name": "hidden_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_by": {
-          "name": "hidden_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "pinned_until": {
-          "name": "pinned_until",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -2748,14 +2677,6 @@
             "published_at"
           ],
           "isUnique": false
-        },
-        "idx_lca_posts_facebook": {
-          "name": "idx_lca_posts_facebook",
-          "columns": [
-            "facebook_post_id"
-          ],
-          "isUnique": true,
-          "where": "\"lca_posts\".\"facebook_post_id\" IS NOT NULL"
         }
       },
       "foreignKeys": {
@@ -2778,32 +2699,6 @@
           "tableTo": "members",
           "columnsFrom": [
             "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lca_posts_promoted_by_members_id_fk": {
-          "name": "lca_posts_promoted_by_members_id_fk",
-          "tableFrom": "lca_posts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "promoted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lca_posts_hidden_by_members_id_fk": {
-          "name": "lca_posts_hidden_by_members_id_fk",
-          "tableFrom": "lca_posts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "hidden_by"
           ],
           "columnsTo": [
             "id"
@@ -5138,6 +5033,45 @@
           "isUnique": false
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "site_settings": {
+      "name": "site_settings",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(datetime('now'))"
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

@@ -42,7 +42,7 @@ describe('the News build', () => {
 
   it('has its own folder, port, inspector port and database, shared with no other build', () => {
     const { dist, port, inspectorPort, persist } = A11Y_NEWS_VARIANT
-    expect([dist, port, inspectorPort, persist]).toEqual(['dist-a11y-news', 8809, 9239, `${A11Y_PERSIST}/news`])
+    expect([dist, port, inspectorPort, persist]).toEqual(['dist-a11y-news', 8810, 9240, `${A11Y_PERSIST}/news`])
     for (const v of A11Y_ALL_VARIANTS.filter((x) => x !== A11Y_NEWS_VARIANT)) {
       expect(v.dist).not.toBe(dist)
       expect(v.port).not.toBe(port)
@@ -57,7 +57,7 @@ describe('the News build', () => {
     const { projects } = await configFor('a11y-on,a11y-off,a11y-news')
     const news = projects.find((p) => p.name === 'a11y-news')!
     expect(specs.filter((f) => runs(news, f)).sort()).toEqual([...newsSpecs].sort())
-    expect(news.use?.baseURL).toBe('http://127.0.0.1:8809')
+    expect(news.use?.baseURL).toBe('http://127.0.0.1:8810')
   })
 
   it('keeps its spec files out of a11y-on and a11y-off', async () => {
@@ -78,8 +78,8 @@ describe('the News build', () => {
   })
 
   it('starts its server, from the tree\'s functions/, only when its project is asked for', async () => {
-    expect((await configFor('a11y-on,a11y-off')).webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8809/')
-    const asked = (await configFor('a11y-on,a11y-off,a11y-news')).webServer.find((s) => s.url === 'http://127.0.0.1:8809/')
+    expect((await configFor('a11y-on,a11y-off')).webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8810/')
+    const asked = (await configFor('a11y-on,a11y-off,a11y-news')).webServer.find((s) => s.url === 'http://127.0.0.1:8810/')
     expect(asked?.cwd).toBe(ROOT)
   })
 

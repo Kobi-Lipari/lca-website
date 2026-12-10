@@ -13,7 +13,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, Users,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -70,7 +70,7 @@ import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'announcements' | 'support'
+  | 'news' | 'email' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
@@ -108,9 +108,17 @@ export function AdminPageToday() {
   const { role } = useAuth()
   // LCA Officers get everything an Observer does except the mailing tools.
   const mailing = canUseMailing(role)
+  // The one change to this copy since 5e7a23c: the list names Annual meeting, the section where the meeting's join
+  // details are filled in (Admin, Communications, before Support tickets), for an LCA admin and the President seat's
+  // holder. The live page draws it for the Media manager seat's holder too, which this copy's cases never reach.
+  const { seats } = useAuth()
+  const editsMeeting = role === 'lca_admin' || seats.some((x) => x.slug === 'president')
+  const withMeeting = GROUPS.map((g) => (g.label === 'Communications' && editsMeeting
+    ? { ...g, items: [...g.items.filter((i) => i.id !== 'support'), { id: 'meeting' as const, label: 'Annual meeting', icon: Video }, ...g.items.filter((i) => i.id === 'support')] }
+    : g))
   const groups = mailing
-    ? GROUPS
-    : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
+    ? withMeeting
+    : withMeeting.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? 'members') as AdminSection
   const current = groups.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')

@@ -88,6 +88,8 @@ describe('the scripts', () => {
     // And the two Seal Left header projects (test/unit/a11y-seal-build.test.ts).
     expect(script).toContain('--project=a11y-seal')
     expect(script).toContain('--project=a11y-seal-event')
+    // A sixth, the Scholastic page's, is named too (test/a11y/scholastic-fonts.spec.ts).
+    expect(script).toContain('--project=a11y-scholastic')
     // And the News pages' project (test/unit/a11y-news-build.test.ts).
     expect(script).toContain('--project=a11y-news')
     expect(script).not.toMatch(/e2e/)

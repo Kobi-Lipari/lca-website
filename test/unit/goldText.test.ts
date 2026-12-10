@@ -847,6 +847,8 @@ describe('the gold guard on the tree', () => {
     expect(gameRow).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
+      // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
+      ...[69, 78].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
@@ -857,7 +859,7 @@ describe('the gold guard on the tree', () => {
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:66 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 66 since WS15's kit line import
+      'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State).
       'src/pages/TournamentsPage.tsx:598 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:613 <FilterDropdown> on=navy -> navy',
@@ -1270,13 +1272,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:66 ', // 70 until decision 119 took the External badge out; 66 since WS15's kit line import
+      'src/pages/ScholasticPage.tsx:69 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
       'is drawn with on="navy" on a light ground',
     ],
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:347 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
+      'src/areas/admin/components/AuditLogPanel.tsx:353 ', // moved by the annual meeting's row, its filter and its detail words, then by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details, then by the News rebuild's three labels
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {

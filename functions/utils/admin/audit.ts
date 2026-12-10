@@ -184,6 +184,9 @@ export type AdminAction =
   | 'email_not_sent'
   // An LCA admin marked a failed or partial automation run seen (WS08, adminHome): the job's key, and the run's id in the detail.
   | 'automation_seen'
+  // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
+  // the names of the fields that changed, never their values.
+  | 'meeting_details_set'
 
 export interface AuditEntry {
   action: AdminAction
