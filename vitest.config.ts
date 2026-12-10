@@ -21,6 +21,7 @@ export default defineConfig({
     },
   },
   test: {
+    setupFiles: ['test/unit/helpers/storedSession.ts'],
     include: [
       'functions/utils/live/swiss/**/*.test.ts',
       'src/lib/scanner/**/*.test.ts',

@@ -20,6 +20,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { useAuth } from '@/contexts/auth-context'
+import { clientCreated } from '@/lib/authClient'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { navPersona, type NavPersona } from './fixtures/navPersonas'
 
@@ -64,6 +66,8 @@ function standIn(start: StandInSession | null) {
       },
     },
   }
+  // As src/lib/supabase.ts reports the client it builds, in the turn it builds it.
+  clientCreated(holder.client as SupabaseClient)
   return { speak }
 }
 

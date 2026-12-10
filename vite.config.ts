@@ -177,12 +177,80 @@ export function heroPreloadPlugin(): Plugin {
   }
 }
 
+/**
+ * The public routes whose page file is asked for as soon as the page's
+ * address is known: the page's own file and the shared files it needs that
+ * the first script does not already bring. Each is a route written in
+ * src/App.tsx; the address is matched as the router matches it.
+ */
+export const ROUTE_PRELOADS: ReadonlyArray<{ pattern: RegExp; page: string }> = [
+  { pattern: /^\/tournaments\/?$/, page: 'TournamentsPage' },
+  { pattern: /^\/tournaments\/[^/]+\/?$/, page: 'TournamentDetailPage' },
+  { pattern: /^\/tournaments\/[^/]+\/pairings\/?$/, page: 'TournamentPairingsPage' },
+]
+
+/**
+ * Writes, into the page head of a build, a short script that adds a
+ * modulepreload for the route's page file (and the shared files only it
+ * needs) when the address is one of ROUTE_PRELOADS, so the browser fetches
+ * them beside the first script instead of after it has run. It adds nothing
+ * to any other address, and nothing when a build holds no such file.
+ */
+export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/lib/features.ts')): Plugin {
+  // Written only where the color scheme script is (newLook on): a build with
+  // the switch off serves today's page, whose head holds no script of ours.
+  let newLook = false
+  return {
+    name: 'lca-route-preload',
+    configResolved(config) {
+      newLook = newLookInBuild(readFileSync(featuresFile, 'utf8'), config.mode, config.env.VITE_FLAGS)
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle
+        if (!newLook || !bundle) return undefined
+        const chunks = Object.values(bundle).filter((o): o is Extract<typeof o, { type: 'chunk' }> => o.type === 'chunk')
+        const byName = new Map(chunks.map((c) => [c.fileName, c]))
+        // What the page's own head already preloads.
+        const already = new Set([...html.matchAll(/<link rel="modulepreload"[^>]*href="\/([^"]+)"/g)].map((m) => m[1]))
+        for (const c of chunks) if (c.isEntry) already.add(c.fileName)
+        const table: Array<[string, string[]]> = []
+        for (const { pattern, page } of ROUTE_PRELOADS) {
+          const chunk = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith(`/src/pages/${page}.tsx`))
+          if (!chunk) continue
+          const files: string[] = []
+          const seen = new Set<string>()
+          const visit = (name: string) => {
+            if (seen.has(name)) return
+            seen.add(name)
+            const c = byName.get(name)
+            if (!c) return
+            for (const dep of c.imports) visit(dep)
+            if (!already.has(name)) files.push(name)
+          }
+          visit(chunk.fileName)
+          table.push([pattern.source, files.map((f) => `/${f}`)])
+        }
+        if (table.length === 0) return undefined
+        const rows = table.map(([source, files]) => `[new RegExp(${JSON.stringify(source)}),${JSON.stringify(files)}]`).join(',')
+        const script =
+          `(function(){var p=location.pathname,t=[${rows}];` +
+          `for(var i=0;i<t.length;i++)if(t[i][0].test(p)){for(var j=0;j<t[i][1].length;j++){` +
+          `var l=document.createElement("link");l.rel="modulepreload";l.href=t[i][1][j];document.head.appendChild(l)}break}})()`
+        return [{ tag: 'script', children: script, injectTo: 'head' as const }]
+      },
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     prepaintPlugin(),
     heroPreloadPlugin(),
+    routePreloadPlugin(),
   ],
   build: {
     // The logo's sized copies stay files of their own (inlineAsset).

@@ -8,26 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AuthError, Session, User } from '@supabase/supabase-js'
+import type { AuthError, Session, SupabaseClient, User } from '@supabase/supabase-js'
 
 import { AuthContext } from './auth-context'
 
-import {
-  adminEndImpersonation,
-  adminImpersonateMember,
-  ApiError,
-  getMe,
-  getMySeats,
-  syncMember as apiSyncMember,
-  type ApiDirectedTournament,
-  type ApiMember,
-  type ApiRegistration,
-  type ApiManagedClub,
-  type ApiMySeat,
-} from '@/lib/api'
-import { getAssuranceLevel } from '@/lib/mfa'
+import { adminEndImpersonation, adminImpersonateMember } from '@/areas/admin/api'
+import { ApiError } from '@/lib/http'
+import { getMe, syncMember as apiSyncMember, type ApiDirectedTournament, type ApiMember } from '@/areas/membership/api'
+import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governance/api'
+import { type ApiRegistration } from '@/areas/registration/api'
 import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/roles'
-import { supabase } from '@/lib/supabase'
+import { afterSettled, loadAuthClient, mayHaveSession, whenClientCreated } from '@/lib/authClient'
 
 interface ImpersonationTarget {
   /** Needed to pair the audit log's start and end entries. */
@@ -128,6 +119,18 @@ function authErrorMessage(error: AuthError | null): string | null {
   return message
 }
 
+/**
+ * The assurance check, asked of the sign-in library once it is loaded (only
+ * a visitor with a session reaches it); the same answer as getAssuranceLevel
+ * in src/lib/mfa.ts, which this file does not import.
+ */
+async function currentAssurance() {
+  const supabase = await loadAuthClient()
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (error) throw new Error(error.message)
+  return { current: data.currentLevel, next: data.nextLevel }
+}
+
 function readStashedTarget(): ImpersonationTarget | null {
   try {
     const stashed = sessionStorage.getItem(IMPERSONATION_TARGET_KEY)
@@ -147,7 +150,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ApiDirectedTournament[]
   >([])
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
-  const [loading, setLoading] = useState(true)
+  // A visitor who holds no session and arrives with no sign-in link is known
+  // to be signed out before the sign-in library loads, so a public page
+  // draws with its signed-out chrome at once (src/lib/authClient.ts).
+  const [loading, setLoading] = useState(mayHaveSession)
   const [memberLoading, setMemberLoading] = useState(false)
   const [assuranceLevel, setAssuranceLevel] = useState<string | null>(null)
   const [impersonating, setImpersonating] = useState<ImpersonationTarget | null>(
@@ -230,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // it lets ProtectedRoute send them to /login, which is the only thing
       // that actually helps.
       if (err instanceof ApiError && err.status === 401) {
-        await supabase.auth.signOut()
+        await (await loadAuthClient()).auth.signOut()
       }
     } finally {
       setMemberLoading(false)
@@ -238,7 +244,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session, profileLoadStarted, profileLoadEnded])
 
-  useEffect(() => {
+  /**
+   * Hears the sign-in library: reads the session it holds, and then every
+   * change to it. Returns what stops listening. It runs once the library is
+   * loaded (startAuth below), in the turn the client is built where the
+   * page builds it, so no event a sign-in link raises is missed.
+   */
+  const listenToAuth = useCallback((supabase: SupabaseClient) => {
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       currentToken.current = initialSession?.access_token ?? null
       setSession(initialSession)
@@ -298,6 +310,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [profileLoadStarted, profileLoadEnded])
 
+  /**
+   * Starts the sign-in library's session handling once: at mount when a
+   * session may exist, after the page has settled when none does, and at
+   * once by any action that needs the library, so a sign-in never runs
+   * before the listener is in place.
+   */
+  const startAuth = useRef<() => Promise<void>>(() => Promise.resolve())
+
+  useEffect(() => {
+    let cancelled = false
+    let unsubscribe: (() => void) | null = null
+    let started: Promise<void> | null = null
+    const attach = (supabase: SupabaseClient) => {
+      if (cancelled || unsubscribe) return
+      unsubscribe = listenToAuth(supabase)
+    }
+    const start = () => {
+      if (!started) {
+        // The listener goes in during the turn that builds the client, as it
+        // did when the client was built with the page.
+        whenClientCreated(attach)
+        started = loadAuthClient().then(attach)
+      }
+      return started
+    }
+    startAuth.current = start
+
+    let cancelSettled: (() => void) | null = null
+    // A failed fetch of the library is the stale-page case reloadOnStaleChunk handles.
+    if (mayHaveSession()) start().catch(() => {})
+    else cancelSettled = afterSettled(() => void start().catch(() => {}))
+
+    return () => {
+      cancelled = true
+      cancelSettled?.()
+      unsubscribe?.()
+    }
+  }, [listenToAuth])
+
   useEffect(() => {
     if (!session) {
       autoFetchedFor.current = null
@@ -319,7 +370,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      const { current } = await getAssuranceLevel()
+      const { current } = await currentAssurance()
       setAssuranceLevel(current)
     } catch {
       // Treated as "not stepped up". The server enforces this regardless, so
@@ -337,7 +388,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       try {
-        const { current } = await getAssuranceLevel()
+        const { current } = await currentAssurance()
         if (!cancelled) setAssuranceLevel(current)
       } catch {
         if (!cancelled) setAssuranceLevel(null)
@@ -351,6 +402,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session])
 
   const signIn = useCallback(async (email: string, password: string) => {
+    await startAuth.current()
+    const supabase = await loadAuthClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: authErrorMessage(error) }
   }, [])
@@ -361,6 +414,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string },
     ) => {
+      await startAuth.current()
+      const supabase = await loadAuthClient()
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -396,6 +451,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    await startAuth.current()
+    const supabase = await loadAuthClient()
     await supabase.auth.signOut()
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
@@ -408,6 +465,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const startImpersonation = useCallback(async (memberId: string) => {
+    await startAuth.current()
+    const supabase = await loadAuthClient()
     const {
       data: { session: adminSession },
     } = await supabase.auth.getSession()
@@ -440,6 +499,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const targetId = impersonating?.id ?? null
 
+    await startAuth.current()
+    const supabase = await loadAuthClient()
     await supabase.auth.setSession(adminTokens)
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
