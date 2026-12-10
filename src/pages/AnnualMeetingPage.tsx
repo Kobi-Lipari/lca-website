@@ -11,7 +11,7 @@
 // on every platform, and anyone it fails for can read the ID off this page
 // and type it into the app, or dial in.
 import { useEffect, useState } from 'react'
-import { digitsOf, type MeetingDetails } from '@domain/meeting/details'
+import { DEFAULT_MEETING_INTRO, DEFAULT_MEETING_TITLE, digitsOf, meetingWindow, type MeetingDetails } from '@domain/meeting/details'
 import { getMeetingDetails } from '@/lib/api'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
@@ -19,13 +19,6 @@ import { Button } from '@/components/ui/button'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { GOLD_BUTTON } from '@/lib/brand'
 import { usePageTitle } from '@/hooks/usePageTitle'
-
-// ── Meeting start ────────────────────────────────────────────────────────
-// Edit this when the next meeting is scheduled. One meeting a year does not
-// justify more than a constant.
-
-/** Start time, with an explicit offset so it is unambiguous. CDT is UTC-5. */
-const MEETING_START = new Date('2026-09-06T16:30:00-05:00')
 
 /**
  * One-tap: dials, then keys in the meeting ID and passcode as DTMF tones, or
@@ -44,40 +37,27 @@ function oneTapLink(d: Partial<MeetingDetails>): string | null {
   return `tel:${d.dialIn!.trim().startsWith('+') ? '+' : ''}${dial},,${id}%23${pass}`
 }
 
-/*
- * Agenda items, once published. Empty renders the "coming soon" state.
- *
- * There is no agenda for the 2026 meeting, so the whole section is commented
- * out below rather than left showing a promise that will not be kept. Both
- * this and the block in the page body are kept verbatim for next year: fill
- * AGENDA in, uncomment both, and it works as before.
- *
-const AGENDA: string[] = []
- */
+/** The weekday, date and time of an instant in Central time, for the hero's facts. */
+function whenIn(ms: number) {
+  const at = new Date(ms)
+  return {
+    date: at.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+    time: `${at.toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })} Central`,
+  }
+}
 
-// ─────────────────────────────────────────────────────────────────────────
-
-
-const LONG_DATE = MEETING_START.toLocaleDateString('en-US', {
-  timeZone: 'America/Chicago',
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-})
-
-/** Counts down to the meeting, then says it is under way. */
-function useCountdown(target: Date) {
+/** Counts down to the meeting, then says it is under way and, once it has run its length, that it has ended. Null with no start posted. */
+function useCountdown(slot: { startMs: number; endMs: number } | null) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(t)
   }, [])
+  if (!slot) return null
 
-  const ms = target.getTime() - now
-  // Treat the two hours after the start as "in progress" rather than past,
-  // so the join button stays prominent for latecomers.
-  if (ms < -2 * 60 * 60 * 1000) return { state: 'past' as const, label: 'This meeting has ended' }
+  const ms = slot.startMs - now
+  // The join button stays prominent from the start until the meeting's length has run, for latecomers.
+  if (now > slot.endMs) return { state: 'past' as const, label: 'This meeting has ended' }
   if (ms <= 0) return { state: 'live' as const, label: 'Happening now' }
 
   const days = Math.floor(ms / 86_400_000)
@@ -92,8 +72,6 @@ function useCountdown(target: Date) {
 }
 
 export function AnnualMeetingPage() {
-  usePageTitle('Annual Business Meeting')
-  const countdown = useCountdown(MEETING_START)
   // In the heritage layout the card takes the look's card hook, and under
   // the new look a thick-thin rule opens the page under its heading band.
   const hook = useHeritageHook()
@@ -106,6 +84,11 @@ export function AnnualMeetingPage() {
       .catch(() => { if (!cancelled) setDetails({}) })
     return () => { cancelled = true }
   }, [])
+  const title = details?.title || DEFAULT_MEETING_TITLE
+  usePageTitle(title)
+  const slot = details ? meetingWindow(details) : null
+  const countdown = useCountdown(slot)
+  const when = slot ? whenIn(slot.startMs) : null
   const joinUrl = details?.joinUrl && /^https:\/\//i.test(details.joinUrl) ? details.joinUrl : undefined
   const hasCredentials = !!(details?.meetingId || details?.passcode)
   const oneTap = details ? oneTapLink(details) : null
@@ -114,23 +97,23 @@ export function AnnualMeetingPage() {
   return (
     <GovLayout
       eyebrow="Louisiana Chess Association"
-      title="Annual business meeting"
-      subtitle="Open to all members and anyone interested in chess in Louisiana. Join online from anywhere in the state."
-      meta={
+      title={title}
+      subtitle={details?.intro || DEFAULT_MEETING_INTRO}
+      meta={when && countdown ? (
           <>
             <span className="flex items-center gap-1.5">
               <Calendar className="size-4 text-lca-gold" />
-              {LONG_DATE}
+              {when.date}
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="size-4 text-lca-gold" />
-              4:30 PM Central
+              {when.time}
             </span>
             <span className="flex items-center gap-1.5 font-medium text-lca-gold">
               {countdown.label}
             </span>
           </>
-        }
+        ) : undefined}
     >
       {/* Room for the page held at a window's height, as the About tabs hold theirs, so the footer sits below the fold whether or not details are posted and does not rise into view as the page arrives. */}
       <div className="min-h-[40rem] max-w-3xl">
@@ -142,9 +125,9 @@ export function AnnualMeetingPage() {
           </div>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            {countdown.state === 'live'
+            {countdown?.state === 'live'
               ? 'The meeting is under way. Join any time.'
-              : countdown.state === 'past'
+              : countdown?.state === 'past'
                 ? 'This meeting has finished. Minutes will be posted to the governance pages.'
                 : 'The room opens a few minutes before the start. No account is needed to join.'}
           </p>
@@ -241,36 +224,12 @@ export function AnnualMeetingPage() {
         </div>
 
 
-        {/*
-          ── Agenda ──
-          No agenda for the 2026 meeting. Kept whole so next year is three
-          steps: restore the AGENDA constant above, remove these two comment
-          wrappers, and put FileText back in the lucide-react import — it is
-          used only here, so lint removes it while this is commented out.
-
-        <div className="mt-5 rounded-xl border bg-card p-5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <FileText className="size-5 text-gold-ink" />
+        {details?.agenda && (
+          <div data-heritage={hook('card')} className="mt-5 rounded-xl border bg-card p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-ink">Agenda</h2>
+            <p className="mt-2 whitespace-pre-line text-sm text-ink">{details.agenda}</p>
           </div>
-          {AGENDA.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Agenda coming this evening. Check back before the meeting — it will be posted here.
-            </p>
-          ) : (
-            <ol className="mt-3 space-y-2 text-sm">
-              {AGENDA.map((item, i) => (
-                <li key={item} className="flex gap-3">
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <span className="text-ink">{item}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-        */}
+        )}
       </div>
     </GovLayout>
   )

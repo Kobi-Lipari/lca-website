@@ -6,7 +6,7 @@
 // and a filled ground as well as by colour, at every width.
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ABOUT_TABS, tabOf } from '@/areas/governance/aboutTabs'
+import { aboutTabs, tabOf } from '@/areas/governance/aboutTabs'
 import { cn } from '@/lib/utils'
 
 export function AboutTabs() {
@@ -27,7 +27,7 @@ export function AboutTabs() {
   return (
     <nav ref={row} aria-label="About" className="-mx-6 mb-6 overflow-x-auto px-6">
       <ul className="flex w-max gap-2">
-        {ABOUT_TABS.map((tab) => {
+        {aboutTabs().map((tab) => {
           const on = current?.id === tab.id
           return (
             <li key={tab.id}>

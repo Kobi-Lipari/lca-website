@@ -35,6 +35,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { useAuth } from '@/contexts/auth-context'
+import { clientCreated } from '@/lib/authClient'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { FAKE_SUPABASE_URL } from '../a11y/global-setup'
 import { SESSION_KEY, plantedSession } from '../a11y/signedIn'
@@ -111,6 +112,8 @@ function standIn(start: StandInSession | null, options: { firstRead?: Promise<vo
     },
   }
   holder.client = client
+  // As src/lib/supabase.ts reports the client it builds, in the turn it builds it.
+  clientCreated(client as unknown as SupabaseClient)
   return { state, speak }
 }
 
@@ -248,6 +251,7 @@ describe('the site\'s real sign-in client, over a session kept in the page\'s st
     localStorage.setItem(SESSION_KEY, JSON.stringify(plantedSession(person)))
     const record = site(person, { hold: true })
     holder.client = realClient()
+    clientCreated(holder.client as SupabaseClient)
     open()
 
     await waitFor(() => expect(draws.some((d) => d.user)).toBe(true))
@@ -273,6 +277,7 @@ describe('the site\'s real sign-in client, over a session kept in the page\'s st
   it('a visitor with nothing kept: memberLoading is never true, and nothing is asked', async () => {
     const record = site(null)
     holder.client = realClient()
+    clientCreated(holder.client as SupabaseClient)
     open()
     await waitFor(() => expect(last().loading).toBe(false))
     await settled(record)

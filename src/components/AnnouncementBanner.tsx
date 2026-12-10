@@ -36,6 +36,15 @@ const SIZES: Record<string, string> = {
   compact: 'px-4 py-1 text-xs',
 }
 
+/**
+ * The dismiss button is 44 by 44 pixels to press. Its negative margins take back the room it would add to the bar, so
+ * the bar stays the height of its line of words (text-sm is 20 pixels, text-xs 16) and nothing below it moves.
+ */
+const DISMISS_MARGINS: Record<string, string> = {
+  default: '-my-3',
+  compact: '-my-3.5',
+}
+
 /** Ids dismissed this session, so one banner closing never hides another. */
 function readDismissed(): string[] {
   try {
@@ -102,7 +111,7 @@ export function AnnouncementBanner() {
             type="button"
             onClick={() => handleDismiss(a.id)}
             aria-label={`Dismiss: ${a.linkLabel || a.message}`}
-            className="flex-shrink-0 opacity-70 transition-opacity hover:opacity-100"
+            className={cn('flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100', DISMISS_MARGINS[a.size] ?? DISMISS_MARGINS.default)}
           >
             <X className="size-4" />
           </button>
