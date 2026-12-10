@@ -80,6 +80,12 @@ import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
 import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
 import { NameCheckPanel } from '@/areas/admin/components/NameCheckPanel'
+import { AdminHome } from '@/areas/admin/components/AdminHome'
+import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
+import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
+import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
+import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -176,8 +182,15 @@ export function AdminPage() {
     : mailing || viewOnlyMediaManager
       ? GROUPS
       : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
-  const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? 'members') as AdminSection
-  const current = groups.flatMap((g) => g.items).find((s) => s.id === section)
+  // With adminHome on, Admin is the grouped sidebar with a home, Needs attention and Site; the media manager's and the
+  // President seat's one-section Admin keeps today's frame.
+  const homeMode = FEATURES.adminHome && !asMediaManager && !presidentOutside
+  const queueState = useAdminQueue(homeMode)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager)
+  const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
+  const current = homeMode
+    ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
+    : groups.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
   // With mailOnePage on, the mail section is the one Email page, which has its own address.
@@ -186,6 +199,32 @@ export function AdminPage() {
   if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !(writesPosts && current)) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
   if (rawSection && LEGACY[rawSection]) return <Navigate to={`/admin/${section}`} replace />
+
+  const body = (
+    viewOnlyWaitsOnEmail ? (
+              <p className="text-muted-foreground">Loading...</p>
+            ) : observerRefused ? (
+              <p role="status" className="text-ink">{LIST_MAILERS_ONLY}</p>
+            ) : (
+              section === 'home' ? (
+                <AdminHome state={queueState} canMark={!viewOnly} viewOnly={viewOnly} />
+              ) : section === 'needs-attention' ? (
+                <NeedsAttentionQueue data={queueState.queue} error={queueState.error} />
+              ) : section === 'site' ? (
+                <>
+                  <SectionHeading title="Automations & health" description="Each scheduled job's last run and how it went." />
+                  <AutomationHealth data={queueState.automations} error={queueState.error} canMark={!viewOnly} onChanged={() => void queueState.reload()} />
+                </>
+              ) : (
+              <AdminSectionView
+                section={section as AdminSection}
+                mediaManager={asMediaManager || viewOnlyMediaManager ? { secondFactor: mediaManager.secondFactor } : undefined}
+                noSecondFactor={president && (role === 'lca_admin' ? assuranceLevel !== 'aal2' : !presidentMayCall(assuranceLevel))}
+                writesPosts={writesPosts}
+              />
+              )
+            )
+  )
 
   return (
     <div>
@@ -211,8 +250,9 @@ export function AdminPage() {
       />
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:py-8">
+        {homeMode && <AdminSidebar groups={homeList} current={section as HomeSection} needsAttention={queueState.queue?.total ?? null} />}
         {/* Phone / tablet: a select instead of the sidebar */}
-        <div className="mb-6 lg:hidden">
+        {!homeMode && <div className="mb-6 lg:hidden">
           <Label htmlFor="admin-section" className="sr-only">Section</Label>
           <select
             id="admin-section"
@@ -228,9 +268,9 @@ export function AdminPage() {
               </optgroup>
             ))}
           </select>
-        </div>
+        </div>}
 
-        <nav aria-label="Admin sections" className="hidden lg:block">
+        {!homeMode && <nav aria-label="Admin sections" className="hidden lg:block">
           <div className="sticky top-6 space-y-5">
             {groups.map((g) => (
               <div key={g.label}>
@@ -256,22 +296,10 @@ export function AdminPage() {
               </div>
             ))}
           </div>
-        </nav>
+        </nav>}
 
-        <main className="min-w-0">
-          {viewOnlyWaitsOnEmail ? (
-            <p className="text-muted-foreground">Loading...</p>
-          ) : observerRefused ? (
-            <p role="status" className="text-ink">{LIST_MAILERS_ONLY}</p>
-          ) : (
-            <AdminSectionView
-              section={section}
-              mediaManager={asMediaManager || viewOnlyMediaManager ? { secondFactor: mediaManager.secondFactor } : undefined}
-              noSecondFactor={president && (role === 'lca_admin' ? assuranceLevel !== 'aal2' : !presidentMayCall(assuranceLevel))}
-              writesPosts={writesPosts}
-            />
-          )}
-        </main>
+        {/* The site's own frame draws the page's one main landmark, so with adminHome on this is a plain element. */}
+        {homeMode ? <div className="min-w-0">{body}</div> : <main className="min-w-0">{body}</main>}
       </div>
     </div>
   )
