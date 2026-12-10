@@ -64,6 +64,9 @@ const PAGES = [...constant('PAGES').matchAll(/\{ route: '([^']+)', heritage: (tr
 /** The readings of the matrix. */
 const LOOKS = [...constant('LOOKS').matchAll(/\{ name: '([^']+)', scheme: '(light|dark)', theme: '(base|live|heritage)' \}/g)].map((m) => ({ name: m[1], scheme: m[2], theme: m[3] }))
 
+/** The pages WS14 adds to the matrix beyond the nine criterion 1 names. */
+const WS14_PAGES = ['/about/board', '/about/bylaws', '/meeting']
+
 /** The nine pages acceptance criterion 1 names, as the brief writes them. */
 function criterionOne(): { routes: string[]; detail: boolean } {
   const line = read('docs/redesign/REDESIGN_SPEC.md').split('\n').find((l) => l.startsWith('1. axe reports zero serious or critical violations on')) ?? ''
@@ -72,7 +75,9 @@ function criterionOne(): { routes: string[]; detail: boolean } {
 
 /** Every path a Route of src/App.tsx gives, as a pattern that matches a URL path. */
 const ROUTES = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1])
-const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path))
+const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path.split('?')[0]))
+/** The page WS02 step 10 adds to the matrix (AC14 of WS02). */
+const SEARCH_PAGE = '/search'
 
 /** An rgb() colour as the browser computes it, from a hex token. */
 const rgbOf = (hex: string) => `rgb(${hexToRgb(hex).join(', ')})`
@@ -83,8 +88,12 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(named.routes).toEqual(['/', '/tournaments', '/clubs', '/membership', '/scholastic', '/about', '/governance/minutes', '/champions'])
     expect(named.detail).toBe(true)
     const visited = PAGES.map((p) => p.route)
-    for (const route of named.routes) expect(visited, route).toContain(route)
-    const details = visited.filter((r) => !named.routes.includes(r))
+    // WS14 reads /about/minutes in place of /governance/minutes, which redirects there with newAbout on.
+    const readRoutes = named.routes.map((r) => (r === '/governance/minutes' ? '/about/minutes' : r))
+    for (const route of readRoutes) expect(visited, route).toContain(route)
+    // WS02 step 10 adds /search to the matrix beside the nine pages the criterion names.
+    expect(visited.filter((r) => r.startsWith(SEARCH_PAGE))).toHaveLength(1)
+    const details = visited.filter((r) => !readRoutes.includes(r) && !WS14_PAGES.includes(r) && !r.startsWith(SEARCH_PAGE))
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
@@ -95,10 +104,11 @@ describe('the AC1 matrix reads what the criterion names', () => {
   it('reads on the heritage layout\'s scope div the three pages of the nine the layout draws, on the build that turns themeHeritage on', () => {
     const heritagePages = app.slice(app.indexOf('const HERITAGE_PAGES = ('), app.indexOf('function App()'))
     const drawnInLayout = [...heritagePages.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1])
-    expect(drawnInLayout).toHaveLength(6)
+    // The layout holds the routes of both states of newAbout: the six pages, and the three About tabs that take the place of the three governance pages.
+    expect(drawnInLayout).toHaveLength(9)
     expect(app).toContain('{FEATURES.themeHeritage ? <Route element={<HeritageLayout />}>{HERITAGE_PAGES}</Route> : HERITAGE_PAGES}')
     const expected = PAGES.filter((p) => drawnInLayout.includes(p.route)).map((p) => p.route)
-    expect(expected).toEqual(['/about', '/governance/minutes', '/champions'])
+    expect(expected).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/meeting', '/champions'])
     expect(PAGES.filter((p) => p.heritage).map((p) => p.route)).toEqual(expected)
     // The layout's scope is the div the matrix sets, and the matrix's build draws it.
     const layout = read('src/layouts/HeritageLayout.tsx')
@@ -181,13 +191,16 @@ describe('the AC1 matrix reads what the criterion names', () => {
   })
 
   it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
-    expect(PAGES).toHaveLength(10)
+    // WS14 adds four pages and takes one away (/governance/minutes becomes /about/minutes), and WS02 step 10 adds /search;
+    // the status file's AC1 row still says the count before them.
+    expect(PAGES).toHaveLength(14)
     expect(LOOKS).toHaveLength(5)
-    const tests = PAGES.length * LOOKS.length + 2
+    const recorded = PAGES.length - 4
+    const tests = recorded * LOOKS.length + 2
     expect(tests).toBe(52)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
     expect(ac1).toContain(`${tests} tests`)
-    expect(ac1).toContain(`${PAGES.length * LOOKS.length * 2} cells`)
+    expect(ac1).toContain(`${recorded * LOOKS.length * 2} cells`)
     expect(ac1).toContain(`each of the ${tests * 2} cells`)
     expect(status).toContain(`\`test/a11y/scopes.spec.ts\` (${tests} tests on each build;`)
   })

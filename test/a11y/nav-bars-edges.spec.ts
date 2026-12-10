@@ -217,7 +217,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
       const reached: string[] = []
       if (tablet) {
         // No Donate in the tablet row: it is the first of the drawer's buttons (decision 68).
-        const order = [`a ${SKIP}`, `a ${NEW_NAMES.home}`, 'a Tournaments', `a ${CHROME_NAMES.clubs}`, `a ${CHROME_NAMES.logIn}`, `button ${NEW_NAMES.menu}`]
+        const order = [`a ${SKIP}`, `a ${NEW_NAMES.home}`, 'a Search', 'a Tournaments', `a ${CHROME_NAMES.clubs}`, `a ${CHROME_NAMES.logIn}`, `button ${NEW_NAMES.menu}`]
         for (let i = 0; i < order.length; i++) {
           await page.keyboard.press('Tab')
           reached.push(await focused(page))
@@ -232,9 +232,10 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
           reached.push(await focused(page))
           parts.push(await focusedPart(page))
         }
-        expect(reached.slice(0, 2)).toEqual([`a ${SKIP}`, `a ${NEW_NAMES.home}`])
-        expect(parts[1]).toBe('bar')
-        expect(parts.slice(2).includes('bar'), 'no other control of the app bar').toBe(false)
+        // WS02 step 10: the Search link ends the app bar's row, so the bar's controls are the brand link and Search.
+        expect(reached.slice(0, 3)).toEqual([`a ${SKIP}`, `a ${NEW_NAMES.home}`, 'a Search'])
+        expect(parts.slice(1, 3)).toEqual(['bar', 'bar'])
+        expect(parts.slice(3).includes('bar'), 'no other control of the app bar').toBe(false)
         expect(reached.slice(-4)).toEqual(['a Tournaments', `a ${CHROME_NAMES.clubs}`, `a ${CHROME_NAMES.logIn}`, `button ${NEW_NAMES.menu}`])
         expect(parts.slice(-4)).toEqual(['tab bar', 'tab bar', 'tab bar', 'tab bar'])
         expect(parts.at(-5), 'the stop before the tabs is the page\'s').toBe('page')

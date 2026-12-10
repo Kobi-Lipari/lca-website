@@ -77,8 +77,9 @@ import {
   useOnDemandPart,
 } from '@/components/layout/headerParts'
 import { Button } from '@/components/ui/button'
+import { SearchTrigger } from '@/components/layout/SearchTrigger'
 import { useAuth } from '@/contexts/auth-context'
-import { headerSections, headerUtilities, navEntry, navLabel, sectionFor } from '@/lib/nav'
+import { headerSections, headerUtilities, navEntry, navLabel, searchOn, sectionFor } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
@@ -125,6 +126,8 @@ interface RowWidths {
   mark: number
   brandGap: number
   words: number
+  /** Search, with the gap before it: 0 when the bar draws none. */
+  search: number
   /** The sections. */
   nav: number
   /** Log in or My LCA, with the join slot or the Menu button. */
@@ -139,7 +142,7 @@ interface RowWidths {
  * row stays at it and no part leaves.
  */
 function squeezeLevel(w: RowWidths, centered: boolean): Level {
-  const brand = (level: Level) => w.mark + (level < 1 ? w.brandGap + w.words : 0)
+  const brand = (level: Level) => w.mark + (level < 1 ? w.brandGap + w.words : 0) + w.search
   // The desktop form centers the sections on the bar: the two side columns
   // are as wide as the wider of the brand and the account, so the room it
   // needs is the sections, their two gaps and twice that column. Where even
@@ -175,6 +178,7 @@ function useSqueeze(parts: RowParts, centered: boolean): Level {
     const words = parts.words.current
     const nav = parts.nav.current
     const account = parts.account.current
+    const searchEl = brand?.parentElement?.querySelector('[data-slot="search-button"]') ?? null
     if (!row || !brand || !words || !nav || !account || typeof ResizeObserver === 'undefined') return
     const width = (el: Element | null) => (el ? el.getBoundingClientRect().width : 0)
     const px = (value: string) => parseFloat(value) || 0
@@ -188,13 +192,14 @@ function useSqueeze(parts: RowParts, centered: boolean): Level {
           mark: width(brand.querySelector('[data-slot="lca-mark"]')),
           brandGap: px(getComputedStyle(brand).columnGap),
           words: kept.current.words,
+          search: width(searchEl) > 0 ? width(searchEl) + px(getComputedStyle(brand.parentElement!).columnGap) : 0,
           nav: width(nav),
           account: width(account),
         }, centered),
       )
     }
     const watch = new ResizeObserver(measure)
-    for (const el of [row, words, nav, account]) watch.observe(el)
+    for (const el of [row, words, nav, account, ...(searchEl ? [searchEl] : [])]) watch.observe(el)
     return () => watch.disconnect()
   }, [parts.row, parts.brand, parts.words, parts.nav, parts.account, centered])
   return level
@@ -291,13 +296,16 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
       className="sticky top-0 z-50 h-16 bg-(--color-brand-navy) text-white shadow-md print:hidden"
     >
       <div ref={rowRef} data-slot="site-header-row" className={cn('mx-auto h-16 max-w-6xl items-center gap-4 px-6', tablet ? 'flex' : 'grid grid-cols-[1fr_auto_1fr]')}>
-        <Link ref={brandRef} to="/" aria-label={HOME_NAME} data-slot="site-header-brand" className="flex flex-none items-center gap-3 justify-self-start">
-          <LcaMark title="" className="size-[30px]" />
-          <span ref={wordsRef} data-slot="site-header-name" hidden={level === 1} className="leading-tight">
-            <span className="block text-base font-bold">Louisiana Chess</span>{' '}
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em]">Association</span>
-          </span>
-        </Link>
+        <div data-slot="site-header-start" className="flex flex-none items-center gap-3 justify-self-start">
+          <Link ref={brandRef} to="/" aria-label={HOME_NAME} data-slot="site-header-brand" className="flex flex-none items-center gap-3">
+            <LcaMark title="" className="size-[30px]" />
+            <span ref={wordsRef} data-slot="site-header-name" hidden={level === 1} className="leading-tight">
+              <span className="block text-base font-bold">Louisiana Chess</span>{' '}
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em]">Association</span>
+            </span>
+          </Link>
+          {searchOn() && <SearchTrigger form="field" />}
+        </div>
 
         <nav ref={navRef} aria-label="Main" data-slot="site-header-sections" className="flex flex-none items-center">
           {sections.map((id) => {

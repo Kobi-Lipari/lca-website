@@ -18,6 +18,7 @@
 // heritage, so the editors and forms on a heritage page keep the base look.
 // Heritage never renders inside live.
 
+
 /** The name of a look, as ThemeScope's scope prop takes it. */
 export type ThemeScopeName = 'base' | 'heritage' | 'live' | 'scholastic'
 
@@ -48,6 +49,26 @@ export const HERITAGE_ROUTES: readonly string[] = [
   '/meeting',
   '/champions',
 ]
+
+/**
+ * The heritage pages with newAbout on: the About page's tabs and the annual
+ * meeting, and Champions, which stays at its own address until the News work
+ * moves it. The old governance addresses redirect then, so they resolve to
+ * base before anything is drawn.
+ */
+export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
+  '/about',
+  '/about/board',
+  '/about/bylaws',
+  '/about/minutes',
+  '/meeting',
+  '/champions',
+]
+
+/** The heritage addresses under a set of switches. */
+export function heritageRoutes(switches: { newAbout: boolean }): readonly string[] {
+  return switches.newAbout ? HERITAGE_ROUTES_ABOUT : HERITAGE_ROUTES
+}
 
 /**
  * Where people do their work: the admin panel, the workspace, the club and
@@ -83,10 +104,10 @@ function under(path: string, prefix: string): boolean {
  * follows an event's state, and the Scholastic pages get their look when the
  * Scholastic work adds it.
  */
-export function routeScope(pathname: string): ThemeScopeName {
+export function routeScope(pathname: string, switches: { newAbout: boolean } = { newAbout: false }): ThemeScopeName {
   const path = normalise(pathname)
   if (ALWAYS_BASE_PREFIXES.some((prefix) => under(path, prefix))) return 'base'
-  if (HERITAGE_ROUTES.includes(path)) return 'heritage'
+  if (heritageRoutes(switches).includes(path)) return 'heritage'
   return 'base'
 }
 

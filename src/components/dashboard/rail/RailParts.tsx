@@ -8,6 +8,8 @@ import { Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { ApiRegistration } from '@/areas/registration/api'
+import { PayNowButton } from '@/components/dashboard/rail/payNow'
+import type { PayNow } from '@/components/dashboard/rail/usePayNow'
 import { dayOf } from '@/components/dashboard/rail/todoRules'
 import { entryStatus, eventHref, eventNameOf, rangeWords, STATUS_WORDS, type EntryStatus } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
@@ -37,7 +39,7 @@ export function StatusChip({ status }: { status: EntryStatus }) {
 }
 
 /** One entry as a row of a list: the event, who it is for, the day, the place and section, its status, and View. */
-export function EntryRow({ reg, linkRef }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void }) {
+export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void; pay?: PayNow }) {
   const name = eventNameOf(reg)
   const first = dayOf(reg.tournament_date)
   const detail = [
@@ -54,6 +56,7 @@ export function EntryRow({ reg, linkRef }: { reg: ApiRegistration; linkRef?: (el
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusChip status={entryStatus(reg)} />
+        {pay && <PayNowButton pay={pay} registrationId={reg.id} label={`Pay now, ${reg.is_child_entry && reg.player_name?.trim() ? `${reg.player_name.trim()}’s entry in ` : 'your entry in '}${name}`} className="px-3" />}
         <Link ref={linkRef} to={eventHref(reg)} aria-label={`View ${name}`} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink underline underline-offset-4">
           View
         </Link>

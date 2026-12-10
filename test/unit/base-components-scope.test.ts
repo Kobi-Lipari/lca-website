@@ -65,13 +65,18 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS09 step 31: the four answers of Ask to be its named rep are filter chips too.
     // Moved at WS09 step 34: the Clubs directory's filters are filter chips, drawn only with newClubs and newLook on.
     // Moved at WS03 step 2: the new homepage's hero and its upcoming rows each draw a date tile, drawn only with newHome and newLook on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', FIXTURE].sort())
+    // Moved at WS14: the governance search's year chips (with their counts) are filter chips, drawn only with newAbout on.
+    // Moved at WS08: the TD console's check-in stage draws its filters as filter chips, drawn only with tdConsole on.
+    // Moved at WS02 step 10: the /search page's group chips are filter chips, drawn only with siteSearch on.
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/governance/components/GovernanceSearch.tsx', 'src/areas/workspace/components/CheckInStage.tsx', 'src/pages/SearchPage.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {
     // WS02 step 6's sheet scrolls its list inside the panel (decision D16), its first place off the fixture page.
     // WS09 step 7's club editor scrolls its form inside it, drawn only with clubKeepers on.
-    expect(importersOf('ScrollPanel')).toEqual(['src/areas/clubs/components/ClubEditor.tsx', 'src/components/layout/MobileMenu.tsx', FIXTURE].sort())
+    // WS08's setup checklist scrolls a long step inside it, drawn only with tdConsole on.
+    // WS02 step 10's search panel scrolls its results inside it, drawn only with siteSearch on.
+    expect(importersOf('ScrollPanel')).toEqual(['src/areas/clubs/components/ClubEditor.tsx', 'src/areas/workspace/components/SetupChecklist.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/search/SearchCombobox.tsx', FIXTURE].sort())
   })
 
   it('the statuses and their words are read by StatusBadge, the fixture page and the new club page\'s rows only', () => {
@@ -80,7 +85,8 @@ describe('the new components are drawn on the fixture page only', () => {
 
   it('only the fixture page and the new club page\'s events draw a status tag', () => {
     // WS03 step 2: the new homepage's upcoming rows draw a tag each (LCA or Partner, and how full), drawn only with newHome and newLook on.
-    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/components/home/UpcomingList.tsx', FIXTURE].sort())
+    // WS02 step 10: a search result's tag (Registration open, Opens soon, Partner event), drawn only with siteSearch on.
+    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/components/home/UpcomingList.tsx', 'src/components/search/SearchResults.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages, the member delete window and the Page not found page draw the gold Button', () => {
@@ -92,7 +98,8 @@ describe('the new components are drawn on the fixture page only', () => {
     // WS03 step 2: the new homepage's hero and its membership band draw their one action as the gold Button, drawn only with newHome and newLook on.
     // Decision 126 step 3: the rail's Membership panel draws Join LCA and Renew membership as the gold Button, drawn only with dashboardRail on.
     expect(drawnIn(/\bvariant=(?:"gold"|'gold'|\{\s*['"]gold['"]\s*\})/)).toEqual(
-      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/dashboard/rail/MembershipPanel.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
+      // WS08: the console's next-step strip and the setup checklist draw their one action as the gold Button, drawn only with tdConsole on.
+      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/areas/workspace/components/NextStepStrip.tsx', 'src/areas/workspace/components/SetupChecklist.tsx', 'src/components/dashboard/rail/MembershipPanel.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
     )
   })
 

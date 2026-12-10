@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
+import { HomeSearchBand } from '@/components/search/HomeSearchBand'
 import { NewHome } from '@/components/home/NewHome'
 
 import slide1 from '@/assets/LCA_Slide_1.jpg'
@@ -170,6 +171,7 @@ function TodaysHomePage() {
   return (
     <div>
       <HomeHero />
+      <HomeSearchBand />
 
       {nextTournament && (
         <div className="flex items-center justify-between border-b border-lca-gold/30 bg-lca-gold/10 px-4 py-2 sm:px-6">
