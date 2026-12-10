@@ -163,6 +163,7 @@ function codeFiles(dirs: string[]): string[] {
 /** Each rule and the one file allowed to define it. */
 const DEFINITIONS: Array<[string, string]> = [
   ['rulesFromName', 'domain/events/sectionRules.ts'],
+  ['eventPhase', 'domain/events/eventMode.ts'],
   ['eligibilityProblem', 'domain/events/sectionRules.ts'],
   ['priceEntry', 'domain/registration/pricing.ts'],
   ['priceShownSection', 'domain/registration/pricing.ts'],
