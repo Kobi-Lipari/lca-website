@@ -75,7 +75,9 @@ function criterionOne(): { routes: string[]; detail: boolean } {
 
 /** Every path a Route of src/App.tsx gives, as a pattern that matches a URL path. */
 const ROUTES = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1])
-const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path))
+const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path.split('?')[0]))
+/** The page WS02 step 10 adds to the matrix (AC14 of WS02). */
+const SEARCH_PAGE = '/search'
 
 /** An rgb() colour as the browser computes it, from a hex token. */
 const rgbOf = (hex: string) => `rgb(${hexToRgb(hex).join(', ')})`
@@ -89,7 +91,9 @@ describe('the AC1 matrix reads what the criterion names', () => {
     // WS14 reads /about/minutes in place of /governance/minutes, which redirects there with newAbout on.
     const readRoutes = named.routes.map((r) => (r === '/governance/minutes' ? '/about/minutes' : r))
     for (const route of readRoutes) expect(visited, route).toContain(route)
-    const details = visited.filter((r) => !readRoutes.includes(r) && !WS14_PAGES.includes(r))
+    // WS02 step 10 adds /search to the matrix beside the nine pages the criterion names.
+    expect(visited.filter((r) => r.startsWith(SEARCH_PAGE))).toHaveLength(1)
+    const details = visited.filter((r) => !readRoutes.includes(r) && !WS14_PAGES.includes(r) && !r.startsWith(SEARCH_PAGE))
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
@@ -187,14 +191,16 @@ describe('the AC1 matrix reads what the criterion names', () => {
   })
 
   it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
-    // WS14 adds four pages and takes one away (/governance/minutes becomes /about/minutes); the status file's AC1 row still says the count before it.
-    expect(PAGES).toHaveLength(13)
+    // WS14 adds four pages and takes one away (/governance/minutes becomes /about/minutes), and WS02 step 10 adds /search;
+    // the status file's AC1 row still says the count before them.
+    expect(PAGES).toHaveLength(14)
     expect(LOOKS).toHaveLength(5)
-    const tests = (PAGES.length - 3) * LOOKS.length + 2
+    const recorded = PAGES.length - 4
+    const tests = recorded * LOOKS.length + 2
     expect(tests).toBe(52)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
     expect(ac1).toContain(`${tests} tests`)
-    expect(ac1).toContain(`${(PAGES.length - 3) * LOOKS.length * 2} cells`)
+    expect(ac1).toContain(`${recorded * LOOKS.length * 2} cells`)
     expect(ac1).toContain(`each of the ${tests * 2} cells`)
     expect(status).toContain(`\`test/a11y/scopes.spec.ts\` (${tests} tests on each build;`)
   })
