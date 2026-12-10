@@ -8,7 +8,8 @@ import type { Env } from '../../types'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { recordAdminAction } from '../../utils/admin/audit'
-import { mergedGroups, pairKey, readManualRows, readNotSame, type ExternalRow } from '../../utils/events/external'
+import { mergedGroups, pairKey, possiblePairs, readManualRows, readNotSame, type ExternalRow } from '../../utils/events/external'
+import { EVENT_ID_MAX } from '../../../domain/contracts/selfServe'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -20,20 +21,21 @@ async function feedRows(db: D1Database): Promise<ExternalRow[]> {
   return results ?? []
 }
 
-const brief = (r: ExternalRow & { origin: string }) => ({ id: r.id, name: r.name, start_date: r.start_date, city: r.city ?? null, state: r.state ?? null, origin: r.origin })
+const brief = (r: ExternalRow & { origin: string; created_by?: unknown; reviewed_at?: unknown }) => ({ id: r.id, name: r.name, start_date: r.start_date, city: r.city ?? null, state: r.state ?? null, origin: r.origin as 'feed' | 'manual' })
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authed = await requireAdmin(context.request, context.env)
   if (isResponse(authed)) return authed
   const db = context.env.DB
-  const [feed, manual, notSame] = await Promise.all([feedRows(db), readManualRows(db), readNotSame(db)])
+  const [feed, manual, notSame] = await Promise.all([feedRows(db), readManualRows(db, { includeUnreviewed: true }), readNotSame(db)])
   const groups = mergedGroups(feed, manual, notSame).map((g) => ({ kept: brief(g.kept), merged: g.merged.map(brief) }))
+  const possible = possiblePairs(feed, manual, notSame).map(([a, b]) => [brief(a), brief(b)])
   const { results } = await db.prepare('SELECT pair_key, created_at FROM event_merge_overrides ORDER BY created_at DESC').all().catch(() => ({ results: [] }))
-  return jsonResponse({ groups, overrides: results ?? [] })
+  return jsonResponse({ groups, possible, overrides: results ?? [] })
 }
 
 async function pairFrom(a: unknown, b: unknown): Promise<[string, string] | null> {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b || a === b) return null
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b || a === b || a.length > EVENT_ID_MAX || b.length > EVENT_ID_MAX) return null
   return [a, b]
 }
 

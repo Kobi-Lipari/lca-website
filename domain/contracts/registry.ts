@@ -161,7 +161,7 @@ import {
 } from './registration'
 import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
-  inviteMemberResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
+  inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
@@ -287,6 +287,12 @@ export const contracts = {
   'admin/manual-events/[id]': {
     PUT: { request: manualEventRequestSchema, response: manualEventResponseSchema },
     DELETE: { response: okResponseSchema },
+  },
+  'admin/manual-events/[id]/approve': {
+    POST: { response: okResponseSchema },
+  },
+  'admin/members/invite/resend': {
+    POST: { request: resendSignInRequestSchema, response: resendSignInResponseSchema },
   },
   'admin/event-merges': {
     GET: { response: eventMergesResponseSchema },

@@ -183,6 +183,8 @@ export type AdminAction =
   | 'manual_event_add'
   | 'manual_event_edit'
   | 'manual_event_remove'
+  | 'manual_event_approve'
+  | 'member_invite_resend'
   | 'event_merge_split'
   | 'event_merge_restore'
   | 'member_invite'

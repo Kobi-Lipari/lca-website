@@ -6,7 +6,8 @@ import type { Env } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { recordAdminAction } from '../../../utils/admin/audit'
-import { inviteMember } from '../../../utils/admin/invite'
+import { INVITES_AN_HOUR, INVITE_BUSY_WORDS, INVITE_LIMIT_ROUTE, inviteMember } from '../../../utils/admin/invite'
+import { limit } from '../../../utils/rateLimit'
 import { validateInvite } from '../../../../domain/members/invite'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -14,6 +15,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAdmin(context.request, context.env)
   if (isResponse(authed)) return authed
+  const counted = await limit(context.env, context.request, INVITE_LIMIT_ROUTE, { perHour: INVITES_AN_HOUR, key: authed.member.id })
+  if (!counted.ok) return errorResponse(counted.status === 429 ? INVITE_BUSY_WORDS : counted.error, counted.status)
   const checked = validateInvite(await parseJsonBody<Record<string, unknown>>(context.request))
   if (!checked.ok) return jsonResponse({ error: 'Some fields need attention.', errors: checked.errors }, 400)
   const v = checked.value

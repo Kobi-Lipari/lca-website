@@ -2,7 +2,13 @@
 //
 // One card per external tournament. The feed and the manually added list can
 // carry the same event; at read time two external events are the same when
-// their normalized titles match and their start dates are within 90 days.
+// their normalized titles match, their start dates are within 90 days, and
+// the records may stand for one another:
+//   - feed with feed: never (the feed is one source of truth per event);
+//   - feed with manual: the states match and, where both name a city, the
+//     normalized cities match;
+//   - manual with manual: made by the same person (two people's entries both
+//     show, and the admin view lists them as possible duplicates).
 // Pure code: every listing and the API read this one rule. An LCA event is
 // never merged and never hidden.
 
@@ -34,6 +40,11 @@ export interface DedupeEvent {
   name: string
   start_date: string
   origin: EventOrigin
+  city?: string | null
+  state?: string | null
+  /** Manual records: who made it, and when (stored time). */
+  created_by?: string | null
+  created_at?: string | null
 }
 
 export interface DedupeGroup<T extends DedupeEvent> {
@@ -55,36 +66,84 @@ export function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`
 }
 
+/** A city or state as compared: lower case, no punctuation, one space. */
+export function normalizePlace(value: string | null | undefined): string {
+  return (value ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim()
+}
+
 const RANK: Record<EventOrigin, number> = { lca: 0, feed: 1, manual: 2 }
+
+/** True when the two records have the same title and fall within the window, whoever made them. */
+function sameTitleAndTime(a: DedupeEvent, b: DedupeEvent): boolean {
+  if (a.origin === 'lca' || b.origin === 'lca') return false
+  const t = normalizeTitle(a.name)
+  return t !== '' && t === normalizeTitle(b.name) && daysBetween(a.start_date, b.start_date) <= MERGE_WINDOW_DAYS
+}
+
+/** True when two records of the same title and time may stand for one another, by the rules above. */
+export function mayMerge(a: DedupeEvent, b: DedupeEvent): boolean {
+  if (!sameTitleAndTime(a, b)) return false
+  if (a.origin === 'feed' && b.origin === 'feed') return false
+  if (a.origin === 'manual' && b.origin === 'manual') return !!a.created_by && a.created_by === b.created_by
+  const sa = normalizePlace(a.state)
+  const sb = normalizePlace(b.state)
+  if (!sa || sa !== sb) return false
+  const ca = normalizePlace(a.city)
+  const cb = normalizePlace(b.city)
+  return !ca || !cb || ca === cb
+}
+
+/** Which of two records is shown: the feed's over a manual one; among manual ones the earlier created_at; then the earlier read. */
+function better<T extends DedupeEvent>(a: T, b: T): T {
+  if (RANK[a.origin] !== RANK[b.origin]) return RANK[a.origin] < RANK[b.origin] ? a : b
+  if (a.origin === 'manual' && a.created_at && b.created_at && a.created_at !== b.created_at) return a.created_at < b.created_at ? a : b
+  return a
+}
 
 /**
  * Groups the external events. `notSame` holds pairKey values an admin said
- * are different events. Order of the answer follows the order of `events`
- * (the first record of each group). Within a group the feed record is kept,
- * else the manual one; ties go to the earlier record read, so the answer is
- * stable. Events of origin 'lca' are always their own group.
+ * are different events. The answer follows the order of `events` (the first
+ * record of each group). A group needs every member to be allowed to merge
+ * with every other (no chaining). Events of origin 'lca' are always alone.
  */
 export function groupEvents<T extends DedupeEvent>(events: T[], notSame: ReadonlySet<string> = new Set()): DedupeGroup<T>[] {
-  const groups: { members: T[]; title: string }[] = []
+  const groups: T[][] = []
   for (const e of events) {
-    const title = e.origin === 'lca' ? '' : normalizeTitle(e.name)
-    let home: { members: T[]; title: string } | undefined
-    if (title) {
-      home = groups.find((g) => g.title === title
-        && g.members.every((m) => daysBetween(m.start_date, e.start_date) <= MERGE_WINDOW_DAYS
-          && !notSame.has(pairKey(m.id, e.id))))
-    }
-    if (home) home.members.push(e)
-    else groups.push({ members: [e], title })
+    const home = e.origin === 'lca' ? undefined
+      : groups.find((g) => g.every((m) => mayMerge(m, e) && !notSame.has(pairKey(m.id, e.id))))
+    if (home) home.push(e)
+    else groups.push([e])
   }
   return groups.map((g) => {
-    let kept = g.members[0]
-    for (const m of g.members) if (RANK[m.origin] < RANK[kept.origin]) kept = m
-    return { kept, merged: g.members.filter((m) => m !== kept) }
+    const kept = g.reduce((best, m) => better(best, m))
+    return { kept, merged: g.filter((m) => m !== kept) }
   })
 }
 
 /** One card per group, in the order of the first record of each. */
 export function dedupeEvents<T extends DedupeEvent>(events: T[], notSame: ReadonlySet<string> = new Set()): T[] {
   return groupEvents(events, notSame).map((g) => g.kept)
+}
+
+/**
+ * Pairs the merge does NOT join but an admin may want to look at: the same
+ * title within the window where at least one is a manual entry and they are
+ * not one group (two people's manual entries, or a feed and a manual one in
+ * another place). Pairs an admin has answered "not the same" are left out.
+ */
+export function possibleDuplicates<T extends DedupeEvent>(events: T[], notSame: ReadonlySet<string> = new Set()): [T, T][] {
+  const where = new Map<string, DedupeGroup<T>>()
+  for (const g of groupEvents(events, notSame)) for (const m of [g.kept, ...g.merged]) where.set(m.id, g)
+  const out: [T, T][] = []
+  for (let i = 0; i < events.length; i++) {
+    for (let j = i + 1; j < events.length; j++) {
+      const a = events[i]
+      const b = events[j]
+      if (a.origin !== 'manual' && b.origin !== 'manual') continue
+      if (!sameTitleAndTime(a, b) || notSame.has(pairKey(a.id, b.id))) continue
+      if (where.get(a.id) === where.get(b.id)) continue
+      out.push([a, b])
+    }
+  }
+  return out
 }

@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  FieldError, addManualEvent, listManualEvents, listMergeGroups, markNotSame, removeManualEvent, saveManualEvent,
-  type ApiManualEvent, type ApiManualScope, type ApiMergeGroup,
+  FieldError, addManualEvent, approveManualEvent, listManualEvents, listMergeGroups, markNotSame, removeManualEvent, saveManualEvent,
+  type ApiEventBrief, type ApiManualEvent, type ApiManualScope, type ApiMergeGroup,
 } from '@/areas/admin/selfServeApi'
 import { validateManualEvent, type ManualEventErrors, type ManualEventField } from '@domain/events/manual'
 import { formatDate } from '@domain/format'
@@ -25,7 +25,7 @@ const FIELDS: { key: ManualEventField; label: string; hint?: string; type?: stri
   { key: 'link', label: 'Link to the event page', type: 'url', hint: 'Starts with https://', required: true },
   { key: 'rating_system', label: 'Rating system', hint: 'For example US Chess regular.' },
   { key: 'eligibility', label: 'Eligibility', hint: 'For example open to all, or K-12 only.' },
-  { key: 'contact', label: 'Contact', hint: 'An email address, phone number or name.' },
+  { key: 'contact', label: 'Contact', hint: 'An email address, phone number or name. It is shown publicly on the event card.' },
 ]
 
 const EMPTY: Record<ManualEventField, string> = {
@@ -39,12 +39,13 @@ function toForm(e: ApiManualEvent): Record<ManualEventField, string> {
 }
 
 /** Data a page that draws the panel from fixed data gives it, so nothing is asked of the server. */
-export interface ManualEventsPreload { events: ApiManualEvent[]; groups: ApiMergeGroup[] }
+export interface ManualEventsPreload { events: ApiManualEvent[]; groups: ApiMergeGroup[]; possible?: [ApiEventBrief, ApiEventBrief][] }
 
 export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; preload?: ManualEventsPreload }) {
   const [events, setEvents] = useState<ApiManualEvent[] | null>(preload?.events ?? null)
   const [scope, setScope] = useState<ApiManualScope>({ kind: 'all' })
   const [groups, setGroups] = useState<ApiMergeGroup[] | null>(preload?.groups ?? null)
+  const [possible, setPossible] = useState<[ApiEventBrief, ApiEventBrief][]>(preload?.possible ?? [])
   const [form, setForm] = useState<Record<ManualEventField, string>>(EMPTY)
   const [editing, setEditing] = useState<string | null>(null)
   const [errors, setErrors] = useState<ManualEventErrors>({})
@@ -59,9 +60,9 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
     let cancelled = false
     listManualEvents()
       .then(async (a) => {
-        const g = isAdmin ? (await listMergeGroups()).groups : null
+        const m = isAdmin ? await listMergeGroups() : null
         if (cancelled) return
-        setEvents(a.events); setScope(a.scope); setGroups(g)
+        setEvents(a.events); setScope(a.scope); setGroups(m?.groups ?? null); setPossible(m?.possible ?? [])
       })
       .catch((err) => {
         if (cancelled) return
@@ -84,7 +85,7 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
     try {
       if (editing) await saveManualEvent(editing, checked.value)
       else await addManualEvent(checked.value)
-      setNote({ text: editing ? 'Saved.' : 'Added. It shows with the partner events once manual events are turned on.', bad: false })
+      setNote({ text: isAdmin ? (editing ? 'Saved.' : 'Added. It shows with the partner events once manual events are turned on.') : 'Saved. An LCA admin reviews it before it shows on the public lists.', bad: false })
       setForm(EMPTY); setEditing(null)
       await load()
     } catch (err) {
@@ -97,6 +98,11 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
     if (!window.confirm(`Remove “${ev.name}”? This cannot be undone.`)) return
     try { await removeManualEvent(ev.id); setNote({ text: 'Removed.', bad: false }); await load() }
     catch (err) { setNote({ text: err instanceof Error ? err.message : 'Not removed.', bad: true }) }
+  }
+
+  async function approve(ev: ApiManualEvent) {
+    try { await approveManualEvent(ev.id); setNote({ text: `Approved “${ev.name}”.`, bad: false }); await load() }
+    catch (err) { setNote({ text: err instanceof Error ? err.message : 'Not approved.', bad: true }) }
   }
 
   async function split(a: string, b: string) {
@@ -112,7 +118,7 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
       </p>
 
       <form onSubmit={submit} noValidate aria-labelledby="me-form-title" className="rounded-xl border bg-card p-5 shadow-sm">
-        <h3 id="me-form-title" className="mb-1 text-base font-semibold text-ink">{editing ? 'Change an external tournament' : 'Add an external tournament'}</h3>
+        <h3 id="me-form-title" className="mb-1 text-base font-semibold text-ink">{editing ? 'Change an outside tournament' : isAdmin ? 'Add an external tournament' : 'Add an outside tournament'}</h3>
         <p className="mb-4 text-sm text-muted-foreground">
           For an event the US Chess feed does not carry.{scope.kind === 'state' ? ` You can add events in ${scope.state}.` : ''} Fields marked required must be filled in.
         </p>
@@ -140,7 +146,7 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
       </form>
 
       <section aria-labelledby="me-list-title">
-        <h3 id="me-list-title" className="mb-3 text-base font-semibold text-ink">{isAdmin ? 'Added by hand' : 'Added by you'}</h3>
+        <h3 id="me-list-title" className="mb-3 text-base font-semibold text-ink">{isAdmin ? 'Added by hand' : 'Your outside tournaments'}</h3>
         {events === null ? <p className="text-sm text-muted-foreground">Loading…</p>
           : events.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No tournaments added by hand yet. Use the form above to add the first one.</p>
             : (
@@ -148,10 +154,14 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
                 {events.map((ev) => (
                   <li key={ev.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
-                      <p className="font-medium text-ink">{ev.name}</p>
-                      <p className="text-sm text-muted-foreground">{formatDate(ev.start_date, { year: true })} · {[ev.city, ev.state].filter(Boolean).join(', ')}</p>
+                      <p className="font-medium text-ink">{ev.name}
+                        {isAdmin && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs font-normal text-ink">Added by hand</span>}
+                        {!ev.reviewed_at && <span className="ml-2 rounded border border-lca-gold px-1.5 py-0.5 text-xs font-normal text-ink">Waiting for approval</span>}
+                      </p>
+                      <p className="text-sm text-muted-foreground">{formatDate(ev.start_date, { year: true })} · {[ev.city, ev.state].filter(Boolean).join(', ')}{isAdmin && ev.created_by_name ? ` · added by ${ev.created_by_name}` : ''}</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {isAdmin && !ev.reviewed_at && <Button type="button" className="min-h-11" aria-label={`Approve ${ev.name}`} onClick={() => void approve(ev)}>Approve</Button>}
                       <Button type="button" variant="outline" className="min-h-11" aria-label={`Change ${ev.name}`} onClick={() => { setEditing(ev.id); setForm(toForm(ev)); setErrors({}); document.getElementById("mev-name")?.focus() }}>Change</Button>
                       <Button type="button" variant="outline" className="min-h-11" aria-label={`Remove ${ev.name}`} onClick={() => void remove(ev)}>Remove</Button>
                     </div>
@@ -184,6 +194,21 @@ export function ManualEventsPanel({ isAdmin, preload }: { isAdmin: boolean; prel
                   ))}
                 </ul>
               )}
+        </section>
+      )}
+
+      {isAdmin && possible.length > 0 && (
+        <section aria-labelledby="me-possible-title">
+          <h3 id="me-possible-title" className="mb-1 text-base font-semibold text-ink">Possible duplicates</h3>
+          <p className="mb-3 text-sm text-muted-foreground">These have the same title and nearby dates but are shown as separate cards, because they come from different people or different places. If they are different events, choose “Not the same event” to stop listing them here; to remove one, use the list above.</p>
+          <ul className="space-y-3">
+            {possible.map(([a, b]) => (
+              <li key={`${a.id}|${b.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+                <span className="text-sm text-ink">{a.name} ({a.origin === 'feed' ? 'feed' : 'by hand'}, {[a.city, a.state].filter(Boolean).join(', ') || 'no place'}) and {b.name} ({b.origin === 'feed' ? 'feed' : 'by hand'}, {[b.city, b.state].filter(Boolean).join(', ') || 'no place'})</span>
+                <Button type="button" variant="outline" className="min-h-11" aria-label={`Not the same event: ${a.name} and ${b.name}`} onClick={() => void split(a.id, b.id)}>Not the same event</Button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

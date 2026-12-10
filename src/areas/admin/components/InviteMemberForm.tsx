@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { FieldError, inviteMember } from '@/areas/admin/selfServeApi'
+import { FieldError, inviteMember, resendSignIn } from '@/areas/admin/selfServeApi'
 import { INVITE_ROLES, validateInvite, type InviteErrors } from '@domain/members/invite'
 
 const ROLE_LABEL: Record<(typeof INVITE_ROLES)[number], string> = {
@@ -20,6 +20,8 @@ export function InviteMemberForm({ clubs, onInvited }: { clubs: { id: string; na
   const [errors, setErrors] = useState<InviteErrors>({})
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  // The address of a member who already exists, so "Send a new sign-in link" can be offered for them.
+  const [existing, setExisting] = useState<string | null>(null)
   const noteRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (note) noteRef.current?.focus() }, [note])
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((p) => ({ ...p, [k]: e.target.value }))
@@ -28,7 +30,7 @@ export function InviteMemberForm({ clubs, onInvited }: { clubs: { id: string; na
     e.preventDefault()
     const checked = validateInvite(form)
     if (!checked.ok) { setErrors(checked.errors); setNote({ text: 'Some fields need attention. Fix the marked fields and send again.', bad: true }); return }
-    setErrors({}); setBusy(true)
+    setErrors({}); setBusy(true); setExisting(null)
     try {
       const res = await inviteMember(checked.value)
       setNote({ text: res.emailSent ? `Invitation sent to ${checked.value.fullName}.` : `${checked.value.fullName} was added, but the email could not be sent. Ask them to use “Email me a sign-in link” on the sign-in page.`, bad: !res.emailSent })
@@ -36,8 +38,17 @@ export function InviteMemberForm({ clubs, onInvited }: { clubs: { id: string; na
       onInvited?.()
     } catch (err) {
       if (err instanceof FieldError) setErrors(err.errors as InviteErrors)
-      setNote({ text: err instanceof Error ? err.message : 'Not sent.', bad: true })
+      if ((err as { status?: number }).status === 409) { setExisting(checked.value.email); setNote({ text: 'Already a member. They can sign in, or you can send them a new sign-in link.', bad: true }) }
+      else setNote({ text: err instanceof Error ? err.message : 'Not sent.', bad: true })
     } finally { setBusy(false) }
+  }
+
+  async function resend() {
+    if (!existing) return
+    setBusy(true)
+    try { await resendSignIn(existing); setExisting(null); setNote({ text: 'A new sign-in link was sent.', bad: false }) }
+    catch (err) { setNote({ text: err instanceof Error ? err.message : 'Not sent.', bad: true }) }
+    finally { setBusy(false) }
   }
 
   const field = (id: keyof typeof form, label: string, extra: { type?: string; hint?: string; required?: boolean } = {}) => {
@@ -81,7 +92,10 @@ export function InviteMemberForm({ clubs, onInvited }: { clubs: { id: string; na
           </div>
         )}
       </div>
-      <div className="mt-5"><Button type="submit" className="min-h-11" disabled={busy}>{busy ? 'Sending…' : 'Send invitation'}</Button></div>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Button type="submit" className="min-h-11" disabled={busy}>{busy ? 'Sending…' : 'Send invitation'}</Button>
+        {existing && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void resend()}>Send a new sign-in link</Button>}
+      </div>
     </form>
   )
 }

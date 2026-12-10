@@ -35,10 +35,40 @@ export function inviteEmail(siteUrl: string, name: string, link: string) {
   }
 }
 
+/** How many invitations and new sign-in links one admin may send in an hour. */
+export const INVITES_AN_HOUR = 30
+export const INVITE_LIMIT_ROUTE = 'admin/members/invite'
+export const INVITE_BUSY_WORDS = 'You have sent too many invitations this hour. Try again in an hour.'
+
+/** Makes a one-time sign-in link for an address and mails it; false when either step fails. Nothing logged names the address. */
+export async function sendSignInLink(env: Env, request: Request, name: string, email: string): Promise<boolean> {
+  try {
+    const siteUrl = resolveSiteUrl(env, request)
+    const { data: link } = await getSupabaseAdmin(env, { quiet: true }).auth.admin.generateLink({ type: 'magiclink', email, options: { redirectTo: siteUrl } })
+    const url = link?.properties?.action_link
+    if (!url) return false
+    await sendEmail(env, { to: email, ...inviteEmail(siteUrl, name, url) })
+    return true
+  } catch (err) {
+    console.warn(`sign-in link: the email was not sent (${err instanceof Error ? 'error' : 'unknown'})`)
+    return false
+  }
+}
+
+export type ResendResult = { kind: 'sent'; member: MemberRow } | { kind: 'none' } | { kind: 'failed' }
+
+/** Sends an existing member a new one-time sign-in link. A guest profile and a child account with no login of its own get none. */
+export async function resendSignIn(env: Env, request: Request, email: string): Promise<ResendResult> {
+  const member = await env.DB.prepare("SELECT * FROM members WHERE lower(email) = ? AND role != 'guest' AND guardian_id IS NULL").bind(email).first<MemberRow>()
+  if (!member) return { kind: 'none' }
+  return (await sendSignInLink(env, request, member.full_name, email)) ? { kind: 'sent', member } : { kind: 'failed' }
+}
+
 export async function inviteMember(env: Env, request: Request, input: InviteInput): Promise<InviteResult> {
   const existing = await env.DB.prepare('SELECT id FROM members WHERE lower(email) = ?').bind(input.email).first()
   if (existing) return { kind: 'exists' }
   const supabase = getSupabaseAdmin(env, { quiet: true })
+  let createdId: string | null = null
   try {
     const { data, error } = await supabase.auth.admin.createUser({
       email: input.email,
@@ -47,27 +77,20 @@ export async function inviteMember(env: Env, request: Request, input: InviteInpu
     })
     if (error) return alreadyRegistered(error) ? { kind: 'exists' } : { kind: 'failed' }
     if (!data.user?.id) return { kind: 'failed' }
-    await upsertMemberFromAuth(env.DB, { id: data.user.id, email: input.email, user_metadata: { full_name: input.fullName, uscf_id: input.uscfId } }, env)
-    if (input.clubId) await env.DB.prepare('UPDATE members SET club_id = ? WHERE id = ?').bind(input.clubId, data.user.id).run()
-    if (input.role !== 'member') await updateMemberRole(env.DB, env, data.user.id, input.role)
-    const member = await getMemberById(env.DB, data.user.id)
-    if (!member) return { kind: 'failed' }
-
-    const siteUrl = resolveSiteUrl(env, request)
-    let emailSent = false
-    const { data: link } = await supabase.auth.admin.generateLink({ type: 'magiclink', email: input.email, options: { redirectTo: siteUrl } })
-    const url = link?.properties?.action_link
-    if (url) {
-      const mail = inviteEmail(siteUrl, input.fullName, url)
-      try {
-        await sendEmail(env, { to: input.email, ...mail })
-        emailSent = true
-      } catch (err) {
-        console.warn(`member invite: the email was not sent (${err instanceof Error ? 'error' : 'unknown'})`)
-      }
-    }
+    createdId = data.user.id
+    await upsertMemberFromAuth(env.DB, { id: createdId, email: input.email, user_metadata: { full_name: input.fullName, uscf_id: input.uscfId } }, env)
+    if (input.clubId) await env.DB.prepare('UPDATE members SET club_id = ? WHERE id = ?').bind(input.clubId, createdId).run()
+    if (input.role !== 'member') await updateMemberRole(env.DB, env, createdId, input.role)
+    const member = await getMemberById(env.DB, createdId)
+    if (!member) throw new Error('member row missing')
+    const emailSent = await sendSignInLink(env, request, input.fullName, input.email)
     return { kind: 'made', member, emailSent }
   } catch {
+    // Leave nothing half made: take the new sign-in user and any row of it away, so a retry starts clean. Best effort, and nothing logged names the address.
+    if (createdId) {
+      try { await env.DB.prepare('DELETE FROM members WHERE id = ?').bind(createdId).run() } catch { /* a later retry meets the row and answers "exists" */ }
+      try { await supabase.auth.admin.deleteUser(createdId) } catch { /* the user stays; a retry meets it as already registered */ }
+    }
     return { kind: 'failed' }
   }
 }

@@ -122,7 +122,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const chTournaments = MANUAL_EVENTS_ON
     ? mergeExternal(
       feedTournaments as unknown as ExternalRow[],
-      await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true' }),
+      await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true', homeRows: home ? HOME_ROWS : undefined }),
       await readNotSame(context.env.DB),
     )
     : feedTournaments

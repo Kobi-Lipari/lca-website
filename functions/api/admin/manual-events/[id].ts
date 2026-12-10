@@ -27,12 +27,15 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const checked = validateManualEvent(body, authed.scope)
   if (!checked.ok) return jsonResponse({ error: 'Some fields need attention.', errors: checked.errors }, 400)
   const v = checked.value
+  // An admin's save is a review; a rep's change takes the approval back, so an approved card cannot be swapped for another.
+  const admin = authed.scope.kind === 'all'
   await context.env.DB.prepare(
     `UPDATE manual_events SET name = ?, start_date = ?, end_date = ?, organizer = ?, city = ?, state = ?, venue = ?,
-       rating_system = ?, eligibility = ?, contact = ?, link = ?, updated_at = datetime('now') WHERE id = ?`,
-  ).bind(v.name, v.start_date, v.end_date, v.organizer, v.city, v.state, v.venue, v.rating_system, v.eligibility, v.contact, v.link, found.row.id).run()
+       rating_system = ?, eligibility = ?, contact = ?, link = ?, updated_at = datetime('now'),
+       reviewed_at = ${admin ? "datetime('now')" : 'NULL'}, reviewed_by = ? WHERE id = ?`,
+  ).bind(v.name, v.start_date, v.end_date, v.organizer, v.city, v.state, v.venue, v.rating_system, v.eligibility, v.contact, v.link, admin ? authed.member.id : null, found.row.id).run()
   await recordAdminAction(context.env.DB, authed.member, { action: 'manual_event_edit', targetLabel: v.name, detail: { id: found.row.id } })
-  return jsonResponse({ event: { id: found.row.id, ...v } })
+  return jsonResponse({ event: { id: found.row.id, ...v }, reviewed: admin })
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {

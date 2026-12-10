@@ -426,6 +426,10 @@ export const manualEvents = sqliteTable('manual_events', {
   createdBy: text('created_by'),
   createdAt: text('created_at').default(sql`(datetime('now'))`),
   updatedAt: text('updated_at').default(sql`(datetime('now'))`),
+  /** When an LCA admin approved it (0103). An entry by an admin is approved on save; one by a club rep stays out of the public read until an admin approves it, and a change by a rep clears it again. */
+  reviewedAt: text('reviewed_at'),
+  /** The admin who approved it, kept by id with no foreign key. */
+  reviewedBy: text('reviewed_by'),
 },
 (table) => [
   index('idx_manual_events_start_date').on(table.startDate),

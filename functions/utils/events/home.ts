@@ -129,7 +129,7 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
   const newest = (syncRes.results?.[0] as { newest: string | null } | undefined)?.newest ?? null
   if (!MANUAL_EVENTS_ON) return { lca, partners, partnersSyncedAt: newest }
   // Events added by hand join the partner rows, one card per event.
-  const manual = await readManualRows(db, { state: 'LA', upcoming: true })
+  const manual = await readManualRows(db, { state: 'LA', upcoming: true, homeRows: 5 })
   const feedAsRows = partners as unknown as ExternalRow[]
   const merged = mergeExternal(
     feedAsRows.map((p) => ({ ...p, start_date: String(p.date) })),

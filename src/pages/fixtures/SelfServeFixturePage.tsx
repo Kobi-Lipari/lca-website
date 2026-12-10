@@ -10,12 +10,16 @@ import { ManualEventsPanel, type ManualEventsPreload } from '@/areas/admin/compo
 const PRELOAD: ManualEventsPreload = {
   events: [{
     id: 'manual-fx-1', name: 'Bayou Spring Open', start_date: '2027-03-06', end_date: '2027-03-07', organizer: 'Made Up Chess Club',
-    city: 'Lafayette', state: 'LA', venue: null, rating_system: null, eligibility: null, contact: null, link: 'https://example.org/bayou',
+    city: 'Lafayette', state: 'LA', venue: null, rating_system: null, eligibility: null, contact: null, link: 'https://example.org/bayou', reviewed_at: null, created_by_name: 'Pat Example',
   }],
   groups: [{
     kept: { id: 'ch-fx-1', name: 'Crescent City Open', start_date: '2027-05-01', city: 'Houma', state: 'LA', origin: 'feed' },
     merged: [{ id: 'manual-fx-2', name: 'Annual Crescent City Open', start_date: '2027-05-03', city: 'Houma', state: 'LA', origin: 'manual' }],
   }],
+  possible: [[
+    { id: 'manual-fx-3', name: 'Twin Open', start_date: '2027-06-01', city: 'Lafayette', state: 'LA', origin: 'manual' },
+    { id: 'manual-fx-4', name: 'Twin Open', start_date: '2027-06-02', city: 'Lafayette', state: 'LA', origin: 'manual' },
+  ]],
 }
 
 export function SelfServeFixture() {

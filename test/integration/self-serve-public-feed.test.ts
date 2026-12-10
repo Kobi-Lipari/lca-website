@@ -18,8 +18,9 @@ vi.mock('../../functions/utils/events/external', async (importOriginal) => {
 type Row = { id: string; name: string; source: string; manual?: boolean; is_lca: number }
 const names = async () => ((await (await invoke(feed, { path: '/api/clearinghouse?upcoming=true' })).json()) as { tournaments: Row[] }).tournaments
 
-async function manual(id: string, name: string, date: string) {
-  await env.DB.prepare(`INSERT INTO manual_events (id, name, start_date, city, state, organizer, link) VALUES (?, ?, ?, 'Houma', 'LA', 'Made Up', 'https://example.org/x')`).bind(id, name, date).run()
+async function manual(id: string, name: string, date: string, more: { city?: string; state?: string; reviewed?: boolean; by?: string } = {}) {
+  await env.DB.prepare(`INSERT INTO manual_events (id, name, start_date, city, state, organizer, link, created_by, reviewed_at) VALUES (?, ?, ?, ?, ?, 'Made Up', 'https://example.org/x', ?, ${more.reviewed === false ? 'NULL' : "datetime('now')"})`)
+    .bind(id, name, date, more.city ?? 'Houma', more.state ?? 'LA', more.by ?? 'u1').run()
 }
 
 beforeEach(async () => {
@@ -51,6 +52,36 @@ describe('GET /api/clearinghouse and manual events', () => {
     expect(rows.some((r) => r.id === 'ch-pub-1')).toBe(true)
     const only = rows.find((r) => r.id === 'manual-2')
     expect(only).toMatchObject({ source: 'clearinghouse', manual: true, is_lca: 0 })
+  })
+
+  it('keeps a manual entry in another state or city from hiding a feed event (the hijack)', async () => {
+    flags.on = true
+    await manual('manual-tx', 'Crescent City Open', '2099-05-03', { state: 'TX' })
+    await manual('manual-city', 'Crescent City Open', '2099-05-04', { city: 'Shreveport', by: 'u2' })
+    const ids = (await names()).map((r) => r.id)
+    expect(ids).toContain('ch-pub-1')
+    expect(ids).toContain('manual-tx')
+    expect(ids).toContain('manual-city')
+  })
+
+  it('leaves an entry nobody has approved out of every public read, and carries no private field', async () => {
+    flags.on = true
+    await manual('manual-wait', 'Waiting Open', '2099-06-01', { reviewed: false })
+    await manual('manual-ok', 'Approved Open', '2099-06-02')
+    const res = await invoke(feed, { path: '/api/clearinghouse?upcoming=true' })
+    const text = JSON.stringify(await res.json())
+    expect(text).not.toContain('manual-wait')
+    expect(text).toContain('manual-ok')
+    for (const key of ['created_by', 'created_at', 'reviewed_at', 'reviewed_by', '"origin"']) expect(text).not.toContain(key)
+  })
+
+  it('reads at most five manual rows in Louisiana and five elsewhere for the home view', async () => {
+    flags.on = true
+    for (let i = 0; i < 8; i++) await manual(`manual-la-${i}`, `Home LA ${i} Classic`, `2099-07-0${i + 1}`)
+    for (let i = 0; i < 8; i++) await manual(`manual-tx-${i}`, `Home TX ${i} Classic`, `2099-08-0${i + 1}`, { state: 'TX' })
+    const rows = ((await (await invoke(feed, { path: '/api/clearinghouse?upcoming=true&view=home' })).json()) as { tournaments: Row[] }).tournaments.filter((r) => r.id.startsWith('manual-'))
+    expect(rows.filter((r) => r.id.startsWith('manual-la-'))).toHaveLength(5)
+    expect(rows.filter((r) => r.id.startsWith('manual-tx-'))).toHaveLength(5)
   })
 
   it('keeps both cards after a not-the-same answer, and never hides an LCA event of the same name', async () => {
