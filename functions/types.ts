@@ -2,6 +2,8 @@
 import type { NameCheck } from '../domain/members/nameParts'
 export interface Env {
   DB: D1Database
+  /** Cloudflare Pages' binding to the site's built files; absent where the runtime gives none, as in a test. */
+  ASSETS?: Fetcher
   SUPABASE_URL: string
   SUPABASE_SERVICE_ROLE_KEY: string
   STRIPE_SECRET_KEY: string

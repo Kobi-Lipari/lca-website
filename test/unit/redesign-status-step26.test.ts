@@ -234,8 +234,12 @@ describe('REDESIGN_STATUS.md, step 26: the step block', () => {
     const ws01 = allowlist.filter((e) => !WS02_FILES.includes(e.file))
     const uses = ws01.reduce((n, e) => n + e.count, 0)
     // Decision 119 retired one entry and one use since, the homepage's Facebook mark in Facebook's blue.
-    expect([ws01.length + 1, uses + 1]).toEqual([35, 49])
-    expect(verify).toContain(`from 43 entries and 57 uses to ${ws01.length + 1} and ${uses + 1}`)
+    // And WS03 deleted HeroSlideshow, whose controls held four entries and six uses, all white veils.
+    const SLIDESHOW_ENTRIES_RETIRED = 4
+    const SLIDESHOW_USES_RETIRED = 6
+    const [entriesThen, usesThen] = [ws01.length + 1 + SLIDESHOW_ENTRIES_RETIRED, uses + 1 + SLIDESHOW_USES_RETIRED]
+    expect([entriesThen, usesThen]).toEqual([35, 49])
+    expect(verify).toContain(`from 43 entries and 57 uses to ${entriesThen} and ${usesThen}`)
     const badge = loadMap(STATUS_MAP).keep.filter((k) => k.file === 'src/components/StatusBadge.tsx')
     expect(badge).toHaveLength(14)
     for (const k of badge) expect(k.contains, k.class).toBeDefined()

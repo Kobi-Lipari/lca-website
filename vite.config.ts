@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { PREPAINT_SCRIPT } from './src/lib/colorScheme.ts'
+import { HERO_PICTURE_NAME, HERO_PRELOAD_FILE, type HeroPreloadManifest } from './domain/events/heroPicture.ts'
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS (FLAG_OVERRIDE_MODE in src/lib/features.ts). */
 const FLAG_OVERRIDE_MODE = 'a11y'
@@ -149,11 +150,39 @@ export function inlineAsset(file: string): false | undefined {
   return SIZED_LOGO.test(file) ? false : undefined
 }
 
+/**
+ * The hero picture's AVIF files in a build, by width, with the addresses the
+ * build gave them: every asset named LCA_Slide_1-<width>-<hash>.avif. The page
+ * function for `/` writes these into a preload, so the first HTML names the
+ * picture the script would only ask for once it ran.
+ */
+export function heroPreloadManifest(fileNames: readonly string[]): HeroPreloadManifest {
+  const pattern = new RegExp(`(?:^|/)${HERO_PICTURE_NAME}-(\\d+)(?:-[^/]*)?\\.avif$`)
+  const avif = fileNames.flatMap((name) => {
+    const m = pattern.exec(name)
+    return m ? [{ src: `/${name.replace(/^\//, '')}`, width: Number(m[1]) }] : []
+  })
+  return { avif: avif.sort((a, b) => a.width - b.width) }
+}
+
+/** Writes HERO_PRELOAD_FILE beside the build's pages, from the files the bundle holds; nothing when it holds none. */
+export function heroPreloadPlugin(): Plugin {
+  return {
+    name: 'lca-hero-preload',
+    generateBundle(_options, bundle) {
+      const manifest = heroPreloadManifest(Object.keys(bundle))
+      if (manifest.avif.length === 0) return
+      this.emitFile({ type: 'asset', fileName: HERO_PRELOAD_FILE, source: JSON.stringify(manifest) })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     prepaintPlugin(),
+    heroPreloadPlugin(),
   ],
   build: {
     // The logo's sized copies stay files of their own (inlineAsset).

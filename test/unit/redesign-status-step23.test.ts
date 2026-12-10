@@ -77,9 +77,11 @@ describe('REDESIGN_STATUS.md, step 23: the acceptance row', () => {
   it('states the kept counts the map and the tree hold', () => {
     const map = loadMap(DEFAULT_MAP)
     const kept = planRewrite(ROOT, map, 'check').kept
-    const veils = kept.filter((k) => parseToken(k.token).modifier !== '').length
-    const mats = kept.length - veils
-    expect(row).toContain(`the ${kept.length} \`bg-white\` left are keep entries with a reason`)
+    // The six veils of the slideshow's controls left the tree with HeroSlideshow (WS03); the record states the step's own figures.
+    const SLIDESHOW_VEILS_RETIRED = 6
+    const veils = kept.filter((k) => parseToken(k.token).modifier !== '').length + SLIDESHOW_VEILS_RETIRED
+    const mats = kept.length - (veils - SLIDESHOW_VEILS_RETIRED)
+    expect(row).toContain(`the ${kept.length + SLIDESHOW_VEILS_RETIRED} \`bg-white\` left are keep entries with a reason`)
     expect(row).toContain(`${WORDS[mats] ?? mats} white mats`)
     expect(row).toContain(`${veils} translucent veils on navy`)
   })

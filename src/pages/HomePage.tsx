@@ -1,7 +1,7 @@
 // src/pages/HomePage.tsx
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, Calendar, ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
+import { ArrowRight, Building2, Calendar, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FacebookFeed } from '@/components/FacebookFeed'
 import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
@@ -15,13 +15,10 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
+import { HomeSearchBand } from '@/components/search/HomeSearchBand'
 import { NewHome } from '@/components/home/NewHome'
 
 import slide1 from '@/assets/LCA_Slide_1.jpg'
-import slide2 from '@/assets/LCA_Slide_2.jpg'
-import slide3 from '@/assets/LCA_Slide_3.jpg'
-import slide4 from '@/assets/LCA_Slide_4.jpg'
-import slide5 from '@/assets/LCA_Slide_5.jpg'
 import slide1Avif640 from '@/assets/generated/LCA_Slide_1-640.avif'
 import slide1Avif1024 from '@/assets/generated/LCA_Slide_1-1024.avif'
 import slide1Avif1600 from '@/assets/generated/LCA_Slide_1-1600.avif'
@@ -29,16 +26,12 @@ import slide1Webp640 from '@/assets/generated/LCA_Slide_1-640.webp'
 import slide1Webp1024 from '@/assets/generated/LCA_Slide_1-1024.webp'
 import slide1Webp1600 from '@/assets/generated/LCA_Slide_1-1600.webp'
 import { ACTION_SIZE } from '@/lib/brand'
+import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
-const heroSlides = [
-  { label: 'Louisiana Chess Community', src: slide1 },
-  { label: 'Club tournaments across the state', src: slide2 },
-  { label: 'Scholastic chess in Louisiana', src: slide3 },
-  { label: 'Players across the Pelican State', src: slide4 },
-  { label: 'Chess for every generation', src: slide5 },
-]
+/** The photo's label, the small words in the hero's corner. */
+const HERO_LABEL = 'Louisiana Chess Community'
 
 /**
  * Slide 1 as the hero's still picture under the new look, in the files
@@ -51,7 +44,7 @@ const heroStill = {
   webp: [{ src: slide1Webp640, width: 640 }, { src: slide1Webp1024, width: 1024 }, { src: slide1Webp1600, width: 1600 }],
   width: 2048,
   height: 1237,
-  sizes: '(max-width: 695px) 696px, 100vw',
+  sizes: HERO_PICTURE_SIZES,
 }
 
 /** The photo's darkening, so it reads as texture, not a spotlighted portrait; the scale hides any filter edge on pan. */
@@ -76,56 +69,28 @@ const HERO_FACTS = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: 
 /** Under the new look the footer says since 1915, so the third fact is the regions (decision 119). */
 const HERO_FACTS_NEW = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '5', l: 'regions' }]
 
-/** What the slideshow gives the hero: the slide on show, and how to show another. */
-interface HeroSlides {
-  current: number
-  show: (n: number) => void
-}
-
 /**
- * The homepage hero: the photo, darkened, with the words and buttons over it.
- * With newLook off HeroSlideshow draws it with all five slides and their
- * controls, moving on every 5 seconds, as it always has. Under the new look
- * it is drawn on its own: slide 1 as one still picture, with no controls and
- * no timer, since nothing on the site moves on by itself (WCAG 2.2.2). WS03
- * replaces the hero, and HeroSlideshow with it.
+ * The homepage hero: slide 1 as one still picture, darkened, with the words
+ * and buttons over it. Nothing on it moves or advances (WCAG 2.2.2). With
+ * newLook on it carries the new look's words; with it off, today's: the
+ * since-1915 badge, Join LCA, and the three figures.
  */
-function HomeHero({ slides }: { slides?: HeroSlides }) {
-  // data-ground="dark": the buttons, arrows and dots sit on the darkened
-  // photo, and the navy veil is a sibling of them, not an ancestor, so under
-  // the new look this marker is what gives them the gold focus ring.
+function HomeHero() {
+  const today = !FEATURES.newLook
+  // data-ground="dark": the buttons sit on the darkened photo, and the navy veil is a sibling of them, not an ancestor,
+  // so under the new look this marker is what gives them the gold focus ring.
   return (
     <div className="relative overflow-hidden border-b border-border" style={{ height: 420 }} data-ground="dark">
-      {slides ? (
-        <div className="flex h-full transition-transform duration-500 ease-in-out" style={{ transform: `translateX(-${slides.current * 100}%)` }}>
-          {heroSlides.map((slide, i) => (
-            <div key={i} className="relative h-full min-w-full flex-shrink-0 overflow-hidden">
-              {/* Background photo, desaturated + darkened so it reads as texture, not a spotlighted portrait */}
-              <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${slide.src})`, ...heroPhotoShade }} />
-              {/* Navy brand tint, ties the photo into the site palette instead of a raw photo look */}
-              <div className="absolute inset-0 bg-brand-navy/55 mix-blend-multiply" />
-              {/* Existing gradient for text legibility at the bottom */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
-              <div className="absolute right-4 top-4 rounded-full bg-black/30 px-3 py-1 text-xs text-white/70 backdrop-blur-sm">
-                {slide.label}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <>
-          {/* Slide 1, still, under the same darkening, tint, gradient and label as its slide; object-cover centres it, as bg-cover bg-center did. Its JPEG, which the slideshow draws, is for a browser that shows neither AVIF nor WebP. */}
-          <ResponsiveImage {...heroStill} fallback={slide1} alt="" priority className="absolute inset-0 h-full w-full object-cover" style={heroPhotoShade} />
-          <div className="absolute inset-0 bg-brand-navy/55 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
-          <div className="absolute right-4 top-4 rounded-full bg-black/30 px-3 py-1 text-xs text-white/70 backdrop-blur-sm">
-            {heroSlides[0].label}
-          </div>
-        </>
-      )}
+      {/* Slide 1, still, under the darkening, tint, gradient and label of the slide; object-cover centres it. Its JPEG is for a browser that shows neither AVIF nor WebP. */}
+      <ResponsiveImage {...heroStill} fallback={slide1} alt="" priority className="absolute inset-0 h-full w-full object-cover" style={heroPhotoShade} />
+      <div className="absolute inset-0 bg-brand-navy/55 mix-blend-multiply" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
+      <div className="absolute right-4 top-4 rounded-full bg-black/30 px-3 py-1 text-xs text-white/70 backdrop-blur-sm">
+        {HERO_LABEL}
+      </div>
       <div className="absolute inset-0 flex flex-col items-center justify-end pb-14 px-6 text-center text-white">
         {/* Under the new look the footer alone says since 1915 (decision 119). */}
-        {slides && (
+        {today && (
           <div className="mb-2 inline-block rounded-full border border-lca-gold/50 bg-lca-gold/20 px-3 py-1 text-xs text-gold-on-dark-badge backdrop-blur-sm">
             Louisiana's chess community since 1915
           </div>
@@ -135,16 +100,16 @@ function HomeHero({ slides }: { slides?: HeroSlides }) {
           Tournaments, scholastic programs, and clubs across the Pelican State.
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <Button asChild size="lg" className={cn(!slides && ACTION_SIZE, goldButtonClass)}>
+          <Button asChild size="lg" className={cn(!today && ACTION_SIZE, goldButtonClass)}>
             <Link to="/tournaments">Find a tournament</Link>
           </Button>
           {/* Under the new look the header and the footer carry Join LCA, so the hero's second way in is the clubs (decision 119). */}
-          <Button asChild size="lg" variant="outline" className={cn(!slides && ACTION_SIZE, 'border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white')}>
-            {slides ? <Link to="/membership">Join LCA</Link> : <Link to="/clubs">Find a club</Link>}
+          <Button asChild size="lg" variant="outline" className={cn(!today && ACTION_SIZE, 'border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white')}>
+            {today ? <Link to="/membership">Join LCA</Link> : <Link to="/clubs">Find a club</Link>}
           </Button>
         </div>
         <div className="mt-5 flex gap-6">
-          {(slides ? HERO_FACTS : HERO_FACTS_NEW).map((s) => (
+          {(today ? HERO_FACTS : HERO_FACTS_NEW).map((s) => (
             <div key={s.l} className="text-center">
               <div className="text-lg font-bold text-white">{s.n}</div>
               <div className="text-xs text-white/60">{s.l}</div>
@@ -152,41 +117,8 @@ function HomeHero({ slides }: { slides?: HeroSlides }) {
           ))}
         </div>
       </div>
-      {slides && (
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
-          <button type="button" onClick={() => slides.show(slides.current - 1)} aria-label="Previous slide" className="flex h-6 w-6 items-center justify-center rounded bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors">
-            <ChevronLeft className="size-3.5 text-white" />
-          </button>
-          {heroSlides.map((_, i) => (
-            <button key={i} type="button" onClick={() => slides.show(i)} aria-label={`Slide ${i + 1}`} className={cn('h-1.5 rounded-full transition-all duration-300', i === slides.current ? 'w-5 bg-lca-gold' : 'w-1.5 bg-white/40 hover:bg-white/60')} />
-          ))}
-          <button type="button" onClick={() => slides.show(slides.current + 1)} aria-label="Next slide" className="flex h-6 w-6 items-center justify-center rounded bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors">
-            <ChevronRight className="size-3.5 text-white" />
-          </button>
-        </div>
-      )}
     </div>
   )
-}
-
-/** Today's hero with newLook off: the five slides, moving on every 5 seconds. Not drawn under the new look. */
-function HeroSlideshow() {
-  const [current, setCurrent] = useState(0)
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const total = heroSlides.length
-
-  function go(n: number) { setCurrent((n + total) % total) }
-  function restart() {
-    if (timerRef.current) clearInterval(timerRef.current)
-    timerRef.current = setInterval(() => setCurrent((c) => (c + 1) % total), 5000)
-  }
-  useEffect(() => {
-    timerRef.current = setInterval(() => setCurrent((c) => (c + 1) % total), 5000)
-    return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [total])
-  function handleNav(n: number) { go(n); restart() }
-
-  return <HomeHero slides={{ current, show: handleNav }} />
 }
 
 /**
@@ -238,7 +170,8 @@ function TodaysHomePage() {
 
   return (
     <div>
-      {FEATURES.newLook ? <HomeHero /> : <HeroSlideshow />}
+      <HomeHero />
+      <HomeSearchBand />
 
       {nextTournament && (
         <div className="flex items-center justify-between border-b border-lca-gold/30 bg-lca-gold/10 px-4 py-2 sm:px-6">
