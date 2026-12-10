@@ -189,7 +189,7 @@ describe('REDESIGN_STATUS.md, WS09 step 27: the block', () => {
     for (const file of [...HELD, ...UNTOUCHED, 'test/integration/harness.ts']) expect(read(file), file).not.toMatch(/clubs\/reply|ClubReply|clubReply|club_reply|WS09 step 27/)
     // The two shared files gain this stream's own lines alone, each naming the step.
     expect(read('src/App.tsx').match(/ClubReplyPage/g)).toHaveLength(4)
-    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*']) // the admin home's two rules follow (WS08, adminHome)
+    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*', '/*']) // the admin home's two rules follow (WS08, adminHome); then the report-only content security policy for every page
   })
 })
 
