@@ -174,3 +174,18 @@ export async function openDrawn(page: Page, route: string, content: readonly Loc
     page.off('requestfailed', onFailed)
   }
 }
+
+/**
+ * Serves the build's switches file with newEventPage turned off, so /tournaments/:id draws today's event page (its
+ * hero, its sections table and its "See pairings / results" button) in a spec that is about that page. newEventPage
+ * ships on, so the file must hold it on exactly once.
+ */
+export async function holdTodaysEventPage(page: Page): Promise<void> {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/newEventPage:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected newEventPage:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('newEventPage:!0', 'newEventPage:!1') })
+  })
+}
