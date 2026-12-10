@@ -20,17 +20,14 @@
 //   the focus kept on Donate and given back to it when the notice is put
 //   away, a second press trying again, and the dialog once its code can be
 //   had;
-// - the build's date at Louisiana's edges: midnight under daylight time and
-//   under standard time, both changes of the clock in 2026, the turn of the
-//   year and a leap day, in the same words whatever the machine's own zone;
+// - the trust line's words: US Chess named in full, and no date;
 // - names and ids: each column a nav named by its heading in both forms,
 //   each fold button named by its column, every id in the footer once and
 //   every id an aria attribute names inside the footer;
 // - every column closed at first below 768 pixels, and one opened stays
 //   open across a change of page;
 // - every control on the navy ring ground, the boundary's notice on its own;
-// - with the chrome off, a page that holds a build-date meta still draws
-//   today's footer, with no date.
+// - with the chrome off, today's footer, with no date.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -151,14 +148,6 @@ function markupOf(root: Element): string {
   return html
 }
 
-/** The build's date as the plugin writes it into the page, put into the head and taken out after. */
-function plantBuildDate(content: string) {
-  const meta = document.createElement('meta')
-  meta.setAttribute('name', 'build-date')
-  meta.setAttribute('content', content)
-  document.head.append(meta)
-}
-
 beforeEach(() => {
   Object.assign(flags, START)
   gone.donation = false
@@ -168,7 +157,6 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
-  for (const meta of document.head.querySelectorAll('meta[name="build-date"]')) meta.remove()
   document.documentElement.className = ''
   window.localStorage.clear()
 })
@@ -410,55 +398,17 @@ describe('Donate when the donation form cannot be loaded', () => {
   })
 })
 
-// ── The build's date at Louisiana's edges ──────────────────────────────────
+// ── The trust line's words ─────────────────────────────────────────────────
 
-describe('the trust line\'s date at the edges of Louisiana\'s days', () => {
-  const time = () => within(footer()).getByRole('list', { name: 'About this site' }).querySelector('time')!
-
-  it.each([
-    ['the last moment of Saturday, October 31, under daylight time', '2026-11-01T04:59:59.999Z', 'Sat, Oct 31, 2026'],
-    ['midnight starting Sunday, November 1, under daylight time', '2026-11-01T05:00:00.000Z', 'Sun, Nov 1, 2026'],
-    ['1:30 in the morning before the clock goes back', '2026-11-01T06:30:00.000Z', 'Sun, Nov 1, 2026'],
-    ['1:30 in the morning again, after the clock goes back', '2026-11-01T07:30:00.000Z', 'Sun, Nov 1, 2026'],
-    ['the last moment of Sunday, November 1, under standard time', '2026-11-02T05:59:59.999Z', 'Sun, Nov 1, 2026'],
-    ['midnight starting Monday, November 2, under standard time', '2026-11-02T06:00:00.000Z', 'Mon, Nov 2, 2026'],
-    ['the last moment of Saturday, March 7, under standard time', '2026-03-08T05:59:59.999Z', 'Sat, Mar 7, 2026'],
-    ['midnight starting Sunday, March 8, under standard time', '2026-03-08T06:00:00.000Z', 'Sun, Mar 8, 2026'],
-    ['3:00 in the morning, as the clock goes forward', '2026-03-08T08:00:00.000Z', 'Sun, Mar 8, 2026'],
-    ['the last moment of Sunday, March 8, under daylight time', '2026-03-09T04:59:59.999Z', 'Sun, Mar 8, 2026'],
-    ['midnight starting Monday, March 9, under daylight time', '2026-03-09T05:00:00.000Z', 'Mon, Mar 9, 2026'],
-    ['the last moment of the year in Louisiana, after midnight in UTC', '2027-01-01T05:59:59.999Z', 'Thu, Dec 31, 2026'],
-    ['midnight starting the new year in Louisiana', '2027-01-01T06:00:00.000Z', 'Fri, Jan 1, 2027'],
-    ['noon on a leap day', '2028-02-29T18:00:00.000Z', 'Tue, Feb 29, 2028'],
-  ] as const)('%s (%s) reads %s, the instant itself the time\'s dateTime', (_when, instant, words) => {
-    plantBuildDate(instant)
+describe('the trust line\'s words', () => {
+  it('holds no date, and no time element', () => {
     draw()
-    expect(time().getAttribute('datetime')).toBe(instant)
-    expect(time().textContent).toBe(words)
-    expect(time().parentElement!.textContent).toBe(`Site last updated ${words}`)
-  })
-
-  it.each([
-    ['Pacific/Kiritimati', 18],
-    ['Pacific/Pago_Pago', 17],
-    ['Asia/Kolkata', 10],
-  ] as const)('reads the same words on a machine whose own zone is %s', (zone, localHour) => {
-    const was = process.env.TZ
-    process.env.TZ = zone
-    try {
-      // The machine's zone took: its own clock at the instant is the zone's.
-      expect(new Date('2026-11-01T04:59:59.999Z').getHours()).toBe(localHour)
-      plantBuildDate('2026-11-01T04:59:59.999Z')
-      draw()
-      expect(time().textContent).toBe('Sat, Oct 31, 2026')
-    } finally {
-      if (was === undefined) delete process.env.TZ
-      else process.env.TZ = was
-    }
+    const list = within(footer()).getByRole('list', { name: 'About this site' })
+    expect(list.querySelector('time')).toBeNull()
+    expect(footer().textContent).not.toContain('Site last updated')
   })
 
   it('names US Chess in full in the trust line, and nowhere by its old initials', () => {
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     draw()
     expect(within(footer()).getByRole('list', { name: 'About this site' }).textContent).toContain('US Chess state affiliate')
     expect(footer().textContent).not.toMatch(OLD_INITIALS)
@@ -597,9 +547,8 @@ describe('with the chrome off', () => {
     { newLook: false, newNav: false },
     { newLook: true, newNav: false },
     { newLook: false, newNav: true },
-  ])('with newLook $newLook and newNav $newNav, a page holding a build-date meta still draws today\'s footer, with no date', (mix) => {
+  ])('with newLook $newLook and newNav $newNav, the page still draws today\'s footer, with no date', (mix) => {
     Object.assign(flags, mix)
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     const live = render(
       <AuthContext.Provider value={visitor()}>
         <MemoryRouter>
