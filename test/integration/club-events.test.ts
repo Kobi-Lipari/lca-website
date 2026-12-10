@@ -546,7 +546,6 @@ function callers(event: string, entry: string): Caller[] {
     { label: 'PATCH /api/admin/tournaments/[id]/games/[gameId]', file: 'api/admin/tournaments/[id]/games/[gameId].ts', kind: 'guarded', run: (as) => status(invoke(patchGame, { method: 'PATCH', as, params: { id: event, gameId: 'example-no-such-game' }, body: {} })) },
     { label: 'POST /api/admin/tournaments/[id]/generate-pairings', file: 'api/admin/tournaments/[id]/generate-pairings.ts', kind: 'guarded', run: (as) => status(invoke(generatePairings, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'DELETE /api/admin/tournaments/[id]/rounds/[round]', file: 'api/admin/tournaments/[id]/rounds/[round].ts', kind: 'guarded', run: (as) => status(invoke(deleteRound, { method: 'DELETE', as, params: { id: event, round: '9' }, path: `/api/admin/tournaments/${event}/rounds/9?section=Open` })) },
-    { label: 'POST /api/admin/tournaments/[id]/rounds/[round]/publish', file: 'api/admin/tournaments/[id]/rounds/[round]/publish.ts', kind: 'guarded', run: (as) => status(invoke(publishRoundRoute, { method: 'POST', as, params: { id: event, round: '9' } })) },
     { label: 'POST /api/admin/tournaments/[id]/waitlist', file: 'api/admin/tournaments/[id]/waitlist.ts', kind: 'guarded', run: (as) => status(invoke(offerWaitlist, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'POST /api/admin/tournaments/[id]/walk-ins', file: 'api/admin/tournaments/[id]/walk-ins.ts', kind: 'guarded', run: (as) => status(invoke(walkIn, { method: 'POST', as, params: at(), body: {} })) },
     { label: 'PATCH /api/registrations/[id]', file: 'api/registrations/[id].ts', kind: 'guarded', run: (as) => status(invoke(patchRegistration, { method: 'PATCH', as, params: { id: entry }, body: {} })) },
@@ -560,6 +559,7 @@ function callers(event: string, entry: string): Caller[] {
     // The scanner's two (WS15): taking a game off the crosstable, and the linked games of a hidden event.
     { label: 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', file: 'api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink.ts', kind: 'guarded', run: (as) => status(invoke(unlinkScannedGame, { method: 'POST', as, params: { id: event, scannedGameId: 'example-no-such-game' } })) },
     { label: 'GET /api/tournaments/[id]/scanned-games', file: 'api/tournaments/[id]/scanned-games.ts', kind: 'detail', run: (as) => status(invoke(eventScannedGames, { as, params: at() })) },
+    { label: 'POST /api/admin/tournaments/[id]/rounds/[round]/publish', file: 'api/admin/tournaments/[id]/rounds/[round]/publish.ts', kind: 'guarded', run: (as) => status(invoke(publishRoundRoute, { method: 'POST', as, params: { id: event, round: '9' } })) },
     {
       label: 'POST /api/me/payout-request',
       file: 'api/me/payout-request.ts',
