@@ -109,7 +109,7 @@ function coloursAt(page: Page, png: Buffer, points: (readonly [number, number])[
 
 /** What each page shows once it is drawn. */
 const PAGES: Record<string, (page: Page) => Locator[]> = {
-  '/': (page) => [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })],
+  '/': (page) => [page.getByRole('heading', { level: 1 })],
   '/about': (page) => [page.getByRole('heading', { level: 1, name: 'About LCA' })],
   '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'LCA Membership' })],
 }

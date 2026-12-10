@@ -46,6 +46,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       // On since decision 117; held off here, so the header and the footer are today's chrome under either look.
       newNav: false,
+      // On since decision 127; held off here, so every hero is today's.
+      pageHeaderSeal: false,
       get newLook() {
         return flags.newLook
       },

@@ -122,7 +122,7 @@ test.describe('the dock under the Menu sheet\'s scroll lock, with a classic scro
     only(testInfo, ON, 'the dock comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the dock beside the app bar')
     await page.setViewportSize({ width: 390, height: 844 })
-    await openDrawn(page, '/', [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })])
+    await openDrawn(page, '/', [page.getByRole('heading', { level: 1 })])
     await page.evaluate(() => document.fonts.ready)
     await frames(page)
     await expect(dock(page)).toHaveCount(1)
@@ -244,7 +244,7 @@ test.describe('the footer after the chrome design review that followed decision 
       const seen: Record<string, unknown> = {}
       for (const [width, height] of [[390, 844], [1280, 800]] as const) {
         await page.setViewportSize({ width, height })
-        await openDrawn(page, '/', [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' }), siteFooter(page)])
+        await openDrawn(page, '/', [page.getByRole('heading', { level: 1 }), siteFooter(page)])
         await page.evaluate(() => document.fonts.ready)
         await frames(page)
         const drawn = await footerAsDrawn(page)

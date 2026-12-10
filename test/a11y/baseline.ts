@@ -28,11 +28,14 @@
 // differ by at most 2 in any channel, and an element found then must still
 // be found. The measurement of every run is attached to the report.
 //
+// newEventPage ships on, so the finished event's page is measured with it turned off in the page's switches file,
+// which keeps the recording today's event page's.
+//
 // Only the a11y-off project runs this file (see playwright.config.ts).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Locator, Page } from '@playwright/test'
-import { expect, openDrawn, test } from './support'
+import { expect, holdTodaysEventPage, openDrawn, test } from './support'
 
 const BASELINE = join(import.meta.dirname, 'baseline.json')
 const ROUTES = ['/', '/tournaments', '/membership', '/tournaments/fx-t-done'] as const
@@ -93,6 +96,8 @@ test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 128
 
 test('records or compares the colours and fonts of the site as it is today', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
+  // newEventPage ships on; the recording of /tournaments/fx-t-done is today's event page (its table header cells and monospace figures).
+  await holdTodaysEventPage(page)
   const routes: Recording = {} as Recording
 
   for (const route of ROUTES) {

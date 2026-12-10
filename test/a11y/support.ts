@@ -93,6 +93,20 @@ export const test = base.extend<{ external: string[] }>({
   ],
 })
 
+/**
+ * Serves the build's switches file with newHome turned off, so "/" draws today's homepage (the one still picture hero
+ * of the new look) in a spec that is about that page. newHome ships on, so the file must hold it on exactly once.
+ */
+export async function holdTodaysHome(page: Page): Promise<void> {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/newHome:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected newHome:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('newHome:!0', 'newHome:!1') })
+  })
+}
+
 /** How long openDrawn waits, on each load, for all of a page's content together. */
 export const DRAWN_TIMEOUT = 15_000
 
@@ -159,4 +173,33 @@ export async function openDrawn(page: Page, route: string, content: readonly Loc
     page.off('response', onResponse)
     page.off('requestfailed', onFailed)
   }
+}
+
+/**
+ * Serves the build's switches file with newEventPage turned off, so /tournaments/:id draws today's event page (its
+ * hero, its sections table and its "See pairings / results" button) in a spec that is about that page. newEventPage
+ * ships on, so the file must hold it on exactly once.
+ */
+export async function holdTodaysEventPage(page: Page): Promise<void> {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/newEventPage:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected newEventPage:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('newEventPage:!0', 'newEventPage:!1') })
+  })
+}
+
+/**
+ * Serves the build's switches file with pageHeaderSeal turned off, so a page draws the hero it drew before the Seal
+ * Left header, in a spec that is about that hero. pageHeaderSeal ships on, so the file must hold it on exactly once.
+ */
+export async function holdTodaysHero(page: Page): Promise<void> {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/pageHeaderSeal:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected pageHeaderSeal:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('pageHeaderSeal:!0', 'pageHeaderSeal:!1') })
+  })
 }
