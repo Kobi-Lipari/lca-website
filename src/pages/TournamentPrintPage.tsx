@@ -7,6 +7,10 @@
 //   ?what=crosstable&section=Open        — crosstable (plus prize winners once finished)
 //   section=all (the default with several sections) prints every section,
 //   each on its own page; the alphabetical list covers them all at once.
+// With scanner2 on (WS15 part 8), two more:
+//   ?what=scoresheets&section=Open&round=3 — an LCA scoresheet for each player
+//                                            of each board, the header typed
+//   ?what=blank                            — a blank LCA scoresheet
 // Plain black on white, no site header or footer when printed.
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -16,13 +20,15 @@ import { Button } from '@/components/ui/button'
 import { StandingsTable } from '@/areas/live/components/StandingsTable'
 import { Crosstable } from '@/areas/live/components/Crosstable'
 import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
+import { EventScoresheets } from '@/areas/scanner/components/EventScoresheets'
+import { KitPageStyle } from '@/areas/scanner/components/KitPage'
 import { getTournament, type ApiPrizeAward, type ApiStanding, type ApiTournamentDetail, type ApiTournamentPairing } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-type What = 'pairings' | 'alpha' | 'standings' | 'crosstable'
+type What = 'pairings' | 'alpha' | 'standings' | 'crosstable' | 'scoresheets' | 'blank'
 
 const pts = (result: string, side: 'w' | 'b'): number => {
   if (result === '1/2-1/2') return 0.5
@@ -68,6 +74,11 @@ export function TournamentPrintPage() {
   const printed = all ? sections : [section]
   const rounds = [...new Set(pairings.filter((p) => printed.includes(p.section)).map((p) => p.round))].sort((a, b) => a - b)
   const round = Number(params.get('round')) || rounds[rounds.length - 1] || 1
+  // The scanner's scoresheets (scanner2): any other value of what is today's page.
+  const kit = FEATURES.scanner2 && (what === 'scoresheets' || what === 'blank')
+  // Scoresheets can be chosen for the round after the last one paired too, which says to print once it is published.
+  const nextRound = (rounds[rounds.length - 1] ?? 0) + 1
+  const sheetRounds = nextRound <= Math.max(tournament.rounds, 1) && !rounds.includes(nextRound) ? [...rounds, nextRound] : rounds
   const set = (k: string, v: string) => { const next = new URLSearchParams(params); next.set(k, v); setParams(next, { replace: true }) }
 
   // Score going into the round, for the pairing sheet.
@@ -86,7 +97,9 @@ export function TournamentPrintPage() {
   })).sort((a, b) => a.name.localeCompare(b.name))
 
   const label = all ? 'All sections' : section
-  const title = what === 'standings' || what === 'crosstable'
+  const title = kit
+    ? (what === 'blank' ? 'Blank scoresheets' : `${label}: Round ${round} scoresheets`)
+    : what === 'standings' || what === 'crosstable'
     ? `${label}: ${what === 'crosstable' ? 'Crosstable' : 'Standings'}${rounds.length ? ` after round ${rounds[rounds.length - 1]}` : ''}`
     : `${label}: Round ${round} pairings${what === 'alpha' ? ' (alphabetical)' : ''}`
 
@@ -139,11 +152,18 @@ export function TournamentPrintPage() {
           <option value="alpha">Pairings alphabetical</option>
           <option value="standings">Standings</option>
           <option value="crosstable">Crosstable</option>
+          {FEATURES.scanner2 && <option value="scoresheets">Scoresheets</option>}
+          {FEATURES.scanner2 && <option value="blank">Blank scoresheets</option>}
         </select>
         {sections.length > 1 && (
           <select aria-label="Section" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={all ? 'all' : section} onChange={(e) => set('section', e.target.value)}>
             <option value="all">All sections</option>
             {sections.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        )}
+        {kit && what === 'scoresheets' && (
+          <select aria-label="Round" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={round} onChange={(e) => set('round', e.target.value)}>
+            {sheetRounds.map((r) => <option key={r} value={r}>Round {r}</option>)}
           </select>
         )}
         {(what === 'pairings' || what === 'alpha') && rounds.length > 0 && (
@@ -156,10 +176,18 @@ export function TournamentPrintPage() {
         </Button>
       </div>
 
-      <header className="mb-4 border-b-2 border-black pb-2">
+      {/* The scoresheets carry their own head, so the page's heading stays off the paper. */}
+      <header className={kit ? 'mb-4 border-b-2 border-black pb-2 print:hidden' : 'mb-4 border-b-2 border-black pb-2'}>
         <p className="text-sm">{tournament.name}</p>
         <h1 className="text-2xl font-bold">{title}</h1>
       </header>
+
+      {kit && (
+        <>
+          <KitPageStyle />
+          <EventScoresheets event={tournament} pairings={pairings} sections={printed} round={round} blank={what === 'blank'} />
+        </>
+      )}
 
       {what === 'alpha' && (
         alpha.length === 0 ? <p>This round hasn't been paired yet.</p> : (
@@ -188,7 +216,7 @@ export function TournamentPrintPage() {
         )
       )}
 
-      {what !== 'alpha' && printed.map((sec, i) => (
+      {what !== 'alpha' && !kit && printed.map((sec, i) => (
         <section key={sec} className={cn(all && i > 0 && 'mt-10 print:mt-0 print:break-before-page')}>
           {all && <h2 className="mb-2 border-b border-black pb-1 text-lg font-bold">{sec}</h2>}
           {what === 'standings' && <StandingsTable standings={standings} sectionName={sec} showHeading={false} />}

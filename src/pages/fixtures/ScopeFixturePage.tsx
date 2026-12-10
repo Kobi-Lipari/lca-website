@@ -25,7 +25,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
-
+import { ScannerFixturePage } from './ScannerFixturePage'
 /** Fixture name to the look its container is drawn in. */
 const FIXTURE_SCOPES: Record<string, ThemeScopeName> = {
   base: 'base',
@@ -61,16 +61,16 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name === 'scanner' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
-
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-bold">No fixture named "{name}"</h1>
         <p className="mt-2">These fixtures exist:</p>
         <ul className="mt-2 list-disc pl-6">
-          {Object.keys(FIXTURE_SCOPES).map((n) => (
+          {[...Object.keys(FIXTURE_SCOPES), 'scanner'].map((n) => (
             <li key={n}>
               <Link className="underline" to={`/__fixtures/${n}`}>{n}</Link>
             </li>

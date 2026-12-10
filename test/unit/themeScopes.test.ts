@@ -182,6 +182,9 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/tournaments/:id/announce',
       '/board/inbox',
       '/dashboard',
+      // WS15: My games and the game review, behind scanner2.
+      '/dashboard/games',
+      '/dashboard/games/:id',
       '/manage/club',
       '/workspace',
       '/workspace/region',
