@@ -37,8 +37,7 @@
 // - the base line, never folded: the trust line, its facts in a row with a
 //   middle dot between them from 1024 pixels up, which a screen reader does
 //   not read, in a row with a gap and no dot from 768 to 1023, where the row
-//   wraps and a dot would begin a line, and one fact a line below that,
-//   ending with the build's date when the page holds one (footerParts.ts),
+//   wraps and a dot would begin a line,
 //   and today's Appearance control, with a label of its own, so the page
 //   never holds one id twice, its label and buttons wrapping where the row
 //   has no room for them.
@@ -72,7 +71,6 @@ import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
-import { lastUpdated } from '@/components/layout/footerParts'
 import { focusIsHeld, joinSlotOf, useOnDemandPart } from '@/components/layout/headerParts'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
@@ -209,8 +207,6 @@ export function SiteFooter() {
   const donateFrom = useRef<HTMLElement | null>(null)
   // One switch a column, kept as long as the footer is drawn: across a page change and across 768 pixels.
   const [open, setOpen] = useState<Readonly<Record<string, boolean>>>(() => Object.fromEntries(footerColumns().map((column) => [column.title, opensAtStart(column)])))
-  // The page's build-date meta, read once: the meta never changes while the page is open.
-  const [updated] = useState(lastUpdated)
   /** The footer itself, where the focus is looked for as the fold changes. */
   const footerRef = useRef<HTMLElement | null>(null)
   /** The column whose fold button holds the focus: noted as it takes it, and forgotten once the focus is seen to leave it. */
@@ -284,9 +280,6 @@ export function SiteFooter() {
   const trust = [
     ...TRUST_FACTS.map((fact) => ({ key: fact, item: <>{fact}</> })),
     ...TRUST_LINE_LINKS.map((id) => ({ key: id, item: <EntryLink id={id} className={trustLinkClass(folds)} onDonate={openDonate} /> })),
-    ...(updated
-      ? [{ key: 'updated', item: <>Site last updated <time dateTime={updated.instant}>{updated.text}</time></> }]
-      : []),
   ]
 
   return (
