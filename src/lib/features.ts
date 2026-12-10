@@ -387,6 +387,14 @@ const SWITCHES = {
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
   pageHeaderSeal: false,
+
+  /**
+   * The member's event-day card and digital membership card, at
+   * /dashboard/card: today's events for the person and their children in the
+   * event-mode words, and a card with their name, membership and US Chess ID.
+   * Off, the page is not routed. Site only: the server needs no switch.
+   */
+  eventDayCard: false,
 } as const
 
 /** The name of one switch. */

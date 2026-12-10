@@ -182,6 +182,8 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/tournaments/:id/announce',
       '/board/inbox',
       '/dashboard',
+      // The member's card and today's events, behind eventDayCard.
+      '/dashboard/card',
       // WS15: My games and the game review, behind scanner2.
       '/dashboard/games',
       '/dashboard/games/:id',

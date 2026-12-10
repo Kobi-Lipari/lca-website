@@ -51,6 +51,7 @@ const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.N
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const GameReviewPage = lazy(() => import('@/pages/GameReviewPage').then(m => ({ default: m.GameReviewPage })))
+const MyCardPage = lazy(() => import('@/pages/MyCardPage').then(m => ({ default: m.MyCardPage })))
 const MyGamesPage = lazy(() => import('@/pages/MyGamesPage').then(m => ({ default: m.MyGamesPage })))
 const ScannerKitPage = lazy(() => import('@/pages/ScannerKitPage').then(m => ({ default: m.ScannerKitPage })))
 const ScannerKitPrintPage = lazy(() => import('@/pages/ScannerKitPrintPage').then(m => ({ default: m.ScannerKitPrintPage })))
@@ -284,6 +285,7 @@ function App() {
             {FEATURES.newAbout && <Route path="/governance/:tab" element={<GovernanceTabRedirect />} />}
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            {FEATURES.eventDayCard && <Route path="/dashboard/card" element={<ProtectedRoute><MyCardPage /></ProtectedRoute>} />}
             {FEATURES.scanner2 && <Route path="/dashboard/games" element={<ProtectedRoute><MyGamesPage /></ProtectedRoute>} />}
             {FEATURES.scanner2 && <Route path="/dashboard/games/:id" element={<ProtectedRoute><GameReviewPage /></ProtectedRoute>} />}
             {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}
