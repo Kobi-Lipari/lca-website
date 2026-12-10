@@ -30,7 +30,7 @@ import { A11Y_CLUBS_VARIANT, A11Y_VARIANTS, ROOT } from './global-setup'
 import { A11Y_EMAIL_VARIANT } from './global-setup'
 
 /** The switches the a11y-on build turns on, in the order test/a11y/global-setup.ts gives them. */
-const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout']
+const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2']
 
 /** The switches src/lib/features.ts itself ships on, and so on in both builds, each since the change that turned it on. */
 const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos', 'dashboardTabs', 'newLook', 'themeHeritage', 'newNav']

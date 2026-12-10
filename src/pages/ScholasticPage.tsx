@@ -16,6 +16,7 @@ import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
+import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
 
 function ScholasticCard({ t }: { t: UnifiedTournament }) {
   const isLca = t.is_lca === 1
@@ -186,6 +187,9 @@ function ScholasticPageToday() {
 
             </div>
 
+            {/* The notation kit's line, on the new Scholastic page only (scanner2 and newScholastic). */}
+            <ScholasticKitLine />
+
             <div className="mt-6 rounded-xl border-[3px] border-lca-gold bg-brand-navy p-5 text-white">
               <h3 className="font-semibold">Get involved</h3>
               <p className="mt-2 text-sm text-white/65 leading-relaxed">
@@ -212,11 +216,11 @@ function ScholasticPageToday() {
 export function ScholasticPage() {
   if (!FEATURES.newScholastic) return <ScholasticPageToday />
   const look = FEATURES.themeScholastic && FEATURES.newLook
-  if (!look) return <ScholasticParents />
+  if (!look) return <ScholasticParents afterBring={<ScholasticKitLine />} />
   return (
     <ThemeScope scope="scholastic" layout="box" data-layout="scholastic" className="bg-ground text-ink">
       <Suspense fallback={<div className="min-h-screen" />}>
-        <ScholasticParents />
+        <ScholasticParents afterBring={<ScholasticKitLine />} />
         <ScopeStylesheetReady scope="scholastic" />
       </Suspense>
     </ThemeScope>

@@ -5,7 +5,7 @@
 // clearinghouse feed for the upcoming events and the champions list for the
 // honor roll, and sends Ask a person through the board contact. The look
 // (Bright Scholastic) is put on by the page that draws this, never here.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
@@ -101,7 +101,12 @@ function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; load
   const shown = more ? list : list.slice(0, FIRST_SHOWN)
   if (loading) return <p role="status" className="text-base text-ink-muted">Loading events</p>
   if (events.length === 0) {
-    return <p className="rounded-2xl border border-hairline bg-surface p-5 text-base text-ink">No upcoming scholastic events are listed right now. Check back soon.</p>
+    return (
+      <div className="rounded-2xl border border-hairline bg-surface p-5">
+        <p className="text-base font-semibold text-ink">No upcoming scholastic tournaments</p>
+        <p className="mt-1 text-base text-ink-muted">Check back soon. Events are added regularly.</p>
+      </div>
+    )
   }
   return (
     <div>
@@ -121,7 +126,8 @@ function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; load
   )
 }
 
-export function ScholasticParents() {
+/** `afterBring` is drawn under the packing list: the page puts the notation kit's line there. */
+export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {}) {
   usePageTitle('Scholastic chess')
   const [events, setEvents] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
@@ -161,6 +167,7 @@ export function ScholasticParents() {
           <div>
             <h3 className="mb-2 text-2xl font-bold text-ink">What to bring</h3>
             <WhatToBring />
+            {afterBring}
           </div>
           <div>
             <h3 className="mb-2 text-2xl font-bold text-ink">Chess words, in plain English</h3>

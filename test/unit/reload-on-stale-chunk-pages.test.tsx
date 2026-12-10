@@ -294,10 +294,11 @@ describe('what each import the site makes on demand meets when its file is gone'
     },
     {
       at: 'src/lib/scanner/decodeInBackground.ts: ./decoder',
-      caller: 'src/pages/ScannerPage.tsx',
+      // Today's scanner page, moved whole out of src/pages/ScannerPage.tsx (WS15); the record names it by its old path.
+      caller: 'src/areas/scanner/legacy/TodayScanner.tsx',
       call: 'await decodeInBackground(',
       words: ['The moves were read, but checking them failed. Please try again.', 'Couldn\'t update the game. Please try that move again.'],
-      names: ['src/lib/scanner/decodeInBackground.ts', 'src/lib/scanner/decoder.ts', 'src/pages/ScannerPage.tsx'],
+      names: ['src/lib/scanner/decodeInBackground.ts', 'src/lib/scanner/decoder.ts', 'src/pages/ScannerPage.tsx', 'src/areas/scanner/legacy/TodayScanner.tsx'],
     },
   ]
 
@@ -366,7 +367,7 @@ describe('what each import the site makes on demand meets when its file is gone'
     const calls = [...caller.matchAll(new RegExp(c.call.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'))].map((m) => m.index ?? -1)
     expect(calls.length, c.call).toBeGreaterThan(0)
     for (const at of calls) expect(insideTry(caller, at), `${c.call} at ${at}`).toBe(true)
-    if (c.caller === 'src/pages/ScannerPage.tsx') {
+    if (c.caller === 'src/areas/scanner/legacy/TodayScanner.tsx') {
       // The scanner asks for its decoder on demand only where the browser has no Web Workers.
       expect(code('src/lib/scanner/decodeInBackground.ts')).toMatch(/if \(typeof Worker === 'undefined'\) \{\s*return import\('\.\/decoder'\)/)
     }
