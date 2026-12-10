@@ -169,11 +169,12 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the block', () => {
     const grown = bullet(files, '  - Grown with no change:')
     expect(grown).toContain(`\`${GROWN[0]}\``)
     expect(grown).toContain(`from ${GROWN[1]} cases to ${GROWN[2]}`)
-    // Two of the file's checks are drawn from LISTED, which now holds four files, the sitemap among them.
+    // Two of the file's checks are drawn from LISTED, which held four files, the sitemap among them, and holds the home page's four since WS03.
     const listing = read(GROWN[0])
     expect(listing.match(/^\s*it\.each\(LISTED\)/gm)).toHaveLength(2)
     expect(/const LISTED = \[([^\]]*)\]/.exec(listing)?.[1].split(',').map((f) => f.trim())).toEqual([
       '\'functions/api/search.ts\'', '\'functions/utils/search.ts\'', `'${SITEMAP}'`, '\'functions/utils/clubs/pageAnswer.ts\'',
+      '\'functions/api/home.ts\'', '\'functions/utils/events/home.ts\'', '\'functions/api/clearinghouse.ts\'', '\'functions/api/champions.ts\'',
     ])
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const piece of ['No file the mail stream holds is touched', ...HELD.map((f) => `\`${f}\``), ...UNTOUCHED.map((f) => `\`${f}\``)]) expect(beyond, piece).toContain(piece)
@@ -248,12 +249,12 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the parts against the files', () => 
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     expect(pins).toContain('no file changes its count of cases but `test/unit/listing-rule.test.ts`')
-    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', SITEMAP, 'functions/tournaments/[id].ts'])
+    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', SITEMAP, 'functions/tournaments/[id].ts'])
     // Moved at WS09 step 28, whose two routes are the 112th and 113th: 111 before it, a later figure now.
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(137)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(138)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search, then by GET /api/home (WS03)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real).toEqual(expect.arrayContaining([\'tournaments/[id]\', \'clubs/[id]\', \'news/[slug]\', \'sitemap.xml\']))')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /sitemap.xml\':')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)') // moved by club photos (WS09 step 36)

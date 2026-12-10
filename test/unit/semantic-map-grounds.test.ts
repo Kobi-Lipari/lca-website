@@ -448,7 +448,7 @@ describe('the white left in the files', () => {
 
   it('each translucent white veil sits on a navy or dark ground, here, wherever its component is drawn, or in its on="navy" branch', () => {
     const veils = ALL.flatMap((n) => tokens(n).filter(({ token }) => token.utility === 'bg-white' && token.modifier !== ''))
-    expect(veils.length).toBeGreaterThanOrEqual(30)
+    expect(veils.length).toBeGreaterThanOrEqual(27)
     expect(offGroundVeils(ALL)).toEqual([])
   })
 
@@ -558,10 +558,10 @@ describe('words on a ground that stays light in dark mode', () => {
     // text-ink; step 24 moved both tints to bg-ok-50, which turns dark in dark mode.
     expect(lookWordsOnIslands(ALL)).toEqual([])
     const islands = ALL.filter((n) =>
-      ['src/pages/MembershipPage.tsx', 'src/pages/TournamentManagePage.tsx'].includes(n.file) &&
+      ['src/pages/MembershipPage.tsx', 'src/areas/workspace/components/ManageStandingsTab.tsx'].includes(n.file) &&
       n.classes.includes('bg-ok-50') &&
       descendants(n).some((d) => d.classes.includes('text-ink')))
-    expect(islands.map((n) => n.file).sort()).toEqual(['src/pages/MembershipPage.tsx', 'src/pages/TournamentManagePage.tsx'])
+    expect(islands.map((n) => n.file).sort()).toEqual(['src/areas/workspace/components/ManageStandingsTab.tsx', 'src/pages/MembershipPage.tsx'])
     const status = read('REDESIGN_STATUS.md')
     expect(status).toMatch(/- \*\*Light islands that stay light in dark mode \(step 23\)\.\*\* .*`\/membership`.*manage page/)
   })

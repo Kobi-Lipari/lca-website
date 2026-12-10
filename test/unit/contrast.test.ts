@@ -273,6 +273,9 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/layout/OnDemand.tsx',
       'src/components/layout/SiteFooter.tsx',
       'src/components/layout/SiteHeader.tsx',
+      // WS02 step 10: the search panel and the box's list are light surfaces inside the navy header.
+      'src/components/search/SearchCombobox.tsx',
+      'src/components/search/SearchPanel.tsx',
     ])
   })
 })

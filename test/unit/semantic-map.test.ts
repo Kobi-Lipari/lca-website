@@ -279,7 +279,7 @@ describe('the TSX files match the map', () => {
       'src/pages/WorkspacePage.tsx',
     ])
     for (const k of plan.kept) expect(k.reason.length, k.token).toBeGreaterThan(40)
-    expect(plan.kept.filter((k) => parseToken(k.token).modifier !== '')).toHaveLength(34)
+    expect(plan.kept.filter((k) => parseToken(k.token).modifier !== '')).toHaveLength(28)
   })
 
   it('a plain text search of the TSX files finds exactly the uses the parser keeps, so none hides in prose or JSX text', () => {

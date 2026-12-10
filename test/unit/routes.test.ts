@@ -59,7 +59,7 @@ describe('collectRoutes', () => {
 describe('collectRoutes on the real functions folder', () => {
   const real = collectRoutes(join(__dirname, '../../functions')).map((s) => s.join('/'))
 
-  it('finds the 137 handler files under api plus the page routes', () => {
+  it('finds the 138 handler files under api plus the page routes', () => {
     // 88 at the end of checkpoint F; functions/api/search.ts, a new route rather than a moved one, is the 89th since WS02 step 9;
     // functions/api/me/tournament-creation.ts and functions/api/me/payout-request.ts, two new routes, are the 90th and 91st since WS08 step 7;
     // functions/api/mail/unsubscribe/[token].ts and functions/api/mail/preferences/[token].ts, two new routes, are the 92nd and 93rd since WS16 step 3;
@@ -91,9 +91,9 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/feed-stale-report.ts, the stale feed note's report (feedStaleNote switch), a new route: 130.
     // functions/api/admin/campaigns/[id]/schedule.ts, a letter to chosen people's time changed or stopped (migration 0090): 131.
     // functions/api/admin/mail/people-search.ts, the letter pickers' names-only member search: 132.
-    // functions/api/admin/news.ts, its promote, hide and unhide, and functions/api/results.ts, the News rebuild's five new routes (WS10): 137.
-    // functions/news/rss.xml.ts, the news feed, is a page route outside api, so the count of api files stands.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(137)
+    // functions/api/home.ts, GET /api/home for the redesigned homepage (WS03): 133.
+    // functions/api/admin/news.ts, its promote, hide and unhide, and functions/api/results.ts, the News rebuild's five new routes (WS10): 138.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(138)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/news/rss.xml.ts, the news feed (WS10), is a page route outside api too.
