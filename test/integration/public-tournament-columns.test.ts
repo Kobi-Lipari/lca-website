@@ -70,8 +70,19 @@ async function seedExample(): Promise<void> {
   ])
 }
 
-const listText = async (as?: string) => (await invoke(tournamentsGet, { as })).response.text()
-const detailText = async (id: string, as?: string) => (await invoke(tournamentGet, { as, params: { id } })).response.text()
+/**
+ * The answer as the base sent it: the four live mode columns of migration 0094 (live_state, current_round,
+ * tv_layout, tv_show_standings), which the base had no way to carry, are taken out of each event before the
+ * comparison; every other byte, in its order, is compared as it was.
+ */
+const LIVE_MODE = ['live_state', 'current_round', 'tv_layout', 'tv_show_standings']
+function asTheBaseSentIt(text: string): string {
+  const body = JSON.parse(text) as { tournaments?: Array<Record<string, unknown>>; tournament?: Record<string, unknown> }
+  for (const event of body.tournaments ?? (body.tournament ? [body.tournament] : [])) for (const column of LIVE_MODE) delete event[column]
+  return JSON.stringify(body)
+}
+const listText = async (as?: string) => asTheBaseSentIt(await (await invoke(tournamentsGet, { as })).response.text())
+const detailText = async (id: string, as?: string) => asTheBaseSentIt(await (await invoke(tournamentGet, { as, params: { id } })).response.text())
 const columnsOf = async () => (await env.DB.prepare('PRAGMA table_info(tournaments)').all<{ name: string }>()).results.map((c) => c.name)
 
 /** Drops the four columns, as a database before 0070 stands. */
@@ -96,7 +107,9 @@ describe('with the four columns there', () => {
   })
 
   it('has the four columns at the end of the table, as 0070 adds them', async () => {
-    expect((await columnsOf()).slice(-4)).toEqual([...FOUR])
+    // Live mode's four columns (0094) follow them.
+    expect((await columnsOf()).slice(-8, -4)).toEqual([...FOUR])
+    expect((await columnsOf()).slice(-4)).toEqual(LIVE_MODE)
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {
