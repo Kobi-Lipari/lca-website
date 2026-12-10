@@ -179,6 +179,14 @@ export type AdminAction =
   | 'email_not_sent'
   // An LCA admin marked a failed or partial automation run seen (WS08, adminHome): the job's key, and the run's id in the detail.
   | 'automation_seen'
+  // Self-serve admin: an external tournament added, changed or removed by hand; a "not the same event" answer given or undone; a member invited; a club created. Never an email address in the detail.
+  | 'manual_event_add'
+  | 'manual_event_edit'
+  | 'manual_event_remove'
+  | 'event_merge_split'
+  | 'event_merge_restore'
+  | 'member_invite'
+  | 'club_create'
 
 export interface AuditEntry {
   action: AdminAction

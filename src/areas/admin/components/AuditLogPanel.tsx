@@ -528,4 +528,11 @@ function sendAtWhen(parsed: Record<string, unknown>): string | null {
  */
 const ADMIN_HOME_META: typeof ACTION_META = {
   automation_seen: { label: 'Marked an automation run seen', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  manual_event_add: { label: 'Added an external tournament', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  manual_event_edit: { label: 'Changed an external tournament', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  manual_event_remove: { label: 'Removed an external tournament', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  event_merge_split: { label: 'Marked two events as not the same', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  event_merge_restore: { label: 'Undid a not-the-same answer', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  member_invite: { label: 'Invited a member', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  club_create: { label: 'Created a club', icon: Clock, className: 'bg-muted text-muted-foreground' },
 }

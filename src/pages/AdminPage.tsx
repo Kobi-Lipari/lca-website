@@ -81,6 +81,8 @@ import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
 import { NameCheckPanel } from '@/areas/admin/components/NameCheckPanel'
 import { AdminHome } from '@/areas/admin/components/AdminHome'
+import { ManualEventsPanel } from '@/areas/admin/components/ManualEventsPanel'
+import { InviteMemberForm } from '@/areas/admin/components/InviteMemberForm'
 import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
@@ -91,7 +93,7 @@ import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 
 type AdminSection =
   | 'members' | 'board-seats'
-  | 'tournaments' | 'clubs' | 'champions'
+  | 'tournaments' | 'external-events' | 'clubs' | 'champions'
   | 'news' | 'email' | 'announcements' | 'support'
   | 'activity'
 
@@ -105,6 +107,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
   ] },
   { label: 'Events', items: [
     { id: 'tournaments', label: 'Tournaments', icon: Trophy },
+    ...(FEATURES.selfServeAdmin ? [{ id: 'external-events' as AdminSection, label: 'External tournaments', icon: Trophy }] : []),
     { id: 'clubs', label: 'Clubs', icon: Building2 },
     { id: 'champions', label: 'State champions', icon: Crown },
   ] },
@@ -329,6 +332,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
     case 'members': return <MembersSection key="members" />
     case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <TournamentsSection key="tournaments" />
+    case 'external-events': return <><SectionHeading title="External tournaments" description="Add a tournament the US Chess feed does not carry, and see which events show as one card." /><ManualEventsPanel isAdmin /></>
     case 'clubs': return <ClubsSection key="clubs" />
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
     case 'news': return <PostsPanel viewOnly={postsViewOnly} />
@@ -399,6 +403,8 @@ function MembersSection() {
   }, [deleteNote, deleting])
   // Admin's "Add past members" (memberImport): an LCA admin who is not view-only, as the server allows.
   const canImport = FEATURES.memberImport && !viewOnly && role === 'lca_admin'
+  const canInvite = FEATURES.selfServeAdmin && !viewOnly && role === 'lca_admin'
+  const [inviteOpen, setInviteOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importRunning, setImportRunning] = useState(false)
   const importButton = useRef<HTMLButtonElement>(null)
@@ -589,8 +595,13 @@ function MembersSection() {
         description={clubPagesOn()
           ? 'Edit roles and membership; log in as a member to see what they see.'
           : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
-        action={canImport || canCheckNames ? (
+        action={canImport || canCheckNames || canInvite ? (
           <div className="flex flex-wrap items-start gap-2">
+            {canInvite && (
+              <Button type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={inviteOpen} onClick={() => setInviteOpen((open) => !open)}>
+                <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Invite a member
+              </Button>
+            )}
             {canCheckNames && (
               <Button ref={namesButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={namesOpen} onClick={() => setNamesOpen((open) => !open)}>
                 <UserCheck className="mr-1.5 size-3.5" aria-hidden="true" /> Names to check
@@ -605,6 +616,7 @@ function MembersSection() {
           </div>
         ) : <MembersExportMenu />}
       />
+      {canInvite && inviteOpen && <InviteMemberForm clubs={clubs} onInvited={() => list.reload()} />}
       {canCheckNames && namesOpen && (
         <NameCheckPanel
           onClose={() => { setNamesOpen(false); namesButton.current?.focus() }}

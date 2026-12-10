@@ -387,6 +387,26 @@ const SWITCHES = {
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
   pageHeaderSeal: false,
+
+  /**
+   * External tournaments added by hand, and one card per event: manually
+   * added events show beside the feed's on Tournaments, the home page and the
+   * calendar, labeled as partner events, and two external events with the
+   * same normalized title within 90 days show once (domain/events/dedupe.ts).
+   * The admin tools (the form, the merged-groups list, Add member, Add club)
+   * are not behind this switch; nobody public sees them. The server reads the
+   * same setting from MANUAL_EVENTS_ON in functions/utils/events/external.ts.
+   */
+  manualEvents: false,
+
+  /**
+   * The self-serve admin's entry points in Admin: the "External tournaments"
+   * section in the list (the form for an event the feed does not carry, and
+   * the merged groups) and the "Invite a member" button on Members. The
+   * endpoints behind them are admin-only and always answer to an LCA admin;
+   * this switch only keeps Admin's page as it is until the tools are shown.
+   */
+  selfServeAdmin: false,
 } as const
 
 /** The name of one switch. */
