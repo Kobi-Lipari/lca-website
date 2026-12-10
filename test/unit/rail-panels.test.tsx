@@ -389,7 +389,7 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     const alert = await screen.findByRole('alert')
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(alert.textContent).toContain('Payment is not available right now.')
-    expect(document.activeElement).toBe(alert)
+    await waitFor(() => expect(document.activeElement).toBe(alert))
     for (const b of screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })) expect(b.getAttribute('aria-disabled')).toBeNull()
     const firstId = payApi.payRegistration.mock.calls[0][0]
     payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/3' })
@@ -479,6 +479,30 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     expect(document.activeElement).toBe(retry)
     resolve({ paymentUrl: 'https://pay.example.test/c/8' })
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('a failure that arrives after the person moved the focus to another control does not take it', async () => {
+    let reject!: (e: Error) => void
+    payApi.payRegistration.mockReturnValue(new Promise((_, r) => { reject = r }))
+    home()
+    const press = screen.getAllByRole('button', { name: /^Pay now, / })[0]
+    press.focus()
+    fireEvent.click(press)
+    const other = Array.from(document.querySelectorAll<HTMLElement>('a[href]'))[0]
+    other.focus()
+    await act(async () => { reject(new Error('Down.')) })
+    await screen.findByRole('alert')
+    expect(document.activeElement).toBe(other)
+  })
+
+  it('a failure takes the focus from the pressed Pay now, or from the page when the click gave it none', async () => {
+    payApi.payRegistration.mockRejectedValue(new Error('Down.'))
+    home()
+    const press = screen.getAllByRole('button', { name: /^Pay now, / })[0]
+    press.focus()
+    fireEvent.click(press)
+    const alert = await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(alert))
   })
 
   it('refuses an address that is not a string, does not parse, or is not https', async () => {

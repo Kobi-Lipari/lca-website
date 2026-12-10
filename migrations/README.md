@@ -60,8 +60,8 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`, the scanned games `0098`; `0099` is next), adds a header and
-   writes it here as `0099_club_notes.sql`. Commit it together with the new snapshot in
+   `0092`, live mode's data model `0094`, the scanned games `0098`; `0099` is next), adds a header and writes it here as
+   `0099_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -108,11 +108,16 @@ as `0084`, which other work had taken by the time it merged. The mail work took
 `0091`, the rating's checked time, with `--number`, the number its lead gave
 the same day. `0092`, each player's US Chess state for the rating report's
 upload file, was made with `--number`, the number the project owner gave the same day,
-and its drizzle snapshot follows `0091`'s. `0098`, the scanned games of the
-scanner (WS15), was made with `--number` and `--custom`, the number the
-redesign's lead gave it; `0093` to `0097` are left for other open redesign
-work, and its drizzle snapshot follows `0092`'s. A file made without
-`--number` gets `0099`, the highest prefix here plus one.
+and its drizzle snapshot follows `0091`'s. `0094`, live mode's data model
+(the round publications, the live state and TV settings, the result reports
+and the fill of each game's section link), was made with `--number` and
+`--custom`. `0098`, the scanned games of the scanner (WS15), was made with
+`--number` and `--custom`, the number the redesign's lead gave it, and its
+drizzle snapshot follows `0094`'s. `0093`, the events slug, and `0095`, the
+event page, are held by other open work: whichever of them reaches `main`
+after this file renumbers its own drizzle snapshot, and the number a file
+made without `--number` gets is the highest prefix on `main` plus one. A file
+made without `--number` gets `0099`, the highest prefix here plus one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

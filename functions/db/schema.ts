@@ -161,6 +161,13 @@ export const tournaments = sqliteTable('tournaments', {
   // (MANAGER_ONLY_TOURNAMENT_KEYS).
   scanAllowance: integer('scan_allowance'),
   keyGameId: text('key_game_id').references((): AnySQLiteColumn => scannedGames.id, { onDelete: 'set null' }),
+  // Live mode (0094). live_state is 'idle', 'live' or 'finished' (a CHECK in
+  // the migration); publishing a round sets 'live' and current_round.
+  liveState: text('live_state').default('idle').notNull(),
+  currentRound: integer('current_round'),
+  // The hall TV: 'cycle' or 'all' (a CHECK in the migration), and whether it shows standings.
+  tvLayout: text('tv_layout').default('cycle').notNull(),
+  tvShowStandings: integer('tv_show_standings').default(1).notNull(),
 },
 (table) => [
   index('idx_tournaments_club_id').on(table.clubId),
@@ -195,6 +202,8 @@ export const tournamentSections = sqliteTable('tournament_sections', {
   extraJson: text('extra_json'),
   archivedAt: text('archived_at'),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  // Where the section plays, for its card ('Boards 1 to 20, main hall'); left off when empty (0094).
+  roomNote: text('room_note'),
 },
 (table) => [
   index('idx_tournament_sections_tournament_id').on(table.tournamentId),
@@ -452,9 +461,49 @@ export const tournamentGames = sqliteTable('tournament_games', {
   blackMemberId: text('black_member_id').references(() => members.id),
   result: text().default('pending').notNull(),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  // The section row of `section` (0094, filled for every existing game); `section` stays written beside it.
+  sectionId: text('section_id').references(() => tournamentSections.id),
+  // The director or admin who confirmed or entered the result, and when (0094).
+  resultConfirmedBy: text('result_confirmed_by').references(() => members.id),
+  resultConfirmedAt: text('result_confirmed_at'),
 },
 (table) => [
   index('idx_tournament_games_tournament_id').on(table.tournamentId),
+])
+
+// A round shown to the public, one row for each section (0094). Its absence
+// means the round is not published for that section; version counts re-publishes.
+export const roundPublications = sqliteTable('round_publications', {
+  tournamentId: text('tournament_id').notNull().references(() => tournaments.id),
+  round: integer().notNull(),
+  sectionId: text('section_id').notNull().references(() => tournamentSections.id),
+  publishedAt: text('published_at').notNull(),
+  publishedBy: text('published_by').references(() => members.id),
+  version: integer().default(1).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.tournamentId, table.round, table.sectionId], name: 'round_publications_tournament_id_round_section_id_pk' }),
+])
+
+// A player's report of a game's result (0094). tournament_games.result stays
+// the only result; a report is kept as it was made, and its status says what
+// became of it. At most one open report for each game and player.
+export const resultReports = sqliteTable('result_reports', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  gameId: text('game_id').notNull().references(() => tournamentGames.id, { onDelete: 'cascade' }),
+  tournamentId: text('tournament_id').notNull().references(() => tournaments.id),
+  round: integer().notNull(),
+  reporterMemberId: text('reporter_member_id').notNull().references(() => members.id),
+  reporterSide: text('reporter_side').notNull(),
+  result: text().notNull(),
+  status: text().default('open').notNull(),
+  reportedAt: text('reported_at').default(sql`(datetime('now'))`).notNull(),
+  resolvedBy: text('resolved_by').references(() => members.id),
+  resolvedAt: text('resolved_at'),
+},
+(table) => [
+  uniqueIndex('idx_result_reports_open').on(table.gameId, table.reporterMemberId).where(sql`status = 'open'`),
+  index('idx_result_reports_queue').on(table.tournamentId, table.round, table.status),
 ])
 
 export const emailCampaigns = sqliteTable('email_campaigns', {

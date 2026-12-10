@@ -371,21 +371,30 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
           expect(text, `${file} holds ${name} off`).not.toMatch(/not\.toContain\([^)]*newClubs/)
           continue
         }
+        // WS14 turns newAbout on in the a11y-on build: the builds spec names it only in that build's list, never to hold it off.
+        if (file === 'test/a11y/builds.spec.ts' && name === 'newAbout') {
+          for (const line of text.split('\n').filter((l) => l.includes(name))) {
+            expect(line.startsWith('const SWITCHES_ON = ['), `${file}: ${line.trim()}`).toBe(true)
+          }
+          continue
+        }
         expect(text.includes(name), `${file} names ${name}`).toBe(false)
       }
     }
   })
 
-  it('names the eight switches the a11y-on build turns on, as test/a11y/global-setup.ts and test/a11y/builds.spec.ts give them', () => {
+  it('names the seven switches the a11y-on build turns on, as test/a11y/global-setup.ts and test/a11y/builds.spec.ts give them', () => {
     const build = bullet(block, '- **The browser build.**')
     const said = [...between(build, 'builds `a11y-on` with ', ', in that order').matchAll(/`([a-zA-Z]+)`/g)].map((m) => m[1])
-    expect(said).toHaveLength(8)
-    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual(said)
+    expect(said).toHaveLength(7)
+    // WS14 turns newAbout on in this build too, and WS15 scanner2 after it, after the seven the status file names: nine in all.
+    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual([...said, 'newAbout', 'scanner2'])
     // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again.
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav')
     const spec = read('test/a11y/builds.spec.ts')
-    const listed = [...(/^const SWITCHES_ON = \[([^\]]*)\]$/m.exec(spec)?.[1] ?? '').matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1])
-    expect(listed).toEqual(said)
+    // A switch's name may end in a digit (scanner2).
+    const listed = [...(/^const SWITCHES_ON = \[([^\]]*)\]$/m.exec(spec)?.[1] ?? '').matchAll(/'([a-zA-Z][a-zA-Z0-9]*)'/g)].map((m) => m[1])
+    expect(listed).toEqual([...said, 'newAbout', 'scanner2'])
   })
 
   it('counts the twelve people of the persona list and the two signed-in specs\' tests in each project', () => {

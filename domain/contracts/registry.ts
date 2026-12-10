@@ -58,6 +58,7 @@ import {
   updateClubResponseSchema,
   workspaceRegionResponseSchema,
 } from './clubs'
+import { homeResponseSchema } from './home'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -371,6 +372,9 @@ export const contracts = {
   },
   clubs: {
     GET: { response: clubsAnswerSchema },
+  },
+  home: {
+    GET: { response: homeResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },

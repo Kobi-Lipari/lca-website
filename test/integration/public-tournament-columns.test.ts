@@ -70,8 +70,19 @@ async function seedExample(): Promise<void> {
   ])
 }
 
-const listText = async (as?: string) => (await invoke(tournamentsGet, { as })).response.text()
-const detailText = async (id: string, as?: string) => (await invoke(tournamentGet, { as, params: { id } })).response.text()
+/**
+ * The answer as the base sent it: the four live mode columns of migration 0094 (live_state, current_round,
+ * tv_layout, tv_show_standings), which the base had no way to carry, are taken out of each event before the
+ * comparison; every other byte, in its order, is compared as it was.
+ */
+const LIVE_MODE = ['live_state', 'current_round', 'tv_layout', 'tv_show_standings']
+function asTheBaseSentIt(text: string): string {
+  const body = JSON.parse(text) as { tournaments?: Array<Record<string, unknown>>; tournament?: Record<string, unknown> }
+  for (const event of body.tournaments ?? (body.tournament ? [body.tournament] : [])) for (const column of LIVE_MODE) delete event[column]
+  return JSON.stringify(body)
+}
+const listText = async (as?: string) => asTheBaseSentIt(await (await invoke(tournamentsGet, { as })).response.text())
+const detailText = async (id: string, as?: string) => asTheBaseSentIt(await (await invoke(tournamentGet, { as, params: { id } })).response.text())
 const columnsOf = async () => (await env.DB.prepare('PRAGMA table_info(tournaments)').all<{ name: string }>()).results.map((c) => c.name)
 
 /** Drops the four columns, as a database before 0070 stands. */
@@ -95,8 +106,11 @@ describe('with the four columns there', () => {
     member = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
   })
 
-  it('has the four columns at the end of the table, as 0070 adds them, before the scanner\'s two (0098)', async () => {
-    expect((await columnsOf()).slice(-6)).toEqual([...FOUR, 'scan_allowance', 'key_game_id'])
+  it('has the four columns at the end of the table, as 0070 adds them', async () => {
+    // Live mode's four columns (0094) follow them, and the scanner's two (0098) come last.
+    expect((await columnsOf()).slice(-10, -6)).toEqual([...FOUR])
+    expect((await columnsOf()).slice(-6, -2)).toEqual(LIVE_MODE)
+    expect((await columnsOf()).slice(-2)).toEqual(['scan_allowance', 'key_game_id'])
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {

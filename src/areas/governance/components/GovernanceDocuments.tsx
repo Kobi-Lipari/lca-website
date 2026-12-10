@@ -420,11 +420,14 @@ export function GovernanceSections({
   isAdmin,
   layout,
   between,
+  idOf,
 }: {
   sections: readonly GovernanceSection[]
   isAdmin: boolean
   layout?: 'accordion' | 'preview'
   between?: ReactNode
+  /** The id each list's box carries, so a contents rail can link to it. */
+  idOf?: (category: GovernanceSection['category']) => string
 }) {
   const [counts, setCounts] = useState<Partial<Record<string, number>>>({})
   const report = useCallback((category: string, count: number) => {
@@ -445,7 +448,7 @@ export function GovernanceSections({
         return (
           <Fragment key={section.category}>
             {loaded && at > 0 && between}
-            <div hidden={!loaded || !shown(section)}>
+            <div id={idOf?.(section.category)} hidden={!loaded || !shown(section)}>
               <SectionCounter section={section} isAdmin={isAdmin} layout={layout} report={report} />
             </div>
           </Fragment>

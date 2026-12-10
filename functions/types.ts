@@ -2,6 +2,8 @@
 import type { NameCheck } from '../domain/members/nameParts'
 export interface Env {
   DB: D1Database
+  /** Cloudflare Pages' binding to the site's built files; absent where the runtime gives none, as in a test. */
+  ASSETS?: Fetcher
   SUPABASE_URL: string
   SUPABASE_SERVICE_ROLE_KEY: string
   STRIPE_SECRET_KEY: string
@@ -168,6 +170,14 @@ export interface TournamentRow {
   scan_allowance: number | null
   /** The linked scanned game shown as the Key game; null until one is chosen (0098). */
   key_game_id: string | null
+  /** 'idle', 'live' or 'finished' (0094). */
+  live_state: string
+  /** The round last published; null until one is (0094). */
+  current_round: number | null
+  /** The hall TV layout, 'cycle' or 'all' (0094). */
+  tv_layout: string
+  /** 1 when the hall TV also shows the standings (0094). */
+  tv_show_standings: number
 }
 
 export interface RegistrationRow {

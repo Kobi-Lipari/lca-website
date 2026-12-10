@@ -215,8 +215,8 @@ describe('the contracts', () => {
     expect(optionalKeys(tournamentManageResponseSchema.shape.tournament.shape)).toEqual([])
   })
 
-  it('keep 52 keys in the public row, the ten among them', () => {
-    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(52) // moved by the scanner's two columns (WS15, migration 0098)
+  it('keep 56 keys in the public row, the ten among them', () => {
+    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(56) // moved by the scanner's two columns (WS15, migration 0098)
     expect(Object.keys(tournamentListItemSchema.shape)).toEqual(expect.arrayContaining(MANAGERS_ONLY))
   })
 

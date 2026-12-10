@@ -180,10 +180,10 @@ describe('the raw colour ratchet on the tree', () => {
     const fromList = allowlist.reduce((a, e) => a + e.count, 0)
     expect(keptRaw).toBe(5 + 18 + 1 + 7 + 1)
     // The hex colours are 9 since decision 119 gave the homepage's Facebook icon the gold of its neighbours.
-    expect(fromList).toBe(9 + 34 + 5 + 2 + 2 + 1)
+    expect(fromList).toBe(9 + 28 + 5 + 2 + 2 + 1)
     expect(result.uses.length).toBe(keptRaw + fromList)
     const veils = allowlist.filter((e) => parseToken(e.class).utility === 'bg-white')
-    expect(veils.reduce((a, e) => a + e.count, 0)).toBe(34)
+    expect(veils.reduce((a, e) => a + e.count, 0)).toBe(28)
     for (const e of veils) expect(parseToken(e.class).modifier, `${e.file} ${e.class}`).not.toBe('')
     for (const e of allowlist) {
       expect(e.reason.length, e.class).toBeGreaterThan(40)

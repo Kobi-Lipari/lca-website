@@ -24,9 +24,8 @@
 //   late, fail with the local database's "database is locked" or never reach
 //   the server, the hero is the same to the attribute, the page sets no
 //   timer, and the lists say what they have below the hero.
-// - Leaving the page: with newLook off the slideshow's one timer goes with
-//   the page, after its controls are used and when React runs its effect
-//   twice (strict mode); with newLook on there is none at any point.
+// - Leaving the page: there is no timer at any point, in strict mode or not
+//   (the slideshow's two flag-off timer cases went with it, WS03).
 // - What ships: in the whole of src only HomePage.tsx names a file in
 //   src/assets/generated, slide 1's six, and nothing gathers the folder, so
 //   a build carries those six and none of the other 24.
@@ -50,7 +49,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { StrictMode, type ReactNode } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResponsiveImage, type ResponsiveImageProps } from '@/components/ResponsiveImage'
@@ -295,28 +294,6 @@ describe('the hero with newLook on, whatever the lists below it do', () => {
 describe('leaving the page', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-  })
-
-  it('with newLook off takes the slideshow\'s one timer with it, after its controls are used', async () => {
-    const { unmount } = await drawHome(false)
-    expect(vi.getTimerCount()).toBe(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Slide 4' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }))
-    expect(vi.getTimerCount()).toBe(1)
-    unmount()
-    expect(vi.getTimerCount()).toBe(0)
-  })
-
-  it('with newLook off keeps one timer, moving one slide in 5 seconds, when React runs the effect twice as strict mode does', async () => {
-    const { hero, unmount } = await drawHome(false, EMPTY, (page) => <StrictMode>{page}</StrictMode>)
-    expect(vi.getTimerCount()).toBe(1)
-    await act(async () => {
-      vi.advanceTimersByTime(5_000)
-    })
-    expect((hero().firstElementChild as HTMLElement).style.transform).toBe('translateX(-100%)')
-    unmount()
-    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('with newLook on has no timer while the page is drawn, in strict mode or not, or after it goes', async () => {

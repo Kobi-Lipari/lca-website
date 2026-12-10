@@ -11,11 +11,11 @@
 //   self, is named in ALLOWED below by its file, with its reason and the
 //   number of calls in that file, which must match: a new call fails, and a
 //   removed one must take its entry down, so the list only shrinks. There
-//   are five: the home page's slideshow with newLook off, listed until WS03
-//   replaces the hero, and four that move nothing on, the email screen's
+//   are five, none of which moves anything on: the email screen's
 //   poll while a campaign is sending, the Newsletter page Send's poll while
-//   its send is going, the annual meeting page's minute clock and the price
-//   clock of useNow, a hook in a .ts file;
+//   its send is going, the annual meeting page's minute clock, the price
+//   clock of useNow, a hook in a .ts file, and the scanner's reading-job
+//   poll (WS15), another .ts file;
 // - a setTimeout (or requestAnimationFrame) that runs again by itself is a
 //   loop, and fails wherever it is: one whose callback is the function it
 //   sits in, one whose callback calls the function it sits in, and one in
@@ -66,12 +66,6 @@ interface Allowed {
 
 /** The repeating timers the site keeps, by file, each with its reason and its number of calls. */
 const ALLOWED: Allowed[] = [
-  {
-    file: 'src/pages/HomePage.tsx',
-    count: 2,
-    reason:
-      'HeroSlideshow, today\'s hero with newLook off: the five slides move on every 5 seconds, set when the page opens and again when a slide control starts the count over. Under the new look the hero is one still picture and HeroSlideshow is not drawn. Listed until WS03 replaces the hero and deletes HeroSlideshow.',
-  },
   {
     file: 'src/pages/AdminEmailPage.tsx',
     count: 1,
@@ -463,11 +457,11 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the ten repeating calls the tree holds: the slideshow\'s two, the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another', () => {
+  it('finds the eight repeating calls the tree holds: the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another', () => {
     const where = tree.intervals.map((f) => f.file)
     // Moved by the one Email page (mailOnePage): its Sent tab's poll.
     // Moved by the scanner's reading job (WS15): its poll in a .ts hook.
-    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/areas/scanner/jobPolling.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
+    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/areas/scanner/jobPolling.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {
@@ -483,27 +477,27 @@ describe('the timers in src', () => {
     expect(tree.oneShots.length).toBeGreaterThanOrEqual(7)
   })
 
-  it('gives every entry a reason and a count, one entry a file, and keeps the slideshow\'s until WS03', () => {
+  it('gives every entry a reason and a count, one entry a file, and has none for the home page, whose slideshow is gone (WS03)', () => {
     expect(new Set(ALLOWED.map((a) => a.file)).size).toBe(ALLOWED.length)
     for (const a of ALLOWED) {
       expect(a.count, a.file).toBeGreaterThan(0)
       expect(a.reason.length, a.file).toBeGreaterThan(60)
     }
-    expect(ALLOWED.find((a) => a.file === 'src/pages/HomePage.tsx')?.reason).toMatch(/newLook off.*WS03/s)
+    expect(ALLOWED.find((a) => a.file === 'src/pages/HomePage.tsx')).toBeUndefined()
   })
 
-  it('the home page sets its two only inside HeroSlideshow, which is drawn only with newLook off', () => {
+  it('the home page sets no timer at all: HeroSlideshow is gone, and with it the page\'s two repeating calls (WS03)', () => {
     const source = readFileSync(join(ROOT, 'src/pages/HomePage.tsx'), 'utf8')
     const sf = ts.createSourceFile('HomePage.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    const inside: string[] = []
+    const timers: string[] = []
     const visit = (n: ts.Node) => {
-      if (ts.isCallExpression(n) && timerOf(n)) inside.push(enclosingNames(n).at(-1) ?? '(top level)')
+      if (ts.isCallExpression(n) && timerOf(n)) timers.push(enclosingNames(n).at(-1) ?? '(top level)')
       ts.forEachChild(n, visit)
     }
     visit(sf)
-    expect(inside).toEqual(['HeroSlideshow', 'HeroSlideshow'])
-    expect(source).toContain('{FEATURES.newLook ? <HomeHero /> : <HeroSlideshow />}')
-    expect(source.match(/<HeroSlideshow\b/g)).toHaveLength(1)
+    expect(timers).toEqual([])
+    expect(source).not.toContain('HeroSlideshow')
+    expect(source).toContain('<HomeHero />')
   })
 })
 
@@ -629,9 +623,9 @@ describe('the rules on a planted tree', () => {
   })
 
   it('fails one call more than the allowlist allows in an allowlisted file, and an entry left up after its calls are gone', () => {
-    const home = readFileSync(join(ROOT, 'src/pages/HomePage.tsx'), 'utf8')
-    const more = plant({ ...today(), 'src/pages/HomePage.tsx': `${home}\nexport function useThird(go: () => void) {\n  useEffect(() => {\n    const t = ${INTERVAL}(go, 5000)\n    return () => clearInterval(t)\n  }, [go])\n}\n` })
-    expect(scan(more).problems).toEqual([`src/pages/HomePage.tsx has 3 ${INTERVAL} call(s) where the allowlist says 2`])
+    const meeting = readFileSync(join(ROOT, 'src/pages/AnnualMeetingPage.tsx'), 'utf8')
+    const more = plant({ ...today(), 'src/pages/AnnualMeetingPage.tsx': `${meeting}\nexport function useThird(go: () => void) {\n  useEffect(() => {\n    const t = ${INTERVAL}(go, 5000)\n    return () => clearInterval(t)\n  }, [go])\n}\n` })
+    expect(scan(more).problems).toEqual([`src/pages/AnnualMeetingPage.tsx has 2 ${INTERVAL} call(s) where the allowlist says 1`])
     const files = today()
     delete files['src/pages/AnnualMeetingPage.tsx']
     const gone = plant(files)

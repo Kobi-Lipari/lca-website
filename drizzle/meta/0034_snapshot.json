@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1c694f28-8583-4bd8-a46d-8360c9d2349b",
+  "id": "47f85be1-d0d5-4db8-ad00-334b0a758bc6",
   "prevId": "537e05ff-9f2c-4b30-b98a-4d862de4cd83",
   "tables": {
     "admin_audit_log": {
@@ -3213,20 +3213,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "game_sharing_allowed_by": {
-          "name": "game_sharing_allowed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "game_sharing_allowed_at": {
-          "name": "game_sharing_allowed_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -3286,19 +3272,6 @@
           "tableTo": "members",
           "columnsFrom": [
             "guardian_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "members_game_sharing_allowed_by_members_id_fk": {
-          "name": "members_game_sharing_allowed_by_members_id_fk",
-          "tableFrom": "members",
-          "tableTo": "members",
-          "columnsFrom": [
-            "game_sharing_allowed_by"
           ],
           "columnsTo": [
             "id"
@@ -3955,48 +3928,54 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "scan_jobs": {
-      "name": "scan_jobs",
+    "result_reports": {
+      "name": "result_reports",
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "integer",
           "primaryKey": true,
           "notNull": true,
-          "autoincrement": false
-        },
-        "started_by": {
-          "name": "started_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'player'"
+          "autoincrement": true
         },
         "game_id": {
           "name": "game_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tournament_id": {
           "name": "tournament_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
-        "pages": {
-          "name": "pages",
+        "round": {
+          "name": "round",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reporter_member_id": {
+          "name": "reporter_member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reporter_side": {
+          "name": "reporter_side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -4007,67 +3986,25 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'reading'"
+          "default": "'open'"
         },
-        "reading_json": {
-          "name": "reading_json",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "notes_json": {
-          "name": "notes_json",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sheet_result": {
-          "name": "sheet_result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sent_to_td_at": {
-          "name": "sent_to_td_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "td_resolved_at": {
-          "name": "td_resolved_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "td_resolved_by": {
-          "name": "td_resolved_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "photos_deleted_at": {
-          "name": "photos_deleted_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
+        "reported_at": {
+          "name": "reported_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
         },
-        "finished_at": {
-          "name": "finished_at",
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -4075,40 +4012,29 @@
         }
       },
       "indexes": {
-        "idx_scan_jobs_status": {
-          "name": "idx_scan_jobs_status",
+        "idx_result_reports_open": {
+          "name": "idx_result_reports_open",
           "columns": [
-            "status",
-            "created_at"
+            "game_id",
+            "reporter_member_id"
           ],
-          "isUnique": false
+          "isUnique": true,
+          "where": "status = 'open'"
         },
-        "idx_scan_jobs_event": {
-          "name": "idx_scan_jobs_event",
+        "idx_result_reports_queue": {
+          "name": "idx_result_reports_queue",
           "columns": [
             "tournament_id",
-            "kind"
+            "round",
+            "status"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "scan_jobs_started_by_members_id_fk": {
-          "name": "scan_jobs_started_by_members_id_fk",
-          "tableFrom": "scan_jobs",
-          "tableTo": "members",
-          "columnsFrom": [
-            "started_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "scan_jobs_game_id_tournament_games_id_fk": {
-          "name": "scan_jobs_game_id_tournament_games_id_fk",
-          "tableFrom": "scan_jobs",
+        "result_reports_game_id_tournament_games_id_fk": {
+          "name": "result_reports_game_id_tournament_games_id_fk",
+          "tableFrom": "result_reports",
           "tableTo": "tournament_games",
           "columnsFrom": [
             "game_id"
@@ -4116,12 +4042,12 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "scan_jobs_tournament_id_tournaments_id_fk": {
-          "name": "scan_jobs_tournament_id_tournaments_id_fk",
-          "tableFrom": "scan_jobs",
+        "result_reports_tournament_id_tournaments_id_fk": {
+          "name": "result_reports_tournament_id_tournaments_id_fk",
+          "tableFrom": "result_reports",
           "tableTo": "tournaments",
           "columnsFrom": [
             "tournament_id"
@@ -4132,12 +4058,25 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "scan_jobs_td_resolved_by_members_id_fk": {
-          "name": "scan_jobs_td_resolved_by_members_id_fk",
-          "tableFrom": "scan_jobs",
+        "result_reports_reporter_member_id_members_id_fk": {
+          "name": "result_reports_reporter_member_id_members_id_fk",
+          "tableFrom": "result_reports",
           "tableTo": "members",
           "columnsFrom": [
-            "td_resolved_by"
+            "reporter_member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "result_reports_resolved_by_members_id_fk": {
+          "name": "result_reports_resolved_by_members_id_fk",
+          "tableFrom": "result_reports",
+          "tableTo": "members",
+          "columnsFrom": [
+            "resolved_by"
           ],
           "columnsTo": [
             "id"
@@ -4147,6 +4086,108 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "round_publications": {
+      "name": "round_publications",
+      "columns": {
+        "tournament_id": {
+          "name": "tournament_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round": {
+          "name": "round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "section_id": {
+          "name": "section_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "published_by": {
+          "name": "published_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "round_publications_tournament_id_tournaments_id_fk": {
+          "name": "round_publications_tournament_id_tournaments_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "tournaments",
+          "columnsFrom": [
+            "tournament_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "round_publications_section_id_tournament_sections_id_fk": {
+          "name": "round_publications_section_id_tournament_sections_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "tournament_sections",
+          "columnsFrom": [
+            "section_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "round_publications_published_by_members_id_fk": {
+          "name": "round_publications_published_by_members_id_fk",
+          "tableFrom": "round_publications",
+          "tableTo": "members",
+          "columnsFrom": [
+            "published_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "round_publications_tournament_id_round_section_id_pk": {
+          "columns": [
+            "tournament_id",
+            "round",
+            "section_id"
+          ],
+          "name": "round_publications_tournament_id_round_section_id_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
@@ -4201,352 +4242,6 @@
           "name": "scan_usage_member_id_day_pk"
         }
       },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "scanned_games": {
-      "name": "scanned_games",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "suggested_member_id": {
-          "name": "suggested_member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'reading'"
-        },
-        "flags_open": {
-          "name": "flags_open",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "fixes_json": {
-          "name": "fixes_json",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "pgn": {
-          "name": "pgn",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "final_fen": {
-          "name": "final_fen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "move_count": {
-          "name": "move_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "white_name": {
-          "name": "white_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "black_name": {
-          "name": "black_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "white_rating": {
-          "name": "white_rating",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "black_rating": {
-          "name": "black_rating",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "event_name": {
-          "name": "event_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "section": {
-          "name": "section",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "round": {
-          "name": "round",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "board": {
-          "name": "board",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "played_on": {
-          "name": "played_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "game_id": {
-          "name": "game_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "suggested_game_id": {
-          "name": "suggested_game_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "linked_at": {
-          "name": "linked_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "linked_by": {
-          "name": "linked_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_by_opponent_at": {
-          "name": "hidden_by_opponent_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "hidden_by": {
-          "name": "hidden_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "share_slug": {
-          "name": "share_slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "keep_photo": {
-          "name": "keep_photo",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(datetime('now'))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "idx_scanned_games_member": {
-          "name": "idx_scanned_games_member",
-          "columns": [
-            "member_id",
-            "created_at"
-          ],
-          "isUnique": false
-        },
-        "idx_scanned_games_job": {
-          "name": "idx_scanned_games_job",
-          "columns": [
-            "job_id"
-          ],
-          "isUnique": false
-        },
-        "idx_scanned_games_share_slug": {
-          "name": "idx_scanned_games_share_slug",
-          "columns": [
-            "share_slug"
-          ],
-          "isUnique": true
-        },
-        "idx_scanned_games_linked": {
-          "name": "idx_scanned_games_linked",
-          "columns": [
-            "game_id"
-          ],
-          "isUnique": true,
-          "where": "linked_at IS NOT NULL"
-        }
-      },
-      "foreignKeys": {
-        "scanned_games_job_id_scan_jobs_id_fk": {
-          "name": "scanned_games_job_id_scan_jobs_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "scan_jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "scanned_games_member_id_members_id_fk": {
-          "name": "scanned_games_member_id_members_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "scanned_games_suggested_member_id_members_id_fk": {
-          "name": "scanned_games_suggested_member_id_members_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "members",
-          "columnsFrom": [
-            "suggested_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "scanned_games_game_id_tournament_games_id_fk": {
-          "name": "scanned_games_game_id_tournament_games_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "tournament_games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "scanned_games_suggested_game_id_tournament_games_id_fk": {
-          "name": "scanned_games_suggested_game_id_tournament_games_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "tournament_games",
-          "columnsFrom": [
-            "suggested_game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "scanned_games_linked_by_members_id_fk": {
-          "name": "scanned_games_linked_by_members_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "members",
-          "columnsFrom": [
-            "linked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "scanned_games_hidden_by_members_id_fk": {
-          "name": "scanned_games_hidden_by_members_id_fk",
-          "tableFrom": "scanned_games",
-          "tableTo": "members",
-          "columnsFrom": [
-            "hidden_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
@@ -5368,6 +5063,27 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
+        },
+        "section_id": {
+          "name": "section_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_confirmed_by": {
+          "name": "result_confirmed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_confirmed_at": {
+          "name": "result_confirmed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -5412,6 +5128,32 @@
           "tableTo": "members",
           "columnsFrom": [
             "black_member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tournament_games_section_id_tournament_sections_id_fk": {
+          "name": "tournament_games_section_id_tournament_sections_id_fk",
+          "tableFrom": "tournament_games",
+          "tableTo": "tournament_sections",
+          "columnsFrom": [
+            "section_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tournament_games_result_confirmed_by_members_id_fk": {
+          "name": "tournament_games_result_confirmed_by_members_id_fk",
+          "tableFrom": "tournament_games",
+          "tableTo": "members",
+          "columnsFrom": [
+            "result_confirmed_by"
           ],
           "columnsTo": [
             "id"
@@ -5842,6 +5584,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(datetime('now'))"
+        },
+        "room_note": {
+          "name": "room_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -6237,19 +5986,36 @@
           "notNull": false,
           "autoincrement": false
         },
-        "scan_allowance": {
-          "name": "scan_allowance",
+        "live_state": {
+          "name": "live_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'idle'"
+        },
+        "current_round": {
+          "name": "current_round",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "key_game_id": {
-          "name": "key_game_id",
+        "tv_layout": {
+          "name": "tv_layout",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'cycle'"
+        },
+        "tv_show_standings": {
+          "name": "tv_show_standings",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
         }
       },
       "indexes": {
@@ -6306,19 +6072,6 @@
             "id"
           ],
           "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "tournaments_key_game_id_scanned_games_id_fk": {
-          "name": "tournaments_key_game_id_scanned_games_id_fk",
-          "tableFrom": "tournaments",
-          "tableTo": "scanned_games",
-          "columnsFrom": [
-            "key_game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

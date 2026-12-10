@@ -1,8 +1,10 @@
 // src/pages/TournamentManagePage.tsx
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { EventConsolePage } from '@/pages/EventConsolePage'
+import { EventSetupPage } from '@/pages/EventSetupPage'
 import {
-  AlertTriangle, ArrowLeft, Download, Eye, EyeOff, FileText, Mail, Plus,
+  AlertTriangle, ArrowLeft, Eye, EyeOff, Plus,
   Sparkles, Trash2, Trophy, UserPlus,
 } from 'lucide-react'
 
@@ -47,14 +49,11 @@ import { useAuth } from '@/contexts/auth-context'
 import { canAccessAdmin, canUseMailing, isViewOnlyAdmin, toolsHomeFor, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
-import { StandingsTable } from '@/areas/live/components/StandingsTable'
 import { ResultsEntry } from '@/areas/live/components/ResultsEntry'
 import { SectionRulesEditor } from '@/areas/events/components/SectionRulesEditor'
 import { gradeRangeText, parseGradeRange } from '@/lib/sectionRules'
 import { PrizesEditor } from '@/areas/events/components/PrizesEditor'
-import { UsChessUploadPanel } from '@/areas/events/components/UsChessUploadPanel'
-import { Crosstable } from '@/areas/live/components/Crosstable'
-import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
+import { ManageEmailTab, ManageStandingsTab, buildReportCsv } from '@/areas/workspace'
 import { FeeNotice, FeeNoticeStatus } from '@/areas/admin/components/FeeNotice'
 import { FEES_NEED_PAYOUT_ACCOUNT, feesRaised } from '@domain/events/creation'
 import { tierFees } from '@domain/events/sections'
@@ -82,6 +81,9 @@ const ROUND_GAP_OPTIONS = [
   { label: '3.5 hours', minutes: 210 },
   { label: '4 hours', minutes: 240 },
 ]
+
+/** A date or time box takes the focus into its parts, and a keyboard's focus there does not match focus-visible on the box, so the site's ring does not show; this draws an outline while the box holds the focus at all. */
+const DATE_RING = 'focus-within:ring-3 focus-within:ring-focus'
 
 const VALID_TABS = ['details', 'registration', 'rounds', 'standings', 'email'] as const
 type TabId = (typeof VALID_TABS)[number]
@@ -200,34 +202,21 @@ function refusedForFees(err: unknown): boolean {
 
 const ALL_SECTIONS = '__all__'
 
-function buildReportCsv(report: ApiRatingReport): string {
-  const rounds = report.tournament.rounds
-  const header = ['Section', 'Pairing#', 'Name', 'USCF ID', 'Pre-Rating', 'Total']
-  for (let r = 1; r <= rounds; r++) {
-    header.push(`Rd${r}`, `Rd${r} Opp`, `Rd${r} Color`)
-  }
-  const esc = (v: string | number | null) => {
-    const s = v == null ? '' : String(v)
-    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const lines = [header.join(',')]
-  for (const section of report.sections) {
-    for (const p of section.players) {
-      const row = [
-        esc(section.name), p.pairingNum, esc(p.name), esc(p.uscfId),
-        p.preRating ?? '', p.score,
-      ]
-      for (let r = 1; r <= rounds; r++) {
-        const entry = p.rounds.find((x) => x.round === r)
-        row.push(entry?.code ?? 'U', entry?.opponentPairingNum ?? '', entry?.color ?? '')
-      }
-      lines.push(row.join(','))
-    }
-  }
-  return lines.join('\n')
+/**
+ * The manage page, and, with tdConsole on, the two director screens that
+ * share its chunk and its guard: the console at /admin/tournaments/:id?view=live
+ * and the setup checklist at ?view=setup. With the switch off, or with no
+ * view, this is today's page.
+ */
+export function TournamentManagePage() {
+  const [params] = useSearchParams()
+  const view = params.get('view')
+  if (FEATURES.tdConsole && view === 'live') return <EventConsolePage />
+  if (FEATURES.tdConsole && view === 'setup') return <EventSetupPage />
+  return <ManageEditor />
 }
 
-export function TournamentManagePage() {
+function ManageEditor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1423,6 +1412,7 @@ export function TournamentManagePage() {
               key={t.id}
               type="button"
               onClick={() => selectTab(t.id)}
+              aria-current={activeTab === t.id ? 'true' : undefined}
               className={cn(
                 'relative whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
                 activeTab === t.id
@@ -1478,12 +1468,12 @@ export function TournamentManagePage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="d-date">Start date</Label>
-                  <Input id="d-date" type="date" value={date} required
+                  <Input id="d-date" type="date" className={DATE_RING} value={date} required
                     onChange={(e) => setDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="d-end-date">End date (optional)</Label>
-                  <Input id="d-end-date" type="date" value={endDate}
+                  <Input id="d-end-date" type="date" className={DATE_RING} value={endDate}
                     onChange={(e) => setEndDate(e.target.value)} />
                   <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>
                 </div>
@@ -1516,27 +1506,27 @@ export function TournamentManagePage() {
                         !isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
                     >Unrated</button>
                   </div>
-                  <label className="flex items-center gap-2 text-sm text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
                     <input type="checkbox" checked={stateChampionship} onChange={(e) => setStateChampionship(e.target.checked)} />
                     State championship
                     <span className="text-xs text-muted-foreground">(badged, and listed on the State champions page)</span>
                   </label>
                   <details className="text-xs text-muted-foreground">
-                    <summary className="cursor-pointer select-none">
+                    <summary className="min-h-11 cursor-pointer select-none py-3.5">
                       Pairing rules: {pairingSystem === 'fide' ? 'FIDE-style' : 'US Chess'}
                       {accelerated ? ' · accelerated' : ''}
                       {keepApart === 'none' ? '' : keepApart === 'family_club' && !clubPagesOn() ? ' · keep families and clubmates apart' : ' · keep families apart'}
                     </summary>
                     <div className="mt-2 space-y-1.5">
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input type="radio" name="pairing-system" checked={pairingSystem === 'uscf'} onChange={() => setPairingSystem('uscf')} />
                         US Chess (recommended for US Chess-rated events)
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input type="radio" name="pairing-system" checked={pairingSystem === 'fide'} onChange={() => setPairingSystem('fide')} />
                         FIDE-style (strict color rules; for FIDE-rated or international-format events)
                       </label>
-                      <label className="mt-3 flex items-start gap-2">
+                      <label className="mt-3 flex min-h-11 items-start gap-2">
                         <input type="checkbox" className="mt-0.5" checked={accelerated} onChange={(e) => setAccelerated(e.target.checked)} />
                         <span>
                           Accelerated pairings for rounds 1 and 2
@@ -1552,7 +1542,7 @@ export function TournamentManagePage() {
                             drawn, an event stored as family_club shows Family members and pairs as one, and the
                             stored value is written over only when the director picks Nobody. */}
                         {([['family', 'Family members (parents, children, siblings on one account)'], ['family_club', 'Family members and players from the same club'], ['none', 'Nobody']] as const).filter(([v]) => v !== 'family_club' || !clubPagesOn()).map(([v, label]) => (
-                          <label key={v} className="flex items-center gap-2">
+                          <label key={v} className="flex min-h-11 items-center gap-2">
                             <input
                               type="radio"
                               name="keep-apart"
@@ -1602,6 +1592,7 @@ export function TournamentManagePage() {
                 <div className="flex gap-2">
                   <Input
                     placeholder="Custom time control (e.g. G/45+15)…"
+                    aria-label="Custom time control"
                     value={customTimeControl}
                     onChange={(e) => {
                       setCustomTimeControl(e.target.value)
@@ -1640,6 +1631,7 @@ export function TournamentManagePage() {
                 <div className="flex gap-2">
                   <Input
                     placeholder="Custom section name…"
+                    aria-label="Custom section name"
                     value={customPreset}
                     onChange={(e) => setCustomPreset(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSection() } }}
@@ -1680,6 +1672,7 @@ export function TournamentManagePage() {
                                 type="number"
                                 min={0}
                                 className="h-8 w-24"
+                                aria-label={`Entry fee for ${s.name}`}
                                 value={s.entryFee}
                                 onChange={(e) => updateSectionFee(s.name, e.target.value)}
                               />
@@ -1704,7 +1697,8 @@ export function TournamentManagePage() {
                               <button
                                 type="button"
                                 onClick={() => removeSection(s.name)}
-                                className="text-muted-foreground hover:text-destructive"
+                                aria-label={`Remove section ${s.name}`}
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="size-4" />
                               </button>
@@ -1740,6 +1734,7 @@ export function TournamentManagePage() {
                     <div className="flex items-center gap-2">
                       <Input
                         placeholder="Section title (e.g. Prizes)"
+                        aria-label={`Additional section ${i + 1} title`}
                         value={cd.title}
                         onChange={(e) => setCustomDetails((prev) =>
                           prev.map((d, j) => j === i ? { ...d, title: e.target.value } : d)
@@ -1748,7 +1743,8 @@ export function TournamentManagePage() {
                       <button
                         type="button"
                         onClick={() => setCustomDetails((prev) => prev.filter((_, j) => j !== i))}
-                        className="text-muted-foreground hover:text-destructive shrink-0"
+                        aria-label={`Remove additional section ${i + 1}`}
+                        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -1756,6 +1752,7 @@ export function TournamentManagePage() {
                     <textarea
                       className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[80px]"
                       placeholder="Details…"
+                      aria-label={`Additional section ${i + 1} details`}
                       value={cd.body}
                       onChange={(e) => setCustomDetails((prev) =>
                         prev.map((d, j) => j === i ? { ...d, body: e.target.value } : d)
@@ -1875,6 +1872,7 @@ export function TournamentManagePage() {
                   <Input
                     id="reg-closes"
                     type="datetime-local"
+                    className={DATE_RING}
                     value={registrationClosesAt}
                     onChange={(e) => setRegistrationClosesAt(e.target.value)}
                   />
@@ -1893,7 +1891,7 @@ export function TournamentManagePage() {
                     <Label htmlFor="p-early" className="text-xs">Early-entry discount ($)</Label>
                     <Input id="p-early" ref={earlyBox} type="number" min={0} placeholder="0" value={pricing.earlyDiscount}
                       onChange={(e) => setPricing((p) => ({ ...p, earlyDiscount: e.target.value }))} />
-                    <Input type="datetime-local" aria-label="Early entry ends" value={pricing.earlyDeadline}
+                    <Input type="datetime-local" className={DATE_RING} aria-label="Early entry ends" value={pricing.earlyDeadline}
                       onChange={(e) => setPricing((p) => ({ ...p, earlyDeadline: e.target.value }))} />
                     <p className="text-[11px] text-muted-foreground">Until this time.</p>
                   </div>
@@ -1901,7 +1899,7 @@ export function TournamentManagePage() {
                     <Label htmlFor="p-late" className="text-xs">Late fee ($)</Label>
                     <Input id="p-late" ref={lateBox} type="number" min={0} placeholder="0" value={pricing.lateFee}
                       onChange={(e) => setPricing((p) => ({ ...p, lateFee: e.target.value }))} />
-                    <Input type="datetime-local" aria-label="Late fee starts" value={pricing.lateAfter}
+                    <Input type="datetime-local" className={DATE_RING} aria-label="Late fee starts" value={pricing.lateAfter}
                       onChange={(e) => setPricing((p) => ({ ...p, lateAfter: e.target.value }))} />
                     <p className="text-[11px] text-muted-foreground">From this time on.</p>
                   </div>
@@ -1919,7 +1917,7 @@ export function TournamentManagePage() {
               {showMembershipSwitch && (
                 <div className="space-y-2 border-t pt-5">
                   <Label>LCA membership</Label>
-                  <label className="flex items-start gap-2 text-sm text-ink">
+                  <label className="flex min-h-11 items-start gap-2 text-sm text-ink">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -2280,6 +2278,8 @@ export function TournamentManagePage() {
                     <span className="text-sm font-medium text-ink">Round {rs.round}</span>
                     <Input
                       type="date"
+                      className={DATE_RING}
+                      aria-label={`Round ${rs.round} date`}
                       value={rs.date}
                       onChange={(e) => setRoundSchedule((prev) =>
                         prev.map((r, j) => j === i ? { ...r, date: e.target.value } : r)
@@ -2287,6 +2287,8 @@ export function TournamentManagePage() {
                     />
                     <Input
                       type="time"
+                      className={DATE_RING}
+                      aria-label={`Round ${rs.round} time`}
                       value={rs.time}
                       onChange={(e) => setRoundSchedule((prev) =>
                         prev.map((r, j) => j === i ? { ...r, time: e.target.value } : r)
@@ -2378,7 +2380,7 @@ export function TournamentManagePage() {
                         : `Pair round ${nextRoundFor(generateForm.section)}`}
                   </Button>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-3">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground sm:col-span-3">
                   <input
                     type="checkbox"
                     checked={onlyCheckedIn}
@@ -2404,14 +2406,14 @@ export function TournamentManagePage() {
 
             {/* Manual pairing */}
             <details className="rounded-xl border bg-card p-6 shadow-sm">
-              <summary className="cursor-pointer text-lg font-bold text-ink">
+              <summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-ink">
                 Manual pairing override
               </summary>
               <form onSubmit={handleAddPairing} className="mt-4">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
                     <Label>Round</Label>
-                    <Input type="number" min={1} value={pairingForm.round}
+                    <Input type="number" min={1} aria-label="Round" value={pairingForm.round}
                       onChange={(e) => setPairingForm((p) => ({ ...p, round: e.target.value }))} required />
                   </div>
                   <div className="space-y-2">
@@ -2426,7 +2428,7 @@ export function TournamentManagePage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Board</Label>
-                    <Input type="number" min={1} value={pairingForm.board}
+                    <Input type="number" min={1} aria-label="Board" value={pairingForm.board}
                       onChange={(e) => setPairingForm((p) => ({ ...p, board: e.target.value }))} required />
                   </div>
                   <div className="space-y-2">
@@ -2512,214 +2514,37 @@ export function TournamentManagePage() {
 
         {/* ══════════ STANDINGS ══════════ */}
         {activeTab === 'standings' && (
-          <>
-            {tournament && !viewOnly && (() => {
-              const pendingCount = games.filter((g) => g.result === 'pending').length
-              const roundsDone = sections.every((sec) =>
-                games.some((g) => g.section === sec.name && g.round >= tournament.rounds))
-              const finished = tournament.status === 'completed'
-              return (
-                <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4',
-                  finished ? 'border-ok-200 bg-ok-50' : 'bg-card')}>
-                  <div className="text-sm">
-                    <p className="font-semibold text-ink">
-                      {finished ? 'This event is finished' : roundsDone && pendingCount === 0 ? 'All rounds are in' : 'Event in progress'}
-                    </p>
-                    <p className="text-muted-foreground">
-                      {finished
-                        ? 'The public page shows final standings. Reopen it if a result needs correcting.'
-                        : pendingCount > 0
-                          ? `${pendingCount} result${pendingCount === 1 ? '' : 's'} still to enter.`
-                          : 'Finish the event to show final standings and close it out.'}
-                    </p>
-                  </div>
-                  <Button type="button" variant={finished ? 'outline' : 'default'} size="sm"
-                    className={finished ? '' : goldButtonClass}
-                    disabled={savingStatus || (!finished && pendingCount > 0)}
-                    onClick={() => handleSetStatus(finished ? 'active' : 'completed')}>
-                    {finished ? 'Reopen event' : 'Finish event'}
-                  </Button>
-                </div>
-              )
-            })()}
-            <div className="rounded-xl border bg-card p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-ink">Standings</h2>
-                {standings.length > 0 && (
-                  <div className="inline-flex rounded-lg border p-0.5 text-sm" role="tablist" aria-label="Standings view">
-                    {(['standings', 'crosstable'] as const).map((v) => (
-                      <button key={v} type="button" role="tab" aria-selected={standingsView === v} onClick={() => setStandingsView(v)}
-                        className={standingsView === v ? 'rounded-md bg-brand-navy px-3 py-1 font-medium text-white' : 'rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}>
-                        {v === 'standings' ? 'Standings' : 'Crosstable'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {standings.length === 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">Standings appear once results are recorded.</p>
-              ) : (
-                <div className="mt-4">
-                  {sections.map((sec) => (
-                    <div key={sec.name}>
-                      <PrizeWinners
-                        prizes={prizes}
-                        standings={standings}
-                        sectionName={sec.name}
-                        note={tournament?.status === 'completed'
-                          ? 'Shown on the public page.'
-                          : 'Provisional: updates as results come in, and goes on the public page when you finish the event.'}
-                      />
-                      {standingsView === 'standings'
-                        ? <StandingsTable standings={standings} sectionName={sec.name} showHeading={sections.length > 1} />
-                        : <Crosstable standings={standings} pairings={games} sectionName={sec.name} rounds={tournament?.rounds ?? 0} showHeading={sections.length > 1} />}
-                    </div>
-                  ))}
-                  {sections.every((s) => !s.prizes) && (
-                    <p className="text-xs text-muted-foreground">
-                      Set prizes on the Details tab (Sections, Prizes column) and the winners are worked out here, with ties split the US Chess way.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* US Chess rating report */}
-            {isRated && (
-              <div className="rounded-xl border bg-card p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="size-5 text-gold-ink" />
-                    <h2 className="text-lg font-bold text-ink">US Chess rating report</h2>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={reportLoading} onClick={handleLoadReport}>
-                      {reportLoading ? 'Loading…' : report ? 'Refresh report' : 'View report'}
-                    </Button>
-                    {report && (
-                      <Button type="button" variant="outline" size="sm" onClick={handleDownloadCsv}>
-                        <Download className="mr-1 size-3.5" />Download CSV
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Submit at uschess.org → your affiliate dashboard → Tournament Rating Reports → New Event.
-                  Upload the three files made below, or choose Start Blank and key in each section from the
-                  table. Only affiliate-authorized certified TDs can submit.
-                </p>
-
-                {report && (
-                  <div className="mt-4 space-y-6">
-                    {id && <UsChessUploadPanel key={JSON.stringify(report.upload?.settings ?? null)} tournamentId={id} report={report} canEdit={!viewOnly} />}
-                    {report.validationErrors.length > 0 && (
-                      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                        <p className="font-semibold">Fix these before submitting to US Chess:</p>
-                        <ul className="mt-1 list-disc pl-5">
-                          {report.validationErrors.map((e, i) => <li key={i}>{e}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    {report.sections.map((section) => (
-                      <div key={section.name}>
-                        <h3 className="mb-2 text-base font-semibold text-ink">{section.name}</h3>
-                        <div className="overflow-x-auto rounded-lg border">
-                          <table className="w-full text-left text-sm">
-                            <thead>
-                              <tr className="border-b bg-muted/50">
-                                <th className="px-3 py-2">#</th>
-                                <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">USCF ID</th>
-                                <th className="px-3 py-2">Rating</th>
-                                <th className="px-3 py-2">Total</th>
-                                {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (
-                                  <th key={r} className="px-3 py-2">Rd {r}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {section.players.map((p) => (
-                                <tr key={p.pairingNum} className="border-b last:border-0">
-                                  <td className="px-3 py-2 font-medium">{p.pairingNum}</td>
-                                  <td className="px-3 py-2">{p.name}</td>
-                                  <td className={cn('px-3 py-2 font-mono text-xs', !p.uscfId && 'text-destructive font-semibold')}>
-                                    {p.uscfId ?? 'MISSING'}
-                                  </td>
-                                  <td className="px-3 py-2 text-muted-foreground">{p.preRating ?? 'unr.'}</td>
-                                  <td className="px-3 py-2 font-semibold">
-                                    {p.score % 1 === 0 ? p.score : p.score.toFixed(1)}
-                                  </td>
-                                  {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => {
-                                    const entry = p.rounds.find((x) => x.round === r)
-                                    return (
-                                      <td key={r} className="px-3 py-2 font-mono text-xs">
-                                        {entry
-                                          ? `${entry.code}${entry.opponentPairingNum ?? ''}${entry.color ? `/${entry.color}` : ''}`
-                                          : 'U'}
-                                      </td>
-                                    )
-                                  })}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
+          <ManageStandingsTab
+            tournament={tournament}
+            tournamentId={id}
+            viewOnly={viewOnly}
+            sections={sections}
+            games={games}
+            standings={standings}
+            prizes={prizes}
+            standingsView={standingsView}
+            onStandingsView={setStandingsView}
+            savingStatus={savingStatus}
+            onSetStatus={handleSetStatus}
+            isRated={isRated}
+            report={report}
+            reportLoading={reportLoading}
+            onLoadReport={handleLoadReport}
+            onDownloadCsv={handleDownloadCsv}
+          />
         )}
 
         {/* ══════════ EMAIL ══════════ */}
         {activeTab === 'email' && (
-          <div className="rounded-xl border bg-card p-6 shadow-sm">
-            <div className="flex items-center gap-2">
-              <Mail className="size-5 text-gold-ink" />
-              <h2 className="text-lg font-bold text-ink">Email all entrants</h2>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Will send to {roster.filter((p) => !p.withdrawn_at && !p.member_id.startsWith('guest-')).length} active
-              entrants. Walk-ins and withdrawn players are not emailed.
-            </p>
-            <div className="mt-4 space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="announce-subject">Subject</Label>
-                <Input
-                  id="announce-subject"
-                  value={announce.subject}
-                  placeholder="e.g. Round 3 moved to 3:00 PM"
-                  onChange={(e) => setAnnounce((p) => ({ ...p, subject: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="announce-body">Message</Label>
-                <textarea
-                  id="announce-body"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[120px]"
-                  value={announce.body}
-                  onChange={(e) => setAnnounce((p) => ({ ...p, body: e.target.value }))}
-                />
-              </div>
-              <div role="status" aria-live="polite">
-                {announceResult ? (
-                  <p className="text-sm font-medium text-ink">{announceResult}</p>
-                ) : lastAnnouncement ? (
-                  <p className="text-sm text-muted-foreground">{lastAnnouncement}</p>
-                ) : null}
-              </div>
-              <Button
-                type="button"
-                className={goldButtonClass}
-                disabled={announceSending || !announce.subject.trim() || !announce.body.trim()}
-                onClick={handleSendAnnouncement}
-              >
-                {announceSending ? 'Sending…' : 'Send announcement'}
-              </Button>
-            </div>
-          </div>
+          <ManageEmailTab
+            roster={roster}
+            announce={announce}
+            onAnnounce={setAnnounce}
+            announceResult={announceResult}
+            lastAnnouncement={lastAnnouncement}
+            announceSending={announceSending}
+            onSend={handleSendAnnouncement}
+          />
         )}
 
         {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}

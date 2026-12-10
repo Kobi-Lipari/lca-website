@@ -13,7 +13,7 @@
 //   its rowid, and every other definition is as it was;
 // - the header says the photo rule changed, and 0035 is not edited;
 // - the file was made by npm run db:generate with --custom and --number, and
-//   drizzle/meta holds the journal's thirty-fifth entry and 0034_snapshot.json.
+//   drizzle/meta holds the journal's thirty-sixth entry and 0035_snapshot.json (0034 is live mode's, migration 0094).
 // Every person, event and id here is made up.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -185,17 +185,17 @@ describe('0098_scanned_games.sql on a database that holds rows', () => {
 })
 
 describe('drizzle/meta', () => {
-  it('records the change as the journal\'s thirty-fifth entry, with its snapshot, and the file names the staged file', () => {
+  it('records the change as the journal\'s thirty-sixth entry, with its snapshot, and the file names the staged file', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
-    expect(journal.entries[34]).toMatchObject({ idx: 34, tag: '0034_scanned_games' })
-    expect(journal.entries[34].when).toBeGreaterThan(journal.entries[33].when)
-    expect(existsSync(join(ROOT, 'drizzle/meta/0034_snapshot.json'))).toBe(true)
+    expect(journal.entries[35]).toMatchObject({ idx: 35, tag: '0035_scanned_games' })
+    expect(journal.entries[35].when).toBeGreaterThan(journal.entries[34].when)
+    expect(existsSync(join(ROOT, 'drizzle/meta/0035_snapshot.json'))).toBe(true)
     const text = readFileSync(join(MIGRATIONS_DIR, FILE), 'utf8')
-    expect(text).toContain('-- Hand-written migration (npm run db:generate -- <name> --custom), staged as\n-- drizzle/0034_scanned_games.sql.')
-    const snapshot = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0034_snapshot.json'), 'utf8')) as {
+    expect(text).toContain('-- Hand-written migration (npm run db:generate -- <name> --custom), staged as\n-- drizzle/0035_scanned_games.sql.')
+    const snapshot = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0035_snapshot.json'), 'utf8')) as {
       prevId: string; tables: Record<string, { columns: Record<string, unknown> }>
     }
-    expect(snapshot.prevId).toBe((JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0033_snapshot.json'), 'utf8')) as { id: string }).id)
+    expect(snapshot.prevId).toBe((JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0034_snapshot.json'), 'utf8')) as { id: string }).id)
     expect(Object.keys(snapshot.tables.scanned_games.columns)).toContain('share_slug')
     expect(Object.keys(snapshot.tables.members.columns)).toContain('game_sharing_allowed_at')
     expect(Object.keys(snapshot.tables.tournaments.columns)).toContain('key_game_id')
