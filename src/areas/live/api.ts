@@ -135,3 +135,43 @@ export async function adminUpdateGameResult(
   )
   return handleResponse<{ game: ApiTournamentGame }>(response)
 }
+// Result reports (WS07, resultReports): a player's report of a game and the director's queue and confirm.
+// The types come from the contracts with `import type`, so zod stays out of the site bundle.
+import type {
+  ConfirmResponse,
+  GameReportResponse,
+  ReportQueueResponse,
+  ReportedResult,
+} from '@domain/contracts'
+
+/** The signed-in player's view of their game's reports. */
+export async function getGameReport(tournamentId: string, gameId: string): Promise<GameReportResponse> {
+  const response = await fetch(`/api/tournaments/${tournamentId}/games/${gameId}/report`, { headers: await authHeaders() })
+  return handleResponse<GameReportResponse>(response)
+}
+
+/** Sends or changes the signed-in player's report of their game. */
+export async function reportGameResult(tournamentId: string, gameId: string, result: ReportedResult): Promise<GameReportResponse> {
+  const response = await fetch(`/api/tournaments/${tournamentId}/games/${gameId}/report`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ result }),
+  })
+  return handleResponse<GameReportResponse>(response)
+}
+
+/** The director's open reports for an event. */
+export async function adminReportQueue(tournamentId: string): Promise<ReportQueueResponse> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/reports`, { headers: await authHeaders() })
+  return handleResponse<ReportQueueResponse>(response)
+}
+
+/** The director confirms a game's result, which settles its open reports. */
+export async function adminConfirmResult(tournamentId: string, gameId: string, result: ReportedResult): Promise<ConfirmResponse> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/games/${gameId}/confirm`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ result }),
+  })
+  return handleResponse<ConfirmResponse>(response)
+}

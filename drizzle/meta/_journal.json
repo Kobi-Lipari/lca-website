@@ -267,6 +267,13 @@
       "when": 1796921979305,
       "tag": "0037_news_rebuild",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796929118185,
+      "tag": "0038_alert_tables",
+      "breakpoints": true
     }
   ]
 }

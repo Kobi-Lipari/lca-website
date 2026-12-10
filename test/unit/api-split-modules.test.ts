@@ -178,7 +178,11 @@ describe('the committed map', () => {
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
     ])
-    for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin') && f !== moduleOf('scanner'))) {
+    // Result reports (WS07): the live calls take their answers from the contracts in one type-only line.
+    expect(importsOf(moduleOf('live')).filter((i) => i.specifier.startsWith('@domain/'))).toEqual([
+      { specifier: '@domain/contracts', typeOnly: true, reexport: false },
+    ])
+    for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin') && f !== moduleOf('scanner') && f !== moduleOf('live'))) {
       expect(importsOf(file).filter((i) => i.specifier.startsWith('@domain/')), file).toEqual([])
     }
     // The scanner (WS15) takes its answers from the contracts in type-only lines too, in each of its files.
@@ -425,7 +429,10 @@ describe('calls through the barrel send what they sent before', () => {
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/scan/jobs', '/api/scan/jobs/*']))
     // Moved with the News rebuild (WS10): Content › News's four paths and the results index's one are held on their own the same way.
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/admin/news', '/api/admin/news/*/promote', '/api/admin/news/*/hide', '/api/admin/news/*/unhide', '/api/results']))
-    expect([...ADDED.paths].filter((p) => !scannerPaths.includes(p) && !p.startsWith('/api/admin/news') && p !== '/api/results' && p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop' && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search' && p !== '/api/admin/queue' && p !== '/api/admin/meeting' && p !== '/api/meeting' && !p.startsWith('/api/admin/automations')).sort()).toEqual([
+    // Moved with result reports (WS07): the paths the live module fetches are held on their own the same way.
+    const livePaths = filesOf(moduleOf('live')).flatMap((f) => [...read(f).matchAll(/fetch\(\s*[`'"](\/api\/[^`'"?]*)/g)].map((m) => m[1].replace(/\$\{[^}]*\}/g, '*').replace(/\/$/, '')))
+    expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/tournaments/*/games/*/report', '/api/admin/tournaments/*/games/*/confirm']))
+    expect([...ADDED.paths].filter((p) => !scannerPaths.includes(p) && !livePaths.includes(p) && !p.startsWith('/api/admin/news') && p !== '/api/results' && p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop' && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search' && p !== '/api/admin/queue' && p !== '/api/admin/meeting' && p !== '/api/meeting' && !p.startsWith('/api/admin/automations')).sort()).toEqual([
       '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
       '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/picture', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',

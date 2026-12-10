@@ -506,6 +506,46 @@ export const resultReports = sqliteTable('result_reports', {
   index('idx_result_reports_queue').on(table.tournamentId, table.round, table.status),
 ])
 
+// The outbox of the site's own queued emails (0101): one row for each message to one person, its dedupe key held
+// unique so a message made twice is sent once. status is 'queued', 'sent' or 'failed' (a CHECK in the migration).
+export const notifications = sqliteTable('notifications', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  kind: text().notNull(),
+  channel: text().default('email').notNull(),
+  memberId: text('member_id').references(() => members.id, { onDelete: 'cascade' }),
+  email: text(),
+  dedupeKey: text('dedupe_key'),
+  payloadJson: text('payload_json').notNull(),
+  status: text().default('queued').notNull(),
+  attempts: integer().default(0).notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  sentAt: text('sent_at'),
+},
+(table) => [
+  uniqueIndex('notifications_dedupe_key_unique').on(table.dedupeKey),
+])
+
+// A row turns round emails off for one person on one entry (0101); no row means they are on.
+export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
+  registrationId: text('registration_id').notNull().references(() => registrations.id, { onDelete: 'cascade' }),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.registrationId, table.memberId], name: 'round_alert_optouts_registration_id_member_id_pk' }),
+])
+
+// Whom a person follows (0101): a player, a club or an event. target_kind is 'player', 'club' or 'event' (a CHECK in the migration).
+export const follows = sqliteTable('follows', {
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  targetKind: text('target_kind').notNull(),
+  targetKey: text('target_key').notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.memberId, table.targetKind, table.targetKey], name: 'follows_member_id_target_kind_target_key_pk' }),
+])
+
 export const emailCampaigns = sqliteTable('email_campaigns', {
   id: text().primaryKey(),
   subject: text().notNull(),

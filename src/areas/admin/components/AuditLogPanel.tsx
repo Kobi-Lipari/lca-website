@@ -537,4 +537,6 @@ function sendAtWhen(parsed: Record<string, unknown>): string | null {
  */
 const ADMIN_HOME_META: typeof ACTION_META = {
   automation_seen: { label: 'Marked an automation run seen', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  result_reported: { label: 'Reported a game result', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  result_confirmed: { label: 'Confirmed a game result', icon: Clock, className: 'bg-muted text-muted-foreground' },
 }

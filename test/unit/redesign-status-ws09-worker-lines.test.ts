@@ -155,8 +155,9 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: the figures against the file
     expect(test.split("describe('the 14 days in the daily run'")[1].match(/^\s*it\(/gm)).toHaveLength(8)
     for (const [file, [now, was]] of Object.entries(CHANGED_TESTS)) {
       expect(files, file).toContain(`\`${file}\` (${now}, ${was} on \`b773acb\``)
-      // Moved by the email layout's move to domain/mail/emailLayout.ts: the worker's closure holds one case more.
-      expect(casesIn(file), file).toBe(now + (file === 'test/unit/mail-worker-closure.test.ts' ? 1 : 0))
+      // Moved by the email layout's move to domain/mail/emailLayout.ts: the worker's closure holds one case more, and by
+      // WS07's round-ready emails, a second.
+      expect(casesIn(file), file).toBe(now + (file === 'test/unit/mail-worker-closure.test.ts' ? 2 : 0))
     }
     expect(read('test/unit/mail-worker-closure.test.ts')).toContain("it('reach the two club jobs\\' eleven files, and through them no endpoint of the clubs'")
   })
