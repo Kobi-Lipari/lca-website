@@ -245,7 +245,7 @@ describe('REDESIGN_STATUS.md, checkpoint X, W taken in: the parts against the fi
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(105)')
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
-    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts'])
+    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts'])
   })
 })
 

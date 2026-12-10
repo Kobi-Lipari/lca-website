@@ -88,7 +88,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents with main taken in'
     // members whose membership has ended, and extra addresses").
     const features = read('test/unit/features.test.ts')
     expect(features).toMatch(/^const WS16 = \[\] as const$/m)
-    if (latest) expect(features).toMatch(/^const WS09 = \['newClubs'\] as const$/m)
+    if (latest) expect(features).toMatch(/^const WS09 = \[\] as const$/m)
   })
 
   it('says what a guest is, against the two files it names', () => {

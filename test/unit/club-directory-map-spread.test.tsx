@@ -19,7 +19,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubDirectoryItem } from '@/areas/clubs/api'
-import { CIRCLE_BOX, PIN_BOX, PIN_GAP, STAND_IN_FLAG } from '@/areas/clubs/directoryPins'
+import { CIRCLE_BOX, PIN_BOX, PIN_DRAWN, PIN_GAP, STAND_IN_FLAG } from '@/areas/clubs/directoryPins'
 
 const { ClubDirectory } = await import('@/areas/clubs/components/ClubDirectory')
 
@@ -95,7 +95,7 @@ function moved(scale: number) {
 
 const at = (el: HTMLElement) => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top) })
 const place = (map: HTMLElement, id: string) => at(map.querySelector<HTMLElement>(`[data-pin="${id}"]`)!)
-const pinBox = (p: { x: number; y: number }) => ({ left: p.x - PIN_BOX.width / 2, right: p.x + PIN_BOX.width / 2, top: p.y - PIN_BOX.height, bottom: p.y })
+const pinBox = (p: { x: number; y: number }) => ({ left: p.x - PIN_BOX.width / 2, right: p.x + PIN_BOX.width / 2, top: p.y - PIN_DRAWN.height / 2 - PIN_BOX.height / 2, bottom: p.y - PIN_DRAWN.height / 2 + PIN_BOX.height / 2 })
 const circleBox = (p: { x: number; y: number }) => ({ left: p.x - CIRCLE_BOX.width / 2, right: p.x + CIRCLE_BOX.width / 2, top: p.y - CIRCLE_BOX.height / 2, bottom: p.y + CIRCLE_BOX.height / 2 })
 const room = (a: ReturnType<typeof pinBox>, b: ReturnType<typeof pinBox>) =>
   Math.max(Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom))
@@ -160,8 +160,8 @@ describe('marks on the provider\'s map that would touch', () => {
     const map = await drawn()
     const circle = screen.getByRole('button', { name: JOINED })
     inPhoneFrame(circleBox(at(circle)), 'the circle')
-    // Moved no further than the frame's rules move one mark: 8 across to the edge, then 13 down from under All of Louisiana.
-    expect(at(circle)).toEqual({ x: 9 + 8, y: 60 + 13 })
+    // Moved no further than the frame's rules move one mark: 13 across to the edge, then 18 down from under All of Louisiana.
+    expect(at(circle)).toEqual({ x: 9 + 13, y: 60 + 18 })
     fireEvent.click(circle)
     const boxes = ['c-shreve', 'c-bossier'].map((id) => pinBox(place(map, id)))
     for (const [i, box] of boxes.entries()) inPhoneFrame(box, `pin ${i}`)

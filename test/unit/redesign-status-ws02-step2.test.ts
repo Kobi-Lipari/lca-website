@@ -365,8 +365,10 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
           for (const line of text.split('\n').filter((l) => l.includes(name))) {
             const comment = /^\s*(\/\/|\/\*\*|\*)/.test(line)
             const list = line === 'const CLUBS_SWITCHES_ON = [...SWITCHES_ON, \'newClubs\']'
+            // newClubs ships on since its switch-on change, so the shipped list names it as well, to hold it on.
+            const shipped = line.startsWith('const SHIPPED_ON = [') && line.endsWith(", 'newClubs']")
             const title = /^\s*test\('the clubs build is the a11y-on build\\'s switches and newClubs, with a folder, ports and a database of its own', /.test(line)
-            expect(comment || list || title, `${file}: ${line.trim()}`).toBe(true)
+            expect(comment || list || shipped || title, `${file}: ${line.trim()}`).toBe(true)
           }
           expect(text, `${file} holds ${name} off`).not.toMatch(/not\.toContain\([^)]*newClubs/)
           continue

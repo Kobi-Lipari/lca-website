@@ -42,6 +42,16 @@ import { onRequestGet as tournamentGet } from '../../functions/api/tournaments/[
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
 import { seedAdmin, seedClub, seedDirector, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
 import { expectContract, invoke, resetHarness } from './harness'
+// These cases were written with CLUB_PAGES_ON unset, the answers as they were before the club pages went on, so it is held unset here.
+vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
+  return {
+    ...real,
+    get CLUB_PAGES_ON() {
+      return false
+    },
+  }
+})
 
 const flags = vi.hoisted(() => ({ clubEmailHidden: false, rosterShortNames: false }))
 vi.mock('../../functions/utils/clubs/publicAnswer', async (importOriginal) => {
