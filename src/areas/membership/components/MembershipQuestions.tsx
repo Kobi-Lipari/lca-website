@@ -2,7 +2,7 @@
 //
 // Six questions, the first two open. The refund question joins only once the
 // board has written the rule, so it is not here.
-import { FAMILY_COVERED_CHILDREN } from '@domain/membership/household'
+import { FAMILY_MEMBERSHIP_CHILDREN as FAMILY_COVERED_CHILDREN } from '@domain/households/family'
 
 const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
   {

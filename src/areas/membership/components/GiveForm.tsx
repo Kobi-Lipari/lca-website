@@ -6,7 +6,7 @@
 // domain/membership/give.ts. The gift is made through the donation checkout
 // the Donate dialog already uses, with returnTo 'give' so Stripe sends the
 // donor back to the Give pages.
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createDonationCheckout } from '@/lib/api'
 import { ACTION_SIZE } from '@/lib/brand'
@@ -46,6 +46,15 @@ export function GiveForm({ initialAmount = GIVE_DEFAULT_AMOUNT, handOff = sameTa
   const otherCheck = checkOtherAmount(other)
   const amount = choice === OTHER ? (otherCheck.ok ? otherCheck.amount : null) : Number(choice)
   const problem = choice === OTHER ? otherAmountProblem(otherCheck) : null
+
+  // Coming back to this page with the browser's Back button from Stripe can restore it from memory with the button still waiting.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoading(false)
+    }
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -98,8 +107,8 @@ export function GiveForm({ initialAmount = GIVE_DEFAULT_AMOUNT, handOff = sameTa
         </div>
       </fieldset>
 
-      {/* The Other box and its line are always in the layout, so choosing Other moves nothing. */}
-      <div className="mt-4 min-h-[5.5rem]">
+      {/* The Other box and its line are always in the layout, so choosing Other moves nothing; the region is polite, so a problem with the amount is read out. */}
+      <div className="mt-4 min-h-[5.5rem]" aria-live="polite">
         {choice === OTHER && (
           <>
             <label htmlFor={otherId} className="text-sm font-semibold text-ink">Other amount, in dollars</label>
@@ -128,8 +137,8 @@ export function GiveForm({ initialAmount = GIVE_DEFAULT_AMOUNT, handOff = sameTa
       </Button>
       <p role="alert" className="mt-2 min-h-5 text-sm text-destructive">{error}</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Stripe&rsquo;s checkout asks for your email and card. LCA never sees or stores your card number. Your receipt
-        comes by email right after your gift.
+        Stripe&rsquo;s checkout asks for your email and card. LCA never sees or stores your card number. Stripe emails
+        you a receipt.
       </p>
     </form>
   )

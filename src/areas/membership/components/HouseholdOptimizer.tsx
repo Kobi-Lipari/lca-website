@@ -4,9 +4,11 @@
 // 65 or older. The answer is the cheapest valid combination from
 // domain/membership/household.ts, with the math shown.
 import { useId, useState } from 'react'
+import { FAMILY_MEMBERSHIP_CHILDREN } from '@domain/households/family'
 import {
   MAX_HOUSEHOLD_CHILDREN,
   optimizeHousehold,
+  type HouseholdPlan,
   type HouseholdWho,
 } from '@domain/membership/household'
 
@@ -16,6 +18,19 @@ const WHO: ReadonlyArray<{ id: HouseholdWho; label: string }> = [
   { id: 'children_only', label: 'My children only' },
 ]
 
+/**
+ * The lines of the plan the page offers to buy. Family with extra children is
+ * Family alone: the extras are separate $5 memberships, never in the same
+ * payment (checkout buys one tier at a time).
+ */
+function offered(plan: HouseholdPlan, children: number) {
+  return plan.kind === 'family' && children > FAMILY_MEMBERSHIP_CHILDREN ? plan.lines.slice(0, 1) : plan.lines
+}
+
+function suggestion(lines: HouseholdPlan['lines']): string {
+  return lines.map((l) => `${l.count > 1 ? `${l.count} ` : ''}${l.tier[0].toUpperCase()}${l.tier.slice(1)}`).join(' + ')
+}
+
 export function HouseholdOptimizer() {
   const whoId = useId()
   const kidsId = useId()
@@ -24,6 +39,7 @@ export function HouseholdOptimizer() {
   const [children, setChildren] = useState(1)
   const [senior, setSenior] = useState(false)
   const result = optimizeHousehold({ who, children, senior })
+  const shown = result ? offered(result.recommended, who === 'adult' ? 0 : children) : []
   const askChildren = who !== 'adult'
   const askSenior = who !== 'children_only'
 
@@ -83,11 +99,7 @@ export function HouseholdOptimizer() {
       {result && (
         <div className="mt-4 rounded-lg bg-muted/50 p-4" role="status" aria-live="polite">
           <p className="font-semibold text-ink">
-            We suggest{' '}
-            {result.recommended.lines
-              .map((l) => `${l.count > 1 ? `${l.count} ` : ''}${l.tier[0].toUpperCase()}${l.tier.slice(1)}`)
-              .join(' + ')}
-            : ${result.recommended.total} a year
+            We suggest {suggestion(shown)}: ${shown.reduce((sum, l) => sum + l.amount, 0)} a year
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{result.explanation}</p>
         </div>

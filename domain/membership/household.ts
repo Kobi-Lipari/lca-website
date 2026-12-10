@@ -14,15 +14,21 @@
 //     FAMILY_COVERED_CHILDREN children, plus a Scholastic membership for each
 //     child beyond those;
 //   - for children only, one Scholastic membership for each child.
-// A tie goes to the plan with fewer parts to manage: separate memberships
-// before Family.
+// A tie goes to Family (the board's decision): one membership covers everyone,
+// where the other plan is several.
+//
+// Checkout buys one tier at a time, and Family covers the first
+// FAMILY_COVERED_CHILDREN children by the order they were added. So for more
+// children than that, the page offers the Family purchase only and says each
+// extra child is a Scholastic membership; it never implies the extras are
+// bought in the same payment (that is the household checkout, WS06).
 //
 // Nothing here reads a clock, a database or a payment service.
 
+import { FAMILY_MEMBERSHIP_CHILDREN as FAMILY_COVERED_CHILDREN } from '../households/family'
 import { MEMBERSHIP_TIER_PRICES } from './tiers'
 
-/** How many children one Family membership covers. */
-export const FAMILY_COVERED_CHILDREN = 3
+export { FAMILY_COVERED_CHILDREN }
 
 /** The most children the optimizer prices, so the answer stays a small table. */
 export const MAX_HOUSEHOLD_CHILDREN = 12
@@ -54,13 +60,15 @@ export interface HouseholdPlan {
 export interface HouseholdResult {
   /** The cheapest valid plan. */
   recommended: HouseholdPlan
-  /** Every valid plan, cheapest first, ties in the order described above. */
+  /** Every valid plan, cheapest first, ties with Family first. */
   options: HouseholdPlan[]
   /** What the recommended plan saves against the dearest other valid plan, in dollars; 0 with one plan or a tie. */
   savings: number
   /** The sentence that shows the math. */
   explanation: string
 }
+
+const P = MEMBERSHIP_TIER_PRICES
 
 const TIER_NAMES: Record<HouseholdLine['tier'], string> = {
   adult: 'Adult',
@@ -89,9 +97,12 @@ function describePlan(p: HouseholdPlan): string {
 
 function explain(children: number, best: HouseholdPlan, options: HouseholdPlan[]): string {
   if (options.length === 1) return `${describePlan(best)}: $${best.total} a year.`
-  const other = options[1]
+  const other = options.find((o) => o !== best) as HouseholdPlan
+  if (best.kind === 'family' && children > FAMILY_COVERED_CHILDREN) {
+    return `Family is $${P.family} and covers you and up to ${FAMILY_COVERED_CHILDREN} children; each extra child is a $${P.scholastic} Scholastic membership.`
+  }
   const compare = `${describePlan(best)} is $${best.total}; ${describePlan(other)} is $${other.total}.`
-  if (best.total === other.total) return `${compare} It is a tie, so we suggest ${describePlan(best)}, which has fewer parts to manage.`
+  if (best.total === other.total) return `${compare} It is a tie, so we suggest Family: one membership covers everyone.`
   if (best.kind === 'family') return `${compare} Family saves $${other.total - best.total} with ${children} children.`
   return `${compare} Family does not save money with ${children} ${children === 1 ? 'child' : 'children'}.`
 }
@@ -108,13 +119,11 @@ export function optimizeHousehold(answers: HouseholdAnswers): HouseholdResult | 
   if (who === 'children_only') {
     plans.push(plan('children_only', [line('scholastic', children)]))
   } else {
+    // Family goes first, so a tie keeps it first (Array.prototype.sort is stable).
+    // Family needs at least one child to cover, so a lone adult has the one plan.
+    if (children >= 1) plans.push(plan('family', [line('family', 1), line('scholastic', Math.max(0, children - FAMILY_COVERED_CHILDREN))]))
     plans.push(plan('separate', [line(senior ? 'senior' : 'adult', 1), line('scholastic', children)]))
-    // Family only makes sense with at least one child to cover.
-    if (children >= 1) {
-      plans.push(plan('family', [line('family', 1), line('scholastic', Math.max(0, children - FAMILY_COVERED_CHILDREN))]))
-    }
   }
-  // Array.prototype.sort is stable, so a tie keeps the order pushed above.
   const options = [...plans].sort((a, b) => a.total - b.total)
   const recommended = options[0]
   const savings = options[options.length - 1].total - recommended.total

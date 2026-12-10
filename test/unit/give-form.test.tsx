@@ -170,6 +170,22 @@ describe('the Give page', () => {
     expect(button().disabled).toBe(false)
   })
 
+  it('frees the button again when the page comes back from the browser\'s memory, and reads out a problem with the amount politely', async () => {
+    const { GiveForm } = await import('@/areas/membership/components/GiveForm')
+    api.createDonationCheckout.mockReturnValue(new Promise(() => {}))
+    render(<GiveForm handOff={vi.fn()} />)
+    await act(async () => {
+      fireEvent.click(button())
+    })
+    expect(button().disabled).toBe(true)
+    await act(async () => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    })
+    expect(button().disabled).toBe(false)
+    fireEvent.click(screen.getByLabelText('Other'))
+    expect(screen.getByText('$1 or more').closest('[aria-live="polite"]')).not.toBeNull()
+  })
+
   it('after a cancelled checkout says nothing was charged and keeps the amount, quick or Other', async () => {
     renderGive('/give?cancelled=1&amount=50')
     await act(async () => {})

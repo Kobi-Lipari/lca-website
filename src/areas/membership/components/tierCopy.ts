@@ -2,7 +2,7 @@
 //
 // The four tier cards' words. Prices come from domain/membership/tiers.ts,
 // the list checkout charges from, so the page and the checkout cannot differ.
-import { FAMILY_COVERED_CHILDREN } from '@domain/membership/household'
+import { FAMILY_MEMBERSHIP_CHILDREN as FAMILY_COVERED_CHILDREN } from '@domain/households/family'
 import { MEMBERSHIP_TIER_PRICES, type MembershipTier } from '@domain/membership/tiers'
 
 export interface TierCardCopy {
@@ -31,7 +31,7 @@ export const TIER_CARDS: readonly TierCardCopy[] = [
 /** The honest math under the cards, worked out from the price list. */
 export const FAMILY_MATH =
   `With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. ` +
-  `With 2 it is a tie ($${P.adult + 2 * P.scholastic}). ` +
+  `With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. ` +
   `With ${FAMILY_COVERED_CHILDREN} Family saves $${P.adult + FAMILY_COVERED_CHILDREN * P.scholastic - P.family}.`
 
 export const PRICE_FOOTNOTE = 'Prices are per year and are what you pay. There are no fees on top.'

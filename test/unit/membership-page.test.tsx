@@ -47,7 +47,7 @@ describe('new membership page', () => {
       'What you get',
       'Pick by who it covers',
       'What your dues do',
-      'Membership that takes care of itself',
+      'How membership works',
       'Questions',
       'Want to give beyond your dues?',
     ])
@@ -65,7 +65,7 @@ describe('new membership page', () => {
     }
     expect(screen.getByText(/Best value with 3 children/)).toBeTruthy()
     expect(
-      screen.getByText(`With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. With 2 it is a tie ($${P.adult + 2 * P.scholastic}). With 3 Family saves $${P.adult + 3 * P.scholastic - P.family}.`),
+      screen.getByText(`With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. With 3 Family saves $${P.adult + 3 * P.scholastic - P.family}.`),
     ).toBeTruthy()
   })
 
@@ -126,6 +126,9 @@ describe('new membership page', () => {
     const status = screen.getByRole('status')
     expect(status.textContent).toContain(`Family: $${P.family} a year`)
     expect(status.textContent).toContain(`Family saves $${P.adult + 3 * P.scholastic - P.family} with 3 children`)
+    fireEvent.change(screen.getByLabelText('How many children?'), { target: { value: '5' } })
+    expect(screen.getByRole('status').textContent).toContain(`Family: $${P.family} a year`)
+    expect(screen.getByRole('status').textContent).toContain('each extra child is a $5 Scholastic membership')
     fireEvent.change(screen.getByLabelText('How many children?'), { target: { value: '1' } })
     expect(screen.getByRole('status').textContent).toContain(`Adult + Scholastic: $${P.adult + P.scholastic} a year`)
     fireEvent.click(screen.getByLabelText('The adult is 65 or older'))

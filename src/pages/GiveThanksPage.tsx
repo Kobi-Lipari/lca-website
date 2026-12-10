@@ -15,7 +15,7 @@ export function GiveThanksPage() {
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
       <Heart className="mx-auto size-10 text-ink" aria-hidden />
       <h1 className="mt-4 text-2xl font-bold text-ink">Thank you</h1>
-      <p className="mt-2 text-muted-foreground">Your gift is in. Your receipt is on its way to your email.</p>
+      <p className="mt-2 text-muted-foreground">Your gift is in. Stripe emails you a receipt.</p>
       <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Button asChild className={cn('bg-lca-gold text-brand-navy hover:bg-lca-gold/90', ACTION_SIZE)}>
           <Link to="/tournaments">See upcoming tournaments</Link>

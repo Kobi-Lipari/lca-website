@@ -14,12 +14,12 @@ const TILES: Tile[] = [
   {
     icon: Trophy,
     title: 'Entry to the tournaments LCA runs',
-    body: 'An LCA membership is required to enter them. Entry fees are the same for everyone.',
+    body: 'Membership is how you play in the tournaments LCA runs. Entry fees are the same for everyone.',
   },
   {
     icon: User,
     title: 'A member profile',
-    body: 'Your events, results and membership in one place, with a card and its QR code for check-in at the director’s table.',
+    body: 'Your events, results and membership in one place.',
   },
   {
     icon: Vote,
@@ -29,7 +29,7 @@ const TILES: Tile[] = [
   {
     icon: Laptop,
     title: 'Online registration',
-    body: 'Register yourself and your children in one order, and renew in one tap from My LCA.',
+    body: 'Register yourself and your children for events online.',
   },
 ]
 

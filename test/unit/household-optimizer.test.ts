@@ -3,6 +3,7 @@
 // payment service is touched.
 import { describe, expect, it } from 'vitest'
 import { MEMBERSHIP_TIER_PRICES as P } from '@domain/membership/tiers'
+import { FAMILY_MEMBERSHIP_CHILDREN } from '@domain/households/family'
 import {
   FAMILY_COVERED_CHILDREN,
   MAX_HOUSEHOLD_CHILDREN,
@@ -15,7 +16,7 @@ const withKids = (children: number, senior = false) => optimizeHousehold({ who: 
 describe('household optimizer prices', () => {
   it('uses the tier price list', () => {
     expect(P).toEqual({ adult: 15, scholastic: 5, family: 25, senior: 10 })
-    expect(FAMILY_COVERED_CHILDREN).toBe(3)
+    expect(FAMILY_COVERED_CHILDREN).toBe(FAMILY_MEMBERSHIP_CHILDREN)
   })
 
   it('prices a lone adult at Adult, or Senior at 65', () => {
@@ -31,24 +32,25 @@ describe('household optimizer prices', () => {
     expect(optimizeHousehold({ who: 'adult', children: 4, senior: false })!.recommended.total).toBe(15)
   })
 
-  // Adult and children, not senior: separate = 15 + 5n; Family = 25 + 5 * max(0, n - 3).
+  // Adult and children, not senior: separate = 15 + 5n; Family = 25 + 5 * max(0, n - 3). A tie goes to Family.
   it.each([
-    [1, 20, 'separate', 'Adult + Scholastic'],
-    [2, 25, 'separate', 'tie'],
-    [3, 25, 'family', 'Family'],
-    [4, 30, 'family', 'Family + Scholastic'],
-    [5, 35, 'family', 'Family + 2 Scholastic'],
-  ])('adult with %i children costs %i', (n, total, kind) => {
+    [1, 20, 'separate'],
+    [2, 25, 'family'],
+    [3, 25, 'family'],
+    [4, 30, 'family'],
+    [5, 35, 'family'],
+  ])('adult with %i children costs %i, plan %s', (n, total, kind) => {
     const r = withKids(n)!
     expect(r.recommended.total).toBe(total)
     expect(r.recommended.kind).toBe(kind)
   })
 
-  it('goes to separate memberships on a tie (2 children)', () => {
+  it('goes to Family on a tie (2 children), as one membership for everyone', () => {
     const r = withKids(2)!
     expect(r.options.map((o) => o.total)).toEqual([25, 25])
+    expect(r.recommended.kind).toBe('family')
     expect(r.savings).toBe(0)
-    expect(r.explanation).toMatch(/tie/)
+    expect(r.explanation).toBe('Family is $25; Adult + 2 Scholastic is $25. It is a tie, so we suggest Family: one membership covers everyone.')
   })
 
   it('shows Family saving $5 with 3 children', () => {
@@ -61,18 +63,32 @@ describe('household optimizer prices', () => {
     expect(withKids(1)!.explanation).toBe('Adult + Scholastic is $20; Family is $25. Family does not save money with 1 child.')
   })
 
-  // Senior: separate = 10 + 5n, so Family (25 + 5 * extra) only ties from 3 children and never wins.
+  it('for 4 or more children says Family covers 3 and each extra child is a $5 Scholastic membership', () => {
+    for (const n of [4, 5, 9]) {
+      for (const senior of [false, true]) {
+        const r = withKids(n, senior)!
+        expect(r.recommended.kind).toBe('family')
+        expect(r.explanation).toBe('Family is $25 and covers you and up to 3 children; each extra child is a $5 Scholastic membership.')
+        expect(r.recommended.lines).toEqual([
+          { tier: 'family', count: 1, amount: 25 },
+          { tier: 'scholastic', count: n - 3, amount: 5 * (n - 3) },
+        ])
+      }
+    }
+  })
+
+  // Senior: separate = 10 + 5n, Family = 25 + 5 * max(0, n - 3): Family from 3 children on (a tie), never dearer.
   it.each([
-    [1, 15],
-    [2, 20],
-    [3, 25],
-    [4, 30],
-    [5, 35],
-  ])('senior with %i children costs %i and is never beaten by Family', (n, total) => {
+    [1, 15, 'separate'],
+    [2, 20, 'separate'],
+    [3, 25, 'family'],
+    [4, 30, 'family'],
+    [5, 35, 'family'],
+  ])('senior with %i children costs %i, plan %s', (n, total, kind) => {
     const r = withKids(n, true)!
     expect(r.recommended.total).toBe(total)
-    expect(r.recommended.kind).toBe('separate')
-    expect(r.options[1].total).toBeGreaterThanOrEqual(total)
+    expect(r.recommended.kind).toBe(kind)
+    for (const o of r.options) expect(o.total).toBeGreaterThanOrEqual(total)
   })
 
   it('prices children only at Scholastic each, with no Family option', () => {
