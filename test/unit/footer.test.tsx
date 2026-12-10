@@ -34,14 +34,10 @@
 //   and nothing for an active member or while the member loads;
 // - the trust line, a list named About this site: its facts, no link since
 //   the chrome design review that followed decision 118 (Bylaws & Rules and
-//   Minutes are the About LCA column's), and "Site last updated" with the
-//   build's date read from the page's
-//   build-date meta, put into the head here and taken out after: a made-up
-//   instant gives its Louisiana day with its weekday and year, in a time
-//   element whose dateTime is the instant, the evening before in Louisiana
-//   for a small hour of the morning in UTC; a meta that holds no instant,
-//   or none at all, gives no item; the dots between the items drawn from
-//   1024 pixels up, hidden from screen readers, and none below (WS02 step 9);
+//   Minutes are the About LCA column's), no date and no time element, since
+//   the owner's decision to leave "Site last updated" out; the dot between
+//   the two facts drawn from 1024 pixels up, hidden from screen readers,
+//   and none below (WS02 step 9);
 // - the fold: below 768 pixels, and where the width cannot be asked, each
 //   heading holds a button with aria-expanded naming its list with
 //   aria-controls, every list closed and hidden at first (Contact started
@@ -104,7 +100,6 @@ const { SiteFooter } = await import('@/components/layout/SiteFooter')
 const { SiteHeader } = await import('@/components/layout/SiteHeader')
 const { MobileMenu } = await import('@/components/layout/MobileMenu')
 const { AppearanceControl } = await import('@/components/AppearanceControl')
-const { lastUpdated } = await import('@/components/layout/footerParts')
 const { FOOTER_BRAND_ACTIONS, TRUST_LINE_LINKS, footerColumns, navEntry, navLabel } = await import('@/lib/nav')
 
 const ROOT = join(__dirname, '../..')
@@ -168,15 +163,6 @@ const asEntry = (id: NavId) => {
   return { words: entry.label, href: entry.href, tag: entry.href === null ? 'BUTTON' : 'A' }
 }
 
-/** The build's date as the plugin writes it into the page, put into the head and taken out after. */
-function plantBuildDate(content: string) {
-  const meta = document.createElement('meta')
-  meta.setAttribute('name', 'build-date')
-  meta.setAttribute('content', content)
-  document.head.append(meta)
-  return meta
-}
-
 beforeEach(() => {
   Object.assign(flags, OFF)
   dialogs.drawn = 0
@@ -185,7 +171,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  for (const meta of document.head.querySelectorAll('meta[name="build-date"]')) meta.remove()
   document.documentElement.className = ''
   window.localStorage.clear()
 })
@@ -444,84 +429,37 @@ describe('the brand block', () => {
   })
 })
 
-// ── The trust line and the build's date ────────────────────────────────────
-
-describe('lastUpdated, the build\'s date read from the page', () => {
-  it('gives the instant the meta holds and its Louisiana day with its weekday and year', () => {
-    plantBuildDate('2026-10-31T14:42:00.000Z')
-    expect(lastUpdated()).toEqual({ instant: '2026-10-31T14:42:00.000Z', text: 'Sat, Oct 31, 2026' })
-  })
-
-  it('gives the evening before in Louisiana for a small hour of the morning in UTC', () => {
-    plantBuildDate('2026-10-31T03:00:00.000Z')
-    expect(lastUpdated()).toEqual({ instant: '2026-10-31T03:00:00.000Z', text: 'Fri, Oct 30, 2026' })
-  })
-
-  it.each(['', '2026-10-31', '2026-10-31T14:42', '2026-10-31T14:42:00Z', '2026-10-31T14:42:00.000+00:00', 'Sat, Oct 31, 2026', '2026-13-45T25:61:00.000Z'])('gives nothing for a meta that holds %j, which is no instant in the plugin\'s form', (content) => {
-    plantBuildDate(content)
-    expect(lastUpdated()).toBeNull()
-  })
-
-  it('gives nothing for a page with no meta, as with the chrome off', () => {
-    expect(document.querySelector('meta[name="build-date"]')).toBeNull()
-    expect(lastUpdated()).toBeNull()
-  })
-})
+// ── The trust line ────────────────────────────────────
 
 describe('the trust line', () => {
   const trust = () => within(footer()).getByRole('list', { name: 'About this site' })
   /** Each item's words, the dots left out. */
   const items = () => [...trust().children].map((li) => [...li.childNodes].filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join(''))
 
-  it('is a list named About this site: its two facts and Site last updated with the build\'s date in a time element, and no link, at every width', () => {
-    plantBuildDate('2026-10-31T14:42:00.000Z')
+  it('is a list named About this site: its two facts, no date, no time element and no link, at every width', () => {
     // No link since the chrome design review that followed decision 118: Bylaws & Rules and Minutes are the About LCA column's.
     expect(TRUST_LINE_LINKS).toEqual([])
     for (const width of [1280, 768, 390, null]) {
       stubWidth(width)
       draw()
       expect(trust().tagName).toBe('UL')
-      expect(items(), `${width}`).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915", 'Site last updated Sat, Oct 31, 2026'])
-      const time = trust().querySelector('time')!
-      expect(time.getAttribute('datetime')).toBe('2026-10-31T14:42:00.000Z')
-      expect(time.textContent).toBe('Sat, Oct 31, 2026')
+      expect(items(), `${width}`).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915"])
+      expect(trust().querySelector('time'), `${width}`).toBeNull()
+      expect(footer().textContent, `${width}`).not.toContain('Site last updated')
       expect(trust().querySelectorAll('a, button'), `${width}`).toHaveLength(0)
       cleanup()
     }
   })
 
-  it('shows the instant\'s Louisiana day: a small hour of the morning in UTC is the evening before', () => {
-    plantBuildDate('2026-10-31T03:00:00.000Z')
-    draw()
-    expect(trust().querySelector('time')!.textContent).toBe('Fri, Oct 30, 2026')
-    expect(trust().querySelector('time')!.getAttribute('datetime')).toBe('2026-10-31T03:00:00.000Z')
-  })
-
-  it.each([
-    ['no meta at all', null],
-    ['a meta with no content', ''],
-    ['a date with no time and no zone', '2026-10-31'],
-    ['words that are no date', 'Sat, Oct 31, 2026'],
-    ['an instant in another form', '2026-10-31T14:42:00Z'],
-    ['an instant that is no day', '2026-13-45T25:61:00.000Z'],
-  ] as const)('leaves the date out for %s, never showing an empty or a wrong one', (_case, content) => {
-    if (content !== null) plantBuildDate(content)
-    draw()
-    expect(items()).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915"])
-    expect(trust().querySelector('time')).toBeNull()
-    expect(footer().textContent).not.toContain('Site last updated')
-  })
-
   // From 1024 pixels since WS02 step 9, which measured the row wrapping at 800 pixels with its last fact first on the
   // second line, a dot before it; from 768 to 1023 a gap parts the items instead.
   it('puts a middle dot between its items from 1024 pixels up, hidden from screen readers, and none below, where the row may wrap or each item is a line of its own', () => {
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     for (const width of [1280, 1024]) {
       stubWidth(width)
       draw()
-      // One between each two of its three items: its two facts and the build's date.
+      // One between its two facts.
       const dots = [...trust().querySelectorAll('[aria-hidden="true"]')]
-      expect(dots, `${width}`).toHaveLength(2)
+      expect(dots, `${width}`).toHaveLength(1)
       for (const dot of dots) {
         expect(dot.textContent).toBe('·')
         expect(dot.parentElement!.tagName).toBe('LI')
@@ -802,7 +740,6 @@ describe('the layout around the fold', () => {
     ['where the window\'s width cannot be asked', null],
   ] as const)('%s, where the columns fold: the phone\'s layout, each part under the one before, the links 44 pixels high and the trust line one fact a line with no dot', (_where, width) => {
     stubWidth(width)
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     draw()
     const drawn = layout()
     expect(drawn.folds).toBe(4)
@@ -843,7 +780,6 @@ describe('the layout around the fold', () => {
 
   it.each([768, 1023])('at %s pixels, where the headings are plain: the tablet\'s layout, the brand block across two columns over the four, and the trust line a row with a gap and no dot', (width) => {
     stubWidth(width)
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     draw()
     const drawn = layout()
     expect(drawn.folds).toBe(0)
@@ -864,7 +800,6 @@ describe('the layout around the fold', () => {
 
   it.each([1024, 1280])('at %s pixels: the desktop\'s layout, the brand block and the four columns in one row of five over the base line', (width) => {
     stubWidth(width)
-    plantBuildDate('2026-10-31T14:42:00.000Z')
     draw()
     const drawn = layout()
     expect(drawn.folds).toBe(0)
@@ -875,7 +810,7 @@ describe('the layout around the fold', () => {
     for (const list of drawn.lists) expect(list).toEqual([])
     expect(drawn.link).toEqual(expect.arrayContaining(['min-h-[34px]', 'text-[14.5px]']))
     expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-[13.5px]', 'leading-[1.45]', 'text-white/80'])
-    expect(drawn.dots).toBe(2)
+    expect(drawn.dots).toBe(1)
   })
 
   it('takes every layout from the widths it asks and none from the stylesheet: no class in its file carries a width variant, whose rem the browser\'s font size moves, so the layout and the fold change together at 768 and 1024 pixels whatever the font', () => {

@@ -257,8 +257,15 @@
     {
       "idx": 36,
       "version": "6",
-      "when": 1796919266014,
-      "tag": "0036_manual_events",
+      "when": 1796913646909,
+      "tag": "0036_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1796927647191,
+      "tag": "0037_manual_events",
       "breakpoints": true
     }
   ]

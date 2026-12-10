@@ -942,7 +942,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     }
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
     expect(email.where).toBe('/admin/email')
-    expect(sectionLinks(email.markup)).toEqual(['/admin/email'])
+    expect(sectionLinks(email.markup)).toEqual(['/admin/email', '/admin/meeting'])
     expect(email.markup).not.toContain('See everything across the LCA.')
     expect(email.markup).not.toContain('Manage members, clubs, tournaments and communications across the LCA.')
     expect(email.markup).not.toContain('View only')

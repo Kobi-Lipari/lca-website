@@ -174,9 +174,9 @@ describe('functions/db/schema.ts matches the migrations', () => {
     expect(foreignKeysOn(db)).toBe(1)
   })
 
-  it('has the 57 tables the migrations create', () => {
-    expect(userTables(db)).toHaveLength(57) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's round publications and result reports (migration 0094), then by the scanned games (migration 0098)
-    expect(drizzleTables).toHaveLength(57) // moved by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's round publications and result reports (migration 0094), then by the scanned games (migration 0098)
+  it('has the 56 tables the migrations create', () => {
+    expect(userTables(db)).toHaveLength(56) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's round publications and result reports (migration 0094), then by the scanned games (migration 0098)
+    expect(drizzleTables).toHaveLength(56) // moved by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's round publications and result reports (migration 0094), then by the scanned games (migration 0098)
   })
 
   it('has no difference in tables, columns, indexes or foreign keys', () => {
@@ -186,8 +186,8 @@ describe('functions/db/schema.ts matches the migrations', () => {
   it('compares every column of every table', () => {
     const counted = userTables(db).reduce((n, t) => n + dbColumns(db, t).size, 0)
     const modelled = drizzleTables.reduce((n, t) => n + getTableConfig(t).columns.length, 0)
-    expect(counted).toBe(615) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's columns and tables (migration 0094), then by the scanned games (migration 0098)
-    expect(modelled).toBe(615) // moved by the kept mail (migration 0081), then the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's columns and tables (migration 0094), then by the scanned games (migration 0098)
+    expect(counted).toBe(601) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's columns and tables (migration 0094), then by the scanned games (migration 0098)
+    expect(modelled).toBe(601) // moved by the kept mail (migration 0081), then the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's columns and tables (migration 0094), then by the scanned games (migration 0098)
   })
 })
 

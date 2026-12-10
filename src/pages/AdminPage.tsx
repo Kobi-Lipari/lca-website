@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnouncementPanel'
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
+import { MeetingDetailsPanel } from '@/areas/admin/components/MeetingDetailsPanel'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
@@ -94,7 +95,7 @@ import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'announcements' | 'support'
+  | 'news' | 'email' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 /** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
@@ -115,6 +116,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
     { id: 'news', label: 'News posts', icon: Newspaper },
     { id: 'email', label: EMAIL_LABEL, icon: Mail },
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
+    { id: 'meeting', label: 'Annual meeting', icon: Video },
     { id: 'support', label: 'Support tickets', icon: MessageSquare },
   ] },
   { label: 'System', items: [
@@ -139,6 +141,10 @@ const VIEW_ONLY_BUT_MEDIA = 'View only, except the newsletter, News posts and si
 const MEDIA_MANAGER_GROUPS: typeof GROUPS = [
   { label: 'Communications', items: [{ id: 'email', label: EMAIL_LABEL, icon: Mail }] },
 ]
+
+/** The same with the annual meeting's details, for a person who edits them (the President or Media manager seat's holder). */
+const WITH_MEETING = (groups: typeof GROUPS): typeof GROUPS =>
+  groups.map((g) => (g.label === 'Communications' ? { ...g, items: [...g.items, { id: 'meeting' as const, label: 'Annual meeting', icon: Video }] } : g))
 
 /** The media manager's Admin with mailTools on as well (decision 107): Communications, with News posts, Group email and Site banners. */
 const MEDIA_MANAGER_TOOLS_GROUPS: typeof GROUPS = [
@@ -180,11 +186,15 @@ export function AdminPage() {
   // With mailTools on, the Media manager seat's holder, whatever their role, also writes News posts and site banners,
   // the President seat's holder who also holds it among them, as the server's own rule (sendsAsMediaManager) has it.
   const writesPosts = FEATURES.mailTools && role !== 'lca_admin' && mediaManager.mediaManager
-  const groups = asMediaManager || presidentOutside
-    ? writesPosts ? MEDIA_MANAGER_TOOLS_GROUPS : MEDIA_MANAGER_GROUPS
+  // The annual meeting's details are edited by an LCA admin, the President seat's holder and the Media manager seat's
+  // holder, whatever their role (the server's requireMeetingEditor reads the seats again at each request).
+  const canEditMeeting = role === 'lca_admin' || president || (FEATURES.mailTools && mediaManager.mediaManager)
+  const baseGroups = asMediaManager || presidentOutside
+    ? WITH_MEETING(writesPosts ? MEDIA_MANAGER_TOOLS_GROUPS : MEDIA_MANAGER_GROUPS)
     : mailing || viewOnlyMediaManager
       ? GROUPS
       : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
+  const groups = canEditMeeting ? baseGroups : baseGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'meeting') }))
   // With adminHome on, Admin is the grouped sidebar with a home, Needs attention and Site; the media manager's and the
   // President seat's one-section Admin keeps today's frame.
   const homeMode = FEATURES.adminHome && !asMediaManager && !presidentOutside
@@ -199,7 +209,7 @@ export function AdminPage() {
   // With mailOnePage on, the mail section is the one Email page, which has its own address.
   if (FEATURES.mailOnePage && rawSection === 'email') return <Navigate to="/admin/mail" replace />
   // Any other Admin address, typed by hand or followed from an old link, goes to Group email before anything is drawn.
-  if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !(writesPosts && current)) return <Navigate to="/admin/email" replace />
+  if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !current) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
   if (rawSection && LEGACY[rawSection]) return <Navigate to={`/admin/${section}`} replace />
 
@@ -338,6 +348,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
     case 'news': return <PostsPanel viewOnly={postsViewOnly} />
     case 'email': return <AdminEmailPage embedded mediaManager={mediaManager} noSecondFactor={noSecondFactor} />
     case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
+    case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingDetailsPanel /></>
     case 'support': return <AdminSupportPage embedded />
     case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." /><AuditLogPanel /></>
   }
