@@ -94,6 +94,8 @@ describe('the scripts', () => {
     expect(script).toContain('--project=a11y-news')
     // And the live pages' (test/a11y/live-*.spec.ts, test/a11y/hall-tv.spec.ts).
     expect(script).toContain('--project=a11y-live')
+    // And the Membership and Give pages' (test/a11y/give-membership-*.spec.ts).
+    expect(script).toContain('--project=a11y-membership')
     expect(script).not.toMatch(/e2e/)
     expect(existsSync(join(ROOT, 'test/a11y/global-setup.ts'))).toBe(true)
   })

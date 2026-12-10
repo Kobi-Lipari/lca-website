@@ -108,7 +108,7 @@ export function GiveForm({ initialAmount = GIVE_DEFAULT_AMOUNT, handOff = sameTa
       </fieldset>
 
       {/* The Other box and its line are always in the layout, so choosing Other moves nothing; the region is polite, so a problem with the amount is read out. */}
-      <div className="mt-4 min-h-[5.5rem]" aria-live="polite">
+      <div className="mt-4 min-h-[7rem]" aria-live="polite">
         {choice === OTHER && (
           <>
             <label htmlFor={otherId} className="text-sm font-semibold text-ink">Other amount, in dollars</label>
