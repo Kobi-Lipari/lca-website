@@ -56,7 +56,7 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
 
   return (
     <div className={cn('mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-center sm:gap-8', HERO_MIN_HEIGHT)}>
-      <DateBlock value={e.start_date.slice(0, 10)} className="self-start sm:size-24" />
+      <DateBlock value={e.start_date.slice(0, 10)} endValue={e.end_date?.slice(0, 10)} className="self-start sm:size-24" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold uppercase tracking-wider text-gold-on-dark-badge">{eyebrow}</p>

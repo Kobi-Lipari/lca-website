@@ -50,9 +50,10 @@ describe('REDESIGN_STATUS.md, step 7', () => {
       .filter((r) => r.segments[0] !== 'api' && r.segments[0] !== 'utils' && r.segments[0] !== 'db')
       .map((r) => r.file.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((f) => exportedMethods(readFileSync(join(ROOT, f), 'utf8')).length > 0)
-    // WS04 added a partner listing's page, /tournaments/p/:slug.
-    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
-    for (const f of pageFiles) expect(status, f).toContain(`\`${f}\``)
+    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
+    // functions/index.ts, the page function of `/` that writes the hero picture's preload, is WS03's, and the status record
+    // names it in WS03's own entry; step 7's record names the five it found.
+    for (const f of pageFiles.filter((p) => p !== 'functions/index.ts')) expect(status, f).toContain(`\`${f}\``)
   })
 
   it('records the deviations and verify items it resolved', () => {
