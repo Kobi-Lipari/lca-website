@@ -17,6 +17,8 @@ import { formatDate } from '../../../domain/format'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { handleOptions, jsonResponse } from '../../utils/response'
 import { ownedProfiles } from '../../utils/scan/games'
+import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
+import { getDb } from '../../db/client'
 
 interface Row {
   id: string
@@ -24,6 +26,8 @@ interface Row {
   tournament_name: string
   tournament_date: string
   tournament_status: string
+  tournament_live_state: string
+  section_id: string | null
   latest_round: number
   section: string
   round: number
@@ -46,7 +50,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const marks = owners.map((_, i) => `?${i + 1}`).join(', ')
 
   const { results } = await db
-    .prepare(`SELECT g.id, g.tournament_id, t.name AS tournament_name, t.date AS tournament_date, t.status AS tournament_status,
+    .prepare(`SELECT g.id, g.tournament_id, t.name AS tournament_name, t.date AS tournament_date, t.status AS tournament_status, t.live_state AS tournament_live_state, g.section_id,
                      (SELECT MAX(round) FROM tournament_games x WHERE x.tournament_id = g.tournament_id) AS latest_round,
                      g.section, g.round, g.board, g.white_member_id, g.black_member_id, g.result,
                      w.full_name AS white_name, b.full_name AS black_name,
@@ -60,8 +64,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     .bind(...owners)
     .all<Row>()
 
+  // With the live pages on, a game of a round no director has published yet is not listed (a drafted or
+  // re-paired round is not public), unless its event is over.
+  let rows = results ?? []
+  if (NEW_LIVE_ON) {
+    const db2 = getDb(db)
+    const published = new Map<string, Set<string>>()
+    for (const id of new Set(rows.map((r) => r.tournament_id))) published.set(id, await publishedKeys(db2, id))
+    rows = rows.filter((r) => isPublicGame(r, published.get(r.tournament_id) as Set<string>, isOver({ status: r.tournament_status, live_state: r.tournament_live_state })))
+  }
+
   const answer: MyTournamentGamesResponse = {
-    games: (results ?? []).map((row) => {
+    games: rows.map((row) => {
       // The caller's own game first when both players are theirs (two of their children paired together).
       const memberId = owners.find((id) => id === row.white_member_id || id === row.black_member_id) as string
       const white = row.white_member_id === memberId

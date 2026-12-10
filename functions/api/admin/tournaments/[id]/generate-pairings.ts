@@ -166,19 +166,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const statements: D1PreparedStatement[] = []
   for (const p of outcome.pairings) {
     statements.push(db.prepare(
-      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result, section_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? ORDER BY archived_at IS NOT NULL, archived_at DESC LIMIT 1))`,
     ).bind(`game-${tournamentId}-r${round}-b${p.board}-${suffix}`, tournamentId, round, p.board, section,
-      p.whiteId, p.blackId, p.blackId ? 'pending' : 'bye'))
+      p.whiteId, p.blackId, p.blackId ? 'pending' : 'bye', tournamentId, section))
   }
   // Requested half-point byes: visible rows after the real boards.
   let board = outcome.pairings.length
   for (const r of requestedBye) {
     board += 1
     statements.push(db.prepare(
-      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, 'bye-half')`,
-    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, r.member_id))
+      `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result, section_id)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, 'bye-half', (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? ORDER BY archived_at IS NOT NULL, archived_at DESC LIMIT 1))`,
+    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, r.member_id, tournamentId, section))
   }
   // The event is under way once anything is paired.
   statements.push(db.prepare(`UPDATE tournaments SET status = 'active' WHERE id = ? AND status = 'upcoming'`).bind(tournamentId))
