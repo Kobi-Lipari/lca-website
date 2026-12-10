@@ -916,15 +916,8 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
       expect(response.status(), route).toBe(200)
       const html = await response.text()
       expect([...html.matchAll(/<meta name="viewport" content="([^"]*)"/g)].map((m) => m[1]), route).toEqual([want])
-      // Since WS02 step 8 the chrome's build also writes the build's date into its shell, one meta right after the
-      // viewport tag, which the new footer reads; the build with the chrome off writes none.
-      const dates = [...html.matchAll(/<meta name="viewport" content="[^"]*" \/>\s*<meta name="build-date" content="([^"]*)" \/>/g)].map((m) => m[1])
-      expect(dates.length, `${route}: the build's date beside the viewport tag`).toBe(testInfo.project.name === ON ? 1 : 0)
-      expect(html.split('name="build-date"').length - 1, `${route}: one build-date meta at most`).toBe(testInfo.project.name === ON ? 1 : 0)
-      for (const date of dates) {
-        expect(date, route).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
-        expect(Date.parse(date), route).toBeLessThanOrEqual(Date.now())
-      }
+      // No build writes a build-date meta: the shell holds the viewport tag alone.
+      expect(html.split('name="build-date"').length - 1, `${route}: no build-date meta`).toBe(0)
     }
     // The event's page is the one the server wrote its preview into.
     expect(await (await request.get('/tournaments/fx-t-open')).text()).toContain('content="Fixture Fall Open"')

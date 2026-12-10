@@ -137,11 +137,13 @@ const NEW_FILES = [
   'test/unit/build-date-edges.test.ts', 'test/unit/footer-edges.test.tsx', 'test/unit/footer-page-links-edges.test.tsx', 'test/unit/frame-footer-edges.test.tsx',
   'test/unit/nav-letter-case-edges.test.ts', 'test/unit/footer-ground-edges.test.ts', 'test/a11y/footer-edges.spec.ts',
 ]
+/** Files this step added that the later decision to drop the trust line's date deleted: the record still counts them, the tree no longer holds them. */
+const DELETED_SINCE = ['src/components/layout/footerParts.ts', 'test/unit/build-date-edges.test.ts']
 const NEW_TESTS = NEW_FILES.filter((f) => /^test\/unit\/.*\.test\.tsx?$/.test(f))
 /** The new specs, with their counts in each project. */
 const NEW_SPECS = NEW_FILES.filter((f) => /^test\/a11y\/.*\.spec\.ts$/.test(f))
 /** The new files that hold text. */
-const NEW_TEXT = NEW_FILES.filter((f) => !f.endsWith('.webp'))
+const NEW_TEXT = NEW_FILES.filter((f) => !f.endsWith('.webp') && !DELETED_SINCE.includes(f))
 /** The specs this step changes, with their counts in each project. */
 const SPECS = ['test/a11y/nav.spec.ts', 'test/a11y/dock.spec.ts', 'test/a11y/nav-bars-edges.spec.ts']
 /** The unit test files whose count grows with no change of their own, each with its count and its count before. */
@@ -550,8 +552,8 @@ describe('REDESIGN_STATUS.md, WS02 step 8: plain language', () => {
 })
 
 describe('REDESIGN_STATUS.md, WS02 step 8: its claims against the files', () => {
-  it('lists as new only files that exist, each text file free of a dash, a tool\'s name, the two letters on their own and the old initials', () => {
-    for (const file of NEW_FILES) expect(existsSync(join(ROOT, file)), file).toBe(true)
+  it('lists as new only files that exist or were deleted since, each text file free of a dash, a tool\'s name, the two letters on their own and the old initials', () => {
+    for (const file of NEW_FILES) expect(existsSync(join(ROOT, file)), file).toBe(!DELETED_SINCE.includes(file))
     for (const file of NEW_TEXT) {
       const text = read(file)
       expect(text, file).not.toMatch(DASHES)
