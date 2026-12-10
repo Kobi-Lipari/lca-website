@@ -25,6 +25,15 @@ export type ThemeScopeName = 'base' | 'heritage' | 'live' | 'scholastic'
 /** Every look, base first. */
 export const THEME_SCOPES: readonly ThemeScopeName[] = ['base', 'heritage', 'live', 'scholastic']
 
+/**
+ * The font faces a look's pages should have loaded before they first paint, as
+ * CSS font shorthands (ScopeStylesheetReady holds for them). Only the
+ * scholastic look has them: Baloo 2 for headings and Nunito for the text.
+ */
+export const SCOPE_FACES: Readonly<Partial<Record<ThemeScopeName, readonly string[]>>> = {
+  scholastic: ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"', '700 1em "Nunito Variable"'],
+}
+
 /** Whether a value names a look. */
 export function isThemeScope(value: unknown): value is ThemeScopeName {
   return typeof value === 'string' && (THEME_SCOPES as readonly string[]).includes(value)

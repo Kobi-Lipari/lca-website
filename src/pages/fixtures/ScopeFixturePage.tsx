@@ -11,13 +11,13 @@
 // test/a11y/scope-switch.spec.ts switches data-theme on the container in
 // place to show a change of look moves nothing; components.spec.ts and
 // chess-data.spec.ts check the base components and the chess data.
-import { useState } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DateBlock } from '@/components/DateBlock'
 import { ResultCell, ResultLegend, type ResultCellProps } from '@/components/ResultCell'
 import { ScrollPanel } from '@/components/ScrollPanel'
 import { StatusBadge, StatusDot } from '@/components/StatusBadge'
-import { ThemeScope } from '@/components/ThemeScope'
+import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { Button } from '@/components/ui/button'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { Input } from '@/components/ui/input'
@@ -81,7 +81,7 @@ export function ScopeFixturePage() {
   }
 
   return (
-    <ThemeScope scope={FIXTURE_SCOPES[name]} layout="box" data-fixture={name} className="bg-background text-foreground">
+    <ThemeScope scope={FIXTURE_SCOPES[name]} layout="box" data-fixture={name} className="bg-background text-foreground"><FaceHold name={name}>
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-12">
         <header>
           <h1 data-heritage={name === 'heritage' ? 'display' : undefined} className="text-3xl font-bold">Fixture: {name}</h1>
@@ -162,7 +162,7 @@ export function ScopeFixturePage() {
           </section>
         )}
       </div>
-    </ThemeScope>
+    </FaceHold></ThemeScope>
   )
 }
 
@@ -382,3 +382,18 @@ function HeritageParts() {
 }
 
 import { WorkspaceFixturePage } from '@/pages/fixtures/WorkspaceFixturePage'
+
+/**
+ * The scholastic fixture holds for its look's faces, as the Scholastic page
+ * does, so a reading never lands between the fallback type and the faces. It
+ * sits here, after the lines the gold guard pins, and wraps the page's
+ * content on the lines that were already there.
+ */
+function FaceHold({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      {name === 'scholastic' && <ScopeStylesheetReady scope="scholastic" />}
+      {children}
+    </Suspense>
+  )
+}

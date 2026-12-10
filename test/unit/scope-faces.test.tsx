@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forgetFaceWaits, HOLD_AT_MOST_MS, scopeFacesPending } from '@/lib/scopeStylesheets'
+import { SCOPE_FACES } from '@/lib/themeScopes'
 
 const FACES = ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"']
 
@@ -76,10 +77,15 @@ describe('scopeFacesPending', () => {
 describe('where the page holds on them', () => {
   const read = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8')
 
-  it('passes the three faces the type uses to ScopeStylesheetReady, inside the Suspense boundary, and the component waits on them', () => {
-    const page = read('src/pages/ScholasticPage.tsx')
-    expect(page).toContain('<ScopeStylesheetReady scope="scholastic" faces={FACES} />')
-    expect(page).toContain(`const FACES = ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"', '700 1em "Nunito Variable"']`)
-    expect(read('src/components/ThemeScope.tsx')).toMatch(/scopeFacesPending\(scope, faces\)/)
+  it('gives the scholastic look the three faces its type uses, and no other look any', () => {
+    expect(SCOPE_FACES).toEqual({ scholastic: ['700 1em "Baloo 2 Variable"', '400 1em "Nunito Variable"', '700 1em "Nunito Variable"'] })
+  })
+
+  it('has the page and the scholastic fixture hold for them through ScopeStylesheetReady, whose faces default to the look\'s own', () => {
+    expect(read('src/pages/ScholasticPage.tsx')).toContain('<ScopeStylesheetReady scope="scholastic" />')
+    expect(read('src/pages/fixtures/ScopeFixturePage.tsx')).toContain(`{name === 'scholastic' && <ScopeStylesheetReady scope="scholastic" />}`)
+    const scope = read('src/components/ThemeScope.tsx')
+    expect(scope).toMatch(/faces = SCOPE_FACES\[scope\]/)
+    expect(scope).toMatch(/scopeFacesPending\(scope, faces\)/)
   })
 })
