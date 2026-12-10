@@ -1,36 +1,30 @@
 // @vitest-environment jsdom
 //
-// The homepage hero with newLook on and off (WS01 step 29; acceptance
-// criterion 4: nothing on the site moves on by itself).
+// The homepage hero (WS01 step 29; acceptance criterion 4: nothing on the
+// site moves on by itself), once the slideshow is deleted (WS03).
 //
-// - With newLook on the hero is one still picture. HeroSlideshow is not
-//   drawn, so the page starts no timer at all, and after 60 seconds of fake
-//   time the hero is the same to the attribute. The picture is slide 1 as a
-//   <picture>, its AVIF and WebP files at 640, 1024 and 1600 pixels, the
-//   photo's own shape (2048 by 1237) as its width and height, fetched first
-//   and never lazy, with the JPEG today's first slide shows as the img's own
-//   src for a browser that shows neither format, under the slide's
-//   darkening, tint, gradient and label;
-//   the words, the two buttons and the three figures are today's, in the one
-//   element marked data-ground="dark", with no slide control. Put today's
-//   track of slides and its controls back in place of the still picture and
-//   the hero is today's.
-// - With newLook off the hero is today's slideshow to the attribute: the
-//   literals in test/unit/fixtures/home-hero-today.ts, rendered from the file
-//   before the step changed it, as the page opens, after 5 seconds (the
-//   second slide) and after 25 (the first again); a dot shows its slide and
-//   starts the 5 seconds again, as today.
+// - The hero is one still picture in every look. The page starts no timer at
+//   all, and after 60 seconds of fake time the hero is the same to the
+//   attribute. The picture is slide 1 as a <picture>, its AVIF and WebP files
+//   at 640, 1024 and 1600 pixels, the photo's own shape (2048 by 1237) as its
+//   width and height, fetched first and never lazy, with the JPEG as the
+//   img's own src for a browser that shows neither format, under the slide's
+//   darkening, tint, gradient and label; the words, the two buttons and the
+//   three figures are over it, in the one element marked data-ground="dark",
+//   with no slide control.
+// - With newLook on the words are the new look's (no since-1915 pill, Find a
+//   club for the second button, the regions for the third figure); with it
+//   off they are today's (the pill, Join LCA, years of history).
 //
 // The switch is flipped inside this one file, through a getter on the mocked
-// FEATURES, so both sides are drawn from the same code. The page's two lists
+// FEATURES, so both looks are drawn from the same code. The page's two lists
 // are answered with empty ones and the Facebook band is left out: only the
 // hero is read here.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
-import { HERO_TODAY, HERO_TODAY_AFTER_5S, markup } from './fixtures/home-hero-today'
 
 const flags = vi.hoisted(() => ({ newLook: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -57,16 +51,9 @@ const SIGNED_OUT = { user: null, member: null, session: null, role: 'member', lo
 /** The darkening the slideshow gives each photo, which the still picture keeps. */
 const SHADE = 'filter: grayscale(35%) brightness(0.55) contrast(1.05); transform: scale(1.04);'
 const FILES = '/src/assets/generated/LCA_Slide_1'
-/** Slide 1's photo as the repository holds it, which today's slideshow draws. */
+/** Slide 1's photo as the repository holds it, the img's own src. */
 const SLIDE_1 = '/src/assets/LCA_Slide_1.jpg'
 const srcset = (format: string) => [640, 1024, 1600].map((w) => `${FILES}-${w}.${format} ${w}w`).join(', ')
-
-/** Today's hero, parsed from the fixture, to take parts of. */
-function today(literal = HERO_TODAY): HTMLElement {
-  const holder = document.createElement('div')
-  holder.innerHTML = markup(literal)
-  return holder.firstElementChild as HTMLElement
-}
 
 /** Draws the page with newLook on or off and lets its two list requests settle. */
 async function drawHome(newLook: boolean) {
@@ -148,35 +135,26 @@ describe('the homepage hero with newLook on: one still picture, nothing on a tim
     expect(img.getAttribute('fetchpriority')).toBe('high')
     expect(img.getAttribute('loading')).toBe('eager')
     expect(img.getAttribute('alt')).toBe('')
-    // Its own src, which only a browser that can show neither AVIF nor WebP takes, is slide 1's JPEG, the photo today's first slide shows.
-    const photo = today().children[0].children[0].children[0]
-    expect(photo.getAttribute('style')).toContain(`url("${SLIDE_1}")`)
+    // Its own src, which only a browser that can show neither AVIF nor WebP takes, is slide 1's JPEG.
     expect(img.getAttribute('src')).toBe(SLIDE_1)
     expect(img.hasAttribute('srcset')).toBe(false)
     expect(img.getAttribute('class')).toBe('absolute inset-0 h-full w-full object-cover')
     expect(img.getAttribute('style')).toBe(SHADE)
   })
 
-  it('keeps slide 1\'s tint, gradient and label over the picture, and today\'s words, buttons and figures over them', async () => {
+  it('keeps the tint, the gradient and the label over the picture, and the new look\'s words, buttons and figures over them', async () => {
     const { hero } = await drawHome(true)
-    const was = today()
-    const [track, words] = [was.children[0], was.children[1]]
-    const slide1 = track.children[0]
     const still = [...hero().children]
     expect(still.map((el) => el.tagName.toLowerCase())).toEqual(['picture', 'div', 'div', 'div', 'div'])
-    // Slide 1's photo layer was its first child; the tint, the gradient and the label follow it, as here.
-    expect(slide1.children[0].getAttribute('style')).toContain(SHADE)
-    for (let i = 1; i <= 3; i++) expect(still[i].outerHTML, `layer ${i}`).toBe(slide1.children[i].outerHTML)
     expect(still[1].className).toBe('absolute inset-0 bg-brand-navy/55 mix-blend-multiply')
-    // Today's heading and line over the picture. Decision 119 leaves out the
-    // since 1915 pill, which the footer says, takes the hero's second button
-    // to the clubs, since the header and the footer carry Join LCA, makes the
-    // third figure the regions, and gives both buttons the one action height.
-    expect(still[4].querySelector('h1')!.outerHTML).toBe(words.querySelector('h1')!.outerHTML)
-    expect(still[4].querySelector('p')!.outerHTML).toBe(words.querySelector('p')!.outerHTML)
-    expect(words.textContent).toContain('since 1915')
-    expect(still[4].textContent).not.toContain('since 1915')
+    expect(still[2].className).toBe('absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10')
+    expect(still[3].className).toBe('absolute right-4 top-4 rounded-full bg-black/30 px-3 py-1 text-xs text-white/70 backdrop-blur-sm')
+    expect(still[3].textContent).toBe('Louisiana Chess Community')
+    // Decision 119 leaves out the since 1915 pill, which the footer says, takes the hero's second button to the clubs,
+    // since the header and the footer carry Join LCA, makes the third figure the regions, and gives both buttons the one action height.
     expect(screen.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeTruthy()
+    expect(still[4].querySelector('p')!.textContent).toBe('Tournaments, scholastic programs, and clubs across the Pelican State.')
+    expect(still[4].textContent).not.toContain('since 1915')
     expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
     expect(screen.getByRole('link', { name: 'Find a club' }).getAttribute('href')).toBe('/clubs')
     expect(within(still[4] as HTMLElement).queryByRole('link', { name: 'Join LCA' })).toBeNull()
@@ -185,49 +163,33 @@ describe('the homepage hero with newLook on: one still picture, nothing on a tim
     expect(still[4].textContent).toContain('regions')
     expect(still[4].textContent).not.toContain('years of history')
   })
-
-  it('is today\'s hero once today\'s track and controls are put back in place of the still picture', async () => {
-    const { hero } = await drawHome(true)
-    const was = today()
-    const copy = hero().cloneNode(true) as HTMLElement
-    // The words are checked against today's in the test above; here they are put back too.
-    for (const el of [...copy.children]) el.remove()
-    copy.append(was.children[1].cloneNode(true))
-    copy.prepend(was.children[0].cloneNode(true))
-    copy.append(was.children[2].cloneNode(true))
-    expect(copy.outerHTML).toBe(markup(HERO_TODAY))
-  })
 })
 
-describe('the homepage hero with newLook off: today\'s slideshow', () => {
-  it('draws today\'s hero to the attribute as the page opens', async () => {
+describe('the homepage hero with newLook off: the same still picture, today\'s words and buttons', () => {
+  it('starts no timer, draws no slide control and keeps the one picture, so after 60 seconds the hero is the same to the attribute', async () => {
+    const interval = vi.spyOn(globalThis, 'setInterval')
+    const timeout = vi.spyOn(globalThis, 'setTimeout')
     const { hero } = await drawHome(false)
-    expect(hero().outerHTML).toBe(markup(HERO_TODAY))
+    expect(interval).not.toHaveBeenCalled()
+    expect(timeout).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(screen.queryByRole('button', { name: /slide/i })).toBeNull()
+    expect(hero().querySelectorAll('button')).toHaveLength(0)
+    expect(hero().querySelectorAll('picture')).toHaveLength(1)
+    const before = hero().outerHTML
+    await wait(60_000)
+    expect(hero().outerHTML).toBe(before)
   })
 
-  it('moves on to the second slide after 5 seconds and back to the first after 25, as today', async () => {
+  it('says today\'s words: the since 1915 pill, Join LCA for the second button and years of history for the third figure', async () => {
     const { hero } = await drawHome(false)
-    expect(vi.getTimerCount()).toBe(1)
-    await wait(4_999)
-    expect(hero().outerHTML).toBe(markup(HERO_TODAY))
-    await wait(1)
-    expect(hero().outerHTML).toBe(markup(HERO_TODAY_AFTER_5S))
-    await wait(20_000)
-    expect(hero().outerHTML).toBe(markup(HERO_TODAY))
-  })
-
-  it('shows the slide a dot names and starts the 5 seconds again, as today', async () => {
-    const { hero } = await drawHome(false)
-    await wait(3_000)
-    fireEvent.click(screen.getByRole('button', { name: 'Slide 3' }))
-    const track = () => hero().firstElementChild as HTMLElement
-    expect(track().style.transform).toBe('translateX(-200%)')
-    await wait(4_999)
-    expect(track().style.transform).toBe('translateX(-200%)')
-    await wait(1)
-    expect(track().style.transform).toBe('translateX(-300%)')
-    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }))
-    expect(track().style.transform).toBe('translateX(-200%)')
-    expect(vi.getTimerCount()).toBe(1)
+    expect(hero().textContent).toContain('Louisiana\'s chess community since 1915')
+    expect(screen.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
+    expect(screen.getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/membership')
+    expect(screen.queryByRole('link', { name: 'Find a club' })).toBeNull()
+    expect(hero().textContent).toContain('years of history')
+    expect(hero().textContent).not.toContain('regions')
+    for (const name of ['Find a tournament', 'Join LCA']) expect(screen.getByRole('link', { name }).className.split(' ')).not.toContain('h-11')
   })
 })

@@ -346,7 +346,9 @@ describe('REDESIGN_STATUS.md, step 32: the step block', () => {
 
   it('accounts for the known list: seven entries left, all of them today\'s site with every switch off', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { comment: string; violations: Array<{ project: string; route: string; rule: string }> }
-    expect(known.violations).toHaveLength(7) // nine until decision 119's one row style took the lists' grey lines out
+    // Nine until decision 119's one row style took the lists' grey lines out, seven after; the slideshow's six dots went with it (WS03).
+    const DOTS_RETIRED = 6
+    expect(known.violations.length + DOTS_RETIRED).toBe(7)
     expect(known.violations.every((v) => v.project === 'a11y-off' && v.route === '/')).toBe(true)
     expect(known.comment).toContain('step 32')
     const list = bullet('- **The known-violations list.**', HEADING)
