@@ -8,6 +8,7 @@ import { parseJsonArray } from '../../utils/json'
 import { getDb } from '../../db/client'
 import { loadSections, toTournamentResponse } from '../../utils/events/sectionsRepo'
 import { loadSchedules } from '../../utils/events/schedulesRepo'
+import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
 import { ROSTER_SHORT_NAMES, publicRoster, publicTournamentAnswer, type RosterRead } from '../../utils/events/publicAnswer'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -110,6 +111,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   )
     .bind(tournamentId)
     .all()
+
+  // With the live pages on, a visitor who does not manage the event sees only the rounds a director has
+  // published, and the standings are worked out from those games alone (managers see every game).
+  if (NEW_LIVE_ON && !manages) {
+    const published = await publishedKeys(db, tournamentId)
+    const over = isOver(tournament)
+    pairings.results = (pairings.results ?? []).filter((g) => isPublicGame(g as unknown as { round: number; section_id: string | null }, published, over))
+  }
 
   // Single standings brain, shared with the manage endpoint
   // It reads the full roster, before publicRoster writes the answer's, so the

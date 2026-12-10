@@ -12,7 +12,7 @@
 //                                            of each board, the header typed
 //   ?what=blank                            — a blank LCA scoresheet
 // Plain black on white, no site header or footer when printed.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 
@@ -27,6 +27,10 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { PrintKit } from '@/areas/live/components/PrintKit'
+import { useManagesLiveEvent } from '@/hooks/useManagesLiveEvent'
+import type { SheetName } from '@/areas/live/components/printKitModel'
+import { useLivePoll } from '@/hooks/useLivePoll'
 
 type What = 'pairings' | 'alpha' | 'standings' | 'crosstable' | 'scoresheets' | 'blank'
 
@@ -45,7 +49,8 @@ const pts = (result: string, side: 'w' | 'b'): number => {
 // as 2½ and 100.5 as 10½ (REDESIGN_STATUS.md, Follow-ups, step 27).
 const fmt = (n: number) => (FEATURES.newLook ? formatScore(n) : n % 1 === 0 ? String(n) : n.toFixed(1).replace('.5', '½').replace('0½', '½'))
 
-export function TournamentPrintPage() {
+/** Today's print page, which the kit replaces once newLive is on. */
+function TodaysPrintPage() {
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
@@ -231,4 +236,96 @@ export function TournamentPrintPage() {
       ))}
     </div>
   )
+}
+
+// ── The print and QR kit (WS07, newLive) ───────────────────────────────────
+
+const SHEET_LABELS: Array<[SheetName, string]> = [
+  ['poster', 'Hall poster'],
+  ['board', 'Pairings by board'],
+  ['alpha', 'Pairings alphabetical'],
+  ['standings', 'Standings'],
+  ['wall', 'Wall chart'],
+  ['final', 'Final report'],
+  ['checklist', 'Rating report checklist'],
+]
+
+function PrintKitPage() {
+  const { id } = useParams<{ id: string }>()
+  const [params, setParams] = useSearchParams()
+  const { data, error } = useLivePoll(id, 10 * 60_000)
+  const manager = useManagesLiveEvent(id)
+  const [menu, setMenu] = useState(false)
+  // The Print Round N set button asks for the set, then prints once the set is on the page.
+  const printAsked = useRef(false)
+  const showingSet = params.get('what') === 'set' && !!data
+  useEffect(() => {
+    if (!printAsked.current || !showingSet) return
+    printAsked.current = false
+    window.print()
+  }, [showingSet])
+  usePageTitle(data ? `Print · ${data.tournament.name}` : 'Print')
+
+  const names = useMemo(() => data?.sections.map((s) => s.name) ?? [], [data])
+  const rounds = useMemo(() => [...new Set(data?.games.map((g) => g.round) ?? [])].sort((a, b) => a - b), [data])
+
+  if (error) return <p className="mx-auto max-w-3xl px-6 py-12 text-destructive">The sheets could not be loaded.</p>
+  if (!data || !id) return <p className="mx-auto max-w-3xl px-6 py-12 text-muted-foreground">Loading…</p>
+
+  const wantedSheet = params.get('what')
+  const allowed = SHEET_LABELS.filter(([name]) => (name !== 'checklist' && name !== 'final') || manager)
+  const sheet: SheetName | 'set' = wantedSheet === 'set' ? 'set' : (allowed.find(([name]) => name === wantedSheet)?.[0] ?? 'board')
+  const wantedSection = params.get('section')
+  const section = wantedSection === 'all' || (wantedSection && names.includes(wantedSection)) ? wantedSection : 'all'
+  const round = Number(params.get('round')) || data.tournament.currentRound || rounds[rounds.length - 1] || 1
+  const set = (k: string, v: string) => { const next = new URLSearchParams(params); next.set(k, v); setParams(next, { replace: true }) }
+  const kit = { data, section: section ?? 'all', round, manager, phoneUrl: `${window.location.origin}/tournaments/${id}/pairings` }
+
+  return (
+    <div className="mx-auto max-w-4xl px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
+      <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
+        <Button asChild variant="outline" size="sm" className="min-h-11">
+          <Link to={`/tournaments/${id}/pairings`}><ArrowLeft className="size-4" /> Back</Link>
+        </Button>
+        {names.length > 1 && (
+          <select aria-label="Section" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={section ?? 'all'} onChange={(e) => set('section', e.target.value)}>
+            <option value="all">All sections</option>
+            {names.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        )}
+        {rounds.length > 0 && (
+          <select aria-label="Round" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={round} onChange={(e) => set('round', e.target.value)}>
+            {rounds.map((r) => <option key={r} value={r}>Round {r}</option>)}
+          </select>
+        )}
+        <div className="relative">
+          <Button type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>Download</Button>
+          {menu && (
+            <ul className="absolute left-0 z-30 mt-1 min-w-56 rounded-md border bg-card p-1 shadow-lg">
+              {allowed.map(([name, label]) => (
+                <li key={name}>
+                  <button type="button" className="flex min-h-11 w-full items-center rounded px-3 text-left text-sm hover:bg-muted" aria-current={sheet === name ? 'true' : undefined} onClick={() => { set('what', name); setMenu(false) }}>{label}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Button type="button" size="sm" className="ml-auto min-h-11" onClick={() => { if (showingSet) window.print(); else { printAsked.current = true; set('what', 'set') } }}>
+          <Printer className="size-4" /> Print Round {round} set
+        </Button>
+      </div>
+
+      {sheet === 'set' ? (
+        <>
+          <PrintKit {...kit} sheet="poster" />
+          <PrintKit {...kit} sheet="alpha" />
+          <PrintKit {...kit} sheet="board" />
+        </>
+      ) : <PrintKit {...kit} sheet={sheet} />}
+    </div>
+  )
+}
+
+export function TournamentPrintPage() {
+  return FEATURES.newLive ? <PrintKitPage /> : <TodaysPrintPage />
 }
