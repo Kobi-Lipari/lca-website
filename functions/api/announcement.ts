@@ -1,6 +1,8 @@
 import type { Env } from '../types'
 import { jsonResponse, handleOptions } from '../utils/response'
 import { hasPassed } from '../utils/time'
+import { DEFAULT_MEETING_TITLE, meetingBannerShows, meetingWindow } from '../../domain/meeting/details'
+import { readMeetingDetails } from '../utils/admin/meetingDetails'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -54,6 +56,24 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       tone: r.tone,
       size: r.size,
     }))
+
+  // The annual meeting's own banner (the meeting page's Admin form): from the chosen time before the start, 24 hours
+  // by default, to two hours after the end, a gold banner with a Join link. Judged here, from the saved details and
+  // the server's clock, so it comes down by itself and never waits on a browser; nothing is stored as a banner row.
+  const meeting = await readMeetingDetails(context.env.DB)
+  if (meetingBannerShows(meeting, now)) {
+    const when = new Date(meetingWindow(meeting)!.startMs).toLocaleString('en-US', {
+      timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    })
+    announcements.push({
+      id: 'meeting-banner',
+      message: `${meeting.title || DEFAULT_MEETING_TITLE}: ${when} Central.`,
+      linkUrl: meeting.joinUrl,
+      linkLabel: 'Join the meeting',
+      tone: 'gold',
+      size: 'default',
+    })
+  }
 
   return jsonResponse({ announcements })
 }
