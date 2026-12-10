@@ -107,9 +107,10 @@ describe('with the four columns there', () => {
   })
 
   it('has the four columns at the end of the table, as 0070 adds them', async () => {
-    // Live mode's four columns (0094) follow them.
-    expect((await columnsOf()).slice(-8, -4)).toEqual([...FOUR])
-    expect((await columnsOf()).slice(-4)).toEqual(LIVE_MODE)
+    // Live mode's four columns (0094) follow them, and the scanner's two (0098) come last.
+    expect((await columnsOf()).slice(-10, -6)).toEqual([...FOUR])
+    expect((await columnsOf()).slice(-6, -2)).toEqual(LIVE_MODE)
+    expect((await columnsOf()).slice(-2)).toEqual(['scan_allowance', 'key_game_id'])
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {

@@ -155,6 +155,12 @@ export const tournaments = sqliteTable('tournaments', {
   approvalRequestedAt: text('approval_requested_at'),
   approvedAt: text('approved_at'),
   approvedBy: text('approved_by').references(() => members.id),
+  // The scanner (WS15, migration 0098). scan_allowance: the sheets the event's directors may scan, set by an LCA admin;
+  // null is two sheets for each game in the published pairings. key_game_id: the one linked game the results page
+  // shows as the Key game once the event is finalized. Nothing writes either yet; the public answers leave both out
+  // (MANAGER_ONLY_TOURNAMENT_KEYS).
+  scanAllowance: integer('scan_allowance'),
+  keyGameId: text('key_game_id').references((): AnySQLiteColumn => scannedGames.id, { onDelete: 'set null' }),
   // Live mode (0094). live_state is 'idle', 'live' or 'finished' (a CHECK in
   // the migration); publishing a round sets 'live' and current_round.
   liveState: text('live_state').default('idle').notNull(),
@@ -624,6 +630,79 @@ export const scanUsage = sqliteTable('scan_usage', {
 ])
 
 /**
+ * One upload to the scanner (WS15, migration 0098): its 1 to 3 pages, the reading of each as written, and how the
+ * reading went. The photos are in the SCANS bucket under scans/<id>/<page> for 30 days. status and kind are held by
+ * CHECKs in the migration.
+ */
+export const scanJobs = sqliteTable('scan_jobs', {
+  id: text().primaryKey(),
+  startedBy: text('started_by').notNull().references(() => members.id),
+  kind: text().default('player').notNull(),
+  gameId: text('game_id').references(() => tournamentGames.id, { onDelete: 'set null' }),
+  tournamentId: text('tournament_id').references(() => tournaments.id),
+  pages: integer().notNull(),
+  status: text().default('reading').notNull(),
+  readingJson: text('reading_json'),
+  notesJson: text('notes_json'),
+  sheetResult: text('sheet_result'),
+  sentToTdAt: text('sent_to_td_at'),
+  tdResolvedAt: text('td_resolved_at'),
+  tdResolvedBy: text('td_resolved_by').references(() => members.id),
+  photosDeletedAt: text('photos_deleted_at'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  finishedAt: text('finished_at'),
+},
+(table) => [
+  index('idx_scan_jobs_status').on(table.status, table.createdAt),
+  index('idx_scan_jobs_event').on(table.tournamentId, table.kind),
+])
+
+/**
+ * A scanned game (WS15, migration 0098): a private draft from the moment its upload lands, owned by one profile.
+ * Only me is no share_slug and no linked_at; share_slug is Anyone with the link; linked_at puts a tied game on its
+ * event's crosstable. status and result are held by CHECKs in the migration.
+ */
+export const scannedGames = sqliteTable('scanned_games', {
+  id: text().primaryKey(),
+  jobId: text('job_id').notNull().references(() => scanJobs.id),
+  memberId: text('member_id').notNull().references(() => members.id),
+  suggestedMemberId: text('suggested_member_id').references(() => members.id),
+  status: text().default('reading').notNull(),
+  flagsOpen: integer('flags_open'),
+  fixesJson: text('fixes_json'),
+  pgn: text(),
+  finalFen: text('final_fen'),
+  moveCount: integer('move_count'),
+  whiteName: text('white_name'),
+  blackName: text('black_name'),
+  whiteRating: integer('white_rating'),
+  blackRating: integer('black_rating'),
+  eventName: text('event_name'),
+  section: text(),
+  round: integer(),
+  board: integer(),
+  playedOn: text('played_on'),
+  result: text(),
+  gameId: text('game_id').references(() => tournamentGames.id, { onDelete: 'set null' }),
+  /** The tournament game the reading matched the sheet to, offered as "Is this Round 4, Board 6?"; not a tie. */
+  suggestedGameId: text('suggested_game_id').references(() => tournamentGames.id, { onDelete: 'set null' }),
+  linkedAt: text('linked_at'),
+  linkedBy: text('linked_by').references(() => members.id),
+  hiddenByOpponentAt: text('hidden_by_opponent_at'),
+  hiddenBy: text('hidden_by').references(() => members.id),
+  shareSlug: text('share_slug'),
+  keepPhoto: integer('keep_photo').default(0).notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  updatedAt: text('updated_at'),
+},
+(table) => [
+  index('idx_scanned_games_member').on(table.memberId, table.createdAt),
+  index('idx_scanned_games_job').on(table.jobId),
+  uniqueIndex('idx_scanned_games_share_slug').on(table.shareSlug),
+  uniqueIndex('idx_scanned_games_linked').on(table.gameId).where(sql`linked_at IS NOT NULL`),
+])
+
+/**
  * One row per named setting an admin edits from the site (key, value, who and when). The first user is the annual
  * meeting's join details, key 'annual_meeting', whose value is a small JSON object; see functions/utils/admin/meetingDetails.ts.
  */
@@ -712,6 +791,10 @@ export const members = sqliteTable('members', {
   // The state US Chess holds for the player (two capital letters), written by
   // the rating lookups for the rating report's D_STATE; null when unknown (0092).
   uscfState: text('uscf_state'),
+  // A guardian's OK to share a junior's scanned games (WS15, migration 0098): who gave it and when; both null while
+  // sharing is not allowed. Only read on a profile with a guardian.
+  gameSharingAllowedBy: text('game_sharing_allowed_by'),
+  gameSharingAllowedAt: text('game_sharing_allowed_at'),
 },
 (table) => [
   index('idx_members_name_check').on(table.nameCheck),
@@ -723,6 +806,11 @@ export const members = sqliteTable('members', {
     columns: [table.guardianId],
     foreignColumns: [table.id],
     name: 'members_guardian_id_members_id_fk',
+  }),
+  foreignKey({
+    columns: [table.gameSharingAllowedBy],
+    foreignColumns: [table.id],
+    name: 'members_game_sharing_allowed_by_members_id_fk',
   }),
 ])
 

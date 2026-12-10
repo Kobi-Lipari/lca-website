@@ -38,6 +38,17 @@ binding = "DB"
 database_name = "lca-db"
 database_id = "e891b93f-e7fe-48d0-9afc-8570d805ef08"
 
+# The scoresheet photos (WS15), production's bucket as the site binds it: the
+# daily run's scanner retention phase deletes each scan's photos 30 days after
+# the scan. This worker has no preview of its own.
+#
+# Held until lca-scans exists: a binding to a bucket that has not been created
+# cannot be deployed. Without it the phase still runs and records that no photo
+# was deleted. Uncomment it with the root wrangler.toml's binding.
+# [[r2_buckets]]
+# binding = "SCANS"
+# bucket_name = "lca-scans"
+
 # Links in reminder emails are built from this. Keep it in step with the
 # SITE_URL in the root wrangler.toml — this Worker has no request to derive
 # an origin from, so an unset value falls back to the default in utils/site.

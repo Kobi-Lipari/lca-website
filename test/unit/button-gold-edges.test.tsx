@@ -62,6 +62,8 @@ const IMPORTERS: Record<string, 'GOLD' | 'GOLD_BUTTON'> = {
   'src/areas/governance/components/GovernanceDocuments.tsx': 'GOLD',
   'src/areas/households/components/FamilyCard.tsx': 'GOLD',
   'src/areas/households/components/FamilyRegistrationPanel.tsx': 'GOLD',
+  // Today's scanner page, moved whole out of src/pages/ScannerPage.tsx by WS15, which now only chooses between it and the new one.
+  'src/areas/scanner/legacy/TodayScanner.tsx': 'GOLD_BUTTON',
   // The club page's Join LCA under the new look reads it since decision 119.
   'src/pages/ClubDetailPage.tsx': 'GOLD_BUTTON',
   'src/pages/AdminEmailPage.tsx': 'GOLD',
@@ -72,7 +74,7 @@ const IMPORTERS: Record<string, 'GOLD' | 'GOLD_BUTTON'> = {
   // The contact and support pages' gold actions read it since decision 119, as does the club page above.
   'src/pages/ContactPage.tsx': 'GOLD_BUTTON',
   'src/pages/NewsPostPage.tsx': 'GOLD',
-  'src/pages/ScannerPage.tsx': 'GOLD_BUTTON',
+  'src/areas/events/components/ScholasticParents.tsx': 'GOLD_BUTTON',
   'src/pages/ScholasticPage.tsx': 'GOLD',
   'src/pages/SupportPage.tsx': 'GOLD_BUTTON',
   'src/pages/WorkspacePage.tsx': 'GOLD',
