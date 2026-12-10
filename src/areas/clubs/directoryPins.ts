@@ -160,11 +160,20 @@ export function circleHolding(marks: readonly MapMark[], id: string | null): str
   return null
 }
 
-/** A pin at rest, in pixels, wide by tall: its box stands up from its point. */
-export const PIN_BOX = { width: 26, height: 34 } as const
+/** A pin as drawn at rest, in pixels, wide by tall: it stands up from its point. */
+export const PIN_DRAWN = { width: 26, height: 34 } as const
 
-/** A count circle at rest, in pixels, wide by tall: its box is round its point. */
-export const CIRCLE_BOX = { width: 34, height: 34 } as const
+/** The least side, in pixels, of what a visitor can press on a mark, a pin or a count circle. */
+export const HIT = 44
+
+/**
+ * A pin's box at rest, in pixels, wide by tall: the area that can be pressed, HIT by HIT and centered on the drawn pin,
+ * so it reaches a few pixels past the pin's point. Marks are kept apart by this box, so no two pressable areas overlap.
+ */
+export const PIN_BOX = { width: HIT, height: HIT } as const
+
+/** A count circle's box, in pixels, wide by tall: the area that can be pressed, round its point. The circle is drawn smaller. */
+export const CIRCLE_BOX = { width: HIT, height: HIT } as const
 
 /** The room, in pixels, kept between the boxes of two marks drawn near each other. */
 export const PIN_GAP = 2
@@ -205,7 +214,7 @@ export interface PlacedPin {
 /** A mark's box: its middle and its size, in pixels, from its point. */
 function boxOf(mark: { x: number; y: number; circle?: boolean }) {
   const size = mark.circle ? CIRCLE_BOX : PIN_BOX
-  return { cx: mark.x, cy: mark.circle ? mark.y : mark.y - size.height / 2, ...size }
+  return { cx: mark.x, cy: mark.circle ? mark.y : mark.y - PIN_DRAWN.height / 2, ...size }
 }
 
 /** Whether two boxes would touch: closer than PIN_GAP on both axes. */
@@ -381,7 +390,7 @@ export function spreadPlaced(placed: readonly PlacedPin[], frame: MarkFrame | nu
     }
     if (!pair) {
       // Back from each box's middle to the mark's own point.
-      return new Map(marks.map((m, i) => [m.id, { x: at[i].cx, y: m.circle ? at[i].cy : at[i].cy + PIN_BOX.height / 2 }]))
+      return new Map(marks.map((m, i) => [m.id, { x: at[i].cx, y: m.circle ? at[i].cy : at[i].cy + PIN_DRAWN.height / 2 }]))
     }
     const [keep, gone] = [Math.min(spreadOf[pair[0]], spreadOf[pair[1]]), Math.max(spreadOf[pair[0]], spreadOf[pair[1]])]
     spreadOf.forEach((s, i) => { if (s === gone) spreadOf[i] = keep })
