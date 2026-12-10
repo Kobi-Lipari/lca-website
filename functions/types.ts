@@ -20,6 +20,13 @@ export interface Env {
    */
   CLUB_LOGOS: R2Bucket
   /**
+   * R2 bucket holding scoresheet photos (WS15): scans/<jobId>/<page> for 30 days after the scan, and
+   * kept/<gameId>/<page> while the owner keeps the photo with the game. Bound in wrangler.toml as SCANS, to
+   * lca-scans in production and lca-scans-preview on previews. Optional so a deployment without the binding answers
+   * the scanner's upload with a clear 503.
+   */
+  SCANS?: R2Bucket
+  /**
    * Key for the vision model behind the scoresheet scanner. A Cloudflare
    * secret in production and a line in .dev.vars locally. Optional so a
    * deployment without it serves a clear 503 from /api/scan instead of
@@ -157,6 +164,10 @@ export interface TournamentRow {
   approved_at: string | null
   /** The LCA admin who approved it, a members id; null until then (0070). */
   approved_by: string | null
+  /** The scanner's sheet allowance for the event's directors; null is the default (0098). */
+  scan_allowance: number | null
+  /** The linked scanned game shown as the Key game; null until one is chosen (0098). */
+  key_game_id: string | null
 }
 
 export interface RegistrationRow {

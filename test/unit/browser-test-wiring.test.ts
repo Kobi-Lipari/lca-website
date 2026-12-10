@@ -280,7 +280,7 @@ describe('.dev.vars.a11y holds fake values only', () => {
     }
     walk('functions')
     expect(used.size).toBeGreaterThan(5)
-    const resources = ['DB', 'CLUB_LOGOS']
+    const resources = ['DB', 'CLUB_LOGOS', 'SCANS']
     for (const name of used) {
       const covered = name in values || (A11Y_EMPTY_SECRETS as readonly string[]).includes(name) || resources.includes(name)
       expect(covered, `functions read env.${name}; add it to .dev.vars.a11y (fake) or A11Y_EMPTY_SECRETS`).toBe(true)

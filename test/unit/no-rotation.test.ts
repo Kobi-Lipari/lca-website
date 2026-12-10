@@ -99,6 +99,12 @@ const ALLOWED: Allowed[] = [
       'Sending later: while a letter holds a time, the page reads the clock every 15 seconds so the words for the close and the time stay true, and once the time has come it reads the letter and the send again every minute until it has gone or is held. Nothing on show moves on by itself.',
   },
   {
+    file: 'src/areas/scanner/jobPolling.ts',
+    count: 1,
+    reason:
+      'The scanner\'s reading job (WS15): the job card asks where the reading of a sheet just sent is about every 3 seconds, only while the page is visible and the reading has not ended, to tick its stages in words. Nothing on show moves on by itself.',
+  },
+  {
     file: 'src/hooks/useNow.ts',
     count: 1,
     reason:
@@ -457,10 +463,11 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the nine repeating calls the tree holds: the slideshow\'s two, the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
+  it('finds the ten repeating calls the tree holds: the slideshow\'s two, the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock, the price clock in a .ts hook and the scanner\'s reading-job poll in another', () => {
     const where = tree.intervals.map((f) => f.file)
     // Moved by the one Email page (mailOnePage): its Sent tab's poll.
-    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
+    // Moved by the scanner's reading job (WS15): its poll in a .ts hook.
+    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/areas/scanner/jobPolling.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {
@@ -470,7 +477,7 @@ describe('the timers in src', () => {
       'src/areas/households/components/FamilyRegistrationPanel.tsx',
       'src/pages/ResetPasswordPage.tsx',
       'src/pages/TournamentsPage.tsx',
-      'src/pages/ScannerPage.tsx',
+      'src/areas/scanner/legacy/TodayScanner.tsx',
       'src/areas/clubs/clubMap.ts',
     ]) expect(files, file).toContain(file)
     expect(tree.oneShots.length).toBeGreaterThanOrEqual(7)

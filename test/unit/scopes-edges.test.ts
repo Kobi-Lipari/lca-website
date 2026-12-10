@@ -84,7 +84,9 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(named.detail).toBe(true)
     const visited = PAGES.map((p) => p.route)
     for (const route of named.routes) expect(visited, route).toContain(route)
-    const details = visited.filter((r) => !named.routes.includes(r))
+    // WS15 adds the scanner's signed-out page, which the AC1 row does not name yet.
+    const details = visited.filter((r) => !named.routes.includes(r) && r !== '/scanner')
+    expect(visited).toContain('/scanner')
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
@@ -180,11 +182,11 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(matrix).toContain('for (const scheme of [\'light\', \'dark\'] as const)')
   })
 
-  it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
-    expect(PAGES).toHaveLength(10)
+  it('holds 57 tests and 110 cells, as the AC1 row and the step 32 block say', () => {
+    expect(PAGES).toHaveLength(11)
     expect(LOOKS).toHaveLength(5)
     const tests = PAGES.length * LOOKS.length + 2
-    expect(tests).toBe(52)
+    expect(tests).toBe(57)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
     expect(ac1).toContain(`${tests} tests`)
     expect(ac1).toContain(`${PAGES.length * LOOKS.length * 2} cells`)

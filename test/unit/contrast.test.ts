@@ -754,11 +754,18 @@ describe('the scanner\'s move marks stand out from the card, with their words at
         }
       }
     }
+    // WS15: the review's move list (each move's state) and its summary line,
+    // each mark under its own words, drawn only with scanner2 on.
     expect(found.sort()).toEqual([
-      'src/pages/ScannerPage.tsx bg-mark-ok',
-      'src/pages/ScannerPage.tsx bg-mark-ok',
-      'src/pages/ScannerPage.tsx bg-mark-warn',
-      'src/pages/ScannerPage.tsx bg-mark-warn',
+      'src/areas/scanner/components/MoveList.tsx bg-mark-ok',
+      'src/areas/scanner/components/MoveList.tsx bg-mark-warn',
+      'src/areas/scanner/components/ReviewPanes.tsx bg-mark-ok',
+      'src/areas/scanner/components/ReviewPanes.tsx bg-mark-warn',
+      // Today's scanner page, moved whole from src/pages/ScannerPage.tsx (WS15), with its legend and moves.
+      'src/areas/scanner/legacy/TodayScanner.tsx bg-mark-ok',
+      'src/areas/scanner/legacy/TodayScanner.tsx bg-mark-ok',
+      'src/areas/scanner/legacy/TodayScanner.tsx bg-mark-warn',
+      'src/areas/scanner/legacy/TodayScanner.tsx bg-mark-warn',
     ])
   })
 })

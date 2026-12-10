@@ -13,6 +13,7 @@ import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
 
 function ScholasticCard({ t }: { t: UnifiedTournament }) {
   const isLca = t.is_lca === 1
@@ -182,6 +183,9 @@ export function ScholasticPage() {
               </div>
 
             </div>
+
+            {/* The notation kit's line, on the new Scholastic page only (scanner2 and newScholastic). */}
+            <ScholasticKitLine />
 
             <div className="mt-6 rounded-xl border-[3px] border-lca-gold bg-brand-navy p-5 text-white">
               <h3 className="font-semibold">Get involved</h3>

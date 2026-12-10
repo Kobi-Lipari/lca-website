@@ -176,8 +176,8 @@ describe('events schemas', () => {
     expect(tournamentsListResponseSchema.safeParse({ tournaments: [], total: 0 }).success).toBe(false)
   })
 
-  it('names all 47 tournaments columns plus the two from the club join and the schedules', () => {
-    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(50)
+  it('names all 49 tournaments columns plus the two from the club join and the schedules', () => {
+    expect(Object.keys(tournamentListItemSchema.shape)).toHaveLength(52) // moved by the scanner's two columns (WS15, migration 0098)
     expect(Object.keys(tournamentListItemSchema.shape)).toEqual(expect.arrayContaining(['end_date', 'club_name', 'club_color', 'member_discount', 'requires_lca_membership', 'review_notified_at', 'schedules']))
   })
 })

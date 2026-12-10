@@ -376,10 +376,10 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     }
   })
 
-  it('names the seven switches the a11y-on build turns on, as test/a11y/global-setup.ts and test/a11y/builds.spec.ts give them', () => {
+  it('names the eight switches the a11y-on build turns on, as test/a11y/global-setup.ts and test/a11y/builds.spec.ts give them', () => {
     const build = bullet(block, '- **The browser build.**')
     const said = [...between(build, 'builds `a11y-on` with ', ', in that order').matchAll(/`([a-zA-Z]+)`/g)].map((m) => m[1])
-    expect(said).toHaveLength(7)
+    expect(said).toHaveLength(8)
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual(said)
     // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again.
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav')

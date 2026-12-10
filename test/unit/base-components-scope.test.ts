@@ -65,13 +65,17 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS09 step 31: the four answers of Ask to be its named rep are filter chips too.
     // Moved at WS09 step 34: the Clubs directory's filters are filter chips, drawn only with newClubs and newLook on.
     // Moved at WS03 step 2: the new homepage's hero and its upcoming rows each draw a date tile, drawn only with newHome and newLook on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', FIXTURE].sort())
+    // WS15: My games' filters with their counts and a guardian's Everyone and per-child chips, drawn only with scanner2 on.
+    // Moved at WS15: the scanner review's move filters (All moves · Needs a look · Fixed automatically · You checked), drawn only with scanner2 on.
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/scanner/components/MoveList.tsx', 'src/areas/scanner/components/MyGamesView.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {
     // WS02 step 6's sheet scrolls its list inside the panel (decision D16), its first place off the fixture page.
     // WS09 step 7's club editor scrolls its form inside it, drawn only with clubKeepers on.
-    expect(importersOf('ScrollPanel')).toEqual(['src/areas/clubs/components/ClubEditor.tsx', 'src/components/layout/MobileMenu.tsx', FIXTURE].sort())
+    // WS15: the scanner review's zoomed photo and its fix sheet on a phone scroll inside it, drawn only with scanner2 on.
+    // WS15: the read-only game's moves (a shared game's page), drawn only with scanner2 on.
+    expect(importersOf('ScrollPanel')).toEqual(['src/areas/clubs/components/ClubEditor.tsx', 'src/areas/scanner/components/GameViewer.tsx', 'src/areas/scanner/components/PhotoPane.tsx', 'src/areas/scanner/components/ReviewPanes.tsx', 'src/components/layout/MobileMenu.tsx', FIXTURE].sort())
   })
 
   it('the statuses and their words are read by StatusBadge, the fixture page and the new club page\'s rows only', () => {
@@ -91,8 +95,12 @@ describe('the new components are drawn on the fixture page only', () => {
     // The Page not found page, drawn only with the chrome on, draws Home as the gold Button (the chrome design review that followed decision 118).
     // WS03 step 2: the new homepage's hero and its membership band draw their one action as the gold Button, drawn only with newHome and newLook on.
     // Decision 126 step 3: the rail's Membership panel draws Join LCA and Renew membership as the gold Button, drawn only with dashboardRail on.
+    // WS15: the finish card's Done, My games' Scan a sheet and its Try again, and Edit game details' Save details are the gold Button, drawn only with scanner2 on.
+    // WS15: the scanner review's fix panel draws Confirm and Check the first one, and its failure card Try again, as the gold Button, drawn only with scanner2 on.
+    // WS15: the new scanner's capture draws its one action as the gold Button (Log in to scan, Join LCA or Renew, Take a photo, Use this photo, Retake on a blurry photo,
+    // Scan this sheet, and Scan the next sheet on the job card), drawn only with scanner2 on.
     expect(drawnIn(/\bvariant=(?:"gold"|'gold'|\{\s*['"]gold['"]\s*\})/)).toEqual(
-      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/dashboard/rail/MembershipPanel.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
+      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/areas/scanner/components/CaptureStates.tsx', 'src/areas/scanner/components/CaptureStep.tsx', 'src/areas/scanner/components/CornerCheck.tsx', 'src/areas/scanner/components/EditGameDetails.tsx', 'src/areas/scanner/components/FinishCard.tsx', 'src/areas/scanner/components/FixPanel.tsx', 'src/areas/scanner/components/JobCard.tsx', 'src/areas/scanner/components/MyGamesView.tsx', 'src/areas/scanner/components/NewScanner.tsx', 'src/areas/scanner/components/ReviewPanes.tsx', 'src/components/dashboard/rail/MembershipPanel.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/MyGamesPage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
     )
   })
 

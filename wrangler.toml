@@ -34,6 +34,15 @@ VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
 binding = "CLUB_LOGOS"
 bucket_name = "lca-club-logos"
 
+# Scoresheet photos (WS15): scans/<jobId>/<page> for 30 days after the scan,
+# kept/<gameId>/<page> while a member keeps the photo with the game. The
+# daily-emails worker binds the same bucket for its retention phase. A
+# lifecycle rule on the bucket deletes anything under scans/ 31 days after
+# upload, as a backstop; it is set when the bucket is created.
+[[r2_buckets]]
+binding = "SCANS"
+bucket_name = "lca-scans"
+
 # ---------------------------------------------------------------------------
 # Preview deployments (every branch except main)
 #
@@ -79,3 +88,9 @@ VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
 [[env.preview.r2_buckets]]
 binding = "CLUB_LOGOS"
 bucket_name = "lca-club-logos-preview"
+
+# The preview's own scoresheet photos (WS15), so a preview never stores a
+# member's photo in production's bucket.
+[[env.preview.r2_buckets]]
+binding = "SCANS"
+bucket_name = "lca-scans-preview"

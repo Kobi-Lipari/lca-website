@@ -97,6 +97,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Find your chess community'), words(page, 'Fixture Capital Chess Club')] },
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
+  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet Scanner'), words(page, 'Log in to scan a scoresheet')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
   { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },

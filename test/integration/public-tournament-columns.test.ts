@@ -95,8 +95,8 @@ describe('with the four columns there', () => {
     member = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
   })
 
-  it('has the four columns at the end of the table, as 0070 adds them', async () => {
-    expect((await columnsOf()).slice(-4)).toEqual([...FOUR])
+  it('has the four columns at the end of the table, as 0070 adds them, before the scanner\'s two (0098)', async () => {
+    expect((await columnsOf()).slice(-6)).toEqual([...FOUR, 'scan_allowance', 'key_game_id'])
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {

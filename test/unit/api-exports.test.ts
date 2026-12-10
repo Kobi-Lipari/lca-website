@@ -11,7 +11,9 @@
 //   module that fixture names, less the split's names removed since (the
 //   same fixture's "removed"); the snapshot stays as the split left it
 // - each of those names is exported by exactly one of src/lib/http.ts and the
-//   eight src/areas/<area>/api.ts modules, and each module exports only names
+//   area modules, src/areas/<area>/api.ts (the split's eight, and the
+//   scanner's, which WS15 added and which re-exports its gamesApi.ts), and
+//   each module exports only names
 //   from the snapshot and the names added since, apart from the request
 //   helpers http.ts shares with the areas, which the barrel does not re-export
 // - at run time the barrel hands back the very functions the area modules
@@ -30,7 +32,7 @@ const SNAPSHOT = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-exports.j
 const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
 /** Every name '@/lib/api' exports today: the split's and the ones added since, less the split's names removed since. */
 const NAMES = [...SNAPSHOT, ...Object.keys(ADDED.exports)].filter((name) => !ADDED.removed.exports.includes(name))
-const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
+const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance', 'scanner']
 const HTTP = 'src/lib/http.ts'
 const BARREL = 'src/lib/api.ts'
 const MODULES = [HTTP, ...AREAS.map((a) => `src/areas/${a}/api.ts`)]
@@ -109,6 +111,7 @@ describe("'@/lib/api' exports what it did before the split", () => {
       await import('@/areas/clubs/api'),
       await import('@/areas/admin/api'),
       await import('@/areas/governance/api'),
+      await import('@/areas/scanner/api'),
     ]
     const values = Object.keys(barrel).sort()
     expect(values.length).toBeGreaterThan(100)
