@@ -98,10 +98,10 @@ const LINK = 'inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-
 
 /**
  * The News tab's controls, today's admin page's own, each at least 44px tall
- * here, and the date's box ringed while it holds the focus, since the ring the
- * site's field draws on keyboard focus does not show on a date's box.
+ * here, and the date's box ringed while it holds the focus (or one of its parts does), since the ring
+ * the site's field draws on keyboard focus does not show on a date's box.
  */
-const TALL_CONTROLS = '[&_button]:min-h-11 [&_input]:min-h-11 [&_input[type=date]:focus]:ring-3 [&_input[type=date]:focus]:ring-focus'
+const TALL_CONTROLS = '[&_button]:min-h-11 [&_input]:min-h-11 [&_input[type=date]:focus-within]:ring-3 [&_input[type=date]:focus-within]:ring-focus'
 
 /** Room kept above a control the keyboard reaches below lg: the site's header and a gap, as on My region. */
 const UNDER_HEADER = 96
