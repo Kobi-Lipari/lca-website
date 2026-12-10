@@ -160,3 +160,17 @@ export async function openDrawn(page: Page, route: string, content: readonly Loc
     page.off('requestfailed', onFailed)
   }
 }
+
+/**
+ * Serves the build's switches file with pageHeaderSeal turned off, so a page draws the hero it drew before the Seal
+ * Left header, in a spec that is about that hero. pageHeaderSeal ships on, so the file must hold it on exactly once.
+ */
+export async function holdTodaysHero(page: Page): Promise<void> {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/pageHeaderSeal:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected pageHeaderSeal:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('pageHeaderSeal:!0', 'pageHeaderSeal:!1') })
+  })
+}

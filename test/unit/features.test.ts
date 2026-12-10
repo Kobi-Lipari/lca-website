@@ -135,7 +135,7 @@ const FAMILY_VIEW = ['familyView'] as const
  */
 const NAME_PARTS = ['nameParts'] as const
 
-/** The "Seal Left" page header (decision 127): off until checked on a preview. Site only, with no server constant. */
+/** The "Seal Left" page header (decision 127): on, taken out of the off lists in the same change. Site only, with no server constant. */
 const PAGE_HEADER_SEAL = ['pageHeaderSeal'] as const
 
 /**
@@ -241,10 +241,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(PAGE_HEADER_SEAL)('%s exists, is a boolean and is off', (key) => {
+  it.each(PAGE_HEADER_SEAL)('%s exists, is a boolean and is on', (key) => {
     expect(key in FEATURES).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
