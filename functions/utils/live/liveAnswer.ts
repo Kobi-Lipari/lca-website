@@ -5,9 +5,10 @@
 // worked out from those results, and a version that changes when any of it
 // does. The contract is domain/contracts/live.ts.
 //
-// - A round shows only after a round_publications row exists for its section.
-//   A finished event with no row at all is an event from before rounds were
-//   published, and shows every game it has.
+// - A round shows only after a round_publications row exists for its section;
+//   an event that is over shows every game it has (functions/utils/live/published.ts).
+// - Standings list only players who appear in a game a visitor can see, and
+//   nobody before the first round is published.
 // - A game's result is whatever tournament_games.result holds, and only a
 //   director or an admin ever writes that column. A player's report lives in
 //   result_reports, which nothing here reads, so a report changes neither the
@@ -17,6 +18,7 @@ import { computeStandings } from '../events/tournament-manage'
 import { loadSchedules } from '../events/schedulesRepo'
 import { primarySchedule } from '../../../domain/events/schedules'
 import { getDb } from '../../db/client'
+import { isOver, isPublicGame, roundKey } from './published'
 
 interface TournamentRead {
   id: string
@@ -124,16 +126,15 @@ export async function loadLive(d1: D1Database, tournamentId: string, nowMs: numb
   const sections = sectionRes.results ?? []
   const publications = pubRes.results ?? []
   const sectionName = new Map(sections.map((s) => [s.id, s.name]))
-  const published = new Set(publications.map((p) => `${p.round}:${p.section_id}`))
-  // An event with no publication row shows its games only when it is over: events finished before rounds were
-  // published have none, and every game of theirs is public. A live or upcoming event shows a round after its
+  const published = new Set(publications.map((p) => roundKey(p.round, p.section_id)))
+  // An event that is over shows every game it has, whatever publication rows it holds (a last round entered and
+  // never published must not vanish from its final standings). An event under way shows a round only after its
   // director publishes it, so a draft pairing never leaks.
-  const legacy = publications.length === 0 && (t.status === 'completed' || t.live_state === 'finished')
+  const over = isOver(t)
 
   const games: LiveGame[] = []
   for (const g of gameRes.results ?? []) {
-    const visible = legacy || (g.section_id !== null && published.has(`${g.round}:${g.section_id}`))
-    if (!visible) continue
+    if (!isPublicGame(g, published, over)) continue
     games.push({
       id: g.id,
       round: g.round,
@@ -152,18 +153,22 @@ export async function loadLive(d1: D1Database, tournamentId: string, nowMs: numb
 
   // An entry names its section as text and by row; the row's name is the one the games are shown under.
   const roster = (rosterRes.results ?? []).map((r) => ({ ...r, section: (r.section_id && sectionName.get(r.section_id)) || r.section }))
-  const standings = computeStandings(
+  // Only players in a visible game are ranked (every entrant once the event is over), so the entry list of an
+  // event whose first round is not published does not leave through the standings.
+  const inGames = new Set(games.flatMap((g) => [g.whiteId, g.blackId].filter((id): id is string => id !== null)))
+  const ranked = over ? roster : roster.filter((r) => inGames.has(r.member_id))
+  const standings = games.length === 0 ? [] : computeStandings(
     games.map((g) => ({
       id: g.id, tournament_id: tournamentId, round: g.round, board: g.board, section: g.section,
       white_member_id: g.whiteId, black_member_id: g.blackId, result: g.result,
     })),
-    roster,
+    ranked,
     Number(t.rounds) || undefined,
   ) as LiveStanding[]
 
   const publishedRounds = publications.map((p) => p.round)
   const lastPublished = publishedRounds.length ? Math.max(...publishedRounds) : null
-  const currentRound = t.current_round ?? lastPublished ?? (legacy && games.length ? Math.max(...games.map((g) => g.round)) : null)
+  const currentRound = t.current_round ?? lastPublished ?? (over && games.length ? Math.max(...games.map((g) => g.round)) : null)
   const inRound = games.filter((g) => g.round === currentRound && isPlayed(g))
   const progress = {
     round: currentRound,

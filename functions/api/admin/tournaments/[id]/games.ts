@@ -118,6 +118,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
          result = excluded.result`,
     ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye', tournamentId, section))
   }
+  // A round that has a board re-paired is not public until a director publishes it again.
+  if (current.some((g) => boardsBeingSet.has(g.board))) {
+    statements.push(db.prepare(
+      `DELETE FROM round_publications
+        WHERE tournament_id = ? AND round = ?
+          AND section_id IN (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ?)`,
+    ).bind(tournamentId, round, tournamentId, section))
+  }
   await db.batch(statements)
 
   const t = await db.prepare('SELECT name FROM tournaments WHERE id = ?').bind(tournamentId).first<{ name: string }>()
