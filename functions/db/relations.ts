@@ -30,6 +30,8 @@ import {
   payments,
   registrations,
   scanUsage,
+  scanJobs,
+  scannedGames,
   seatRegions,
   stateChampions,
   supportMessages,
@@ -321,6 +323,23 @@ export const scanUsageRelations = relations(scanUsage, ({ one }) => ({
     fields: [scanUsage.memberId],
     references: [members.id],
   }),
+}))
+
+// The scanner's tables (0098), each foreign key described on its own table.
+export const scanJobsRelations = relations(scanJobs, ({ one }) => ({
+  startedByMember: one(members, { fields: [scanJobs.startedBy], references: [members.id], relationName: 'scanJobs_startedBy_members_id' }),
+  resolvedByMember: one(members, { fields: [scanJobs.tdResolvedBy], references: [members.id], relationName: 'scanJobs_tdResolvedBy_members_id' }),
+  game: one(tournamentGames, { fields: [scanJobs.gameId], references: [tournamentGames.id] }),
+  tournament: one(tournaments, { fields: [scanJobs.tournamentId], references: [tournaments.id] }),
+}))
+
+export const scannedGamesRelations = relations(scannedGames, ({ one }) => ({
+  job: one(scanJobs, { fields: [scannedGames.jobId], references: [scanJobs.id] }),
+  member: one(members, { fields: [scannedGames.memberId], references: [members.id], relationName: 'scannedGames_memberId_members_id' }),
+  suggestedMember: one(members, { fields: [scannedGames.suggestedMemberId], references: [members.id], relationName: 'scannedGames_suggestedMemberId_members_id' }),
+  linkedByMember: one(members, { fields: [scannedGames.linkedBy], references: [members.id], relationName: 'scannedGames_linkedBy_members_id' }),
+  hiddenByMember: one(members, { fields: [scannedGames.hiddenBy], references: [members.id], relationName: 'scannedGames_hiddenBy_members_id' }),
+  game: one(tournamentGames, { fields: [scannedGames.gameId], references: [tournamentGames.id] }),
 }))
 
 export const lcaPostsRelations = relations(lcaPosts, ({ one }) => ({

@@ -233,6 +233,8 @@ const LATER_IMPORTERS: string[] = ['functions/utils/admin/campaignLater.ts', 'fu
 
 /** The admin home's (WS08, adminHome): the health read takes each job's expected interval from the run record's file, and records nothing. */
 const READ_IMPORTERS: string[] = ['functions/utils/admin/health.ts']
+/** The scanner's (WS15): the daily retention phase and the five-minute sweep each answer a RunReport. */
+const SCANNER_IMPORTERS: string[] = ['functions/utils/scan/retention.ts']
 
 /** Every code file under the folders the site, the functions and the workers are built from. */
 function codeFiles(): string[] {
@@ -266,8 +268,8 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     expect(code).not.toMatch(/\bconsole\.|\bprocess\.|\benv\b|Date\.now\(|node:|Buffer/)
   })
 
-  it('is imported, outside the tests, only by the files named in IMPORTERS, LATER_IMPORTERS and READ_IMPORTERS', () => {
+  it('is imported, outside the tests, only by the files named in IMPORTERS, LATER_IMPORTERS, READ_IMPORTERS and SCANNER_IMPORTERS', () => {
     const importers = codeFiles().filter((file) => specifiersOf(file).some((s) => s.startsWith('.') && [TOKENS, RUNS].includes(resolveImport(file, s) ?? '')))
-    expect(importers.sort()).toEqual([...IMPORTERS, ...LATER_IMPORTERS, ...READ_IMPORTERS].sort())
+    expect(importers.sort()).toEqual([...IMPORTERS, ...LATER_IMPORTERS, ...READ_IMPORTERS, ...SCANNER_IMPORTERS].sort())
   })
 })
