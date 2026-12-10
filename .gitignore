@@ -37,6 +37,7 @@ dist-a11y-home/
 dist-a11y-scholastic/
 dist-a11y-seal/
 dist-a11y-seal-event/
+dist-a11y-news/
 .wrangler/a11y/
 test-results/
 playwright-report/

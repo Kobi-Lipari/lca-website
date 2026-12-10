@@ -519,8 +519,8 @@ describe('the reads hold no value in their text', () => {
       expect(sql).not.toMatch(/\b(?:date|datetime|julianday|strftime|unixepoch)\s*\(|'now'/i)
       // The words are matched in code, once normalised, never by SQLite's own folding of plain letters.
       expect(sql).not.toMatch(/\b(?:LIKE|GLOB|MATCH)\b|\b(?:lower|upper)\s*\(/i)
-      // The only quoted words are the fixed ones each list is read by: published posts, the honor roll's two lists, Louisiana first, an empty end date.
-      for (const quoted of sql.match(/'[^']*'/g) ?? []) expect(['\'published\'', '\'state\'', '\'scholastic\'', '\'LA\'', '\'\'']).toContain(quoted)
+      // The only quoted words are the fixed ones each list is read by: published posts, those written on the site ('lca', beside the Facebook posts a story was made of), the honor roll's two lists, Louisiana first, an empty end date.
+      for (const quoted of sql.match(/'[^']*'/g) ?? []) expect(['\'published\'', '\'lca\'', '\'state\'', '\'scholastic\'', '\'LA\'', '\'\'']).toContain(quoted)
       expect(binds.at(-1)).toBe(SEARCH_READ_LIMIT)
       for (const bound of binds.slice(0, -1)) expect(['2026-11-01', '2023-11-01', '2024-11-01']).toContain(bound)
     }
