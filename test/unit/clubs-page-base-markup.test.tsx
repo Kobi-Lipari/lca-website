@@ -32,10 +32,10 @@ const api = vi.hoisted(() => ({ getClubs: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }))
-// newLook and newNav are on since decision 117; held off here, so the page is the markup taken from the base.
+// newLook and newNav are on since decision 117, and pageHeaderSeal since decision 127; held off here, so the page is the markup taken from the base.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false, pageHeaderSeal: false } }
 })
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 

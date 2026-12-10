@@ -43,7 +43,12 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Response } from '@playwright/test'
 import { SITE, footerImages, ifToday, onlyToday, siteFooter, widthOf } from './chrome'
-import { expect, test } from './support'
+import { expect, test, holdTodaysHome } from './support'
+
+// newHome ships on; these specs read today's homepage, so every test holds the new one off.
+test.beforeEach(async ({ page }) => {
+  await holdTodaysHome(page)
+})
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'

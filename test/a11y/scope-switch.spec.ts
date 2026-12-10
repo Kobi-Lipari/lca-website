@@ -201,7 +201,7 @@ test.describe('a change of look on the fixture container', () => {
 })
 
 test.describe('the live look\'s fonts', () => {
-  test('live.css is fetched only when a live scope renders, and no font file comes with it', async ({ page }) => {
+  test('live.css is fetched only when a live scope renders, and the live type\'s font files come with it and with nothing else', async ({ page }, testInfo) => {
     const sheets: string[] = []
     const fontFiles: string[] = []
     page.on('request', (r) => {
@@ -217,6 +217,8 @@ test.describe('the live look\'s fonts', () => {
       expect(sheets, route).toEqual([])
       expect(await declared(), route).toBe(false)
     }
+    // No page outside a live scope asks for a live font file.
+    expect(fontFiles, 'before a live scope').toEqual([])
 
     await page.goto('/__fixtures/live')
     await expect(page.locator('[data-fixture="live"]')).toBeVisible()
@@ -224,7 +226,11 @@ test.describe('the live look\'s fonts', () => {
     expect(sheets).toHaveLength(1)
     await expect.poll(declared).toBe(true)
     await page.evaluate(() => document.fonts.ready)
-    expect(fontFiles.filter((f) => !/\.css$/.test(f))).toEqual([])
+    // Since WS07 the new look binds the live type to the live look, so text drawn in it fetches the faces it uses;
+    // the build with the new look off binds nothing, and no font file comes.
+    const files = fontFiles.filter((f) => !/\.css$/.test(f)).length
+    if (testInfo.project.name === ON) expect(files).toBeGreaterThan(0)
+    else expect(files).toBe(0)
   })
 })
 

@@ -106,7 +106,7 @@ const SWITCHES = {
    * week in Louisiana, quiet weeks and clubs), the three doors in the quiet
    * and clubs heroes, and the new order of the blocks below.
    */
-  newHome: false,
+  newHome: true,
 
   /** The final standings hero on the homepage for 7 days after an LCA event. */
   homeResults: false,
@@ -145,7 +145,7 @@ const SWITCHES = {
    * membership line, entry limits by section, schedules, side events and
    * the Venue & travel block.
    */
-  newEventPage: false,
+  newEventPage: true,
 
   /** The public festival page and the festivals admin. */
   festivals: false,
@@ -176,6 +176,11 @@ const SWITCHES = {
 
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
   rosterShortNames: false,
+
+  // newLive stays off until a director's publish action writes round_publications: the live pages show an event
+  // under way only for rounds that are published, and nothing writes that table yet, so turning it on today would
+  // hide the pairings of every event in play. Its server side is NEW_LIVE_ON in functions/utils/live/published.ts,
+  // set in the same change (test/unit/new-live-switch.test.ts).
 
   /** The new live pages: pairings, standings, My board, Find your board, the hall TV and the print kit. */
   newLive: false,
@@ -386,7 +391,7 @@ const SWITCHES = {
    * Membership, News and the rest), the About and governance pages, and both
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
-  pageHeaderSeal: false,
+  pageHeaderSeal: true,
 } as const
 
 /** The name of one switch. */

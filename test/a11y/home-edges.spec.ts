@@ -40,7 +40,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, prepareLocalPage, test } from './support'
+import { expect, prepareLocalPage, test, holdTodaysHome } from './support'
+
+// newHome ships on; these specs read today's homepage, so every test holds the new one off.
+test.beforeEach(async ({ page }) => {
+  await holdTodaysHome(page)
+})
 
 const ON = 'a11y-on'
 const ROOT = join(import.meta.dirname, '../..')
@@ -86,6 +91,7 @@ test('a11y-on: the browser takes the file the hero\'s sizes calls for in each wi
     try {
       const page = await context.newPage()
       await prepareLocalPage(page)
+      await holdTodaysHome(page)
       const slides: string[] = []
       page.on('request', (request) => {
         const path = new URL(request.url()).pathname
