@@ -37,6 +37,15 @@ import {
   createCampaignResponseSchema,
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
+import {
+  adminNewsPostResponseSchema,
+  adminNewsResponseSchema,
+  newsFeedResponseSchema,
+  newsQuerySchema,
+  promoteRequestSchema,
+  resultsQuerySchema,
+  resultsResponseSchema,
+} from './news'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -211,6 +220,25 @@ export const contracts = {
   'admin/announcement/[id]': {
     PATCH: { request: adminBannerRequestSchema, response: adminBannerResponseSchema },
     DELETE: { response: adminRemovedResponseSchema },
+  },
+  // The News rebuild (WS10): Content › News and a mirrored Facebook post's three actions, LCA admins only.
+  'admin/news': {
+    GET: { response: adminNewsResponseSchema },
+  },
+  'admin/news/[id]/promote': {
+    POST: { request: promoteRequestSchema, response: adminNewsPostResponseSchema },
+  },
+  'admin/news/[id]/hide': {
+    POST: { response: adminNewsPostResponseSchema },
+  },
+  'admin/news/[id]/unhide': {
+    POST: { response: adminNewsPostResponseSchema },
+  },
+  news: {
+    GET: { query: newsQuerySchema, response: newsFeedResponseSchema },
+  },
+  results: {
+    GET: { query: resultsQuerySchema, response: resultsResponseSchema },
   },
   'admin/posts': {
     GET: { response: adminPostsResponseSchema },

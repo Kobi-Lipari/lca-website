@@ -57,6 +57,13 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
+      # Looks for known vulnerabilities in the packages the site ships. It
+      # only reports: a finding does not fail the build, so a new advisory in
+      # a package we do not control cannot block unrelated work. Read the log.
+      - name: Dependency audit (report only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
   # The browser accessibility suite (npm run test:a11y): builds the site three
   # times in the accessibility test mode, and a fourth for the one Email page, serves each build with wrangler pages
   # dev on a local database built from the migrations and the synthetic seed, and

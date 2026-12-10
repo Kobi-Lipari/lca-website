@@ -1,6 +1,6 @@
 // test/a11y/dashboard-rail.spec.ts
 //
-// My LCA with the rail on (decision 126, steps 3 to 6: dashboardRail, shipped off),
+// My LCA with the rail on (decision 126, steps 3 to 6: dashboardRail, shipped on),
 // on a computer's width (1280) and a tablet's (1024), in light and in dark, in
 // both test builds, for a member with a child and a payment pending, a brand
 // new member and a member with nothing waiting. Axe finds nothing at WCAG 2.2
@@ -16,8 +16,8 @@
 // opening them, and the tabs page still drawn for ?view=classic. Step 6 adds the
 // phone at 390 and 360 pixels (tab bar and More sheet), light and dark, with axe.
 //
-// dashboardRail ships off, so the switches file the build serves is rewritten
-// in the browser to turn it on, checked to hold it off exactly once. The
+// dashboardRail ships on, so the switches file the build serves is checked
+// to hold it on exactly once. The
 // people are those of test/unit/fixtures/railPersonas.ts (made up), answered
 // in the browser at the day those fixtures are set on (the page's clock is
 // fixed there); nothing reaches a database and no payment call is made.
@@ -31,14 +31,14 @@ import { NOW, railCase, type RailPersonaKey } from '../unit/fixtures/railPersona
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const KEYS: RailPersonaKey[] = ['parent-pending', 'new-member', 'member']
 
-/** Turns dashboardRail on in the build's switches file, once, and serves it otherwise unchanged. */
+/** Checks that the build's switches file holds dashboardRail on, once, and serves it unchanged. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/dashboardRail:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected dashboardRail:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('dashboardRail:!1', 'dashboardRail:!0') })
+    const found = text.match(/dashboardRail:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected dashboardRail:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 

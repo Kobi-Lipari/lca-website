@@ -127,7 +127,7 @@ describe('the words of Ask to be its named rep', () => {
       (await rowsOf(row('tournament_director', null)))[0].nameQuestion,
     ]
     expect(questions[0]).toBe(`${first} ${directory}`)
-    expect(questions[1]).toBe(`${first} ${directory} Player One is on Example Rooks Club's roster now. Naming them rep moves them to Example Knights Club's.`)
+    expect(questions[1]).toBe(`${first} ${directory} Player One's account names Example Rooks Club as their club. Naming them rep changes that to Example Knights Club.`) // With the club pages on there is no roster, so the words name the account's club.
     expect(questions[2]).toBe(`${first} ${directory} Player One is a tournament director now. Naming them rep replaces that.`)
   })
 

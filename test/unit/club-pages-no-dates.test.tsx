@@ -28,6 +28,11 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ClubPageResponse, RegionClub, WorkspaceRegionResponse } from '@domain/contracts'
 
+// Held off here: these cases draw the pages as they were before the new club pages, which newClubs now turns on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newClubs: false } }
+})
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-example' } } }) } },
 }))
