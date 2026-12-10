@@ -132,7 +132,8 @@ export function AnnualMeetingPage() {
           </>
         }
     >
-      <div className="max-w-3xl">
+      {/* Room for the page held at a window's height, as the About tabs hold theirs, so the footer sits below the fold whether or not details are posted and does not rise into view as the page arrives. */}
+      <div className="min-h-[40rem] max-w-3xl">
         {/* ── Join ── */}
         <div data-heritage={hook('card')} className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
