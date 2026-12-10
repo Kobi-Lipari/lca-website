@@ -28,7 +28,7 @@ function govLinks() {
       { label: 'Bylaws & rules',   href: '/about/bylaws' },
       { label: 'Minutes',          href: '/about/minutes' },
       { label: 'Annual Meeting',   href: '/meeting' },
-      { label: 'State Champions',  href: '/champions' },
+      { label: 'State Champions',  href: FEATURES.aboutChampions ? '/about/champions' : '/champions' },
     ]
   }
   if (!chromeOn()) {

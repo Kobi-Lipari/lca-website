@@ -621,6 +621,8 @@ export interface ApiChampion {
   kind: 'state' | 'scholastic'
   /** A photo of the champion, or null. */
   photo_url: string | null
+  /** When the row was entered; the Champions tab's "Last updated" reads the newest. */
+  created_at?: string | null
 }
 
 export interface ApiChampionshipEvent {
