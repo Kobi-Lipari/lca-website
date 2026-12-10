@@ -119,6 +119,13 @@ export function NewsPostPage() {
               dangerouslySetInnerHTML={{ __html: post.body_html }}
             />
           )}
+          {post.facebook_url && (
+            <p className="mt-6 text-sm text-muted-foreground">
+              <a href={post.facebook_url} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+                First posted on our Facebook page ↗<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </p>
+          )}
           {post.link_url && (
             <Button asChild className={cn('mt-8', ACTION_SIZE, GOLD)}>
               {external ? (

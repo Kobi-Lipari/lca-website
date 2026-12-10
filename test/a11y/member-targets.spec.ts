@@ -22,7 +22,14 @@ const TARGETS = 'main a, main button'
 const PAGES: { route: string; drawn: (page: Page) => Locator; targets?: string }[] = [
   { route: '/tournaments', drawn: (page) => page.getByRole('main').getByText('Fixture Saturday Quads').first() },
   { route: '/tournaments/fx-t-open', drawn: (page) => page.getByRole('main').getByRole('heading', { level: 1 }) },
-  { route: '/clubs', drawn: (page) => page.getByRole('main').getByRole('link', { name: 'Visit club' }).first() },
+  {
+    route: '/clubs',
+    // The new directory's list of clubs where the new look is on (the club pages ship on with it), and today's "Visit club" link where it is off.
+    drawn: (page) => page.getByRole('main').getByRole('list', { name: 'Clubs, A to Z' }).getByRole('listitem').or(page.getByRole('main').getByRole('link', { name: 'Visit club' })).first(),
+    // A Help mark is drawn 24 pixels across and takes its pressable area from a layer that takes no room (HelpMark.tsx, held
+    // by test/unit/help-mark.test.tsx), which a box measure cannot see; every other button and link is measured, the map's pins among them.
+    targets: `main a, main button:not([data-slot="help-mark"])`,
+  },
   {
     route: '/tournaments/fx-t-done/print?what=pairings&round=3',
     drawn: (page) => page.getByRole('main').locator('table tbody tr').first(),
