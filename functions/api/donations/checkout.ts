@@ -16,6 +16,14 @@ import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
  */
 interface DonateBody {
   amount?: number
+  /**
+   * 'give' is sent only by the Give page (WS12, behind newMembership): the
+   * donor comes back to /give/thanks once paid, or to /give with the
+   * choices kept if they cancel. Anything else, or nothing, keeps today's
+   * addresses, so today's Donate dialog never returns to a page that is not
+   * there.
+   */
+  returnTo?: string
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -39,6 +47,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const paymentId = `pay-donation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const origin = new URL(context.request.url).origin
+  const toGive = body?.returnTo === 'give'
+  const successUrl = toGive ? `${origin}/give/thanks?paymentId=${paymentId}` : `${origin}/donate/success?paymentId=${paymentId}`
+  const cancelUrl = toGive ? `${origin}/give?cancelled=1&amount=${amount}` : `${origin}/`
 
   let session: { id: string; url: string }
   try {
@@ -46,8 +57,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       productName: 'Donation to Louisiana Chess Association',
       amountUsd: amount,
       customerEmail: authed?.member.email,
-      successUrl: `${origin}/donate/success?paymentId=${paymentId}`,
-      cancelUrl: `${origin}/`,
+      successUrl,
+      cancelUrl,
       clientReferenceId: paymentId,
       metadata: {
         payment_id: paymentId,
