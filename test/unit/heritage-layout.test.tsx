@@ -51,6 +51,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // Both on since decision 117; held off here, so the header and the footer are today's chrome, and a page
       // drawn on its own is drawn as with themeHeritage off. The layout is drawn by itself where a test needs it.
       newNav: false,
+      // On since decision 127; held off here, so every hero is today's.
+      pageHeaderSeal: false,
       themeHeritage: false,
       get newLook() {
         return flags.newLook

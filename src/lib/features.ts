@@ -386,7 +386,7 @@ const SWITCHES = {
    * Membership, News and the rest), the About and governance pages, and both
    * event page heroes. Off, every hero draws exactly what it drew before.
    */
-  pageHeaderSeal: false,
+  pageHeaderSeal: true,
 } as const
 
 /** The name of one switch. */

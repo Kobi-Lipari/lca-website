@@ -53,10 +53,10 @@ describe('the seal builds', () => {
     }
   })
 
-  it('leave pageHeaderSeal off and newEventPage on in the app itself', () => {
-    const source = readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')
-    expect(source.split('\n'), 'pageHeaderSeal').toContain('  pageHeaderSeal: false,')
-    expect(source.split('\n'), 'newEventPage').toContain('  newEventPage: true,')
+  it('leave pageHeaderSeal and newEventPage on in the app itself', () => {
+    const source = readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8').split('\n')
+    expect(source, 'pageHeaderSeal').toContain('  pageHeaderSeal: true,')
+    expect(source, 'newEventPage').toContain('  newEventPage: true,')
   })
 
   it('are ignored by git and by the linter like the other builds', () => {
