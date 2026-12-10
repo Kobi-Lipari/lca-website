@@ -1,1 +1,0 @@
-var e=[`New Orleans Metro`,`Baton Rouge / East Central`,`Lafayette / South Central`,`Lake Charles / Southwestern`,`North Louisiana`];export{e as t};

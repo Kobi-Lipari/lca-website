@@ -1,1 +1,0 @@
-var e=`LouisianaChess@gmail.com`,t=`Louisiana Chess Association`,n={"lca-newsletter":{from:`newsletter@news.louisianachess.org`,name:`Louisiana Chess Association`},"lca-tournaments":{from:`tournaments@news.louisianachess.org`,name:`LCA Tournaments`}};export{n,t as r,e as t};

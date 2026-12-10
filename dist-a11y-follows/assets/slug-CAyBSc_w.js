@@ -1,1 +1,0 @@
-var e=[`suggest`,`reports`,`confirm`,`reply`,`page`,`contact`,`logo`,`rep-requests`,`photos`];function t(t){return e.includes(t)}function n(e){return e.toLowerCase().replace(/[^a-z0-9]+/g,`-`).replace(/^-|-$/g,``).slice(0,48).replace(/-+$/,``)||`club`}export{n,t};

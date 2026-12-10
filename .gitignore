@@ -59,3 +59,4 @@ lca-db-backup-*.sql
 dist-a11y-event/
 test-results-event/
 dist-a11y-event-old/
+dist-a11y-follows/

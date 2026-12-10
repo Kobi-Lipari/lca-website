@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{n as t}from"./jsx-runtime-CBD9r_Rc.js";import{t as n}from"./features-Ddfwhk41.js";var r=e(t(),1),i=(0,r.createContext)(!1);function a(){return(0,r.useContext)(i)}function o(){return(0,r.useContext)(i)&&n.newLook}var s=e=>e,c=()=>void 0;function l(){return(0,r.useContext)(i)?s:c}export{a as i,l as n,o as r,i as t};

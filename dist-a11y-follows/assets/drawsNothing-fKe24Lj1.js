@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{n as t}from"./jsx-runtime-CBD9r_Rc.js";var n=e(t(),1);function r(e){return e==null||typeof e==`boolean`?!0:typeof e==`string`?e.trim()===``:Array.isArray(e)?e.every(r):(0,n.isValidElement)(e)&&e.type===n.Fragment?r(e.props.children):!1}export{r as t};

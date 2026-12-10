@@ -1,1 +1,0 @@
-var e=[`scholastic`,`youth`,`junior`,`kids`,`school`],t=[`k-12`,`k-8`,`k-5`,`scholastic`,`youth`];function n(n,r){let i=n.toLowerCase();return e.some(e=>i.includes(e))?!0:!r||r.length===0?!1:r.some(e=>{let n=e.name.toLowerCase();return t.some(e=>n.includes(e))})}export{n as t};
