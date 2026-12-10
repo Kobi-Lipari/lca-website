@@ -512,7 +512,7 @@ export const notifications = sqliteTable('notifications', {
   id: integer().primaryKey({ autoIncrement: true }),
   kind: text().notNull(),
   channel: text().default('email').notNull(),
-  memberId: text('member_id').references(() => members.id),
+  memberId: text('member_id').references(() => members.id, { onDelete: 'cascade' }),
   email: text(),
   dedupeKey: text('dedupe_key'),
   payloadJson: text('payload_json').notNull(),
@@ -528,7 +528,7 @@ export const notifications = sqliteTable('notifications', {
 // A row turns round emails off for one person on one entry (0101); no row means they are on.
 export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
   registrationId: text('registration_id').notNull().references(() => registrations.id, { onDelete: 'cascade' }),
-  memberId: text('member_id').notNull().references(() => members.id),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
 },
 (table) => [
@@ -537,7 +537,7 @@ export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
 
 // Whom a person follows (0101): a player, a club or an event. target_kind is 'player', 'club' or 'event' (a CHECK in the migration).
 export const follows = sqliteTable('follows', {
-  memberId: text('member_id').notNull().references(() => members.id),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
   targetKind: text('target_kind').notNull(),
   targetKey: text('target_key').notNull(),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),

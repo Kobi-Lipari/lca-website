@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6aad7667-bb51-426a-b007-ad0d742bf8e5",
+  "id": "c5483c74-1c63-405a-870d-9f6847008adc",
   "prevId": "5ac3d020-8073-4d49-8a72-9ac39323f389",
   "tables": {
     "admin_audit_log": {
@@ -2492,7 +2492,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -3774,7 +3774,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -4342,7 +4342,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

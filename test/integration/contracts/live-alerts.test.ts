@@ -95,8 +95,8 @@ describe('GET and PUT /api/me/round-alerts', () => {
 })
 
 describe('GET, POST and DELETE /api/me/follows', () => {
-  const follow = (as: string | undefined, body: unknown) => invoke(followsPost, { method: 'POST', as, body })
-  const unfollow = (as: string | undefined, body: unknown) => invoke(followsDelete, { method: 'DELETE', as, body })
+  const follow = (as: string | undefined, body: unknown) => invoke(followsPost, { method: 'POST', as, body, env: KEY as never })
+  const unfollow = (as: string | undefined, body: unknown) => invoke(followsDelete, { method: 'DELETE', as, body, env: KEY as never })
 
   it('follows and unfollows a player, a club and an event, each answering the whole list, idempotently', async () => {
     const me = await seedMember()
