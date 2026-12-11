@@ -150,7 +150,7 @@ const DECLARED = {
    * part switch below it on together. Each part switch still works on its own.
    * With this off, the page is as it was.
    */
-  homeV2: false,
+  homeV2: true,
 
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
