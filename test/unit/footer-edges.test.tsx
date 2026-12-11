@@ -51,7 +51,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   const switched = Object.fromEntries(
     Object.keys(flags).map((name) => [name, { get: () => flags[name as keyof typeof flags], enumerable: true }]),
   )
-  return { ...real, FEATURES: Object.defineProperties({ ...real.FEATURES }, switched) }
+  return { ...real, FEATURES: Object.defineProperties({ ...real.DECLARED_SWITCHES, homeV2: false }, switched) }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 /** Whether the donation form's code cannot be had: the dialog then fails while it draws, as a lazy import that rejected does. */

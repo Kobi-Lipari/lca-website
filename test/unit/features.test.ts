@@ -33,7 +33,7 @@
 // MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
 // (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
-import { FEATURES } from '@/lib/features'
+import { DECLARED_SWITCHES, FEATURES } from '@/lib/features'
 
 const PHASE_0 = [
   'themeScholastic',
@@ -180,7 +180,9 @@ describe('feature switches', () => {
   it.each(HOME_V2_PARTS)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
@@ -191,13 +193,17 @@ describe('feature switches', () => {
   it.each(HOME_TOP)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(HOME_BANDS_V2)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
@@ -219,7 +225,9 @@ describe('feature switches', () => {
   it.each(HOME_SIDE_PANEL)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is on', (key) => {

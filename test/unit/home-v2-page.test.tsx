@@ -12,7 +12,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 const state = vi.hoisted(() => ({ features: {} as Record<string, boolean> }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  state.features = { ...real.FEATURES }
+  state.features = { ...real.DECLARED_SWITCHES }
   return { ...real, FEATURES: state.features }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
@@ -25,9 +25,9 @@ vi.mock('@/areas/events/api', async (importOriginal) => ({
 vi.mock('@/areas/clubs/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/areas/clubs/api')>()), getClubs: api.clubs }))
 
 import { NewHome } from '@/components/home/NewHome'
-import { FEATURES, HOME_V2_PART_KEYS, homeV2Parts, type Features } from '@/lib/features'
+import { DECLARED_SWITCHES, HOME_V2_PART_KEYS, homeV2Parts, type Features } from '@/lib/features'
 
-const REAL_OFF = { ...FEATURES }
+const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false } as Features
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 const EVENT = (id: string, n: number) => ({ id, name: `Fixture open ${id}`, source: 'lca', start_date: day(n), end_date: day(n), city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1 })
 const CHAMPION = (year: number) => ({ id: `c${year}`, year, title: 'Louisiana State Champion', champion: `Sample Champion ${year}`, notes: null, tournament_id: null, tournament_name: null, kind: 'state', photo_url: null })
@@ -67,7 +67,10 @@ describe('homeV2Parts', () => {
     expect(on.homeLive).toBe(false)
   })
 
-  it('ships homeV2 as it stands in the switches file, and each part is its own switch', () => {
+  it('ships homeV2 on, which brings every part on, while each part stays declared off as its own switch', async () => {
+    const { FEATURES } = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(DECLARED_SWITCHES.homeV2).toBe(true)
+    for (const key of HOME_V2_PART_KEYS) { expect(DECLARED_SWITCHES[key], key).toBe(false); expect(FEATURES[key], key).toBe(true) }
     for (const key of HOME_V2_PART_KEYS) expect(Object.hasOwn(REAL_OFF, key), key).toBe(true)
     expect(new Set(HOME_V2_PART_KEYS).size).toBe(HOME_V2_PART_KEYS.length)
   })
