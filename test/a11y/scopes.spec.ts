@@ -90,7 +90,7 @@ interface AcPage {
   build?: string
 }
 
-const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
 const words = (page: Page, text: string | RegExp) => page.locator('main').getByText(text).first()
 
 const PAGES: readonly AcPage[] = [
@@ -108,7 +108,8 @@ const PAGES: readonly AcPage[] = [
   { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
   { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
   { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual business meeting'), words(page, 'Join the meeting')] },
-  { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
+  // With aboutChampions on (the a11y-on build) /champions leads to the Champions tab, titled Champions.
+  { route: '/champions', heritage: true, drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
   // The new Tournaments page (WS04, newTournaments): each view, and the preview, on the a11y-tournaments build.
   { route: '/tournaments', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
   { route: '/tournaments?view=table', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('rowheader', { name: 'Fixture Fall Open' })] },

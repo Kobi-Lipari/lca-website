@@ -684,6 +684,8 @@ export interface ApiChampion {
   photo_url: string | null
   /** When the row was entered; the Champions tab's "Last updated" reads the newest. */
   created_at?: string | null
+  /** The event's own results page (its standings) when the event is finished and in the archive, else null. */
+  results_id?: string | null
 }
 
 export interface ApiChampionshipEvent {
