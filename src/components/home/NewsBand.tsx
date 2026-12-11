@@ -136,7 +136,7 @@ export function NewsBandV2({ posts, loading, now, instagram, instagramLive }: { 
               <img src={lead.image_url ?? ''} alt="" loading="lazy" className="aspect-video w-full rounded-[10px] object-cover" />
               <Meta post={lead} className="mt-3.5" />
               <h3 className={cn(DISPLAY, 'mt-1.5 text-[26px] sm:text-[30px]')}>
-                <Link to={postPath(lead)} className="text-ink hover:underline hover:underline-offset-4">{lead.title}</Link>
+                <Link to={postPath(lead)} className="-my-2.5 block py-2.5 text-ink hover:underline hover:underline-offset-4">{lead.title}</Link>
               </h3>
               <p className="text-sm text-ink-muted">
                 Photo post · <ReadMore post={lead} words={{ facebook: 'View on Facebook →', site: 'Read the story →' }} />

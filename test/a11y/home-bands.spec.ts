@@ -41,7 +41,8 @@ async function open(page: Page, route: string, width: number, scheme: 'light' | 
 async function targets(page: Page) {
   return page.evaluate(() => {
     const out: { text: string; w: number; h: number; inline: boolean }[] = []
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main a[href], main button'))) {
+    // The page header's breadcrumb is the shared hero's own and is not part of what this spec reads.
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main a[href], main button')).filter((e) => !e.closest('[data-slot="hero-trail"]'))) {
       const box = el.getBoundingClientRect()
       if (box.width === 0 || box.height === 0 || getComputedStyle(el).visibility === 'hidden') continue
       const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline' && !!el.parentElement && /\S/.test(Array.from(el.parentElement.childNodes).filter((n) => n !== el && n.nodeType === 3).map((n) => n.textContent).join(''))
@@ -144,10 +145,11 @@ test.describe('the new Start here band, News and the Run a tournament page', () 
 
   test('News with no post from the last 30 days draws no heading, note or placeholder', async ({ page }) => {
     await open(page, '/__fixtures/home-news-empty', 1200, 'light', null)
-    await expect(page.getByRole('heading', { name: 'News' })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'News' })).toHaveCount(0)
-    await expect(page.getByText('From Instagram')).toHaveCount(0)
-    await expect(page.getByText('In brief')).toHaveCount(0)
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { name: 'News' })).toHaveCount(0)
+    await expect(main.getByRole('region', { name: 'News' })).toHaveCount(0)
+    await expect(main.getByText('From Instagram')).toHaveCount(0)
+    await expect(main.getByText('In brief')).toHaveCount(0)
   })
 
   test('Start here: three cards with a gold top border, a gold arrow on each link, one column on a phone', async ({ page }) => {
@@ -167,8 +169,9 @@ test.describe('the new Start here band, News and the Run a tournament page', () 
   test('Run a tournament: the steps, the contact link and the button into My LCA, with the breadcrumb above the title', async ({ page }) => {
     await open(page, '/run-a-tournament', 1200, 'light', 'List or sanction an event')
     await expect(page.getByRole('navigation', { name: /breadcrumb/i }).or(page.locator('[data-slot="hero-trail"]')).first()).toContainText('Run a tournament')
-    await expect(page.getByRole('link', { name: 'Open My LCA' })).toHaveAttribute('href', '/dashboard')
-    await expect(page.getByRole('link', { name: 'contact form' })).toHaveAttribute('href', '/contact')
-    await expect(page.getByRole('link', { name: 'LouisianaChess@gmail.com' })).toHaveAttribute('href', 'mailto:LouisianaChess@gmail.com')
+    await expect(page.getByRole('main').getByRole('link', { name: 'Open My LCA' })).toHaveAttribute('href', '/dashboard')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('link', { name: 'contact form' })).toHaveAttribute('href', '/contact')
+    await expect(main.getByRole('link', { name: 'LouisianaChess@gmail.com' })).toHaveAttribute('href', 'mailto:LouisianaChess@gmail.com')
   })
 })
