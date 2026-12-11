@@ -108,6 +108,25 @@ const SWITCHES = {
    */
   newHome: true,
 
+  /**
+   * The tucked masthead on the homepage (build spec 5.1): no strip above it,
+   * Search, Log in and Donate on the logo line, a ruled line of links with a
+   * gold Join, and, on a phone, the two-line name with Join. It folds into the
+   * condensed bar once it leaves the screen, and every other page keeps the
+   * condensed bar. It also puts Donate, Contact and the affiliate line in the
+   * phone's Menu sheet. It shows only when newNav and newLook are on as well.
+   * Site only: the server needs no switch.
+   */
+  mastheadTucked: false,
+
+  /**
+   * The colophon footer (build spec 5.10): the logo and name centered over an
+   * italic line, one row of links and the Appearance choice, on the page's own
+   * ground. It shows only when newNav and newLook are on as well. Site only:
+   * the server needs no switch.
+   */
+  footerColophon: false,
+
   /** The final standings hero on the homepage for 7 days after an LCA event. */
   homeResults: false,
 

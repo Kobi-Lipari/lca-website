@@ -1,0 +1,78 @@
+/*
+ * The homepage's Heritage look (build spec section 3), for the tucked
+ * masthead and the colophon footer: Fraunces for headings, with the spec's
+ * own grounds, ink, lines and gold. It is a scope of its own, marked with
+ * data-heritage on the element that draws it, so no other page and no
+ * shared token changes: the repo's Heritage scope (src/index.css, softened
+ * by decision 119) keeps its white grounds for About and the governance
+ * pages. Every rule applies only under the new look, as the look's tokens
+ * do, and the dark values follow the .dark class the look already sets.
+ *
+ * Fraunces is self-hosted from @fontsource-variable (SIL Open Font License
+ * 1.1), the latin file only, with a fallback face of system serif type whose
+ * size and metrics are set so the swap moves little. Body and interface
+ * text stay in the site's Geist, with tabular figures.
+ */
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Liberation Serif'), local('Times New Roman');
+  size-adjust: 104%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+:root[data-look="new"] [data-heritage] {
+  --hh-bg: #fbfaf6;
+  --hh-bg2: #f3efe4;
+  --hh-card: #ffffff;
+  --hh-ink: #1a2744;
+  --hh-mute: #5d6272;
+  --hh-line: #e2dccb;
+  --hh-acc: #c8a94a;
+  --hh-acct: #8a6d1e;
+  --hh-btn: #1a2744;
+  --hh-btn-ink: #ffffff;
+  --hh-gold-btn: #c8a94a;
+  --hh-gold-btn-ink: #1a2744;
+  --hh-hero: #0d1322;
+  --hh-font-head: 'Fraunces Variable', 'Fraunces Fallback', Georgia, serif;
+  --hh-font-body: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  background: var(--hh-bg);
+  color: var(--hh-ink);
+  font-family: var(--hh-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+@media screen {
+  :root[data-look="new"].dark [data-heritage] {
+    --hh-bg: #11151f;
+    --hh-bg2: #181d2a;
+    --hh-card: #181d2a;
+    --hh-ink: #ede7d9;
+    --hh-mute: #aaa497;
+    --hh-line: #2f3442;
+    --hh-acc: #d9bf73;
+    --hh-acct: #d9bf73;
+    --hh-btn: #d9bf73;
+    --hh-btn-ink: #11151f;
+    --hh-hero: #0b0e15;
+  }
+}
+
+/* Headings: Fraunces 600. The 1.1 line height and the -0.01em letter spacing
+ * (or the -0.02em of the masthead's name) are utilities where each heading is
+ * drawn, since a rule outside Tailwind's layers would outrank them. */
+[data-heritage] .hh-head {
+  font-family: var(--hh-font-head);
+  font-weight: 600;
+}
