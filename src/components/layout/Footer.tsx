@@ -8,7 +8,6 @@ import { FEATURES } from '@/lib/features'
 import { ColophonFooter } from '@/components/layout/ColophonFooter'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { chromeOn } from '@/lib/nav'
-
 // Every link of today's footer points somewhere distinct, and a richer link waits for the page that has it.
 const footerSections = [
   {
