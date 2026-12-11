@@ -47,7 +47,7 @@ describe('the three builds', () => {
   it('the clubs build is the a11y-on build\'s switches and newClubs, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs`)
-    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(10)
+    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(11)
   })
 
   it('has its own folder, port, inspector port and database, inside the setup\'s folder, and runs from its copy of functions/', () => {

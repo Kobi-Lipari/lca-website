@@ -44,7 +44,7 @@ describe('the email build', () => {
   it('is the a11y-on build\'s switches and mailOnePage and mailRequestsTab, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_EMAIL_VARIANT.flags).toBe(`${on.flags},mailOnePage,mailRequestsTab`)
-    expect(A11Y_EMAIL_VARIANT.flags.split(',')).toHaveLength(11)
+    expect(A11Y_EMAIL_VARIANT.flags.split(',')).toHaveLength(12)
   })
 
   it('has its own folder, port, inspector port and database, inside the setup\'s folder', () => {

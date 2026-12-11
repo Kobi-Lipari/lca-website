@@ -3,7 +3,7 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
@@ -108,7 +108,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 
@@ -302,7 +302,7 @@ export interface A11yLiveVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_LIVE_VARIANT: A11yLiveVariant = {
   name: 'a11y-live',
   dist: 'dist-a11y-live',
-  flags: `${a11yOnFlags()},newLive`,
+  flags: `${a11yOnFlags()},newLive,hallTvPolish`,
   port: 8811,
   inspectorPort: 9241,
   persist: `${A11Y_PERSIST}/live`,
@@ -348,7 +348,7 @@ export const A11Y_MEMBERSHIP_VARIANT: A11yMembershipVariant = {
   persist: `${A11Y_PERSIST}/membership`,
 }
 
-/** All thirteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, then the follow star's build. The setup's loops and playwright.config.ts's projects and servers read this. */
+/** All thirteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, the follow star's build, then the Membership and Give build. The setup's loops and playwright.config.ts's projects and servers read this. */
 export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_MEMBERSHIP_VARIANT]
 
 /** The environment every wrangler command here runs with. */

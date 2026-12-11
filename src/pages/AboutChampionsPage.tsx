@@ -13,12 +13,16 @@ import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { HonorBoard, HonorBoardPlaceholder } from '@/areas/events/components/HonorBoard'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
-import { getChampions, type ApiChampion } from '@/lib/api'
+import { ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
+import { reigningOf, stateEntriesOf } from '@/areas/events/reigning'
+import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 export function AboutChampionsPage() {
   usePageTitle('Champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
+  const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
@@ -26,12 +30,13 @@ export function AboutChampionsPage() {
 
   useEffect(() => {
     getChampions()
-      .then((d) => setChampions(d.champions))
+      .then((d) => { setChampions(d.champions); setUpcoming(d.upcoming) })
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load champions'))
       .finally(() => setLoading(false))
   }, [])
 
   const updated = useMemo(() => (loading ? null : lastUpdatedWords(latestStamp(champions.map((c) => c.created_at)))), [loading, champions])
+  const reigning = useMemo(() => reigningOf(champions, stateEntriesOf(champions)), [champions])
   const title = params.get('title') ?? ''
   const onTitle = (slug: string) => setParams((p) => { const n = new URLSearchParams(p); if (slug) n.set('title', slug); else n.delete('title'); return n }, { replace: true })
 
@@ -51,7 +56,19 @@ export function AboutChampionsPage() {
             <p className="mt-1">Check back soon for Louisiana's champions.</p>
           </HonorBoardPlaceholder>
         )}
-        {!loading && champions.length > 0 && <HonorBoard champions={champions} title={title} onTitle={onTitle} />}
+        {!loading && (
+          <div className="space-y-10">
+            <UpcomingChampionships upcoming={upcoming} />
+            {champions.length > 0 && (
+              <ReigningChampions reigning={reigning} onEvery={(entry) => {
+                setQuery(entry.name)
+                onTitle('state')
+                document.getElementById('honor-roll')?.scrollIntoView?.({ block: 'start' })
+              }} />
+            )}
+            {champions.length > 0 && <HonorBoard champions={champions} title={title} onTitle={onTitle} query={query} onQuery={setQuery} />}
+          </div>
+        )}
       </div>
     </GovLayout>
   )

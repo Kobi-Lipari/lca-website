@@ -8,21 +8,30 @@
 // scrolls a century to answer one question. Entered by admins (Admin → State
 // champions).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { Calendar, Crown, MapPin, Search, Trophy } from 'lucide-react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Search, Trophy } from 'lucide-react'
 
+import { championsTabOn } from '@/areas/governance/aboutTabs'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
+import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
+import { reigningOf } from '@/areas/events/reigning'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
-import { CHESS_TITLE_SHORT, chessTitleOf, groupByPerson, personSlug, winnersOfYear, yearsWon, type ChampionEntry, type ChampionKind, type ChessTitle } from '@/areas/events/champions'
+import { chessTitleOf, groupByPerson, winnersOfYear, yearsWon, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/utils'
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
-const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
+/** With the Champions tab open (newAbout and aboutChampions) this address leads to it, its hash and all; otherwise it is today's page. */
 export function ChampionsPage() {
+  const { hash } = useLocation()
+  if (championsTabOn()) return <Navigate to={`/about/champions${hash === '#scholastic-champions' ? '?title=scholastic' : ''}`} replace />
+  return <ChampionsHonorRollPage />
+}
+
+function ChampionsHonorRollPage() {
   usePageTitle('State Champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
@@ -76,20 +85,7 @@ export function ChampionsPage() {
   // The state list's titles in order of how often they've been awarded, the
   // main one first; the latest year's winner(s) of each is reigning, drawn
   // with the latest photo on file for the person and their record.
-  const reigning = useMemo(() => {
-    const count = new Map<string, number>()
-    for (const c of champions) if (c.kind === 'state') count.set(c.title, (count.get(c.title) ?? 0) + 1)
-    const titles = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t)
-    return titles.map((t) => {
-      const rows = champions.filter((c) => c.kind === 'state' && c.title === t)
-      const year = Math.max(...rows.map((r) => r.year))
-      const holders = rows.filter((r) => r.year === year).map((r) => ({
-        row: r,
-        entry: stateEntries.find((e) => e.anchor === `state-${personSlug(r.champion)}`) ?? null,
-      }))
-      return { title: t, year, holders }
-    })
-  }, [champions, stateEntries])
+  const reigning = useMemo(() => reigningOf(champions, stateEntries), [champions, stateEntries])
   const q = search.trim().toLowerCase()
   // A tab whose list is empty gives way to the other.
   const shownTab: ChampionKind = (tab === 'scholastic' && scholasticEntries.length === 0) || (tab === 'state' && stateEntries.length === 0)
@@ -106,23 +102,7 @@ export function ChampionsPage() {
         {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        {upcoming.length > 0 && (
-          <section>
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
-              <Calendar className="size-5 text-gold-ink" aria-hidden="true" /> Upcoming state championships
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map((t) => (
-                <Link key={t.id} to={`/tournaments/${t.id}`} data-heritage={hook('card')}
-                  className="rounded-xl border-l-[3px] border-l-lca-gold bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
-                  <p className="font-semibold text-ink">{t.name}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{fmtDate(t.date)}{t.end_date && t.end_date !== t.date ? ` to ${fmtDate(t.end_date)}` : ''}</p>
-                  <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5" aria-hidden="true" />{t.location}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+        <UpcomingChampionships upcoming={upcoming} />
 
         {!loading && champions.length === 0 && !error && (
           <div className="rounded-xl border border-dashed p-8 text-center">
@@ -134,53 +114,7 @@ export function ChampionsPage() {
 
         {ornaments && upcoming.length > 0 && reigning.length > 0 && <ThickThinRule />}
 
-        {reigning.length > 0 && (
-          <section aria-labelledby="reigning-heading">
-            <h2 id="reigning-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-ink">
-              <Crown className="size-5 text-gold-ink" aria-hidden="true" /> Reigning {reigning.length === 1 && reigning[0].holders.length === 1 ? 'champion' : 'champions'}
-            </h2>
-            <div className="space-y-4">
-              {reigning.map((r) => (
-                <div key={r.title} data-heritage={hook('card')}
-                  className="rounded-2xl border border-lca-gold/50 border-l-[6px] border-l-lca-gold bg-card p-5 shadow-md sm:p-6">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gold-ink-badge">{r.title} · {r.year}</p>
-                  <div className={cn('mt-3 grid gap-6', r.holders.length > 1 && 'sm:grid-cols-2')}>
-                    {r.holders.map(({ row, entry }) => (
-                      <div key={row.id} className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                        {entry?.photoUrl ? (
-                          <img src={entry.photoUrl} alt={row.champion} width={160} height={200}
-                            className="h-52 w-40 shrink-0 rounded-xl border border-lca-gold/50 bg-muted object-cover shadow-sm" />
-                        ) : (
-                          <div aria-hidden="true" className="flex h-52 w-40 shrink-0 items-center justify-center rounded-xl border border-lca-gold/50 bg-muted">
-                            <Trophy className="size-10 text-muted-foreground" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-3xl font-bold tracking-tight text-ink">
-                            {entry?.chessTitle && <ChessTitleShort title={entry.chessTitle} />}{row.champion}
-                          </p>
-                          {row.notes && !chessTitleOf(row.notes) && <p className="mt-1 text-sm text-muted-foreground">{row.notes}</p>}
-                          {entry && (entry.wins.length > 1 || r.holders.length > 1) && (
-                            <p className="mt-2 text-sm text-ink">
-                              {entry.wins.length > 1 && <>{entry.wins.length} state titles, the first in {entry.firstYear}.</>}
-                              {r.holders.length > 1 && <> Shared this year.</>}
-                            </p>
-                          )}
-                          {entry && entry.wins.length > 1 && (
-                            <a href={`#${entry.anchor}`} className="mt-3 inline-block text-sm font-medium text-ink underline underline-offset-4"
-                              onClick={(e) => { e.preventDefault(); jump(entry.anchor) }}>
-                              Every title
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        <ReigningChampions reigning={reigning} onEvery={(entry) => jump(entry.anchor)} />
 
         {ornaments && champions.length > 0 && <ThickThinRule />}
 
@@ -418,20 +352,5 @@ function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook,
         ))
       )}
     </section>
-  )
-}
-
-/**
- * A chess title in its short form, written before a champion's name:
- * sighted readers see "FM Nicholas Matta", and a screen reader, which skips
- * the short form, says "FIDE Master Nicholas Matta". The space after it
- * keeps the title and the name apart in both.
- */
-function ChessTitleShort({ title }: { title: ChessTitle }) {
-  return (
-    <>
-      <abbr title={title} aria-hidden="true" className="no-underline">{CHESS_TITLE_SHORT[title]}</abbr>
-      <span className="sr-only">{title}</span>{' '}
-    </>
   )
 }

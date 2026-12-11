@@ -230,7 +230,8 @@ test.describe('the pages that show it', () => {
     await expect(page.getByText('No pairings published yet')).toBeVisible()
   })
 
-  test('the champions page shows the score with ½, and at 1280 pixels as at 900 a champion\'s wins sit in a row of their own under the name, each row close under the last', async ({ page }) => {
+  test('the champions page shows the score with ½, and at 1280 pixels as at 900 a champion\'s wins sit in a row of their own under the name, each row close under the last', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'a11y-on', '/champions leads to the Champions tab on a11y-on (aboutChampions); this is today\'s page, read on a11y-off')
     await page.goto('/champions')
     await expect(page.getByText('Won with 2½ of 3.').first()).toBeVisible()
     // The scholastic list is the second tab since decision 119, its names h4 under each decade's h3.
