@@ -90,10 +90,10 @@ describe('scripts/db/build-local-sqlite.ts', () => {
   // default five on a busy runner. They get room, as the repository's other long cases do.
   const BUILD_TIME = 30_000
 
-  it('writes one database holding the 59 tables and the twelve triggers, built from all 92 migrations', () => {
+  it('writes one database holding the 64 tables and the twelve triggers, built from all 96 migrations', () => {
     const out = join(scratch(), 'nested/introspect.sqlite')
-    expect(buildLocalSqlite(out)).toEqual({ files: 92, tables: 59 }) // moved by the household order review (migration 0106), then by moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
-    expect(migrationFiles()).toHaveLength(92) // moved by the household order review (migration 0106), then by moved by the household orders (migration 0105), then by moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
+    expect(buildLocalSqlite(out)).toEqual({ files: 96, tables: 64 }) // moved by the household orders (migrations 0105 and 0106), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
+    expect(migrationFiles()).toHaveLength(96) // moved by the household orders (migrations 0105 and 0106), then by moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
     const db = new DatabaseSync(out, { readOnly: true })
     const names = (type: string) => (db.prepare('SELECT name FROM sqlite_master WHERE type = ? ORDER BY name').all(type) as Array<{ name: string }>).map((r) => r.name)
     expect(names('trigger')).toEqual([
@@ -115,7 +115,7 @@ describe('scripts/db/build-local-sqlite.ts', () => {
     const db = new DatabaseSync(out)
     db.exec('CREATE TABLE leftover (id text)')
     db.close()
-    expect(buildLocalSqlite(out).tables).toBe(59) // moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
+    expect(buildLocalSqlite(out).tables).toBe(64) // moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
     const again = new DatabaseSync(out, { readOnly: true })
     expect(again.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'leftover'").get()).toEqual({ n: 0 })
     again.close()
@@ -149,7 +149,7 @@ describe('drizzle.config.ts filter, run through drizzle-kit pull', () => {
     expect(schema).toContain('sqliteTable("members"')
     expect(schema).toContain('counter_note')
     expect(schema).not.toMatch(/d1_migrations|_cf_KV|sqlite_sequence/)
-    expect((schema.match(/= sqliteTable\(/g) ?? []).length).toBe(60) // moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
+    expect((schema.match(/= sqliteTable\(/g) ?? []).length).toBe(65) // moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
   }, 60_000)
 })
 
@@ -198,12 +198,12 @@ describe('the runners', () => {
     expect(existsSync(join(ROOT, 'migrations/meta'))).toBe(false)
   })
 
-  it('does not change what wrangler runs: 92 files, one duplicate 0022 prefix, the last 0106', () => {
+  it('does not change what wrangler runs: 96 files, one duplicate 0022 prefix, the last 0106', () => {
     const sql = readdirSync(join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
-    expect(sql).toHaveLength(92) // moved by the household order review (migration 0106), then by moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
+    expect(sql).toHaveLength(96) // moved by the household orders (migrations 0105 and 0106), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098), then by the News rebuild (migration 0097)
     expect(sql[0].startsWith('0001_')).toBe(true)
     expect(sql.filter((f) => f.startsWith('0022_'))).toHaveLength(2)
-    expect(sql.at(-1)).toBe('0106_household_order_review.sql') // moved by the household order review (migration 0106), then by moved by the household orders (migration 0105), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
+    expect(sql.at(-1)).toBe('0106_household_order_review.sql') // moved by the household order review (migration 0106), then by moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089), then by a letter to chosen people sent later (migration 0090), then by the rating's checked time (migration 0091), then by the player's US Chess state (migration 0092), then by live mode's data model (migration 0094), then by the scanned games (migration 0098)
   })
 })
 

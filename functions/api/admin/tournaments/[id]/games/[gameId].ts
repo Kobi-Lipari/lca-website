@@ -1,6 +1,7 @@
 // functions/api/admin/tournaments/[id]/games/[gameId].ts
 import type { Env } from '../../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../../utils/auth'
+import { confirmStatement, resolveReports } from '../../../../../utils/live/reports'
 import {
   errorResponse,
   handleOptions,
@@ -55,9 +56,20 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     return errorResponse('This board has one player, so it can only take a bye.', 400)
   }
 
-  await context.env.DB.prepare(
-    'UPDATE tournament_games SET result = ? WHERE id = ?',
-  ).bind(body.result, gameId).run()
+  // The director's or admin's word is the only result: it is stamped with who set it and when, and a result put back
+  // to pending clears the stamp. The game's open reports are marked against it (WS07); a game with none changes nothing.
+  const db = context.env.DB
+  if (body.result === 'pending') {
+    await db.prepare(
+      'UPDATE tournament_games SET result = ?, result_confirmed_by = NULL, result_confirmed_at = NULL WHERE id = ?',
+    ).bind(body.result, gameId).run()
+  } else {
+    await db.batch([
+      db.prepare('UPDATE tournament_games SET result = ? WHERE id = ?').bind(body.result, gameId),
+      confirmStatement(db, gameId, authResult.member.id),
+    ])
+    await resolveReports(db, gameId, body.result, authResult.member.id)
+  }
 
   const game = await context.env.DB.prepare(
     'SELECT * FROM tournament_games WHERE id = ?',

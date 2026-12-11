@@ -267,7 +267,7 @@ describe('REDESIGN_STATUS.md, WS09 step 11: the parts', () => {
     }
     expect(read('test/unit/redesign-status-ws09-step10.test.ts')).toContain('    if (latestStep === 10) expect(read(\'src/areas/clubs/api.ts\')).not.toMatch(/workspace\\/region|\\/confirm\\b/)')
     expect(read('test/unit/club-editor.test.tsx')).toContain('import type { AdminClubResponse, ClubConfirmResponse, ClubPlace, UpdateClubRequest, WorkspaceRegionResponse } from \\\'@domain/contracts\\\'')
-    expect(read('test/unit/api-split-modules.test.ts')).toContain('\'/api/me/media-manager\', \'/api/me/payout-request\', \'/api/me/tournament-creation\', \'/api/tournaments/*/live\', \'/api/workspace/region\',')
+    expect(read('test/unit/api-split-modules.test.ts')).toContain('\'/api/me/media-manager\', \'/api/me/payout-request\', \'/api/me/tournament-creation\', \'/api/registrations/household\', \'/api/registrations/household/*\', \'/api/tournaments/*/live\', \'/api/workspace/region\',')
     expect(read('test/unit/themeScopes.test.ts')).toContain('      \'/workspace\',\n      \'/workspace/region\',\n')
     const added = JSON.parse(read(FIXTURE)) as { paths: string[]; exports: Record<string, string> }
     expect(added.paths).toEqual(expect.arrayContaining(['/api/admin/clubs/*/confirm', '/api/workspace/region']))

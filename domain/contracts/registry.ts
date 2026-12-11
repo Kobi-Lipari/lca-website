@@ -75,6 +75,13 @@ import {
   workspaceRegionResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
+import {
+  confirmRequestSchema,
+  confirmResponseSchema,
+  gameReportResponseSchema,
+  reportQueueResponseSchema,
+  reportRequestSchema,
+} from './resultReports'
 import { liveNowResponseSchema, liveResponseSchema } from './live'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
@@ -95,6 +102,9 @@ import {
   adminTournamentResponseSchema,
   clearinghouseQuerySchema,
   clearinghouseResponseSchema,
+  eventsQuerySchema,
+  eventsResponseSchema,
+  partnerEventResponseSchema,
   createTournamentRequestSchema,
   ratingReportResponseSchema,
   registrationSettingsRequestSchema,
@@ -173,6 +183,10 @@ import {
   householdOrderCancelResponseSchema,
   householdOrderResponseSchema,
 } from './registration'
+import {
+  eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
+  inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
+} from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
@@ -193,6 +207,14 @@ import {
   scannedGameUnlinkedResponseSchema,
   sharedGameResponseSchema,
 } from './scanner'
+import {
+  followRequestSchema,
+  followsResponseSchema,
+  roundAlertsLinkResponseSchema,
+  roundAlertsRequestSchema,
+  roundAlertsResponseSchema,
+  roundAlertsUnsubscribedResponseSchema,
+} from './liveAlerts'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 export type ContractMethod = (typeof CONTRACT_METHODS)[number]
@@ -307,6 +329,29 @@ export const contracts = {
   },
   'admin/queue': {
     GET: { response: queueResponseSchema },
+  },
+  // Self-serve admin: external tournaments added by hand, the merged groups of external events, inviting a member.
+  'admin/manual-events': {
+    GET: { response: manualEventsResponseSchema },
+    POST: { request: manualEventRequestSchema, response: manualEventResponseSchema },
+  },
+  'admin/manual-events/[id]': {
+    PUT: { request: manualEventRequestSchema, response: manualEventResponseSchema },
+    DELETE: { response: okResponseSchema },
+  },
+  'admin/manual-events/[id]/approve': {
+    POST: { response: okResponseSchema },
+  },
+  'admin/members/invite/resend': {
+    POST: { request: resendSignInRequestSchema, response: resendSignInResponseSchema },
+  },
+  'admin/event-merges': {
+    GET: { response: eventMergesResponseSchema },
+    POST: { request: eventMergePairRequestSchema, response: eventMergeSplitResponseSchema },
+    DELETE: { response: okResponseSchema },
+  },
+  'admin/members/invite': {
+    POST: { request: inviteMemberRequestSchema, response: inviteMemberResponseSchema },
   },
   'admin/automations': {
     GET: { response: automationsResponseSchema },
@@ -429,6 +474,12 @@ export const contracts = {
   clearinghouse: {
     GET: { query: clearinghouseQuerySchema, response: clearinghouseResponseSchema },
   },
+  events: {
+    GET: { query: eventsQuerySchema, response: eventsResponseSchema },
+  },
+  'events/partner/[slug]': {
+    GET: { response: partnerEventResponseSchema },
+  },
   clubs: {
     GET: { response: clubsAnswerSchema },
   },
@@ -485,6 +536,11 @@ export const contracts = {
   'me/children/[id]': {
     GET: { response: childPageResponseSchema },
   },
+  'me/follows': {
+    GET: { response: followsResponseSchema },
+    POST: { request: followRequestSchema, response: followsResponseSchema },
+    DELETE: { request: followRequestSchema, response: followsResponseSchema },
+  },
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {
     GET: { response: eventModeResponseSchema },
@@ -495,8 +551,16 @@ export const contracts = {
   'me/payout-request': {
     POST: { request: payoutRequestRequestSchema, response: payoutRequestResponseSchema },
   },
+  'me/round-alerts': {
+    GET: { response: roundAlertsResponseSchema },
+    PUT: { request: roundAlertsRequestSchema, response: roundAlertsResponseSchema },
+  },
   'me/tournament-creation': {
     GET: { response: tournamentCreationResponseSchema },
+  },
+  'round-alerts/unsubscribe/[token]': {
+    GET: { response: roundAlertsLinkResponseSchema },
+    POST: { response: roundAlertsUnsubscribedResponseSchema },
   },
   registrations: {
     POST: { request: createRegistrationRequestSchema, response: createRegistrationResponseSchema },
@@ -525,6 +589,16 @@ export const contracts = {
   },
   'tournaments/[id]': {
     GET: { response: tournamentDetailResponseSchema },
+  },
+  'tournaments/[id]/games/[gameId]/report': {
+    GET: { response: gameReportResponseSchema },
+    POST: { request: reportRequestSchema, response: gameReportResponseSchema },
+  },
+  'admin/tournaments/[id]/reports': {
+    GET: { response: reportQueueResponseSchema },
+  },
+  'admin/tournaments/[id]/games/[gameId]/confirm': {
+    POST: { request: confirmRequestSchema, response: confirmResponseSchema },
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },

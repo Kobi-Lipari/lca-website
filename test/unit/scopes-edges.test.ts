@@ -184,7 +184,9 @@ describe('the AC1 matrix reads what the criterion names', () => {
     for (const banned of ['disableRules', '.exclude(', '.include(', 'test.only', 'test.fixme', 'describe.skip', 'page.goto(']) expect(matrix, banned).not.toContain(banned)
     expect(matrix).not.toMatch(/(import|require|readFileSync|json\()[^\n]*known-violations/)
     expect(matrix.match(/test\.skip\(/g)).toHaveLength(2)
-    expect(matrix.match(/test\.skip\(testInfo\.project\.name !== ON, /g)).toHaveLength(2)
+    // One test reads the pages on the build each names (the a11y-on build unless it says another, WS04), the other the fixture page on a11y-on.
+    expect(matrix.match(/test\.skip\(testInfo\.project\.name !== ON, /g)).toHaveLength(1)
+    expect(matrix.match(/test\.skip\(testInfo\.project\.name !== \(p\.build \?\? ON\), /g)).toHaveLength(1)
     expect(matrix.match(/new AxeBuilder\(\{ page \}\)\.withTags\(AXE_TAGS\)\.analyze\(\)/g)).toHaveLength(2)
     // Every finding fails, whatever its impact: no filter on impact before the assertion.
     expect(matrix).not.toMatch(/impact === '(serious|critical)'/)

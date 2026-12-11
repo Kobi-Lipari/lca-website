@@ -271,15 +271,43 @@
     {
       "idx": 38,
       "version": "6",
-      "when": 1796944584256,
-      "tag": "0038_household_orders",
+      "when": 1796929118185,
+      "tag": "0038_alert_tables",
       "breakpoints": true
     },
     {
       "idx": 39,
       "version": "6",
-      "when": 1796949260512,
-      "tag": "0039_household_order_review",
+      "when": 1796929118186,
+      "tag": "0039_events_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796930525377,
+      "tag": "0040_manual_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1796930530931,
+      "tag": "0041_manual_events_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1796959463795,
+      "tag": "0042_household_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1796959464489,
+      "tag": "0043_household_order_review",
       "breakpoints": true
     }
   ]
