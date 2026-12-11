@@ -67,7 +67,7 @@ const UTILITY = cn('inline-flex min-h-11 items-center rounded-md px-1 text-sm fo
 
 /** Donate's outline button: a 1px ink border, 6px by 12px, 6px corners. */
 const DONATE =
-  'inline-flex min-h-11 items-center rounded-md border border-(--hh-ink) px-3 text-sm font-medium hover:bg-(--hh-bg2) focus-visible:bg-(--hh-bg2)'
+  'inline-flex min-h-11 items-center rounded-md border-[1px] border-(--hh-ink) px-3 text-sm font-medium hover:bg-(--hh-bg2) focus-visible:bg-(--hh-bg2)'
 
 export interface MastheadProps {
   /** True once the masthead has left the screen and the condensed bar has taken its place. */
@@ -195,7 +195,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
               aria-label="Main"
               data-slot="masthead-sections"
               className={cn(
-                'flex items-center justify-center border-t-[3px] border-b border-(--hh-ink) [border-top-style:double] [border-bottom-style:solid] py-[10px] font-medium',
+                'flex items-center justify-center border-t-[3px] border-b-[1px] border-(--hh-ink) [border-top-style:double] [border-bottom-style:solid] py-[10px] font-medium',
                 tablet ? 'gap-4 text-[13px] leading-[17px]' : 'gap-[26px] text-sm leading-[18px]',
               )}
             >

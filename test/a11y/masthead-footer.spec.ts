@@ -72,7 +72,9 @@ for (const scheme of SCHEMES) {
           // No card: nothing printed or mailed.
           expect(((await footer.innerText()) ?? '').toLowerCase()).not.toMatch(/\bcard\b|printed|mailed/)
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-          const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+          // The home page is read whole; an inner page's own body is read by its own specs, so only the footer is here.
+          const axe = new AxeBuilder({ page }).withTags(AXE_TAGS)
+          const results = await (route === '/' ? axe : axe.include('footer[data-variant="colophon"]')).analyze()
           const found = results.violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => `${n.target.map(String).join(' ')} :: ${n.html.replace(/\s+/g, ' ').slice(0, 140)}`) }))
           await testInfo.attach(`axe-colophon-${width}-${scheme}.json`, { body: JSON.stringify(found, null, 2), contentType: 'application/json' })
           expect(found, `axe at ${width} on ${route} in ${scheme}`).toEqual([])

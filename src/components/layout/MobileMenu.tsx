@@ -676,7 +676,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                           </Button>
                         )}
                         {contactEntry.href !== null && (
-                          <Button asChild variant="outline" className="h-12 rounded-[10px] border-ink text-[15px] font-semibold">
+                          <Button asChild variant="outline" className="h-12 rounded-[10px] border-[1px] border-ink bg-transparent text-[15px] font-semibold hover:bg-transparent dark:border-ink dark:bg-transparent dark:hover:bg-transparent">
                             <Link to={contactEntry.href} onClick={close}>
                               {contactEntry.label}
                             </Link>
