@@ -58,7 +58,8 @@ for (const scenario of SCENARIOS) {
 
         // The panel sits beside the list from 1100 pixels and under it below.
         const list = await page.locator('#events-heading').boundingBox()
-        const first = await page.locator('[data-side-card]').first().boundingBox()
+        // The empty calendar's own card stands in the list's column, so its panel's cards are read from the last.
+        const first = await (scenario === 'empty' ? page.locator('[data-side-card]').last() : page.locator('[data-side-card]').first()).boundingBox()
         if (list && first) {
           if (width >= 1100) expect(first.x).toBeGreaterThan(list.x + 400)
           else expect(first.y).toBeGreaterThan(list.y)
@@ -112,9 +113,9 @@ test.describe('what each situation says', () => {
     await chips.getByRole('button', { name: 'Partner events' }).click()
     await expect(chips.getByRole('button', { name: 'Partner events' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('heading', { level: 3, name: 'Fixture March Meet' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 3, name: 'Fixture Memorial Open' })).toHaveCount(0)
+    await expect(page.locator('li').getByRole('heading', { level: 3, name: 'Fixture Memorial Open' })).toHaveCount(0)
     await chips.getByRole('button', { name: 'All' }).click()
-    await expect(page.getByRole('heading', { level: 3, name: 'Fixture Memorial Open' })).toBeVisible()
+    await expect(page.locator('li').getByRole('heading', { level: 3, name: 'Fixture Memorial Open' })).toBeVisible()
   })
 
   test('tags show on a desktop and not on a phone', async ({ page }) => {
