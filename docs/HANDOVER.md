@@ -282,3 +282,112 @@ Do the high ones next, starting with anything that is in the runtime bundle.
   Saturday picture comparison.
 - `.github/workflows/ci.yml` (Build and test, Accessibility, Cloudflare Pages)
   and `migrate-db.yml`.
+
+## 12. Lead duties (the standing jobs, and how to run each)
+
+There is no separate STATUS.md: the record is `REDESIGN_STATUS.md`. The helper
+scripts below are small shell files kept outside the repository (in the lead's
+scratch folder); their logic is described here so they can be recreated in
+minutes. Whoever takes over should write them again first.
+
+**1. Hourly check of the helper branches and builders (every hour, at ten past).**
+- Look at: every builder that is idle with unfinished work, blocked on an
+  approval, disconnected, or showing unpushed work; every new push to a
+  working branch; every open pull request's checks.
+- Nudge: send an explicit go with the next step and "push now" for anything
+  unpushed. Work that is not pushed is lost if a builder restarts (it has
+  happened). A builder that refuses a task delivered as a peer message (it
+  treats it as not from the user) gets a fresh start with the task as its first
+  prompt instead.
+- Pick the next step from the unstarted queue below, smallest finished piece
+  first; keep every slot busy. Stay quiet toward the association unless a
+  decision is needed or something is blocked.
+- Stop the routine after Sat Dec 12 evening (or when the new lead confirms it
+  has taken over; it must be switched off then, not left running twice).
+
+**2. Folding and batching finished branches (whenever a branch reports a head).**
+- Fetch; check the branch has main merged in (otherwise ask the builder to
+  `git merge origin/main`, resolve, recompute pins, push).
+- Squash under the repository's own author:
+  `git checkout -B x origin/main; git merge --squash origin/<branch>;`
+  commit with `-c user.name` / `-c user.email` set to main's latest author, a
+  plain message, no trailers; push `x` to a new branch; open the PR as a draft
+  with a short plain body (no edits after).
+- Combine conflict-free branches into one PR to save CI time (a full run is
+  roughly 1.5 hours of browser tests). Close superseded PRs without a comment.
+- Watch for: dozens of conflicts mean the branch carries the originals of
+  something already squashed; fix by merging main into the branch first.
+
+**3. Merge runner (per PR, restart whenever it is not running).**
+- `merge-queue.sh N`: waits until Build and test, Accessibility and Cloudflare
+  Pages are all green on the head; checks every commit's author equals main's
+  latest author and no message mentions how the work was produced; no
+  conflicts; makes a real merge commit; prints the merge sha. It stops with
+  "missing Build and test" if run before the checks exist, and stops on a red
+  check. Never edit these safety checks.
+- `mq-all.sh N...`: loops over PRs with a 90 minute timeout each. It exits by
+  itself; start it detached (`setsid nohup ... < /dev/null &`) and count
+  running copies at every check.
+- `merge-squash.sh N`: the squash variant for a branch that is clean already.
+
+**4. Health probes after every merge (`probes.sh`).**
+GET or OPTIONS only, against the live site: media manager with a fake token
+answers 401; membership confirm with a fake link answers 400; the mail event
+endpoint's OPTIONS answers 204; the home page answers 200. Anything else after
+a merge: stop merging, find the cause.
+
+**5. PR subscriptions and CI re-runs (on every PR opened).**
+Subscribe to the PR's activity right after opening. On a red check: read the
+first failing test's error; a job gets one re-run
+(`POST /repos/{owner}/{repo}/actions/runs/{id}/rerun-failed-jobs`, only after
+the whole run finishes); a second failure is a real cause. If the failure is in
+a builder's own test, send it the exact error and ask for a fix on a new branch
+with no test loosened, then add that one commit to the PR (no force push).
+
+**6. Independent reviews before folding risky work (each time).**
+Money, sign-in, privacy, migrations and the boot path get a read-only review by
+a separate, stronger reviewer who is given the code and not the conclusion.
+Send the findings to the builder as a numbered list with severity, require
+tests, and review again until the verdict is ship. Earlier rounds are in
+`REDESIGN_STATUS.md` and in the commit messages.
+
+**7. Keeping the record current (continuously, with a full refresh last).**
+Builders note what changed in their reports; edit `REDESIGN_STATUS.md` only for
+lines a pin test requires, until everything has landed; then one refresh
+pass, then recompute the quote pins. Keep decision numbers continuous (latest
+127).
+
+**8. Other habits.**
+- After any merge to main, a builder waiting on it is told to merge main now.
+- Keep a list of switch-ons and the migration each needs; flip one switch at a
+  time with its server constant, and probe after.
+- Check that no commit, branch name in a message, PR body or screenshot mentions
+  how the work was made or shows an address or account number.
+- Answer the association in plain words, short, with a weekday on every date
+  and Central time; offer numbered options (recommended first) only for product
+  or design choices.
+
+### Unstarted or waiting work queue (as of Fri Dec 11 2026, morning)
+
+Waiting on a decision, a key or a date:
+1. WS05 event page lifecycle migration 0095 (go-ahead, then a careful review).
+2. Team and coach entries (decision on coach pages).
+3. Wallet passes and web push (keys through the credential form).
+4. WS16 step 12 (not before Sun Dec 27 2026).
+5. Real-event dry run before `newLive`, `publishRounds`, `householdCheckout`.
+
+Ready to build:
+6. Update dependencies for the two critical audit findings, then the high ones.
+7. Offline director workflow, remaining slices: pairing engine in the browser,
+   import and export formats (TRF and similar), bridge to the desktop pairing
+   program, issue notes endpoint.
+8. Monthly gifts (subscription code and a migration).
+9. WS01 re-export cleanup (last, once nothing else moves files).
+10. Perf: re-measure Home and the live pages after the chunk grouping; anything
+    more must come with numbers and a fresh review.
+11. Full refresh of `REDESIGN_STATUS.md` (last).
+
+After Saturday:
+12. Zoom create, start and join buttons for the annual meeting.
+13. Analytics (Cloudflare Web Analytics first, per-club visit counts after).
+14. Demo mode with a captioned walkthrough video (for the January board meeting).
