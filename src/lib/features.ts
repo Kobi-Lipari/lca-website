@@ -511,6 +511,20 @@ const SWITCHES = {
   manualEvents: false,
 
   /**
+   * The homepage's Start here band as three door cards (a gold top border each, links as rows), with the
+   * Run a tournament page and the keeper-aware "List or update your club" link. Off, DoorsBand draws the
+   * band it drew before. Site only: the server needs no switch.
+   */
+  homeDoorsV2: false,
+
+  /**
+   * The homepage's News section as a lead post with its photo and an In brief list, long posts cut to three
+   * lines, the Instagram photo row while instagram is on, and nothing drawn at all when no post is from the
+   * last 30 days. Off, NewsBand draws the band it drew before. Site only: the server needs no switch.
+   */
+  homeNewsV2: false,
+
+  /**
    * The self-serve admin's entry points in Admin: the "External tournaments"
    * section in the list (the form for an event the feed does not carry, and
    * the merged groups) and the "Invite a member" button on Members. The

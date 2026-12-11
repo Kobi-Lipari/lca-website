@@ -9,10 +9,45 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { DoorLinks } from '@/components/home/DoorLinks'
-import { doors } from '@/components/home/doorsData'
+import { DoorRows } from '@/components/home/DoorRows'
+import { doors, doorsV2 } from '@/components/home/doorsData'
+import { listClubTarget } from '@/components/home/listClubTarget'
+import { DISPLAY } from '@/components/home/homeType'
+import { useAuth } from '@/contexts/auth-context'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
+/**
+ * The Start here band: the three door cards of the spec (section 5.5) while homeDoorsV2 is on, otherwise the
+ * band as it was.
+ */
 export function DoorsBand() {
+  return FEATURES.homeDoorsV2 ? <DoorsBandV2 /> : <DoorsBandOld />
+}
+
+/** Start here as three cards on the soft ground, each with a gold top border and its links as rows. */
+export function DoorsBandV2() {
+  const { role, member, managedClubs } = useAuth()
+  const list = doorsV2(listClubTarget({ role, member, managedClubs }))
+  return (
+    <section aria-labelledby="doors-heading" className="border-y border-hairline bg-surface-2 px-4 py-7 sm:px-7 lg:px-10 lg:py-11">
+      <div className="mx-auto max-w-[1120px]">
+        <h2 id="doors-heading" className={cn(DISPLAY, 'text-[23px] text-ink sm:text-[28px]')}>Where do you want to start?</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {list.map((d) => (
+            <div key={d.id} className="rounded-[10px] border border-t-[3px] border-hairline border-t-gold bg-surface p-5">
+              <h3 className={cn(DISPLAY, 'text-[20px] text-ink')}>{d.title}</h3>
+              <p className="mb-3 mt-1.5 text-sm leading-normal text-ink-muted">{d.note}</p>
+              <DoorRows door={d} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function DoorsBandOld() {
   const [open, setOpen] = useState<string | null>(null)
   const list = doors()
   return (

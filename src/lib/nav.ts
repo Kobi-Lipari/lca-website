@@ -139,6 +139,8 @@ const ENTRIES = {
   // page, and Results for the results index.
   scanner: { label: 'Scoresheet Scanner', kind: 'page', href: '/scanner' },
   thisWeekend: { label: 'This weekend', kind: 'page', href: '/tournaments?when=weekend', liveWith: 'newTournaments' },
+  // The public page on how to get an event listed. Linked from the new homepage's doors and side card only.
+  runTournament: { label: 'Run a tournament', kind: 'page', href: '/run-a-tournament' },
   calendar: { label: 'Calendar', kind: 'page', href: '/tournaments?view=calendar', liveWith: 'newTournaments' },
   results: { label: 'Results', kind: 'page', href: '/results', liveWith: 'newNews' },
 

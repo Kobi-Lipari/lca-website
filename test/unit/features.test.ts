@@ -167,7 +167,16 @@ const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 /** The sign-in library loaded after the first paint: off until it has been checked on a preview. Site only. */
 const LAZY_AUTH = ['lazyAuth'] as const
 
+/** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
+const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
+
 describe('feature switches', () => {
+  it.each(HOME_V2_PARTS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)

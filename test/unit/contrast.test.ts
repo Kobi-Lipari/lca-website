@@ -1074,11 +1074,17 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
     // Gold-ink words: the word beside the News page's pin, and the homepage's event list and side cards, whose links
     // and month names are gold ink words on the light grounds (the date blocks' month twice, the list's All tournaments,
-    // Details twice and the show-all button, and one link at the foot of each of four side cards), under the new look.
+    // Details twice and the show-all button, and one link at the foot of each of four side cards), and the Start here band and News section (homeDoorsV2, homeNewsV2), under the new look.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
       'src/components/home/ChampionCard.tsx',
+      'src/components/home/DoorRows.tsx',
       'src/components/home/HomeDateBlock.tsx',
       'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
       'src/components/home/OrganizersCard.tsx',
       'src/components/home/ScholasticCard.tsx',
       'src/components/home/UpcomingList.tsx',

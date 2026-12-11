@@ -759,7 +759,8 @@ describe('the gold guard on the tree', () => {
     // homepage's Facebook column, the contact page and the News page.
     // The event page (WS05, behind newEventPage) adds one on its light venue card, its map pin (its directions link takes no gold hover): 87.
     // The homepage's event list and side cards (homeSidePanel) add nine, all words on a light ground: 95.
-    expect(ink.length).toBe(95)
+    // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
+    expect(ink.length).toBe(99)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
