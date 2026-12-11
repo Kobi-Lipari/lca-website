@@ -47,7 +47,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }] as const
 
 /** The switches the a11y-on build turns on, and the one the clubs build adds. */
-const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'newClubs']
+const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'aboutChampions', 'newClubs']
 
 /** A fixture club as scripts/seed/fixtures.sql writes it, and what its page must show. */
 interface FixtureClub {

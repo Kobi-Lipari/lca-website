@@ -24,6 +24,8 @@ export type AdminAction =
   | 'tournament_unpublish'
   | 'tournament_delete'
   | 'round_delete'
+  | 'round_publish'
+  | 'round_unpublish'
   | 'round_paired'
   | 'pairing_edit'
   | 'tournament_complete'

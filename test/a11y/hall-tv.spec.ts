@@ -45,3 +45,22 @@ test('the hall TV keeps its layout and offers the phone view by its QR code', as
   await expect(qr).toBeVisible()
   await expect(page.locator('main')).toContainText(/pairings|phone/i)
 })
+
+for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+  test(`the hall TV fits a ${size.width} by ${size.height} screen with a clock and holds its shape`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'a11y-live', 'the live pages are on the a11y-live build only')
+    await page.setViewportSize(size)
+    await openDrawn(page, TV, [page.locator('main').getByRole('heading', { level: 1 })])
+    await expect(page.getByTestId('tv-clock')).toBeVisible()
+    await expect(page.getByTestId('tv-position')).toBeVisible()
+    const fit = await page.getByTestId('tv-stage').evaluate((el) => ({ across: el.firstElementChild!.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1, scale: Number(el.getAttribute('data-scale')), height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width }))
+    expect(fit.across, 'the drawing fits across the stage').toBe(true)
+    expect(fit.scale, 'the drawing is scaled to the screen').toBeLessThanOrEqual(Math.min(size.width / 1920, size.height / 1080) + 0.01)
+    expect(fit.height, 'the stage is one screen high').toBeGreaterThanOrEqual(1080 * fit.scale - 1)
+    const box = async () => page.getByTestId('tv-stage').evaluate((el) => el.getBoundingClientRect().height)
+    const before = await box()
+    await page.keyboard.press('ArrowRight')
+    expect(Math.abs((await box()) - before), 'stepping a frame does not move the page').toBeLessThan(1)
+    await expect(page.locator('main [data-qr-center]').first()).toBeVisible()
+  })
+}

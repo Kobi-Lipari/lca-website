@@ -317,7 +317,7 @@ describe('feature switches', () => {
 
 // WS07: the live pages' switches start off. roundAlerts is held by WS05's case.
 describe('the live pages\' switches', () => {
-  it.each(['newLive', 'resultReports', 'followerAlerts'] as const)('%s exists, is a boolean and is off', (key) => {
+  it.each(['newLive', 'publishRounds', 'resultReports', 'followerAlerts', 'hallTvPolish'] as const)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
   })

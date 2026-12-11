@@ -355,7 +355,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     expect(pins).toContain('no earlier test file changes its count of cases')
     // The figure read from the routes' own test, so a later route moves nothing here: 106 at this step, a later figure since checkpoint X took checkpoint W in.
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(106)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 88') // moved to 88 by GET /api/news getting its contract (WS10, the list's one line out), and before it: moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 87') // moved to 88 by GET /api/news getting its contract (WS10, the list's one line out), and before it: moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
     expect(contracts['clubs/[id]/contact']).toBeDefined()
     expect(Object.keys(contracts['clubs/[id]/contact'])).toEqual(['POST'])
     if (!latest) return

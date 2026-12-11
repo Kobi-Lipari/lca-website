@@ -27,6 +27,8 @@ export async function submitContact(data: {
   body: string
   /** Seat slug, e.g. 'scholastic-director'. Omit for a general inquiry. */
   seatRef?: string
+  /** 'missing-years' for the Champions tab's card, which the server counts per place. */
+  source?: 'missing-years'
 }): Promise<{ ticketId: string; routedTo: string | null }> {
   const response = await fetch('/api/contact', {
     method: 'POST',
