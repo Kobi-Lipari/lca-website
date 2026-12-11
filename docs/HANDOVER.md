@@ -83,7 +83,7 @@ started**. The authority is REDESIGN_STATUS.md.
 - WS05 event page: new page is on (`newEventPage`). The lifecycle migration
   (reserved number 0095) is **irreversible and not written**: it needs a go-ahead
   and a careful review first.
-- WS06 registration and households: household checkout in PR 343 (off). Wallet
+- WS06 registration and households: household checkout merged as PR 343 (off). Wallet
   passes and web push builders exist but need keys (section 8).
 - WS07 live mode: pages, publish rounds, follows, result reports and round alerts
   are all merged and off. `newLive` must stay off until the director publish
@@ -119,7 +119,7 @@ Combined merges ("batches"), all squashed to the repository's own author:
   standings, team-entry, wallet and push builders.
 - Batch E (PR 342): offline console fixes, alerts wiring, member card QR,
   manual events wiring (0109), membership follow-ups, series admin.
-- Batch F (PR 343): household checkout. Open.
+- Batch F (PR 343): household checkout. Merged.
 - Batch G (PR 344): chunk grouping and `check:chunks`. Merged.
 
 ## 4. Migrations
