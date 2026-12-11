@@ -31,6 +31,11 @@
   line-gap-override: 0%;
 }
 
+:root {
+  /* The one Fraunces stack the homepage's headings read (topStyle, bandsStyle, homeType, SideCard), loaded once by the face above. */
+  --font-fraunces: 'Fraunces Variable', 'Fraunces Fallback', Georgia, serif;
+}
+
 :root[data-look="new"] [data-heritage] {
   --hh-bg: #fbfaf6;
   --hh-bg2: #f3efe4;
