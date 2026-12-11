@@ -201,6 +201,9 @@ export type AdminAction =
   // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
   // the names of the fields that changed, never their values.
   | 'meeting_details_set'
+  // A scanned member card checked a player in at the console (functions/api/admin/tournaments/[id]/checkin-card.ts): the event and the
+  // member's id, written once for the check-in that happened and never for a repeat scan; never the token, a name or an address.
+  | 'member_card_checkin'
 
 export interface AuditEntry {
   action: AdminAction

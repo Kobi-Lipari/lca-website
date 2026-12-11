@@ -34,6 +34,15 @@ function readKept(memberId: string | null): Kept | null {
   }
 }
 
+/** Forgets the stored copy: on sign-out, and whenever the signed-in member is not the one it was made for. */
+export function clearKeptCard(): void {
+  try {
+    window.localStorage.removeItem(KEY)
+  } catch {
+    // No storage: nothing was kept.
+  }
+}
+
 function keep(value: Kept): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(value))
@@ -44,42 +53,53 @@ function keep(value: Kept): void {
 
 const isExpired = (card: MemberCardResponse, now: number) => Date.parse(card.expiresAt) <= now
 
-export function useMyCard(enabled: boolean, memberId: string | null): MyCardState {
-  const [state, setState] = useState<MyCardState>(() => {
-    const kept = enabled && memberId ? readKept(memberId) : null
-    return kept ? { kind: 'ready', card: kept.card, asOf: kept.at, stale: true, expired: isExpired(kept.card, Date.now()) } : { kind: 'loading' }
-  })
-  const had = useRef<Kept | null>(null)
+function initial(enabled: boolean, memberId: string | null): MyCardState {
+  const kept = enabled && memberId ? readKept(memberId) : null
+  return kept ? { kind: 'ready', card: kept.card, asOf: kept.at, stale: true, expired: isExpired(kept.card, Date.now()) } : { kind: 'loading' }
+}
 
-  const run = useCallback(async () => {
+export function useMyCard(enabled: boolean, memberId: string | null): MyCardState {
+  // The state is kept with the member it is for: when the signed-in member changes (sign-in switch, My LCA's view as another member
+  // starting or ending), what was held for the other one is never shown, not even for a frame.
+  const [held, setHeld] = useState<{ id: string | null; state: MyCardState }>(() => ({ id: memberId, state: initial(enabled, memberId) }))
+  const had = useRef<Kept | null>(null)
+  const current = useRef<string | null>(memberId)
+
+  const run = useCallback(async (forId: string) => {
+    const put = (state: MyCardState) => { if (current.current === forId) setHeld({ id: forId, state }) }
     try {
       const card = await getMyCard()
+      if (card.memberId !== forId) return
       const kept = { at: Date.now(), card }
       had.current = kept
       keep(kept)
-      setState({ kind: 'ready', card, asOf: kept.at, stale: false, expired: isExpired(card, kept.at) })
+      put({ kind: 'ready', card, asOf: kept.at, stale: false, expired: isExpired(card, kept.at) })
     } catch {
       const kept = had.current
-      setState(kept ? { kind: 'ready', card: kept.card, asOf: kept.at, stale: true, expired: isExpired(kept.card, Date.now()) } : { kind: 'failed' })
+      put(kept ? { kind: 'ready', card: kept.card, asOf: kept.at, stale: true, expired: isExpired(kept.card, Date.now()) } : { kind: 'failed' })
     }
   }, [])
-  const ask = useRef<() => void>(() => {})
+  const ask = useRef<(forId: string) => void>(() => {})
   useEffect(() => {
-    ask.current = () => void run()
+    ask.current = (forId) => void run(forId)
   }, [run])
 
   useEffect(() => {
+    current.current = memberId
     if (!enabled || !memberId) return
+    // A copy made for another member goes: it is not read again and is not left on the device.
     had.current = readKept(memberId)
-    ask.current()
-    const again = () => { if (document.visibilityState !== 'hidden') ask.current() }
+    if (!had.current) clearKeptCard()
+    ask.current(memberId)
+    const again = () => { if (document.visibilityState !== 'hidden') ask.current(memberId) }
     window.addEventListener('online', again)
     document.addEventListener('visibilitychange', again)
     return () => {
+      current.current = null
       window.removeEventListener('online', again)
       document.removeEventListener('visibilitychange', again)
     }
   }, [enabled, memberId])
 
-  return state
+  return held.id === memberId ? held.state : initial(enabled, memberId)
 }

@@ -27,6 +27,7 @@ const auth = vi.hoisted(() => ({ member: null as null | Record<string, unknown> 
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ member: auth.member }) }))
 
 const { MyCardPage } = await import('@/pages/MyCardPage')
+const { clearKeptCard } = await import('@/areas/membership/useMyCard')
 const { CardScanField } = await import('@/areas/workspace/components/CardScanField')
 
 const TOKEN = 'v1.s.eyJwIjoibWVtYmVyLWNhcmQiLCJjIjp7Im0iOiJtZW0tMSJ9LCJlIjoxNzgxMDAwMDAwfQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
@@ -101,7 +102,51 @@ describe('/dashboard/card with the QR', () => {
   })
 })
 
+describe('the card kept on the device', () => {
+  it('is forgotten by clearKeptCard, which sign-out calls', async () => {
+    cardApi.getMyCard.mockResolvedValue(answer)
+    page()
+    await screen.findByRole('img', { name: 'Check-in code for Maya Fontenot' })
+    expect(window.localStorage.getItem('lca.memberCard.v1')).toContain('mem-1')
+    clearKeptCard()
+    expect(window.localStorage.getItem('lca.memberCard.v1')).toBeNull()
+  })
+
+  it('shows nothing of the first member once the signed-in member changes, and drops their copy', async () => {
+    cardApi.getMyCard.mockImplementation(async () => (auth.member?.id === 'mem-2' ? new Promise(() => {}) : answer))
+    const view = page()
+    await screen.findByRole('img', { name: 'Check-in code for Maya Fontenot' })
+    auth.member = { ...member, id: 'mem-2', full_name: 'Remy Guidry' }
+    view.rerender(
+      <MemoryRouter initialEntries={['/dashboard/card']}>
+        <Routes><Route path="/dashboard/card" element={<MyCardPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('img', { name: /Check-in code for Maya/ })).toBeNull()
+    expect(window.localStorage.getItem('lca.memberCard.v1')).toBeNull()
+  })
+})
+
 describe('the console\'s scan field', () => {
+  it('queues a card scanned while the last is being checked, sends them in order, and says so', async () => {
+    let release: (v: unknown) => void = () => {}
+    cardApi.checkInWithCard.mockImplementationOnce(() => new Promise((resolve) => { release = resolve }))
+    cardApi.checkInWithCard.mockResolvedValueOnce({ name: 'Remy Guidry', membership: 'pending', alreadyHere: false })
+    render(<CardScanField tournamentId="t-1" />)
+    const field = screen.getByLabelText('Scan a member card') as HTMLInputElement
+    expect(field.maxLength).toBe(4096)
+    fireEvent.change(field, { target: { value: `  ${TOKEN}\n` } })
+    fireEvent.submit(field.closest('form')!)
+    fireEvent.change(field, { target: { value: 'second-token' } })
+    fireEvent.submit(field.closest('form')!)
+    expect(screen.getByRole('status').textContent).toBe('Still checking the last card…')
+    expect(cardApi.checkInWithCard).toHaveBeenCalledTimes(1)
+    expect(cardApi.checkInWithCard).toHaveBeenLastCalledWith('t-1', TOKEN)
+    release({ name: 'Maya Fontenot', membership: 'active', alreadyHere: false })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Checked in Remy Guidry, membership pending.'))
+    expect(cardApi.checkInWithCard).toHaveBeenLastCalledWith('t-1', 'second-token')
+  })
+
   it('sends the typed token on Enter, clears, keeps focus, and says who was checked in', async () => {
     cardApi.checkInWithCard.mockResolvedValue({ name: 'Maya Fontenot', membership: 'active', alreadyHere: false })
     const done = vi.fn()

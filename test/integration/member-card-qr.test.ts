@@ -160,6 +160,42 @@ describe('POST /api/admin/tournaments/:id/checkin-card', () => {
     expect(await checkedInAt(reg)).not.toBeNull()
   }, LONG)
 
+  it('writes one audit entry for the check-in that happened, naming the scanner, the event and the member id and never the token, and none for a repeat', async () => {
+    const { t, director, player } = await setup()
+    const token = await tokenOf(player)
+    await scan(director, t, { token })
+    await scan(director, t, { token })
+    const rows = (await env.DB.prepare(`SELECT actor_id, target_member_id, detail FROM admin_audit_log WHERE action = 'member_card_checkin' AND actor_id = ?`).bind(director).all<{ actor_id: string; target_member_id: string; detail: string }>()).results
+    expect(rows).toHaveLength(1)
+    expect(rows[0].actor_id).toBe(director)
+    expect(rows[0].target_member_id).toBe(player)
+    expect(JSON.parse(rows[0].detail)).toMatchObject({ tournament_id: t })
+    expect(rows[0].detail).not.toContain(token.split('.')[3])
+  }, LONG)
+
+  it('refuses a finished event in plain words and changes nothing', async () => {
+    const { t, director, player, reg } = await setup()
+    await env.DB.prepare(`UPDATE tournaments SET status = 'completed' WHERE id = ?`).bind(t).run()
+    const res = await scan(director, t, { token: await tokenOf(player) })
+    expect(res.status).toBe(409)
+    expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'This event is finished, so no one can be checked in.' })
+    expect(await checkedInAt(reg)).toBeNull()
+  }, LONG)
+
+  it('with two entries in one event checks in exactly one row, the active one, and a withdrawn one is left alone', async () => {
+    const { t, director, player, reg } = await setup()
+    const second = await seedRegistration({ tournamentId: t, memberId: player, section: 'U1200' })
+    const gone = await seedRegistration({ tournamentId: t, memberId: player, section: 'U800' })
+    await env.DB.prepare('UPDATE registrations SET withdrawn_at = ? WHERE id = ?').bind('2026-12-01T00:00:00.000Z', gone).run()
+    const token = await tokenOf(player)
+    await scan(director, t, { token })
+    await scan(director, t, { token })
+    const here = [reg, second, gone]
+    const marked = await Promise.all(here.map(async (id) => [id, await checkedInAt(id)] as const))
+    expect(marked.filter(([, at]) => at !== null)).toHaveLength(1)
+    expect(await checkedInAt(gone)).toBeNull()
+  }, LONG)
+
   it('refuses a token that is changed, foreign, for another purpose, cut short or expired, and checks no one in', async () => {
     const { t, director, player, reg } = await setup()
     const rival = await seedMember({ fullName: 'Remy Guidry' })
