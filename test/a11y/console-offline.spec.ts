@@ -70,7 +70,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(band).toContainText('Saved on this device')
       await expect(band).toContainText('1 change waiting')
       await expect(band).not.toContainText('Uploading')
-      await expect(page.getByText('Waiting to upload')).toBeVisible()
+      await expect(page.getByText(/entered by Dana Fixture at .*, waiting to upload/)).toBeVisible()
       await expect(page.getByRole('alert')).toHaveCount(0)
       expect(state.patches).toEqual([])
 
