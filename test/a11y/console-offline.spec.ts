@@ -170,7 +170,7 @@ test('after Get ready for offline, a reload and the print pages work with no sig
   await expect(page.getByRole('heading', { level: 1, name: 'Fixture Fall Open' })).toBeVisible()
   await expect(page.getByText(/^Offline copy from/)).toBeVisible()
   await expect(page.getByRole('button', { name: '1-0' }).first()).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText(/waiting to upload/)).toBeVisible()
+  await expect(page.getByText(/entered by Dana Fixture at .*, waiting to upload/)).toBeVisible()
   // The print page opens with no signal too, from the copy the console kept, and nothing asks the network when it prints.
   await page.goto('/__fixtures/print/fx-offline')
   await expect(page.getByText(/Offline copy from/)).toBeVisible()
