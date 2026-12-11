@@ -7,7 +7,7 @@
 // details", names no time, runs only in the summer or meets every other week
 // gives nothing, so a card never says a club meets when its words do not.
 // Plain functions, tested without a browser.
-import { zonedParts } from '@domain/format/date'
+import { zonedParts } from '../format/date'
 
 /** One regular meeting: the weekday (0 for Sunday), which Sundays-of-the-month it falls on (empty for every one) and the start time. */
 export interface Meeting {

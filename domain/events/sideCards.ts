@@ -17,7 +17,7 @@
 //   5. The count follows the width: 4 from 1400 pixels, 3 from 1100 to 1399,
 //      2 on a tablet (601 to 1099) and 1 on a phone (up to 600). Cards drop
 //      from the end of the order.
-import { zonedParts } from '@domain/format/date'
+import { zonedParts } from '../format/date'
 
 export type SideCardKey = 'weekend' | 'closing' | 'scholastic' | 'champion' | 'subscribe' | 'organizers'
 

@@ -6,7 +6,7 @@
 // it. All days are Louisiana calendar days (Central time), written
 // YYYY-MM-DD. Events are the homepage's own rows, and only the fields read
 // here are asked for.
-import { zonedParts } from '@domain/format/date'
+import { zonedParts } from '../format/date'
 
 /** The fields of an event this card reads. */
 export interface WeekendEvent {

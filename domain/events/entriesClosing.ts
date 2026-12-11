@@ -5,9 +5,9 @@
 // A close time is a Louisiana wall-clock time as the director set it, "2026-12-17 23:59",
 // or a bare day, which means the end of that day. An event that is full, that is not open
 // for entry, that is not the LCA's own or that has no close time is never picked.
-import { zonedParts } from '@domain/format/date'
-import { timeWords } from '@domain/clubs/meetingTimes'
-import { addDays, centralDay, longWeekday } from '@domain/events/weekendCard'
+import { zonedParts } from '../format/date'
+import { timeWords } from '../clubs/meetingTimes'
+import { addDays, centralDay, longWeekday } from './weekendCard'
 
 /** The fields of an event this card reads. */
 export interface ClosingEvent {

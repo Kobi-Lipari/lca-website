@@ -55,9 +55,6 @@ const SCENARIOS: Record<string, { now: string; events: UnifiedTournament[] }> = 
   empty: { now: '2026-12-11T15:00:00Z', events: [] },
 }
 
-/** The scenario names the fixture route answers to, after "home-events-". */
-export const HOME_EVENTS_SCENARIOS = Object.keys(SCENARIOS)
-
 export function HomeEventsFixture({ scenario }: { scenario: string }) {
   const s = SCENARIOS[scenario]
   if (!s) return <h1>Fixture not found</h1>
