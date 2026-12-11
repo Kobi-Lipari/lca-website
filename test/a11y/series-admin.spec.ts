@@ -71,5 +71,5 @@ test('an event is picked from the list and Add a series draws a blank one', asyn
   await expect(page.getByRole('group', { name: 'Series 2' })).toBeVisible()
   const list = page.getByRole('list', { name: 'Events for series 2' })
   await list.getByRole('checkbox', { name: /Fixture Quads/ }).check()
-  await expect(page.getByText('Events that count (1 picked)')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Series 2' }).getByText('Events that count (1 picked)')).toBeVisible()
 })

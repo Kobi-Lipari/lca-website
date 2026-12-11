@@ -80,7 +80,7 @@ function SeriesFields({ draft: d, index, idBase, tournaments, onChange, onRemove
   }, [d.events, tournaments, known])
   const shown = options.filter((o) => d.events.includes(o.id) || o.name.toLowerCase().includes(filter.trim().toLowerCase()))
   const toggle = (id: string) => onChange({ events: d.events.includes(id) ? d.events.filter((e) => e !== id) : [...d.events, id] })
-  const field = 'mt-1 w-full'
+  const field = 'mt-1 min-h-11 w-full'
 
   return (
     <fieldset className="rounded-lg border border-border p-4">

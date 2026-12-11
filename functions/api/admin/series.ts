@@ -1,7 +1,8 @@
 // functions/api/admin/series.ts: the Grand Prix series list, for the Admin form (Phase 5, gpSeries).
 //   GET the saved list and the events an admin can pick from.
 //   PUT the whole list, replacing what was saved; an empty list removes the row.
-// LCA admins only (requireAdmin, so a second factor too), a 404 while the server's switch is off, and one Admin activity row
+// LCA admins only (requireAdmin, so a second factor too; the guard answers first, as the media manager's reach sweep
+// expects of every Admin handler), then a 404 while the server's switch is off, and one Admin activity row
 // per save naming how many series and events, never more. Every event named must exist.
 import type { Env } from '../../types'
 import { cleanSeriesList } from '../../../domain/series/list'
@@ -16,17 +17,17 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  if (!SERIES_ON) return errorResponse('Not found', 404)
   const authed = await requireAdmin(context.request, context.env)
   if (isResponse(authed)) return authed
+  if (!SERIES_ON) return errorResponse('Not found', 404)
   const [series, tournaments] = await Promise.all([readSeriesEntries(context.env.DB), pickerEvents(context.env.DB)])
   return jsonResponse({ series, tournaments }, 200, NO_STORE)
 }
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
-  if (!SERIES_ON) return errorResponse('Not found', 404)
   const authed = await requireAdmin(context.request, context.env)
   if (isResponse(authed)) return authed
+  if (!SERIES_ON) return errorResponse('Not found', 404)
 
   const body = await parseJsonBody<{ series?: unknown }>(context.request)
   if (!body || typeof body !== 'object') return errorResponse('Invalid JSON body', 400)
