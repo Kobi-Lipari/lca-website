@@ -27,7 +27,7 @@ const DETAILS = [
   'A contact for players: an email address, a phone number or a name',
 ] as const
 
-const LINK = 'font-semibold text-ink underline underline-offset-4 hover:text-gold-ink'
+const LINK = 'font-semibold text-ink underline underline-offset-4'
 
 export function RunTournamentPage() {
   usePageTitle('Run a tournament')
