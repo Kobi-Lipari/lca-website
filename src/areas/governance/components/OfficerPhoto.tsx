@@ -5,7 +5,7 @@
 // Board page's featured officer and its grid). Admins get a small "photo"
 // control to add, change or remove it, and BoardBioControl to write the
 // short bio shown beside it.
-import { useRef, useState } from 'react'
+import { useRef, useState, type SyntheticEvent } from 'react'
 import { Camera } from 'lucide-react'
 
 import { adminRemoveOfficerPhoto, adminSetBoardBio, adminUploadOfficerPhoto } from '@/lib/api'
@@ -51,16 +51,31 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
  * initials in gold on navy until there is a photo. The name is beside it in words, so
  * the picture says nothing more to a screen reader.
  */
-export function OfficerPortrait({ name, photoUrl, className, eager = false }: {
+export function OfficerPortrait({ name, photoUrl, className, eager = false, capToPhoto = false }: {
   name: string
   photoUrl?: string | null
   className?: string
   /** For the picture at the top of the page, fetched at once rather than when it scrolls near. */
   eager?: boolean
+  /**
+   * For a picture shown large: once it has loaded, its box is never drawn
+   * wider than half the photo's own width in pixels, so a screen with two
+   * pixels to each of the page's (most phones and laptops) has a real pixel
+   * of the photo for each of its own and the picture stays sharp rather than
+   * stretched. A smaller photo makes a smaller picture, never a blurred one.
+   */
+  capToPhoto?: boolean
 }) {
+  const [photoWidth, setPhotoWidth] = useState<{ url: string; width: number } | null>(null)
   if (photoUrl) {
+    const read = (event: SyntheticEvent<HTMLImageElement>) => {
+      const width = event.currentTarget.naturalWidth
+      if (width > 0) setPhotoWidth({ url: photoUrl, width })
+    }
+    const cap = capToPhoto && photoWidth?.url === photoUrl ? { maxWidth: `${Math.max(1, Math.floor(photoWidth.width / 2))}px` } : undefined
     return (
-      <img src={photoUrl} alt="" loading={eager ? 'eager' : 'lazy'}
+      <img src={photoUrl} alt="" loading={eager ? 'eager' : 'lazy'} onLoad={capToPhoto ? read : undefined} style={cap}
+        data-photo-width={capToPhoto && photoWidth?.url === photoUrl ? photoWidth.width : undefined}
         className={cn('block bg-ink/10 object-cover object-[50%_20%]', className)} />
     )
   }

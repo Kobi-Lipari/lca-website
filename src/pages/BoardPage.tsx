@@ -274,17 +274,18 @@ function PersonLinks({ person }: { person: BoardPerson }) {
 
 function FeaturedOfficer({ person }: { person: BoardPerson }) {
   const hook = useHeritageHook()
-  // With no photo yet the initials take a smaller square, not a tall empty frame.
+  // A photo is stored square, so it is shown in a round frame with the thin
+  // gold ring the smaller photos have, the whole photo and no zoom (a round
+  // photo put up with white corners loses them), and never wider than its
+  // own pixels allow (capToPhoto), so it is not stretched into a blur. With
+  // no photo yet the initials take the same round frame.
   const portrait = person.photoUrl
-    ? 'aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none'
-    : 'aspect-square w-32 rounded-md sm:w-40'
+    ? 'aspect-square w-48 max-w-full rounded-full ring-2 ring-lca-gold/40'
+    : 'aspect-square w-32 rounded-full sm:w-40'
   return (
     <article data-heritage={hook('card')}
-      className={cn(
-        'grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:items-center sm:gap-7 sm:p-5',
-        person.photoUrl ? 'sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]' : 'sm:grid-cols-[auto_minmax(0,1fr)]',
-      )}>
-      <OfficerPortrait eager name={person.name ?? ''} photoUrl={person.photoUrl} className={portrait} />
+      className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
+      <OfficerPortrait eager capToPhoto name={person.name ?? ''} photoUrl={person.photoUrl} className={portrait} />
       <div className="min-w-0">
         <p className={ROLE}>{person.seat.role}</p>
         <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
