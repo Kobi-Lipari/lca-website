@@ -11,7 +11,7 @@ export const memberCardResponseSchema = z.strictObject({
   name: z.string(),
   /** 'Individual' or 'Family' for an active membership; null otherwise. */
   tier: z.enum(['Individual', 'Family']).nullable(),
-  status: z.enum(['active', 'expired', 'none']),
+  status: z.enum(['active', 'expired', 'pending', 'none']),
   /** The membership's end date, "YYYY-MM-DD", or null. */
   validThrough: z.string().nullable(),
   token: z.string().min(1),
@@ -23,7 +23,7 @@ export const checkInCardRequestSchema = z.strictObject({ token: z.string().min(1
 
 export const checkInCardResponseSchema = z.strictObject({
   name: z.string(),
-  membership: z.enum(['active', 'expired', 'none']),
+  membership: z.enum(['active', 'expired', 'pending', 'none']),
   /** True when this player was already checked in; the second scan changes nothing. */
   alreadyHere: z.boolean(),
 })

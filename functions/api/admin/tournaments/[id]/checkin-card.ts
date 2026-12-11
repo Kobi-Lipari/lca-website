@@ -9,13 +9,16 @@
 // scan finds it already done and changes nothing. A member with no active entry
 // in this event gets one 404 that names no one. What comes back is a name and a
 // membership status and nothing else a manager does not already hold for a
-// player of their event. While MEMBER_CARD_QR_ON is unset it answers 404 before
+// player of their event. The check-in that happened is written to the audit
+// log (who scanned, the event and the member's id; never the token or a name),
+// and a finished event takes no more. While MEMBER_CARD_QR_ON is unset it answers 404 before
 // it reads anything.
 import type { Env } from '../../../../types'
-import { hasActiveMembershipOn } from '../../../../../domain/membership/requirement'
 import { scanDay } from '../../../../../domain/scanner/scanDay'
 import { checkInCardRequestSchema } from '../../../../../domain/contracts/memberCard'
 import { isResponse, requireTournamentManager } from '../../../../utils/auth'
+import { recordAdminAction } from '../../../../utils/admin/audit'
+import { membershipWord } from '../../../../utils/memberCardWords'
 import { MEMBER_CARD_QR_ON } from '../../../../utils/memberCard'
 import { readMemberCardToken } from '../../../../utils/memberCardToken'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -52,6 +55,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return noStore(errorResponse('This is not a valid LCA card.', 400))
   }
 
+  const event = await context.env.DB.prepare('SELECT status FROM tournaments WHERE id = ?').bind(tournamentId).first<{ status: string }>()
+  if (!event) return noStore(errorResponse('Not found', 404))
+  if (event.status === 'completed') return noStore(errorResponse('This event is finished, so no one can be checked in.', 409))
+
+  // A member with two entries here: the first active one (not withdrawn, not waitlisted), by id, and only that one row is written.
   const entry = await context.env.DB.prepare(
     `SELECT r.id, r.checked_in_at, m.full_name, m.membership_status, m.membership_expiry
        FROM registrations r JOIN members m ON m.id = r.member_id
@@ -63,13 +71,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Only an entry not yet checked in is written, and by the same statement that tests it, so two scans at once change one row once.
   const written = await context.env.DB.prepare(
     `UPDATE registrations SET checked_in_at = ?
-      WHERE tournament_id = ? AND member_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL AND checked_in_at IS NULL`,
-  ).bind(now.toISOString(), tournamentId, read.memberId).run()
+      WHERE id = ? AND checked_in_at IS NULL`,
+  ).bind(now.toISOString(), entry.id).run()
+  const changed = (written.meta.changes ?? 0) > 0
+  if (changed) {
+    await recordAdminAction(context.env.DB, authed.member, {
+      action: 'member_card_checkin',
+      targetMemberId: read.memberId,
+      detail: { tournament_id: tournamentId, registration_id: entry.id },
+    })
+  }
 
-  const active = hasActiveMembershipOn(entry, scanDay(now))
   return noStore(jsonResponse({
     name: entry.full_name,
-    membership: active ? 'active' : entry.membership_status === 'none' ? 'none' : 'expired',
-    alreadyHere: (written.meta.changes ?? 0) === 0,
+    membership: membershipWord(entry, scanDay(now)),
+    alreadyHere: !changed,
   }))
 }

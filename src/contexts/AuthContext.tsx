@@ -18,6 +18,7 @@ import { getMe, syncMember as apiSyncMember, type ApiDirectedTournament, type Ap
 import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governance/api'
 import { type ApiRegistration } from '@/areas/registration/api'
 import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/roles'
+import { clearKeptCard } from '@/areas/membership/useMyCard'
 import { afterSettled, knownSignedOut, loadAuthClient, whenClientCreated } from '@/lib/authClient'
 import { FEATURES } from '@/lib/features'
 import { forgetOfflineIdentity, keepOfflineIdentity, restoreOfflineIdentity } from './offlineIdentity'
@@ -504,6 +505,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
+    clearKeptCard()
     setImpersonating(null)
     setMember(null)
     setSeats([])
