@@ -14,7 +14,7 @@ import { DISPLAY } from '@/components/home/homeType'
 import { isLongPost, layoutNews, postPath, sourceOf } from '@/components/home/newsActive'
 import { photoName } from '@/lib/instagram'
 import { cn } from '@/lib/utils'
-import { useInstagramPosts } from '@/components/InstagramFeed'
+import { useInstagramPosts } from '@/components/useInstagramPosts'
 import type { InstagramPost } from '@domain/contracts'
 import type { ApiPost } from '@/areas/events/api'
 
