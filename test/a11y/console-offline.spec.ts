@@ -112,3 +112,26 @@ test('a result that another director changed meanwhile is held for the director,
   expect(state.patches).toEqual(['fx-g-1:1-0'])
   expect(state.bodies.at(-1)).toMatchObject({ expectedResult: '1/2-1/2', resolved: { choice: 'used_mine', mine: '1-0', theirs: '1/2-1/2' } })
 })
+
+test('results can be entered from the keyboard alone, and the shortcuts are written on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const state = await serve(page)
+  await openDrawn(page, '/__fixtures/console-offline', [page.getByRole('heading', { level: 1, name: 'Fixture Fall Open' }), page.getByRole('heading', { level: 2, name: 'Round 1' })])
+  await expect(page.getByText('Keyboard:')).toBeVisible()
+  const boards = page.getByRole('row').filter({ hasText: /Fixture|Example/ })
+  await boards.first().focus()
+  await page.keyboard.press('1')
+  // The next board waiting is selected, so the next key is for it.
+  await expect(boards.nth(1)).toBeFocused()
+  await page.keyboard.press('d')
+  await expect(page.getByRole('button', { name: '1-0' }).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '½-½' }).nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => state.patches.sort()).toEqual(['fx-g-1:1-0', 'fx-g-2:1/2-1/2'])
+  // Arrow keys move back, Delete clears.
+  await page.keyboard.press('ArrowUp')
+  await expect(boards.first()).toBeFocused()
+  await page.keyboard.press('Delete')
+  await expect.poll(() => state.patches.at(-1)).toBe('fx-g-1:pending')
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
+})

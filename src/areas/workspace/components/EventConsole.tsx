@@ -31,7 +31,7 @@ export interface ConsoleEventInfo {
 }
 
 export function EventConsole({
-  info, sections, roster, games, report, reportLoading, canEdit, busy, saving, savedGameId, sync, backstop, initialStage, waitingGames, waitingNotes,
+  info, sections, roster, games, report, reportLoading, canEdit, busy, saving, savedGameId, sync, backstop, initialStage, waitingGames, waitingNotes, keyboard,
   onCheckIn, onCheckInMany, onResult, onSwap, onPair, onLoadReport, onDownloadCsv, onFinish,
 }: {
   info: ConsoleEventInfo
@@ -53,6 +53,8 @@ export function EventConsole({
   /** Games whose shown result is a change still waiting to upload. */
   waitingGames?: readonly string[]
   waitingNotes?: Readonly<Record<string, string>>
+  /** Keyboard-first result entry (shortcuts shown above the boards). */
+  keyboard?: boolean
   onCheckIn: (player: ApiManageRosterPlayer, checkedIn: boolean) => void
   onCheckInMany: (players: ApiManageRosterPlayer[]) => void
   onResult: (gameId: string, result: string) => void
@@ -94,7 +96,7 @@ export function EventConsole({
       {open.startsWith('round-') && (
         <RoundStage
           round={Number(open.slice(6))} tournamentId={info.id} games={games} sections={sections}
-          canEdit={canEdit} savedGameId={savedGameId} waitingGames={waitingGames} waitingNotes={waitingNotes} onResult={onResult} onSwap={onSwap}
+          canEdit={canEdit} savedGameId={savedGameId} waitingGames={waitingGames} waitingNotes={waitingNotes} keyboard={keyboard} onResult={onResult} onSwap={onSwap}
         />
       )}
       {open === 'tv' && <HallTvStage eventId={info.id} boards={counts?.boards ?? 0} sections={sections.length} />}

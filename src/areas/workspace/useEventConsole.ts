@@ -402,6 +402,8 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     attention: held.filter((e) => e.state !== 'queued'),
     waitingGames: waitingGameIds(held),
     waitingNotes: waitingNotes(held),
+    /** Keyboard-first result entry is on with the outbox. */
+    keyboard: Boolean(outbox),
     resolveConflict, dismissRefused, retryRefused,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,

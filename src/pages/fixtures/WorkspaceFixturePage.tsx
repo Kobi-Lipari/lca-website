@@ -80,7 +80,7 @@ function LiveConsole() {
       <EventConsole
         info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}
         sections={t.sections.map((s) => s.name)} roster={c.data.roster} games={c.data.games} report={c.report} reportLoading={c.reportLoading}
-        canEdit busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} waitingNotes={c.waitingNotes} sync={c.sync} initialStage="round-1"
+        canEdit busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} waitingNotes={c.waitingNotes} keyboard={c.keyboard} sync={c.sync} initialStage="round-1"
         onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
         onPair={c.pairNext} onLoadReport={c.loadReport} onDownloadCsv={c.downloadCsv} onFinish={c.finish}
       />
