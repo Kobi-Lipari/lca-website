@@ -53,10 +53,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // An entry in a household order is paid through its order, once: a second checkout would charge it twice.
+  // A lagging migration (no orders table yet) means no order holds it.
   const inOrder = await context.env.DB.prepare(
     `SELECT 1 AS held FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
       WHERE l.registration_id = ? AND l.kind = 'entry' AND o.status IN ('pending', 'review') LIMIT 1`,
-  ).bind(registrationId).first()
+  ).bind(registrationId).first().catch(() => null)
   if (inOrder) return errorResponse(IN_ORDER, 409)
 
   // Amount comes from the payment row, not recomputed from the section —

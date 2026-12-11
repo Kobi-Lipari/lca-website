@@ -18,9 +18,18 @@
 // An order whose checkout lapsed (Stripe's checkout.session.expired, or the
 // page seen expired) or that the payer cancelled gives its entries and
 // membership payments back: the entries are removed, so their seats are free.
+// A payment that still arrives for such an order is never dropped: the order
+// goes to review, for an admin to refund or to enter the players again.
+//
+// The order is claimed first (entries paid, order paid, the Family places
+// named) in one batch; the memberships are activated after it, each by its own
+// claim, so a claim that missed activates nothing, and an activation that
+// throws puts the order in review to be finished again (finishing is safe to
+// repeat). An admin settles or releases an order held in review
+// (functions/api/admin/household-orders).
 import type { Env, MemberRow } from '../../types'
 import { recordAdminAction } from '../admin/audit'
-import { coverNamedChildren, markNamedChildren } from '../family'
+import { coverNamedChildren } from '../family'
 import { activateMembershipPayment } from '../membership/membershipActivation'
 import { sendRegistrationConfirmations } from './registrationEmails'
 
@@ -29,6 +38,14 @@ export type HouseholdSettleOutcome = 'ok' | 'retry'
 
 /** What the payer reads while an order is held. */
 export const REVIEW_WORDS = 'Your payment is being checked by LCA. Nothing has been confirmed yet, and you do not need to pay again.'
+
+/** What the payer reads when an admin released the order: the payment is refunded by hand in Stripe. */
+export const RELEASED_WORDS = 'LCA released this order, so nothing is confirmed. Your payment will be refunded.'
+
+/** The words an order's status carries to the payer, or null for none. */
+export function orderMessage(status: string): string | null {
+  return status === 'review' ? REVIEW_WORDS : status === 'released' ? RELEASED_WORDS : null
+}
 
 export interface OrderRow {
   id: string
@@ -71,18 +88,23 @@ interface EntryState {
   withdrawn_at: string | null
 }
 
-/** Puts a pending order in review with its reason, once, and tells the log. */
+/** Statuses an order moves to review from. */
+type HoldFrom = 'pending' | 'paid' | 'cancelled' | 'expired'
+
+/** Puts an order in review with its reason, once, and tells the log. */
 async function holdForReview(
   db: D1Database,
   order: OrderRow,
   reason: string,
   paymentIntent: string | null,
   refunds: Array<{ memberId: string | null; registrationId: string; label: string; cents: number }>,
+  from: readonly HoldFrom[] = ['pending'],
 ): Promise<void> {
+  const statuses = from.map((f) => `'${f}'`).join(', ')
   const statements: D1PreparedStatement[] = [
     db.prepare(
       `UPDATE registration_orders SET status = 'review', review_reason = ?2, stripe_payment_intent = COALESCE(?3, stripe_payment_intent)
-        WHERE id = ?1 AND status = 'pending'`,
+        WHERE id = ?1 AND status IN (${statuses})`,
     ).bind(order.id, reason, paymentIntent),
     ...refunds.map((r) => db.prepare(
       `INSERT INTO registration_order_lines (order_id, kind, member_id, registration_id, payment_id, label, amount_cents)
@@ -94,27 +116,51 @@ async function holdForReview(
   const [claim] = await db.batch(statements)
   if (!claim || claim.meta.changes === 0) return
   console.error(`household order ${order.id} held for review: ${reason}`)
-  const payer = await db.prepare('SELECT * FROM members WHERE id = ?').bind(order.payer_member_id).first<MemberRow>()
-  if (payer) {
-    await recordAdminAction(db, payer, {
-      action: 'payment_change',
-      targetMemberId: payer.id,
-      targetLabel: `Household order ${order.id}`,
-      detail: { from: 'pending', to: 'review', order: order.id, reason },
-    })
-  }
+  await logOrderAction(db, order, { from: order.status, to: 'review', reason })
+}
+
+/** An entry in the activity log for what happened to an order, written by the payer's own row (or the admin's). */
+export async function logOrderAction(
+  db: D1Database,
+  order: OrderRow,
+  detail: Record<string, unknown>,
+  actor?: MemberRow,
+): Promise<void> {
+  const who = actor ?? (await db.prepare('SELECT * FROM members WHERE id = ?').bind(order.payer_member_id).first<MemberRow>())
+  if (!who) return
+  await recordAdminAction(db, who, {
+    action: 'payment_change',
+    targetMemberId: order.payer_member_id.startsWith('removed-') ? null : order.payer_member_id,
+    targetLabel: `Household order ${order.id}`,
+    detail: { order: order.id, ...detail },
+  })
 }
 
 /**
- * Settles the order once. `chargedCents` is what Stripe says it charged (null
- * when the caller does not know), `eventId` the Stripe event, recorded in
- * stripe_events in the same batch as the claim and looked up first, so a
- * delivery that came before is not worked through again.
+ * Activates the order's memberships and covers the children it names. Each membership is claimed by its own payment
+ * row, so running it again changes nothing that is done. Throws when an activation does.
+ */
+async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: OrderLineRow[], paymentIntent: string | null): Promise<void> {
+  const membershipLines = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id)
+  for (const m of membershipLines) {
+    await activateMembershipPayment(db, { paymentId: m.payment_id as string, memberId: m.member_id as string, paymentIntent })
+  }
+  const covers = lines.some((l) => l.kind === 'family_covered' && l.member_id)
+  // Whoever activated the Family membership first (a late retry, an admin), the sync that follows covers the children
+  // the order named: they carry the guardian's mark since the claim.
+  if (covers) await coverNamedChildren(db, order.payer_member_id)
+}
+
+/**
+ * Settles the order once. `chargedCents` is what Stripe says it charged; null, which is an answer that did not say,
+ * holds the order for review, as does a charge that is not the order's total. `eventId` is the Stripe event, looked
+ * up first and recorded with the claim. With `force`, an admin who confirmed the payment in Stripe settles an order
+ * held in review: the amount is not checked again, everything else still is.
  */
 export async function settleHouseholdOrder(
   env: Env,
   siteUrl: string,
-  params: { orderId: string; paymentIntent: string | null; chargedCents: number | null; eventId?: string | null },
+  params: { orderId: string; paymentIntent: string | null; chargedCents: number | null; eventId?: string | null; force?: boolean },
 ): Promise<HouseholdSettleOutcome> {
   const db = env.DB
   if (params.eventId) {
@@ -123,7 +169,17 @@ export async function settleHouseholdOrder(
   }
   const order = await loadOrder(db, params.orderId)
   if (!order) return 'ok'
-  if (order.status !== 'pending') return 'ok'
+  // Money for an order that was cancelled or let lapse is never dropped: its entries are gone, so it goes to review.
+  if (order.status === 'cancelled' || order.status === 'expired') {
+    await holdForReview(
+      db, order,
+      `A payment arrived after the order was ${order.status}. Its entries were released: refund it in Stripe, or enter the players again.`,
+      params.paymentIntent, [], [order.status],
+    )
+    return 'ok'
+  }
+  const reviewing = order.status === 'review'
+  if (order.status !== 'pending' && !(params.force && reviewing)) return 'ok'
 
   const lines = await loadOrderLines(db, order.id)
   const entryLines = lines.filter((l) => l.kind === 'entry')
@@ -133,8 +189,9 @@ export async function settleHouseholdOrder(
   // ── What the payment is checked against ─────────────────────────────────
   const problems: string[] = []
   const refunds: Array<{ memberId: string | null; registrationId: string; label: string; cents: number }> = []
-  if (params.chargedCents !== null && params.chargedCents !== order.total_cents) {
-    problems.push(`Charged ${params.chargedCents} cents; the order is ${order.total_cents} cents.`)
+  if (!params.force) {
+    if (params.chargedCents === null) problems.push('Stripe did not say what was charged.')
+    else if (params.chargedCents !== order.total_cents) problems.push(`Charged ${params.chargedCents} cents; the order is ${order.total_cents} cents.`)
   }
   const payer = await db.prepare('SELECT membership_type, membership_status FROM members WHERE id = ?')
     .bind(order.payer_member_id).first<{ membership_type: string | null; membership_status: string | null }>()
@@ -148,7 +205,9 @@ export async function settleHouseholdOrder(
   if (entryLines.length === 0 || entryLines.some((l) => !l.registration_id || !states.has(l.registration_id))) {
     problems.push('A player or an entry was removed from the site.')
   }
-  if ([...states.values()].some((s) => s.payment_status !== 'pending')) problems.push('An entry was already paid another way.')
+  // An order held after its entries were paid (a membership that would not activate) is only finished, not paid again.
+  const finishing = reviewing && states.size > 0 && [...states.values()].every((s) => s.payment_status === 'paid')
+  if (!finishing && [...states.values()].some((s) => s.payment_status !== 'pending')) problems.push('An entry was already paid another way.')
   for (const l of entryLines) {
     const s = l.registration_id ? states.get(l.registration_id) : undefined
     if (s?.withdrawn_at) {
@@ -158,9 +217,8 @@ export async function settleHouseholdOrder(
   }
   const membershipLines = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id)
   if (membershipLines.length > 0) {
-    const { results: held } = await db.prepare(
-      `SELECT id FROM members WHERE id IN (SELECT value FROM json_each(?))`,
-    ).bind(JSON.stringify(membershipLines.map((l) => l.member_id))).all<{ id: string }>()
+    const { results: held } = await db.prepare(`SELECT id FROM members WHERE id IN (SELECT value FROM json_each(?))`)
+      .bind(JSON.stringify(membershipLines.map((l) => l.member_id))).all<{ id: string }>()
     if ((held ?? []).length < new Set(membershipLines.map((l) => l.member_id)).size) problems.push('A player to be given a membership was removed from the site.')
   }
   const heldCovered = lines.filter((l) => l.kind === 'family_covered' && !l.payment_id && l.member_id)
@@ -168,54 +226,48 @@ export async function settleHouseholdOrder(
     problems.push('The payer no longer holds an active Family membership.')
   }
   if (problems.length > 0) {
-    await holdForReview(db, order, [...new Set(problems)].join(' '), params.paymentIntent, refunds)
+    await holdForReview(db, order, [...new Set(problems)].join(' '), params.paymentIntent, refunds, reviewing ? ['review' as HoldFrom] : ['pending'])
     return 'ok'
   }
 
-  // ── Memberships, with the Family places named by the order ──────────────
-  const tiers = new Map<string, string>()
-  if (membershipLines.length > 0) {
-    const { results } = await db.prepare(
-      `SELECT id, reference_id FROM payments WHERE id IN (SELECT value FROM json_each(?))`,
-    ).bind(JSON.stringify(membershipLines.map((l) => l.payment_id))).all<{ id: string; reference_id: string }>()
-    for (const r of results ?? []) tiers.set(r.id, r.reference_id)
-  }
-  const familyPurchase = membershipLines.find((l) => tiers.get(l.payment_id as string) === 'family')
-  if (familyPurchase) {
-    // The order's children, named before the membership is activated: its sync then covers them, not the first
-    // three by order added.
-    const named = lines.filter((l) => l.kind === 'family_covered' && l.payment_id === familyPurchase.payment_id && l.member_id).map((l) => l.member_id as string)
-    await markNamedChildren(db, order.payer_member_id, named, true)
-  } else if (heldCovered.length > 0) {
-    await markNamedChildren(db, order.payer_member_id, heldCovered.map((l) => l.member_id as string), false)
-  }
-  for (const m of membershipLines) {
-    await activateMembershipPayment(db, {
-      paymentId: m.payment_id as string,
-      memberId: m.member_id as string,
-      paymentIntent: params.paymentIntent,
-    })
-  }
-  // Children a held Family membership covers are activated by the same sync.
-  if (!familyPurchase && heldCovered.length > 0) await coverNamedChildren(db, order.payer_member_id)
-
-  // ── The claim: the order, its entries and their payment rows, together ──
-  const unchanged = `NOT EXISTS (SELECT 1 FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND (payment_status != 'pending' OR withdrawn_at IS NOT NULL))`
-  const stillPaidByOrder = `EXISTS (SELECT 1 FROM registration_orders WHERE id = ?1 AND status = 'paid' AND stripe_payment_intent IS ?2)`
+  // ── The claim: the order, its entries, their payment rows and the Family places, together ──
+  const fromStatuses = params.force ? `('pending', 'review')` : `('pending')`
+  const unchanged = finishing
+    ? '1 = 1'
+    : `NOT EXISTS (SELECT 1 FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND (payment_status != 'pending' OR withdrawn_at IS NOT NULL))`
+  // A place a held Family membership has left is taken inside the claim: a second order for the same last place
+  // finds it marked, and misses.
+  const familyPurchase = lines.some((l) => l.kind === 'family_covered' && l.payment_id)
+  const heldIds = heldCovered.map((l) => l.member_id as string)
+  const room = heldIds.length > 0
+    ? `AND (SELECT COUNT(*) FROM members WHERE guardian_id = ?4 AND (family_covered_by = ?4 OR (membership_type = 'family' AND membership_status = 'active')) AND id NOT IN (SELECT value FROM json_each(?5))) + ?6 <= 3`
+    : 'AND ?4 IS NOT NULL AND ?5 IS NOT NULL AND ?6 IS NOT NULL'
+  const stillPaidByOrder = `EXISTS (SELECT 1 FROM registration_orders WHERE id = ?1 AND status = 'paid' AND (stripe_payment_intent IS ?2 OR ?2 IS NULL))`
+  const namedIds = lines.filter((l) => l.kind === 'family_covered' && l.member_id && (familyPurchase ? l.payment_id : !l.payment_id)).map((l) => l.member_id as string)
   const statements: D1PreparedStatement[] = [
     db.prepare(
       `UPDATE registration_orders
-          SET status = 'paid', stripe_payment_intent = ?2, completed_at = datetime('now')
-        WHERE id = ?1 AND status = 'pending' AND ${unchanged}`,
-    ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds)),
+          SET status = 'paid', stripe_payment_intent = COALESCE(?2, stripe_payment_intent), completed_at = datetime('now'), review_reason = NULL
+        WHERE id = ?1 AND status IN ${fromStatuses} AND ${unchanged} ${room}`,
+    ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds), order.payer_member_id, JSON.stringify(heldIds), heldIds.length),
     db.prepare(
       `UPDATE registrations SET payment_status = 'paid'
-        WHERE id IN (SELECT value FROM json_each(?3)) AND ${stillPaidByOrder}`,
-    ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds)),
+        WHERE id IN (SELECT value FROM json_each(?3)) AND ${stillPaidByOrder} AND ?4 IS NOT NULL AND ?5 IS NOT NULL AND ?6 IS NOT NULL`,
+    ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds), order.payer_member_id, JSON.stringify(heldIds), heldIds.length),
     db.prepare(
-      `UPDATE payments SET status = 'completed', stripe_payment_intent = ?2
-        WHERE id IN (SELECT value FROM json_each(?3)) AND status != 'completed' AND ${stillPaidByOrder}`,
-    ).bind(order.id, params.paymentIntent, JSON.stringify(paymentIds)),
+      `UPDATE payments SET status = 'completed', stripe_payment_intent = COALESCE(?2, stripe_payment_intent)
+        WHERE id IN (SELECT value FROM json_each(?3)) AND status != 'completed' AND ${stillPaidByOrder} AND ?4 IS NOT NULL AND ?5 IS NOT NULL AND ?6 IS NOT NULL`,
+    ).bind(order.id, params.paymentIntent, JSON.stringify(paymentIds), order.payer_member_id, JSON.stringify(heldIds), heldIds.length),
+    ...(familyPurchase
+      ? [db.prepare(
+          `UPDATE members SET family_covered_by = NULL WHERE guardian_id = ?4 AND family_covered_by = ?4 AND ${stillPaidByOrder} AND ?3 IS NOT NULL AND ?5 IS NOT NULL AND ?6 IS NOT NULL`,
+        ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds), order.payer_member_id, JSON.stringify(heldIds), heldIds.length)]
+      : []),
+    ...(namedIds.length > 0
+      ? [db.prepare(
+          `UPDATE members SET family_covered_by = ?4 WHERE id IN (SELECT value FROM json_each(?5)) AND guardian_id = ?4 AND ${stillPaidByOrder} AND ?3 IS NOT NULL AND ?6 IS NOT NULL`,
+        ).bind(order.id, params.paymentIntent, JSON.stringify(entryIds), order.payer_member_id, JSON.stringify(namedIds.slice(0, 3)), 0)]
+      : []),
   ]
   if (params.eventId) {
     statements.push(db.prepare(`INSERT OR IGNORE INTO stripe_events (id, type) VALUES (?, 'checkout.session.completed')`).bind(params.eventId))
@@ -228,36 +280,71 @@ export async function settleHouseholdOrder(
     return 'retry'
   }
   if (!claim || claim.meta.changes === 0) {
-    // An entry changed between the checks and the claim, or another delivery claimed the order: look again.
+    // An entry changed between the checks and the claim, a Family place was taken, or another delivery claimed the
+    // order: look again. Nothing was activated, so nothing needs undoing.
     const now = await loadOrder(db, order.id)
-    if (now?.status === 'pending') {
-      await holdForReview(db, now, 'An entry changed while the payment was being recorded.', params.paymentIntent, [])
+    if (now && (now.status === 'pending' || now.status === 'review')) {
+      await holdForReview(db, now, 'An entry or a Family place changed while the payment was being recorded.', params.paymentIntent, [], [now.status as HoldFrom])
     }
     return 'ok'
   }
-  await sendRegistrationConfirmations(env, siteUrl, entryIds)
+
+  // ── After the claim: the memberships, safe to repeat ────────────────────
+  const claimed = await loadOrder(db, order.id)
+  try {
+    await activateOrderMemberships(db, claimed ?? order, lines, params.paymentIntent)
+  } catch (err) {
+    console.error('household order membership activation failed:', err)
+    await holdForReview(db, claimed ?? order, `Activating a membership failed: ${err instanceof Error ? err.message : String(err)}. The entries are paid; settle the order again to finish.`, params.paymentIntent, [], ['paid'])
+  }
+  if (!finishing) await sendRegistrationConfirmations(env, siteUrl, entryIds)
   return 'ok'
 }
 
 /**
- * Gives a pending order back: 'expired' when Stripe closed its checkout, 'cancelled' when the payer did. The entries
- * are removed (their seats are free again), their payment rows and the membership payment rows are marked failed.
- * Only a pending order moves; a paid or reviewed one is left alone. Safe to run again.
+ * Gives an order back: 'expired' when Stripe closed its checkout, 'cancelled' when the payer did (after Stripe closed
+ * the page), 'released' when an admin did. The entries still unpaid are removed (their seats are free again), their
+ * payment rows and the membership payment rows are marked failed. Only a pending order moves, or, for an admin's
+ * release, one in review (which then also records that a refund is owed). Safe to run again.
  */
-export async function releaseHouseholdOrder(db: D1Database, orderId: string, status: 'expired' | 'cancelled'): Promise<boolean> {
+export async function releaseHouseholdOrder(
+  db: D1Database,
+  orderId: string,
+  status: 'expired' | 'cancelled' | 'released',
+  admin?: MemberRow,
+): Promise<boolean> {
   const order = await loadOrder(db, orderId)
-  if (!order || order.status !== 'pending') return false
+  if (!order) return false
+  const allowed = status === 'released' ? ['pending', 'review'] : ['pending']
+  if (!allowed.includes(order.status)) return false
   const lines = await loadOrderLines(db, orderId)
   const entryIds = lines.filter((l) => l.kind === 'entry' && l.registration_id).map((l) => l.registration_id as string)
   const paymentIds = lines.filter((l) => l.payment_id && (l.kind === 'entry' || l.kind === 'membership')).map((l) => l.payment_id as string)
+  const wasReview = order.status === 'review'
   const released = `EXISTS (SELECT 1 FROM registration_orders WHERE id = ?1 AND status = ?2)`
-  const [claim] = await db.batch([
-    db.prepare(`UPDATE registration_orders SET status = ?2, completed_at = datetime('now') WHERE id = ?1 AND status = 'pending'`).bind(orderId, status),
+  const statements: D1PreparedStatement[] = [
+    db.prepare(
+      `UPDATE registration_orders SET status = ?2, completed_at = datetime('now'),
+              review_reason = CASE WHEN ?2 = 'released' THEN 'Released by an admin. The payment of ' || total_cents || ' cents is to be refunded in Stripe.' ELSE review_reason END
+        WHERE id = ?1 AND status IN (${allowed.map((a) => `'${a}'`).join(', ')})`,
+    ).bind(orderId, status),
     db.prepare(`UPDATE payments SET status = 'failed' WHERE id IN (SELECT value FROM json_each(?3)) AND status = 'pending' AND ${released}`)
       .bind(orderId, status, JSON.stringify(paymentIds)),
-    db.prepare(
-      `DELETE FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND payment_status = 'pending' AND ${released}`,
-    ).bind(orderId, status, JSON.stringify(entryIds)),
-  ])
-  return !!claim && claim.meta.changes > 0
+    db.prepare(`DELETE FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND payment_status = 'pending' AND ${released}`)
+      .bind(orderId, status, JSON.stringify(entryIds)),
+  ]
+  if (status === 'released') {
+    statements.push(db.prepare(
+      `INSERT INTO registration_order_lines (order_id, kind, member_id, registration_id, payment_id, label, amount_cents)
+       SELECT ?1, 'refund_needed', NULL, NULL, NULL, 'Refund needed in Stripe: the whole payment', total_cents FROM registration_orders
+        WHERE id = ?1 AND status = ?2
+          AND NOT EXISTS (SELECT 1 FROM registration_order_lines WHERE order_id = ?1 AND kind = 'refund_needed' AND registration_id IS NULL)`,
+    ).bind(orderId, status))
+  }
+  const [claim] = await db.batch(statements)
+  const moved = !!claim && claim.meta.changes > 0
+  if (moved && status === 'released' && admin) {
+    await logOrderAction(db, order, { from: wasReview ? 'review' : 'pending', to: 'released', refund: 'needed in Stripe' }, admin)
+  }
+  return moved
 }

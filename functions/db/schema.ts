@@ -1418,6 +1418,8 @@ export const registrationOrders = sqliteTable('registration_orders', {
 (table) => [
   uniqueIndex('idx_registration_orders_key').on(table.payerMemberId, table.idempotencyKey),
   index('idx_registration_orders_session').on(table.stripeSessionId),
+  // An event's delete and an admin's list look an order up by its event (migration 0107).
+  index('idx_registration_orders_tournament').on(table.tournamentId),
 ])
 
 /** The lines of an order, in cents: an entry, an adjustment, a membership or a place a held Family membership covers. */
@@ -1433,6 +1435,8 @@ export const registrationOrderLines = sqliteTable('registration_order_lines', {
 },
 (table) => [
   index('idx_registration_order_lines_order').on(table.orderId),
+  // A member's delete finds the lines that name them (migration 0107).
+  index('idx_registration_order_lines_member').on(table.memberId),
 ])
 
 /** Stripe events already acted on, by their id, so a delivery that comes twice settles once. */

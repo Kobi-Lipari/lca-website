@@ -4,6 +4,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HouseholdOrderStatus, HouseholdPicker, HouseholdSummary, familySavingsCents, previewHousehold, type PreviewMember } from '@/areas/registration'
+import { HeldOrdersList } from '@/areas/registration/components/HeldOrdersList'
+import type { ApiHeldHouseholdOrder } from '@/areas/registration/api'
 import type { ApiHouseholdOrder } from '@/areas/registration/api'
 import { isRefusal, type CartResult } from '@domain/registration/householdCart'
 
@@ -118,5 +120,60 @@ describe('HouseholdOrderStatus', () => {
   it.each(['expired', 'cancelled'] as const)('says nothing was charged for an order that is %s', (status) => {
     render(<HouseholdOrderStatus order={{ ...base, status }} />)
     expect(screen.getByText(/Nothing was charged/)).toBeTruthy()
+  })
+})
+
+describe('previewHousehold with the site asking a membership for every event', () => {
+  it('prices a membership on a club event that does not ask one, so the total is the one Stripe charges', () => {
+    const club = { ...TOURNAMENT, club_id: 'club-1', requires_lca_membership: 0 }
+    const choices = { g: { selected: true, section: 'Open' } }
+    expect(ok(previewHousehold(club, [member('g', true)], choices, NOW)).membershipsCents).toBe(0)
+    expect(ok(previewHousehold(club, [member('g', true)], choices, NOW, { forceAll: true })).membershipsCents).toBe(1500)
+  })
+})
+
+describe('HouseholdOrderStatus for a released order', () => {
+  it('says LCA released it and the payment will be refunded, not that it is registered', () => {
+    render(<HouseholdOrderStatus order={{ orderId: 'o', status: 'released', totalCents: 5500, paymentUrl: null, message: null, lines: [] }} />)
+    expect(screen.getByRole('heading', { name: 'LCA released this order' })).toBeTruthy()
+    expect(screen.getByText(/Your payment will be refunded/)).toBeTruthy()
+    expect(screen.queryByText(/registered/i)).toBeNull()
+  })
+})
+
+describe('HeldOrdersList', () => {
+  const held: ApiHeldHouseholdOrder = {
+    orderId: 'ord-1', reason: 'An entry was withdrawn.', totalCents: 5500, createdAt: '2027-01-02 10:00:00', payerName: 'Pat Payer',
+    stripeSessionId: 'cs_test_1', stripePaymentIntent: null, entries: [{ kind: 'entry', label: 'Pat: Open', amountCents: 3000 }],
+    refundsNeeded: [{ label: 'Refund needed: Kid', amountCents: 3000 }], canSettle: true,
+  }
+  it('shows the reason, who paid, the lines and Stripe\'s session id as text', () => {
+    render(<HeldOrdersList orders={[held]} onSettle={() => undefined} onRelease={() => undefined} />)
+    expect(screen.getByText('An entry was withdrawn.')).toBeTruthy()
+    expect(screen.getByText('Pat Payer')).toBeTruthy()
+    expect(screen.getByText('cs_test_1')).toBeTruthy()
+    expect(screen.getByText('Refund needed: Kid')).toBeTruthy()
+  })
+  it('asks before each action and only then calls it', () => {
+    const onSettle = vi.fn()
+    const onRelease = vi.fn()
+    render(<HeldOrdersList orders={[held]} onSettle={onSettle} onRelease={onRelease} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settle this order' }))
+    expect(onSettle).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Not yet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Release this order' }))
+    expect(onRelease).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, release it' }))
+    expect(onRelease).toHaveBeenCalledWith('ord-1')
+    expect(onSettle).not.toHaveBeenCalled()
+  })
+  it('cannot settle an order whose entry is gone, only release it', () => {
+    render(<HeldOrdersList orders={[{ ...held, canSettle: false }]} onSettle={() => undefined} onRelease={() => undefined} />)
+    expect((screen.getByRole('button', { name: 'Settle this order' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Release this order' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('says when nothing is held', () => {
+    render(<HeldOrdersList orders={[]} onSettle={() => undefined} onRelease={() => undefined} />)
+    expect(screen.getByText('No household order is held for review.')).toBeTruthy()
   })
 })

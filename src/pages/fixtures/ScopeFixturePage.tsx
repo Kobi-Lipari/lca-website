@@ -63,7 +63,7 @@ export function ScopeFixturePage() {
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
   usePageTitle(known || name === 'scanner' || name === 'result-reports' || name === 'self-serve' || name.startsWith('admin-') || name.startsWith('household-') ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
-  if (name === 'self-serve') return <SelfServeFixture />; if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />; if (name === 'household-checkout' || name === 'household-order') return <HouseholdCheckoutFixture order={name === 'household-order'} />
+  if (name === 'self-serve') return <SelfServeFixture />; if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />; if (name === 'household-checkout' || name === 'household-order' || name === 'household-review') return <HouseholdCheckoutFixture order={name === 'household-order'} held={name === 'household-review'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">

@@ -179,8 +179,11 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
   householdCheckoutRequestSchema,
+  householdCheckoutInfoResponseSchema,
   householdCheckoutResponseSchema,
   householdOrderCancelResponseSchema,
+  householdReviewActionResponseSchema,
+  householdReviewListResponseSchema,
   householdOrderResponseSchema,
 } from './registration'
 import {
@@ -568,7 +571,17 @@ export const contracts = {
   'registrations/batch': {
     POST: { request: batchRegistrationRequestSchema, response: batchRegistrationResponseSchema },
   },
+  'admin/household-orders': {
+    GET: { response: householdReviewListResponseSchema },
+  },
+  'admin/household-orders/[id]/settle': {
+    POST: { response: householdReviewActionResponseSchema },
+  },
+  'admin/household-orders/[id]/release': {
+    POST: { response: householdReviewActionResponseSchema },
+  },
   'registrations/household': {
+    GET: { response: householdCheckoutInfoResponseSchema },
     POST: { request: householdCheckoutRequestSchema, response: householdCheckoutResponseSchema },
   },
   'registrations/household/[orderId]': {

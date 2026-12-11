@@ -88,6 +88,17 @@ async function membershipRequiredForAll(db: D1Database): Promise<boolean> {
   return row?.value === '1' || row?.value === 'true'
 }
 
+/**
+ * GET /api/registrations/household: what the checkout page needs before it prices anything, so the total it shows is
+ * the total Stripe charges: whether the site asks an LCA membership for every event.
+ */
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  if (!HOUSEHOLD_CHECKOUT_ON) return errorResponse('Not found', 404)
+  const authed = await requireAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
+  return jsonResponse({ membershipRequiredForAll: await membershipRequiredForAll(context.env.DB) }, 200, { 'Cache-Control': 'private, no-store' })
+}
+
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!HOUSEHOLD_CHECKOUT_ON) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
@@ -263,8 +274,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         productName: `${tournament.name} entries`,
         amountUsd: chargedCents / 100,
         lineItems: stripeItems,
-        successUrl: `${origin}/tournaments/${tournament.id}?payment=success&order=${orderId}`,
-        cancelUrl: `${origin}/tournaments/${tournament.id}?payment=cancelled`,
+        // Both land on the order's own page, which reads the order and settles it if the webhook has not.
+        successUrl: `${origin}/tournaments/${tournament.id}/register?order=${encodeURIComponent(orderId)}`,
+        cancelUrl: `${origin}/tournaments/${tournament.id}/register?order=${encodeURIComponent(orderId)}&paid=no`,
         clientReferenceId: orderId,
         customerEmail: payer.email,
         metadata: { type: 'household_order', order_id: orderId, tournament_id: tournament.id, member_id: payer.id },
@@ -356,7 +368,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Nothing to pay: the order is complete now, memberships (none can be charged here) and entries included.
   if (chargedCents === 0) {
-    await settleHouseholdOrder(context.env, resolveSiteUrl(context.env, context.request), { orderId, paymentIntent: null, chargedCents: null })
+    await settleHouseholdOrder(context.env, resolveSiteUrl(context.env, context.request), { orderId, paymentIntent: null, chargedCents: 0 })
   }
   const order = await loadOrder(db, orderId)
   return orderAnswer({ id: orderId, total_cents: cart.totalCents, status: order?.status ?? 'pending', checkout_url: session?.url ?? null }, 201)

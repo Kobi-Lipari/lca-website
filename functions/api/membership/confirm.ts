@@ -42,19 +42,32 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = (await parseJsonBody<ConfirmBody>(context.request)) ?? {}
   const paymentId = typeof body.paymentId === 'string' && body.paymentId ? body.paymentId : null
 
+  // A membership paid in a household order settles with the order (functions/utils/registration/householdOrders.ts),
+  // never alone: this route skips payments whose checkout belongs to an order, so it cannot activate one early. Where
+  // the orders table is not there yet, the query is the one it always was.
+  const NOT_IN_AN_ORDER = ' AND NOT EXISTS (SELECT 1 FROM registration_orders o WHERE o.stripe_session_id = payments.stripe_session_id)'
+  const findPayment = async (sql: string, ...binds: unknown[]) => {
+    try {
+      return await context.env.DB.prepare(sql.replace('{ORDER}', NOT_IN_AN_ORDER)).bind(...binds).first<PaymentRow>()
+    } catch {
+      return context.env.DB.prepare(sql.replace('{ORDER}', '')).bind(...binds).first<PaymentRow>()
+    }
+  }
   const payment = paymentId
-    ? await context.env.DB.prepare(
+    ? await findPayment(
         `SELECT id, status, reference_id, stripe_session_id, created_at
            FROM payments
-          WHERE id = ? AND member_id = ? AND type = 'membership'`,
-      ).bind(paymentId, authed.member.id).first<PaymentRow>()
-    : await context.env.DB.prepare(
+          WHERE id = ? AND member_id = ? AND type = 'membership'{ORDER}`,
+        paymentId, authed.member.id,
+      )
+    : await findPayment(
         `SELECT id, status, reference_id, stripe_session_id, created_at
            FROM payments
-          WHERE member_id = ? AND type = 'membership'
+          WHERE member_id = ? AND type = 'membership'{ORDER}
           ORDER BY created_at DESC, rowid DESC
           LIMIT 1`,
-      ).bind(authed.member.id).first<PaymentRow>()
+        authed.member.id,
+      )
 
   if (!payment) {
     if (paymentId) return errorResponse('Payment not found', 404)

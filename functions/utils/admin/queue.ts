@@ -175,6 +175,7 @@ export async function loadQueue(
   out.push(...rows('rep_request', repRequests.results, () => '/admin/clubs'))
 
   // A household order paid for but held: nothing is confirmed until an admin settles it (functions/utils/registration/householdOrders.ts).
+  // Where the orders table is not there yet (a lagging migration) the source is empty, and the queue is as it was.
   const heldOrders = await db
     .prepare(
       `SELECT o.id AS id, 'Order ' || o.id AS title, o.review_reason AS detail, COALESCE(o.completed_at, o.created_at) AS since
@@ -183,7 +184,8 @@ export async function loadQueue(
        ORDER BY since ASC LIMIT ${PER_SOURCE_LIMIT}`,
     )
     .all<Row>()
-  out.push(...rows('payment_review', heldOrders.results, () => '/admin/tournaments'))
+    .catch(() => ({ results: [] as Row[] }))
+  out.push(...rows('payment_review', heldOrders.results, () => '/admin/household-orders'))
 
   for (const a of options.automations) {
     out.push({

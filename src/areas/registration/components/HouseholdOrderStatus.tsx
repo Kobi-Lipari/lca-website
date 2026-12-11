@@ -13,6 +13,7 @@ const HEADINGS: Record<ApiHouseholdOrder['status'], string> = {
   review: 'Your payment is being checked',
   expired: 'This checkout timed out',
   cancelled: 'This order was cancelled',
+  released: 'LCA released this order',
 }
 
 export function HouseholdOrderStatus({ order, busy = false, onCancel, onRefresh }: {
@@ -30,6 +31,7 @@ export function HouseholdOrderStatus({ order, busy = false, onCancel, onRefresh 
         {order.status === 'review' && (order.message ?? REVIEW_FALLBACK)}
         {order.status === 'expired' && 'Nothing was charged and the places were let go. You can start again.'}
         {order.status === 'cancelled' && 'Nothing was charged and the places were let go. You can start again.'}
+        {order.status === 'released' && (order.message ?? 'LCA released this order, so nothing is confirmed. Your payment will be refunded.')}
       </p>
       <ul className="mt-3 divide-y text-sm">
         {order.lines.map((l, i) => (

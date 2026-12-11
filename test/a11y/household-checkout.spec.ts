@@ -1,8 +1,8 @@
 // test/a11y/household-checkout.spec.ts
 //
 // The household checkout (WS06, householdCheckout) in a real browser, drawn from made-up data on the build's fixture
-// pages, /__fixtures/household-checkout (the picker and "Check your answers") and /__fixtures/household-order (an
-// order held for review), at 1280 by 800 and 390 by 844, in light mode and, on the build that has it, dark:
+// pages, /__fixtures/household-checkout (the picker and "Check your answers"), /__fixtures/household-order (an
+// order held for review) and /__fixtures/household-review (the admin's list of held orders, with Settle and Release), at 1280 by 800 and 390 by 844, in light mode and, on the build that has it, dark:
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing on the page;
 // - every select, button and link is at least 44 pixels tall, and so is the label row that toggles each checkbox;
 // - the page does not scroll sideways, raises no script error, and has one h1;
@@ -19,6 +19,7 @@ const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }]
 const ROUTES = [
   { route: '/__fixtures/household-checkout', ready: /Check your answers/ },
   { route: '/__fixtures/household-order', ready: /Your payment is being checked/ },
+  { route: '/__fixtures/household-review', ready: /Settle this order/ },
 ] as const
 
 async function targets(page: Page): Promise<{ name: string; height: number }[]> {
@@ -85,4 +86,19 @@ test('an order held for review says so and offers no way to pay again', async ({
   await expect(page.getByRole('link', { name: /Continue to payment/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Cancel this order/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: /registered/i })).toHaveCount(0)
+})
+
+test('the admin asks before settling or releasing a held order', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/__fixtures/household-review')
+  await expect(page.getByText('cs_test_fixture_session_0001')).toBeVisible({ timeout: 15_000 })
+  // An order with a withdrawn entry can only be released.
+  const first = page.getByRole('listitem').filter({ hasText: 'ord-fixture-1' }).first()
+  await expect(first.getByRole('button', { name: 'Settle this order' })).toBeDisabled()
+  const second = page.getByRole('listitem').filter({ hasText: 'ord-fixture-2' }).first()
+  await second.getByRole('button', { name: 'Release this order' }).click()
+  await expect(second.getByText(/refunded by hand in Stripe/)).toBeVisible()
+  await expect(second.getByRole('button', { name: 'Yes, release it' })).toBeVisible()
+  await second.getByRole('button', { name: 'Not yet' }).click()
+  await expect(second.getByRole('button', { name: 'Settle this order' })).toBeEnabled()
 })

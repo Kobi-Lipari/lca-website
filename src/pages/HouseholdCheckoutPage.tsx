@@ -16,7 +16,7 @@ import {
   type PickerMember, type PreviewChoice, type PreviewMember,
 } from '@/areas/registration'
 import {
-  cancelHouseholdOrder, getHouseholdOrder, startHouseholdCheckout, type ApiHouseholdOrder,
+  cancelHouseholdOrder, getHouseholdCheckoutInfo, getHouseholdOrder, startHouseholdCheckout, type ApiHouseholdOrder,
 } from '@/areas/registration/api'
 import { dollarsToCents, formatCents, isRefusal } from '@domain/registration/householdCart'
 import { priceShownSection } from '@/lib/pricing'
@@ -39,6 +39,8 @@ export function HouseholdCheckoutPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [choices, setChoices] = useState<Record<string, PreviewChoice | undefined>>({})
   const [senior, setSenior] = useState(false)
+  // Whether the site asks a membership for every event: the total shown must be the total Stripe charges.
+  const [forceAll, setForceAll] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [order, setOrder] = useState<ApiHouseholdOrder | null>(null)
@@ -46,8 +48,8 @@ export function HouseholdCheckoutPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getTournament(id), getMyChildren(id)])
-      .then(([t, kids]) => { if (!cancelled) { setTournament(t.tournament); setChildren(kids) } })
+    Promise.all([getTournament(id), getMyChildren(id), getHouseholdCheckoutInfo().catch(() => ({ membershipRequiredForAll: false }))])
+      .then(([t, kids, info]) => { if (!cancelled) { setTournament(t.tournament); setChildren(kids); setForceAll(info.membershipRequiredForAll) } })
       .catch(() => { if (!cancelled) setLoadFailed(true) })
     return () => { cancelled = true }
   }, [id])
@@ -117,7 +119,7 @@ export function HouseholdCheckoutPage() {
   if (!tournament) return <div className="mx-auto max-w-2xl px-4 py-8"><p className="text-sm text-muted-foreground">Loading&hellip;</p></div>
 
   const sections = tournament.sections.map((s) => ({ name: s.name, priceCents: dollarsToCents(priceShownSection(s, tournament, nowMs).amount) }))
-  const cart = previewHousehold(tournament, members, choices, nowMs, { senior })
+  const cart = previewHousehold(tournament, members, choices, nowMs, { senior, forceAll })
   const ready = !isRefusal(cart)
   const payerPicked = !!choices[member.id]?.selected
   const choose = (memberId: string, choice: PreviewChoice) => {

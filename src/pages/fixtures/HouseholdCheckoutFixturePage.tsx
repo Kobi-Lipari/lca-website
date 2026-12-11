@@ -6,8 +6,9 @@
 // children, Family covering three and a Scholastic membership for the fourth); the second draws an order held for
 // review. Nothing here asks the server for anything. Every name is made up.
 import { useState } from 'react'
+import { HeldOrdersList } from '@/areas/registration/components/HeldOrdersList'
 import { HouseholdOrderStatus, HouseholdPicker, HouseholdSummary, previewHousehold, type PreviewChoice, type PreviewMember } from '@/areas/registration'
-import type { ApiHouseholdOrder } from '@/areas/registration/api'
+import type { ApiHeldHouseholdOrder, ApiHouseholdOrder } from '@/areas/registration/api'
 
 const MEMBERS: PreviewMember[] = [
   { id: 'g', name: 'Fixture Parent', isPayer: true, membershipStatus: 'none', membershipExpiry: null, membershipType: null, createdAt: '' },
@@ -43,7 +44,20 @@ const REVIEW_ORDER: ApiHouseholdOrder = {
   ],
 }
 
-export function HouseholdCheckoutFixture({ order }: { order: boolean }) {
+const HELD: ApiHeldHouseholdOrder[] = [{
+  orderId: 'ord-fixture-1',
+  reason: 'An entry was withdrawn before the payment arrived.',
+  totalCents: 14500,
+  createdAt: '2027-01-02 10:00:00',
+  payerName: 'Fixture Parent',
+  stripeSessionId: 'cs_test_fixture_session_0001',
+  stripePaymentIntent: 'pi_fixture_0001',
+  entries: [{ kind: 'entry', label: 'Fixture Parent: Fixture Open (Open)', amountCents: 3000 }, { kind: 'membership', label: 'LCA Family Membership (1 year)', amountCents: 2500 }],
+  refundsNeeded: [{ label: 'Refund needed: Fixture Child 1: Fixture Open (Open)', amountCents: 3000 }],
+  canSettle: false,
+}, { orderId: 'ord-fixture-2', reason: 'Charged 100 cents; the order is 5500 cents.', totalCents: 5500, createdAt: '2027-01-03 09:00:00', payerName: 'Fixture Guardian', stripeSessionId: 'cs_test_fixture_session_0002', stripePaymentIntent: null, entries: [{ kind: 'entry', label: 'Fixture Guardian: Fixture Open (Open)', amountCents: 3000 }], refundsNeeded: [], canSettle: true }]
+
+export function HouseholdCheckoutFixture({ order, held = false }: { order: boolean; held?: boolean }) {
   const [choices, setChoices] = useState<Record<string, PreviewChoice | undefined>>({
     g: { selected: true, section: 'Open' },
     c1: { selected: true, section: 'Under 1200' },
@@ -51,6 +65,14 @@ export function HouseholdCheckoutFixture({ order }: { order: boolean }) {
     c3: { selected: true, section: 'Free play' },
     c4: { selected: true, section: 'Free play' },
   })
+  if (held) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+        <h1 className="text-2xl font-semibold text-ink">Household orders held for review</h1>
+        <HeldOrdersList orders={HELD} onSettle={() => undefined} onRelease={() => undefined} />
+      </div>
+    )
+  }
   if (order) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
