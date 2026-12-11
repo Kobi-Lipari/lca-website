@@ -59,7 +59,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.setViewportSize(size)
       const state = await serve(page)
       await openDrawn(page, '/__fixtures/console-offline', [page.getByRole('heading', { level: 1, name: 'Fixture Fall Open' }), page.getByRole('heading', { level: 2, name: 'Round 1' })])
-      const band = page.getByRole('status').filter({ hasText: /Saved|Saving|Uploading|attention|Sign in|Not saved|sign in/ }).first()
+      const band = page.getByRole('status').filter({ hasText: /saved|saving|uploading|attention|sign in/i }).first()
       await expect(band).toContainText('All saved')
 
       // The connection drops; the result is entered anyway.
@@ -100,7 +100,7 @@ test('a result that another director changed meanwhile is held for the director,
   await expect(list).toContainText('you entered 1-0')
   await expect(list).toContainText('the server now has 1/2-1/2')
   expect(state.patches).toEqual([])
-  const band = page.getByRole('status').filter({ hasText: /Saved|Saving|Uploading|attention|Sign in|Not saved|sign in/ }).first()
+  const band = page.getByRole('status').filter({ hasText: /saved|saving|uploading|attention|sign in/i }).first()
   await expect(band).toContainText('1 needs your attention')
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
