@@ -30,6 +30,8 @@ export interface AlertLine {
   reason: AlertReason
   /** The member who would have switched this line off: the player, a guardian or the follower. */
   memberId: string
+  /** The section the line is about (its id, or its name for an entry that has no id yet); null for a line about the event itself. */
+  sectionId: string | null
 }
 
 /** A person's candidate lines, before the grouping: the address they go to. */
@@ -45,6 +47,8 @@ export interface PlannedAlert {
   memberIds: string[]
   /** The member the dedupe key names: the first of memberIds. */
   keyMemberId: string
+  /** Every section the lines are about, sorted: the sections one email covers, so a later publish of another section is its own email. */
+  sectionIds: string[]
 }
 
 /** Lowercase and trim an address, as the mail tables do, so two spellings are one address. */
@@ -52,9 +56,28 @@ export function addressKey(address: string): string {
   return address.trim().toLowerCase()
 }
 
-/** "round:{tournament}:{n}:{member}", the dedupe key of one person's email for one round. */
-export function roundAlertKey(tournamentId: string, round: number, memberId: string): string {
-  return `round:${tournamentId}:${round}:${memberId}`
+/**
+ * "round:{tournament}:{n}:{sections}:{member}", the dedupe key of one person's email for one round and the sections it
+ * covers. The sections are in the key so a parent with children in two sections, published one after the other, gets
+ * both pairings: the second publish is a different email, not one the first already made. The same publish pressed
+ * twice makes the same key and queues nothing new. `sections` empty (an email about the event itself) reads "all".
+ */
+export function roundAlertKey(tournamentId: string, round: number, sectionIds: readonly string[], memberId: string): string {
+  const sections = [...new Set(sectionIds)].sort().join('+') || 'all'
+  return `round:${tournamentId}:${round}:${sections}:${memberId}`
+}
+
+/** The time a round with a date and no time starts, when the event sets none either: nine in the morning, Central. */
+export const DEFAULT_ROUND_START = '09:00'
+
+/**
+ * The wall-clock start of a round (Central, "2026-12-12T09:00"), from the date and time the schedule holds. A round
+ * with a date and no time starts at the event's own start time (the first time its schedule sets) when it has one, and
+ * otherwise at DEFAULT_ROUND_START: never midnight, which would read as already started and exempt the email from
+ * quiet hours.
+ */
+export function roundStartWall(date: string, time: string | null, scheduleStart: string | null): string {
+  return `${date}T${(time ?? '').trim() || (scheduleStart ?? '').trim() || DEFAULT_ROUND_START}`
 }
 
 /**
@@ -75,9 +98,10 @@ export function planAlerts(candidates: readonly CandidateLine[]): PlannedAlert[]
     const memberIds = [...new Set(lines.map((l) => l.memberId))].sort()
     planned.push({
       address,
-      lines: lines.map(({ name, text, reason, memberId }) => ({ name, text, reason, memberId })),
+      lines: lines.map(({ name, text, reason, memberId, sectionId }) => ({ name, text, reason, memberId, sectionId })),
       memberIds,
       keyMemberId: memberIds[0],
+      sectionIds: [...new Set(lines.map((l) => l.sectionId).filter((x): x is string => x !== null))].sort(),
     })
   }
   return planned.sort((a, b) => a.address.localeCompare(b.address))
@@ -94,15 +118,19 @@ export function centralHour(nowMs: number): number {
   return zonedParts(nowMs)?.hour ?? 0
 }
 
+/** Whether the hour of an instant, Central, is one of the quiet ones (9 PM to 7 AM). */
+export function isQuietHour(nowMs: number): boolean {
+  const hour = centralHour(nowMs)
+  return hour >= QUIET_HOURS_START || hour < QUIET_HOURS_END
+}
+
 /**
  * Quiet hours: nothing is sent from 9 PM to 7 AM Central, so a family is not woken for pairings. The one exception is
  * a round that starts within an hour, or has started (startsAtMs given and no later than an hour from now), which is
  * news whatever the hour. An email held by quiet hours stays queued and goes at the first run after 7 AM.
  */
 export function inQuietHours(nowMs: number, startsAtMs: number | null = null): boolean {
-  const hour = centralHour(nowMs)
-  const quiet = hour >= QUIET_HOURS_START || hour < QUIET_HOURS_END
-  if (!quiet) return false
+  if (!isQuietHour(nowMs)) return false
   if (startsAtMs !== null && Number.isFinite(startsAtMs) && startsAtMs - nowMs <= STARTS_SOON_MINUTES * 60_000) return false
   return true
 }
@@ -115,4 +143,16 @@ export function mayRetry(attempts: number): boolean {
 /** The words of a member-created event's line, which every one of its emails carries. */
 export function organizedByLine(organizer: string): string {
   return `Organized by ${organizer}. Not an LCA event.`
+}
+
+/** Outbox rows older than this many days are deleted; by then they were sent, or failed, long ago. */
+export const NOTIFICATION_KEEP_DAYS = 60
+
+/** The hour, Central, at whose first run of the day the old outbox rows are cleared. */
+export const CLEANUP_HOUR = 3
+
+/** Whether this five-minute run is the day's one for the outbox cleanup: the first of 3 AM Central, so it runs once a day. */
+export function cleanupDue(nowMs: number): boolean {
+  const parts = zonedParts(nowMs)
+  return parts !== null && parts.hour === CLEANUP_HOUR && (parts.minute ?? 0) < 5
 }

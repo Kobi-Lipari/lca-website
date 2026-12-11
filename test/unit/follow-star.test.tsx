@@ -38,6 +38,8 @@ const { FollowStar } = await import('@/areas/live/components/FollowStar')
 const { resetFollows } = await import('@/areas/live/followsStore')
 
 const AT = '2026-12-10 12:00:00'
+/** The household's own US Chess IDs: the only players a star is offered for. */
+const HOUSE = ['30000001', '30000002']
 
 beforeEach(() => {
   flags.followerAlerts = true
@@ -53,7 +55,7 @@ afterEach(cleanup)
 describe('when it draws nothing', () => {
   it('with followerAlerts off, and asks the server nothing', async () => {
     flags.followerAlerts = false
-    const { container } = render(<FollowStar kind="player" targetKey="30000001" name="Maya Sample" />)
+    const { container } = render(<FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />)
     await Promise.resolve()
     expect(container.innerHTML).toBe('')
     expect(calls.getFollows).not.toHaveBeenCalled()
@@ -80,8 +82,8 @@ describe('the control', () => {
     calls.held = [{ kind: 'player', key: '30000001', createdAt: AT }]
     render(
       <>
-        <FollowStar kind="player" targetKey="30000001" name="Maya Sample" />
-        <FollowStar kind="player" targetKey="30000002" name="Leo Sample" />
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="30000002" name="Leo Sample" />
       </>,
     )
     const maya = await screen.findByRole('button', { name: 'Follow Maya Sample' })
@@ -116,8 +118,8 @@ describe('the control', () => {
   it('shares one copy between stars: a press on one moves the other beside the same target', async () => {
     render(
       <>
-        <FollowStar kind="player" targetKey="30000001" name="Maya Sample" />
-        <FollowStar kind="player" targetKey="30000001" name="Maya Sample again" />
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample again" />
       </>,
     )
     const [first, second] = [await screen.findByRole('button', { name: 'Follow Maya Sample' }), await screen.findByRole('button', { name: 'Follow Maya Sample again' })]
@@ -127,7 +129,7 @@ describe('the control', () => {
 
   it('says a refusal in words and leaves the star as it was', async () => {
     calls.addFollow.mockRejectedValue(new Error('You can follow up to 200 players, clubs and events. Stop following one to add another.'))
-    render(<FollowStar kind="player" targetKey="30000001" name="Maya Sample" />)
+    render(<FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />)
     const button = await screen.findByRole('button', { name: 'Follow Maya Sample' })
     fireEvent.click(button)
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('You can follow up to 200'))
@@ -138,7 +140,7 @@ describe('the control', () => {
   it('ignores a second press while the first is on its way', async () => {
     let release: () => void = () => {}
     calls.addFollow.mockImplementation(() => new Promise((resolve) => { release = () => resolve([{ kind: 'player', key: '30000001', createdAt: AT }]) }))
-    render(<FollowStar kind="player" targetKey="30000001" name="Maya Sample" />)
+    render(<FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />)
     const button = await screen.findByRole('button', { name: 'Follow Maya Sample' })
     fireEvent.click(button)
     fireEvent.click(button)
@@ -151,12 +153,29 @@ describe('the control', () => {
 describe('the copy belongs to one member', () => {
   it('a different member starts with their own list, never the last one\'s', async () => {
     calls.held = [{ kind: 'player', key: '30000001', createdAt: AT }]
-    const { rerender } = render(<FollowStar kind="player" targetKey="30000001" name="Maya Sample" />)
+    const { rerender } = render(<FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />)
     expect((await screen.findByRole('button', { name: 'Follow Maya Sample' })).getAttribute('aria-pressed')).toBe('true')
     calls.held = []
     auth.member = { id: 'fx-other' }
-    rerender(<FollowStar kind="player" targetKey="30000001" name="Maya Sample" />)
+    rerender(<FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />)
     await waitFor(() => expect(calls.getFollows).toHaveBeenCalledTimes(2))
     expect((await screen.findByRole('button', { name: 'Follow Maya Sample' })).getAttribute('aria-pressed')).toBe('false')
+  })
+  it('offers a player star only for the viewer\'s own household, and a club or event star to anyone', async () => {
+    const { container } = render(
+      <>
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="30000001" name="Maya Sample" />
+        <FollowStar kind="player" householdKeys={HOUSE} targetKey="39999999" name="Someone Else" />
+        <FollowStar kind="player" targetKey="30000001" name="No household given" />
+        <FollowStar kind="club" targetKey="club-1" name="Sample Chess Club" />
+        <FollowStar kind="event" targetKey="event-1" name="Sample Open" />
+      </>,
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Follow Sample Chess Club' })).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Follow Maya Sample' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Follow Sample Open' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Follow Someone Else' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Follow No household given' })).toBeNull()
+    expect(container.querySelectorAll('button')).toHaveLength(3)
   })
 })

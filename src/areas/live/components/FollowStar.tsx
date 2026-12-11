@@ -1,7 +1,7 @@
 // src/areas/live/components/FollowStar.tsx
 //
 // The follow star (WS07, followerAlerts): a 44px toggle beside a player, a club or an event that follows it for the
-// signed-in person. A follow is private to the follower, and the star is for signed-in people only, so it draws
+// signed-in person. A follow is private to the follower, a player can be followed only from the viewer's own household, and the star is for signed-in people only, so it draws
 // nothing for a visitor who is signed out and nothing at all while followerAlerts is off.
 //
 // It is a toggle button: its name stays "Follow <name>" and `aria-pressed` says whether it is on, so a screen reader
@@ -25,6 +25,12 @@ export interface FollowStarProps {
   name: string
   /** Show the word "Following" or "Follow" beside the star. Off, the control is the star alone. */
   showWord?: boolean
+  /**
+   * For a player: the US Chess IDs of the viewer's own household (their own and their children's). A player can be
+   * followed only by that person or a parent, so the star draws nothing for any other player, whatever page it sits on.
+   * Clubs and events need none.
+   */
+  householdKeys?: readonly string[]
   /** On a navy band: white words and a white hover, in place of the page's ink. */
   onDark?: boolean
   className?: string
@@ -32,7 +38,10 @@ export interface FollowStarProps {
 
 /** Draws nothing, and reads no sign-in, while followerAlerts is off: the switch is fixed for a build, so no hook order changes. */
 export function FollowStar(props: FollowStarProps) {
-  return FEATURES.followerAlerts ? <SignedInStar {...props} /> : null
+  if (!FEATURES.followerAlerts) return null
+  // The server refuses a player outside the household (403), so the star is never offered for one.
+  if (props.kind === 'player' && !props.householdKeys?.includes(props.targetKey)) return null
+  return <SignedInStar {...props} />
 }
 
 function SignedInStar({ kind, targetKey, name, showWord = false, onDark = false, className }: FollowStarProps) {
