@@ -24,7 +24,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [{ kind: 'state' }, { kind: 'state' }, { kind: 'scholastic' }], upcoming: [] }) }))
 vi.mock('@/areas/clubs/api', () => ({ getClubs: () => Promise.resolve(new Array(27).fill({})) }))
-const { HomeHero, HomeTopV2, TOP_CHIPS, chipAddress } = await import('@/components/home/HomeHero')
+const { HomeHero, HomeTopV2 } = await import('@/components/home/HomeHero')
+const { TOP_CHIPS, chipAddress } = await import('@/components/home/topChips')
 const { navEntry } = await import('@/lib/nav')
 
 /** Friday, Dec 11, 2026, noon in Louisiana. */

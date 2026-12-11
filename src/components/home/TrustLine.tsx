@@ -79,7 +79,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
     const row = rowRef.current
     if (!row || items.length <= 1) return
     if (row.scrollWidth > row.clientWidth + 1) setDrop({ key, count: dropped + 1 })
-  })
+  }, [key, dropped, items.length])
 
   // The text can grow once the fonts are in, and the strip can change width without the window doing so.
   useEffect(() => {

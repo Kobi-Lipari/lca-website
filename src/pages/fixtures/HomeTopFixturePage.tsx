@@ -12,7 +12,7 @@ import { HomeTopV2 } from '@/components/home/HomeHero'
 import { TrustLine } from '@/components/home/TrustLine'
 
 /** Friday, Dec 11, 2026, noon in Louisiana. */
-export const FIXTURE_NOW = Date.parse('2026-12-11T18:00:00Z')
+const FIXTURE_NOW = Date.parse('2026-12-11T18:00:00Z')
 
 function made(id: string, name: string, start: string, end: string | null, over: Partial<UnifiedTournament> = {}): UnifiedTournament {
   return {

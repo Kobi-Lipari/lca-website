@@ -5,7 +5,7 @@
 // rung has exactly one primary action. A partner event never gets a Register
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,8 +17,8 @@ import {
   type HeroPick,
 } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
-import { DEFAULT_QUERY, tournamentQueryString, type TournamentQuery } from '@/areas/events/tournamentFilters'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
+import { TOP_CHIPS, chipAddress } from '@/components/home/topChips'
 import { LiveTrustLine } from '@/components/home/TrustLine'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import heroPhoto from '@/assets/home-hall.webp'
@@ -115,22 +115,6 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
 }
 
 // ── The new top section (build spec 5.2), behind homeTopV2 ──────────────────
-
-/** The chips under the search box: the words and the filters of the Tournaments page they open. */
-export const TOP_CHIPS: ReadonlyArray<{ label: string; filters: Partial<TournamentQuery> }> = [
-  { label: 'This weekend', filters: { when: 'weekend' } },
-  { label: 'Scholastic', filters: { type: 'scholastic' } },
-  { label: 'Rated', filters: { rated: true } },
-  { label: 'New Orleans', filters: { city: 'New Orleans' } },
-  { label: 'Baton Rouge', filters: { city: 'Baton Rouge' } },
-  { label: 'Lafayette', filters: { city: 'Lafayette' } },
-  { label: 'North Louisiana', filters: { region: 'North Louisiana' } },
-]
-
-/** A chip's address: Tournaments from the nav table, with the chip's filters in its query. */
-export function chipAddress(filters: Partial<TournamentQuery>): string {
-  return `${navEntry('tournaments').href ?? ''}${tournamentQueryString({ ...DEFAULT_QUERY, ...filters })}`
-}
 
 /** The side events show at most this many rows. */
 const SIDE_EVENT_ROWS = 3
@@ -232,7 +216,9 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now = Date.now() }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
+  // The page's clock is read once, when the section first draws; a test gives its own.
+  const [now] = useState(() => given ?? Date.now())
   const event = pick.event ?? nextUpcoming(events, now)
   const summary = calendarSummary(events, now)
   const status =

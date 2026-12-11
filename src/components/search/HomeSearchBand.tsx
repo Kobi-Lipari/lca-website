@@ -8,9 +8,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
-import { DEFAULT_QUERY, tournamentQueryString } from '@/areas/events/tournamentFilters'
+import { heroSearchAddress } from '@/components/search/heroSearchAddress'
 import { FEATURES } from '@/lib/features'
-import { isLive, navEntry, searchOn } from '@/lib/nav'
 
 export function HomeSearchBand() {
   if (!FEATURES.homeSearch) return null
@@ -24,20 +23,6 @@ export function HomeSearchBand() {
       </div>
     </section>
   )
-}
-
-/**
- * Where the top section's search sends the words: the site search page while
- * that page is open (siteSearch), and the Tournaments page's own search box
- * (its q filter) until then, so the box always goes somewhere that answers.
- * Both addresses come from the nav table.
- */
-export function heroSearchAddress(text: string): string {
-  const words = text.trim()
-  const site = navEntry('search')
-  if (searchOn() && isLive('search') && site.href) return words ? `${site.href}?q=${encodeURIComponent(words)}` : site.href
-  const tournaments = navEntry('tournaments').href ?? ''
-  return `${tournaments}${tournamentQueryString({ ...DEFAULT_QUERY, state: 'all', q: words })}`
 }
 
 /**
