@@ -73,7 +73,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const RESEND = 'functions/api/admin/members/invite/resend.ts'
     // Moved by WS14: the Champions tab's Missing years card sends a general message through POST /api/contact, counted per place (5 an hour), and nothing else there is counted.
     const GENERAL = 'functions/api/contact.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL].sort())
+    // Moved by the membership lookup (Am I a member?): the status email calls the limit alone, counted per place.
+    const STATUS = 'functions/api/membership/status-email.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS].sort())
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB].sort())
     expect(codeOf(CONFIRM)).toContain('const counted = await limit(context.env, context.request, LINK_LIMIT_ROUTE, { perHour: LINK_CALLS_AN_HOUR })')
     // Only once the token holds: after the forged link's refusal and before the club is read.

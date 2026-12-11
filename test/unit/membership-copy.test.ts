@@ -10,8 +10,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '../..')
+// MemberCardQr.tsx is the member card's own QR (memberCardQr, My card), built; it is not on the pages the newMembership switch turns on.
 const files = [
-  ...readdirSync(join(ROOT, 'src/areas/membership/components')).map((f) => `src/areas/membership/components/${f}`),
+  ...readdirSync(join(ROOT, 'src/areas/membership/components')).filter((f) => f !== 'MemberCardQr.tsx').map((f) => `src/areas/membership/components/${f}`),
   'src/pages/NewMembershipPage.tsx',
   'src/pages/GivePage.tsx',
   'src/pages/GiveThanksPage.tsx',
