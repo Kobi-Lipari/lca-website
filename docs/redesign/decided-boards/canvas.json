@@ -1141,7 +1141,7 @@
   "s_Member-D": {
    "fill": "gray",
    "page": "membership",
-   "text": "What: One membership card in four places (Apple Wallet and Google Wallet passes with front and back, a My LCA card with a pass per child, printable member and family cards) sharing one signed QR that checks people in at the director's table or by scanning the door poster; on event days the pass shows round, board and color.\n\nBorrowed from: Apple Wallet pass layout (header/primary/secondary/auxiliary fields, contact info on the back, navy-and-gold sample)…\n\nTrade-off: The heaviest membership option to run: Apple passes need a paid Apple Developer account plus signing and push certificates, and event-day pass updates need a pass web service. Paper and the in-account card cover anyone who skips the wallet.",
+   "text": "What: One membership card in four places (Apple Wallet and Google Wallet passes with front and back, a My LCA card with a pass per child) sharing one signed QR that checks people in at the director's table or by scanning the door poster; on event days the pass shows round, board and color.\n\nBorrowed from: Apple Wallet pass layout (header/primary/secondary/auxiliary fields, contact info on the back, navy-and-gold sample)…\n\nTrade-off: The heaviest membership option to run: Apple passes need a paid Apple Developer account plus signing and push certificates, and event-day pass updates need a pass web service. Paper and the in-account card cover anyone who skips the wallet.",
    "w": 760,
    "x": 5200,
    "y": 1360
