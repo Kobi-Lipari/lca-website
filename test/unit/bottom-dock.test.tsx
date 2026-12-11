@@ -481,7 +481,7 @@ describe('where the dock hides, it draws nothing', () => {
   }
 
   it('reads the three pages of today\'s site that hide the tab bar from the model', () => {
-    expect([...HIDE_TAB_BAR_ROUTES]).toEqual(['/tournaments/:id/print', '/membership/success', '/donate/success'])
+    expect([...HIDE_TAB_BAR_ROUTES]).toEqual(['/tournaments/:id/print', '/membership/success', '/donate/success', '/give/thanks'])
   })
 
   it.each([

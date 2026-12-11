@@ -79,4 +79,17 @@ describe('state champions', () => {
     const list = await (await invoke(championsGet, {})).json<List>()
     expect(list.upcoming.map((t) => t.id)).toContain(tournamentId)
   })
+
+  it('names the event\'s results page only when the linked event is finished', async () => {
+    const admin = await seedAdmin()
+    const done = await seedTournament({ status: 'completed' })
+    const open = await seedTournament()
+    await invoke(championsPost, { method: 'POST', as: admin, body: { rows: [
+      { year: 2003, title: 'Louisiana State Champion', champion: 'Done Winner', tournamentId: done },
+      { year: 2002, title: 'Louisiana State Champion', champion: 'Open Winner', tournamentId: open },
+      { year: 2001, title: 'Louisiana State Champion', champion: 'Unlinked Winner' },
+    ] } })
+    const list = added(await (await invoke(championsGet, {})).json<List & { champions: Array<Row & { results_id: string | null }> }>()) as Array<Row & { results_id: string | null }>
+    expect(list.filter((c) => c.year <= 2003).map((c) => [c.champion, c.results_id])).toEqual([['Done Winner', done], ['Open Winner', null], ['Unlinked Winner', null]])
+  })
 })

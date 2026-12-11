@@ -82,7 +82,7 @@ import {
   reportQueueResponseSchema,
   reportRequestSchema,
 } from './resultReports'
-import { liveNowResponseSchema, liveResponseSchema } from './live'
+import { liveNowResponseSchema, liveResponseSchema, publishRoundRequestSchema, roundPublicationResponseSchema } from './live'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -184,6 +184,7 @@ import {
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
 import { searchQuerySchema, searchResponseSchema } from './search'
@@ -489,6 +490,12 @@ export const contracts = {
   'tournaments/[id]/live': {
     GET: { response: liveResponseSchema },
   },
+  // A director's publish of one round (WS07, WS08), behind publishRounds.
+  'admin/tournaments/[id]/rounds/[round]/publish': {
+    GET: { response: roundPublicationResponseSchema },
+    POST: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
+    DELETE: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
+  },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },
   },
@@ -569,6 +576,9 @@ export const contracts = {
   },
   'feed-stale-report': {
     POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'donations/checkout': {
+    POST: { request: donationCheckoutRequestSchema, response: donationCheckoutResponseSchema },
   },
   'instagram-posts': {
     GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },

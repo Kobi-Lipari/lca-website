@@ -780,7 +780,7 @@ export const TRUST_LINE_LINKS = [] as const satisfies readonly NavId[]
  * Registration, checkout, the hall TV and scanner capture join with the
  * parts that build them.
  */
-export const HIDE_TAB_BAR_ROUTES = ['/tournaments/:id/print', '/membership/success', '/donate/success'] as const
+export const HIDE_TAB_BAR_ROUTES = ['/tournaments/:id/print', '/membership/success', '/donate/success', '/give/thanks'] as const
 
 /** True when a route pattern matches a path, each ":name" standing for one part of the path. */
 export function routeMatches(pattern: string, pathname: string): boolean {
