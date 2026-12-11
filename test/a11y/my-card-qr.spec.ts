@@ -36,9 +36,10 @@ async function switchOn(page: Page, names: string[]) {
   })
 }
 
-const cardAnswer = {
-  memberId: 'fx-m-1', name: 'Maya Fontenot', tier: 'Individual', status: 'active', validThrough: '2027-03-14', token: TOKEN, expiresAt: '2026-12-10T15:00:00.000Z',
-}
+/** The card the server answers for the signed-in persona: its own id, as the real endpoint gives, since the page ignores a card made for another member. */
+const cardFor = (memberId: string) => ({
+  memberId, name: 'Maya Fontenot', tier: 'Individual', status: 'active', validThrough: '2027-03-14', token: TOKEN, expiresAt: '2026-12-10T15:00:00.000Z',
+})
 
 async function openCard(page: Page, baseURL: string, down = { offline: false }) {
   await switchOn(page, ['eventDayCard', 'memberCardQr'])
@@ -51,7 +52,7 @@ async function openCard(page: Page, baseURL: string, down = { offline: false }) 
   await page.route((url) => url.pathname === '/api/me/event-mode', (route) => route.fulfill({ status: 204 }))
   await page.route((url) => url.pathname === '/api/me/card', async (route) => {
     if (down.offline) return route.abort('internetdisconnected')
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cardAnswer) })
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cardFor(member.id)) })
   })
   await page.goto('/dashboard/card')
   await waitForMemberAnswers(visit)
