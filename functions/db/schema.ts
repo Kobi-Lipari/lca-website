@@ -565,6 +565,8 @@ export const notifications = sqliteTable('notifications', {
 },
 (table) => [
   uniqueIndex('notifications_dedupe_key_unique').on(table.dedupeKey),
+  // The sender's read (a kind, queued) and the cleanup's (old rows), without scanning the whole outbox (0108).
+  index('idx_notifications_kind_status').on(table.kind, table.status),
 ])
 
 // A row turns round emails off for one person on one entry (0101); no row means they are on.
@@ -586,6 +588,8 @@ export const follows = sqliteTable('follows', {
 },
 (table) => [
   primaryKey({ columns: [table.memberId, table.targetKind, table.targetKey], name: 'follows_member_id_target_kind_target_key_pk' }),
+  // Who follows this player or event, for the round emails' read of followers (0108).
+  index('idx_follows_target').on(table.targetKind, table.targetKey),
 ])
 
 export const emailCampaigns = sqliteTable('email_campaigns', {
@@ -1418,6 +1422,8 @@ export const registrationOrders = sqliteTable('registration_orders', {
 (table) => [
   uniqueIndex('idx_registration_orders_key').on(table.payerMemberId, table.idempotencyKey),
   index('idx_registration_orders_session').on(table.stripeSessionId),
+  // The admin's list of orders held for review reads them by status (migration 0107).
+  index('idx_registration_orders_status').on(table.status),
   // An event's delete and an admin's list look an order up by its event (migration 0107).
   index('idx_registration_orders_tournament').on(table.tournamentId),
 ])
@@ -1435,6 +1441,8 @@ export const registrationOrderLines = sqliteTable('registration_order_lines', {
 },
 (table) => [
   index('idx_registration_order_lines_order').on(table.orderId),
+  // Pay now and the settle look an order up from an entry (migration 0107).
+  index('idx_registration_order_lines_registration').on(table.registrationId),
   // A member's delete finds the lines that name them (migration 0107).
   index('idx_registration_order_lines_member').on(table.memberId),
 ])

@@ -31,7 +31,7 @@ import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
-import { REVIEW_WORDS, loadOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
+import { REVIEW_WORDS, loadOrder, releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 import { needsMembershipAtCheckout } from '../../../domain/membership/requirement'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '../../../domain/households/family'
 import {
@@ -366,9 +366,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   await markCheckoutStarted(db, [...entryRows.filter((r) => r.cents > 0).map((r) => r.paymentId), ...membershipPayments.map((m) => m.paymentId)])
 
-  // Nothing to pay: the order is complete now, memberships (none can be charged here) and entries included.
+  // Nothing to pay: the order is complete now, memberships (none can be charged here) and entries included. When
+  // that cannot be recorded just now, the order is given back rather than left waiting for a payment that will never
+  // come: its seats are free and the payer is asked to try again.
   if (chargedCents === 0) {
-    await settleHouseholdOrder(context.env, resolveSiteUrl(context.env, context.request), { orderId, paymentIntent: null, chargedCents: 0 })
+    const siteUrl = resolveSiteUrl(context.env, context.request)
+    let outcome = await settleHouseholdOrder(context.env, siteUrl, { orderId, paymentIntent: null, chargedCents: 0 })
+    if (outcome === 'retry') outcome = await settleHouseholdOrder(context.env, siteUrl, { orderId, paymentIntent: null, chargedCents: 0 })
+    if (outcome === 'retry') {
+      await releaseHouseholdOrder(db, orderId, 'cancelled')
+      return errorResponse('Could not finish your registration just now. Nothing was charged. Please try again.', 500)
+    }
   }
   const order = await loadOrder(db, orderId)
   return orderAnswer({ id: orderId, total_cents: cart.totalCents, status: order?.status ?? 'pending', checkout_url: session?.url ?? null }, 201)

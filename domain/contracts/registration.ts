@@ -272,6 +272,8 @@ export const householdReviewListResponseSchema = z.strictObject({
     refundsNeeded: z.array(z.strictObject({ label: z.string(), amountCents: z.number().int() })),
     /** False when an entry is gone or withdrawn: the order can only be released. */
     canSettle: z.boolean(),
+    /** False when an entry or a membership of the order is already paid: releasing it would leave them standing. */
+    canRelease: z.boolean(),
   })),
 })
 export type HouseholdReviewListResponse = z.infer<typeof householdReviewListResponseSchema>

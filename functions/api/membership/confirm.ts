@@ -49,7 +49,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const findPayment = async (sql: string, ...binds: unknown[]) => {
     try {
       return await context.env.DB.prepare(sql.replace('{ORDER}', NOT_IN_AN_ORDER)).bind(...binds).first<PaymentRow>()
-    } catch {
+    } catch (err) {
+      // Only a database that has no orders table yet answers as it always did; any other failure is a failure.
+      if (!/no such table/i.test(err instanceof Error ? `${err.message} ${String((err as { cause?: unknown }).cause ?? '')}` : String(err))) throw err
       return context.env.DB.prepare(sql.replace('{ORDER}', '')).bind(...binds).first<PaymentRow>()
     }
   }

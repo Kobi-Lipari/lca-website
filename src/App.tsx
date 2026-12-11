@@ -77,6 +77,7 @@ const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').t
 const AnnounceAskPage = lazy(() => import('@/pages/AnnounceAskPage').then(m => ({ default: m.AnnounceAskPage })))
 const TournamentPairingsPage = lazy(() => import('@/pages/TournamentPairingsPage').then(m => ({ default: m.TournamentPairingsPage })))
 const TournamentStandingsPage = lazy(() => import('@/pages/TournamentStandingsPage').then(m => ({ default: m.TournamentStandingsPage })))
+const SeriesStandingsPage = lazy(() => import('@/pages/SeriesStandingsPage').then(m => ({ default: m.SeriesStandingsPage })))
 const TournamentTvPage = lazy(() => import('@/pages/TournamentTvPage').then(m => ({ default: m.TournamentTvPage })))
 const TournamentPrintPage = lazy(() => import('@/pages/TournamentPrintPage').then(m => ({ default: m.TournamentPrintPage })))
 const WorkspacePage = lazy(() => import('@/pages/WorkspacePage').then(m => ({ default: m.WorkspacePage })))
@@ -253,6 +254,7 @@ function App() {
             {/* The live pages' own addresses exist only with newLive (WS07); with it off they draw "not found", as they always did. */}
             {FEATURES.newLive && <Route path="/tournaments/:id/standings" element={<TournamentStandingsPage />} />}
             {FEATURES.newLive && <Route path="/tournaments/:id/tv" element={<TournamentTvPage />} />}
+            {FEATURES.gpSeries && <Route path="/series/:id" element={<SeriesStandingsPage />} />}
             <Route path="/tournaments/:id/print" element={<TournamentPrintPage />} />
             <Route path="/scholastic" element={<ScholasticPage />} />
             {/* The new directory with clubPagesOn, when the list's answer has its shape (WS09 step 33); otherwise today's Clubs page, as it always was. */}

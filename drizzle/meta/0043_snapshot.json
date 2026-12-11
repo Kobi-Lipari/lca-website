@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c7a01466-2586-4b10-a47b-7dd1c7256822",
-  "prevId": "4096800a-fe50-47d9-801d-68e08c37b82c",
+  "id": "5acb8f70-41f8-42b3-8608-fbc1bb530a12",
+  "prevId": "565b3d59-4503-432b-905a-7257f32997eb",
   "tables": {
     "admin_audit_log": {
       "name": "admin_audit_log",
@@ -2526,7 +2526,16 @@
           "default": "(datetime('now'))"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_follows_target": {
+          "name": "idx_follows_target",
+          "columns": [
+            "target_kind",
+            "target_key"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "follows_member_id_members_id_fk": {
           "name": "follows_member_id_members_id_fk",
@@ -3586,13 +3595,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "family_covered_by": {
-          "name": "family_covered_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -4065,6 +4067,14 @@
             "dedupe_key"
           ],
           "isUnique": true
+        },
+        "idx_notifications_kind_status": {
+          "name": "idx_notifications_kind_status",
+          "columns": [
+            "kind",
+            "status"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -4414,13 +4424,6 @@
         },
         "completed_at": {
           "name": "completed_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "review_reason": {
-          "name": "review_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

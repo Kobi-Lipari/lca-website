@@ -27,7 +27,7 @@ async function heldOrder(key: string) {
   const made = await invoke(householdPost, { method: 'POST', as: payer, body: { tournamentId: t, idempotencyKey: key, players: [{ section: 'Open' }] } })
   const { orderId } = await made.json<{ orderId: string }>()
   const session = stripeSessions.at(-1)!
-  const rawBody = JSON.stringify({ id: `evt_${key}`, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_x', amount_total: 100, metadata: session.metadata } } })
+  const rawBody = JSON.stringify({ id: `evt_${key}`, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_x', payment_status: 'paid', amount_total: 100, metadata: session.metadata } } })
   await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
   return orderId
 }

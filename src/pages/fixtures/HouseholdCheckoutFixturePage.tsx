@@ -55,7 +55,8 @@ const HELD: ApiHeldHouseholdOrder[] = [{
   entries: [{ kind: 'entry', label: 'Fixture Parent: Fixture Open (Open)', amountCents: 3000 }, { kind: 'membership', label: 'LCA Family Membership (1 year)', amountCents: 2500 }],
   refundsNeeded: [{ label: 'Refund needed: Fixture Child 1: Fixture Open (Open)', amountCents: 3000 }],
   canSettle: false,
-}, { orderId: 'ord-fixture-2', reason: 'Charged 100 cents; the order is 5500 cents.', totalCents: 5500, createdAt: '2027-01-03 09:00:00', payerName: 'Fixture Guardian', stripeSessionId: 'cs_test_fixture_session_0002', stripePaymentIntent: null, entries: [{ kind: 'entry', label: 'Fixture Guardian: Fixture Open (Open)', amountCents: 3000 }], refundsNeeded: [], canSettle: true }]
+  canRelease: true,
+}, { orderId: 'ord-fixture-2', reason: 'Charged 100 cents; the order is 5500 cents.', totalCents: 5500, createdAt: '2027-01-03 09:00:00', payerName: 'Fixture Guardian', stripeSessionId: 'cs_test_fixture_session_0002', stripePaymentIntent: null, entries: [{ kind: 'entry', label: 'Fixture Guardian: Fixture Open (Open)', amountCents: 3000 }], refundsNeeded: [], canSettle: true, canRelease: true }]
 
 export function HouseholdCheckoutFixture({ order, held = false }: { order: boolean; held?: boolean }) {
   const [choices, setChoices] = useState<Record<string, PreviewChoice | undefined>>({

@@ -295,6 +295,8 @@ export interface ApiHeldHouseholdOrder {
   entries: Array<{ kind: 'entry' | 'membership'; label: string; amountCents: number }>
   refundsNeeded: Array<{ label: string; amountCents: number }>
   canSettle: boolean
+  /** False while an entry or a membership of the order is paid. */
+  canRelease: boolean
 }
 
 /** The household orders held in review. */

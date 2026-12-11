@@ -42,7 +42,8 @@ export function HeldOrdersList({ orders, busyId = null, onSettle, onRelease }: {
                 <li key={`r${i}`} className="flex items-baseline justify-between gap-4 py-2 font-medium"><span>{r.label}</span><span className="tabular-nums">{formatCents(r.amountCents)}</span></li>
               ))}
             </ul>
-            {!o.canSettle && <p className="mt-3 text-sm">An entry is gone or withdrawn, so this order can only be released.</p>}
+            {!o.canSettle && o.canRelease && <p className="mt-3 text-sm">An entry is gone or withdrawn, so this order can only be released.</p>}
+            {!o.canRelease && <p className="mt-3 text-sm">An entry or a membership of this order is already paid, so it cannot be released. Settle it to finish it.</p>}
             {confirming ? (
               <div role="group" aria-label={`Confirm for order ${o.orderId}`} className="mt-4 space-y-3">
                 <p className="text-sm font-medium">
@@ -60,7 +61,7 @@ export function HeldOrdersList({ orders, busyId = null, onSettle, onRelease }: {
             ) : (
               <div className="mt-4 flex flex-wrap gap-3">
                 <button type="button" disabled={busy || !o.canSettle} className={BUTTON} onClick={() => setAsking({ id: o.orderId, action: 'settle' })}>Settle this order</button>
-                <button type="button" disabled={busy} className={BUTTON} onClick={() => setAsking({ id: o.orderId, action: 'release' })}>Release this order</button>
+                {o.canRelease && <button type="button" disabled={busy} className={BUTTON} onClick={() => setAsking({ id: o.orderId, action: 'release' })}>Release this order</button>}
               </div>
             )}
           </li>

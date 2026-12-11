@@ -54,7 +54,7 @@ async function order(payer: string, tournamentId: string, players: Array<{ membe
 async function hook(type: string, session: { id: string; metadata: Record<string, string> }, cents = 0, eventId = `evt_${type}_${session.id}`) {
   const rawBody = JSON.stringify({
     id: eventId, type,
-    data: { object: { id: session.id, payment_intent: `pi_${session.id}`, amount_total: cents, metadata: session.metadata } },
+    data: { object: { id: session.id, payment_intent: `pi_${session.id}`, payment_status: 'paid', amount_total: cents, metadata: session.metadata } },
   })
   return invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
 }

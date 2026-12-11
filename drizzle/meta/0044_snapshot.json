@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "36098191-aa36-4bab-950b-d4ae26d4eb35",
-  "prevId": "c7a01466-2586-4b10-a47b-7dd1c7256822",
+  "id": "bb36c29b-8f6c-47b9-9270-5f3d9663908b",
+  "prevId": "5acb8f70-41f8-42b3-8608-fbc1bb530a12",
   "tables": {
     "admin_audit_log": {
       "name": "admin_audit_log",
@@ -2526,7 +2526,16 @@
           "default": "(datetime('now'))"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_follows_target": {
+          "name": "idx_follows_target",
+          "columns": [
+            "target_kind",
+            "target_key"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "follows_member_id_members_id_fk": {
           "name": "follows_member_id_members_id_fk",
@@ -4065,6 +4074,14 @@
             "dedupe_key"
           ],
           "isUnique": true
+        },
+        "idx_notifications_kind_status": {
+          "name": "idx_notifications_kind_status",
+          "columns": [
+            "kind",
+            "status"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -4309,13 +4326,6 @@
             "order_id"
           ],
           "isUnique": false
-        },
-        "idx_registration_order_lines_member": {
-          "name": "idx_registration_order_lines_member",
-          "columns": [
-            "member_id"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -4447,13 +4457,6 @@
           "name": "idx_registration_orders_session",
           "columns": [
             "stripe_session_id"
-          ],
-          "isUnique": false
-        },
-        "idx_registration_orders_tournament": {
-          "name": "idx_registration_orders_tournament",
-          "columns": [
-            "tournament_id"
           ],
           "isUnique": false
         }

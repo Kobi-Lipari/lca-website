@@ -6,7 +6,7 @@
 // with fixed data, so the director's screens are read in every look until the
 // test servers can sign in. /__fixtures/console, /__fixtures/console-closeout
 // and /__fixtures/setup.
-import { EventConsole, PublishRoundControl, SetupChecklist, type PublishApi, type SetupSource } from '@/areas/workspace'
+import { ConsoleAttentionList, ConsoleBackupPanel, EventConsole, PublishRoundControl, SetupChecklist, useEventConsole, type PublishApi, type SetupSource } from '@/areas/workspace'
 import type { ApiManageRosterPlayer, ApiRatingReport, ApiTournamentGame } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -88,11 +88,35 @@ function PublishFixture() {
   )
 }
 
-export function WorkspaceFixturePage({ name }: { name: 'console' | 'console-closeout' | 'setup' | 'publish-round' }) {
+/** The real hook with the outbox on, reading and saving through /api, which the browser spec answers. */
+function LiveConsole() {
+  const c = useEventConsole('fx-offline', { outbox: true, userId: 'fx-user', userName: 'Dana Fixture' })
+  if (c.loading) return <p>Loading the event…</p>
+  if (!c.data) return <p role="alert">{c.error ?? 'Event not found'}</p>
+  const t = c.data.tournament
+  return (
+    <div className="space-y-3">
+      {c.offlineCopyAt && <p role="status">Offline copy from {c.offlineCopyAt}</p>}
+      {c.refreshFailedAt && <p role="status">Could not refresh, showing the last copy.</p>}
+      <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
+      {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
+      {c.error && <p role="alert">{c.error}</p>}
+      <EventConsole
+        info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}
+        sections={t.sections.map((s) => s.name)} roster={c.data.roster} games={c.data.games} report={c.report} reportLoading={c.reportLoading}
+        canEdit busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} waitingNotes={c.waitingNotes} keyboard={c.keyboard} sync={c.sync} initialStage="round-1"
+        onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
+        onPair={c.pairNext} onLoadReport={c.loadReport} onDownloadCsv={c.downloadCsv} onFinish={c.finish}
+      />
+    </div>
+  )
+}
+
+export function WorkspaceFixturePage({ name }: { name: 'console' | 'console-closeout' | 'console-offline' | 'setup' | 'publish-round' }) {
   usePageTitle(`Fixture: ${name}`)
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      {name === 'publish-round' ? <PublishFixture /> : name === 'setup' ? <SetupChecklist eventId="fx-console" source={SETUP} initialStep="sections" /> : <Console stage={name === 'console' ? 'checkin' : 'closeout'} />}
+      {name === 'publish-round' ? <PublishFixture /> : name === 'console-offline' ? <LiveConsole /> : name === 'setup' ? <SetupChecklist eventId="fx-console" source={SETUP} initialStep="sections" /> : <Console stage={name === 'console' ? 'checkin' : 'closeout'} />}
     </div>
   )
 }

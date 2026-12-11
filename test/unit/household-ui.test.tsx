@@ -145,7 +145,7 @@ describe('HeldOrdersList', () => {
   const held: ApiHeldHouseholdOrder = {
     orderId: 'ord-1', reason: 'An entry was withdrawn.', totalCents: 5500, createdAt: '2027-01-02 10:00:00', payerName: 'Pat Payer',
     stripeSessionId: 'cs_test_1', stripePaymentIntent: null, entries: [{ kind: 'entry', label: 'Pat: Open', amountCents: 3000 }],
-    refundsNeeded: [{ label: 'Refund needed: Kid', amountCents: 3000 }], canSettle: true,
+    refundsNeeded: [{ label: 'Refund needed: Kid', amountCents: 3000 }], canSettle: true, canRelease: true,
   }
   it('shows the reason, who paid, the lines and Stripe\'s session id as text', () => {
     render(<HeldOrdersList orders={[held]} onSettle={() => undefined} onRelease={() => undefined} />)
@@ -171,6 +171,12 @@ describe('HeldOrdersList', () => {
     render(<HeldOrdersList orders={[{ ...held, canSettle: false }]} onSettle={() => undefined} onRelease={() => undefined} />)
     expect((screen.getByRole('button', { name: 'Settle this order' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Release this order' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('hides Release for an order that already has a paid entry or membership, and says why', () => {
+    render(<HeldOrdersList orders={[{ ...held, canRelease: false }]} onSettle={() => undefined} onRelease={() => undefined} />)
+    expect(screen.queryByRole('button', { name: 'Release this order' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Settle this order' })).toBeTruthy()
+    expect(screen.getByText(/already paid, so it cannot be released/)).toBeTruthy()
   })
   it('says when nothing is held', () => {
     render(<HeldOrdersList orders={[]} onSettle={() => undefined} onRelease={() => undefined} />)

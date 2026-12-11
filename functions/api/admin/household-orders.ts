@@ -9,7 +9,7 @@ import type { Env } from '../../types'
 import type { HouseholdReviewListResponse } from '../../../domain/contracts/registration'
 import { isResponse, requireAdminView } from '../../utils/auth'
 import { handleOptions, jsonResponse } from '../../utils/response'
-import { loadOrderLines } from '../../utils/registration/householdOrders'
+import { loadOrderLines, orderHasPaidRows } from '../../utils/registration/householdOrders'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -48,6 +48,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const r = (rows ?? []).find((x) => x.id === l.registration_id)
       return !!r && !r.withdrawn_at
     })
+    const paymentIds = lines.filter((l) => l.payment_id && (l.kind === 'entry' || l.kind === 'membership')).map((l) => l.payment_id as string)
+    // Releasing gives the payment back by hand, so it is offered only while nothing in the order is paid.
+    const canRelease = !(await orderHasPaidRows(db, entryIds, paymentIds))
     orders.push({
       orderId: o.id,
       reason: o.review_reason ?? '',
@@ -59,6 +62,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       entries: lines.filter((l) => l.kind === 'entry' || l.kind === 'membership').map((l) => ({ kind: l.kind as 'entry' | 'membership', label: l.label, amountCents: l.amount_cents })),
       refundsNeeded: lines.filter((l) => l.kind === 'refund_needed').map((l) => ({ label: l.label, amountCents: l.amount_cents })),
       canSettle,
+      canRelease,
     })
   }
   return jsonResponse({ orders } satisfies HouseholdReviewListResponse, 200, { 'Cache-Control': 'private, no-store' })

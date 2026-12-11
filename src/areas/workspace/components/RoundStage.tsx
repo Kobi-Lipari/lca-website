@@ -10,13 +10,16 @@ import { FEATURES } from '@/lib/features'
 import { roundCount } from '../consoleState'
 import { PublishRoundControl } from './PublishRoundControl'
 
-export function RoundStage({ round, tournamentId, games, sections, canEdit, savedGameId, onResult, onSwap }: {
+export function RoundStage({ round, tournamentId, games, sections, canEdit, savedGameId, waitingGames, waitingNotes, keyboard, onResult, onSwap }: {
   round: number
   tournamentId: string
   games: ApiTournamentGame[]
   sections: string[]
   canEdit: boolean
   savedGameId: string | null
+  waitingGames?: readonly string[]
+  waitingNotes?: Readonly<Record<string, string>>
+  keyboard?: boolean
   onResult: (gameId: string, result: string) => void
   onSwap: (game: ApiTournamentGame) => void
 }) {
@@ -38,6 +41,9 @@ export function RoundStage({ round, tournamentId, games, sections, canEdit, save
               games={games.filter((g) => g.round === round)}
               sections={sections}
               savedGameId={savedGameId}
+              waitingGameIds={waitingGames}
+              waitingNotes={waitingNotes}
+              keyboard={keyboard}
               onResult={onResult}
               onSwap={onSwap}
             />

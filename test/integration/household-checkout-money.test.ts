@@ -63,7 +63,7 @@ async function order(payer: string, tournamentId: string, players: Array<{ membe
   return { res, body: await res.json<Answer>(), session: stripeSessions.at(-1)! }
 }
 async function hook(type: string, session: { id: string; metadata: Record<string, string> }, cents: number | null = 0, eventId = `evt_${type}_${session.id}_${++n}`) {
-  const object: Record<string, unknown> = { id: session.id, payment_intent: `pi_${session.id}`, metadata: session.metadata }
+  const object: Record<string, unknown> = { id: session.id, payment_intent: `pi_${session.id}`, payment_status: 'paid', metadata: session.metadata }
   if (cents !== null) object.amount_total = cents
   const rawBody = JSON.stringify({ id: eventId, type, data: { object } })
   return invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
@@ -192,7 +192,7 @@ describe('the claim comes before the memberships', () => {
         return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v
       },
     }) as D1Database
-    const rawBody = JSON.stringify({ id: `evt_miss_${n++}`, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_miss', amount_total: body.totalCents, metadata: session.metadata } } })
+    const rawBody = JSON.stringify({ id: `evt_miss_${n++}`, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_miss', payment_status: 'paid', amount_total: body.totalCents, metadata: session.metadata } } })
     const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) }, env: { DB: proxy } })
     expect(res.status).toBe(200)
     expect((await state(body.orderId)).status).toBe('review')
@@ -211,10 +211,20 @@ describe('the claim comes before the memberships', () => {
     expect(s.review_reason).toContain('Activating a membership failed')
     expect((await one<{ payment_status: string }>('SELECT payment_status FROM registrations WHERE tournament_id = ?', t))!.payment_status).toBe('paid')
     expect((await member(payer))!.membership_status).toBe('none')
+    // Held, the order sends nothing: the payer was told the payment is being checked.
+    expect(emailOutbox).toHaveLength(0)
     flags.throwActivation = false
     const admin = await seedAdmin()
+    // Releasing would refund money while the entry stays paid: refused, and not offered.
+    const refused = await invoke(releasePost, { method: 'POST', as: admin, params: { id: body.orderId } })
+    expect(refused.status).toBe(409)
+    expect((await state(body.orderId)).status).toBe('review')
+    const listed = await (await invoke(heldGet, { as: admin })).json<{ orders: Array<{ orderId: string; canRelease: boolean; canSettle: boolean }> }>()
+    expect(listed.orders.find((o) => o.orderId === body.orderId)).toMatchObject({ canRelease: false })
+    expect((await one<{ payment_status: string }>('SELECT payment_status FROM registrations WHERE tournament_id = ?', t))!.payment_status).toBe('paid')
     const res = await invoke(settlePost, { method: 'POST', as: admin, params: { id: body.orderId } })
     expect(res.status).toBe(200)
+    expect(emailOutbox.length).toBeGreaterThan(0)
     expect((await state(body.orderId)).status).toBe('paid')
     expect((await member(payer))!.membership_status).toBe('active')
   })
@@ -249,6 +259,7 @@ describe('the admin settles or releases an order held in review', () => {
     expect(row.reason).toContain('Charged 100 cents')
     expect(row.stripeSessionId).toBe(session.id)
     expect(row.canSettle).toBe(true)
+    expect(row.canRelease).toBe(true)
     expect(row.entries.some((e) => e.kind === 'membership')).toBe(true)
     expect((await invoke(heldGet, { as: await seedMember() })).status).toBe(403)
   })
@@ -268,13 +279,17 @@ describe('the admin settles or releases an order held in review', () => {
     expect((await invoke(settlePost, { method: 'POST', as: admin, params: { id: body.orderId } })).status).toBe(409)
   })
 
-  it('will not settle an order whose entry was withdrawn: it stays held and says why', async () => {
+  it('will not settle an order whose entry was withdrawn: it stays held, says why, and keeps the reason it had', async () => {
     const { children: [kid], t, body, admin } = await held()
     await env.DB.prepare(`UPDATE registrations SET withdrawn_at = datetime('now') WHERE tournament_id = ? AND member_id = ?`).bind(t, kid).run()
     const res = await invoke(settlePost, { method: 'POST', as: admin, params: { id: body.orderId } })
     expect(res.status).toBe(409)
     expect((await res.json<{ error: string }>()).error).toContain('withdrawn')
-    expect((await state(body.orderId)).status).toBe('review')
+    const kept = await state(body.orderId)
+    expect(kept.status).toBe('review')
+    // The reason the order was first held for is still there, with the new one after it.
+    expect(kept.review_reason).toContain('Charged 100 cents')
+    expect(kept.review_reason).toContain('withdrawn')
     const list = await (await invoke(heldGet, { as: admin })).json<{ orders: Array<{ orderId: string; canSettle: boolean }> }>()
     expect(list.orders.find((o) => o.orderId === body.orderId)!.canSettle).toBe(false)
   })
@@ -414,5 +429,133 @@ describe('two orders for the last free Family place', () => {
     expect((await state(second.body.orderId)).status).toBe('review')
     expect((await member(n1))!.membership_type).toBe('family')
     expect((await member(n2))!.membership_status).toBe('none')
+  })
+})
+
+describe('a payment is never dropped, and a replayed delivery is not skipped', () => {
+  it('a claim that misses on an order cancelled in between holds it for review, and records the event', async () => {
+    const { payer } = await household(0)
+    const t = await seedTournament({ sections: SECTIONS })
+    const { body, session } = await order(payer, t, [{ section: 'Open' }])
+    let spoiled = false
+    const proxy = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'batch') {
+          return async (statements: D1PreparedStatement[]) => {
+            if (!spoiled) {
+              spoiled = true
+              await target.prepare(`UPDATE registration_orders SET status = 'cancelled' WHERE id = ?`).bind(body.orderId).run()
+            }
+            return target.batch(statements)
+          }
+        }
+        const v = Reflect.get(target, prop) as unknown
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v
+      },
+    }) as D1Database
+    const eventId = `evt_cancel_miss_${n++}`
+    const rawBody = JSON.stringify({ id: eventId, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_c', payment_status: 'paid', amount_total: body.totalCents, metadata: session.metadata } } })
+    expect((await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) }, env: { DB: proxy } })).status).toBe(200)
+    const s = await state(body.orderId)
+    expect(s.status).toBe('review')
+    expect(s.review_reason).toContain('cancelled')
+    expect((await one<{ n: number }>('SELECT COUNT(*) AS n FROM stripe_events WHERE id = ?', eventId))!.n).toBe(1)
+  })
+
+  it('records no event for a delivery that moved nothing, so a replay is still read', async () => {
+    const { payer } = await household(0, 'active')
+    const t = await seedTournament({ sections: SECTIONS })
+    const { body, session } = await order(payer, t, [{ section: 'Open' }])
+    await paid(session, body.totalCents)
+    expect((await state(body.orderId)).status).toBe('paid')
+    const eventId = `evt_after_paid_${n++}`
+    const rawBody = JSON.stringify({ id: eventId, type: 'checkout.session.completed', data: { object: { id: session.id, payment_intent: 'pi_again', payment_status: 'paid', amount_total: body.totalCents, metadata: session.metadata } } })
+    await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
+    expect((await one<{ n: number }>('SELECT COUNT(*) AS n FROM stripe_events WHERE id = ?', eventId))!.n).toBe(0)
+  })
+})
+
+describe('a payment that is not paid yet', () => {
+  it('does not settle on a completed checkout that Stripe says is unpaid, and settles when the delayed payment succeeds', async () => {
+    const { payer } = await household(0, 'active')
+    const t = await seedTournament({ sections: SECTIONS })
+    const { body, session } = await order(payer, t, [{ section: 'Open' }])
+    const send = async (type: string, extra: Record<string, unknown>) => {
+      const rawBody = JSON.stringify({ id: `evt_${type}_${n++}`, type, data: { object: { id: session.id, payment_intent: 'pi_d', amount_total: body.totalCents, metadata: session.metadata, ...extra } } })
+      return invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
+    }
+    expect((await send('checkout.session.completed', { payment_status: 'unpaid' })).status).toBe(200)
+    expect((await state(body.orderId)).status).toBe('pending')
+    expect((await send('checkout.session.async_payment_succeeded', { payment_status: 'paid' })).status).toBe(200)
+    expect((await state(body.orderId)).status).toBe('paid')
+  })
+
+  it('gives the order back when the delayed payment fails', async () => {
+    const { payer } = await household(0, 'active')
+    const t = await seedTournament({ sections: SECTIONS })
+    const { body, session } = await order(payer, t, [{ section: 'Open' }])
+    await hook('checkout.session.async_payment_failed', session)
+    expect((await state(body.orderId)).status).toBe('expired')
+    expect(await regCount(t)).toBe(0)
+  })
+})
+
+describe('what the confirm route does with a failure', () => {
+  it('answers a lagging migration as it always did and lets any other failure through', async () => {
+    const payer = await seedMember()
+    const failing = (message: string) => new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'prepare') {
+          return (sql: string) => {
+            if (/registration_order/.test(sql)) {
+              const stub: Record<string, unknown> = { first: async () => { throw new Error(message) } }
+              stub.bind = () => stub
+              return stub as unknown as D1PreparedStatement
+            }
+            return target.prepare(sql)
+          }
+        }
+        const v = Reflect.get(target, prop) as unknown
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v
+      },
+    }) as D1Database
+    expect((await invoke(confirmPost, { method: 'POST', as: payer, body: {}, env: { DB: failing('D1_ERROR: no such table: registration_orders') } })).status).toBe(200)
+    await expect(invoke(confirmPost, { method: 'POST', as: payer, body: {}, env: { DB: failing('D1_ERROR: disk on fire') } })).rejects.toThrow('disk on fire')
+  })
+})
+
+describe('a free order that cannot be recorded', () => {
+  it('is given back, not left waiting for a payment that will never come', async () => {
+    const { payer } = await household(0, 'active')
+    const t = await seedTournament({ sections: SECTIONS })
+    // The first batch is the order being made; the next two are the settle trying and trying again.
+    let batches = 0
+    const proxy = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'batch') {
+          return async (statements: D1PreparedStatement[]) => {
+            batches += 1
+            if (batches === 2 || batches === 3) throw new Error('D1_ERROR: busy')
+            return target.batch(statements)
+          }
+        }
+        const v = Reflect.get(target, prop) as unknown
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v
+      },
+    }) as D1Database
+    const res = await invoke(householdPost, { method: 'POST', as: payer, body: { tournamentId: t, idempotencyKey: key(), players: [{ section: 'Free' }] }, env: { DB: proxy } })
+    expect(res.status).toBe(500)
+    expect(await regCount(t)).toBe(0)
+    expect((await one<{ status: string }>('SELECT status FROM registration_orders WHERE payer_member_id = ?', payer))!.status).toBe('cancelled')
+  })
+})
+
+describe('the indexes the lookups use', () => {
+  it('are there', async () => {
+    const names = (await all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_registration_order%'`)).map((r) => r.name)
+    expect(names).toEqual(expect.arrayContaining([
+      'idx_registration_orders_tournament', 'idx_registration_orders_status',
+      'idx_registration_order_lines_member', 'idx_registration_order_lines_registration',
+    ]))
   })
 })
