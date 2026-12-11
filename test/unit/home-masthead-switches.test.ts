@@ -6,7 +6,7 @@ import { DECLARED_SWITCHES, FEATURES } from '@/lib/features'
 const HOME_MASTHEAD = ['mastheadTucked', 'footerColophon'] as const
 
 describe('the masthead and footer switches', () => {
-  it.each(HOME_MASTHEAD)('%s exists, is a boolean and is off', (key) => {
+  it.each(HOME_MASTHEAD)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(DECLARED_SWITCHES[key]).toBe(false)

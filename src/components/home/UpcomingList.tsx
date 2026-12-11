@@ -60,6 +60,8 @@ export interface HomeEventsData {
   events: UnifiedTournament[]
   clubs: SideClub[]
   champions: ApiChampion[]
+  /** The calendar could not be loaded: the list and the weekend card say so, and never read the empty list as no events. */
+  failed?: boolean
 }
 
 export function UpcomingList({ rows, loading, data }: { rows: UnifiedTournament[]; loading: boolean; data?: HomeEventsData }) {
@@ -100,7 +102,8 @@ function saveEventCalendar(t: UnifiedTournament): void {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(href)
+  // The browser starts the save after the click returns, so the address is let go a little later, not at once.
+  setTimeout(() => URL.revokeObjectURL(href), 10_000)
 }
 
 const ROW_ACTION = 'inline-flex min-h-11 items-center -my-3 text-[13px] font-semibold'
@@ -156,14 +159,14 @@ function askForPlace(clubs: readonly SideClub[], done: (state: NearState) => voi
 }
 
 /** The homepage's event list with its side panel (the homeSidePanel switch). */
-export function HomeEventsSection({ events, clubs, champions, loading, now, width }: HomeEventsData & { loading: boolean; now?: Date; width?: number }) {
+export function HomeEventsSection({ events, clubs, champions, failed = false, loading, now, width }: HomeEventsData & { loading: boolean; now?: Date; width?: number }) {
   const [clock] = useState(() => new Date())
   const at = now ?? clock
   const [filter, setFilter] = useState<EventFilter>('all')
   const [near, setNear] = useState<NearState>({ kind: 'off' })
   const all = listRows(events, centralDay(at))
   const shown = filterRows(all, filter, near.kind === 'ready' ? near : null)
-  const empty = !loading && all.length === 0
+  const empty = !loading && !failed && all.length === 0
 
   function choose(next: EventFilter) {
     setFilter(next)
@@ -180,12 +183,12 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="events-heading" className={`${HOME_HEADING} text-[23px] text-ink min-[601px]:text-[28px]`}>Coming up</h2>
-              {!loading && all.length > 0 && <p className="mt-1 text-[13px] text-ink-muted min-[901px]:text-xs">{listSummary(all)}</p>}
+              {!loading && !failed && all.length > 0 && <p className="mt-1 text-[13px] text-ink-muted min-[901px]:text-xs">{listSummary(all)}</p>}
             </div>
             <Link to={navEntry('tournaments').href ?? ''} className="inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap text-gold-ink hover:underline">All tournaments <span aria-hidden="true">&nbsp;→</span></Link>
           </div>
 
-          {!empty && (
+          {!empty && !failed && (
             <div role="group" aria-label="Filter events" className="mt-3 flex flex-wrap gap-x-2">
               {EVENT_FILTERS.map((f) => (
                 <button
@@ -206,7 +209,11 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
           </p>
 
           <div className="mt-3">
-            {loading ? (
+            {failed ? (
+              <p role="status" className="rounded-[10px] border border-hairline bg-surface px-5 py-6 text-base text-ink">
+                The calendar could not be loaded right now. Try again in a moment, or <Link to={navEntry('tournaments').href ?? ''} className="font-semibold text-ink underline">open the tournaments page</Link>.
+              </p>
+            ) : loading ? (
               <div className="divide-y divide-hairline overflow-hidden rounded-[10px] border border-hairline bg-surface">
                 {Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[7.25rem] bg-surface-2/60" />)}
               </div>
@@ -227,7 +234,7 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
             )}
           </div>
         </div>
-        {!loading && <SidePanel events={events} clubs={clubs} champions={champions} now={at} width={width} omit={empty ? ['subscribe'] : undefined} />}
+        {!loading && <SidePanel events={events} clubs={clubs} champions={champions} now={at} width={width} failed={failed} omit={empty ? ['subscribe'] : undefined} />}
       </div>
     </section>
   )

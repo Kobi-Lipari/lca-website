@@ -62,11 +62,11 @@ export const MASTHEAD_HOME_NAME = 'The Louisiana Chess Association, home'
 const LINK = 'underline-offset-4 hover:underline focus-visible:underline'
 
 /** Log in and My LCA: Geist 500 14px. */
-const UTILITY = cn('inline-flex min-h-11 items-center rounded-md px-1 text-sm font-medium', LINK)
+const UTILITY = cn('inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-1 text-sm font-medium', LINK)
 
 /** Donate's outline button: a 1px ink border, 6px by 12px, 6px corners. */
 const DONATE =
-  'inline-flex min-h-11 items-center rounded-md border-[1px] border-(--hh-ink) px-3 text-sm font-medium hover:bg-(--hh-bg2) focus-visible:bg-(--hh-bg2)'
+  'inline-flex min-h-11 items-center whitespace-nowrap rounded-md border-[1px] border-(--hh-ink) px-3 text-sm font-medium hover:bg-(--hh-bg2) focus-visible:bg-(--hh-bg2)'
 
 export interface MastheadProps {
   /** True once the masthead has left the screen and the condensed bar has taken its place. */
@@ -118,7 +118,8 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
       ) : (
         <span
           data-slot="masthead-name"
-          className={cn('hh-head leading-none tracking-[-0.02em]', tablet ? 'text-[clamp(25px,4.6vw,32px)]' : 'text-[40px]')}
+          className={cn('hh-head leading-none tracking-[-0.02em]', // The name takes what the search and the log in leave it, so a narrow window makes it smaller and never breaks a line.
+            tablet ? 'whitespace-nowrap text-[clamp(21px,calc((100vw-258px)/15.5),32px)]' : 'whitespace-nowrap text-[clamp(26px,calc((100vw-464px)/15.5),40px)]')}
         >
           The Louisiana Chess Association
         </span>
@@ -155,9 +156,9 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
           </>
         ) : (
           <>
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pb-[14px]">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 pb-[14px] min-[1200px]:grid-cols-[1fr_auto_1fr] [&>[data-slot=masthead-brand]]:justify-self-center">
               <div className="flex justify-start">
-                {search && <SearchTrigger form="masthead" shortcut={!folded} className="text-(--hh-mute) hover:text-(--hh-ink)" />}
+                {search && <SearchTrigger form={tablet ? 'masthead-icon' : 'masthead'} shortcut={!folded} className="text-(--hh-mute) hover:text-(--hh-ink)" />}
               </div>
               {brand}
               <div className="flex items-center justify-end gap-[14px]">

@@ -41,6 +41,9 @@ import { ClubsMapBand } from '@/components/home/ClubsMapBand'
 import { MembershipBand, MembershipBandGate } from '@/components/home/MembershipBand'
 import { stateChampionCount, type TrustFigures } from '@/components/home/trustFigures'
 
+/** The pick the new top section draws while the calendar is on its way: no event, and nothing says so. */
+const WAITING = selectHomeHero<UnifiedTournament>([])
+
 /** The news list the page asks for: the old band shows three posts, the new layout has a lead and its briefs. */
 const POSTS_OLD = 3
 const POSTS_V2 = 12
@@ -49,6 +52,7 @@ export function NewHome() {
   usePageTitle('Home')
   const auth = useAuth()
   const [events, setEvents] = useState<UnifiedTournament[] | null>(null)
+  const [eventsFailed, setEventsFailed] = useState(false)
   const [posts, setPosts] = useState<ApiPost[] | null>(null)
   // Null while a list loads, and for good if it fails: a part that needs it then leaves its figure or card out.
   const [champions, setChampions] = useState<ApiChampion[] | null>(null)
@@ -56,16 +60,21 @@ export function NewHome() {
 
   const { homeNewsV2, homeChampions, homeChampionsV2, homeTopV2, homeTrustLine, homeSidePanel, homeClubsV2 } = FEATURES
   const homeV2 = FEATURES.homeV2 && FEATURES.newLook
+  // The parts that count the calendar (the status line, All N events, the list's heading, the side cards) need all of it;
+  // the old page's list of the next few events keeps the short feed it has always asked for.
+  const wantsWholeCalendar = homeV2 || homeSidePanel || homeTopV2
   const needChampions = homeChampions || homeChampionsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
   const needClubs = homeClubsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
 
   useEffect(() => {
-    getClearinghouse(true, 'home').then((d) => setEvents(louisianaFirst(d.tournaments ?? []))).catch(() => setEvents([]))
+    getClearinghouse(true, wantsWholeCalendar ? undefined : 'home')
+      .then((d) => setEvents(louisianaFirst(d.tournaments ?? [])))
+      .catch(() => { setEvents([]); setEventsFailed(true) })
     const limit = homeNewsV2 ? POSTS_V2 : POSTS_OLD
     getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
     if (needChampions) getChampions().then((d) => setChampions(d.champions)).catch(() => setChampions(null))
     if (needClubs) getClubs().then(setClubs).catch(() => setClubs(null))
-  }, [homeNewsV2, needChampions, needClubs])
+  }, [homeNewsV2, needChampions, needClubs, wantsWholeCalendar])
 
   const pick = useMemo(() => (events ? selectHomeHero(events) : null), [events])
   const rows = useMemo(() => upcomingRows(events ?? [], pick?.event ? [pick.event.id] : []), [events, pick])
@@ -75,8 +84,12 @@ export function NewHome() {
   const slot = joinSlotOf(auth)
   const showMembership = !auth.user || slot !== null
 
-  const hero = pick ? <HomeHero pick={pick} events={events ?? undefined} figures={homeTrustLine ? figures : undefined} /> : <HomeHeroSkeleton />
-  const list = <UpcomingList rows={rows} loading={events === null} data={homeSidePanel ? { events: events ?? [], clubs: clubs ?? [], champions: champions ?? [] } : undefined} />
+  const calendar = events === null ? 'loading' : eventsFailed ? 'error' : 'ready'
+  // The new top section draws at once and its panel says the calendar is coming; the old hero keeps its placeholder.
+  const hero = pick
+    ? <HomeHero pick={pick} events={events ?? undefined} figures={homeTrustLine ? figures : undefined} calendar={calendar} />
+    : homeTopV2 ? <HomeHero pick={WAITING} figures={homeTrustLine ? figures : undefined} calendar="loading" /> : <HomeHeroSkeleton />
+  const list = <UpcomingList rows={rows} loading={events === null} data={homeSidePanel ? { events: events ?? [], clubs: clubs ?? [], champions: champions ?? [], failed: eventsFailed } : undefined} />
   const clubsBand = homeClubsV2 && <ClubsMapBand clubs={clubs} />
 
   if (homeV2) {

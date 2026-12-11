@@ -9,7 +9,7 @@ import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
 import { heroSearchAddress } from '@/components/search/heroSearchAddress'
-import { FEATURES } from '@/lib/features'
+import { FEATURES } from '@/lib/features'; import { isLive, searchOn } from '@/lib/nav'
 
 export function HomeSearchBand() {
   if (!FEATURES.homeSearch) return null
@@ -32,6 +32,8 @@ export function HomeSearchBand() {
  */
 export function HomeHeroSearch() {
   const navigate = useNavigate()
+  // The full words only while the site search page is open; until then the box searches the tournaments alone.
+  const words = searchOn() && isLive('search') ? 'Search tournaments and clubs' : 'Search tournaments'
   const id = useId()
   const [text, setText] = useState('')
   function send(event: FormEvent) {
@@ -47,7 +49,7 @@ export function HomeHeroSearch() {
       style={{ background: '#FFFFFF', color: '#5A6275', outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
-      <label htmlFor={id} className="sr-only">Search tournaments and clubs</label>
+      <label htmlFor={id} className="sr-only">{words}</label>
       <input
         id={id}
         type="search"
@@ -56,7 +58,7 @@ export function HomeHeroSearch() {
         onChange={(e) => setText(e.target.value)}
         enterKeyHint="search"
         autoComplete="off"
-        placeholder="Search tournaments and clubs"
+        placeholder={words}
         className="min-h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
         style={{ color: '#1A2744' }}
       />

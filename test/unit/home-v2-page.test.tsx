@@ -140,6 +140,37 @@ describe('the homepage with homeV2 on', () => {
   })
 })
 
+describe('the calendar and its states', () => {
+  it('asks for the whole upcoming calendar, not the home view, so every count reads all the events', async () => {
+    setSwitches({ homeV2: true })
+    draw()
+    await waitFor(() => expect(api.clearinghouse).toHaveBeenCalled())
+    expect(api.clearinghouse).toHaveBeenCalledWith(true, undefined)
+  })
+
+  it('draws the top section at once with a loading panel, before the calendar answers', async () => {
+    api.clearinghouse.mockReturnValue(new Promise(() => undefined))
+    setSwitches({ homeV2: true })
+    const { container } = draw()
+    expect(screen.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeTruthy()
+    expect(container.querySelector('[data-slot="home-hero-search"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="glass-panel"][aria-busy="true"]')).not.toBeNull()
+    expect(container.textContent).not.toContain('Nothing on the calendar')
+  })
+
+  it('says the calendar could not be loaded in the panel, the list and the weekend card, never "nothing on the calendar"', async () => {
+    api.clearinghouse.mockRejectedValue(new Error('500'))
+    setSwitches({ homeV2: true })
+    const { container } = draw()
+    await waitFor(() => expect(container.textContent).toContain('The calendar could not be loaded right now.'))
+    const text = container.textContent ?? ''
+    expect(text).toContain('The calendar could not be loaded.')
+    expect(text).toContain('The calendar could not be loaded')
+    expect(text).not.toContain('Nothing on the calendar')
+    expect(text).not.toContain('No tournaments on')
+  })
+})
+
 describe('the homepage with homeV2 off', () => {
   it('is the page it has been: the old hero, the search band, News, the list, and no new band', async () => {
     setSwitches({})
@@ -151,6 +182,7 @@ describe('the homepage with homeV2 off', () => {
     expect(api.champions).not.toHaveBeenCalled()
     expect(api.clubs).not.toHaveBeenCalled()
     expect(api.posts).toHaveBeenCalledWith(3)
+    expect(api.clearinghouse).toHaveBeenCalledWith(true, 'home')
   })
 
   it('lets one part switch work alone: the Clubs map on its own appears after the list', async () => {
