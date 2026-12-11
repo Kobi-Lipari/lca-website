@@ -5,3 +5,4 @@
 // live here too. Re-exports this area's own modules only, so importing it
 // never pulls in another area.
 export * from './usChess'
+export * from './cardApi'

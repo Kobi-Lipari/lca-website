@@ -477,6 +477,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     readiness, preparing, getReady,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,
+    reload,
     checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
   }
 }

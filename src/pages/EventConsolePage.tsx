@@ -63,7 +63,7 @@ export function EventConsolePage() {
         sections={t.sections.map((s) => s.name)}
         roster={roster} games={games} report={c.report} reportLoading={c.reportLoading}
         canEdit={!viewOnly} busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} waitingNotes={c.waitingNotes} keyboard={c.keyboard} sync={c.sync} backstop={backstop}
-        onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
+        onCardCheckedIn={c.reload} onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
         onPair={c.pairNext} onLoadReport={c.loadReport} onDownloadCsv={c.downloadCsv} onFinish={c.finish}
       />
     </div>
