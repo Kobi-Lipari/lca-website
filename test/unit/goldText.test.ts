@@ -857,7 +857,7 @@ describe('the gold guard on the tree', () => {
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
-      ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[41, 42, 43, 44].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
