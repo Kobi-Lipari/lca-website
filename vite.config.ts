@@ -152,6 +152,7 @@ export function heroPreloadPlugin(): Plugin {
  * src/App.tsx; the address is matched as the router matches it.
  */
 export const ROUTE_PRELOADS: ReadonlyArray<{ pattern: RegExp; page: string; style?: string }> = [
+  { pattern: /^\/$/, page: 'HomePage' },
   { pattern: /^\/tournaments\/?$/, page: 'TournamentsPage' },
   { pattern: /^\/tournaments\/[^/]+\/?$/, page: 'TournamentDetailPage' },
   // The pairings page draws in the live look, whose stylesheet its frame asks for on arrival.
@@ -284,6 +285,8 @@ export default defineConfig({
             { name: 'features', test: /[\\/]src[\\/]lib[\\/]features\.ts$/ },
             // The small modules the first script and most pages share, and the router and React, as one file instead of fifteen: a request costs a round trip on a slow line.
             { name: 'core', test: /([\\/]node_modules[\\/](react|react-router)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge)|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/]searchText)\.ts$)/ },
+            // What the live pages and the tournament pages share, one file in place of fifteen.
+            { name: 'live', test: /([\\/]domain[\\/]format[\\/](score|clock|centralTime)\.ts$)|([\\/]src[\\/](areas[\\/]events[\\/]components[\\/](PrizeWinners|PreviewBanner)|components[\\/](ui[\\/](filter-chip|table)|ResultCell|ThemeScope)|areas[\\/]live[\\/](components[\\/](Crosstable|StandingsTable|LivePageFrame|LiveStatus|TextSizeMenu)|prefs|textSize|updatedWords)|hooks[\\/](useNow|useLivePoll)|lib[\\/](scopeStylesheets|themeScopes))\.tsx?$)/ },
             // The icons the pages draw, one file in place of one request for each.
             { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](icons|createLucideIcon)/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },

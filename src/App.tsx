@@ -10,7 +10,6 @@ import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { BottomDock, DockProvider } from '@/components/layout/BottomDock'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
-import { HomePage } from '@/pages/HomePage'
 import { AnnouncementBanner } from '@/components/AnnouncementBanner'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { FamilyViewBanner } from '@/areas/households/components/FamilyViewBanner'
@@ -19,6 +18,8 @@ import { FEATURES } from '@/lib/features'
 import { primed } from '@/lib/primedLazy'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
+/** The home page leaves the first script and is fetched beside it (the head names its file); fetched before the first draw, it is drawn on the first pass. */
+const HomePage = primed.lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })), /^\/$/)
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m => ({ default: m.AnnualMeetingPage })))
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
