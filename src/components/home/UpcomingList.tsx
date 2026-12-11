@@ -194,7 +194,7 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
                   aria-pressed={filter === f.key}
                   onClick={() => choose(f.key)}
                   className={cn(
-                    'inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] font-medium',
+                    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 text-[13px] font-medium',
                     filter === f.key ? 'border-ink bg-ink text-ground' : 'border-hairline bg-surface text-ink hover:bg-surface-2',
                   )}
                 >{f.label}</button>
