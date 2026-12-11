@@ -266,6 +266,9 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/areas/households/components/FamilyViewBanner.tsx',
       'src/components/AnnouncementBanner.tsx',
       'src/components/ImpersonationBanner.tsx',
+      // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
+      'src/components/home/HomeHero.tsx',
+      'src/components/home/TrustLine.tsx',
       'src/components/layout/AboutMenu.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
