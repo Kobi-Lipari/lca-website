@@ -6,7 +6,7 @@
 // with fixed data, so the director's screens are read in every look until the
 // test servers can sign in. /__fixtures/console, /__fixtures/console-closeout
 // and /__fixtures/setup.
-import { ConsoleAttentionList, ConsoleBackupPanel, EventConsole, PublishRoundControl, SetupChecklist, useEventConsole, type PublishApi, type SetupSource } from '@/areas/workspace'
+import { ConsoleAttentionList, ConsoleBackupPanel, ConsoleReadyPanel, EventConsole, PublishRoundControl, SetupChecklist, useEventConsole, type PublishApi, type SetupSource } from '@/areas/workspace'
 import type { ApiManageRosterPlayer, ApiRatingReport, ApiTournamentGame } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -90,7 +90,7 @@ function PublishFixture() {
 
 /** The real hook with the outbox on, reading and saving through /api, which the browser spec answers. */
 function LiveConsole() {
-  const c = useEventConsole('fx-offline', { outbox: true, userId: 'fx-user', userName: 'Dana Fixture' })
+  const c = useEventConsole('fx-offline', { outbox: true, userId: 'public', userName: 'Dana Fixture', workerRoutes: ['/__fixtures/console-offline', '/__fixtures/print/fx-offline'] })
   if (c.loading) return <p>Loading the event…</p>
   if (!c.data) return <p role="alert">{c.error ?? 'Event not found'}</p>
   const t = c.data.tournament
@@ -99,6 +99,7 @@ function LiveConsole() {
       {c.offlineCopyAt && <p role="status">Offline copy from {c.offlineCopyAt}</p>}
       {c.refreshFailedAt && <p role="status">Could not refresh, showing the last copy.</p>}
       <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
+      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} />}
       {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
       {c.error && <p role="alert">{c.error}</p>}
       <EventConsole

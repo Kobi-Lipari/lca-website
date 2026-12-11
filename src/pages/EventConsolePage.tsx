@@ -6,7 +6,7 @@
 // composes the workspace area.
 import { Link, Navigate, useParams } from 'react-router-dom'
 
-import { ConsoleAttentionList, ConsoleBackupPanel, EventConsole, useEventConsole } from '@/areas/workspace'
+import { ConsoleAttentionList, ConsoleBackupPanel, ConsoleReadyPanel, EventConsole, useEventConsole } from '@/areas/workspace'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useViewOnly } from '@/hooks/useViewOnly'
@@ -55,6 +55,7 @@ export function EventConsolePage() {
         <p role="status" className="text-sm text-ink-muted">Could not refresh, showing the last copy from {formatTime(c.refreshFailedAt)}.</p>
       )}
       <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
+      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} />}
       {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
       {c.error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{c.error}</p>}
       <EventConsole
