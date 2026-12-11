@@ -19,7 +19,7 @@ import { photoName } from '@/lib/instagram'
 import { INSTAGRAM_URL } from '@/lib/nav'
 
 /** The posts, null while they load, and, when they are the saved copy (stale: true), the time it was saved. */
-function useInstagramPosts(limit: number): { posts: InstagramPost[] | null; savedAt: string | null } {
+export function useInstagramPosts(limit: number): { posts: InstagramPost[] | null; savedAt: string | null } {
   const [posts, setPosts] = useState<InstagramPost[] | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   useEffect(() => {

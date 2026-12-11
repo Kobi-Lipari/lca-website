@@ -18,7 +18,7 @@ export interface PostRow {
 
 /** Columns for list views — everything except the (possibly long) body. */
 export const POST_LIST_COLUMNS =
-  'id, slug, title, summary, image_url, link_url, link_label, status, pinned, published_at, created_at, updated_at'
+  'id, slug, title, summary, image_url, link_url, link_label, status, pinned, published_at, created_at, updated_at, facebook_url'
 
 export function slugify(value: string): string {
   return value
