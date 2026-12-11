@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, Users } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { FollowStar } from '@/areas/live'
 import { HeroTrail, WithSeal } from '@/components/PageSeal'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
@@ -80,6 +81,7 @@ export function EventBand(p: EventBandProps) {
               )}
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{p.name}</h1>
+            <FollowStar kind="event" targetKey={p.tournamentId} name={p.name} showWord onDark />
 
             <dl className="mt-4 flex flex-col gap-2 text-sm text-white/80 sm:flex-row sm:flex-wrap sm:gap-x-6">
               <div className="inline-flex items-center gap-1.5">

@@ -21,6 +21,8 @@ export interface UnifiedTournament {
   link: string | null
   is_lca: number
   source: 'lca' | 'clearinghouse'
+  /** 1 when an admin or club rep added the event by hand (it shows like a partner event). */
+  manual?: boolean
   registration_status?: string | null
   entry_fee?: number | null
   /** LCA events: the live sections, as every tournament answer gives them. Partner events: []. */

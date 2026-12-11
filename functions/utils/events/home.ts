@@ -6,6 +6,7 @@
 // and is kept at the edge. Blocks whose source is not built yet are null
 // (the recap, the featured festival, the this-week strip), and a rung whose
 // data is missing is never chosen (see homeHero.ts).
+import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from './external'
 import { centralDayNumber } from '../../../domain/events/homeHero'
 import { formatDate } from '../../../domain/format/date'
 import type { HomeResponse } from '../../../domain/contracts/home'
@@ -126,7 +127,20 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
     organizer: p.organizer, city: p.city, state: p.state, link: p.link,
   }))
   const newest = (syncRes.results?.[0] as { newest: string | null } | undefined)?.newest ?? null
-  return { lca, partners, partnersSyncedAt: newest }
+  if (!MANUAL_EVENTS_ON) return { lca, partners, partnersSyncedAt: newest }
+  // Events added by hand join the partner rows, one card per event.
+  const manual = await readManualRows(db, { state: 'LA', upcoming: true, homeRows: 5 })
+  const feedAsRows = partners as unknown as ExternalRow[]
+  const merged = mergeExternal(
+    feedAsRows.map((p) => ({ ...p, start_date: String(p.date) })),
+    manual,
+    await readNotSame(db),
+  ).map((r): PartnerRow => ({
+    source: 'partner', id: r.id, name: r.name, date: String(r.date ?? r.start_date), end_date: (r.end_date as string | null) || null,
+    organizer: (r.organizer as string | null) ?? null, city: (r.city as string | null) ?? null,
+    state: (r.state as string | null) ?? null, link: (r.link as string | null) ?? null,
+  })).sort((a, b) => a.date.localeCompare(b.date))
+  return { lca, partners: merged, partnersSyncedAt: newest }
 }
 
 /** The three latest published posts, dated with their weekday. */

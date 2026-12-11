@@ -27,7 +27,7 @@ vi.mock('../../functions/utils/auth', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/auth')>()
   return {
     ...real,
-    requireAdmin: async () => ({ member: { id: 'example-admin', role: 'lca_admin' } }),
+    requireAdmin: async () => ({ member: { id: 'example-admin', email: 'example.admin@example.org', role: 'lca_admin' } }),
     requireAuthedMember: async () => ({ member: { id: 'player-one', role: 'member' } }),
   }
 })
@@ -87,6 +87,7 @@ function database(files: string[]): DatabaseSync {
       INSERT INTO clubs (id, name, city) VALUES ('example-chess-club', 'Example Chess Club', 'Example City');
       INSERT INTO members (id, email, full_name, club_id) VALUES ('player-one', 'player.one@example.org', 'Player One', 'example-chess-club');
       INSERT INTO members (id, email, full_name, guardian_id) VALUES ('player-two', 'player.two@example.org', 'Player Two', 'player-one');
+      INSERT INTO members (id, email, full_name, role) VALUES ('example-admin', 'example.admin@example.org', 'Example Admin', 'lca_admin');
     `,
   })
 }
