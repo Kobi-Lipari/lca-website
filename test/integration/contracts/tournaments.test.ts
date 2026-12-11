@@ -486,7 +486,7 @@ describe('GET /api/clubs/[id] contract', () => {
     const clubId = await seedClub({ name: 'Kenner Chess Club' })
     const officer = await seedMember({ fullName: 'Pat Officer' })
     await env.DB.prepare(`INSERT INTO club_officers (id, club_id, member_id, role) VALUES ('off-1', ?, ?, 'President')`).bind(clubId, officer).run()
-    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('news-1', ?, 'Club night', '2026-10-01', 'Every Tuesday.')`).bind(clubId).run()
+    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('news-1', ?, 'Club night', '2026-10-01', 'Every Tuesday.', '2999-12-31')`).bind(clubId).run()
     const shown = await seedTournament({ clubId, sections: [{ name: 'Open', entryFee: 20 }, 'K-5' as unknown as { name: string; entryFee: number }] })
     const draft = await seedTournament({ clubId, isVisible: false })
 

@@ -50,7 +50,7 @@ async function fullClub(): Promise<string> {
        (?, 'Example Hall', '1 Example Street', 'Room past the desk', 30.4, -91.2, 0), (?, 'Example Annex', NULL, NULL, NULL, NULL, 1)`,
   ).bind(id, id).run()
   await seedTournament({ clubId: id, name: 'Example Contract Open', date: '2026-12-05', maxPlayers: 30 })
-  await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('news-contract-1', ?, 'Example News', '2026-11-01', 'Example excerpt')`).bind(id).run()
+  await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('news-contract-1', ?, 'Example News', '2026-11-01', 'Example excerpt', '2999-12-31')`).bind(id).run()
   await seedMember({ role: 'club_rep', clubId: id, fullName: 'Rita Sample', email: 'rita.contract@example.org' })
   return id
 }

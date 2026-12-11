@@ -104,8 +104,8 @@ describe('the homepage with homeV2 on', () => {
     expect(container.querySelector('[data-slot="glass-panel"]')).not.toBeNull()
   })
 
-  it('draws no News section when no post is from the last 30 days, and Clubs follows Start here', async () => {
-    api.posts.mockResolvedValue([POST('old', 60)])
+  it('draws no News section when no post is still showing, and Clubs follows Start here', async () => {
+    api.posts.mockResolvedValue([])
     setSwitches({ homeV2: true })
     const { container } = draw()
     await waitFor(() => expect(headingsIn(container).some((h) => /clubs, from/.test(h))).toBe(true))

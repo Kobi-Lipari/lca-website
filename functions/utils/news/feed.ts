@@ -15,6 +15,7 @@ import {
   type NewsCategory,
   type NewsSourceFilter,
 } from '../../../domain/news/categories'
+import { clubNewsActiveWhere } from '../../../domain/news/activeWindow'
 import { finishedEvents, type FinishedEvent } from '../results/archive'
 import { louisianaToday } from './dates'
 import { listablePostWhere } from './readers'
@@ -191,18 +192,20 @@ export async function readNewsFeed(db: D1Database, query: NewsQuery): Promise<Ne
 
   const [recent, clubs] = await Promise.all([
     cursor ? Promise.resolve([] as FinishedEvent[]) : finishedEvents(db, { limit: RECENT_EVENT_COUNT }),
-    cursor ? Promise.resolve([] as ClubNewsRow[]) : readClubNews(db, 6),
+    cursor ? Promise.resolve([] as ClubNewsRow[]) : readClubNews(db, 6, today),
   ])
 
   return { latest: { pinned, items, categories, sources, years, next }, recent, clubs }
 }
 
 /** The latest club posts, newest first, with each club's name and colour. */
-export async function readClubNews(db: D1Database, limit: number): Promise<ClubNewsRow[]> {
+export async function readClubNews(db: D1Database, limit: number, today: string = louisianaToday()): Promise<ClubNewsRow[]> {
+  // A club's post past its last day to show (domain/news/activeWindow.ts) is left off.
   const { results } = await db.prepare(
     `SELECT cn.id, cn.club_id, cn.title, cn.news_date, cn.excerpt, c.name AS club_name, c.color AS club_color
        FROM club_news cn JOIN clubs c ON cn.club_id = c.id
+      WHERE ${clubNewsActiveWhere('cn')}
       ORDER BY cn.news_date DESC, cn.created_at DESC LIMIT ?`,
-  ).bind(limit).all<ClubNewsRow>()
+  ).bind(today, limit).all<ClubNewsRow>()
   return results ?? []
 }

@@ -252,6 +252,7 @@
     "sendOverdueSuggestions": "clubs",
     "sendRepRequest": "clubs",
     "setChildGameSharing": "scanner",
+    "setClubNewsActiveUntil": "clubs",
     "setMyBoardBio": "governance",
     "startHouseholdCheckout": "registration",
     "startNewsletterIssue": "admin",

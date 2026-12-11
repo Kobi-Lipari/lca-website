@@ -105,14 +105,12 @@ describe('Start here, with homeDoorsV2 on', () => {
 })
 
 describe('News, with homeNewsV2 on', () => {
-  it('draws nothing at all while it loads, with no post, and with only posts older than 30 days', () => {
+  it('draws nothing at all while it loads, and with no post (the server sends none past their last day)', () => {
     const empty = news([], false)
     expect(empty.container.innerHTML).toBe('')
     cleanup()
     expect(news([post('a', ago(1))], true).container.innerHTML).toBe('')
     cleanup()
-    const old = news([post('a', ago(31)), post('b', ago(60), { image_url: '/b.jpg' })])
-    expect(old.container.innerHTML).toBe('')
     expect(screen.queryByRole('heading', { name: 'News' })).toBeNull()
   })
 
@@ -176,6 +174,9 @@ describe('News, with homeNewsV2 on', () => {
   it('draws the band as it was with the switch off', () => {
     flags.homeNewsV2 = false
     news([], false)
-    expect(screen.getByText(/No news yet/)).toBeTruthy()
+    // With no post showing the old band is the social feed itself (the news work): its heading and the All news link, no empty box.
+    expect(screen.getByRole('heading', { name: 'News' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /All news/ })).toBeTruthy()
+    expect(screen.queryByText(/No news yet/)).toBeNull()
   })
 })

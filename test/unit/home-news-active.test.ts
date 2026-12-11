@@ -1,5 +1,5 @@
-// The homepage News section's rules (src/components/home/newsActive.ts): a post is active for 30 days from
-// its publish date, the lead is the newest active post with a photo, In brief holds the rest, and with no
+// The homepage News section's rules (src/components/home/newsActive.ts): the posts it is handed are the ones /api/posts
+// still shows (each through its last day), so it keeps a published post of any age, the lead is the newest active post with a photo, In brief holds the rest, and with no
 // active post there is no layout, so the section is not drawn.
 import { describe, expect, it } from 'vitest'
 import type { ApiPost } from '@/areas/events/api'
@@ -14,14 +14,11 @@ function post(id: string, published: string | null, extra: Partial<ApiPost> = {}
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString()
 
 describe('isNewsActive', () => {
-  it('is 30 days', () => expect(NEWS_ACTIVE_DAYS).toBe(30))
-  it('keeps a post published today and one published exactly 30 days ago', () => {
+  it('is the server\'s 30 days by default, read from the one place the news work keeps it', () => expect(NEWS_ACTIVE_DAYS).toBe(30))
+  it('keeps a published post whatever its age, since /api/posts has already kept it through its last day', () => {
     expect(isNewsActive(post('a', daysAgo(0)), NOW)).toBe(true)
     expect(isNewsActive(post('b', daysAgo(30)), NOW)).toBe(true)
-  })
-  it('drops a post older than 30 days', () => {
-    expect(isNewsActive(post('c', new Date(NOW.getTime() - 30 * 86_400_000 - 1000).toISOString()), NOW)).toBe(false)
-    expect(isNewsActive(post('d', daysAgo(90)), NOW)).toBe(false)
+    expect(isNewsActive(post('c', daysAgo(90), { image_url: '/c.jpg' }), NOW)).toBe(true)
   })
   it('drops a post with no date, an unreadable date or a date in the future', () => {
     expect(isNewsActive(post('e', null), NOW)).toBe(false)
@@ -30,18 +27,18 @@ describe('isNewsActive', () => {
   })
   it('reads a stored time with no zone as UTC', () => {
     expect(isNewsActive(post('h', '2026-12-10 12:00:00'), NOW)).toBe(true)
-    expect(isNewsActive(post('i', '2026-10-01 12:00:00'), NOW)).toBe(false)
+    expect(isNewsActive(post('i', '2026-10-01 12:00:00'), NOW)).toBe(true)
   })
 })
 
 describe('activeNews and layoutNews', () => {
-  it('lists active posts newest first, whatever order the list came in', () => {
-    const list = [post('old', daysAgo(40)), post('mid', daysAgo(5)), post('new', daysAgo(1))]
+  it('lists the posts it is given newest first, whatever order the list came in, leaving out one with no date', () => {
+    const list = [post('undated', null), post('mid', daysAgo(5)), post('new', daysAgo(1))]
     expect(activeNews(list, NOW).map((p) => p.id)).toEqual(['new', 'mid'])
   })
-  it('has no layout with no post or only old posts, so nothing is drawn', () => {
+  it('has no layout with no post, so nothing is drawn', () => {
     expect(layoutNews([], NOW)).toBeNull()
-    expect(layoutNews([post('x', daysAgo(31))], NOW)).toBeNull()
+    expect(layoutNews([post('x', null)], NOW)).toBeNull()
   })
   it('leads with the newest active post that has a photo and puts the rest in brief', () => {
     const list = [post('a', daysAgo(1)), post('b', daysAgo(2), { image_url: '/b.jpg' }), post('c', daysAgo(3), { image_url: '/c.jpg' })]
@@ -54,9 +51,9 @@ describe('activeNews and layoutNews', () => {
     expect(layout?.lead).toBeNull()
     expect(layout?.brief).toHaveLength(2)
   })
-  it('does not lead with an old photo post', () => {
+  it('leads with a photo post the server still shows, however old its own date, since its end date decides', () => {
     const layout = layoutNews([post('a', daysAgo(1)), post('b', daysAgo(45), { image_url: '/b.jpg' })], NOW)
-    expect(layout?.lead).toBeNull()
+    expect(layout?.lead?.id).toBe('b')
   })
   it('lists at most BRIEF_MAX posts in brief', () => {
     const list = Array.from({ length: 9 }, (_, i) => post(String(i), daysAgo(i + 1)))

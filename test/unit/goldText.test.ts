@@ -761,7 +761,8 @@ describe('the gold guard on the tree', () => {
     // The homepage's event list and side cards (homeSidePanel) add nine, all words on a light ground: 95.
     // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
     // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
-    expect(ink.length).toBe(103)
+    // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108.
+    expect(ink.length).toBe(108)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -1217,7 +1218,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the News page\'s megaphone put back in brand gold on the page',
       { file: 'src/pages/NewsPage.tsx', from: '<Megaphone className="size-4 text-gold-ink" />', to: `<Megaphone className="size-4 ${GOLD_TEXT}" />` },
-      'src/pages/NewsPage.tsx:119 ',
+      'src/pages/NewsPage.tsx:160 ',
       'left to rewrite',
     ],
     [
@@ -1306,8 +1307,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     const entry: GoldAllowEntry = { file: change.file, class: GOLD_TEXT, count: 1, ground: 'navy', reason: 'A planted entry for a use on the page, for this test only.' }
     const problems = goldGuard(copy(change), { allowlist: [...GOLD_ALLOWLIST, entry] }).problems
     expect(problems).toHaveLength(2)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:119 ') && p.includes('left to rewrite'))).toHaveLength(1)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:119 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:160 ') && p.includes('left to rewrite'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:160 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
   }, 60_000)
 })
 

@@ -494,7 +494,8 @@ describe('GET /api/clubs/[id]/page: events, news and the nearest clubs', () => {
     const club = await makeClub()
     expect((await page(undefined, club.id)).sections).not.toContain('news')
     for (let i = 1; i <= 12; i++) {
-      await env.DB.prepare('INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES (?, ?, ?, ?, ?)')
+      // Each still within its last day to show (migration 0110), so the rule here is the order and the ten.
+      await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES (?, ?, ?, ?, ?, '2999-12-31')`)
         .bind(`news-${club.id}-${i}`, club.id, `Example News ${i}`, `2026-10-${String(i).padStart(2, '0')}`, `Example excerpt ${i}`).run()
     }
     const today = await (await invoke(clubGet, { params: { id: club.id } })).json<{ news: unknown[] }>()

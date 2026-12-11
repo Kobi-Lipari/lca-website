@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Megaphone, Pin } from 'lucide-react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { PageHero } from '@/components/PageHero'
-import { FacebookFeed } from '@/components/FacebookFeed'
+import { SocialFeed } from '@/components/SocialFeed'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
@@ -113,57 +114,6 @@ export function NewsPage() {
       />
 
       <section className="mx-auto max-w-6xl px-6 py-10">
-        {/* ── LCA posts (written in the admin panel → News posts) ── */}
-        <div className="mb-12">
-          <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            <Megaphone className="size-4 text-gold-ink" />
-            LCA announcements
-          </h2>
-          {posts === null ? (
-            <p className="text-sm text-muted-foreground" role="status">Loading…</p>
-          ) : posts.length === 0 ? (
-            <p className="rounded-xl border border-dashed px-6 py-8 text-center text-sm text-muted-foreground">
-              No announcements yet.
-            </p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((post) => (
-                <Link
-                  key={post.id}
-                  to={`/news/${post.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
-                  style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
-                >
-                  {post.image_url && (
-                    <img src={post.image_url} alt="" loading="lazy" className="aspect-[1.91/1] w-full object-cover" />
-                  )}
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="mb-1 flex items-center gap-2 text-[11px] font-medium text-ink/80">
-                      {/* Under the new look a pinned post says so in words beside
-                          the pin, so the gold icon is not the only sign, and the
-                          icon is then hidden from screen readers so the word is
-                          read once. With newLook off the row is as it was. */}
-                      {post.pinned === 1 && (FEATURES.newLook ? (
-                        <span className="inline-flex items-center gap-1 font-semibold text-gold-ink">
-                          <Pin className="size-3" aria-hidden="true" />
-                          Pinned
-                        </span>
-                      ) : (
-                        <Pin className="size-3 text-gold-ink" aria-label="Pinned" />
-                      ))}
-                      {formatPostDate(post.published_at)}
-                    </p>
-                    <p className="font-semibold leading-snug text-ink group-hover:underline">{post.title}</p>
-                    {post.summary && (
-                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{post.summary}</p>
-                    )}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* ── Club news + Facebook ──
             "From the clubs" is temporarily commented out until club news
             posting is set up for all clubs (July 2026) — re-enable by
@@ -191,14 +141,62 @@ export function NewsPage() {
         </div>
         */}
 
-        <div>
+        {/* ── Facebook and Instagram: the main news, first on the page ── */}
+        <div className="mb-12">
           <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {/* The Facebook mark, as the homepage's Facebook column has it (decision 119). */}
+            {/* The Facebook mark, as the homepage's Facebook column has it (decision 119), and Instagram's beside it while it is on. */}
             <FacebookIcon className="size-4 text-gold-ink" />
-            Latest from Facebook
+            {FEATURES.instagram && <InstagramIcon className="size-4 text-gold-ink" />}
+            {FEATURES.instagram ? 'Latest from Facebook and Instagram' : 'Latest from Facebook'}
           </h2>
-          <FacebookFeed variant="full" limit={8} />
+          <SocialFeed variant="full" limit={9} />
         </div>
+
+        {/* ── LCA posts (written in the admin panel → News posts), each shown until its end date; with none showing
+            the section is left out, with no empty box. ── */}
+        {posts !== null && posts.length > 0 && (
+        <div className="mb-12">
+          <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <Megaphone className="size-4 text-gold-ink" />
+            LCA announcements
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <Link
+                key={post.id}
+                to={`/news/${post.slug}`}
+                className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
+                style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
+              >
+                {post.image_url && (
+                  <img src={post.image_url} alt="" loading="lazy" className="aspect-[1.91/1] w-full object-cover" />
+                )}
+                <div className="flex flex-1 flex-col p-4">
+                  <p className="mb-1 flex items-center gap-2 text-[11px] font-medium text-ink/80">
+                    {/* Under the new look a pinned post says so in words beside
+                        the pin, so the gold icon is not the only sign, and the
+                        icon is then hidden from screen readers so the word is
+                        read once. With newLook off the row is as it was. */}
+                    {post.pinned === 1 && (FEATURES.newLook ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-gold-ink">
+                        <Pin className="size-3" aria-hidden="true" />
+                        Pinned
+                      </span>
+                    ) : (
+                      <Pin className="size-3 text-gold-ink" aria-label="Pinned" />
+                    ))}
+                    {formatPostDate(post.published_at)}
+                  </p>
+                  <p className="font-semibold leading-snug text-ink group-hover:underline">{post.title}</p>
+                  {post.summary && (
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{post.summary}</p>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+        )}
       </section>
     </div>
   )

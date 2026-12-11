@@ -29,11 +29,15 @@ async function publicSlugs(): Promise<string[]> {
 }
 
 describe('LCA news posts', () => {
-  it('the three announcements that were hard-coded on the News page are still published', async () => {
+  it('the three announcements that were hard-coded on the News page are still published, past their window and with their pages', async () => {
+    // Published long ago with no last day to show (migration 0110), they count from their own dates: the list
+    // leaves them out, and each one's own page still opens.
+    const seeded = ['2025-26-tournament-calendar-published', 'new-board-members-elected', 'lca-website-now-live']
     const slugs = await publicSlugs()
-    expect(slugs).toEqual(expect.arrayContaining([
-      '2025-26-tournament-calendar-published', 'new-board-members-elected', 'lca-website-now-live',
-    ]))
+    for (const slug of seeded) {
+      expect(slugs).not.toContain(slug)
+      expect((await invoke(publicGet, { params: { slug } })).status).toBe(200)
+    }
   })
 
   it('a draft is invisible to the public until published', async () => {
@@ -55,7 +59,8 @@ describe('LCA news posts', () => {
 
   it('pinned posts come first', async () => {
     const admin = await seedAdmin()
-    const pinned = await create(admin, { title: 'Pinned one', summary: 'x', status: 'published', pinned: true, publishedAt: '2020-01-01' })
+    // An old date, kept on the list by a last day to show still ahead.
+    const pinned = await create(admin, { title: 'Pinned one', summary: 'x', status: 'published', pinned: true, publishedAt: '2020-01-01', activeUntil: '2999-12-31' })
     const slugs = await publicSlugs()
     expect(slugs[0]).toBe(pinned.slug)
   })

@@ -3,19 +3,29 @@
 // frontend sends { title, newsDate, excerpt } and the schema (per the public
 // club GET's SELECT) is excerpt-based — so date and excerpt were silently
 // dropped, or the INSERT failed outright on a missing `body` column.
+//
+// Each post has a last day to show on the public lists (active_until,
+// migration 0110; domain/news/activeWindow.ts). A post may send activeUntil
+// (YYYY-MM-DD); left out, null or empty, the default is written in: the news
+// date plus 30 days. The list answers each post's active_until and
+// `expired`, true once the public lists no longer show it. A rep changes the
+// day later with PATCH on ./news/[newsId].ts.
 import type { Env } from '../../../../types'
 import { isResponse, requireClubRep, requireClubView } from '../../../../utils/auth'
+import { louisianaToday } from '../../../../utils/news/dates'
 import {
   errorResponse,
   handleOptions,
   jsonResponse,
   parseJsonBody,
 } from '../../../../utils/response'
+import { defaultActiveUntil, isNewsActive, readActiveUntil } from '../../../../../domain/news/activeWindow'
 
 interface CreateNewsBody {
   title?: string
   newsDate?: string
   excerpt?: string
+  activeUntil?: string | null
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -26,12 +36,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authResult)) return authResult
 
   const { results } = await context.env.DB.prepare(
-    `SELECT id, title, news_date, excerpt FROM club_news WHERE club_id = ? ORDER BY news_date DESC`,
+    `SELECT id, title, news_date, excerpt, active_until FROM club_news WHERE club_id = ? ORDER BY news_date DESC`,
   )
     .bind(clubId)
-    .all()
+    .all<{ id: string; title: string; news_date: string; excerpt: string; active_until: string | null }>()
 
-  return jsonResponse({ news: results })
+  const today = louisianaToday()
+  return jsonResponse({
+    news: (results ?? []).map((n) => ({ ...n, expired: !isNewsActive(n.active_until, n.news_date, today) })),
+  })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -51,15 +64,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!title || !excerpt) {
     return errorResponse('title and excerpt are required', 400)
   }
+  const until = readActiveUntil(body?.activeUntil)
+  if (!until.ok) return errorResponse(until.message, 400)
 
   const newsDate = body?.newsDate || new Date().toISOString().split('T')[0]
+  // A news date that is not a day leaves the default to today's, so the post still has a last day.
+  const activeUntil = until.value ?? defaultActiveUntil(newsDate) ?? defaultActiveUntil(louisianaToday())
   const id = `news-${clubId}-${Date.now().toString(36)}`
 
   await context.env.DB.prepare(
-    `INSERT INTO club_news (id, club_id, title, news_date, excerpt)
-     VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until)
+     VALUES (?, ?, ?, ?, ?, ?)`,
   )
-    .bind(id, clubId, title, newsDate, excerpt)
+    .bind(id, clubId, title, newsDate, excerpt, activeUntil)
     .run()
 
   const news = await context.env.DB.prepare(

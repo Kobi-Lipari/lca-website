@@ -2,15 +2,18 @@
 //
 // Which posts the homepage's News section shows, and how it lays them out.
 //
-// A post is active for 30 days from the day it was published. isNewsActive is
-// the one place that rule lives: the news work that gives each post its own
-// end date replaces its body and nothing else needs to change. With no active
-// post the section draws nothing at all.
+// A post shows through its last day (migration 0110), which /api/posts applies before it answers, so the
+// list the page holds is the list to show. With none, the section draws nothing at all.
 import type { ApiPost } from '@/areas/events/api'
 import { navEntry } from '@/lib/nav'
 
-/** How many days a post stays in the section after it was published. */
-export const NEWS_ACTIVE_DAYS = 30
+/**
+ * The posts the page is handed are the ones the server says still show: /api/posts keeps a post through its last day
+ * (active_until, migration 0110, or 30 days after its own date when none was chosen; domain/news/activeWindow.ts), so
+ * the section does not count days of its own. It keeps what the list cannot be taken for: a post with no readable
+ * date, or a date in the future.
+ */
+export { NEWS_ACTIVE_DAYS } from '@domain/news/activeWindow'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -23,15 +26,10 @@ export function publishedMs(post: Pick<ApiPost, 'published_at'>): number | null 
   return Number.isNaN(ms) ? null : ms
 }
 
-/**
- * Whether the post still belongs in the section: published, not in the future, and no more than 30 days old.
- * Today the end is the publish date plus 30 days; the end-date field of the news work replaces this function.
- */
+/** Whether the post belongs in the section: published, and not dated in the future. Its last day is the server's. */
 export function isNewsActive(post: Pick<ApiPost, 'published_at'>, now: Date = new Date()): boolean {
   const ms = publishedMs(post)
-  if (ms === null) return false
-  const age = now.getTime() - ms
-  return age >= 0 && age <= NEWS_ACTIVE_DAYS * DAY_MS
+  return ms !== null && ms - now.getTime() < DAY_MS
 }
 
 /** The active posts, newest first. */

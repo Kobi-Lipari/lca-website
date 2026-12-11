@@ -27,8 +27,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
 const api = vi.hoisted(() => ({ getPosts: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
-// The Facebook feed fetches from the server; the page around it is what is compared here.
+// The Facebook and Instagram feeds fetch from the server; the page around it is what is compared here.
 vi.mock('@/components/FacebookFeed', () => ({ FacebookFeed: () => null }))
+vi.mock('@/components/SocialFeed', () => ({ SocialFeed: () => null }))
 
 const { NewsPage } = await import('@/pages/NewsPage')
 

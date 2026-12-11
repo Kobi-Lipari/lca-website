@@ -403,6 +403,9 @@ export const A11Y_EMPTY_SECRETS = [
   'RESEND_API_KEY',
   'FACEBOOK_PAGE_TOKEN',
   'FACEBOOK_PAGE_ID',
+  // Instagram's own key and account, bound empty, so the Instagram feed answers an empty list and asks nothing.
+  'INSTAGRAM_ACCESS_TOKEN',
+  'INSTAGRAM_ACCOUNT_ID',
   'ANTHROPIC_API_KEY',
   // The keys of the links in optional email: with none, as on the Preview environment, no link is signed and every link
   // answers that it isn't working.
