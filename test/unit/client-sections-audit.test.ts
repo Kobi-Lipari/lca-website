@@ -112,7 +112,7 @@ describe('the pricing adapter over the sections JSON string is gone', () => {
   it('no page or component hands pricing a JSON string of sections', () => {
     // (The manage page keeps a JSON snapshot of its own form state to tell what changed; it prices nothing.)
     const pricing = filesUnder('src').filter((file) => /\b(priceEntry|priceShownSection)\(/.test(withoutComments(text(file))))
-    expect(pricing).toEqual(['src/areas/households/components/FamilyRegistrationPanel.tsx', 'src/pages/TournamentDetailPage.tsx'])
+    expect(pricing).toEqual(['src/areas/households/components/FamilyRegistrationPanel.tsx', 'src/areas/registration/householdPreview.ts', 'src/pages/HouseholdCheckoutPage.tsx', 'src/pages/TournamentDetailPage.tsx'])
     const hits = pricing.filter((file) => /sections\s*:\s*JSON\.stringify\(|JSON\.stringify\([^)]*\.sections\b/.test(withoutComments(text(file))))
     expect(hits).toEqual([])
   })

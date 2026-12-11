@@ -217,3 +217,103 @@ export async function updateTournamentRegistration(
   )
   return handleResponse(response)
 }
+
+// ── The household checkout (WS06, householdCheckout) ────────────────────────
+
+/** One player of a household order. The server reads no price from it. */
+export interface HouseholdPlayerRequest {
+  /** Left out for the signed-in member. */
+  memberId?: string
+  section: string
+  byeRounds?: number[]
+  gradeRange?: string | null
+  /** The payer is 65 or older, as the membership page asks it. */
+  senior?: boolean
+}
+
+/** What POST /api/registrations/household answers (householdCheckoutResponseSchema). */
+export interface ApiHouseholdOrderAnswer {
+  orderId: string
+  /** Integer cents. */
+  totalCents: number
+  status: 'pending' | 'paid' | 'review' | 'expired' | 'cancelled' | 'released'
+  paymentUrl: string | null
+  /** What to tell the payer while the order is held in review. */
+  message: string | null
+}
+
+export interface ApiHouseholdOrder extends ApiHouseholdOrderAnswer {
+  lines: Array<{ kind: 'entry' | 'membership' | 'family_covered'; memberId: string | null; label: string; amountCents: number }>
+}
+
+/** Starts one checkout for a household. The same idempotency key from the same payer answers the same order. */
+export async function startHouseholdCheckout(body: {
+  tournamentId: string
+  idempotencyKey: string
+  players: HouseholdPlayerRequest[]
+  prefer?: 'family' | 'separate'
+}): Promise<ApiHouseholdOrderAnswer> {
+  const response = await fetch('/api/registrations/household', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse(response)
+}
+
+/** Where a household order stands. A pending order is checked with Stripe first, so it settles even if the webhook was late. */
+export async function getHouseholdOrder(orderId: string): Promise<ApiHouseholdOrder> {
+  const response = await fetch(`/api/registrations/household/${encodeURIComponent(orderId)}`, { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** Cancels an order still waiting for payment; its seats are free again. */
+export async function cancelHouseholdOrder(orderId: string): Promise<{ orderId: string; status: ApiHouseholdOrderAnswer['status'] }> {
+  const response = await fetch(`/api/registrations/household/${encodeURIComponent(orderId)}`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
+/** What the checkout page needs before it prices anything (GET /api/registrations/household). */
+export async function getHouseholdCheckoutInfo(): Promise<{ membershipRequiredForAll: boolean }> {
+  const response = await fetch('/api/registrations/household', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+// ── The admin's review of held orders (WS06) ────────────────────────────────
+
+export interface ApiHeldHouseholdOrder {
+  orderId: string
+  reason: string
+  totalCents: number
+  createdAt: string
+  payerName: string | null
+  stripeSessionId: string | null
+  stripePaymentIntent: string | null
+  entries: Array<{ kind: 'entry' | 'membership'; label: string; amountCents: number }>
+  refundsNeeded: Array<{ label: string; amountCents: number }>
+  canSettle: boolean
+  /** False while an entry or a membership of the order is paid. */
+  canRelease: boolean
+}
+
+/** The household orders held in review. */
+export async function adminGetHeldHouseholdOrders(): Promise<ApiHeldHouseholdOrder[]> {
+  const response = await fetch('/api/admin/household-orders', { headers: await authHeaders() })
+  const data = await handleResponse<{ orders: ApiHeldHouseholdOrder[] }>(response)
+  return data.orders
+}
+
+/** An admin who found the payment paid in Stripe settles the held order. */
+export async function adminSettleHouseholdOrder(orderId: string): Promise<{ orderId: string; status: string }> {
+  const response = await fetch(`/api/admin/household-orders/${encodeURIComponent(orderId)}/settle`, { method: 'POST', headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** An admin releases the held order: its seats are free and the whole payment is to be refunded by hand in Stripe. */
+export async function adminReleaseHouseholdOrder(orderId: string): Promise<{ orderId: string; status: string }> {
+  const response = await fetch(`/api/admin/household-orders/${encodeURIComponent(orderId)}/release`, { method: 'POST', headers: await authHeaders() })
+  return handleResponse(response)
+}

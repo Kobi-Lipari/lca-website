@@ -85,7 +85,14 @@ export async function syncFamilyCoverage(db: D1Database, guardianId: string): Pr
   if (!guardian || guardian.membership_type !== 'family' || guardian.membership_status !== 'active') return
 
   const children = await listChildren(db, guardianId)
-  const covered = children.slice(0, FAMILY_MEMBERSHIP_CHILDREN)
+  // Children a household order named under this Family membership (members.family_covered_by, migration 0106) stay
+  // covered, and only the places left over go, by order added, to the others. With none named this is the rule as it
+  // always was: the first three by order added.
+  const named = await namedChildren(db, guardianId)
+  const chosen = children.filter((c) => named.has(c.id)).slice(0, FAMILY_MEMBERSHIP_CHILDREN)
+  const places = FAMILY_MEMBERSHIP_CHILDREN - chosen.length
+  const rest = children.filter((c) => !named.has(c.id)).slice(0, Math.max(0, places))
+  const covered = [...chosen, ...rest]
   if (covered.length === 0) return
 
   await db.batch(
@@ -104,6 +111,38 @@ export async function syncFamilyCoverage(db: D1Database, guardianId: string): Pr
         ),
     ),
   )
+}
+
+/** The children this guardian's household orders named, or none where the column is not there yet. */
+async function namedChildren(db: D1Database, guardianId: string): Promise<Set<string>> {
+  try {
+    const { results } = await db
+      .prepare('SELECT id FROM members WHERE guardian_id = ?1 AND family_covered_by = ?1')
+      .bind(guardianId)
+      .all<{ id: string }>()
+    return new Set((results ?? []).map((r) => r.id))
+  } catch {
+    return new Set()
+  }
+}
+
+/**
+ * Names the children a household order puts under the guardian's Family membership (members.family_covered_by). With
+ * `replace`, the guardian's earlier named children lose the mark first: a new Family purchase is a new choice. Names no
+ * more than FAMILY_MEMBERSHIP_CHILDREN. Does not change anyone's membership; the sync does that.
+ */
+export async function markNamedChildren(db: D1Database, guardianId: string, childIds: readonly string[], replace: boolean): Promise<void> {
+  const named = childIds.slice(0, FAMILY_MEMBERSHIP_CHILDREN)
+  await db.batch([
+    ...(replace ? [db.prepare('UPDATE members SET family_covered_by = NULL WHERE guardian_id = ?1 AND family_covered_by = ?1').bind(guardianId)] : []),
+    ...named.map((id) =>
+      db.prepare('UPDATE members SET family_covered_by = ?1 WHERE id = ?2 AND guardian_id = ?1').bind(guardianId, id)),
+  ])
+}
+
+/** Gives the named children the guardian's Family membership (the sync, which keeps the named ones first). */
+export async function coverNamedChildren(db: D1Database, guardianId: string): Promise<void> {
+  await syncFamilyCoverage(db, guardianId)
 }
 
 function laterDate(a: string | null, b: string | null): string | null {

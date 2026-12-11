@@ -184,3 +184,102 @@ export type WalkInRequest = z.infer<typeof walkInRequestSchema>
 export type WalkInResponse = z.infer<typeof walkInResponseSchema>
 export type WaitlistOfferRequest = z.infer<typeof waitlistOfferRequestSchema>
 export type WaitlistOfferResponse = z.infer<typeof waitlistOfferResponseSchema>
+
+/** One player in a household checkout; the server reads no price from it. */
+const householdPlayerRequestSchema = z.looseObject({
+  /** Omitted means the signed-in member. */
+  memberId: z.string().min(1).optional(),
+  section: z.string({ error: 'Choose a section.' }).min(1, 'Choose a section.'),
+  byeRounds: byeRoundsSchema.optional(),
+  gradeRange: gradeRangeSchema.optional(),
+  /** The payer is 65 or older (a Senior membership), as /membership asks. */
+  senior: z.boolean().optional(),
+})
+
+/**
+ * POST /api/registrations/household (HOUSEHOLD_CHECKOUT_ON). One idempotency key per attempt:
+ * the same key from the same payer answers the same order.
+ */
+export const householdCheckoutRequestSchema = z.looseObject({
+  tournamentId: z.string({ error: 'Choose an event.' }).min(1, 'Choose an event.'),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  players: z.array(householdPlayerRequestSchema, { error: 'Choose who is playing.' }),
+  /** Takes the Family plan or the separate memberships when both are valid; the cheapest is used when left out. */
+  prefer: z.enum(['family', 'separate']).optional(),
+})
+
+const householdOrderStatusSchema = z.enum(['pending', 'paid', 'review', 'expired', 'cancelled', 'released'])
+
+export const householdCheckoutResponseSchema = z.strictObject({
+  orderId: idSchema,
+  /** Integer cents. */
+  totalCents: z.number().int().nonnegative(),
+  status: householdOrderStatusSchema,
+  /** Where to pay; null when nothing is owed or the order is no longer waiting. */
+  paymentUrl: z.string().nullable(),
+  /** What to tell the payer while the order is held in review; null otherwise. */
+  message: z.string().nullable(),
+})
+
+/** GET /api/registrations/household/[orderId]: the payer's own order, settled first when Stripe says it was paid. */
+export const householdOrderResponseSchema = z.strictObject({
+  orderId: idSchema,
+  status: householdOrderStatusSchema,
+  totalCents: z.number().int().nonnegative(),
+  paymentUrl: z.string().nullable(),
+  message: z.string().nullable(),
+  lines: z.array(z.strictObject({
+    kind: z.enum(['entry', 'membership', 'family_covered']),
+    memberId: idSchema.nullable(),
+    label: z.string(),
+    amountCents: z.number().int(),
+  })),
+})
+
+/** DELETE /api/registrations/household/[orderId]: the payer cancels an order still waiting for payment. */
+export const householdOrderCancelResponseSchema = z.strictObject({
+  orderId: idSchema,
+  status: householdOrderStatusSchema,
+})
+
+/** GET /api/registrations/household: what the checkout page reads before it prices anything. */
+export const householdCheckoutInfoResponseSchema = z.strictObject({
+  /** True when the site asks an LCA membership for every event, whatever the event's own setting says. */
+  membershipRequiredForAll: z.boolean(),
+})
+
+const householdReviewLineSchema = z.strictObject({
+  kind: z.enum(['entry', 'membership']),
+  label: z.string(),
+  /** Integer cents. */
+  amountCents: z.number().int(),
+})
+
+/** GET /api/admin/household-orders: the orders held in review, each with what an admin needs to settle or release it. */
+export const householdReviewListResponseSchema = z.strictObject({
+  orders: z.array(z.strictObject({
+    orderId: idSchema,
+    reason: z.string(),
+    totalCents: z.number().int().nonnegative(),
+    createdAt: z.string(),
+    /** The payer's name; null when they were removed from the site. */
+    payerName: z.string().nullable(),
+    /** Stripe's ids, to look the payment up by; plain text. */
+    stripeSessionId: z.string().nullable(),
+    stripePaymentIntent: z.string().nullable(),
+    entries: z.array(householdReviewLineSchema),
+    /** What is already known to be owed back in Stripe. */
+    refundsNeeded: z.array(z.strictObject({ label: z.string(), amountCents: z.number().int() })),
+    /** False when an entry is gone or withdrawn: the order can only be released. */
+    canSettle: z.boolean(),
+    /** False when an entry or a membership of the order is already paid: releasing it would leave them standing. */
+    canRelease: z.boolean(),
+  })),
+})
+export type HouseholdReviewListResponse = z.infer<typeof householdReviewListResponseSchema>
+
+/** POST /api/admin/household-orders/[id]/settle and .../release. */
+export const householdReviewActionResponseSchema = z.strictObject({
+  orderId: idSchema,
+  status: householdOrderStatusSchema,
+})

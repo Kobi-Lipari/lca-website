@@ -309,6 +309,27 @@
       "when": 1796957573195,
       "tag": "0043_manual_events_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1796988560853,
+      "tag": "0044_household_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1796988561764,
+      "tag": "0045_household_order_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1796988562675,
+      "tag": "0046_household_order_indexes",
+      "breakpoints": true
     }
   ]
 }

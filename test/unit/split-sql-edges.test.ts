@@ -99,6 +99,7 @@ describe('the real migrations', () => {
         'members_name_check_insert', 'members_name_check_update',
         'members_role_insert', 'members_role_insert', 'members_role_insert', 'members_role_update', 'members_role_update', 'members_role_update',
         'members_status_none_insert', 'members_status_none_update',
+        'registration_orders_event_delete', 'registration_orders_member_delete',
         'registrations_fill_section_insert', 'registrations_fill_section_update',
         'tournaments_sections_sync_insert', 'tournaments_sections_sync_update',
       ])
@@ -122,7 +123,7 @@ describe('the real migrations', () => {
     const db = new DatabaseSync(':memory:')
     db.exec('PRAGMA foreign_keys = ON')
     for (const f of files) for (const s of splitSql(read(f))) db.exec(s)
-    expect((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger'").get() as { n: number }).n).toBe(10) // moved by a member's first and last name (migration 0087)
+    expect((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger'").get() as { n: number }).n).toBe(12) // moved by the household orders' two delete triggers (migration 0106), and by moved by a member's first and last name (migration 0087)
     db.close()
   })
 })

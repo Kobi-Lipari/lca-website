@@ -23,7 +23,7 @@ function daysAgo(days: number, hour = 10): string {
 
 const QUEUE: QueueResponse = {
   total: 6,
-  counts: { automation_failure: 1, email_failure: 1, approval: 0, support: 2, board_ticket: 0, club_report: 1, rep_request: 0, listing_report: 1, event_report: 0, payout_request: 0 },
+  counts: { automation_failure: 1, email_failure: 1, approval: 0, support: 2, board_ticket: 0, club_report: 1, rep_request: 0, listing_report: 1, event_report: 0, payout_request: 0, payment_review: 0 },
   items: [
     { kind: 'club_report', id: '1', source: 'Club report', title: 'Fixture Capital Chess Club', detail: 'The meeting night changed', since: daysAgo(16), href: '/admin/clubs' },
     { kind: 'support', id: 's1', source: 'Support ticket', title: 'Question about a fixture entry', detail: null, since: daysAgo(9), href: '/admin/support' },
