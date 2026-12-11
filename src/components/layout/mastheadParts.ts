@@ -86,3 +86,6 @@ export const SHEET_AFFILIATE_LINE = 'US Chess state affiliate · since 1915'
 
 /** The sheet's two buttons, Donate in gold and Contact outlined, as entries by id. */
 export const SHEET_BUTTONS = ['donate', 'contact'] as const satisfies readonly NavId[]
+
+/** The footer's trust facts, in the order the navy footer shows them: the affiliate, then the community line. The colophon's italic line is made of them too. */
+export const TRUST_FACTS = ['US Chess state affiliate', "Louisiana's chess community since 1915"] as const

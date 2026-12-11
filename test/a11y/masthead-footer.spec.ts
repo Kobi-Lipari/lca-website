@@ -16,6 +16,7 @@
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { SITE, appearanceControl, siteFooter } from './chrome'
 import { expect, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -42,9 +43,10 @@ async function openFooter(page: Page, route: string, width: number, scheme: 'lig
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
   await page.goto(route)
-  const footer = page.locator('footer[data-variant="colophon"]')
+  const footer = siteFooter(page)
   await footer.scrollIntoViewIfNeeded()
   await expect(footer).toBeVisible()
+  await expect(footer).toHaveAttribute('data-variant', 'colophon')
   await page.evaluate(() => document.fonts.ready)
   return footer
 }
@@ -66,7 +68,7 @@ for (const scheme of SCHEMES) {
             else await expect(row.nth(i), name).toHaveJSProperty('tagName', 'BUTTON')
           }
           // Appearance: Light, Dark, Automatic, in that order, with one chosen.
-          const group = footer.getByRole('group', { name: 'Appearance:' })
+          const group = appearanceControl(page)
           await expect(group.getByRole('button')).toHaveText(['Light', 'Dark', 'Automatic'])
           await expect(group.locator('[aria-pressed="true"]')).toHaveCount(1)
           // No card: nothing printed or mailed.
@@ -74,7 +76,7 @@ for (const scheme of SCHEMES) {
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
           // The home page is read whole; an inner page's own body is read by its own specs, so only the footer is here.
           const axe = new AxeBuilder({ page }).withTags(AXE_TAGS)
-          const results = await (route === '/' ? axe : axe.include('footer[data-variant="colophon"]')).analyze()
+          const results = await (route === '/' ? axe : axe.include(SITE.footer)).analyze()
           const found = results.violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => `${n.target.map(String).join(' ')} :: ${n.html.replace(/\s+/g, ' ').slice(0, 140)}`) }))
           await testInfo.attach(`axe-colophon-${width}-${scheme}.json`, { body: JSON.stringify(found, null, 2), contentType: 'application/json' })
           expect(found, `axe at ${width} on ${route} in ${scheme}`).toEqual([])
@@ -97,7 +99,7 @@ for (const scheme of SCHEMES) {
           expect(ring, `a ring on control ${i}`).toBe(true)
           if (i < count - 1) await page.keyboard.press('Tab')
         }
-        const group = footer.getByRole('group', { name: 'Appearance:' })
+        const group = appearanceControl(page)
         await group.getByRole('button', { name: 'Light' }).click()
         await expect(group.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
         expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false)

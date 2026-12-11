@@ -72,6 +72,7 @@ const newsSpecs = specs.filter((f) => /news-[^/]*\.spec\.ts$/.test(f))
 const followsSpecs = specs.filter((f) => /follows-[^/]*\.spec\.ts$/.test(f))
 const liveSpecs = specs.filter((f) => /(live-[^/]*|hall-tv)\.spec\.ts$/.test(f))
 const membershipSpecs = specs.filter((f) => /give-membership-[^/]*\.spec\.ts$/.test(f))
+const mastheadSpecs = specs.filter((f) => /masthead-[^/]*\.spec\.ts$/.test(f))
 const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
 const tournamentsSpecs = specs.filter((f) => /(tournaments-new|manual-event-page)\.spec\.ts$/.test(f))
 
@@ -96,9 +97,10 @@ describe('which project runs which file', () => {
       for (const file of liveSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of followsSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of membershipSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
+      for (const file of mastheadSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of sealSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of tournamentsSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
-      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
+      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f) && !mastheadSpecs.includes(f))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
     }
   })
 

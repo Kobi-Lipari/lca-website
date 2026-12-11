@@ -267,6 +267,9 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/AnnouncementBanner.tsx',
       'src/components/ImpersonationBanner.tsx',
       'src/components/layout/AboutMenu.tsx',
+      // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
+      'src/components/layout/ColophonFooter.tsx',
+      'src/components/layout/Masthead.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
       'src/components/layout/MyLcaMenu.tsx',

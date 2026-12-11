@@ -48,7 +48,6 @@ import { useMastheadForm, type MastheadForm } from '@/hooks/useMastheadForm'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { headerUtilities, navEntry, searchOn } from '@/lib/nav'
 import { cn } from '@/lib/utils'
-import '@/styles/homeHeritage.css'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
 const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => ({ default: m.DonateDialog })))
