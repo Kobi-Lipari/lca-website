@@ -67,6 +67,7 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m 
 const ScholasticPage = lazy(() => import('@/pages/ScholasticPage').then(m => ({ default: m.ScholasticPage })))
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
+const HouseholdCheckoutPage = lazy(() => import('@/pages/HouseholdCheckoutPage').then(m => ({ default: m.HouseholdCheckoutPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
 const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').then(m => ({ default: m.TournamentManagePage })))
 const AnnounceAskPage = lazy(() => import('@/pages/AnnounceAskPage').then(m => ({ default: m.AnnounceAskPage })))
@@ -235,6 +236,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/tournaments" element={<TournamentsPage />} />
             <Route path="/tournaments/:id" element={<TournamentDetailPage />} />
+            {FEATURES.householdCheckout && <Route path="/tournaments/:id/register" element={<HouseholdCheckoutPage />} />}
             <Route path="/tournaments/:id/pairings" element={<TournamentPairingsPage />} />
             {/* The live pages' own addresses exist only with newLive (WS07); with it off they draw "not found", as they always did. */}
             {FEATURES.newLive && <Route path="/tournaments/:id/standings" element={<TournamentStandingsPage />} />}
