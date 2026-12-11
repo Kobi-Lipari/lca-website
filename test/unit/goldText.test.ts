@@ -758,7 +758,8 @@ describe('the gold guard on the tree', () => {
     // level's heading) and the tab bar's current tab's icon, less one since decision 119 changed the marks of the
     // homepage's Facebook column, the contact page and the News page.
     // The event page (WS05, behind newEventPage) adds one on its light venue card, its map pin (its directions link takes no gold hover): 87.
-    expect(ink.length).toBe(86)
+    // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 90.
+    expect(ink.length).toBe(90)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',

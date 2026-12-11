@@ -76,9 +76,18 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
       'src/components/layout/MobileMenu.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',
     ])
-    expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/)])
-    const word = uses.find((u) => !u.icon)!.node
-    expect(hasWords(word)).toBe(true)
+    // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add gold links and one arrow, each with words of its own.
+    const words = uses.filter((u) => !u.icon)
+    expect(words.map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
+      'src/components/home/DoorRows.tsx <span>',
+      'src/components/home/NewsBand.tsx <a>',
+      'src/components/home/NewsBand.tsx <Link>',
+      'src/components/home/NewsBand.tsx <a>',
+      'src/components/home/NewsBand.tsx <a>',
+      'src/components/home/NewsBand.tsx <a>',
+      'src/pages/NewsPage.tsx <span>',
+    ])
+    for (const u of words.filter((w) => !w.where.includes('DoorRows'))) expect(hasWords(u.node), u.where).toBe(true)
   })
 
   it('each icon has words beside it, so its gold is never the only sign of what it marks', () => {

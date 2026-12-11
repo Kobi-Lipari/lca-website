@@ -1067,7 +1067,7 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     // 80 until decision 119 took the contact page's map pin away with its State row.
     expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
     // Gold-ink words: the word beside the News page's pin, under the new look.
-    expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/pages/NewsPage.tsx'])
+    expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/components/home/DoorRows.tsx', ...Array(5).fill('src/components/home/NewsBand.tsx'), 'src/pages/NewsPage.tsx'])
     const has = (file: string, words: string, tint: number) =>
       pairs.some((p) => p.where.startsWith(file) && p.words === words && p.layers.slice(1).some((l) => l.colour === '#c8a94a' && Math.abs(l.alpha - tint) < 1e-9))
     expect(has('src/components/StatusBadge.tsx', 'text-gold-ink-badge', 0.2)).toBe(true)
