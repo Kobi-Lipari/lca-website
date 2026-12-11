@@ -135,6 +135,7 @@ const SWITCHES = {
    */
   homeSidePanel: false,
 
+
   // Redesign, Phase 1 (brief 1.3). Off until each part is checked on a preview.
 
   /**

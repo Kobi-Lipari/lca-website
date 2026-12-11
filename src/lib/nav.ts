@@ -145,8 +145,8 @@ const ENTRIES = {
   // Under Clubs. No address is set for Suggest a club yet; /clubs/suggest is
   // this model's choice until the new clubs pages give it one.
   clubMap: { label: 'Club map', kind: 'page', href: '/clubs#map' },
-  // The public page for first-time organizers, which the homepage's Running an event? card and the third door open.
-  runTournament: { label: 'Run a tournament', kind: 'page', href: '/run-a-tournament' },
+  // The public page for first-time organizers, which the homepage's Running an event? card and the third door open. It waits for homeSidePanel, so it is listed only once the homepage that links it is on, and the page must be routed before that.
+  runTournament: { label: 'Run a tournament', kind: 'page', href: '/run-a-tournament', liveWith: 'homeSidePanel' },
   listClub: { label: 'List or update your club', kind: 'page', href: '/contact?subject=club' },
   suggestClub: { label: 'Suggest a club', kind: 'page', href: '/clubs/suggest', liveWith: 'newClubs' },
 

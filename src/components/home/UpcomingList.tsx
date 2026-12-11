@@ -22,7 +22,6 @@ import { eventIcs } from '@/lib/eventCalendar'
 import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import { milesBetween } from '@domain/clubs/distance'
-import { placeFor } from '@domain/clubs/nearZip'
 import { registrationOf } from '@domain/events/homeHero'
 import type { ApiChampion } from '@/areas/events/api'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -136,19 +135,20 @@ function EventRow({ t }: { t: UnifiedTournament }) {
 
 type NearState = { kind: 'off' } | { kind: 'asking' } | { kind: 'denied' } | { kind: 'ready'; within: (city: string | null) => boolean }
 
-/** Asks for the visitor's place once and says which cities lie within NEAR_MILES of it. */
-function askForPlace(done: (state: NearState) => void): void {
+/**
+ * Asks for the visitor's place once and says which cities lie within NEAR_MILES of it: the cities of the clubs
+ * that are, by the pins the club list holds. Partner events carry no pin of their own, so a club's city stands
+ * for the place; an event in a city with no pinned club is not near.
+ */
+function askForPlace(clubs: readonly SideClub[], done: (state: NearState) => void): void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) { done({ kind: 'denied' }); return }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       const here = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }
-      done({
-        kind: 'ready',
-        within: (city) => {
-          const found = city ? placeFor(city) : null
-          return !!found && 'point' in found && milesBetween(here, found.point) <= NEAR_MILES
-        },
-      })
+      const cities = new Set(clubs
+        .filter((c) => c.city && typeof c.latitude === 'number' && typeof c.longitude === 'number' && milesBetween(here, { latitude: c.latitude, longitude: c.longitude }) <= NEAR_MILES)
+        .map((c) => (c.city as string).trim().toLowerCase()))
+      done({ kind: 'ready', within: (city) => !!city && cities.has(city.trim().toLowerCase()) })
     },
     () => done({ kind: 'denied' }),
     { maximumAge: 600_000, timeout: 10_000 },
@@ -169,7 +169,7 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
     setFilter(next)
     if (next === 'near' && near.kind === 'off') {
       setNear({ kind: 'asking' })
-      askForPlace(setNear)
+      askForPlace(clubs, setNear)
     }
   }
 

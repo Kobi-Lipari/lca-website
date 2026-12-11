@@ -20,6 +20,9 @@ export interface SideClub {
   id: string
   name: string
   meeting_schedule?: string | null
+  city?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export interface WeekendData {
