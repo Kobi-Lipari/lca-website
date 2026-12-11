@@ -411,6 +411,16 @@ const SWITCHES = {
   eventDayCard: false,
 
   /**
+   * The member card's signed QR: GET /api/me/card issues it, /dashboard/card
+   * draws it with a "Show my card" full-screen view, and the console's check-in
+   * stage takes a scanned card. Off, none of it shows and the server answers
+   * 404. Needs eventDayCard for the page. Turned on with MEMBER_CARD_QR_ON in
+   * functions/utils/memberCard.ts, in the same change;
+   * test/unit/member-card-qr-switch.test.ts holds the two equal.
+   */
+  memberCardQr: false,
+
+  /**
    * The sign-in library loads after the first paint on public pages: a
    * visitor with no stored session and no sign-in link in the address is
    * known to be signed out without it, so the page draws signed out at once

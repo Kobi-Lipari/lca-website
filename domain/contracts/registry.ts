@@ -186,6 +186,7 @@ import {
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
+import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -452,6 +453,10 @@ export const contracts = {
   'admin/tournaments/[id]/rating-report': {
     GET: { response: ratingReportResponseSchema },
   },
+  // A scanned member card checks its member in, once (memberCardQr); answers a name and a membership status only.
+  'admin/tournaments/[id]/checkin-card': {
+    POST: { request: checkInCardRequestSchema, response: checkInCardResponseSchema },
+  },
   'admin/tournaments/[id]/registration': {
     PATCH: { request: registrationSettingsRequestSchema, response: adminTournamentResponseSchema },
   },
@@ -536,6 +541,10 @@ export const contracts = {
     GET: { response: followsResponseSchema },
     POST: { request: followRequestSchema, response: followsResponseSchema },
     DELETE: { request: followRequestSchema, response: followsResponseSchema },
+  },
+  // The signed-in member's own card and its signed token (memberCardQr).
+  'me/card': {
+    GET: { response: memberCardResponseSchema },
   },
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {

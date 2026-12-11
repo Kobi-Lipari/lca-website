@@ -174,6 +174,6 @@ export function useEventConsole(id: string | undefined) {
   return {
     data, error, loading, busy, saving, savedGameId, report, reportLoading,
     sync: { waiting, syncedAt },
-    checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
+    reload, checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
   }
 }
