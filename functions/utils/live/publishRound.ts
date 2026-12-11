@@ -8,14 +8,14 @@
 // - Rounds go out in order: every earlier round that has pairings in the section must already be
 //   published there, so a player never sees round 3 before round 2.
 // - Unpublishing goes the other way: a round comes back only while no later round is published in the
-//   section.
+//   section, and, unless the request passes force, only while the round has no results entered.
 // - Both are idempotent. A repeat changes nothing, bumps no version and says so (`changed: false`).
 // - Publishing sets live_state = 'live' and current_round to the latest published round; taking back the
 //   last published round returns an event that was live to idle. A finished event is left alone.
 export interface SectionRow { id: string; name: string }
 
 export type PublishOutcome =
-  | { ok: true; round: number; changed: boolean; sections: Array<{ id: string; name: string; published: boolean }>; liveState: string; currentRound: number | null }
+  | { ok: true; round: number; changed: boolean; sections: Array<{ id: string; name: string; published: boolean }>; liveState: string; currentRound: number | null; resultsEntered: number }
   | { ok: false; status: 400 | 404 | 409; error: string }
 
 interface EventRow { id: string; name: string; rounds: number; live_state: string; current_round: number | null }
@@ -76,10 +76,15 @@ async function summary(db: D1Database, tournamentId: string, round: number, sect
   const event = await readEvent(db, tournamentId)
   const paired = await pairedRounds(db, tournamentId)
   const published = await publishedRounds(db, tournamentId)
+  const entered = await db.prepare(
+    `SELECT COUNT(*) AS n FROM tournament_games
+      WHERE tournament_id = ? AND round = ? AND section_id IS NOT NULL AND result NOT IN ('pending', 'bye')`,
+  ).bind(tournamentId, round).first<{ n: number }>()
   return {
     ok: true,
     round,
     changed,
+    resultsEntered: entered?.n ?? 0,
     sections: sections
       .filter((s) => paired.get(s.id)?.includes(round))
       .map((s) => ({ id: s.id, name: s.name, published: published.get(s.id)?.includes(round) ?? false })),
@@ -137,7 +142,7 @@ export async function publishRoundFor(
 
 export async function unpublishRoundFor(
   db: D1Database,
-  ask: { tournamentId: string; round: number; sectionIds?: readonly string[] | null },
+  ask: { tournamentId: string; round: number; sectionIds?: readonly string[] | null; force?: boolean },
 ): Promise<PublishOutcome> {
   const { tournamentId, round } = ask
   const ready = await prepare(db, tournamentId, round, ask.sectionIds ?? null)
@@ -154,6 +159,17 @@ export async function unpublishRoundFor(
     const later = (published.get(s.id) ?? []).find((r) => r > round)
     if (later !== undefined) {
       return { ok: false, status: 409, error: `Round ${later} is published. Take back the latest round first.` }
+    }
+  }
+
+  if (ask.force !== true) {
+    const marks = targets.map(() => '?').join(',')
+    const entered = await db.prepare(
+      `SELECT COUNT(*) AS n FROM tournament_games
+        WHERE tournament_id = ? AND round = ? AND section_id IN (${marks}) AND result NOT IN ('pending', 'bye')`,
+    ).bind(tournamentId, round, ...targets.map((s) => s.id)).first<{ n: number }>()
+    if ((entered?.n ?? 0) > 0) {
+      return { ok: false, status: 409, error: `Round ${round} has ${entered!.n} result${entered!.n === 1 ? '' : 's'} entered. Taking it back hides them from players. Confirm to take it back anyway.` }
     }
   }
 

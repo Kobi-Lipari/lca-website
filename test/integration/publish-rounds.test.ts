@@ -40,7 +40,7 @@ async function paired(): Promise<LiveSeed> {
   return s
 }
 const post = (s: LiveSeed, round: number, as?: string, body?: unknown) => invoke(publish, { method: 'POST', params: { id: s.tournamentId, round: String(round) }, as, body })
-const del = (s: LiveSeed, round: number, as?: string) => invoke(unpublish, { method: 'DELETE', params: { id: s.tournamentId, round: String(round) }, as })
+const del = (s: LiveSeed, round: number, as?: string, body?: unknown) => invoke(unpublish, { method: 'DELETE', params: { id: s.tournamentId, round: String(round) }, as, body })
 const rows = async (s: LiveSeed) => (await env.DB.prepare('SELECT round, version, published_by FROM round_publications WHERE tournament_id = ? ORDER BY round').bind(s.tournamentId).all<{ round: number; version: number; published_by: string }>()).results
 const tournament = (s: LiveSeed) => env.DB.prepare('SELECT live_state, current_round FROM tournaments WHERE id = ?').bind(s.tournamentId).first<{ live_state: string; current_round: number | null }>()
 const liveRounds = async (s: LiveSeed) => {
@@ -156,11 +156,35 @@ describe('taking a round back', () => {
     expect(await tournament(s)).toEqual({ live_state: 'live', current_round: 1 })
     const again = await del(s, 2, admin)
     expect(await again.json()).toMatchObject({ changed: false })
-    expect((await del(s, 1, admin)).status).toBe(200)
+    expect((await del(s, 1, admin, { force: true })).status).toBe(200)
     expect(await rows(s)).toEqual([])
     expect(await tournament(s)).toEqual({ live_state: 'idle', current_round: null })
     const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'round_unpublish'`).first<{ n: number }>()
     expect(n!.n).toBe(2)
+  })
+
+  it('refuses a round with results entered unless force is passed, and says how many', async () => {
+    const s = await paired()
+    const admin = await seedAdmin()
+    await post(s, 1, admin)
+    const refused = await del(s, 1, admin)
+    expect(refused.status).toBe(409)
+    expect((await refused.json<{ error: string }>()).error).toContain('2 results entered')
+    expect(await rows(s)).toHaveLength(1)
+    expect((await del(s, 1, admin, { force: false })).status).toBe(409)
+    const forced = await del(s, 1, admin, { force: true })
+    expect(forced.status).toBe(200)
+    expect(await rows(s)).toEqual([])
+  })
+
+  it('does not count pending games or byes as results', async () => {
+    const s = await paired()
+    const admin = await seedAdmin()
+    await post(s, 2, admin).catch(() => {})
+    await post(s, 1, admin)
+    await post(s, 2, admin)
+    expect(await (await invoke(status, { params: { id: s.tournamentId, round: '2' }, as: admin })).json()).toMatchObject({ resultsEntered: 0 })
+    expect((await del(s, 2, admin)).status).toBe(200)
   })
 
   it('does not call the alerts seam', async () => {
@@ -169,7 +193,7 @@ describe('taking a round back', () => {
     await post(s, 1, admin)
     const hook = vi.fn(async () => {})
     publishHooks.afterPublish = hook
-    await del(s, 1, admin)
+    await del(s, 1, admin, { force: true })
     expect(hook).not.toHaveBeenCalled()
   })
 

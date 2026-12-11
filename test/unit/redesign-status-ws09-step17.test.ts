@@ -249,8 +249,8 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the parts against the files', () => 
 
   it('lists every caller the case runs, in its order, with the mail stream\'s line', () => {
     const callers = bullet(block, '- **The callers.**')
-    // The scanner's two callers (WS15), the live answer's (WS07) and the round publish's (WS08) joined the case after this step; the record names the step's own sixteen.
-    const later = ['POST /api/admin/tournaments/[id]/rounds/[round]/publish', 'GET /api/tournaments/[id]/live', 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', 'GET /api/tournaments/[id]/scanned-games']
+    // The scanner's two callers (WS15) the live answer's (WS07) and a director's publish of a round (WS07, WS08) joined the case after this step; the record names the step's own sixteen.
+    const later = ['GET /api/tournaments/[id]/live', 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', 'GET /api/tournaments/[id]/scanned-games', 'POST /api/admin/tournaments/[id]/rounds/[round]/publish']
     const all = [...read(EVENTS_TEST).matchAll(/\{ label: '([A-Z]+ \/api\/[^']+)'|label: '([A-Z]+ \/api\/[^']+)',/g)].map((m) => m[1] ?? m[2])
     expect(all.filter((label) => later.includes(label))).toEqual(later)
     const labels = all.filter((label) => !later.includes(label))
@@ -319,7 +319,7 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the parts against the files', () => 
     expect(read(CONTRACT_TEST)).toContain("contracts['admin/tournaments/[id]/directors'].DELETE")
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(39)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 87') // moved to 88 by GET /api/news getting its contract (WS10, the list's one line out), and before it: moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 88') // moved to 88 by GET /api/news getting its contract (WS10, the list's one line out), and before it: moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(103)')
   })
