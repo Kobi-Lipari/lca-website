@@ -120,7 +120,7 @@ describe('the homepage with homeV2 on', () => {
     setSwitches({ homeV2: true })
     const { container } = draw()
     await waitFor(() => expect(container.querySelector('[data-slot="home-top"]')).not.toBeNull())
-    expect(container.querySelectorAll('input[type="search"], [role="search"]').length).toBeLessThanOrEqual(1)
+    expect(container.querySelectorAll('[role="search"]').length).toBe(1)
   })
 })
 

@@ -9,7 +9,7 @@
 // npm run test:a11y), which may turn switches on through VITE_FLAGS; see
 // applyFlagOverrides at the end of this file.
 
-const SWITCHES = {
+const DECLARED = {
   /**
    * The "By organizer" column on the Tournaments page, which lets visitors
    * filter by LCA club. Off until clubs are given permission to run their
@@ -554,7 +554,7 @@ const SWITCHES = {
 } as const
 
 /** The name of one switch. */
-export type FeatureName = keyof typeof SWITCHES
+export type FeatureName = keyof typeof DECLARED
 
 /** Every switch, on or off. */
 export type Features = { readonly [K in FeatureName]: boolean }
@@ -575,6 +575,12 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
   for (const key of HOME_V2_PART_KEYS) if (!except.has(key)) out[key] = true
   return out as Features
 }
+
+/** The switches exactly as declared above, before homeV2 brings its parts with it. */
+export const DECLARED_SWITCHES: Features = DECLARED
+
+/** The switches as written above, with every part of the new homepage on when homeV2 is. */
+const SWITCHES: Features = homeV2Parts(DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
 export const FLAG_OVERRIDE_MODE = 'a11y'
@@ -611,5 +617,5 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
 // becomes plain `FEATURES = SWITCHES` and VITE_FLAGS never reaches the site.
 export const FEATURES: Features =
   import.meta.env.MODE === 'a11y'
-    ? applyFlagOverrides(homeV2Parts(SWITCHES), import.meta.env.MODE, import.meta.env.VITE_FLAGS)
-    : homeV2Parts(SWITCHES)
+    ? applyFlagOverrides(SWITCHES, import.meta.env.MODE, import.meta.env.VITE_FLAGS)
+    : SWITCHES
