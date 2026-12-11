@@ -49,7 +49,8 @@ describe('what /clubs draws for an answer that is not the usual one', () => {
     draw()
     expect(await screen.findByText(NO_CLUBS)).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.queryByRole('list')).toBeNull()
+    // No list but the hero's breadcrumbs (Home > Clubs).
+    expect(screen.queryAllByRole('list').filter((l) => !l.closest('nav[aria-label="Breadcrumb"]'))).toHaveLength(0)
   })
 
   it('draws today\'s Clubs page whole when even one row is today\'s, never a directory with a gap in it', async () => {

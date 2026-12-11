@@ -3706,7 +3706,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       }
       report[where] = { ...mark, responses: bodies.length }
     }
-    // /about: the page's own logo, drawn at 160 pixels, keeps the 400 pixel file; the footer's place is the mark's.
+    // /about: the page's own logo, on the hero's plate at 124 pixels, keeps the 400 pixel file; the footer's place is the mark's.
     await page.goto('about:blank')
     await page.setViewportSize({ width: 1280, height: 800 })
     const aboutWatched = watchResponses(page)
@@ -3714,7 +3714,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     await throughThePage(page, aboutWatched.open)
     await expect(footerMark(page), 'the footer\'s mark on /about').toHaveCount(1)
     await expect(siteFooter(page).locator('img'), 'no image in the footer on /about').toHaveCount(0)
-    const own = page.locator('main [data-slot="lca-logo-mat"] img')
+    const own = page.locator('main [data-slot="page-seal"] img')
     await expect(own).toHaveCount(1)
     await expect.poll(() => own.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
     const ownPath = await own.evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname)

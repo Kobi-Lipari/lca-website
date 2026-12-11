@@ -47,7 +47,7 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { SITE, brandLink, footerImages, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
-import { expect, test } from './support'
+import { expect, holdTodaysHero, test } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -215,11 +215,11 @@ test.describe('forced colours (a Windows contrast theme)', () => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme })
       await openAbout(page, 1280)
-      // On a11y-on /about's framed one, which is not the chrome's: the footer has drawn the rook mark in its place since the
+      // On a11y-on /about's one on the hero's plate (pageHeaderSeal), which is not the chrome's: the footer has drawn the rook mark in its place since the
       // chrome design review that followed decision 118. With newLook off, today's two images.
       const logos: Locator[] = []
       if (testInfo.project.name === ON) {
-        logos.push(page.locator('main [data-slot="lca-logo-mat"] [data-slot="lca-logo"]'))
+        logos.push(page.locator('main [data-slot="page-seal"] [data-slot="lca-logo"]'))
       } else {
         await ifToday(testInfo, 'header', 1280, 'today\'s image in the header, with newLook off', () => {
           logos.push(headerImages(page))
@@ -302,6 +302,8 @@ test.describe('/about\'s frame in the looks', () => {
 
   test('a11y-on: the surface (the heritage cream, white, the dark surface) with its hairline, nothing laid over the logo and nothing recolouring it', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
+    // The frame is drawn only with pageHeaderSeal off; with it on the logo is on the hero's plate.
+    await holdTodaysHero(page)
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       for (const look of ['heritage', 'base'] as const) {

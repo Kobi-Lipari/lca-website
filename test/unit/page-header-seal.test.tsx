@@ -10,7 +10,8 @@
 //   one img file with empty words (the title says what the page is) and takes
 //   no class of its own, so it is never recoloured.
 // - The trail is a Breadcrumb list from 640 pixels with the page last and not a
-//   link, and on a phone one back link to the step above the page.
+//   link, and on a phone one back link to the step above the page. It heads the
+//   column beside the plate, right above the title.
 // - The two event heroes draw the same plate and trail with the switch on and
 //   their own back link with it off.
 import { cleanup, render } from '@testing-library/react'
@@ -106,6 +107,21 @@ describe('PageHero with pageHeaderSeal on', () => {
     expect(back.textContent).toContain('About')
   })
 
+  it('puts the trail in the column beside the plate, right above the title, not over the plate', () => {
+    flags.pageHeaderSeal = true
+    const c = draw(<PageHero title="Board" subtitle="Officers" meta={<span>Feb 13</span>} trail={TRAIL} />)
+    const trail = c.querySelector('[data-slot="hero-trail"]')!
+    const h1 = c.querySelector('h1')!
+    expect(trail.parentElement).toBe(h1.parentElement)
+    expect(trail.nextElementSibling).toBe(h1)
+    const column = trail.parentElement!.parentElement!
+    expect(column.className).toContain('sm:flex-col')
+    expect(column.className).toContain('sm:justify-center')
+    expect(column.textContent).toContain('Officers')
+    expect(column.textContent).toContain('Feb 13')
+    expect(column.contains(c.querySelector('[data-slot="page-seal"]'))).toBe(false)
+  })
+
   it('falls back to the page\'s own back link when it has no trail', () => {
     flags.pageHeaderSeal = true
     const c = draw(<PageHero title="Board" backTo={{ to: '/about', label: 'About' }} />)
@@ -136,5 +152,9 @@ describe('the event band', () => {
     expect(c.querySelectorAll('[data-slot="page-seal"]')).toHaveLength(1)
     expect([...c.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map((li) => li.textContent)).toEqual(['Home', 'Tournaments', 'Bayou Open'])
     expect(c.querySelector('[data-slot="hero-trail"] > a')!.getAttribute('href')).toBe('/tournaments')
+    // The trail heads the column beside the plate, with the h1 under it in that column.
+    const column = c.querySelector('[data-slot="page-seal"]')!.nextElementSibling!
+    expect(column.firstElementChild!.getAttribute('data-slot')).toBe('hero-trail')
+    expect(column.querySelector('h1')!.textContent).toBe('Bayou Open')
   })
 })

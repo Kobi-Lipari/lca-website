@@ -93,6 +93,7 @@ export function ContactPage() {
     <div>
       <PageHero
         title="Contact us"
+        trail={[{ label: 'Home', to: '/' }, { label: 'Contact' }]}
         subtitle={selectedSeat ? `Your message will go to the ${selectedSeat.role}.` : 'Reach the board, or ask a general question.'}
       />
 
@@ -161,7 +162,7 @@ export function ContactPage() {
                 <MessageSquare className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
                   <p className="font-medium text-foreground">Technical support</p>
-                  <p className="text-muted-foreground">Site problems go to the same place: use the form above, or the <a href="/support" className="text-ink hover:underline dark:underline">support ticket system</a>.</p>
+                  <p className="text-muted-foreground">Site problems go to the same place: use the form above, or the <a href="/support" className="text-ink underline underline-offset-2 hover:no-underline">support ticket system</a>.</p>
                 </div>
               </div>
             </div>
