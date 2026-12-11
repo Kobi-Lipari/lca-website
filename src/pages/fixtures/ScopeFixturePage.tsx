@@ -26,6 +26,7 @@ import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHome
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 import { ScannerFixturePage } from './ScannerFixturePage'
+import { HomeBandsFixturePage } from './HomeBandsFixturePage'
 /** Fixture name to the look its container is drawn in. */
 const FIXTURE_SCOPES: Record<string, ThemeScopeName> = {
   base: 'base',
@@ -61,7 +62,8 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name === 'self-serve' || name === 'series-admin' || name.startsWith('admin-') || name.startsWith('household-') ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name === 'self-serve' || name === 'series-admin' || name === 'home-bands' || name.startsWith('admin-') || name.startsWith('household-') ? `Fixture: ${name}` : 'Fixture not found')
+  if (name === 'home-bands') return <HomeBandsFixturePage />
   if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'self-serve') return <SelfServeFixture />; if (name === 'series-admin') return <SeriesAdminFixture />; if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />; if (name === 'household-checkout' || name === 'household-order' || name === 'household-review') return <HouseholdCheckoutFixture order={name === 'household-order'} held={name === 'household-review'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup' || name === 'publish-round' || name === 'console-offline') return <WorkspaceFixturePage name={name} />
