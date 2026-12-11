@@ -864,10 +864,10 @@ describe('the gold guard on the tree', () => {
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
-      // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them.
-      'src/pages/TournamentsPage.tsx:607 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:622 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:634 <FilterDropdown> on=navy -> navy',
+      // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
+      'src/pages/TournamentsPage.tsx:597 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:612 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:624 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1270,7 +1270,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'the tournaments filter drawn on its navy hero without on="navy"',
       // The State filter, the first of the three in the hero since decision 116.
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
-      'src/pages/TournamentsPage.tsx:607 ',
+      'src/pages/TournamentsPage.tsx:597 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [
