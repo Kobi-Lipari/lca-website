@@ -119,8 +119,9 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
 /** The side events show at most this many rows. */
 const SIDE_EVENT_ROWS = 3
 
-const PANEL_BUTTON =
-  'inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#C8A94A] px-[17px] py-[11px] text-sm font-semibold text-[#1A2744] hover:bg-[#D9BF73]'
+const PANEL_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-[10px] px-[17px] py-[11px] text-sm font-semibold'
+/** The gold button's colours (gold ground, navy words), as style: they are fixed on the photo in both looks. */
+const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 
 function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number }) {
   const tournaments = navEntry('tournaments').href ?? ''
@@ -135,7 +136,7 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
         <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>Nothing on the calendar right now.</h2>
         <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Clubs meet all year, so there is always a game to find.</p>
         <div className="mt-5">
-          <Link to={navEntry('clubs').href ?? ''} className={PANEL_BUTTON}>Find a club</Link>
+          <Link to={navEntry('clubs').href ?? ''} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>Find a club</Link>
         </div>
       </div>
     )
@@ -169,7 +170,7 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
         <span aria-hidden="true">{dateRangeWords(start, end)}</span>
         <span className="sr-only">{eventDates(event)}</span>
       </p>
-      <h2 className="mt-2.5 text-[23px] text-white" style={HEADING_FONT}>{event.name}</h2>
+      <h2 className="mt-2.5 text-[23px]" style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
       <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{line}</p>
       {sides.length > 0 && (
         <div className="mt-[18px]">
@@ -186,11 +187,11 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
       )}
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         {link?.external ? (
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className={PANEL_BUTTON}>
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>
             See the event<ArrowUpRight aria-hidden="true" className="ml-1 size-4" /><span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
-          <Link to={link?.href ?? tournaments} className={PANEL_BUTTON}>See the event</Link>
+          <Link to={link?.href ?? tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>See the event</Link>
         )}
         <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold" style={{ color: GOLD_ON_PHOTO }}>
           {allText}
@@ -226,7 +227,7 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   return (
-    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden bg-[#0D1322] text-white dark:bg-[#0B0E15]">
+    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white [background:#0D1322] dark:[background:#0B0E15]">
       <img
         src={heroPhoto}
         alt=""
@@ -240,7 +241,7 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
         <div className="min-w-0">
           {status && (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
-              <span aria-hidden="true" className="size-2 flex-none rounded-full bg-[#C8A94A]" />
+              <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
               {status}
             </p>
           )}
@@ -257,8 +258,8 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
                 <li key={chip.label} className="flex-none">
                   <Link
                     to={chipAddress(chip.filters)}
-                    className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 py-[7px] text-[13px] font-medium text-white hover:bg-white/10"
-                    style={{ border: hairline(0.4) }}
+                    className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 py-[7px] text-[13px] font-medium text-white"
+                    style={{ border: hairline(0.4), color: '#FFFFFF' }}
                   >
                     {chip.label}
                   </Link>
