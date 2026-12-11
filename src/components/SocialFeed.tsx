@@ -152,7 +152,7 @@ function Pictures({ post }: { post: SocialPost }) {
         <img src={first} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-muted object-cover" />
         {post.video && (
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-brand-navy/80 text-white">
+            <span className="flex size-12 items-center justify-center rounded-full bg-brand-navy/90 text-white">
               <PlayMark />
               <span className="sr-only">Video</span>
             </span>
