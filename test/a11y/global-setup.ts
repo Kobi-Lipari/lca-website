@@ -133,7 +133,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant | A11yFollowsVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -288,8 +288,27 @@ export const A11Y_LIVE_VARIANT: A11yLiveVariant = {
   persist: `${A11Y_PERSIST}/live`,
 }
 
-/** All ten builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, then the News build. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT]
+/** The follow star's build's type, apart from A11yVariant for the same reason as the email build's. */
+export interface A11yFollowsVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-follows'
+}
+
+/**
+ * The build for the follow star (WS07) alone: the a11y-on build's seven switches and followerAlerts, nothing
+ * else, on its own port, inspector port and database, served from the tree's functions/. Only
+ * test/a11y/follows-*.spec.ts runs on it. The switch stays off in the app itself; only this build turns it on.
+ */
+export const A11Y_FOLLOWS_VARIANT: A11yFollowsVariant = {
+  name: 'a11y-follows',
+  dist: 'dist-a11y-follows',
+  flags: `${a11yOnFlags()},followerAlerts`,
+  port: 8812,
+  inspectorPort: 9242,
+  persist: `${A11Y_PERSIST}/follows`,
+}
+
+/** All eleven builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the News build, the live pages build, then the follow star's build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

@@ -38,7 +38,7 @@ const emailSpecs = specs.filter((f) => /email-[^/]*\.spec\.ts$/.test(f))
 describe('the email build', () => {
   it('is a fourth entry beside the other three, which keep their names', () => {
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-news', 'a11y-live'])
+    expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-news', 'a11y-live', 'a11y-follows'])
   })
 
   it('is the a11y-on build\'s switches and mailOnePage and mailRequestsTab, nothing else', () => {
