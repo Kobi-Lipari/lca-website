@@ -133,7 +133,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant | A11yTournamentsVariant | A11yFollowsVariant | A11yMembershipVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant | A11yTournamentsVariant | A11yFollowsVariant | A11yMembershipVariant | A11yMastheadVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -348,8 +348,29 @@ export const A11Y_MEMBERSHIP_VARIANT: A11yMembershipVariant = {
   persist: `${A11Y_PERSIST}/membership`,
 }
 
-/** All thirteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, the follow star's build, then the Membership and Give build. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_MEMBERSHIP_VARIANT]
+/** The tucked masthead build's type, apart from A11yVariant for the same reason as the clubs build's. */
+export interface A11yMastheadVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-masthead'
+}
+
+/**
+ * The build for the home page's tucked masthead, the phone Menu sheet's two buttons and the colophon footer alone: the
+ * a11y-on build's switches, mastheadTucked and footerColophon, nothing else, on its own port, inspector port and
+ * database, served from the tree's functions/. Only test/a11y/masthead-*.spec.ts runs on it. The two switches stay off
+ * in the app itself; only this build turns them on. It is a build of its own, and not two switches added to a11y-on,
+ * since they change the header and the footer of every page, which the specs that read a11y-on with them off expect.
+ */
+export const A11Y_MASTHEAD_VARIANT: A11yMastheadVariant = {
+  name: 'a11y-masthead',
+  dist: 'dist-a11y-masthead',
+  flags: `${a11yOnFlags()},mastheadTucked,footerColophon`,
+  port: 8830,
+  inspectorPort: 9260,
+  persist: `${A11Y_PERSIST}/masthead`,
+}
+
+/** All fourteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, the follow star's build, then the Membership and Give build, then the tucked masthead build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_MASTHEAD_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

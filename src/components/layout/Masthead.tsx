@@ -38,18 +38,23 @@ import { lazy, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { LcaLogo } from '@/components/LcaLogo'
 import { MyLcaMenu } from '@/components/layout/MyLcaMenu'
+import { useDock } from '@/components/layout/dockParts'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { SearchTrigger } from '@/components/layout/SearchTrigger'
 import { joinSlotOf, logInFrom, useOnDemandPart } from '@/components/layout/headerParts'
 import { joinLink, ruledLinks } from '@/components/layout/mastheadParts'
 import { useAuth } from '@/contexts/auth-context'
 import { useMastheadForm, type MastheadForm } from '@/hooks/useMastheadForm'
+import { useTabletScreen } from '@/hooks/useWideScreen'
 import { headerUtilities, navEntry, searchOn } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import '@/styles/homeHeritage.css'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
 const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => ({ default: m.DonateDialog })))
+
+/** The Menu sheet, fetched the first time the phone's Menu tab asks for it. */
+const MobileMenu = lazy(() => import('@/components/layout/MobileMenu').then((m) => ({ default: m.MobileMenu })))
 
 /** The brand link's name: the name as the masthead writes it, with the word home. */
 export const MASTHEAD_HOME_NAME = 'The Louisiana Chess Association, home'
@@ -78,6 +83,10 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
   const location = useLocation()
   const donation = useOnDemandPart()
   const donateRef = useRef<HTMLButtonElement>(null)
+  /** Set while the donation dialog was asked for by the Menu sheet's Donate, whose focus goes back to the dock's way back. */
+  const donateFromSheet = useRef(false)
+  const dock = useDock()
+  const drawer = useTabletScreen()
   const signedIn = !auth.loading && !!auth.user
   const [, , slot] = headerUtilities({ signedIn, joinSlot: signedIn ? joinSlotOf(auth) : undefined })
   const join = joinLink(slot)
@@ -88,6 +97,11 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
   const phone = form === 'phone'
   const tablet = form === 'tablet'
   const search = searchOn()
+
+  /** Where the focus goes back to when the sheet, or the dialog the sheet's Donate asked for, closes: the control that opened the sheet (the Menu tab), by the dock's way back. */
+  const back = (): HTMLElement | null => (dock ? dock.returnFocus() : null)
+  const backFromSheet = (): HTMLElement | null => (dock?.isSheetOpen() ? null : back())
+  const backFromDonation = (): HTMLElement | null => (donateFromSheet.current ? back() : donateRef.current)
 
   const brand = (
     <Link
@@ -159,7 +173,15 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
                 )}
                 {!tablet &&
                   (donate.href === null ? (
-                    <button ref={donateRef} type="button" onClick={donation.show} className={DONATE}>
+                    <button
+                      ref={donateRef}
+                      type="button"
+                      onClick={() => {
+                        donateFromSheet.current = false
+                        donation.show()
+                      }}
+                      className={DONATE}
+                    >
                       {donate.label}
                     </button>
                   ) : (
@@ -191,14 +213,36 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
           </>
         )}
       </div>
+      {dock && !folded && dock.sheet.drawn && (
+        // The Menu tab of the phone's tab bar opens the dock's one sheet, which the bar on screen draws: the masthead
+        // while it is on screen (the condensed bar draws it once the masthead has folded).
+        <OnDemand
+          notice="The menu could not be loaded. Reload the page to try again."
+          onFailed={() => dock.sheet.setOpen(false)}
+          returnFocus={back}
+          tries={dock.sheet.tries}
+        >
+          <MobileMenu
+            open={dock.sheet.open}
+            onOpenChange={dock.sheet.setOpen}
+            shape={drawer ? 'drawer' : 'full'}
+            id={dock.sheetId}
+            returnFocus={backFromSheet}
+            onDonate={() => {
+              donateFromSheet.current = true
+              donation.show()
+            }}
+          />
+        </OnDemand>
+      )}
       {donate.href === null && donation.drawn && (
         <OnDemand
           notice="The donation form could not be loaded. Reload the page to try again."
           onFailed={() => donation.setOpen(false)}
-          returnFocus={() => donateRef.current}
+          returnFocus={backFromDonation}
           tries={donation.tries}
         >
-          <DonateDialog open={donation.open} onOpenChange={donation.setOpen} returnFocus={() => donateRef.current} />
+          <DonateDialog open={donation.open} onOpenChange={donation.setOpen} returnFocus={backFromDonation} />
         </OnDemand>
       )}
     </header>
