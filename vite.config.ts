@@ -284,9 +284,9 @@ export default defineConfig({
         // ask for the sign-in library.
         codeSplitting: {
           groups: [
-            // Vite's loader for files fetched on demand keeps the file of its own name (test/unit/heritage-edges.test.ts drives it).
-            { name: 'preload-helper', priority: 20, test: /vite[\\/]preload-helper/ },
             { name: 'features', test: /[\\/]src[\\/]lib[\\/]features\.ts$/ },
+            // Vite's loader for files fetched on demand stays a file of its own where several files use it (test/unit/heritage-edges.test.ts drives it).
+            { name: 'preload-helper', priority: 20, minShareCount: 2, test: /vite[\\/]preload-helper/ },
             // The small modules the first script and most pages share, and the router and React, as one file instead of fifteen: a request costs a round trip on a slow line.
             { name: 'core', test: /([\\/]node_modules[\\/](react|react-router)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/]useNow|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge)|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
             // The icons the pages draw, one file in place of one request for each.
