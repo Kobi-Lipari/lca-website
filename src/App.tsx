@@ -78,6 +78,7 @@ const WorkspacePage = lazy(() => import('@/pages/WorkspacePage').then(m => ({ de
 const YourClubPage = lazy(() => import('@/pages/YourClubPage').then(m => ({ default: m.YourClubPage })))
 const MyRegionPage = lazy(() => import('@/pages/MyRegionPage').then(m => ({ default: m.MyRegionPage })))
 const MyRegionClubPage = lazy(() => import('@/pages/MyRegionClubPage').then(m => ({ default: m.MyRegionClubPage })))
+const PartnerEventPage = lazy(() => import('@/pages/PartnerEventPage').then(m => ({ default: m.PartnerEventPage })))
 const TournamentsPage = lazy(() => import('@/pages/TournamentsPage').then(m => ({ default: m.TournamentsPage })))
 // The accessibility test build's fixture page (vite build --mode a11y, see
 // test/a11y). The build replaces import.meta.env.MODE with the mode's name,
@@ -234,6 +235,7 @@ function App() {
             {/* ── Public ── */}
             <Route path="/" element={<HomePage />} />
             <Route path="/tournaments" element={<TournamentsPage />} />
+            {FEATURES.newTournaments && <Route path="/tournaments/p/:slug" element={<PartnerEventPage />} />}
             <Route path="/tournaments/:id" element={<TournamentDetailPage />} />
             <Route path="/tournaments/:id/pairings" element={<TournamentPairingsPage />} />
             {/* The live pages' own addresses exist only with newLive (WS07); with it off they draw "not found", as they always did. */}

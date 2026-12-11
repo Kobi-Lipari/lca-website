@@ -11,6 +11,7 @@ import { RegistrationReminderButton } from '@/areas/registration/components/Regi
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
+import { EventsDiscovery } from '@/areas/events/components/discovery/EventsDiscovery'
 import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import {
@@ -349,7 +350,15 @@ function LoadingBody({ view }: { view: TournamentQuery['view'] }) {
   )
 }
 
+/**
+ * /tournaments. With newTournaments on, the new list with its four views (WS04, src/areas/events/components/discovery);
+ * with it off, today's page below, unchanged, until the switch is turned on and today's page is removed.
+ */
 export function TournamentsPage() {
+  return FEATURES.newTournaments ? <EventsDiscovery /> : <TodaysTournamentsPage />
+}
+
+function TodaysTournamentsPage() {
   usePageTitle('Tournaments')
 
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
