@@ -60,7 +60,7 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`, live mode's data model `0094`, the scanned games `0098`, the News rebuild `0097`, the site settings `0100`, the alert tables `0101`; `0102` is next), adds a header and writes it here as
+   `0092`, the events' address parts `0093`, live mode's data model `0094`, the scanned games `0098`, the News rebuild `0097`, the site settings `0100`, the alert tables `0101`; `0102` is next), adds a header and writes it here as
    `0102_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
@@ -108,14 +108,16 @@ as `0084`, which other work had taken by the time it merged. The mail work took
 `0091`, the rating's checked time, with `--number`, the number its lead gave
 the same day. `0092`, each player's US Chess state for the rating report's
 upload file, was made with `--number`, the number the project owner gave the same day,
-and its drizzle snapshot follows `0091`'s. `0094`, live mode's data model
+and its drizzle snapshot follows `0091`'s. The events work took `0093`, the
+events' address parts, with `--number`, the number reserved for it on
+Wednesday, December 9, 2026; it merged after the News rebuild, so its drizzle
+snapshot is `0039`'s, after the alert tables' `0038`'s. `0094`, live mode's data model
 (the round publications, the live state and TV settings, the result reports
 and the fill of each game's section link), was made with `--number` and
 `--custom`. `0098`, the scanned games of the scanner (WS15), was made with
 `--number` and `--custom`, the number the redesign's lead gave it, and its
-drizzle snapshot follows `0094`'s. `0093`, the events slug, and `0095`, the
-event page, are held by other open work: whichever of them reaches `main`
-after this file renumbers its own drizzle snapshot, and the number a file
+drizzle snapshot follows `0094`'s. `0095`, the event page, is held by other open work: whichever file reaches
+`main` after it renumbers its own drizzle snapshot, and the number a file
 made without `--number` gets is the highest prefix on `main` plus one. A file
 made without `--number` gets `0102`, the highest prefix here plus one. `0100`, the site settings (one table of named settings, the first of them the annual meeting's join details), was made with `--number`, the number the project owner gave.
 

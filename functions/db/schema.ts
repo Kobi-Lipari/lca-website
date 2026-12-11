@@ -155,6 +155,8 @@ export const tournaments = sqliteTable('tournaments', {
   approvalRequestedAt: text('approval_requested_at'),
   approvedAt: text('approved_at'),
   approvedBy: text('approved_by').references(() => members.id),
+  /** The event's address part for the events list and feeds (0093): its id until a rename of the address is wanted. NULL until set; the unique index allows many NULLs. */
+  slug: text(),
   // The scanner (WS15, migration 0098). scan_allowance: the sheets the event's directors may scan, set by an LCA admin;
   // null is two sheets for each game in the published pairings. key_game_id: the one linked game the results page
   // shows as the Key game once the event is finalized. Nothing writes either yet; the public answers leave both out
@@ -172,6 +174,7 @@ export const tournaments = sqliteTable('tournaments', {
 (table) => [
   index('idx_tournaments_club_id').on(table.clubId),
   index('idx_tournaments_status').on(table.status),
+  uniqueIndex('idx_tournaments_slug').on(table.slug),
 ])
 
 // One row per section of a tournament (0052). tournaments.sections, the JSON
@@ -423,10 +426,13 @@ export const clearinghouse = sqliteTable('clearinghouse', {
   link: text(),
   isLca: integer('is_lca').default(0),
   syncedAt: text('synced_at').default(sql`(datetime('now'))`),
+  /** The partner page's address part, /tournaments/p/:slug (0093): the id the sync makes from the name and start date, so it never changes for a listing. */
+  slug: text(),
 },
 (table) => [
   index('idx_clearinghouse_state').on(table.state),
   index('idx_clearinghouse_start_date').on(table.startDate),
+  uniqueIndex('idx_clearinghouse_slug').on(table.slug),
 ])
 
 export const payments = sqliteTable('payments', {

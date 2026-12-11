@@ -849,6 +849,10 @@ describe('the gold guard on the tree', () => {
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
       ...[69, 78].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
+      // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
+      // and its filter line's three filters and its Sort in the hero's navy.
+      ...[11, 11, 13, 14, 15, 16, 17, 18].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[45, 57, 69, 93].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
@@ -860,10 +864,10 @@ describe('the gold guard on the tree', () => {
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
-      // The State, When and Type filters in the hero (decision 116 put When and Type beside State).
-      'src/pages/TournamentsPage.tsx:598 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:613 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:625 <FilterDropdown> on=navy -> navy',
+      // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them.
+      'src/pages/TournamentsPage.tsx:607 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:622 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:634 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1266,7 +1270,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'the tournaments filter drawn on its navy hero without on="navy"',
       // The State filter, the first of the three in the hero since decision 116.
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
-      'src/pages/TournamentsPage.tsx:598 ',
+      'src/pages/TournamentsPage.tsx:607 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

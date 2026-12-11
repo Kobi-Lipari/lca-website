@@ -194,7 +194,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the block', () => {
     expect(writtenCount(files, SELF)).toBe(casesIn(SELF))
     const grown = bullet(files, '  - Grown with no change:')
     for (const piece of ['48 tests, 29 on the base and the two new specs\' 13 and 6', '`test/unit/chrome-reads.test.ts` goes from 56 to 58', '`test/unit/app-routes.test.tsx` goes from 46 to 47', 'from 43 to 44', '117 handler files', '`test/unit/domain-boundaries.test.ts` does not move']) expect(grown, piece).toContain(piece)
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(61)') // 50 since the search page (WS02 step 10), 45 since Add past members (decision 103), 46 since decision 104's child's page, 48 since the one Email page (mailOnePage), 47 since its letter to chosen people moved onto Write, 48 since its asker's view, 49 since the Page not found page, 55 since WS15's five scanner pages
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(62)') // 50 since the search page (WS02 step 10), 45 since Add past members (decision 103), 46 since decision 104's child's page, 48 since the one Email page (mailOnePage), 47 since its letter to chosen people moved onto Write, 48 since its asker's view, 49 since the Page not found page, 55 since WS15's five scanner pages
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const file of UNTOUCHED) {
       expect(beyond, file).toContain(`\`${file}\``)
@@ -253,7 +253,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the parts against t
     for (const file of [...MOVED, 'test/a11y/scopes.spec.ts', 'test/a11y/scopes-edges.spec.ts', 'test/unit/goldText.test.ts', 'test/unit/club-list-callers.test.ts']) expect(pins, file).toContain(`\`${file}\``)
     expect(read(MOVED[0])).toContain('[\'src/areas/clubs/components/ClubDirectory.tsx\', \'src/areas/clubs/directoryWords.ts\'].includes(file) ? /nearZip|laPoints|answerDirectory/')
     expect(read(MOVED[1])).toContain('expect(one.endsWith(\'Planned: WS09 step 33.\')).toBe(true)')
-    expect(read(MOVED[3])).toContain('expect(read(\'test/unit/app-routes.test.tsx\')).toContain(\'expect(pages.length).toBe(61)\')') // 45 since Add past members (decision 103), 46 since decision 104's child's page, 55 since WS15's five scanner pages
+    expect(read(MOVED[3])).toContain('expect(read(\'test/unit/app-routes.test.tsx\')).toContain(\'expect(pages.length).toBe(62)\')') // 45 since Add past members (decision 103), 46 since decision 104's child's page, 55 since WS15's five scanner pages
     expect(read(MOVED[2])).toContain('(file === \'test/unit/club-pages-no-dates.test.tsx\' ? 4 : 0)')
     const owed = bullet(block, '- **Owed before newClubs goes on.**').split('\n').filter((l) => l.startsWith('  - '))
     expect(owed).toHaveLength(3)

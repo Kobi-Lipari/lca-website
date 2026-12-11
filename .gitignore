@@ -40,6 +40,7 @@ dist-a11y-seal-event/
 dist-a11y-news/
 dist-a11y-live/
 dist-a11y-follows/
+dist-a11y-tournaments/
 .wrangler/a11y/
 test-results/
 playwright-report/

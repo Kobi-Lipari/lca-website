@@ -36,11 +36,12 @@ describe('REDESIGN_STATUS.md, step 7', () => {
     expect(PENDING_COUNT).toBeLessThanOrEqual(110)
   })
 
-  it('accounts for every api method: contracted plus pending, and the three that serve a picture', () => {
+  it('accounts for every api method: contracted plus pending, and the four that serve a picture', () => {
     // GET /api/clubs/[id]/photos/[photoId] (WS09 step 36), GET /api/letter-images/[name] (a newsletter letter's
     // picture) and GET /api/games/[id]/photos/[page] (a scoresheet's photo, WS15) answer with the image, not JSON, so
     // they have no contract and no pending line: test/unit/contract-coverage.test.ts leaves them out, with the reason.
-    const pictures = 3
+    // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is the fourth left out the same way.
+    const pictures = 4
     expect(contracted + PENDING_COUNT + pictures).toBe(apiMethods.length)
   })
 
@@ -49,7 +50,7 @@ describe('REDESIGN_STATUS.md, step 7', () => {
       .filter((r) => r.segments[0] !== 'api' && r.segments[0] !== 'utils' && r.segments[0] !== 'db')
       .map((r) => r.file.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((f) => exportedMethods(readFileSync(join(ROOT, f), 'utf8')).length > 0)
-    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts'])
+    expect(pageFiles.sort()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     // functions/index.ts, the page function of `/` that writes the hero picture's preload, is WS03's, and the status record
     // names it in WS03's own entry; step 7's record names the five it found.
     for (const f of pageFiles.filter((p) => p !== 'functions/index.ts')) expect(status, f).toContain(`\`${f}\``)

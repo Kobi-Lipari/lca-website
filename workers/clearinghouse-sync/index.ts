@@ -81,10 +81,11 @@ async function runSync(env: Env): Promise<Record<string, unknown>> {
 
     await env.DB.prepare(`
       INSERT INTO clearinghouse (
-        id, name, start_date, end_date, organizer, city, state,
+        id, slug, name, start_date, end_date, organizer, city, state,
         venue, rating_system, eligibility, contact, link, is_lca, synced_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
       ON CONFLICT(id) DO UPDATE SET
+        slug          = COALESCE(clearinghouse.slug, excluded.slug),
         name          = excluded.name,
         start_date    = excluded.start_date,
         end_date      = excluded.end_date,
@@ -99,6 +100,7 @@ async function runSync(env: Env): Promise<Record<string, unknown>> {
         is_lca        = excluded.is_lca,
         synced_at     = datetime('now')
     `).bind(
+      id,
       id,
       row.name,
       row.start_date,
