@@ -87,7 +87,8 @@ export function mainAction(listing: Pick<PartnerListing, 'link' | 'contact'>): M
 }
 
 /** "Listed from the Gulf South Tournament Clearinghouse · updated Tue, Oct 6", or without the day when the sync never recorded one. */
-export function sourceLine(syncedAt: string | null): string {
+export function sourceLine(syncedAt: string | null, manual = false): string {
+  if (manual) return 'Listed by the Louisiana Chess Association'
   const base = 'Listed from the Gulf South Tournament Clearinghouse'
   const day = syncedAt ? formatDate(syncedAt, { stored: 'utc' }) : ''
   return day && day !== syncedAt ? `${base} · updated ${day}` : base

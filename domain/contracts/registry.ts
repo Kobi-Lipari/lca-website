@@ -83,7 +83,7 @@ import {
   reportRequestSchema,
 } from './resultReports'
 import { liveNowResponseSchema, liveResponseSchema, publishRoundRequestSchema, roundPublicationResponseSchema } from './live'
-import { seriesStandingsResponseSchema } from './series'
+import { adminSeriesResponseSchema, adminSeriesSaveRequestSchema, adminSeriesSaveResponseSchema, seriesStandingsResponseSchema } from './series'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -185,9 +185,11 @@ import {
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
+import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -454,6 +456,10 @@ export const contracts = {
   'admin/tournaments/[id]/rating-report': {
     GET: { response: ratingReportResponseSchema },
   },
+  // A scanned member card checks its member in, once (memberCardQr); answers a name and a membership status only.
+  'admin/tournaments/[id]/checkin-card': {
+    POST: { request: checkInCardRequestSchema, response: checkInCardResponseSchema },
+  },
   'admin/tournaments/[id]/registration': {
     PATCH: { request: registrationSettingsRequestSchema, response: adminTournamentResponseSchema },
   },
@@ -496,6 +502,11 @@ export const contracts = {
     GET: { response: roundPublicationResponseSchema },
     POST: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
     DELETE: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
+  },
+  // Grand Prix series list for admins (Phase 5, gpSeries).
+  'admin/series': {
+    GET: { response: adminSeriesResponseSchema },
+    PUT: { request: adminSeriesSaveRequestSchema, response: adminSeriesSaveResponseSchema },
   },
   // Grand Prix series standings (Phase 5, gpSeries).
   'series/[id]/standings': {
@@ -549,6 +560,10 @@ export const contracts = {
     POST: { request: followRequestSchema, response: followsResponseSchema },
     DELETE: { request: followRequestSchema, response: followsResponseSchema },
   },
+  // The signed-in member's own card and its signed token (memberCardQr).
+  'me/card': {
+    GET: { response: memberCardResponseSchema },
+  },
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {
     GET: { response: eventModeResponseSchema },
@@ -581,6 +596,9 @@ export const contracts = {
   },
   'feed-stale-report': {
     POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'membership/status-email': {
+    POST: { request: membershipStatusRequestSchema, response: membershipStatusResponseSchema },
   },
   'donations/checkout': {
     POST: { request: donationCheckoutRequestSchema, response: donationCheckoutResponseSchema },

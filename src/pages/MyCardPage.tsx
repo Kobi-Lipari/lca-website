@@ -5,14 +5,16 @@
 // the digital membership card. The card is drawn from the member My LCA
 // already holds and makes no request of its own; the events come from GET
 // /api/me/event-mode. The page's two blocks keep their height while they
-// load, so nothing below them moves. The signed QR waits for WS12's token
-// and WS08's check-in; see src/areas/membership/memberCardModel.ts.
+// load, so nothing below them moves. With memberCardQr on, the card's signed QR
+// (GET /api/me/card) sits under it with a full-screen "Show my card".
 import { Navigate } from 'react-router-dom'
 
 import { EventDayCards } from '@/areas/eventday/EventDayCard'
 import { useEventDay } from '@/areas/eventday/useEventDay'
 import { MemberCard } from '@/areas/membership/components/MemberCard'
+import { MemberCardQr } from '@/areas/membership/components/MemberCardQr'
 import { cardFacts } from '@/areas/membership/memberCardModel'
+import { useMyCard } from '@/areas/membership/useMyCard'
 import { PageHero } from '@/components/PageHero'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -22,6 +24,7 @@ export function MyCardPage() {
   usePageTitle('My card')
   const { member } = useAuth()
   const { state, refresh } = useEventDay(FEATURES.eventDayCard)
+  const qr = useMyCard(FEATURES.eventDayCard && FEATURES.memberCardQr, member?.id ?? null)
   if (!FEATURES.eventDayCard) return <Navigate to="/dashboard" replace />
   const facts = cardFacts(member)
   return (
@@ -31,6 +34,7 @@ export function MyCardPage() {
         <section aria-labelledby="my-card-heading" className="min-h-[22rem]">
           <h2 id="my-card-heading" className="mb-4 text-xl font-bold text-ink">Membership card</h2>
           {facts ? <MemberCard facts={facts} headingLevel={3} /> : <p role="status" className="text-sm text-ink-muted">Loading your card…</p>}
+          {facts && FEATURES.memberCardQr && <MemberCardQr state={qr} />}
         </section>
         <section aria-labelledby="my-day-heading" className="min-h-[12rem]">
           <h2 id="my-day-heading" className="mb-4 text-xl font-bold text-ink">Today’s events</h2>

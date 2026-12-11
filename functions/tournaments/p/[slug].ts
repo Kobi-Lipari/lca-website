@@ -9,6 +9,7 @@
 import type { Env } from '../../types'
 import { eventJsonLd } from '../../../domain/events/jsonLd'
 import { dateIsConfirmed, partnerDates } from '../../../domain/events/partnerPage'
+import { MANUAL_EVENTS_ON, readManualListing } from '../../utils/events/external'
 import { pageAddress, withLinkPreview } from '../../utils/events/linkPreview'
 
 interface PartnerPreviewRow {
@@ -30,16 +31,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
          FROM clearinghouse
         WHERE (slug = ? OR id = ?) AND is_lca = 0`,
     ).bind(slug, slug).first<PartnerPreviewRow>()
-    if (!p) return shell
+    const found = p ?? (MANUAL_EVENTS_ON ? ((await readManualListing(context.env.DB, slug)) as PartnerPreviewRow | null) : null)
+    if (!found) return shell
 
-    const where = [p.venue, [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(', ')
-    const description = [partnerDates(p), where, p.organizer ? `Organized by ${p.organizer}` : null, "Partner event · registers on the organizer's site"]
+    const where = [found.venue, [found.city, found.state].filter(Boolean).join(', ')].filter(Boolean).join(', ')
+    const description = [partnerDates(found), where, found.organizer ? `Organized by ${found.organizer}` : null, "Partner event · registers on the organizer's site"]
       .filter(Boolean)
       .join(' · ')
-    const jsonLd = dateIsConfirmed(p)
-      ? eventJsonLd({ name: p.name, start: p.start_date, end: p.end_date, venue: p.venue, city: p.city, state: p.state, organizer: p.organizer, url: pageAddress(context.env, context.request) })
+    const jsonLd = dateIsConfirmed(found)
+      ? eventJsonLd({ name: found.name, start: found.start_date, end: found.end_date, venue: found.venue, city: found.city, state: found.state, organizer: found.organizer, url: pageAddress(context.env, context.request) })
       : null
-    return withLinkPreview(shell, { title: p.name, description, type: 'article', jsonLd }, context.env, context.request)
+    return withLinkPreview(shell, { title: found.name, description, type: 'article', jsonLd }, context.env, context.request)
   } catch (err) {
     console.error('partner link preview failed', err)
     return shell
