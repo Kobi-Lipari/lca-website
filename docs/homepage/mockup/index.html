@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCA homepage, final design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#1a2744;--gold:#c8a94a;--bg:light-dark(#ffffff,#10172a);--soft:light-dark(#f3f5f9,#18213a);--ink:light-dark(#1a2744,#e9edf5);--mute:light-dark(#525d75,#a9b3c8);--line:light-dark(#dde2ec,#2b3654);--goldink:light-dark(#7a6420,#e2c873)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{line-height:1.1;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:21px;font-weight:700}
+p{margin:.5em 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;max-width:68ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.top{background:var(--navy);color:#fff}
+.top h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1.05;max-width:22ch}
+.top .lead{color:#dfe4ef}
+.top .meta{color:#b8c1d6;font-size:14px;margin-top:14px}
+.mypk{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 22px;margin-top:26px;padding:18px 20px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.04);font-size:15px}
+.mypk div{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px}
+.mypk b{color:#e2c873}
+.topbtn{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.tb{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff}
+.tb.g{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+/* control bar */
+.ctl{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:14px}
+.seg{display:inline-flex;align-items:center;gap:6px}
+.seg>span{color:var(--mute);font-weight:600}
+.seg .o{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:2px}
+.seg button{border:0;background:transparent;border-radius:99px;padding:5px 11px;min-height:32px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl select{font:inherit;font-size:13px;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px}
+.ctl .cnt{margin-left:auto;font-weight:600;color:var(--goldink)}
+@media(max-width:700px){.ctl{gap:6px 12px;padding:6px 12px}.seg>span{display:none}.ctl .cnt{margin-left:0}.seg button{padding:4px 9px}}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.steps li{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--soft);counter-increment:s}
+.steps li::before{content:counter(s);display:block;font-size:26px;font-weight:800;color:var(--goldink);line-height:1;margin-bottom:6px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+/* frames */
+.views{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:20px;margin-top:18px;align-items:start}
+@media(max-width:860px){.views{grid-template-columns:minmax(0,1fr)}}
+.dev{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:10px}
+.dev .cap{font-size:13px;color:var(--mute);padding:2px 4px 8px;display:flex;justify-content:space-between;gap:8px}
+.dev .fr{max-height:640px;overflow-y:auto;border-radius:8px;background:#fff}
+.dev.phone{max-width:340px;justify-self:center;width:100%;border-radius:28px;padding:14px 10px}
+.dev.phone .fr{max-height:620px;border-radius:18px}
+.sc .dev .fr{max-height:520px}
+.sz{position:relative;overflow:hidden}
+.opt{border-top:1px solid var(--line)}
+.opt .head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline}
+.tag{font-size:14px;font-weight:600;padding:3px 12px;border-radius:99px;border:1px solid var(--line)}
+.fit{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fit span{font-size:14px;padding:4px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+/* section cards */
+.sc{border-top:1px solid var(--line);padding-block:clamp(28px,4vw,48px)}
+.sch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.num{font-size:34px;font-weight:800;color:var(--goldink);line-height:1;min-width:1.4em}
+.sch p{margin:.3em 0 0;max-width:72ch}
+.vt{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.vt button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 14px;min-height:44px;text-align:left;font-size:14px;line-height:1.3;display:flex;flex-direction:column}
+.vt button b{font-size:13px;color:var(--goldink)}
+.vt button[aria-pressed=true]{border:2px solid var(--ink);padding:7px 13px}
+.vt button .me{font-size:12px;color:var(--mute);font-weight:500}
+.vd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;margin-top:14px}
+@media(max-width:700px){.vd{grid-template-columns:minmax(0,1fr)}}
+.vd p{margin:0}
+.vd .fr2{font-size:14px;color:var(--mute);margin-top:4px}
+.pkb{min-height:46px;padding:0 20px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px;white-space:nowrap}
+.pkb[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.yours{font-size:14px;color:var(--mute);margin-top:6px}
+.news-note{border-left:3px solid var(--gold);padding:4px 0 4px 16px;margin-top:14px;font-size:15px}
+/* combined */
+.box{margin-top:20px;display:grid;gap:12px}
+.box textarea{width:100%;min-height:290px;font:14px/1.55 "Geist Mono",ui-monospace,monospace;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);resize:vertical}
+.box .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.box button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.box button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* learned */
+.lg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+.lg2 div{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.lg2 h3{font-size:18px;margin-bottom:6px}
+.lg2 ul{margin:0;padding-left:1.1em;font-size:15px}
+.lg2 li{margin:.35em 0}
+.lg2 em{font-style:normal;color:var(--goldink);font-weight:600;font-size:13px}
+.src{columns:2 300px;column-gap:32px;font-size:14px;padding-left:1.1em}
+.src li{break-inside:avoid;margin:.2em 0;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--gold);padding:4px 0 4px 16px;margin-top:18px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* ===== mockups ===== */
+.st{position:absolute;top:0;left:0;transform-origin:0 0;width:1200px;container-type:inline-size;background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb);--fu:Geist,system-ui,sans-serif}
+.st.phn{width:390px}
+.lk1{--bg:#fff;--bg2:#F7F6F2;--card:#fff;--ink:#1a2744;--mute:#5a6275;--line:#E3E1DA;--acc:#c8a94a;--acct:#8A6D1E;--pri:#1a2744;--prit:#fff;--hero:#1a2744;--heroink:#fff;--heromute:#cdd4e3;--fh:"Source Serif 4",Georgia,serif;--fb:Geist,system-ui,sans-serif;--fm:"Geist Mono",ui-monospace,monospace;--r:4px;--r2:6px;--hw:600;color-scheme:light}
+.lk1.dk{--bg:#0D1322;--bg2:#141C2E;--card:#141C2E;--ink:#E8EBF1;--mute:#9aa3b5;--line:#27314a;--acc:#D4B866;--acct:#D4B866;--pri:#D4B866;--prit:#0D1322;--hero:#1a2744;--heromute:#c3cbdc;color-scheme:dark}
+.lk2{--bg:#FCFBF8;--bg2:#F2EFE7;--card:#FCFBF8;--ink:#141a2b;--mute:#5b5f6b;--line:#d8d3c6;--acc:#c8a94a;--acct:#8A6D1E;--pri:#141a2b;--prit:#fff;--hero:#141a2b;--heroink:#fff;--heromute:#cfd2da;--fh:Fraunces,Georgia,serif;--fb:Newsreader,Georgia,serif;--fm:Geist,system-ui,sans-serif;--r:0px;--r2:0px;--hw:600;color-scheme:light}
+.lk2.dk{--bg:#10141D;--bg2:#171c28;--card:#10141D;--ink:#ECE5D5;--mute:#a9a397;--line:#2e3340;--acc:#D9BF73;--acct:#D9BF73;--pri:#ECE5D5;--prit:#10141D;--hero:#0a0d14;--heromute:#bdb7a9;color-scheme:dark}
+.lk3{--bg:#FAFAFA;--bg2:#F2F3F5;--card:#fff;--ink:#0A0F1C;--mute:#5c6577;--line:#E6E7EA;--acc:#c8a94a;--acct:#8A6D1E;--pri:#0A0F1C;--prit:#fff;--hero:#0A0F1C;--heroink:#EDEFF4;--heromute:#9AA3B5;--fh:Geist,system-ui,sans-serif;--fb:Geist,system-ui,sans-serif;--fm:"Geist Mono",ui-monospace,monospace;--r:8px;--r2:14px;--hw:650;color-scheme:light}
+.lk3.dk{--bg:#0A0F1C;--bg2:#0F1626;--card:#131B2E;--ink:#EDEFF4;--mute:#9AA3B5;--line:rgba(255,255,255,.09);--acct:#E2C873;--pri:#c8a94a;--prit:#0A0F1C;--hero:#0F1626;color-scheme:dark}
+.st *{box-sizing:border-box}
+.st img{display:block;max-width:100%}
+.st a{color:inherit;text-decoration:none}
+.st h1,.st h2,.st h3,.st h4{font-family:var(--fh);font-weight:var(--hw);margin:0;line-height:1.1;letter-spacing:-.01em}
+.st p{margin:0}
+.st .w{max-width:1120px;margin:0 auto}
+.st .x{padding:44px 40px}
+.st .row{display:flex;align-items:center;gap:18px}
+.st .ml{margin-left:auto}
+.st .mo{display:none!important}
+.st .meta{font:12px/1.45 var(--fm);color:var(--mute)}
+.st .k{font:600 12px/1.3 var(--fu);color:var(--acct);letter-spacing:.08em;text-transform:uppercase}
+.st .b{display:inline-flex;align-items:center;gap:8px;background:var(--pri);color:var(--prit);padding:11px 17px;border-radius:var(--r);font:600 14px/1 var(--fu);white-space:nowrap}
+.st .b.g{background:var(--acc);color:#1a2744}
+.st .b.o{background:transparent;border:1px solid currentColor;color:inherit}
+.st .pl{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--fu);padding:7px 12px;border-radius:99px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.st .pl.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.st .cd{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.st .hd{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.st .hd h3{font-size:28px}
+.st .hd>a{font:600 14px var(--fu);color:var(--acct)}
+.st .g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}
+.st .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.st .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.st .lg{border-radius:6px;background:#fff;padding:2px;flex:none}
+.st .ic{width:15px;height:15px;border:2px solid currentColor;border-radius:50%;flex:none;opacity:.75;display:inline-block}
+.st .hs{display:flex;gap:14px;overflow:hidden}
+.st .hs>*{flex:none}
+.st .bg{width:24px;flex:none}.st .bg i{display:block;height:2px;background:currentColor;margin:5px 0}
+.st .db{flex:none;width:60px;border:1px solid var(--line);border-radius:var(--r);text-align:center;padding:6px 0;font:500 10px/1.25 var(--fm);text-transform:uppercase;color:var(--mute);background:var(--card)}
+.st .db b{display:block;font:600 21px/1.15 var(--fh);color:var(--ink);text-transform:none}
+.st .db b.sm{font-size:16px;padding:3px 0}
+.st .smp{font:600 9px/1 var(--fu);letter-spacing:.08em;text-transform:uppercase;border:1px dashed var(--mute);color:var(--mute);padding:3px 5px;border-radius:4px;white-space:nowrap}
+.st .si{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font:700 11px var(--fu);color:#fff;flex:none}
+.st .si.f{background:#1877F2}.st .si.i{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}.st .si.l{background:var(--hero);color:var(--acc)}
+.st .clamp4{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.st .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st .ann{margin:14px 40px;border:2px dashed #d0457f;color:#a52d62;background:#fdf0f5;font:600 13px/1.45 Geist,sans-serif;padding:12px 14px;border-radius:8px}
+.st.dk .ann{background:#2a1520;color:#f3a5c6;border-color:#c0507f}
+@container (max-width:600px){
+ .st .x{padding:28px 18px}
+ .st .dt{display:none!important}
+ .st .mo{display:block!important}
+ .st .mo.fx{display:flex!important}
+ .st .g2,.st .g3,.st .g4{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+ .st .hd h3{font-size:23px}
+ .st .chipsw{flex-wrap:nowrap!important;overflow:hidden}
+ .st .chipsw>*{flex:none}
+ .st .wm{font-size:17px!important}
+ .st h2{font-size:34px!important}
+ .st .ann{margin:12px 16px}
+ .st .pad{padding:10px 16px!important}
+ .st .mt{font-size:22px!important}
+ .st .lgs{width:40px!important;height:40px!important}
+ .st .n4{grid-template-columns:1fr 1fr!important}.st .n4>div{border-left:0!important;border-top:1px solid var(--line)}
+ .st .rl>div{border-left:0!important;padding-left:0!important;border-top:1px solid var(--line);padding-top:16px}
+ .st .hr,.st .t4,.st .f4{grid-template-columns:1fr 1fr!important}
+ .st .nvs{justify-content:flex-start!important;overflow:hidden;white-space:nowrap}
+ .st .cols3{columns:1!important}
+ .st .h2big{font-size:30px!important}
+ .st .stk{flex-direction:column;align-items:flex-start!important}
+}
+
+/* ===== round 3 ===== */
+.st[class*=lk]{--fm:Geist,system-ui,sans-serif}
+.st .meta{font:13px/1.45 var(--fm);font-variant-numeric:tabular-nums}
+.st .db{font-family:var(--fu);font-variant-numeric:tabular-nums}
+.lk4{--bg:#FBFAF6;--bg2:#F3EFE4;--card:#fff;--ink:#1a2744;--mute:#5d6272;--line:#E2DCCB;--acc:#c8a94a;--acct:#8A6D1E;--pri:#1a2744;--prit:#fff;--hero:#1a2744;--heroink:#fff;--heromute:#cdd4e3;--fh:Fraunces,Georgia,serif;--fb:Geist,system-ui,sans-serif;--r:6px;--r2:10px;--hw:600;color-scheme:light}
+.lk4.dk{--bg:#11151F;--bg2:#181D2A;--card:#181D2A;--ink:#EDE7D9;--mute:#aaa497;--line:#2f3442;--acc:#D9BF73;--acct:#D9BF73;--pri:#D9BF73;--prit:#11151F;--hero:#0b0e15;--heromute:#bdb7a9;color-scheme:dark}
+.lk5{--bg:#fff;--bg2:#F4F6FA;--card:#fff;--ink:#14203A;--mute:#5a6378;--line:#E4E8F0;--acc:#c8a94a;--acct:#8A6D1E;--pri:#1a2744;--prit:#fff;--hero:#1a2744;--heroink:#fff;--heromute:#c3cbdc;--fh:Geist,system-ui,sans-serif;--fb:Geist,system-ui,sans-serif;--r:8px;--r2:12px;--hw:700;color-scheme:light}
+.lk5.dk{--bg:#0B1120;--bg2:#111A2E;--card:#131D33;--ink:#EDF0F6;--mute:#9AA3B5;--line:rgba(255,255,255,.1);--acct:#E2C873;--pri:#c8a94a;--prit:#0B1120;--hero:#111A2E;color-scheme:dark}
+.lk5 h1,.lk5 h2,.lk5 h3,.lk5 h4{letter-spacing:-.025em}
+.lk6{--bg:#fff;--bg2:#F6F5F1;--card:#fff;--ink:#16203a;--mute:#5b6070;--line:#E2E0DA;--acc:#c8a94a;--acct:#8A6D1E;--pri:#16203a;--prit:#fff;--hero:#16203a;--heroink:#fff;--heromute:#cdd4e3;--fh:Newsreader,Georgia,serif;--fb:Geist,system-ui,sans-serif;--r:2px;--r2:3px;--hw:500;color-scheme:light}
+.lk6.dk{--bg:#0E131F;--bg2:#151B29;--card:#151B29;--ink:#ECEAE4;--mute:#a7a59e;--line:#2b3140;--acc:#D4B866;--acct:#D4B866;--pri:#D4B866;--prit:#0E131F;--hero:#090d16;--heromute:#bdbab2;color-scheme:dark}
+.st .db2{flex:none;width:64px;text-align:center;border-radius:10px;background:var(--bg2);border:1px solid var(--line);padding:7px 0 6px;font-variant-numeric:tabular-nums}
+.st .db2 span{display:block;font:700 11px/1 var(--fu);letter-spacing:.1em;text-transform:uppercase;color:var(--acct)}
+.st .db2 b{display:block;font:700 22px/1.15 var(--fu);letter-spacing:-.02em;color:var(--ink);margin-top:3px}
+.st .db2 b.sm{font-size:16px;padding:3px 0}
+.st .db2 i{display:block;font:500 11px/1.2 var(--fu);font-style:normal;color:var(--mute)}
+.st .cap2{font:600 11px/1 var(--fu);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.st .tab{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);font:500 12px var(--fu);text-align:center}
+.st .tab div{padding:9px 0 12px}.st .tab b{display:block;font-size:18px;line-height:1.2;font-weight:400}
+.st .tab .on{color:var(--acct);font-weight:700}
+@container (min-width:601px) and (max-width:900px){
+ .st .mt{font-size:32px!important}
+ .st .mlg{width:54px!important;height:54px!important}
+ .st .nvs{gap:16px!important;font-size:13px!important}
+ .st .x{padding:34px 28px}
+ .st .pad{padding-left:28px!important;padding-right:28px!important}
+ .st .g2t{grid-template-columns:minmax(0,1fr)!important}
+ .st .tdt{display:none!important}
+ .st .tr4>span{padding-left:14px!important;margin-left:14px!important}
+ .st .tbo{display:block!important}
+}
+@container (max-width:600px){
+ .st .tr4{display:grid!important;grid-template-columns:1fr 1fr;gap:12px 14px}
+ .st .tr4>*{border-left:0!important;padding:0!important;margin:0!important}
+ .st .tr4>.aff{grid-column:1/-1;justify-self:start}
+ .st .ecols{grid-template-columns:64px minmax(0,1fr)!important}
+ .st .ecols>.cx{display:none!important}
+ .st .ecols>.act{grid-column:2;justify-content:flex-start!important}
+ .st .tks{width:104px!important;padding:18px 10px!important}.st .tks b{font-size:32px!important}
+ .st .wm2{font-size:16px!important}
+ .st .mcomp{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
+ .st .bl2{grid-template-columns:minmax(0,1fr)!important}
+}
+/* outer page, round 3 */
+.st .tbo{display:none}
+.rule{margin:12px 0 0;padding-left:22px;max-width:78ch;line-height:1.55}.rule li{margin:6px 0}.vt button[disabled]{opacity:.7;cursor:default}
+.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:860px){.quad{grid-template-columns:minmax(0,1fr)}}
+.quad .dev .fr{max-height:420px}
+.sizes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media(max-width:860px){.sizes{grid-template-columns:minmax(0,1fr)}}
+.sizes .dev .fr,.quad.hd2 .dev .fr{max-height:520px}
+.sizes .dev.phone{max-width:300px}
+.tbl{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute);font-weight:600}
+.tbl code{font:13px "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.ok{color:light-dark(#1f6b3a,#7fd39b);font-weight:600}.wait{color:var(--goldink);font-weight:600}
+@media(max-width:700px){.tbl thead{display:none}.tbl tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.tbl td{display:block;border:0;padding:2px 0}}
+.settled{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px 22px;margin-top:22px;padding:18px 20px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.04);font-size:15px}
+.settled div{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px}
+.settled b{color:#e2c873}
+.open3{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.open3 a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.4);color:#fff;text-decoration:none;font-weight:600}
+.open3 a b{color:#e2c873;margin-right:8px}
+</style>
+</head>
+<body>
+<header class="top band"><div class="in">
+ <p class="meta" style="margin:0 0 10px">LCA homepage · final design · December 11, 2026</p>
+ <h1>The new LCA homepage, as decided.</h1>
+ <p class="lead">Every section of the homepage in its final form, in the Heritage look, at wide desktop, desktop, tablet and phone sizes. The build spec beside this file gives the exact sizes, copy, links and rules.</p>
+ <div class="open3"><a href="#s-home">Whole page</a><a href="#s-header"><b>1</b>Header</a><a href="#s-trust"><b>2</b>Trust line</a><a href="#s-panel"><b>3</b>Side panel</a><a href="#s-doors"><b>4</b>Links</a></div>
+ <h2 style="font-size:20px;margin-top:30px;color:#fff">What each section uses</h2>
+ <div class="settled" id="settled"></div>
+ <p class="meta">Mockups use the real calendar, clubs, champions, prices and photos from the site as of December 11, 2026. Side cards marked Sample use made-up content. Board names and the photos inside news posts are stand-ins.</p>
+</div></header>
+
+<div class="ctl" role="group" aria-label="Preview settings">
+ <div class="seg"><span>Mockups</span><div class="o" data-ctl="theme"><button type="button" data-v="lt" aria-pressed="true">Light</button><button type="button" data-v="dk" aria-pressed="false">Dark</button></div></div>
+ <div class="seg"><span>News</span><div class="o" data-ctl="news"><button type="button" data-v="on" aria-pressed="true">With posts</button><button type="button" data-v="off" aria-pressed="false">Empty</button></div></div>
+ <label class="seg"><span>Jump to</span><select id="jump" aria-label="Jump to a section"></select></label>
+</div>
+
+<main id="secs"></main>
+<script>
+{
+// ---------- data ----------
+const EV=[
+ {dd:'16–18',dw:'Sat–Mon',m:'Jan',dl:'Sat, Jan 16 – Mon, Jan 18',t:'Ken Ferguson Memorial Open',c:'New Orleans',rel:'In 5 weeks',tags:['Partner event']},
+ {dd:'17',dw:'Sun',m:'Jan',dl:'Sun, Jan 17',t:'Blitz at the Ken Ferguson Memorial',c:'New Orleans',rel:'In 5 weeks',tags:['Partner event','Blitz']},
+ {dd:'17',dw:'Sun',m:'Jan',dl:'Sun, Jan 17',t:'Ken Ferguson Memorial Scholastic',c:'New Orleans',rel:'In 5 weeks',tags:['Partner event','Scholastic']},
+ {dd:'23',dw:'Sat',m:'Jan',dl:'Sat, Jan 23',t:'New Orleans Youth Chess January Meet',c:'New Orleans',rel:'In 6 weeks',tags:['Partner event','Scholastic']},
+ {dd:'20',dw:'Sat',m:'Mar',dl:'Sat, Mar 20',t:'New Orleans Youth Chess March Meet',c:'New Orleans',rel:'In 14 weeks',tags:['Partner event','Scholastic']}
+];
+const NW=[
+ {k:'short',s:'Facebook',d:'Mon, Dec 7',t:'Make a Move Monday'},
+ {k:'img',s:'Facebook',d:'Sat, Dec 5',t:'The fellas!!!',img:'s2'},
+ {k:'link',s:'Facebook',d:'Fri, Dec 4',t:'Check out the New Orleans Chess House',h:'Shared link'},
+ {k:'long',s:'Facebook',d:'Thu, Dec 3',smp:1,t:'Club leaders, the 2027 calendar is taking shape. If your club plans a rated event between January and June, send us the date, place and time control so we can list it here and on the site. Listing early helps players plan travel and gives scholastic families more notice before entries open.'},
+ {k:'img',s:'Instagram',d:'Wed, Dec 2',smp:1,t:'Club night photos, with a short caption.',img:'s4'}
+];
+const CLUBS=[['Baton Rouge Chess Club','Baton Rouge','Saturdays 10:00 AM'],['Slidell Chess Club','Slidell','Fridays 7:00 PM'],['Ruston Knights Chess Club','Ruston','Tuesdays 6:00 PM'],['Monroe Chess Club','Monroe','Mon 5:30 PM, Sat 10:00 AM'],['Shreveport-Bossier Chess Club','Shreveport','Mon and Thu, 1 to 5 PM'],['Lafayette Chess Club','Lafayette','Times on the club page']];
+const DOORS=[['I want to play','Find a game near you, from club nights to rated weekends.',['Find a tournament','Find a club','Join LCA']],['My child plays','Chess for students and families, kindergarten to 12th grade.',['Scholastic tournaments','Scholastic programs','Find a club']],['I run a club or tournament','List events, update your club and reach new players.',['Run a tournament','List or update your club','Suggest a club']]];
+const TIERS=[['Adult','$15','about $1.25 a month'],['Scholastic','$5','for students'],['Family','$25','one household'],['Senior','$10','for seniors']];
+const NAV=['Tournaments','Clubs','Scholastic','News','Membership','About'];
+const LA='M5 7.1H16.6V23H28.3V7.1H39.9V23H51.6V7.1H63.2L65.4 25L56.5 40.7L54.2 54.1H90L94.5 74.3L90 78.7H99L92.3 89.9H87.8L83.3 96.6L74.4 94.4L67.7 98.9L49.8 83.2H43L40.8 87.7L9.5 83.2L16.2 49.6L5 31.7V7.1Z';
+const ROOK=s=>`<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true" style="display:block"><path fill="currentColor" d="${LA}"/></svg>`;
+const LOGO=(s,c='')=>`<img class="lg ${c}" src="img/logo.webp" alt="" style="width:${s}px;height:${s}px">`;
+const BURGER=`<span class="mo bg"><i></i><i></i><i></i></span>`;
+const DB=e=>`<div class="db">${e.dw}<b class="${e.dd.length>2?'sm':''}">${e.dd}</b>${e.m}</div>`;
+const PL=(t,on,st='')=>`<span class="pl${on?' on':''}" style="${st}">${t}</span>`;
+const SEG=(list,on=0,st='')=>`<div class="row chipsw" style="gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px;width:max-content;max-width:100%;font:500 13px var(--fu);${st}">${list.map((t,i)=>`<span style="padding:6px 13px;border-radius:99px;white-space:nowrap;${i===on?'background:var(--ink);color:var(--bg)':'color:var(--mute)'}">${t}</span>`).join('')}</div>`;
+const SI=s=>s==='Facebook'?'<span class="si f">f</span>':s==='Instagram'?'<span class="si i">IG</span>':`<span class="si l">${ROOK(14)}</span>`;
+const SMP=p=>p.smp?'<span class="smp">Sample</span>':'';
+const FEAT=`<div class="cd" style="padding:22px;color:var(--ink)"><div class="k">Coming up in Louisiana</div><div class="row" style="gap:14px;margin-top:12px;align-items:flex-start">${DB(EV[0])}<div><div style="font:600 21px/1.2 var(--fh)">Ken Ferguson Memorial Open</div><div class="meta" style="margin-top:6px">Sat, Jan 16 – Mon, Jan 18 · New Orleans</div><div class="meta">Partner event · entries on the organizer's site</div></div></div><div class="row" style="margin-top:18px;gap:14px;flex-wrap:wrap"><a class="b">See the event</a><span style="font:600 14px var(--fu);color:var(--acct)">+2 side events that weekend</span></div></div>`;
+
+// ---------- section templates: T[section][option](ctx) ----------
+const T={};
+T['1']={
+1:()=>`<div class="dt" style="background:var(--bg2);border-bottom:1px solid var(--line);padding:7px 40px"><div class="w row meta" style="gap:10px"><span>US Chess state affiliate</span><span>·</span><span>Louisiana's chess community since 1915</span><span class="ml">Donate</span><span>Contact</span></div></div>
+<div class="pad" style="background:var(--bg);border-bottom:1px solid var(--line);padding:14px 40px"><div class="w row" style="gap:14px">${LOGO(54,'lgs')}<div class="wm" style="font:600 21px/1.05 var(--fh)">Louisiana Chess<br>Association</div><nav class="dt row" style="gap:24px;margin-left:30px;font:500 15px var(--fu)">${NAV.map(n=>`<span>${n}</span>`).join('')}</nav><span class="ml dt row" style="gap:7px;font:500 14px var(--fu);color:var(--mute)"><i class="ic"></i>Search</span><span class="dt" style="font:500 14px var(--fu)">Log in</span><span class="mo" style="margin-left:auto"></span><a class="b">Join LCA</a>${BURGER}</div></div>`,
+2:()=>`<div class="pad" style="background:var(--bg);padding:14px 40px 0"><div class="w">
+<div class="row meta" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px"><span>Friday, December 11, 2026</span><span class="dt">Louisiana's chess community since 1915</span><span>US Chess state affiliate</span></div>
+<div class="row" style="justify-content:center;gap:16px;padding:22px 0 18px">${LOGO(70,'lgs')}<div class="mt" style="font:600 44px/1 var(--fh);letter-spacing:-.02em">The Louisiana Chess Association</div></div>
+<nav class="row nvs" style="justify-content:center;gap:26px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:10px 0;font:500 14px var(--fu)">${[...NAV.slice(0,4),'Champions','Membership','About'].map(n=>`<span>${n}</span>`).join('')}<b style="color:var(--acct)">Join</b><span style="color:var(--mute)">Search</span></nav></div></div>`,
+3:()=>`<div class="pad" style="background:var(--bg);border-bottom:1px solid var(--line);padding:12px 40px"><div class="w row" style="gap:12px"><span style="color:var(--ink)">${ROOK(30)}</span><b style="font:700 16px var(--fu);letter-spacing:.03em">LCA</b>
+<div class="dt row" style="gap:10px;flex:0 1 400px;background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:9px 14px;color:var(--mute);font:14px var(--fu);margin-left:16px"><i class="ic"></i>Search tournaments, clubs, champions<span class="ml meta" style="border:1px solid var(--line);border-radius:5px;padding:0 6px">/</span></div>
+<nav class="dt row" style="gap:20px;font:500 14px var(--fu);color:var(--mute);margin-left:auto"><span style="color:var(--ink)">Tournaments</span><span>Clubs</span><span>Scholastic</span><span>Membership</span><span>Log in</span></nav><span class="mo" style="margin-left:auto;color:var(--mute)"><i class="ic"></i></span><a class="b" style="border-radius:99px;padding:9px 16px">Join</a>${BURGER}</div></div>`};
+
+T['2']={
+1:()=>`<div style="position:relative;background:#0D1322;color:#fff;overflow:hidden"><img src="img/hall.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6) saturate(.85)"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,19,34,.93),rgba(13,19,34,.35))"></div>
+<div class="x" style="position:relative;padding-top:64px;padding-bottom:64px"><div class="w g2" style="align-items:center">
+<div><div class="row" style="gap:8px;font:500 13px var(--fu);color:#dfe4ef"><span style="width:8px;height:8px;border-radius:50%;background:#c8a94a"></span>5 events on the calendar · next one Sat, Jan 16</div>
+<h2 style="font-size:52px;margin:14px 0 12px;color:#fff">Find your next game in Louisiana.</h2>
+<p style="font:17px/1.5 var(--fb);color:#dfe4ef;max-width:46ch">Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.</p>
+<div class="row" style="background:#fff;color:#5a6275;border-radius:var(--r);padding:13px 16px;margin-top:22px;font:15px var(--fu);gap:10px"><i class="ic"></i>Search tournaments and clubs<span class="ml dt b" style="padding:8px 12px;background:#1a2744;color:#fff">Search</span></div>
+<div class="row chipsw" style="gap:8px;margin-top:14px;flex-wrap:wrap">${['This weekend','Scholastic','Rated','New Orleans','Baton Rouge','Lafayette','North Louisiana'].map(c=>PL(c,0,'color:#fff;border-color:rgba(255,255,255,.4)')).join('')}</div></div>
+<div class="dt">${FEAT}</div></div></div></div><div class="mo" style="padding:16px 18px 0">${FEAT}</div>`,
+2:()=>`<div class="x" style="padding-top:34px"><div class="w g2" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px">
+<article><img src="img/s1.webp" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r2)"><div class="k" style="margin-top:16px">Next up · Jan 16–18 · New Orleans</div>
+<h2 class="h2big" style="font-size:44px;margin:8px 0 12px">The Ken Ferguson Memorial Open opens the new year</h2>
+<p style="font:19px/1.5 var(--fb);color:var(--mute)">Saturday to Monday in New Orleans, with a blitz event and a scholastic on Sunday. A partner event: entries are on the organizer's site.</p>
+<div class="row" style="margin-top:16px;gap:16px"><a class="b">Read the details</a><span class="meta">Partner event</span></div></article>
+<aside><div style="border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:8px 0;font:600 12px var(--fu);letter-spacing:.1em;text-transform:uppercase">The agenda</div>
+${EV.slice(1,5).map(e=>`<div class="row" style="gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)"><div style="width:54px;flex:none;text-align:center"><div style="font:600 30px/1 var(--fh)">${e.dd}</div><div class="meta" style="margin-top:3px">${e.m} · ${e.dw}</div></div><div><div style="font:600 18px/1.25 var(--fh)">${e.t}</div><div class="meta" style="margin-top:4px">${e.c} · ${e.tags.slice(1).concat('Partner').join(' · ')}</div></div></div>`).join('')}
+<a style="display:block;margin-top:12px;font:600 14px var(--fu);color:var(--acct)">Full calendar →</a></aside></div></div>`,
+3:()=>`<div class="x" style="background:var(--hero);color:var(--heroink);padding-top:52px"><div class="w">
+<h2 style="font-size:50px;letter-spacing:-.03em;color:var(--heroink)">Play chess in Louisiana.</h2>
+<p style="color:var(--heromute);font:17px var(--fu);margin:10px 0 22px">Tournaments, clubs and scholastic chess, in one place.</p>
+<div class="row" style="gap:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:4px;width:max-content;font:500 14px var(--fu)">${['Tournaments','Clubs','Scholastic'].map((t,i)=>`<span style="padding:7px 15px;border-radius:99px;${i?'color:var(--heromute)':'background:#c8a94a;color:#0A0F1C'}">${t}</span>`).join('')}</div>
+<div class="row" style="margin-top:14px;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px 16px;color:var(--heromute);max-width:720px;font:15px var(--fu)"><i class="ic"></i>City, club or tournament name<span class="ml meta dt" style="color:var(--heromute)">5 coming up</span></div>
+<div class="row chipsw" style="gap:8px;margin-top:12px;flex-wrap:wrap">${['This weekend','Next 30 days','Scholastic','Rated','Near New Orleans'].map(c=>PL(c,0,'color:var(--heroink);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)')).join('')}</div>
+<div class="row" style="justify-content:space-between;margin:30px 0 12px"><b style="font:600 15px var(--fu)">Next up</b><span style="font:500 13px var(--fu);color:var(--heromute)">All 5 →</span></div>
+<div class="hs">${EV.slice(0,4).map(e=>`<div style="width:262px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px"><span class="pl" style="border-color:rgba(200,169,74,.6);color:#E2C873;font-size:12px;padding:4px 10px">${e.rel}</span><div style="font:600 16px/1.3 var(--fu);margin-top:12px;color:var(--heroink)">${e.t}</div><div class="meta" style="color:var(--heromute);margin-top:6px">${e.dl} · ${e.c}</div><div class="row" style="gap:6px;margin-top:12px">${e.tags.map(t=>PL(t,0,'font-size:11px;padding:4px 8px;color:var(--heromute);border-color:rgba(255,255,255,.16)')).join('')}</div></div>`).join('')}</div></div></div>`};
+
+T['3']={
+1:()=>`<div style="background:var(--bg2);border-bottom:1px solid var(--line)"><div class="w g4 n4" style="gap:0">${[['5','upcoming events'],['25+','clubs'],['300+','members'],['1915','founded']].map((n,i)=>`<div style="padding:20px 24px;${i?'border-left:1px solid var(--line)':''}"><div style="font:600 30px/1 var(--fh)">${n[0]}</div><div class="row" style="justify-content:space-between;font:14px var(--fu);color:var(--mute);margin-top:6px"><span>${n[1]}</span><span style="color:var(--acct)">→</span></div></div>`).join('')}</div></div>`,
+2:()=>`<div class="x" style="padding-top:20px;padding-bottom:20px"><div class="w" style="border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:13px 0;text-align:center;font:italic 19px/1.5 var(--fb)">Since 1915 · 300+ members · 25+ clubs in five regions · the US Chess state affiliate for Louisiana</div></div>`,
+3:()=>`<div class="x" style="padding-top:16px;padding-bottom:16px;border-bottom:1px solid var(--line)"><div class="w row" style="gap:8px;flex-wrap:wrap">${PL('✓ US Chess state affiliate',0,'border-color:var(--acc);color:var(--acct)')}${['300+ members','25+ clubs','5 regions','Run by volunteers since 1915'].map(t=>PL(t)).join('')}</div></div>`};
+
+const W=[0,0,0,0,3,1,0,0,0,0,0,0,0,1,0,0],WL={0:'Dec',3:'Jan',7:'Feb',11:'Mar'};
+const ECARD=e=>`<div class="cd" style="padding:16px"><div class="row" style="justify-content:space-between;gap:8px">${PL(e.rel,0,'font-size:12px;padding:4px 10px;border-color:var(--acc);color:var(--acct)')}<span class="meta">${e.tags[1]||e.tags[0]}</span></div><div style="font:600 17px/1.3 var(--fu);margin-top:12px">${e.t}</div><div class="meta" style="margin-top:6px">${e.dl} · ${e.c}</div></div>`;
+T['4']={
+1:()=>`<div class="x"><div class="w"><div class="hd"><div><h3>Coming up</h3><div class="meta" style="margin-top:6px">5 events · January to March 2027</div></div><a>All tournaments →</a></div>
+<div class="row chipsw" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">${['All','Scholastic','LCA events','Partner events','Near me'].map((c,i)=>PL(c,!i)).join('')}</div>
+<div class="cd">${EV.map((e,i)=>`<div class="row" style="gap:16px;padding:14px 18px;align-items:flex-start;${i?'border-top:1px solid var(--line)':''}">${DB(e)}<div style="flex:1"><div style="font:600 16px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${e.tags.map(t=>PL(t,0,'font-size:11px;padding:3px 8px')).join('')}</div></div><div class="dt row" style="gap:18px;font:600 13px var(--fu)"><span style="color:var(--mute)">Add to calendar</span><span style="color:var(--acct)">Details →</span></div></div>`).join('')}</div></div></div>`,
+2:()=>`<div class="x"><div class="w" style="max-width:880px"><div class="hd"><h3 style="font-size:34px">The calendar</h3><a>Full calendar →</a></div>
+${[['January 2027',EV.slice(0,4)],['February 2027',[]],['March 2027',[EV[4]]]].map(([m,l])=>`<div style="font:600 12px var(--fu);letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding:18px 0 6px">${m}</div>${l.length?l.map(e=>`<div class="row" style="gap:22px;padding:16px 0;border-bottom:1px solid var(--line);align-items:baseline"><div style="width:84px;flex:none"><div style="font:600 26px/1 var(--fh)">${e.dd}</div><div class="meta" style="margin-top:4px">${e.dw}</div></div><div style="flex:1"><div style="font:600 21px/1.25 var(--fh)">${e.t}</div><div style="font:16px var(--fb);color:var(--mute);margin-top:4px">${e.c} · ${e.tags.join(' · ')}</div></div><span class="dt" style="font:600 13px var(--fu);color:var(--acct)">Details →</span></div>`).join(''):`<div style="padding:14px 0;border-bottom:1px solid var(--line);font:italic 16px var(--fb);color:var(--mute)">Nothing listed yet. Organizers can add an event.</div>`}`).join('')}</div></div>`,
+3:()=>`<div class="x"><div class="w"><div class="hd"><h3>Coming up</h3>${SEG(['List','Calendar','Map'])}</div>
+<div class="cd" style="padding:16px 18px;margin-bottom:18px"><div class="row" style="justify-content:space-between"><b style="font:600 14px var(--fu)">Season at a glance</b><span class="meta">by week, Dec to Mar</span></div>
+<div style="display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-top:12px">${W.map((n,i)=>`<div><div style="height:34px;border-radius:6px;background:${n?(n>2?'var(--acc)':'color-mix(in srgb,var(--acc) 50%,transparent)'):'var(--bg2)'};border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--fu);color:#1a2744">${n||''}</div><div class="meta" style="font-size:10px;margin-top:4px;height:14px">${WL[i]||''}</div></div>`).join('')}</div></div>
+<div class="g3">${EV.slice(0,3).map(ECARD).join('')}</div></div></div>`};
+
+T['5']={
+1:()=>`<div class="x" style="background:var(--bg2)"><div class="w"><div class="hd"><h3>Where do you want to start?</h3></div><div class="g3">${DOORS.map(d=>`<div class="cd" style="padding:20px;border-top:3px solid var(--acc)"><h4 style="font-size:20px">${d[0]}</h4><p style="font:14px/1.5 var(--fb);color:var(--mute);margin:6px 0 12px">${d[1]}</p>${d[2].map(l=>`<div class="row" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font:600 14px var(--fu)"><span>${l}</span><span style="color:var(--acct)">→</span></div>`).join('')}</div>`).join('')}</div></div></div>`,
+2:()=>`<div class="x"><div class="w"><div class="hd" style="border-top:3px double var(--ink);padding-top:12px"><h3 style="font-size:30px">Start here</h3></div><div class="g3 rl">${DOORS.map((d,i)=>`<div style="${i?'border-left:1px solid var(--line);padding-left:24px':''}"><h4 style="font:italic 600 24px/1.15 var(--fh)">${d[0]}</h4><p style="font:17px/1.55 var(--fb);color:var(--mute);margin:8px 0 12px">${d[1]}</p>${d[2].map(l=>`<div style="font:16px/1.9 var(--fb);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px">${l}</div>`).join('')}</div>`).join('')}</div></div></div>`,
+3:()=>`<div class="x"><div class="w"><div class="hd"><h3>Start here</h3></div>${SEG(['I play','My child plays','I run events'],0,'font-size:14px')}<div class="g3" style="margin-top:16px">${[['Find a tournament','5 coming up, next on Jan 16','♜'],['Find a club','25+ clubs in five regions','♞'],['Join LCA','From $5 a year','♛']].map(t=>`<div class="cd row" style="padding:16px;gap:14px"><span style="width:44px;height:44px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;flex:none">${t[2]}</span><div><div style="font:600 16px var(--fu)">${t[0]}</div><div class="meta" style="margin-top:2px">${t[1]}</div></div><span class="ml" style="color:var(--mute)">→</span></div>`).join('')}</div></div></div>`};
+// news cards, A1 style
+const NC=p=>{const m=`<div class="row" style="gap:8px">${SI(p.s)}<span class="meta">${p.s} · ${p.d}</span><span class="ml">${SMP(p)}</span></div>`;
+ if(p.k==='img')return `<div class="cd" style="break-inside:avoid;margin-bottom:18px"><img src="img/${p.img}.webp" alt="" style="width:100%;aspect-ratio:${p.s==='Instagram'?'1/1':'4/3'};object-fit:cover"><div style="padding:14px 16px">${m}<div style="font:500 15px/1.45 var(--fu);margin-top:8px">${p.t}</div></div></div>`;
+ if(p.k==='short')return `<div class="cd" style="padding:18px;break-inside:avoid;margin-bottom:18px">${m}<div style="font:600 22px/1.3 var(--fh);margin-top:12px">${p.t}</div></div>`;
+ if(p.k==='link')return `<div class="cd" style="padding:18px;break-inside:avoid;margin-bottom:18px">${m}<div style="border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:12px;background:var(--bg2)"><div class="meta">${p.h}</div><div style="font:600 15px/1.35 var(--fu);margin-top:2px">${p.t}</div></div></div>`;
+ return `<div class="cd" style="padding:18px;break-inside:avoid;margin-bottom:18px">${m}<div class="clamp4" style="font:15px/1.55 var(--fb);margin-top:12px">${p.t}</div><div style="font:600 13px var(--fu);color:var(--acct);margin-top:10px">Read the rest on Facebook →</div></div>`;};
+const FOLLOW=`<span class="row" style="gap:8px;font:600 14px var(--fu)"><span style="color:var(--mute);font-weight:500">Follow</span><span style="color:var(--acct)">Facebook</span><span style="color:var(--acct)">Instagram</span></span>`;
+T['6a']={
+1:()=>`<div class="x"><div class="w"><div class="hd stk"><h3>Latest from LCA</h3>${FOLLOW}</div><div class="cols3" style="columns:3;column-gap:18px">${[NW[0],NW[1],NW[4],NW[2],NW[3]].map(NC).join('')}</div></div></div>`,
+2:()=>`<div class="x"><div class="w"><div class="hd" style="border-top:3px double var(--ink);padding-top:12px"><h3 style="font-size:32px">News</h3>${FOLLOW}</div>
+<div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px">
+<article><img src="img/s2.webp" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r2)"><div class="k" style="margin-top:14px">Facebook · Sat, Dec 5</div><h3 style="font-size:30px;margin-top:6px">The fellas!!!</h3><div class="meta" style="margin-top:8px">Photo post · View on Facebook →</div></article>
+<div><div style="font:600 12px var(--fu);letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--ink);padding-bottom:6px">In brief</div>
+${[NW[0],NW[2],NW[3]].map(p=>`<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:8px"><span class="meta">${p.s} · ${p.d}</span><span class="ml">${SMP(p)}</span></div><div class="${p.k==='long'?'clamp2':''}" style="font:${p.k==='long'?'400 17px/1.45':'600 19px/1.3'} ${p.k==='long'?'var(--fb)':'var(--fh)'};margin-top:4px">${p.k==='link'?'↗ ':''}${p.t}</div>${p.k==='long'?'<div style="font:600 13px var(--fu);color:var(--acct);margin-top:6px">Read the rest on Facebook →</div>':''}</div>`).join('')}</div></div>
+<div class="row" style="justify-content:space-between;margin:26px 0 10px"><b style="font:600 12px var(--fu);letter-spacing:.1em;text-transform:uppercase">From Instagram</b><span class="row" style="gap:10px"><span class="smp">Samples</span><span style="font:600 13px var(--fu);color:var(--acct)">Follow on Instagram →</span></span></div>
+<div class="hs" style="gap:10px">${['s4','players','s1','hall','s2','s4'].map(i=>`<img src="img/${i}.webp" alt="" style="width:172px;height:172px;object-fit:cover;border-radius:var(--r)">`).join('')}</div></div></div>`,
+3:()=>`<div class="x"><div class="w g2" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)"><div><div class="hd stk"><h3>Latest</h3>${SEG(['All','Facebook','Instagram','LCA'])}</div>
+${[['This week',[NW[0]]],['Last week',[NW[1],NW[2],NW[3],NW[4]]]].map(([h,l])=>`<div class="meta" style="margin:14px 0 2px;text-transform:uppercase;letter-spacing:.08em">${h}</div>${l.map(p=>`<div class="row" style="gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)">${SI(p.s)}<div style="flex:1"><div class="row" style="gap:8px"><b style="font:600 13px var(--fu)">${p.s}</b><span class="meta">${p.d}</span>${SMP(p)}</div><div class="${p.k==='long'?'clamp2':''}" style="font:15px/1.5 var(--fu);margin-top:3px">${p.t}</div>${p.k==='link'?`<div style="margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:600 13px var(--fu)"><span class="meta">Shared link</span><br>${p.t}</div>`:''}${p.k==='long'?'<div style="font:600 13px var(--fu);color:var(--acct);margin-top:4px">Read more →</div>':''}</div>${p.img?`<img src="img/${p.img}.webp" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">`:''}</div>`).join('')}`).join('')}</div>
+<aside class="dt"><div class="cd" style="padding:18px;margin-top:52px"><b style="font:600 15px var(--fu)">Follow LCA</b><p class="meta" style="margin:6px 0 14px">Photos, results and club news.</p><div class="row" style="gap:8px"><span class="b" style="border-radius:99px">Facebook</span><span class="b o" style="border-radius:99px">Instagram</span></div></div><p class="meta" style="margin-top:12px">Posts show here for 30 days.</p></aside></div></div>`};
+const PINS=[['Shreveport',10,28,8,34,'start'],['Ruston',29,28,31.4,29.1,'start'],['Monroe',45,30,47.6,31.1,'start'],['Lake Charles',13,74,9,80,'start'],['Lafayette',31,72,33.6,73.1,'start'],['Baton Rouge',55,62,52.4,63.1,'end'],['New Orleans',75,79,72.4,80.1,'end'],['Slidell',80,62,82.6,63.1,'start']];
+const REGS=[['North Louisiana','Shreveport, Monroe, Ruston'],['Baton Rouge / East Central','Baton Rouge, Gonzales'],['New Orleans Metro','New Orleans, Kenner, Gretna, Slidell, Mandeville'],['Lafayette / South Central','Lafayette, Houma, Morgan City, Opelousas'],['Lake Charles / Southwestern','DeRidder and the southwest']];
+T['7']={
+1:()=>`<div class="x"><div class="w g2"><div><div class="hd"><h3>Clubs near you</h3><a>Club map →</a></div><div class="cd"><div class="row" style="padding:12px 18px;background:var(--bg2);font:14px var(--fu);gap:10px"><span style="color:var(--mute)">Region</span><b>All regions ▾</b><span class="ml meta">25+ clubs</span></div>${CLUBS.slice(0,5).map(c=>`<div class="row" style="padding:13px 18px;border-top:1px solid var(--line);gap:14px"><div style="flex:1"><div style="font:600 15px var(--fu)">${c[0]}</div><div class="meta">${c[1]} · ${c[2]}</div></div><span style="color:var(--acct)">→</span></div>`).join('')}</div></div>
+<div class="dt"><div class="cd" style="padding:22px;margin-top:52px"><h4 style="font-size:20px">Run a club?</h4><p style="font:14px/1.5 var(--fb);color:var(--mute);margin:8px 0 14px">Put it on the map so new players can find you, and keep your meeting times current.</p><a class="b">List your club</a></div></div></div></div>`,
+2:()=>`<div class="x" style="background:var(--bg2)"><div class="w g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:40px"><div><svg viewBox="0 0 100 100" style="width:100%;max-width:440px;display:block;margin:0 auto" role="presentation"><path d="${LA}" fill="var(--card)" stroke="var(--ink)" stroke-width=".6"/>${PINS.map(p=>`<circle cx="${p[1]}" cy="${p[2]}" r="1.9" fill="var(--acc)" stroke="var(--ink)" stroke-width=".4"/><text x="${p[3]}" y="${p[4]}" font-size="3.3" fill="var(--ink)" font-family="Geist,sans-serif" text-anchor="${p[5]}">${p[0]}</text>`).join('')}</svg></div>
+<div><div class="k">Clubs</div><h3 class="h2big" style="font-size:34px;margin:6px 0 16px">25+ clubs, from Shreveport to Slidell</h3>${REGS.map(r=>`<div style="padding:11px 0;border-top:1px solid var(--line)"><div style="font:600 18px var(--fh)">${r[0]}</div><div style="font:15px var(--fb);color:var(--mute);margin-top:2px">${r[1]}</div></div>`).join('')}<a class="b" style="margin-top:16px">Open the club map</a></div></div></div>`,
+3:()=>`<div class="x"><div class="w"><div class="hd"><h3>Clubs</h3><a>Map →</a></div><div class="row chipsw" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">${['All','New Orleans','Baton Rouge','Lafayette','Lake Charles','North Louisiana'].map((c,i)=>PL(c,!i)).join('')}</div><div class="hs">${CLUBS.map(c=>`<div class="cd" style="width:250px;padding:16px"><div class="row" style="gap:10px"><span style="width:38px;height:38px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex:none">♞</span><div><div style="font:600 15px/1.25 var(--fu)">${c[0]}</div><div class="meta">${c[1]}</div></div></div><div class="row" style="gap:8px;margin-top:14px;font:13px var(--fu);color:var(--mute)"><span>◷</span>${c[2]}</div></div>`).join('')}</div></div></div>`};
+
+const CH=[['ch26','2026','Louisiana State Champion','Dr. Robert Forney',''],['ch25','2025','Louisiana State Champion','Nicholas Matta','FIDE Master']];
+T['8']={
+1:()=>`<div class="x"><div class="w"><div class="hd"><h3>Champions</h3><a>All champions →</a></div><div class="g3">${CH.map(c=>`<div class="cd row" style="gap:0;align-items:stretch"><img src="img/${c[0]}.webp" alt="" style="width:118px;object-fit:cover;object-position:top"><div style="padding:18px"><div class="k">${c[1]} State Champion</div><div style="font:600 22px/1.2 var(--fh);margin-top:8px">${c[3]}</div>${c[4]?`<div class="meta" style="margin-top:4px">${c[4]}</div>`:''}</div></div>`).join('')}<div class="cd" style="padding:18px;background:var(--bg2)"><div class="k">Since 1915</div><div style="font:600 20px/1.25 var(--fh);margin-top:8px">More than a century of state champions</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${['2020s','2010s','2000s','1990s','Earlier'].map(d=>PL(d,0,'font-size:12px;padding:5px 9px')).join('')}</div></div></div></div></div>`,
+2:()=>`<div class="x"><div class="w"><div style="text-align:center"><div class="k">Honour roll</div><h3 class="h2big" style="font-size:40px;margin-top:8px">Louisiana State Champions</h3><p style="font:italic 18px var(--fb);color:var(--mute);margin-top:6px">From 1915 to today</p></div>
+<div class="g4 hr" style="margin-top:28px">${[['ch26','2026','Dr. Robert Forney'],['ch25','2025','Nicholas Matta, FM'],['ch67','1967','Jude Acers'],['ch23','1923','Carlos Torre Repetto']].map(c=>`<figure style="margin:0;text-align:center"><div style="aspect-ratio:4/5;overflow:hidden;background:var(--hero)"><img src="img/${c[0]}.webp" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top;filter:grayscale(1) contrast(1.05);opacity:.92"></div><div style="font:600 34px/1 var(--fh);margin-top:12px;color:var(--acct)">${c[1]}</div><figcaption style="font:17px var(--fb);margin-top:4px">${c[2]}</figcaption></figure>`).join('')}</div>
+<div class="row" style="justify-content:center;gap:16px;margin-top:24px;font:500 14px var(--fu);flex-wrap:wrap">${['2020s','2010s','2000s','1990s','1980s','1970s','1960s','1950s','Earlier'].map((d,i)=>`<span style="${i?'color:var(--mute)':'border-bottom:2px solid var(--acc)'}">${d}</span>`).join('')}</div></div></div>`,
+3:()=>`<div class="x"><div class="w"><div class="hd"><h3>Champions</h3><a>Every champion →</a></div><div class="g4 t4">${[['ch26','2026 · State','Dr. Robert Forney'],['ch25','2025 · State','FM Nicholas Matta'],['ch67','1967 · State','Jude Acers']].map(c=>`<div class="cd row" style="padding:14px;gap:12px"><img src="img/${c[0]}.webp" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;flex:none;border:2px solid var(--acc)"><div><div class="meta">${c[1]}</div><div style="font:600 15px/1.25 var(--fu)">${c[2]}</div></div></div>`).join('')}<div class="cd row" style="padding:14px;gap:12px;background:var(--bg2)"><span style="width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;flex:none">♚</span><div><div class="meta">Since 1915</div><div style="font:600 15px var(--fu)">Browse by decade →</div></div></div></div></div></div>`};
+
+T['10']={
+1:()=>`<div class="x" style="background:var(--hero);color:var(--heromute);font:13px/1.7 var(--fu)"><div class="w"><div class="g4 f4" style="grid-template-columns:1.4fr 1fr 1fr 1fr;gap:24px"><div>${LOGO(60)}<b style="display:block;color:var(--heroink);margin:10px 0 4px;font:600 16px var(--fh)">Louisiana Chess Association</b>Tournaments, clubs and scholastic chess across the state, run by volunteers.</div>${[['Play',['Tournaments','Scholastic','Champions','Scoresheet scanner']],['Community',['Clubs','Club map','News','Facebook and Instagram']],['About',['Board and regions','Bylaws','Code of conduct','Contact']]].map(c=>`<div><b style="display:block;color:var(--heroink);margin-bottom:6px">${c[0]}</b>${c[1].join('<br>')}</div>`).join('')}</div>
+<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.15)">${['US Chess state affiliate','Since 1915'].map(t=>`<span style="border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:4px 10px">${t}</span>`).join('')}<span class="ml row" style="gap:10px"><span class="b g" style="padding:8px 14px">Join LCA</span><span class="b o" style="padding:8px 14px;color:var(--heroink)">Donate</span></span></div></div></div>`,
+2:()=>`<div class="x" style="border-top:3px double var(--ink);text-align:center"><div class="w"><div class="row stk" style="justify-content:center;gap:12px;align-items:center!important">${LOGO(44)}<span style="font:600 24px var(--fh)">The Louisiana Chess Association</span></div><div style="font:italic 16px var(--fb);color:var(--mute);margin-top:10px">Louisiana's chess community since 1915 · US Chess state affiliate · Run by volunteers</div><div class="row" style="justify-content:center;gap:10px 20px;flex-wrap:wrap;margin-top:18px;font:500 14px var(--fu)">${['Tournaments','Clubs','Scholastic','News','Champions','Membership','Board','Bylaws','Contact','Donate'].map(n=>`<span>${n}</span>`).join('')}</div><div class="meta" style="margin-top:18px">Appearance: Light · Dark · Automatic</div></div></div>`,
+3:()=>`<div class="x" style="border-top:1px solid var(--line);padding-top:30px;padding-bottom:30px;font:13px/1.8 var(--fu);color:var(--mute)"><div class="w"><div class="g4 f4">${[['Play',['Tournaments','Scholastic','Champions','Scanner']],['Clubs',['Find a club','Club map','List your club']],['LCA',['About','Board','Bylaws','Contact']],['Support',['Join','Renew','Donate']]].map(c=>`<div><div style="font:600 12px var(--fm);color:var(--ink);margin-bottom:4px">${c[0]}</div>${c[1].join('<br>')}</div>`).join('')}</div><div class="row" style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);gap:12px;flex-wrap:wrap"><span style="color:var(--ink)">${ROOK(20)}</span><span class="meta">Louisiana Chess Association · US Chess state affiliate · since 1915</span><span class="ml">${SEG(['Light','Dark','Auto'],2)}</span></div></div></div>`};
+// ---------- round 3 templates ----------
+const NAV2=['Tournaments','Clubs','Scholastic','News','Champions','Membership','About'];
+const SRCH=`<span class="row" style="gap:6px;color:var(--mute)"><i class="ic" style="width:13px;height:13px"></i>Search</span>`;
+const DB2=e=>`<div class="db2"><span>${e.m}</span><b class="${e.dd.length>2?'sm':''}">${e.dd}</b><i>${e.dw}</i></div>`;
+
+// Header A2: full masthead (homepage) and condensed masthead (inner pages)
+const HFULL=()=>`<div class="pad" style="background:var(--bg);padding:14px 40px 0"><div class="w">
+<div class="row meta dt" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px"><span>Friday, December 11, 2026</span><span class="tdt">Louisiana's chess community since 1915</span><span class="row" style="gap:14px"><span>US Chess state affiliate</span><span style="color:var(--ink)">Donate</span><span style="color:var(--ink)">Log in</span></span></div>
+<div class="row dt" style="justify-content:center;gap:16px;padding:22px 0 18px">${LOGO(70,'mlg')}<div class="mt" style="font:600 44px/1 var(--fh);letter-spacing:-.02em">The Louisiana Chess Association</div></div>
+<nav class="row nvs dt" style="justify-content:center;gap:26px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:10px 0;font:500 14px var(--fu)">${NAV2.map(n=>`<span>${n}</span>`).join('')}<b style="color:var(--acct)">Join</b>${SRCH}</nav>
+<div class="mo" style="text-align:center;padding-top:2px"><div class="meta">Since 1915 · US Chess state affiliate</div>
+<div class="row" style="justify-content:center;gap:10px;padding:12px 0 14px">${LOGO(42)}<div style="font:600 21px/1.08 var(--fh);text-align:left;letter-spacing:-.01em">The Louisiana<br>Chess Association</div></div>
+<div class="row" style="justify-content:space-between;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:8px 2px;font:500 13px var(--fu)">${SRCH}<span class="meta">Fri, Dec 11</span><b style="color:var(--acct)">Join LCA</b></div></div>
+</div></div>`;
+const HIN=()=>`<div class="pad" style="background:var(--bg);padding:12px 40px 0"><div class="w"><div class="row" style="gap:12px;padding-bottom:12px">${LOGO(40)}<div class="wm2" style="font:600 22px/1.05 var(--fh);letter-spacing:-.01em">The Louisiana Chess Association</div>
+<nav class="dt row tdt" style="gap:20px;margin-left:auto;font:500 14px var(--fu)">${NAV2.filter(n=>n!=='Champions').map(n=>`<span>${n}</span>`).join('')}</nav><span class="dt" style="margin-left:16px">${SRCH}</span><span class="mo" style="margin-left:auto"></span><a class="b" style="padding:9px 14px">Join LCA</a></div>
+<div style="border-top:3px double var(--ink)"></div></div></div>`;
+const TABBAR=(on=0)=>`<div class="tab">${[['♜','Tournaments'],['♞','Clubs'],['◯','Log in'],['≡','Menu']].map((t,i)=>`<div class="${i===on?'on':''}"><b>${t[0]}</b>${t[1]}</div>`).join('')}</div>`;
+const SCREEN=(inner,on)=>`<div style="position:relative;height:800px;overflow:hidden">${inner}<div style="position:absolute;left:0;right:0;bottom:0">${TABBAR(on)}</div></div>`;
+const CRUMB=(a,b)=>`<div class="x" style="padding-top:18px;padding-bottom:0"><div class="w meta"><span style="color:var(--acct)">${a}</span> / ${b}</div></div>`;
+
+// Top section A1 with a choice of panel
+const PANEL={
+1:()=>`<div style="background:rgba(13,19,34,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:22px;color:#fff">
+<div class="row" style="justify-content:space-between"><span style="font:600 12px var(--fu);letter-spacing:.1em;text-transform:uppercase;color:#E2C873">Next up</span><span style="font:600 12px var(--fu);background:rgba(200,169,74,.18);color:#F1DC9A;border:1px solid rgba(226,200,115,.45);padding:4px 10px;border-radius:99px">In 5 weeks</span></div>
+<div style="font:700 36px/1 var(--fu);letter-spacing:-.03em;margin-top:14px;font-variant-numeric:tabular-nums">Jan 16–18</div>
+<div style="font:600 23px/1.2 var(--fh);margin-top:8px;color:#fff">Ken Ferguson Memorial Open</div>
+<div style="font:14px var(--fu);color:#cfd6e4;margin-top:6px">Saturday to Monday · New Orleans · Partner event</div>
+<div style="margin-top:16px;border-top:1px solid rgba(255,255,255,.16);padding-top:10px"><div style="font:600 11px var(--fu);letter-spacing:.1em;text-transform:uppercase;color:#aab4c8">Also that weekend</div>${[['Sun, Jan 17','Blitz'],['Sun, Jan 17','Scholastic']].map(r=>`<div class="row" style="justify-content:space-between;font:14px var(--fu);padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)"><span>${r[1]}</span><span style="color:#cfd6e4;font-variant-numeric:tabular-nums">${r[0]}</span></div>`).join('')}</div>
+<div class="row" style="margin-top:18px;gap:14px;flex-wrap:wrap"><a class="b g" style="border-radius:10px">See the event</a><span style="font:600 14px var(--fu);color:#E2C873">All 5 events →</span></div></div>`,
+2:()=>`<div class="cd" style="border-radius:16px;box-shadow:0 24px 48px rgba(0,0,0,.28);color:var(--ink)">
+<div class="row" style="padding:16px 20px 10px;justify-content:space-between"><b style="font:600 16px var(--fu)">Coming up in Louisiana</b><span style="font:600 13px var(--fu);color:var(--acct)">All 5 →</span></div>
+${[EV[0],EV[1],EV[3]].map(e=>`<div class="row" style="gap:14px;padding:12px 20px;border-top:1px solid var(--line)">${DB2(e)}<div style="flex:1"><div style="font:600 15px/1.3 var(--fu)">${e.t}</div><div style="font:13px var(--fu);color:var(--mute);margin-top:2px">${e.c} · ${e.tags.slice(1).concat('Partner event').join(' · ')}</div></div><span style="color:var(--mute);font-size:20px">›</span></div>`).join('')}
+<div class="row" style="padding:12px 20px;border-top:1px solid var(--line);font:13px var(--fu);color:var(--mute);gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc)"></span>The next one starts in 5 weeks</div></div>`,
+3:()=>`<div class="row" style="align-items:stretch;gap:0;border-radius:16px;overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,.3)">
+<div class="tks" style="background:#c8a94a;color:#1a2744;padding:22px 16px;width:150px;flex:none;text-align:center;display:flex;flex-direction:column;justify-content:center;font-variant-numeric:tabular-nums"><div style="font:700 12px var(--fu);letter-spacing:.14em">JANUARY</div><b style="font:800 44px/1 var(--fu);letter-spacing:-.04em;margin:8px 0 6px">16–18</b><div style="font:600 13px var(--fu)">Sat to Mon</div></div>
+<div style="background:var(--card);color:var(--ink);padding:22px;flex:1;border-left:2px dashed var(--line)"><div style="font:600 12px var(--fu);letter-spacing:.08em;text-transform:uppercase;color:var(--acct)">Next up · 36 days away</div><div style="font:600 22px/1.2 var(--fh);margin-top:8px">Ken Ferguson Memorial Open</div><div style="font:14px var(--fu);color:var(--mute);margin-top:6px">New Orleans · Partner event</div><div style="font:14px var(--fu);color:var(--mute);margin-top:12px">Plus Blitz and Scholastic on Sun, Jan 17</div><a class="b" style="margin-top:16px;border-radius:10px">See the event</a></div></div>`};
+const TOP=p=>`<div style="position:relative;background:#0D1322;color:#fff;overflow:hidden"><img src="img/hall.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6) saturate(.85)"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,19,34,.93),rgba(13,19,34,.4))"></div>
+<div class="x" style="position:relative;padding-top:60px;padding-bottom:60px"><div class="w g2 g2t" style="align-items:center;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px">
+<div><div class="row" style="gap:8px;font:500 14px var(--fu);color:#dfe4ef"><span style="width:8px;height:8px;border-radius:50%;background:#c8a94a"></span>5 events on the calendar · next one Sat, Jan 16</div>
+<h2 style="font-size:52px;margin:14px 0 12px;color:#fff">Find your next game in Louisiana.</h2>
+<p style="font:17px/1.5 var(--fb);color:#dfe4ef;max-width:46ch">Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.</p>
+<div class="row" style="background:#fff;color:#5a6275;border-radius:10px;padding:13px 16px;margin-top:22px;font:15px var(--fu);gap:10px"><i class="ic"></i>Search tournaments and clubs<span class="ml dt b" style="padding:8px 12px;background:#1a2744;color:#fff">Search</span></div>
+<div class="row chipsw" style="gap:8px;margin-top:14px;flex-wrap:wrap">${['This weekend','Scholastic','Rated','New Orleans','Baton Rouge','Lafayette','North Louisiana'].map(c=>PL(c,0,'color:#fff;border-color:rgba(255,255,255,.4)')).join('')}</div></div>
+<div>${PANEL[p]()}</div></div></div></div>`;
+
+// Trust line: A1's linked figures in A3's slim pill row
+const TRUST=()=>`<div style="background:var(--bg2);border-bottom:1px solid var(--line)"><div class="x" style="padding-top:13px;padding-bottom:13px"><div class="w row tr4" style="gap:0;flex-wrap:wrap;font:14px var(--fu)">
+<span class="pl aff" style="border-color:var(--acc);color:var(--acct);background:var(--card);font-weight:600">✓ US Chess state affiliate</span>
+${[['5','upcoming events',1],['25+','clubs',1],['300+','members',1],['1915','founded',0]].map(([n,l,a])=>`<span style="display:inline-flex;align-items:baseline;gap:6px;border-left:1px solid var(--line);padding-left:22px;margin-left:22px"><b style="font:700 18px var(--fu);font-variant-numeric:tabular-nums;letter-spacing:-.01em">${n}</b><span style="color:var(--mute)">${l}</span>${a?'<span style="color:var(--acct)">→</span>':''}</span>`).join('')}
+<span class="ml dt tdt" style="color:var(--mute)">Run by volunteers</span></div></div></div>`;
+
+// Event list A1, three ways to use a wide screen
+const EVHEAD=(w)=>`<div class="hd"><div><h3>Coming up</h3><div class="meta" style="margin-top:6px">5 events · January to March 2027</div></div><a>All tournaments →</a></div>
+<div class="row chipsw" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">${['All','Scholastic','LCA events','Partner events','Near me'].map((c,i)=>PL(c,!i)).join('')}</div>`;
+const TAGS=e=>`<div class="row" style="gap:6px;flex-wrap:wrap">${e.tags.slice(1).map(t=>PL(t,0,'font-size:12px;padding:4px 9px')).join('')}</div>`;
+const EVL={
+1:()=>`<div class="x"><div class="w" style="max-width:1320px">${EVHEAD()}
+<div class="cd"><div class="ecols dt" style="display:grid;grid-template-columns:80px minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr) 190px;gap:18px;padding:10px 18px;background:var(--bg2)">${['Date','Event','Type','Entry',''].map(h=>`<span class="cap2">${h}</span>`).join('')}</div>
+${EV.map(e=>`<div class="ecols" style="display:grid;grid-template-columns:80px minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr) 190px;gap:8px 18px;padding:14px 18px;border-top:1px solid var(--line);align-items:center">${DB2(e)}<div><div style="font:600 16px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div></div><div class="cx">${TAGS(e)}</div><div class="cx" style="font:14px var(--fu);color:var(--mute)">Partner event<br><span style="font-size:13px">Entries on the organizer's site</span></div><div class="row act" style="gap:16px;justify-content:flex-end;font:600 13px var(--fu)"><span style="color:var(--mute)">＋ Calendar</span><span style="color:var(--acct)">Details →</span></div></div>`).join('')}</div></div></div>`,
+2:()=>`<div class="x"><div class="w" style="max-width:1320px">${EVHEAD()}
+<div class="g2 bl2" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${EV.map(e=>`<div class="cd" style="padding:16px 18px;display:flex;gap:16px;align-items:flex-start">${DB2(e)}<div style="flex:1"><div style="font:600 17px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div><div style="margin-top:10px">${TAGS(e)}</div><div class="row" style="gap:18px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font:600 13px var(--fu)"><span style="color:var(--acct)">Details →</span><span style="color:var(--mute)">＋ Add to calendar</span></div></div></div>`).join('')}
+<div class="cd" style="padding:16px 18px;background:var(--bg2);display:flex;flex-direction:column;justify-content:center"><div style="font:600 16px var(--fu)">Running an event in Louisiana?</div><div class="meta" style="margin:4px 0 10px">List it here so players can find it.</div><span style="font:600 14px var(--fu);color:var(--acct)">Add your tournament →</span></div></div></div></div>`,
+3:()=>`<div class="x"><div class="w g2" style="max-width:1320px;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:32px"><div>${EVHEAD()}
+<div class="cd">${EV.map((e,i)=>`<div class="row" style="gap:16px;padding:14px 18px;align-items:flex-start;${i?'border-top:1px solid var(--line)':''}">${DB2(e)}<div style="flex:1"><div class="row" style="justify-content:space-between;gap:12px;align-items:flex-start"><div><div style="font:600 16px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div></div><div class="dt">${TAGS(e)}</div></div><div class="row" style="gap:18px;margin-top:8px;font:600 13px var(--fu)"><span style="color:var(--acct)">Details →</span><span style="color:var(--mute)">＋ Add to calendar</span></div></div></div>`).join('')}</div></div>
+<aside style="display:grid;gap:14px;align-content:start;padding-top:4px">
+<div class="cd" style="padding:18px"><div class="cap2">This weekend</div><div style="font:600 16px var(--fu);margin-top:8px">Nothing on Dec 12 and 13</div><div class="meta" style="margin-top:4px">The next event is Sat, Jan 16 in New Orleans.</div></div>
+<div class="cd" style="padding:18px"><div class="cap2">Never miss one</div><div style="font:600 16px var(--fu);margin-top:8px">Add the LCA calendar to your phone</div><div class="meta" style="margin:4px 0 12px">New events show up in Google, Apple or Outlook calendars by themselves.</div><span class="b o" style="padding:9px 14px;border-radius:10px">Subscribe</span></div>
+<div class="cd" style="padding:18px;background:var(--bg2)"><div class="cap2">Organizers</div><div style="font:600 16px var(--fu);margin-top:8px">Running an event?</div><div class="meta" style="margin:4px 0 10px">List it here so players can find it.</div><span style="font:600 14px var(--fu);color:var(--acct)">Add your tournament →</span></div>
+</aside></div></div>`};
+
+// Membership, compact (A2, smaller, no card)
+const BEN=['Enter LCA tournaments across Louisiana','Your member profile, linked to your US Chess ID','The LCA newsletter by email','A vote in LCA board elections','Register and pay for events online','Keep scholastic chess growing'];
+const MEM=()=>`<div class="x" style="padding-top:36px;padding-bottom:36px;border-top:1px solid var(--line)"><div class="w mcomp" style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start">
+<div><div class="k">Membership</div><h3 class="h2big" style="font-size:30px;margin:6px 0 14px">Join the Louisiana Chess Association</h3>
+<div class="bl2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;font:15px/1.4 var(--fu)">${BEN.map(b=>`<div class="row" style="gap:10px;align-items:flex-start"><span style="color:var(--acct);font-weight:700">✓</span><span>${b}</span></div>`).join('')}</div>
+<div style="margin-top:14px;font:600 14px var(--fu);color:var(--acct)">See everything membership includes →</div></div>
+<div><div style="border-top:3px double var(--ink)"></div>${[['Adult','18 and up','$15'],['Scholastic','Kindergarten to grade 12','$5'],['Family','You and up to 3 children','$25'],['Senior','65 and up','$10']].map(t=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline;gap:10px"><b style="font:600 16px var(--fu)">${t[0]}</b><span class="meta">${t[1]}</span><span class="ml" style="font:700 18px var(--fu);font-variant-numeric:tabular-nums">${t[2]}<span class="meta" style="font-weight:400"> /yr</span></span></div>`).join('')}
+<div class="row" style="margin-top:14px;gap:16px;flex-wrap:wrap"><a class="b" style="border-radius:10px">Join LCA</a><span style="font:500 14px var(--fu);color:var(--mute)">Already a member? <span style="color:var(--acct);font-weight:600">Renew</span></span></div></div>
+</div></div>`;
+
+// Inner pages for the look comparison
+const EVPAGE=()=>HIN()+CRUMB('Tournaments','Ken Ferguson Memorial Open')+`<div class="x" style="padding-top:14px"><div class="w g2" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px">
+<div><div class="row" style="gap:8px">${PL('Partner event',0,'border-color:var(--acc);color:var(--acct)')}${PL('Rated')}</div><h2 style="font-size:44px;margin:14px 0 10px">Ken Ferguson Memorial Open</h2><p style="font:18px/1.5 var(--fb);color:var(--mute)">Saturday, January 16 to Monday, January 18, 2027 · New Orleans</p>
+<div class="g3" style="margin-top:24px;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">${[['When','Jan 16–18, 2027'],['Where','New Orleans'],['Starts in','5 weeks']].map((f,i)=>`<div style="padding:14px 16px;${i?'border-left:1px solid var(--line)':''}"><div class="cap2">${f[0]}</div><div style="font:600 18px var(--fu);margin-top:6px">${f[1]}</div></div>`).join('')}</div>
+<h3 style="font-size:24px;margin-top:28px">Also that weekend</h3>${EV.slice(1,3).map(e=>`<div class="row" style="gap:14px;padding:12px 0;border-bottom:1px solid var(--line)">${DB2(e)}<div><div style="font:600 16px var(--fu)">${e.t}</div><div class="meta">${e.dl} · ${e.c}</div></div></div>`).join('')}</div>
+<aside><div class="cd" style="padding:20px"><div class="cap2">Entries</div><div style="font:600 18px/1.3 var(--fh);margin-top:8px">Entries are on the organizer's site</div><p class="meta" style="margin:6px 0 16px">LCA lists this partner event so players can find it.</p><a class="b" style="width:100%;justify-content:center;border-radius:10px">Go to entries</a><div class="row" style="justify-content:center;gap:18px;margin-top:14px;font:600 13px var(--fu);color:var(--mute)"><span>＋ Add to calendar</span><span>Share</span></div></div></aside></div></div>`;
+const MEMPAGE=()=>HIN()+CRUMB('Home','Membership')+`<div class="x" style="padding-top:14px"><div class="w"><h2 style="font-size:46px">Membership</h2><p style="font:18px/1.5 var(--fb);color:var(--mute);margin-top:10px;max-width:60ch">Join the Louisiana Chess Association and keep tournaments, clubs and scholastic chess going across the state.</p>
+<div class="g4" style="margin-top:26px;gap:14px">${[['Adult','$15','18 and up',''],['Scholastic','$5','Kindergarten to grade 12',''],['Family','$25','You and up to 3 children','Best value with 3 children'],['Senior','$10','65 and up','']].map(t=>`<div class="cd" style="padding:18px;${t[3]?'border:2px solid var(--acc)':''}"><div class="row"><b style="font:600 16px var(--fu)">${t[0]}</b>${t[3]?`<span class="ml" style="font:600 11px var(--fu);color:var(--acct)">${t[3]}</span>`:''}</div><div style="font:600 36px/1.1 var(--fh);margin-top:10px">${t[1]}<span class="meta"> a year</span></div><div class="meta" style="margin-top:4px">${t[2]}</div><span class="b" style="margin-top:14px;border-radius:10px;width:100%;justify-content:center">Choose</span></div>`).join('')}</div>
+<p class="meta" style="margin-top:12px">Prices are per year and are what you pay. There are no fees on top.</p>
+<h3 style="font-size:26px;margin-top:30px">What membership includes</h3><div class="g3" style="margin-top:14px">${[['LCA tournament entry','Enter LCA-run tournaments across Louisiana.'],['Member profile','Your official LCA profile, linked to your US Chess ID, with rating and tournament history.'],['The LCA newsletter','News, results and new events by email.'],['Voting rights','Vote in LCA board elections and on the bylaws.'],['Online registration','Register and pay for tournaments with your account.']].map(b=>`<div style="border-top:2px solid var(--acc);padding-top:10px"><div style="font:600 17px var(--fh)">${b[0]}</div><div class="meta" style="margin-top:4px">${b[1]}</div></div>`).join('')}</div></div></div>`;
+const SEAT=(r,s)=>`<div class="cd row" style="padding:14px;gap:14px"><span style="width:56px;height:56px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);flex:none;display:grid;place-items:center;color:var(--mute)">${ROOK(22)}</span><div><div style="font:700 11px var(--fu);letter-spacing:.1em;text-transform:uppercase">${r}</div><div style="font:600 17px var(--fh);margin-top:4px">${s||'Name from the board list'}</div></div></div>`;
+const BOARDPAGE=()=>HIN()+CRUMB('About','Board and regions')+`<div class="x" style="padding-top:14px"><div class="w"><h2 style="font-size:46px">Board and regions</h2><p style="font:18px/1.5 var(--fb);color:var(--mute);margin-top:10px;max-width:62ch">LCA is run by volunteers. The board is elected by members, with a director for each of the five regions.</p>
+<div class="cap2" style="margin-top:26px">Officers</div><div class="g4" style="margin-top:10px;gap:12px">${['President','Vice President','Secretary','Treasurer'].map(r=>SEAT(r)).join('')}</div>
+<div class="cap2" style="margin-top:22px">Region directors</div><div class="g3" style="margin-top:10px;gap:12px">${REGS.map(r=>SEAT(r[0])).join('')}</div></div></div>`;
+const HOMEPLACE=()=>HFULL()+TOP(pick('panel'))+TRUST();
+
+// Sections K settled, as built
+const NEWS=()=>S.news==='on'?T['6a'][2]():'';
+const HOME=(p,e)=>HFULL()+TOP(p)+TRUST()+EVL[e]()+T['5'][1]()+NEWS()+T['7'][2]()+T['8'][2]()+MEM()+T['10'][2]();
+// ---------- round 4: header without the top strip ----------
+const NAV4=['Tournaments','Clubs','Scholastic','News','Champions','Membership','About'];
+const UL='text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:4px';
+const MOBHEAD={
+1:()=>`<div class="mo"><div class="row" style="justify-content:space-between;padding:6px 0 12px"><span style="color:var(--mute)"><i class="ic"></i></span><div class="row" style="gap:9px">${LOGO(38)}<div style="font:600 19px/1.08 var(--fh);letter-spacing:-.01em">The Louisiana<br>Chess Association</div></div><b style="font:600 13px var(--fu);color:var(--acct)">Join</b></div><div style="border-top:3px double var(--ink)"></div></div>`,
+2:()=>`<div class="mo" style="text-align:center"><div class="row" style="justify-content:center;gap:10px;padding:6px 0 12px">${LOGO(40)}<div style="font:600 20px/1.08 var(--fh);text-align:left;letter-spacing:-.01em">The Louisiana<br>Chess Association</div></div><div class="row" style="justify-content:space-between;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:8px 2px;font:500 13px var(--fu)">${SRCH}<span>Donate</span><b style="color:var(--acct)">Join LCA</b></div></div>`,
+3:()=>`<div class="mo"><div class="row" style="gap:9px;padding:6px 0 12px">${LOGO(36)}<div style="font:600 17px/1.08 var(--fh);letter-spacing:-.01em">The Louisiana<br>Chess Association</div><span class="ml b" style="padding:8px 11px;font-size:13px">Join</span><span style="font-size:20px;padding-left:4px">≡</span></div><div style="border-top:3px double var(--ink)"></div></div>`};
+const HM={
+1:()=>`<div data-hdr class="pad" style="background:var(--bg);padding:16px 40px 0"><div class="w">
+<div class="row dt" style="gap:16px;padding-bottom:14px"><div class="row" style="flex:1;font:500 14px var(--fu)">${SRCH}</div>
+<div class="row" style="gap:14px;flex:none">${LOGO(58,'mlg')}<div class="mt" style="font:600 40px/1 var(--fh);letter-spacing:-.02em">The Louisiana Chess Association</div></div>
+<div class="row" style="flex:1;justify-content:flex-end;gap:14px;font:500 14px var(--fu)"><span>Log in</span><span class="tdt" style="border:1px solid var(--ink);padding:6px 12px;border-radius:var(--r)">Donate</span></div></div>
+<nav class="row nvs dt" style="justify-content:center;gap:26px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:10px 0;font:500 14px var(--fu)">${NAV4.map(n=>`<span>${n}</span>`).join('')}<b style="color:var(--acct)">Join</b></nav>
+${MOBHEAD[1]()}</div></div>`,
+2:()=>`<div data-hdr class="pad" style="background:var(--bg);padding:16px 40px 0"><div class="w">
+<div class="row dt" style="justify-content:center;gap:14px;padding-bottom:14px">${LOGO(50,'mlg')}<div class="mt" style="font:600 36px/1 var(--fh);letter-spacing:-.02em">The Louisiana Chess Association</div></div>
+<nav class="row nvs dt" style="gap:22px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:8px 0;font:500 14px var(--fu)">${NAV4.map(n=>`<span${n==='Champions'||n==='About'?' class="tdt"':''}>${n}</span>`).join('')}<span class="ml">${SRCH}</span><span>Log in</span><span class="tdt" style="color:var(--acct)">Donate</span><a class="b" style="padding:7px 12px">Join</a></nav>
+${MOBHEAD[2]()}</div></div>`,
+3:()=>`<div data-hdr class="pad" style="background:var(--bg);padding:14px 40px 0"><div class="w">
+<div class="row dt" style="gap:14px;padding-bottom:14px">${LOGO(52,'mlg')}<div style="font:600 27px/1.05 var(--fh);letter-spacing:-.015em;white-space:nowrap;flex:none">The Louisiana<br>Chess Association</div>
+<nav class="row nvs" style="gap:20px;margin-left:auto;font:500 14px var(--fu)">${NAV4.filter(n=>n!=='Champions').map(n=>`<span${['News','Membership','About'].includes(n)?' class="tdt"':''}>${n}</span>`).join('')}</nav><a class="b" style="padding:9px 14px">Join LCA</a>
+<span style="position:relative"><span class="row" style="gap:6px;font:500 14px var(--fu);border:1px solid var(--line);padding:8px 12px;border-radius:var(--r);white-space:nowrap">≡ More</span>
+<span style="position:absolute;right:0;top:44px;z-index:3;width:200px;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px 0;font:14px var(--fu)">${['News','Membership','About'].map(m=>`<span class="tbo" style="padding:8px 14px">${m}</span>`).join('')}${['Search','Log in','Donate','Contact','Champions'].map((m,i)=>`<span style="display:block;padding:8px 14px;${i===2?'color:var(--acct);font-weight:600':''}">${m}</span>`).join('')}<span class="meta" style="display:block;padding:8px 14px 6px;border-top:1px solid var(--line)">US Chess state affiliate · since 1915</span></span></span></div>
+<div class="dt" style="border-top:3px double var(--ink)"></div>
+${MOBHEAD[3]()}</div></div>`};
+
+// ---------- trust line, no arrows ----------
+const TRI=[['5','upcoming events',1],['25+','clubs',1],['300+','members',1],['1915','founded',0]];
+const TRV={
+1:()=>`<div style="background:var(--bg2);border-bottom:1px solid var(--line)"><div class="x" style="padding-top:13px;padding-bottom:13px"><div class="w row tr4" style="gap:0;flex-wrap:wrap;font:14px var(--fu)">
+<span class="pl aff" style="border-color:var(--acc);color:var(--acct);background:var(--card);font-weight:600">✓ US Chess state affiliate</span>
+${TRI.map(([n,l,a])=>`<span style="display:inline-flex;align-items:baseline;gap:6px;border-left:1px solid var(--line);padding-left:22px;margin-left:22px"><b style="font:700 18px var(--fu);font-variant-numeric:tabular-nums">${n}</b><span style="color:var(--mute);${a?UL:''}">${l}</span></span>`).join('')}
+<span class="ml dt tdt" style="color:var(--mute)">Run by volunteers</span></div></div></div>`,
+2:()=>`<div style="position:relative;border-top:1px solid rgba(255,255,255,.14);background:rgba(13,19,34,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)"><div class="x" style="padding-top:14px;padding-bottom:14px"><div class="w row tr4" style="gap:0;flex-wrap:wrap;font:14px var(--fu);color:#cfd6e4">
+<span class="aff" style="color:#E2C873;font-weight:600">✓ US Chess state affiliate</span>
+${TRI.map(([n,l])=>`<span style="display:inline-flex;align-items:baseline;gap:6px;border-left:1px solid rgba(255,255,255,.2);padding-left:22px;margin-left:22px"><b style="font:700 18px var(--fu);color:#fff;font-variant-numeric:tabular-nums">${n}</b><span>${l}</span></span>`).join('')}
+<span class="ml dt tdt">Run by volunteers</span></div></div></div>`,
+3:()=>`<div style="background:var(--bg2);border-bottom:1px solid var(--line)"><div class="x" style="padding-top:18px;padding-bottom:18px"><div class="w row stk" style="gap:18px;justify-content:center">
+<span class="row" style="gap:10px;flex:none"><span style="width:42px;height:42px;border-radius:50%;background:var(--acc);color:#1a2744;display:grid;place-items:center;flex:none">${ROOK(20)}</span><span style="font:600 13px/1.25 var(--fu)">US Chess<br>state affiliate</span></span>
+<span class="dt" style="width:1px;height:36px;background:var(--line)"></span>
+<p style="font:500 19px/1.45 var(--fh);margin:0">Louisiana's chess association since 1915, with <span style="${UL}">300+ members</span>, <span style="${UL}">25+ clubs</span> and <span style="${UL}">5 events coming up</span>.</p></div></div></div>`};
+const TOP4=(tr)=>{const t=TOP(1);return tr==='2'?t.replace(/<\/div>$/,TRV[2]()+'</div>'):t+TRV[tr]()};
+
+// ---------- side panel cards ----------
+const CUR={w:1200,day:'0'};
+const RCAP=t=>`<div class="cap2">${t}</div>`;
+const RC={
+weekend:{n:'This weekend',st:'Real data',f:d=>d==='2'?`${RCAP('This weekend')}<div style="font:600 16px/1.3 var(--fu);margin-top:8px">Ken Ferguson Memorial Open</div><div class="meta" style="margin-top:3px">Sat to Mon · New Orleans</div><div class="meta" style="margin-top:8px">Also Blitz and Scholastic on Sunday</div><div style="font:600 14px var(--fu);color:var(--acct);margin-top:10px">See the weekend →</div>`
+ :`${RCAP('This weekend')}<div style="font:600 16px/1.3 var(--fu);margin-top:8px">No tournaments on Dec 12 and 13, but clubs meet</div>${(d==='0'?[['Slidell Chess Club','Tonight, 7:00 PM'],['Baton Rouge Chess Club','Sat, 10:00 AM'],['Monroe Chess Club','Sat, 10:00 AM']]:[['Baton Rouge Chess Club','Today, 10:00 AM'],['Monroe Chess Club','Today, 10:00 AM']]).map(c=>`<div class="row" style="justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font:14px var(--fu)"><span>${c[0]}</span><span class="meta" style="white-space:nowrap">${c[1]}</span></div>`).join('')}<div class="meta" style="margin-top:8px">Next tournament: Sat, Jan 16 in New Orleans</div>`},
+closing:{n:'Entries close soon',st:'Sample',f:()=>`<div class="row" style="justify-content:space-between">${RCAP('Entries close soon')}<span class="smp">Sample</span></div><div style="font:600 16px/1.3 var(--fu);margin-top:8px">An LCA event with online entry</div><div class="meta" style="margin-top:3px">Entries close Thursday at midnight</div><span class="b" style="margin-top:12px;padding:9px 14px;border-radius:10px">Enter now</span>`},
+scholastic:{n:'Next scholastic event',st:'Real data',f:()=>`${RCAP('Next scholastic event')}<div class="row" style="gap:12px;margin-top:10px">${DB2(EV[2])}<div><div style="font:600 15px/1.3 var(--fu)">Ken Ferguson Memorial Scholastic</div><div class="meta">Sun, Jan 17 · New Orleans</div></div></div><div class="meta" style="margin-top:10px">Then: New Orleans Youth Chess January Meet, Sat, Jan 23</div><div style="font:600 14px var(--fu);color:var(--acct);margin-top:8px">All scholastic events →</div>`},
+champion:{n:'Newest state champion',st:'Real data',f:()=>`${RCAP('Newest state champion')}<div class="row" style="gap:12px;margin-top:10px"><img src="img/ch26.webp" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--acc);flex:none"><div><div style="font:600 17px/1.2 var(--fh)">Dr. Robert Forney</div><div class="meta">2026 Louisiana State Champion</div></div></div><div style="font:600 14px var(--fu);color:var(--acct);margin-top:10px">Champions since 1915 →</div>`},
+newsletter:{n:'The LCA newsletter',st:'Needs a sign-up form',f:()=>`${RCAP('The LCA newsletter')}<div style="font:600 16px/1.3 var(--fu);margin-top:8px">Events, results and club news by email</div><div class="row" style="gap:8px;margin-top:12px"><span style="flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:14px var(--fu);color:var(--mute);background:var(--bg)">Email address</span><span class="b" style="padding:10px 12px;border-radius:10px">Sign up</span></div>`},
+results:{n:'Latest results',st:'Sample',f:()=>`<div class="row" style="justify-content:space-between">${RCAP('Latest results')}<span class="smp">Sample</span></div><div style="font:600 16px/1.3 var(--fu);margin-top:8px">Final standings from the last LCA event</div><div class="meta" style="margin-top:3px">Top finishers, with a link to the full standings</div><div style="font:600 14px var(--fu);color:var(--acct);margin-top:10px">See the results →</div>`},
+subscribe:{n:'Add the calendar',st:'Real data',f:()=>`${RCAP('Never miss one')}<div style="font:600 16px var(--fu);margin-top:8px">Add the LCA calendar to your phone</div><div class="meta" style="margin:4px 0 12px">New events show up in Google, Apple or Outlook calendars by themselves.</div><span class="b o" style="padding:9px 14px;border-radius:10px">Subscribe</span>`},
+organizers:{n:'Running an event?',st:'Real data',f:()=>`${RCAP('Organizers')}<div style="font:600 16px var(--fu);margin-top:8px">Running an event?</div><div class="meta" style="margin:4px 0 10px">List it here so players can find it.</div><span style="font:600 14px var(--fu);color:var(--acct)">Add your tournament →</span>`}};
+const POOL=['scholastic','champion','newsletter','results'];
+const CARDON={};Object.keys(RC).forEach(k=>CARDON[k]=true);
+const railList=(w,d)=>{
+ const on=k=>CARDON[k];
+ const rot=POOL.filter(on);const r=rot.length?rot[(+d)%rot.length]:null;
+ const l=['weekend'];if(d==='2'&&on('closing'))l.push('closing');if(r)l.push(r);['subscribe','organizers'].forEach(k=>on(k)&&l.push(k));
+ const n=w>=1400?4:w>=1100?3:w>=601?2:1;return l.slice(0,n);
+};
+const RCARD=(k,d)=>`<div class="cd" style="padding:18px;${k==='organizers'?'background:var(--bg2)':''}">${RC[k].f(d)}</div>`;
+const LISTROWS=()=>`<div class="cd">${EV.map((e,i)=>`<div class="row" style="gap:16px;padding:14px 18px;align-items:flex-start;${i?'border-top:1px solid var(--line)':''}">${DB2(e)}<div style="flex:1"><div class="row" style="justify-content:space-between;gap:12px;align-items:flex-start"><div><div style="font:600 16px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div></div><div class="dt">${TAGS(e)}</div></div><div class="row" style="gap:18px;margin-top:8px;font:600 13px var(--fu)"><span style="color:var(--acct)">Details →</span><span style="color:var(--mute)">＋ Add to calendar</span></div></div></div>`).join('')}</div>`;
+const EVL4=()=>{const w=CUR.w,d=CUR.day,cards=railList(w,d).map(k=>RCARD(k,d)).join('');
+ if(w>=1100)return `<div class="x"><div class="w g2" style="max-width:1320px;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:32px"><div>${EVHEAD()}${LISTROWS()}</div><aside style="display:grid;gap:14px;align-content:start;padding-top:4px">${cards}</aside></div></div>`;
+ return `<div class="x"><div class="w">${EVHEAD()}${LISTROWS()}<div style="display:grid;grid-template-columns:repeat(${w>=601?2:1},minmax(0,1fr));gap:14px;margin-top:16px">${cards}</div></div></div>`};
+const LIBRARY=()=>`<div class="x"><div class="w" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">${Object.keys(RC).map(k=>`<div style="opacity:${CARDON[k]?1:.35}"><div class="row" style="justify-content:space-between;margin-bottom:6px;font:600 13px var(--fu)"><span>${RC[k].n}</span><span class="meta">${RC[k].st}</span></div>${RCARD(k,k==='weekend'?'0':CUR.day)}</div>`).join('')}</div></div>`;
+
+const MENUSHEET=()=>`<div style="position:relative;height:800px;overflow:hidden;background:var(--bg)"><div style="padding:18px 20px 0"><div class="row" style="justify-content:space-between"><div style="font:600 22px var(--fh)">Menu</div><span style="font-size:22px;color:var(--mute)">×</span></div>
+<div style="margin-top:12px;border-top:1px solid var(--line)">${NAV4.map(n=>`<div class="row" style="justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);font:500 17px var(--fu)"><span>${n}</span><span style="color:var(--mute)">›</span></div>`).join('')}</div>
+<div class="row" style="gap:10px;margin-top:18px"><span class="b g" style="flex:1;justify-content:center;padding:12px;border-radius:10px">Donate</span><span class="b o" style="flex:1;justify-content:center;padding:12px;border-radius:10px">Contact</span></div>
+<div class="meta" style="margin-top:16px;text-align:center">US Chess state affiliate · since 1915</div></div>
+<div style="position:absolute;left:0;right:0;bottom:0">${TABBAR(3)}</div></div>`;
+const LISTN=n=>`<div class="x"><div class="w">${EVHEAD()}<div class="cd">${EV.slice(0,n).map((e,i)=>`<div class="row" style="gap:16px;padding:14px 18px;align-items:flex-start;${i?'border-top:1px solid var(--line)':''}">${DB2(e)}<div style="flex:1"><div style="font:600 16px/1.3 var(--fu)">${e.t}</div><div class="meta" style="margin-top:3px">${e.dl} · ${e.c}</div></div></div>`).join('')}</div></div></div>`;
+const HOME4=(h,tr)=>HM[h]()+TOP4(tr)+EVL4()+T['5'][1]()+NEWS()+T['7'][2]()+T['8'][2]()+MEM()+T['10'][2]();
+
+// ---------- round 5: what the trust line on the photo says ----------
+const GUL='text-decoration:underline;text-decoration-color:rgba(226,200,115,.85);text-decoration-thickness:1.5px;text-underline-offset:4px';
+const TC={
+1:{items:[{b:'300+',t:'members',a:1},{b:'25+',t:'clubs',a:1},{b:'5',t:'regions',a:1},{b:'1915',t:'founded'}],right:'Run by volunteers'},
+2:{items:[{t:'Founded 1915'},{t:'State champions on record since 1915',a:1},{b:'300+',t:'members',a:1}],right:'Run by volunteers'},
+3:{items:[{t:'Louisiana’s chess association since 1915'},{t:'Run by volunteers'},{t:'Meet the board',a:1}],right:''}};
+const TRP=c=>{const o=TC[c];return `<div style="position:relative;border-top:1px solid rgba(255,255,255,.14);background:rgba(13,19,34,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)"><div class="x" style="padding-top:14px;padding-bottom:14px"><div class="w row tr4" style="gap:0;flex-wrap:wrap;font:14px var(--fu);color:#cfd6e4">
+<span class="aff" style="color:#E2C873;font-weight:600">✓ US Chess state affiliate</span>
+${o.items.map(i=>`<span style="display:inline-flex;align-items:baseline;gap:6px;border-left:1px solid rgba(255,255,255,.2);padding-left:22px;margin-left:22px">${i.b?`<b style="font:700 18px var(--fu);color:#fff;font-variant-numeric:tabular-nums">${i.b}</b>`:''}<span style="${i.b?'':'color:#fff;'}${i.a?GUL:''}">${i.t}</span></span>`).join('')}
+${o.right?`<span class="ml dt tdt">${o.right}</span>`:''}</div></div></div>`};
+const TOP5=c=>TOP(1).replace(/<\/div>$/,TRP(c)+'</div>');
+const HOME5=c=>HM[1]()+TOP5(c)+EVL4()+T['5'][1]()+NEWS()+T['7'][2]()+T['8'][2]()+MEM()+T['10'][2]();
+
+// ---------- round 6: final trust line, one line at every width ----------
+// Priority order; an item shows only from its minimum container width up.
+const TF=[
+ {k:'aff',min:0},
+ {k:'members',b:'300+',t:'members',a:1,min:0},
+ {k:'clubs',b:'25+',t:'clubs',a:1,min:0},
+ {k:'founded',b:'1915',t:'founded',min:601},
+ {k:'champs',b:'88',t:'state champions on record',a:1,min:901},
+ {k:'regions',b:'5',t:'regions',a:1,min:1200},
+ {k:'vol',t:'Run by volunteers',min:1400,right:1}];
+const TRF=()=>{const w=CUR.w,ph=w<601,sep=ph?10:w<901?16:22,its=TF.filter(i=>w>=i.min);
+ const item=i=>i.k==='aff'?`<span style="color:#E2C873;font-weight:600;flex:none">✓ ${ph?'US Chess affiliate':'US Chess state affiliate'}</span>`
+  :i.right?`<span style="margin-left:auto;flex:none;padding-left:${sep}px">${i.t}</span>`
+  :`<span style="display:inline-flex;align-items:baseline;gap:${ph?4:6}px;flex:none;border-left:1px solid rgba(255,255,255,.22);padding-left:${sep}px;margin-left:${sep}px"><b style="font:700 ${ph?14:18}px var(--fu);color:#fff;font-variant-numeric:tabular-nums">${i.b}</b><span style="${i.a?GUL:''}">${i.t}</span></span>`;
+ return `<div style="position:relative;border-top:1px solid rgba(255,255,255,.14);background:rgba(13,19,34,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)"><div class="x" style="padding-top:${ph?12:14}px;padding-bottom:${ph?12:14}px"><div class="w" style="display:flex;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font:${ph?13:14}px var(--fu);color:#cfd6e4">${its.map(item).join('')}</div></div></div>`};
+const TOP6=()=>TOP(1).replace(/<\/div>$/,TRF()+'</div>');
+const HOME6=()=>HM[1]()+TOP6()+EVL4()+T['5'][1]()+NEWS()+T['7'][2]()+T['8'][2]()+MEM()+T['10'][2]();
+// ---------- final design page ----------
+const SETTLED=[['0','Look','Heritage'],['1','Header','A2 masthead without a top strip: Search, Log in and Donate on the logo line'],['2','Top section','A1 with the Glass event panel'],['3','Trust line','On the photo, one line: US Chess affiliate, members, clubs, founded, state champions, regions, volunteers, by width'],['4','Event list','List and side panel, eight side cards with a fixed order and a daily rotation'],['5','Start here','A1 door cards'],['6a','News','A2'],['6b','News, when empty','The section is not shown and Clubs moves up'],['7','Clubs','A2 Louisiana map'],['8','Champions','A2 honour roll'],['9','Membership','A2 compact, with six benefits and the newsletter'],['10','Footer','A2 colophon']];
+const DAYS={0:'Fri, Dec 11 (real calendar)',1:'Sat, Dec 12 (real calendar)',2:'A busy week (sample)'};
+const S={theme:'lt',news:'on',day:'0'};
+
+document.getElementById('settled').innerHTML=SETTLED.map(s=>`<div><b>${s[0]}</b><span>${s[1]}: ${s[2]}</span></div>`).join('');
+
+const DEV=(r,w,cap,extra='')=>`<div class="dev${w<600?' phone':''}"><div class="cap"><span>${cap}</span>${extra}</div><div class="fr" data-kind="r" data-r="${r}" data-w="${w}"></div></div>`;
+const HEAD=(n,name,why)=>`<div class="sch"><span class="num">${n}</span><div><h2 style="font-size:clamp(24px,3vw,32px)">${name}</h2><p class="mute">${why}</p></div></div>`;
+const sec=(id,inner)=>`<section class="sc" id="${id}"><div class="in" style="padding-inline:max(5vw,16px)">${inner}</div></section>`;
+const HCAP=`<span data-h></span>`;
+
+const TFROWS=[['US Chess state affiliate','Every width','Phone shortens it to "US Chess affiliate". No link.'],['300+ members','Every width','Links to Membership.'],['25+ clubs','Every width','Links to the club map.'],['1915 founded','Tablet and up (601 px)','No link.'],['88 state champions on record','Desktop (901 px)','Links to the honour roll. Counted from the state champions records: 88 titles from 1915 to 2026.'],['5 regions','1200 px and up','Links to Board and regions.'],['Run by volunteers','1400 px and up','Sits at the right end. No link.']];
+const MOVES=[['Today’s date','Not shown. The top section already says what is on the calendar.'],['Since 1915','Trust line (1915 founded) and footer.'],['US Chess state affiliate','Trust line and footer.'],['Donate','Desktop: outline button on the logo line (hidden on tablet). Phone: gold button in the Menu sheet. Footer as today.'],['Log in','Desktop and tablet: on the logo line. Phone: the bottom tab bar, as today; it becomes My LCA once signed in.']];
+const RULE=['<b>This weekend</b> always comes first. With no tournament that weekend, it lists the clubs that meet Friday to Sunday, then the next tournament.','<b>Entries close soon</b> comes next, only while an LCA event with online entry closes within 7 days.','<b>One rotating card</b> comes third and changes each day: next scholastic event, newest state champion, the newsletter, latest results. A card with nothing to show leaves the turn.','<b>Add the calendar</b>, then <b>Running an event?</b> fill the rest.','<b>How many show:</b> 4 at 1400 px and up, 3 from 1100 to 1399, 2 side by side under the list on a tablet, 1 under the list on a phone. Cards drop from the end of the order.'];
+const LINKS=[['I want to play','Find a tournament','/tournaments','Built'],['I want to play','Find a club','/clubs','Built'],['I want to play','Join LCA','/membership','Built'],['My child plays','Scholastic tournaments','/tournaments?type=scholastic','Built'],['My child plays','Scholastic programs','/scholastic','Built'],['My child plays','Find a club','/clubs','Built'],['I run a club or tournament','Run a tournament','/dashboard today; needs a public page','Needs work'],['I run a club or tournament','List or update your club','/contact?subject=club today; club keepers should go to /my/club/:slug','Needs work'],['I run a club or tournament','Suggest a club','/clubs/suggest','Built']];
+const DAYCTL=`<div class="vt" role="group" aria-label="Which day to show">${Object.keys(DAYS).map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===S.day}"><b>${DAYS[d]}</b></button>`).join('')}</div>`;
+
+document.getElementById('secs').innerHTML=
+sec('s-home',HEAD('·','The whole homepage','Every section in order, in the Heritage look. Each frame scrolls inside. The switches at the top change light or dark, news with posts or empty, and the day the side panel shows.')+`<div class="quad">${DEV('home',1440,'Wide desktop, 1440')}${DEV('home',1200,'Desktop, 1200')}</div><div class="sizes">${DEV('home',820,'Tablet, 820')}${DEV('home',390,'Phone, 390')}${DEV('menu',390,'Phone, Menu open')}</div>`)+
+sec('s-header',HEAD('1','Header','The A2 masthead without a top strip. Search sits left of the name; Log in and an outline Donate button sit right. The ruled line of links is unchanged. Heights are measured from these frames.')+`<div class="views">${DEV('hdr',1200,'Desktop',HCAP)}${DEV('hdrph',390,'Phone',HCAP)}</div><div class="sizes">${DEV('hdrtab',820,'Tablet',HCAP)}${DEV('hdrin',390,'Phone, event page')}</div><table class="tbl"><thead><tr><th>Item from the old top strip</th><th>Where it goes</th></tr></thead><tbody>${MOVES.map(m=>`<tr><td><b>${m[0]}</b></td><td>${m[1]}</td></tr>`).join('')}</tbody></table>`)+
+sec('s-trust',HEAD('2','Trust line','A see-through strip on the bottom of the photo. It is always one line: items appear in priority order as width allows. The count of upcoming events is not here; it shows in the line above the headline and in the event list heading.')+`<div class="quad">${DEV('trust',1440,'1440: all seven')}${DEV('trust',1200,'1200: six')}</div><div class="sizes">${DEV('trust',1024,'1024: five')}${DEV('trust',820,'Tablet: four')}${DEV('trust',390,'Phone: three')}</div><table class="tbl"><thead><tr><th>Item, in priority order</th><th>Shows from</th><th>Notes</th></tr></thead><tbody>${TFROWS.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`)+
+sec('s-panel',HEAD('3','Side panel next to the event list','Eight cards, a fixed order and one card that rotates each day. Switch the day to see the panel change.')+DAYCTL+`<div class="quad">${DEV('rail',1440,'1440: 4 cards')}${DEV('rail',1200,'1200: 3 cards')}</div><div class="sizes">${DEV('rail',820,'Tablet: 2 under the list')}${DEV('rail',390,'Phone: 1 under the list')}</div><h3 style="margin-top:30px">The rule</h3><ol class="rule">${RULE.map(r=>`<li>${r}</li>`).join('')}</ol><h3 style="margin-top:30px">All eight cards</h3><p class="mute small">Cards marked Sample use made-up content because the site has no source for them yet. The newsletter card needs a public sign-up form.</p><div class="views" style="grid-template-columns:minmax(0,1fr)">${DEV('lib',1200,'All eight cards')}</div>`)+
+sec('s-doors',HEAD('4','Start here: where each link goes','Seven of the nine links land on finished pages. Two need work before launch.')+`<table class="tbl"><thead><tr><th>Door</th><th>Link</th><th>Goes to</th><th>State</th></tr></thead><tbody>${LINKS.map(l=>`<tr><td>${l[0]}</td><td><b>${l[1]}</b></td><td><code>${l[2]}</code></td><td class="${l[3]==='Built'?'ok':'wait'}">${l[3]}</td></tr>`).join('')}</tbody></table>`);
+
+const jump=document.getElementById('jump');
+jump.innerHTML='<option value="">Choose…</option>'+[['s-home','The whole homepage'],['s-header','1 Header'],['s-trust','2 Trust line'],['s-panel','3 Side panel'],['s-doors','4 Start here links']].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+jump.onchange=()=>{const t=document.getElementById(jump.value);if(t)t.scrollIntoView({behavior:'smooth'});jump.value=''};
+
+const R={
+ home:()=>HOME6(),
+ hdr:()=>HM[1]()+TOP6(),hdrtab:()=>HM[1]()+TOP6(),hdrph:()=>SCREEN(HM[1]()+TOP6(),-1),menu:MENUSHEET,
+ hdrin:()=>SCREEN(HIN()+CRUMB('Tournaments','Ken Ferguson Memorial Open')+`<div class="x" style="padding-top:10px"><div class="w"><h2 style="font-size:30px">Ken Ferguson Memorial Open</h2><p class="meta" style="margin-top:8px">Sat, Jan 16 to Mon, Jan 18 · New Orleans</p></div></div>`,0),
+ trust:()=>TOP6()+LISTN(1),rail:EVL4,lib:LIBRARY
+};
+const html=f=>{const s=R[f.fr.dataset.r]();return f.fr.dataset.r==='home'&&f.w<600?s+TABBAR(-1):s};
+const FR=[...document.querySelectorAll('.fr[data-kind]')].map(fr=>{
+ const w=+fr.dataset.w,sz=document.createElement('div'),stg=document.createElement('div');
+ sz.className='sz';stg.setAttribute('aria-hidden','true');sz.appendChild(stg);fr.appendChild(sz);fr.setAttribute('role','img');fr.tabIndex=0;
+ if(fr.dataset.r==='home')fr.style.maxHeight=w<600?'700px':'760px';
+ const fit=()=>{const s=Math.min(1,fr.clientWidth/w);stg.style.transform='scale('+s+')';sz.style.height=(stg.offsetHeight*s)+'px';sz.style.width=(w*s)+'px'};
+ const ro=new ResizeObserver(fit);ro.observe(fr);ro.observe(stg);
+ return {fr,w,stg,fit};
+});
+function paint(f){
+ CUR.w=f.w;CUR.day=S.day;
+ f.stg.className='st lk4'+(S.theme==='dk'?' dk':'')+(f.w<600?' phn':'');
+ f.stg.style.width=f.w+'px';
+ f.stg.innerHTML=html(f);
+ f.fr.setAttribute('aria-label','Mockup of '+f.fr.closest('.sc').querySelector('h2').textContent+' at '+f.w+' pixels wide, '+(S.theme==='dk'?'dark':'light'));
+ const h=f.stg.querySelector('[data-hdr]'),hc=f.fr.parentElement.querySelector('[data-h]');
+ if(h&&hc)requestAnimationFrame(()=>{hc.textContent='Header '+Math.round(h.offsetHeight)+' px tall'});
+ f.fit();
+}
+function paintAll(filter){FR.filter(filter||(()=>true)).forEach(paint)}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-day],[data-v]');if(!t)return;
+ if(t.dataset.day){S.day=t.dataset.day;document.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));paintAll(f=>['rail','home'].includes(f.fr.dataset.r));return}
+ const g=t.closest('[data-ctl]');if(!g)return;
+ S[g.dataset.ctl]=t.dataset.v;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));
+ paintAll(g.dataset.ctl==='news'?(f=>f.fr.dataset.r==='home'):null);
+});
+paintAll();
+}
+</script>
+</body></html>
