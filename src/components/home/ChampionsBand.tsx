@@ -45,7 +45,7 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
             <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-medium">
               {decades.map((d, i) => (
                 <li key={d.anchor}>
-                  <Link to={`${base}#${d.anchor}`} className={`inline-flex min-h-11 items-center tabular-nums hover:underline ${i === 0 ? 'border-b-2 border-gold text-ink' : 'text-ink-muted'}`}>{d.label}</Link>
+                  <Link to={`${base}#${d.anchor}`} className={`inline-flex min-h-11 min-w-11 items-center justify-center tabular-nums hover:underline ${i === 0 ? 'border-b-2 border-gold text-ink' : 'text-ink-muted'}`}>{d.label}</Link>
                 </li>
               ))}
             </ul>

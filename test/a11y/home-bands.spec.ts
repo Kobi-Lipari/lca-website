@@ -95,7 +95,7 @@ test.describe('the homepage bands', () => {
     const hrefs = await bands(page).locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')))
     expect(hrefs).toEqual([
       '/clubs#map',
-      '/champions#state-2020s', '/champions#state-2010s', '/champions#state-1980s', '/champions#state-1950s', '/champions#state-1940s',
+      ...[2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950, 1940].map((d) => `/champions#state-${d}s`),
       '/membership', '/membership', '/membership',
     ])
     await bands(page).locator('a[href]').first().focus()

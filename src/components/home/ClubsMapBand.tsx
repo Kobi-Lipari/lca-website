@@ -18,7 +18,7 @@ import { LOUISIANA_ROOK_PATH, MAP_PINS, clubsHeading, navTo, regionRows } from '
 function RookMap() {
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label={`Map of Louisiana with clubs near ${MAP_PINS.map((p) => p.town).join(', ')}`}
-      className="mx-auto block h-auto w-full max-w-[440px] text-ink">
+      className="mx-auto block h-auto w-full max-w-[440px] overflow-visible text-ink">
       <path d={LOUISIANA_ROOK_PATH} className="fill-card stroke-ink" strokeWidth={0.6} />
       {MAP_PINS.map((p) => (
         <g key={p.town} aria-hidden="true">
