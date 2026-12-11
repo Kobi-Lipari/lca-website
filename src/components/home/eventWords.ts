@@ -5,6 +5,7 @@
 // its weekday.
 import { formatDate } from '@/lib/format'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { isScholasticTournament } from '@/areas/events/scholastic'
 
 /** "Sat, Oct 24, 2026", or "Sat, Oct 24 to Sun, Oct 25, 2026" for an event of more than one day. */
 export function eventDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>): string {
@@ -29,4 +30,21 @@ export function spotsLine(e: UnifiedTournament): string | null {
 export function placeLine(e: UnifiedTournament): string {
   if (!e.city) return ''
   return e.state && e.state !== 'LA' ? `${e.city}, ${e.state}` : e.city
+}
+
+/** "Sun, Jan 17", or "Sat, Jan 16 to Mon, Jan 18" for an event of more than one day: the row's dates, with no year. */
+export function rowDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>): string {
+  const start = e.start_date.slice(0, 10)
+  const end = e.end_date?.slice(0, 10)
+  if (!end || end <= start) return formatDate(start)
+  return `${formatDate(start)} to ${formatDate(end)}`
+}
+
+/** The tags a row shows on a desktop, in this order: Blitz, Rapid and Scholastic, from the event's name and sections. */
+export function eventTags(e: Pick<UnifiedTournament, 'name' | 'sections'>): string[] {
+  const tags: string[] = []
+  if (/\b(blitz|bullet)\b/i.test(e.name)) tags.push('Blitz')
+  else if (/\brapid\b/i.test(e.name)) tags.push('Rapid')
+  if (isScholasticTournament(e.name, e.sections)) tags.push('Scholastic')
+  return tags
 }

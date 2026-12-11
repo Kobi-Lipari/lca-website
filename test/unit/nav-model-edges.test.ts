@@ -288,8 +288,10 @@ describe('no row opens a page src/App.tsx lacks', () => {
     expect(missingRoutes(ALL_OFF)).toEqual([])
     // So the guard's five switches and siteSearch, whose /search WS02 steps 9
     // to 11 add, are the only ones whose rows wait for pages; a row added for
-    // another switch must come with its route or join the guard.
-    expect(missingRoutes(withOff(...EARLY, 'siteSearch'))).toEqual([])
+    // another switch must come with its route or join the guard. The homepage's
+    // Run a tournament row joins it: homeSidePanel stays off until the
+    // page at /run-a-tournament is routed.
+    expect(missingRoutes(withOff(...EARLY, 'siteSearch', 'homeSidePanel'))).toEqual([])
     // The case can fail: siteSearch alone, inside the chrome, opens /search.
     expect(missingRoutes(opened('siteSearch'))).toEqual(APP_ROUTES.has('/search') ? [] : ['/search'])
   })

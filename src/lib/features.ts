@@ -160,6 +160,16 @@ const SWITCHES = {
    */
   homeTrustLine: false,
 
+  /**
+   * The homepage's event list as dated rows with filter chips, and the side
+   * panel of cards beside it (this weekend, entries close soon, one rotating
+   * card, the calendar feed and the organizer card), four at the widest
+   * screens down to one on a phone. Off, the homepage keeps its list of the
+   * next events as it is.
+   */
+  homeSidePanel: false,
+
+
   // Redesign, Phase 1 (brief 1.3). Off until each part is checked on a preview.
 
   /**
