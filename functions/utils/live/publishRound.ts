@@ -15,7 +15,7 @@
 export interface SectionRow { id: string; name: string }
 
 export type PublishOutcome =
-  | { ok: true; round: number; changed: boolean; sections: Array<{ id: string; name: string; published: boolean }>; liveState: string; currentRound: number | null; resultsEntered: number }
+  | { ok: true; round: number; changed: boolean; /** The ids of the sections this request published for the first time; empty for a repeat, a status read and a take-back. */ fresh: string[]; sections: Array<{ id: string; name: string; published: boolean }>; liveState: string; currentRound: number | null; resultsEntered: number }
   | { ok: false; status: 400 | 404 | 409; error: string }
 
 interface EventRow { id: string; name: string; rounds: number; live_state: string; current_round: number | null }
@@ -72,7 +72,7 @@ async function prepare(db: D1Database, tournamentId: string, round: number, sect
   return { event, sections }
 }
 
-async function summary(db: D1Database, tournamentId: string, round: number, sections: SectionRow[], changed: boolean): Promise<PublishOutcome> {
+async function summary(db: D1Database, tournamentId: string, round: number, sections: SectionRow[], changed: boolean, fresh: string[] = []): Promise<PublishOutcome> {
   const event = await readEvent(db, tournamentId)
   const paired = await pairedRounds(db, tournamentId)
   const published = await publishedRounds(db, tournamentId)
@@ -84,6 +84,7 @@ async function summary(db: D1Database, tournamentId: string, round: number, sect
     ok: true,
     round,
     changed,
+    fresh,
     resultsEntered: entered?.n ?? 0,
     sections: sections
       .filter((s) => paired.get(s.id)?.includes(round))
@@ -137,7 +138,7 @@ export async function publishRoundFor(
         WHERE id = ? AND live_state != 'finished'`,
     ).bind(round, tournamentId),
   ])
-  return summary(db, tournamentId, round, sections, true)
+  return summary(db, tournamentId, round, sections, true, fresh.map((s) => s.id))
 }
 
 export async function unpublishRoundFor(
