@@ -13,6 +13,7 @@ const TABS = [
   { route: '/about/board', name: 'Board & regions' },
   { route: '/about/bylaws', name: 'Bylaws & rules' },
   { route: '/about/minutes', name: 'Minutes' },
+  { route: '/about/champions', name: 'Champions' },
 ] as const
 
 test.use({ reducedMotion: 'reduce' })

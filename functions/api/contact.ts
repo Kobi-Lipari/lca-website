@@ -14,6 +14,11 @@ import {
   parseJsonBody,
 } from '../utils/response'
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
+import { limit } from '../utils/rateLimit'
+
+/** The count for messages sent from the honor roll's Missing years card: a few an hour from one place. */
+export const MISSING_YEARS_ROUTE = 'contact-missing-years'
+export const MISSING_YEARS_AN_HOUR = 5
 
 interface ContactBody {
   name: string
@@ -22,6 +27,8 @@ interface ContactBody {
   body: string
   /** Seat slug from /contact?to=… — unknown values fall back to general. */
   seatRef?: string | null
+  /** 'missing-years' marks a message from the Champions tab's card, which is counted per place. */
+  source?: string | null
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -31,6 +38,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {
     return errorResponse('All fields are required', 400)
+  }
+
+  // The Missing years card on the Champions tab is public and sends the same general message, so its use is counted by place.
+  if (body.source === 'missing-years') {
+    const counted = await limit(context.env, context.request, MISSING_YEARS_ROUTE, { perHour: MISSING_YEARS_AN_HOUR })
+    if (!counted.ok) return errorResponse(counted.error, counted.status)
   }
 
   // Guests are fine here; a logged-in submitter gets member_id bound to the

@@ -40,3 +40,6 @@ export function tabOf(pathname: string): AboutTab | null {
 
 /** Whether an address is one of the About page's tabs. */
 export const onAboutTab = (pathname: string): boolean => tabOf(pathname) !== null
+
+/** Whether the Champions tab is open: the old champions addresses then lead to it. */
+export const championsTabOn = (): boolean => FEATURES.newAbout && FEATURES.aboutChampions
