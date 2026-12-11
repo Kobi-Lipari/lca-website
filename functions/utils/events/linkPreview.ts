@@ -8,6 +8,7 @@
 // The page functions call context.next() to get the normal SPA shell, then
 // pass it through here. Anything that goes wrong just returns the shell
 // untouched, which still carries the site-wide defaults from index.html.
+import { jsonLdScript } from '../../../domain/events/jsonLd'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 export interface LinkPreview {
@@ -24,6 +25,8 @@ export interface LinkPreview {
    * in it. With none, the root element is left as the shell has it.
    */
   root?: string
+  /** Event structured data, written into the head as a script of type application/ld+json (domain/events/jsonLd.ts). Only for a listed event. */
+  jsonLd?: Record<string, unknown> | null
 }
 
 const SITE_NAME = 'Louisiana Chess Association'
@@ -83,6 +86,7 @@ export function withLinkPreview(
     `<meta name="twitter:title" content="${escapeAttr(title)}" />`,
     `<meta name="twitter:description" content="${escapeAttr(description)}" />`,
     `<meta name="twitter:image" content="${escapeAttr(image)}" />`,
+    ...(preview.jsonLd ? [jsonLdScript(preview.jsonLd)] : []),
   ].join('\n    ')
 
   const rewriter = new HTMLRewriter()

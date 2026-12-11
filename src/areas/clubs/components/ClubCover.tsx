@@ -32,6 +32,7 @@
 //
 // Drawn in the club editor's preview column (compact), the cover is smaller,
 // the name is words rather than a heading, and there are no buttons.
+import { FollowStar } from '@/areas/live'
 import type { Ref } from 'react'
 import { CalendarDays, Mail, Share2 } from 'lucide-react'
 
@@ -119,6 +120,11 @@ export function ClubCover({
                 {/* The club's own words: they may hold a long address, which breaks anywhere so the page never widens, and their line breaks are kept. */}
                 <span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{meets}</span>
               </p>
+            )}
+            {!compact && (
+              <div className="mt-3">
+                <FollowStar kind="club" targetKey={club.id} name={club.name} showWord />
+              </div>
             )}
           </div>
           {!compact && say && <CoverButtons name={club.name} slug={club.slug} said={said} say={say} />}

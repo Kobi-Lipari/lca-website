@@ -69,9 +69,15 @@ function contextFor(path: string, params: Record<string, string>) {
 
 /** The route's answer as text, held equal to the base's answer to the one preview it asked for. */
 async function heldToBase(answer: Response): Promise<string> {
-  const text = await answer.text()
+  const written = await answer.text()
   expect(calls).toHaveLength(1)
   expect(calls[0].preview).not.toHaveProperty('root')
+  // Since WS04 a listed event's page also writes its Event structured data: one script in the head and nothing else
+  // new, so with that one line taken out the answer is the base's bytes, and a preview that gives none writes none.
+  const script = /\n {4}<script type="application\/ld\+json">[^\n]*<\/script>/
+  const given = (calls[0].preview as { jsonLd?: unknown }).jsonLd
+  expect(script.test(written), 'the structured data is written when the preview gives it, and only then').toBe(Boolean(given))
+  const text = written.replace(script, '')
   expect(text).toBe(await calls[0].base)
   expect(text).not.toBe(SHELL)
   expect(text).toContain('<div id="root"></div>')

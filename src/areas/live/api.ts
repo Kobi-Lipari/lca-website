@@ -11,7 +11,7 @@
 // '@/lib/api', which re-exports this file.
 
 import { authHeaders, handleResponse } from '@/lib/http'
-import type { LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
+import type { ConfirmResponse, FollowsResponse, GameReportResponse, ReportQueueResponse, ReportedResult, LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
 
 export interface ApiTournamentPairing {
   id: string
@@ -61,6 +61,35 @@ export interface ApiTournamentGame {
   result: string
   white_name?: string
   black_name?: string
+}
+
+// Follows (WS07, followerAlerts): what the signed-in person follows. Private to the follower. The types come from the
+// contracts with `import type`, so zod stays out of the site bundle.
+
+/** The signed-in person's follows, oldest first. */
+export async function getFollows(): Promise<FollowsResponse['follows']> {
+  const response = await fetch('/api/me/follows', { headers: await authHeaders() })
+  return (await handleResponse<FollowsResponse>(response)).follows
+}
+
+/** Follows a player (by US Chess ID), a club or an event (by id); answers the whole list. */
+export async function addFollow(kind: FollowsResponse['follows'][number]['kind'], key: string): Promise<FollowsResponse['follows']> {
+  const response = await fetch('/api/me/follows', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ kind, key }),
+  })
+  return (await handleResponse<FollowsResponse>(response)).follows
+}
+
+/** Stops following; answers the whole list. */
+export async function removeFollow(kind: FollowsResponse['follows'][number]['kind'], key: string): Promise<FollowsResponse['follows']> {
+  const response = await fetch('/api/me/follows', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ kind, key }),
+  })
+  return (await handleResponse<FollowsResponse>(response)).follows
 }
 
 export async function adminCreatePairings(
@@ -135,6 +164,40 @@ export async function adminUpdateGameResult(
     },
   )
   return handleResponse<{ game: ApiTournamentGame }>(response)
+}
+// Result reports (WS07, resultReports): a player's report of a game and the director's queue and confirm.
+// The types come from the contracts with `import type`, so zod stays out of the site bundle.
+
+/** The signed-in player's view of their game's reports. */
+export async function getGameReport(tournamentId: string, gameId: string): Promise<GameReportResponse> {
+  const response = await fetch(`/api/tournaments/${tournamentId}/games/${gameId}/report`, { headers: await authHeaders() })
+  return handleResponse<GameReportResponse>(response)
+}
+
+/** Sends or changes the signed-in player's report of their game. */
+export async function reportGameResult(tournamentId: string, gameId: string, result: ReportedResult): Promise<GameReportResponse> {
+  const response = await fetch(`/api/tournaments/${tournamentId}/games/${gameId}/report`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ result }),
+  })
+  return handleResponse<GameReportResponse>(response)
+}
+
+/** The director's open reports for an event. */
+export async function adminReportQueue(tournamentId: string): Promise<ReportQueueResponse> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/reports`, { headers: await authHeaders() })
+  return handleResponse<ReportQueueResponse>(response)
+}
+
+/** The director confirms a game's result, which settles its open reports. */
+export async function adminConfirmResult(tournamentId: string, gameId: string, result: ReportedResult): Promise<ConfirmResponse> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/games/${gameId}/confirm`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ result }),
+  })
+  return handleResponse<ConfirmResponse>(response)
 }
 
 // ── Live pages (WS07) ──────────────────────────────────────────────

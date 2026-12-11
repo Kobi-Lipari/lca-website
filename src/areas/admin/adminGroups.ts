@@ -4,11 +4,12 @@
 // Board; Email; Site; Audit. Each row opens one of the existing sections, or the home's own: home, needs-attention
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
+import { FEATURES } from '@/lib/features'
 import { Award, Building2, ClipboardList, Crown, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site'
-  | 'members' | 'tournaments' | 'clubs' | 'champions'
+  | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
   | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'activity'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
@@ -22,7 +23,10 @@ export function homeGroups(emailLabel: string, mailing: boolean): HomeGroup[] {
       { id: 'needs-attention', label: 'Needs attention', icon: ClipboardList },
     ] },
     { label: 'Members', items: [{ id: 'members', label: 'Members & export', icon: Users }] },
-    { label: 'Tournaments', items: [{ id: 'tournaments', label: 'Tournaments', icon: Trophy }] },
+    { label: 'Tournaments', items: [
+      { id: 'tournaments', label: 'Tournaments', icon: Trophy },
+      ...(FEATURES.selfServeAdmin ? [{ id: 'external-events' as const, label: 'External tournaments', icon: Trophy }] : []),
+    ] },
     { label: 'Clubs', items: [{ id: 'clubs', label: 'Clubs', icon: Building2 }] },
     { label: 'Content', items: [
       { id: 'news', label: 'News posts', icon: Newspaper },

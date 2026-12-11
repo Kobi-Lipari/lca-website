@@ -250,7 +250,8 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the parts against the files', () => 
   it('lists every caller the case runs, in its order, with the mail stream\'s line', () => {
     const callers = bullet(block, '- **The callers.**')
     // The scanner's two callers (WS15) and the live answer's (WS07) joined the case after this step; the record names the step's own sixteen.
-    const later = ['GET /api/tournaments/[id]/live', 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', 'GET /api/tournaments/[id]/scanned-games']
+    // WS07's two result report handlers (the director's queue and confirm) joined it too.
+    const later = ['POST /api/admin/tournaments/[id]/games/[gameId]/confirm', 'GET /api/admin/tournaments/[id]/reports', 'GET /api/tournaments/[id]/live', 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', 'GET /api/tournaments/[id]/scanned-games']
     const all = [...read(EVENTS_TEST).matchAll(/\{ label: '([A-Z]+ \/api\/[^']+)'|label: '([A-Z]+ \/api\/[^']+)',/g)].map((m) => m[1] ?? m[2])
     expect(all.filter((label) => later.includes(label))).toEqual(later)
     const labels = all.filter((label) => !later.includes(label))
