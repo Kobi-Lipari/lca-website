@@ -58,6 +58,7 @@
     "/api/results",
     "/api/scan/jobs",
     "/api/scan/jobs/*",
+    "/api/series/*/standings",
     "/api/tournaments/*/live",
     "/api/tournaments/*/scanned-games",
     "/api/workspace/region"
@@ -179,6 +180,7 @@
     "getOpenAnnounceRequests": "admin",
     "getResults": "events",
     "getScanJob": "scanner",
+    "getSeriesStandings": "live",
     "getSharedGame": "scanner",
     "getTournamentCreation": "membership",
     "getTournamentsByIds": "events",

@@ -98,7 +98,8 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/me/event-mode.ts, where the signed-in person's events stand (WS02 step 13): 148.
     // functions/api/meeting.ts and functions/api/admin/meeting.ts, the annual meeting's join details, the public read and the editors' read and save: 150. Moved by the News rebuild (WS10) to 155: functions/api/results.ts, functions/api/admin/news.ts and the promote, hide and unhide handlers beside it (the news feed's own functions/api/news.ts was already counted).
     // functions/api/live/now.ts and functions/api/tournaments/[id]/live.ts, the live pages' two public reads (WS07): 157.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(157)
+    // functions/api/series/[id]/standings.ts, the Grand Prix series standings read (gpSeries): 158.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(158)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).

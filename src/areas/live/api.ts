@@ -11,7 +11,7 @@
 // '@/lib/api', which re-exports this file.
 
 import { authHeaders, handleResponse } from '@/lib/http'
-import type { LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
+import type { SeriesStandingsResponse, LiveGame as ContractGame, LiveNowEvent as ContractNowEvent, LiveNowResponse as ContractNow, LivePublication as ContractPublication, LiveResponse as ContractLive, LiveSection as ContractSection, LiveStanding as ContractStanding } from '@domain/contracts'
 
 export interface ApiTournamentPairing {
   id: string
@@ -171,3 +171,11 @@ export async function getLiveNow(signal?: AbortSignal): Promise<LiveNowResponse 
   if (response.status === 204) return null
   return handleResponse<LiveNowResponse>(response)
 }
+
+/** One Grand Prix series' table (Phase 5, gpSeries); public, so no sign-in is sent. */
+export async function getSeriesStandings(id: string, signal?: AbortSignal): Promise<SeriesStandingsResponse> {
+  const response = await fetch(`/api/series/${encodeURIComponent(id)}/standings`, { signal })
+  return handleResponse<SeriesStandingsResponse>(response)
+}
+
+export type { SeriesStandingsResponse }

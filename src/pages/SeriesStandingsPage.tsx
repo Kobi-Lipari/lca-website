@@ -6,7 +6,7 @@
 // series) is written "dropped" in words, not by colour alone.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getSeriesStandings, type SeriesStandingsResponse } from '@/areas/series/api'
+import { getSeriesStandings, type SeriesStandingsResponse } from '@/areas/live/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatScore } from '@/lib/format'
 
@@ -30,12 +30,12 @@ export function SeriesStandingsPage() {
   }, [id])
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       {state.kind === 'loading' && <p role="status">Loading the standings</p>}
       {state.kind === 'missing' && <p>This series was not found.</p>}
       {state.kind === 'failed' && <p role="alert">The standings could not be loaded. Try again in a minute.</p>}
       {state.kind === 'ready' && <SeriesBody data={state.data} />}
-    </main>
+    </div>
   )
 }
 
