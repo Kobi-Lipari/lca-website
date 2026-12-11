@@ -653,7 +653,7 @@ function TodaysTournamentsPage() {
                   type="button"
                   aria-label={f.removeLabel}
                   onClick={() => update(withoutFilter(query, f.key))}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-medium text-white transition-colors hover:bg-white/10"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-medium text-white transition-colors hover:underline"
                 >
                   {f.label}
                   <X aria-hidden="true" className="size-3" />

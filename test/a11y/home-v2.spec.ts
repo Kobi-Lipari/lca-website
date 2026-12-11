@@ -13,6 +13,7 @@
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { siteFooter, siteHeader } from './chrome'
 import { expect, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -103,8 +104,8 @@ test.describe('the whole new homepage', () => {
 
   test('draws the tucked masthead and the colophon footer, no Geist Mono, and no printed card', async ({ page }) => {
     await openHome(page, 1200, 'light')
-    expect(await page.locator('header').first().isVisible()).toBe(true)
-    expect(await page.locator('footer').count()).toBeGreaterThan(0)
+    expect(await siteHeader(page).first().isVisible()).toBe(true)
+    expect(await siteFooter(page).count()).toBeGreaterThan(0)
     const mono = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).some((el) => /Geist Mono/i.test(getComputedStyle(el).fontFamily)))
     expect(mono).toBe(false)
     const text = (await page.locator('main').innerText()).toLowerCase()
