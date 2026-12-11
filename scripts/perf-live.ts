@@ -196,8 +196,7 @@ async function main(): Promise<void> {
 
     const started = Date.now()
     await page.goto(`${options.url}/tournaments/${EVENT_ID}/pairings`, { waitUntil: 'commit' })
-    // Read on every frame: a locator wait checks at growing gaps (up to 500 ms), which rounds the time up to the next check.
-    await page.waitForFunction(() => document.querySelector('[data-game-id]') !== null, undefined, { timeout: 60_000, polling: 'raf' })
+    await page.locator('[data-game-id]').first().waitFor({ state: 'attached', timeout: 60_000 })
     const loadMs = Date.now() - started
     console.log(verdict('Pairings page, first board drawn on simulated 4G', loadMs, LOAD_LIMIT_MS))
 

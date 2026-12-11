@@ -112,11 +112,8 @@ export function afterSettled(callback: () => void): () => void {
   }
   const schedule = () => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number }
-    // A short wait first, so the library's file does not take the line from the page's own files and first data.
-    timer = setTimeout(() => {
-      if (typeof w.requestIdleCallback === 'function') idleHandle = w.requestIdleCallback(run, { timeout: 4000 })
-      else run()
-    }, 2000)
+    if (typeof w.requestIdleCallback === 'function') idleHandle = w.requestIdleCallback(run, { timeout: 4000 })
+    else timer = setTimeout(run, 1500)
   }
   if (document.readyState === 'complete') schedule()
   else window.addEventListener('load', schedule, { once: true })

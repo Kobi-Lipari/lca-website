@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Every page in src/App.tsx, the home page too, is loaded with
+// Every page in src/App.tsx past the home page is loaded with
 // lazy(() => import('@/pages/X').then(m => ({ default: m.X }))). A module
 // that moved, or an export that was renamed, only fails when someone opens
 // that page. This loads each lazy target the way the route does and checks
@@ -31,8 +31,7 @@ describe('every lazy route in src/App.tsx resolves', () => {
   it('reads each lazy() call in App.tsx', () => {
     // A lazy() call in another shape would be missed, so the counts must agree.
     expect(routes.length).toBe((APP.match(/\blazy\(/g) ?? []).length)
-    // The home page is fetched beside the first script (src/lib/primedLazy.ts) and is not counted here, as before.
-    const pages = routes.filter((r) => r.specifier !== FIXTURE && r.specifier !== LAYOUT && r.specifier !== '@/pages/HomePage')
+    const pages = routes.filter((r) => r.specifier !== FIXTURE && r.specifier !== LAYOUT)
     // 42 since WS09 step 27: src/pages/ClubReplyPage.tsx, the Reply through LCA page, is the 42nd.
     // 43 since WS09 step 30: src/pages/SuggestClubPage.tsx, Suggest a club and Start a club, is the 43rd.
     // 44 since WS09 step 33: src/pages/ClubsIndexPage.tsx, the page that chooses the Clubs directory or today's Clubs page, is the 44th.
