@@ -46,6 +46,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The first load must not split into many small files (a request costs a
+      # round trip on a slow line): see scripts/check-chunks.ts.
+      - name: Check the first load's file counts
+        run: npm run check:chunks
+
       - name: Typecheck Workers functions
         run: npm run typecheck:functions
 

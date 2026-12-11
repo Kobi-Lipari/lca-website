@@ -243,6 +243,13 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'features', test: /[\\/]src[\\/]lib[\\/]features\.ts$/ },
+            // Vite's loader for files fetched on demand stays a file of its own where several files use it.
+            { name: 'preload-helper', priority: 20, minShareCount: 2, test: /vite[\\/]preload-helper/ },
+            // React, the router and the small modules the first script and most pages share, as one file instead of fifteen:
+            // a request costs a round trip on a slow line (scripts/check-chunks.ts keeps the count down).
+            { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/]useNow|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge)|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
+            // The icons the pages draw, one file in place of one request for each.
+            { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](icons|createLucideIcon)/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
           ],
         },

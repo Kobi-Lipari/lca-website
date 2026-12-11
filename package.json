@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "check:chunks": "node --no-warnings --experimental-strip-types scripts/check-chunks.ts",
     "check:bundle": "node --no-warnings --experimental-strip-types scripts/check-bundle.ts",
     "images": "node scripts/images.mjs",
     "perf:home": "node --no-warnings --experimental-strip-types scripts/perf-home.ts",
