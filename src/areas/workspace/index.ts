@@ -11,3 +11,4 @@ export { buildSetupSteps, type SetupSource, type SetupStepState } from './setupS
 export { useEventConsole } from './useEventConsole'
 export { ConsoleAttentionList } from './components/ConsoleAttentionList'
 export { ConsoleBackupPanel } from './components/ConsoleBackupPanel'
+export { ConsoleReadyPanel } from './components/ConsoleReadyPanel'

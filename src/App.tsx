@@ -361,6 +361,10 @@ function App() {
             {import.meta.env.MODE === 'a11y' && ScopeFixturePage && (
               <Route path="/__fixtures/:name" element={<ScopeFixturePage />} />
             )}
+            {/* The print pages with their offline copy on, for the browser tests that reload and print with no signal. */}
+            {import.meta.env.MODE === 'a11y' && (
+              <Route path="/__fixtures/print/:id" element={<TournamentPrintPage offlineCopy />} />
+            )}
             {/* ── With the chrome on only (the chrome design review that followed decision 118) ──
                 /signup is sent on to /register, keeping its query, and any other unknown address draws the Page not
                 found page. With the chrome off both draw nothing in the main area, as they did before. */}

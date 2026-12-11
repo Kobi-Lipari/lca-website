@@ -19,6 +19,8 @@ import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governa
 import { type ApiRegistration } from '@/areas/registration/api'
 import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/roles'
 import { afterSettled, knownSignedOut, loadAuthClient, whenClientCreated } from '@/lib/authClient'
+import { FEATURES } from '@/lib/features'
+import { forgetOfflineIdentity, keepOfflineIdentity, restoreOfflineIdentity } from './offlineIdentity'
 
 interface ImpersonationTarget {
   /** Needed to pair the audit log's start and end entries. */
@@ -227,6 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setManagedClubs(data.managedClubs)
       setDirectedTournaments(data.directedTournaments ?? [])
       setRegistrations(data.registrations ?? [])
+      if (FEATURES.consoleOutbox && session.user) keepOfflineIdentity(session.user.id, { member: data.member, seats: data.seats, managedClubs: data.managedClubs, directedTournaments: data.directedTournaments ?? [] })
     } catch (err) {
       setMember(null)
       setSeats([])
@@ -261,11 +264,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(initialSession)
       setUser(initialSession?.user ?? null)
       setLoading(false)
+      // No session, but the library still holds this person's stored one: its token ran out with no signal to renew
+      // it. Run as them (offline) until it renews, so the console and the outbox stay open.
+      const offline = !initialSession && FEATURES.consoleOutbox ? restoreOfflineIdentity() : null
+      if (offline) {
+        lastUserId.current = offline.user.id
+        setUser(offline.user)
+        setMember(offline.profile.member)
+        setSeats(offline.profile.seats)
+        setManagedClubs(offline.profile.managedClubs)
+        setDirectedTournaments(offline.profile.directedTournaments)
+      }
     })
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      if (event === 'SIGNED_OUT') forgetOfflineIdentity()
       currentToken.current = nextSession?.access_token ?? null
       const sameUser = !!nextSession?.user && lastUserId.current === nextSession.user.id
       lastUserId.current = nextSession?.user?.id ?? null
@@ -285,6 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setManagedClubs(data.managedClubs)
           setDirectedTournaments(data.directedTournaments ?? [])
           setRegistrations(data.registrations ?? [])
+          if (FEATURES.consoleOutbox) keepOfflineIdentity(nextSession.user.id, { member: data.member, seats: data.seats, managedClubs: data.managedClubs, directedTournaments: data.directedTournaments ?? [] })
         } catch (err) {
           // The same person coming back to the tab while the line is down, or
           // while the server cannot answer (no answer, a 5xx, or a 408 or 429
