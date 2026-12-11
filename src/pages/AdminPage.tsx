@@ -27,7 +27,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnouncementPanel'
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
-import { MeetingDetailsPanel } from '@/areas/admin/components/MeetingDetailsPanel'
+import { MeetingSection } from '@/areas/admin/components/MeetingSection'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
@@ -344,7 +344,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
     case 'news': return <PostsPanel viewOnly={postsViewOnly} />
     case 'email': return <AdminEmailPage embedded mediaManager={mediaManager} noSecondFactor={noSecondFactor} />
     case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
-    case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingDetailsPanel /></>
+    case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingSection /></>
     case 'support': return <AdminSupportPage embedded />
     case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." /><AuditLogPanel /></>
   }

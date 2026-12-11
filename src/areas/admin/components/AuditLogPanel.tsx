@@ -172,7 +172,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'registration_open_emailed':
       return groupSendWords(sendCounts(parsed), 'morning', 'past')
     case 'meeting_details_set': {
-      const names: Record<string, string> = { joinUrl: 'join link', meetingId: 'meeting ID', passcode: 'passcode', dialIn: 'dial-in number' }
+      const names: Record<string, string> = { title: 'page title', intro: 'intro line', startsAt: 'start', lengthMinutes: 'length', agenda: 'agenda note', joinUrl: 'join link', meetingId: 'meeting ID', passcode: 'passcode', dialIn: 'dial-in number', bannerLeadHours: 'banner lead time', banner: 'banner' }
       return Array.isArray(parsed.changed) ? `Changed ${parsed.changed.map((f) => names[String(f)] ?? String(f)).join(', ')}` : null
     }
     case 'club_edit':
