@@ -644,6 +644,21 @@ function TodaysTournamentsPage() {
                   : []),
               ]}
             />
+            {/* Filters the row has no dropdown for (a town, a region, partner events only: the homepage's chips set them) are named here, each with a button that takes just it off. */}
+            {activeFilters(query, FEATURES.tournamentQuickFilters)
+              .filter((f) => f.key === 'city' || f.key === 'region' || f.key === 'partnerOnly')
+              .map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-label={f.removeLabel}
+                  onClick={() => update(withoutFilter(query, f.key))}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-medium text-white transition-colors hover:bg-white/10"
+                >
+                  {f.label}
+                  <X aria-hidden="true" className="size-3" />
+                </button>
+              ))}
             {/* From two filters in force: one quiet link at the end of the same row, no row of its own. */}
             {filtersInForce >= 2 && (
               <button

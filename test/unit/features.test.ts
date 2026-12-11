@@ -177,7 +177,7 @@ const LAZY_AUTH = ['lazyAuth'] as const
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 
 describe('feature switches', () => {
-  it.each(HOME_V2_PARTS)('%s exists, is a boolean and is off', (key) => {
+  it.each(HOME_V2_PARTS)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
@@ -190,7 +190,7 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(HOME_TOP)('%s exists, is a boolean and is off', (key) => {
+  it.each(HOME_TOP)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
@@ -198,7 +198,7 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
-  it.each(HOME_BANDS_V2)('%s exists, is a boolean and is off', (key) => {
+  it.each(HOME_BANDS_V2)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
@@ -222,7 +222,7 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(HOME_SIDE_PANEL)('%s exists, is a boolean and is off', (key) => {
+  it.each(HOME_SIDE_PANEL)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).

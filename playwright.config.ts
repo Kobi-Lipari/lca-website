@@ -72,7 +72,7 @@ const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
 const EMAIL_SPECS = /(^|[\\/])email-[^\\/]*\.spec\.ts$/
 
 /** The new home page's own spec file, which only the a11y-home project runs. */
-const HOME_SPECS = /(^|[\\/])home-new\.spec\.ts$/
+const HOME_SPECS = /(^|[\\/])home-(new|v2)\.spec\.ts$/
 
 /** The follow star's own spec files, which only the a11y-follows project runs. */
 const FOLLOWS_SPECS = /(^|[\\/])follows-[^\\/]*\.spec\.ts$/

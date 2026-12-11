@@ -1,5 +1,5 @@
 // src/components/layout/Footer.tsx
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaLogo } from '@/components/LcaLogo'
 import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
@@ -148,12 +148,18 @@ function TodaysInstagramButton() {
  * The site's footer. With the chrome on (newNav and newLook, chromeOn in
  * src/lib/nav.ts) it is the new footer, src/components/layout/SiteFooter.tsx,
  * at every width, or, with footerColophon on, the colophon variant of it
- * (ColophonFooter). With either switch off it is today's footer, above, which
+ * (ColophonFooter) on the home page alone. With either switch off it is today's footer, above, which
  * every visitor sees with every switch off, drawn as it always was
  * (test/unit/footer-today.test.tsx). It calls no hook itself, so the branch
  * it takes is chosen before any hook of the footer it draws runs.
  */
 export function Footer() {
   if (!chromeOn()) return <TodaysFooter />
-  return FEATURES.footerColophon ? <ColophonFooter /> : <SiteFooter />
+  return FEATURES.footerColophon ? <HomeColophon /> : <SiteFooter />
+}
+
+/** The colophon is the home page's footer alone; every other page keeps the new footer and all its links. */
+function HomeColophon() {
+  const { pathname } = useLocation()
+  return pathname === '/' ? <ColophonFooter /> : <SiteFooter />
 }

@@ -18,7 +18,7 @@ import {
 } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
-import { TOP_CHIPS, chipAddress } from '@/components/home/topChips'
+import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import heroPhoto from '@/assets/home-hall.webp'
@@ -123,12 +123,36 @@ const PANEL_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-[
 /** The gold button's colours (gold ground, navy words), as style: they are fixed on the photo in both looks. */
 const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 
-function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number }) {
+/** Whether the calendar is still loading, could not be loaded, or is in. */
+export type CalendarState = 'loading' | 'error' | 'ready'
+
+function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
   const panelClass = 'rounded-2xl p-[22px] text-white'
   const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
+  if (calendar === 'loading') {
+    // The panel holds its height while the calendar comes, so nothing below it moves.
+    return (
+      <div data-slot="glass-panel" data-ring-ground="navy" aria-busy="true" className={cn(panelClass, 'min-h-[18rem]')} style={glass}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        <p role="status" className="mt-3 text-sm" style={{ color: LINE_ON_PHOTO }}>Loading the calendar…</p>
+      </div>
+    )
+  }
+  if (calendar === 'error') {
+    return (
+      <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>The calendar could not be loaded.</h2>
+        <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Try again in a moment, or open the full list of tournaments.</p>
+        <div className="mt-5">
+          <Link to={tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>All tournaments</Link>
+        </div>
+      </div>
+    )
+  }
   if (!event) {
     return (
       <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
@@ -209,6 +233,8 @@ export interface HomeTopProps {
   trust?: ReactNode
   /** The moment the page reads as now; the page's own clock when omitted. */
   now?: number
+  /** Where the calendar is: the section draws at once, and its panel says so while the calendar loads or when it could not be had. */
+  calendar?: CalendarState
 }
 
 /**
@@ -217,13 +243,13 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' }: HomeTopProps) {
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const event = pick.event ?? nextUpcoming(events, now)
   const summary = calendarSummary(events, now)
   const status =
-    summary.count > 0 && summary.nextDay
+    calendar === 'ready' && summary.count > 0 && summary.nextDay
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   return (
@@ -256,7 +282,7 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
             <ul className="m-0 mt-3.5 flex list-none flex-wrap gap-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
-              {TOP_CHIPS.map((chip) => (
+              {visibleChips().map((chip) => (
                 <li key={chip.label} className="flex-none">
                   <Link
                     to={chipAddress(chip.filters)}
@@ -270,7 +296,7 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} />
       </div>
       {trust}
     </section>
@@ -281,8 +307,8 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
  * The hero. With homeTopV2 on, the new top section; the trust line on its photo reads `figures` when the page
  * hands it the lists it has already loaded, and fetches its own when it does not.
  */
-export function HomeHero({ pick, events, figures }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures }) {
-  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} /> : <LiveTrustLine />) : undefined} />
+export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
+  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} calendar={calendar} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} /> : <LiveTrustLine />) : undefined} />
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
     <section aria-label="Next at LCA" data-hero-mode={pick.mode} className={shell}>

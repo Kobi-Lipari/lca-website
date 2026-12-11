@@ -566,11 +566,11 @@ export const HOME_V2_PART_KEYS = [
 ] as const satisfies readonly FeatureName[]
 
 /**
- * `features` with every part switch of the new homepage on when homeV2 is on, and `features` itself,
- * unchanged, when it is off. A name in `except` stays as it was, so a test build can still hold one part off.
+ * `features` with every part switch of the new homepage on when homeV2 is on and the new look is on (the page is drawn in
+ * it), and `features` itself, unchanged, when either is off. A name in `except` stays as it was, so a test build can still hold one part off.
  */
 export function homeV2Parts(features: Features, except: ReadonlySet<string> = new Set()): Features {
-  if (!features.homeV2) return features
+  if (!features.homeV2 || !features.newLook) return features
   const out: Record<string, boolean> = { ...features }
   for (const key of HOME_V2_PART_KEYS) if (!except.has(key)) out[key] = true
   return out as Features
@@ -606,8 +606,13 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
     if (!Object.prototype.hasOwnProperty.call(base, name)) throw new Error(`VITE_FLAGS names "${name}", which is not a switch in src/lib/features.ts.`)
     out[name] = !off
   }
-  // homeV2 turned on by a name here brings its parts with it, except a part the list turned off by name.
-  if (out.homeV2 && !base.homeV2) return homeV2Parts(out as Features, new Set(names.filter((n) => n.startsWith('-')).map((n) => n.substring(1))))
+  // homeV2 and newLook decide the parts together (homeV2Parts), so naming either takes the parts back to how they are
+  // declared first, and then brings them on again when both are on, except a part the list names itself.
+  const bare = names.map((n) => (n.startsWith('-') ? n.substring(1) : n))
+  if (bare.includes('homeV2') || bare.includes('newLook')) {
+    for (const key of HOME_V2_PART_KEYS) if (!bare.includes(key)) out[key] = DECLARED[key]
+    return homeV2Parts(out as Features, new Set(names.filter((n) => n.startsWith('-')).map((n) => n.substring(1))))
+  }
   return out as Features
 }
 

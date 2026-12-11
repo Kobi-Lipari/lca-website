@@ -356,9 +356,10 @@ export interface A11yMastheadVariant extends Omit<A11yVariant, 'name'> {
 /**
  * The build for the home page's tucked masthead, the phone Menu sheet's two buttons and the colophon footer alone: the
  * a11y-on build's switches, mastheadTucked and footerColophon, nothing else, on its own port, inspector port and
- * database, served from the tree's functions/. Only test/a11y/masthead-*.spec.ts runs on it. The two switches stay off
- * in the app itself; only this build turns them on. It is a build of its own, and not two switches added to a11y-on,
- * since they change the header and the footer of every page, which the specs that read a11y-on with them off expect.
+ * database, served from the tree's functions/. Only test/a11y/masthead-*.spec.ts runs on it. The two switches are the
+ * new homepage's own: homeV2 turns them on with the rest of its parts, so every build draws them on the home page, and
+ * only the home page (the masthead on /, the colophon on /; every other page keeps the bar and the new footer). This
+ * build names them anyway, so it still holds them if homeV2 is taken off.
  */
 export const A11Y_MASTHEAD_VARIANT: A11yMastheadVariant = {
   name: 'a11y-masthead',

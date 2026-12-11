@@ -10,7 +10,7 @@ import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, parseTournamentQuery } from '@/areas/events/tournamentFilters'
 
-const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false }))
+const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -18,6 +18,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: Object.defineProperties({ ...real.FEATURES }, {
       homeTopV2: { get: () => flags.homeTopV2, enumerable: true },
       homeTrustLine: { get: () => flags.homeTrustLine, enumerable: true },
+      tournamentQuickFilters: { get: () => flags.tournamentQuickFilters, enumerable: true },
     }),
   }
 })
@@ -130,6 +131,14 @@ describe('HomeTopV2', () => {
     expect(screen.getByRole('link', { name: 'All events →' })).toBeTruthy()
   })
 
+  it('leaves the Rated chip out while the Tournaments page cannot show that filter, and draws the other six', () => {
+    flags.tournamentQuickFilters = false
+    draw()
+    const nav = screen.getByRole('navigation', { name: 'Find tournaments' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['This weekend', 'Scholastic', 'New Orleans', 'Baton Rouge', 'Lafayette', 'North Louisiana'])
+    flags.tournamentQuickFilters = true
+  })
+
   it('has the seven chips, each opening Tournaments with the right filters, from the nav table', () => {
     draw()
     const nav = screen.getByRole('navigation', { name: 'Find tournaments' })
@@ -156,7 +165,7 @@ describe('HomeTopV2', () => {
 
   it('sends the search words to the Tournaments page with its q filter while site search is off', () => {
     draw()
-    const box = screen.getByRole('searchbox', { name: 'Search tournaments and clubs' })
+    const box = screen.getByRole('searchbox', { name: 'Search tournaments' })
     fireEvent.change(box, { target: { value: 'blitz night' } })
     fireEvent.submit(box.closest('form') as HTMLFormElement)
     expect(screen.getByTestId('where').textContent).toBe(`${navEntry('tournaments').href}?q=blitz+night&state=all`)
