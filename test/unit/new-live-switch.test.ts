@@ -5,10 +5,10 @@
 // turned on in the same change, so they are held equal here: as the modules export them, and as each
 // file writes its value, once.
 //
-// It also holds the assumption that keeps newLive off today: nothing under functions/ or workers/
-// writes round_publications yet, so the live pages, which show an event under way only for rounds
-// that are published, would show none of its pairings. When a publish action lands, this case fails
-// on purpose: read the note above newLive in src/lib/features.ts, then move it.
+// It also holds that a publish writer exists: the live pages show an event under way only for rounds
+// that are published, and the one writer of round_publications is functions/utils/live/publishRound.ts,
+// behind publishRounds. newLive may not be on while publishRounds is off (the note above newLive in
+// src/lib/features.ts lists what else must be true first).
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -43,12 +43,16 @@ describe('newLive and NEW_LIVE_ON', () => {
       .toBe(written('src/lib/features.ts', /^\s*newLive:\s*(true|false),/gm))
   })
 
-  it('stays off while nothing writes round_publications, which the live pages need to show a round', () => {
+  it('has a publish writer, which the live pages need to show a round, so newLive may be turned on once publishRounds is on', () => {
     const writers = ['functions', 'workers']
       .flatMap((dir) => sourceFiles(join(ROOT, dir)))
       .filter((file) => !/\.test\.ts$/.test(file) && !file.includes('/db/schema.ts'))
       .filter((file) => /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+round_publications|insert\(\s*roundPublications\s*\)|UPDATE\s+round_publications/i.test(readFileSync(file, 'utf8')))
-    expect(writers, 'a publish action now writes round_publications; revisit the note above newLive').toEqual([])
-    expect(FEATURES.newLive).toBe(false)
+      .map((file) => file.slice(ROOT.length + 1))
+    expect(writers).toEqual(['functions/utils/live/publishRound.ts'])
+  })
+
+  it('does not turn on before the publish control is on', () => {
+    if (FEATURES.newLive) expect(FEATURES.publishRounds).toBe(true)
   })
 })
