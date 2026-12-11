@@ -145,6 +145,21 @@ const SWITCHES = {
   /** The recap card on the homepage for the latest event. */
   homeRecap: false,
 
+  /**
+   * The new top of the homepage (build spec 5.2): the tournament photo with a
+   * gradient, the status line, the headline, the search box, the chips that
+   * open Tournaments already filtered, and the Glass panel for the next
+   * event with its side events and the countdown. Off, the hero is as it was.
+   */
+  homeTopV2: false,
+
+  /**
+   * The trust line on the bottom of that photo (build spec 5.3): one line of
+   * facts that drops its lowest priority item rather than wrap. It shows only
+   * when homeTopV2 is on as well, since the photo is its ground.
+   */
+  homeTrustLine: false,
+
   // Redesign, Phase 1 (brief 1.3). Off until each part is checked on a preview.
 
   /**
