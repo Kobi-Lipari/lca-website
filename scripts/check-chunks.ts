@@ -6,7 +6,8 @@
 //   - the page head names more than MAX_PRELOAD_LINKS modulepreload links;
 //   - the first script's static imports reach more than MAX_ENTRY_FILES files
 //     (each is a request, and on a slow line a request costs a round trip);
-//   - the build wrote more than MAX_ASSET_FILES files under dist/assets;
+//   - the build wrote more than MAX_ASSET_FILES files of any kind under dist/assets;
+//   - the page names no first script, so none of this could be counted;
 //   - the <meta charset> tag is not within the first 1024 bytes of the page
 //     (the browser only looks that far for it).
 // The shared files are grouped in vite.config.ts (codeSplitting groups): when
@@ -22,17 +23,19 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** The most modulepreload links the page head may name (18 when the groups were set, 43 when they were not). */
-export const MAX_PRELOAD_LINKS = 24
-/** The most files the first script reaches through static imports, itself included (19 and 44). */
-export const MAX_ENTRY_FILES = 24
-/** The most files the build may write under assets/ (296 and 377). */
-export const MAX_ASSET_FILES = 330
+/** The most modulepreload links the page head may name (25 with the groups set, 43 with none). */
+export const MAX_PRELOAD_LINKS = 28
+/** The most files the first script reaches through static imports, itself included (26 with the groups set, 44 with none). */
+export const MAX_ENTRY_FILES = 28
+/** The most files the build may write under assets/, of every kind (350 for the site build, 357 for the accessibility builds, 377 with no groups). */
+export const MAX_ASSET_FILES = 375
 /** How far into the page the browser looks for the charset. */
 export const CHARSET_WINDOW = 1024
 
 export interface BuildMeasure {
   preloadLinks: number
+  /** The first script's file name, or null when the page names none. */
+  entry: string | null
   entryFiles: number
   assetFiles: number
   /** Where `<meta charset` starts in the page, or -1 when the page has none. */
@@ -63,6 +66,7 @@ export function measureBuild(dir: string): BuildMeasure {
   if (entry) walk(entry)
   return {
     preloadLinks: (html.match(/<link[^>]*\srel="modulepreload"/g) ?? []).length,
+    entry,
     entryFiles: seen.size,
     assetFiles: assets.length,
     charsetAt: html.search(/<meta\s+charset/i),
@@ -73,9 +77,10 @@ export function measureBuild(dir: string): BuildMeasure {
 export function checkBuild(dir: string): string[] {
   const m = measureBuild(dir)
   const problems: string[] = []
+  if (m.entry === null) problems.push('the page names no first script (a <script type="module" src="/assets/...js"> tag), so the file count cannot be checked')
   if (m.preloadLinks > MAX_PRELOAD_LINKS) problems.push(`the page head names ${m.preloadLinks} modulepreload links (at most ${MAX_PRELOAD_LINKS})`)
   if (m.entryFiles > MAX_ENTRY_FILES) problems.push(`the first script reaches ${m.entryFiles} files through static imports (at most ${MAX_ENTRY_FILES})`)
-  if (m.assetFiles > MAX_ASSET_FILES) problems.push(`the build wrote ${m.assetFiles} files under assets/ (at most ${MAX_ASSET_FILES})`)
+  if (m.assetFiles > MAX_ASSET_FILES) problems.push(`the build wrote ${m.assetFiles} files under assets/ (at most ${MAX_ASSET_FILES}, of every kind)`)
   if (m.charsetAt < 0 || m.charsetAt + '<meta charset="utf-8">'.length > CHARSET_WINDOW) problems.push(`<meta charset> is not within the first ${CHARSET_WINDOW} bytes of the page (at ${m.charsetAt})`)
   return problems
 }

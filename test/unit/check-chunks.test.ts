@@ -2,7 +2,7 @@
 //
 // scripts/check-chunks.ts (npm run check:chunks) keeps the first load from splitting into many small files. Small
 // built folders are written here by hand, one that passes and one for each way to fail, and the script is run as npm
-// runs it. vite.config.ts is read for the three groups that keep the shared files together, and package.json and the CI
+// runs it. vite.config.ts is read for the groups that keep the shared files together, and package.json and the CI
 // workflow for the way the check is run.
 import { afterAll, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
@@ -24,7 +24,6 @@ function fixture(name: string, shape: Shape = {}): string {
   mkdirSync(join(dir, 'assets'), { recursive: true })
   const chain = shape.chain ?? 5
   // index.js imports c1.js, which imports c2.js, and so on: the entry plus `chain` files.
-  writeFileSync(join(dir, 'assets/index-AAAAAAAA.js'), chain > 0 ? 'import"./c1.js";export{};' : 'export{};')
   for (let i = 1; i <= chain; i++) writeFileSync(join(dir, `assets/c${i}.js`), i < chain ? `import{a}from"./c${i + 1}.js";export{a};` : 'export const a=1;')
   // A dynamic import is not counted.
   writeFileSync(join(dir, 'assets/lazy.js'), 'export const z=1;')
@@ -64,6 +63,12 @@ describe('measureBuild and checkBuild', () => {
     expect(checkBuild(fixture('assets-over', { assets: MAX_ASSET_FILES + 1 })).join()).toMatch(/files under assets/)
   })
 
+  it('fails when the page names no first script, and does not pass on a count of zero', () => {
+    const dir = fixture('no-entry', { noEntry: true })
+    expect(measureBuild(dir)).toMatchObject({ entry: null, entryFiles: 0 })
+    expect(checkBuild(dir).join()).toMatch(/no first script/)
+  })
+
   it('fails when the charset is past the first 1024 bytes, or the page has none', () => {
     expect(checkBuild(fixture('charset-late', { padBeforeCharset: CHARSET_WINDOW })).join()).toMatch(/meta charset/)
     expect(checkBuild(fixture('charset-none', { noCharset: true })).join()).toMatch(/meta charset/)
@@ -83,6 +88,12 @@ describe('npm run check:chunks', () => {
     expect(r.stderr).toMatch(/43 modulepreload links/)
   })
 
+  it('exits 1 for a build whose page names no first script', () => {
+    const r = run('--dir', fixture('cli-no-entry', { noEntry: true }))
+    expect(r.status).toBe(1)
+    expect(r.stderr).toMatch(/no first script/)
+  })
+
   it('exits 1 for a folder with no index.html', () => {
     const r = run('--dir', join(work, 'nowhere'))
     expect(r.status).toBe(1)
@@ -93,8 +104,9 @@ describe('npm run check:chunks', () => {
 describe('the way the first load is kept together', () => {
   const config = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')
 
-  it('vite.config.ts names the preload helper, core and icons groups beside features and utils', () => {
-    for (const name of ['features', 'preload-helper', 'core', 'icons', 'utils']) expect(config, name).toContain(`name: '${name}'`)
+  it('vite.config.ts names the preload helper and core groups beside features and utils, and has no icons group (it would put every icon in every first load)', () => {
+    expect(config).not.toContain("name: 'icons'")
+    for (const name of ['features', 'preload-helper', 'core', 'utils']) expect(config, name).toContain(`name: '${name}'`)
     expect(config).toMatch(/name: 'preload-helper', priority: 20, minShareCount: 2/)
   })
 
