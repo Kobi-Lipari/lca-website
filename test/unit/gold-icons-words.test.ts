@@ -76,8 +76,22 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
       'src/components/layout/MobileMenu.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',
     ])
-    expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/)])
-    const word = uses.find((u) => !u.icon)!.node
+    // The homepage's event list and side cards (homeSidePanel) add ten gold ink words, each a link or a date block's month
+    // with its own words: the News page's Pinned stays the last.
+    expect(uses.filter((u) => !u.icon).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
+      'src/components/home/ChampionCard.tsx <Link>',
+      'src/components/home/HomeDateBlock.tsx <span>',
+      'src/components/home/HomeDateBlock.tsx <span>',
+      'src/components/home/OrganizersCard.tsx <Link>',
+      'src/components/home/ScholasticCard.tsx <Link>',
+      'src/components/home/UpcomingList.tsx <a>',
+      'src/components/home/UpcomingList.tsx <Link>',
+      'src/components/home/UpcomingList.tsx <Link>',
+      'src/components/home/UpcomingList.tsx <button>',
+      'src/components/home/WeekendCard.tsx <Link>',
+      'src/pages/NewsPage.tsx <span>',
+    ])
+    const word = uses.find((u) => !u.icon && u.where.startsWith('src/pages/NewsPage.tsx'))!.node
     expect(hasWords(word)).toBe(true)
   })
 
