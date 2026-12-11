@@ -25,7 +25,7 @@
 // feed say so, with a link to the Facebook page.
 
 import { useEffect, useState } from 'react'
-import { ArrowRight, Link2, Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
@@ -96,6 +96,29 @@ function useSocialFeed(limit: number): FeedState {
   return state
 }
 
+// The play and link marks are drawn here rather than taken from the icon library: each library icon used on the
+// homepage and on a page opened later becomes a file of its own on the first load (scripts/check-chunks.ts).
+
+/** A play triangle, over a video's cover. */
+function PlayMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 translate-x-px" fill="currentColor">
+      <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
+    </svg>
+  )
+}
+
+/** Two chain links, beside a shared link's title. */
+function LinkMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+      <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+      <line x1="8" x2="16" y1="12" y2="12" />
+    </svg>
+  )
+}
+
 function SourceMark({ post, className }: { post: SocialPost; className?: string }) {
   return post.source === 'facebook' ? <FacebookIcon className={className} /> : <InstagramIcon className={className} />
 }
@@ -130,7 +153,7 @@ function Pictures({ post }: { post: SocialPost }) {
         {post.video && (
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-brand-navy/80 text-white">
-              <Play aria-hidden="true" className="size-5 translate-x-px" fill="currentColor" />
+              <PlayMark />
               <span className="sr-only">Video</span>
             </span>
           </span>
@@ -189,7 +212,7 @@ export function SocialCard({ post }: { post: SocialPost }) {
           <CardHead post={post} />
           {words.text && <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>}
           <span className="mt-3 flex items-start gap-3 rounded-lg bg-brand-navy p-3 text-white">
-            <Link2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <LinkMark />
             <span className="min-w-0">
               {post.linkTitle && <span className="block text-sm font-semibold leading-snug">{post.linkTitle}</span>}
               {host && <span className="block text-xs text-white/80">{host}</span>}
