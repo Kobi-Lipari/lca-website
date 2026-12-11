@@ -662,3 +662,28 @@ export type ClubConfirmResponse = z.infer<typeof clubConfirmResponseSchema>
 export type WorkspaceRegionResponse = z.infer<typeof workspaceRegionResponseSchema>
 export type RegionClub = z.infer<typeof regionClubSchema>
 export type ClubEventRights = z.infer<typeof clubEventRightsSchema>
+
+// ── One club post's last day to show: PATCH /api/admin/clubs/[id]/news/[newsId]
+// (setClubNewsActiveUntil), the club's rep's, as posting is. The last day is the
+// final day the post shows on the public lists (migration 0110,
+// domain/news/activeWindow.ts); the club's own GET of its news, its POST and
+// the DELETE beside this PATCH wait in test/unit/contracts-pending.ts.
+
+/** The body: activeUntil, YYYY-MM-DD, or null or empty text for the default (the news date plus 30 days). */
+export const clubNewsActiveUntilRequestSchema = z.looseObject({
+  activeUntil: z.string().nullable(),
+})
+
+/** The post as it stands after the change, with whether the public lists still show it. */
+export const clubNewsActiveUntilResponseSchema = z.strictObject({
+  news: z.strictObject({
+    id: idSchema,
+    title: z.string(),
+    news_date: z.string(),
+    excerpt: z.string(),
+    active_until: isoDateSchema.nullable(),
+    expired: z.boolean(),
+  }),
+})
+
+export type ClubNewsActiveUntilResponse = z.infer<typeof clubNewsActiveUntilResponseSchema>

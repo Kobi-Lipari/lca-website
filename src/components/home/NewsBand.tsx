@@ -1,12 +1,14 @@
 // src/components/home/NewsBand.tsx
 //
-// News and Facebook, side by side from a tablet up: the three latest LCA
-// posts, each dated with its weekday, beside the compact Facebook feed. Every
-// Facebook link stays. A failed or empty news list says so in a plain line and
-// the Facebook column carries on by itself.
+// The homepage's news. While LCA has news posts showing (each post shows
+// until its end date, migration 0110), the three latest sit beside the
+// compact Facebook and Instagram feed, side by side from a tablet up. With
+// none showing, which is most weeks, there is no empty news box: the band is
+// the social feed itself, its cards drawn by what each post has. A failed
+// news list is taken as none.
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { FacebookFeed } from '@/components/FacebookFeed'
+import { SocialFeed } from '@/components/SocialFeed'
 import { formatDate } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
 import { isLive, navEntry } from '@/lib/nav'
@@ -157,6 +159,21 @@ export function NewsBandV2({ posts, loading, now, instagram, instagramLive }: { 
 }
 
 function NewsBandOld({ posts, loading }: { posts: ApiPost[]; loading: boolean }) {
+  if (!loading && posts.length === 0) {
+    return (
+      <section aria-labelledby="news-heading" className="border-b border-border px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="news-heading" className="text-xl font-bold text-ink sm:text-2xl">News</h2>
+            <Link to="/news" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink hover:underline">All news <ArrowRight aria-hidden="true" className="size-3.5" /></Link>
+          </div>
+          <div className="mt-5">
+            <SocialFeed variant="full" limit={6} />
+          </div>
+        </div>
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="news-heading" className="border-b border-border px-4 py-10 sm:px-6">
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[3fr_2fr]">
@@ -168,8 +185,6 @@ function NewsBandOld({ posts, loading }: { posts: ApiPost[]; loading: boolean })
           <div className="mt-5 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
             {loading ? (
               Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[5.5rem] bg-muted/40" />)
-            ) : posts.length === 0 ? (
-              <p className="px-5 py-8 text-sm text-ink-muted">No news yet. New posts from LCA will appear here.</p>
             ) : (
               posts.map((p) => (
                 <Link key={p.id} to={`/news/${p.slug}`} className="block px-5 py-4 transition-colors hover:bg-muted/40">
@@ -182,7 +197,7 @@ function NewsBandOld({ posts, loading }: { posts: ApiPost[]; loading: boolean })
           </div>
         </div>
         <div className="self-start overflow-hidden rounded-xl border border-hairline bg-surface">
-          <FacebookFeed variant="compact" limit={4} tallLink />
+          <SocialFeed variant="compact" limit={4} tallLink />
         </div>
       </div>
     </section>

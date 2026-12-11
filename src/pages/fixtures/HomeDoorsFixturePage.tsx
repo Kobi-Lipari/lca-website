@@ -6,7 +6,7 @@
 // neither a switch nor a data request.
 //   /__fixtures/home-doors         the three door cards
 //   /__fixtures/home-news          News with a lead, In brief (a long post, a post that links out) and Instagram photos
-//   /__fixtures/home-news-empty    News with only posts older than 30 days: the section draws nothing
+//   /__fixtures/home-news-empty    News with no post still showing (the server has dropped each past its last day): the section draws nothing
 import { DoorsBandV2 } from '@/components/home/DoorsBand'
 import { NewsBandV2 } from '@/components/home/NewsBand'
 import type { ApiPost } from '@/areas/events/api'
@@ -34,10 +34,8 @@ const POSTS: ApiPost[] = [
   }),
 ]
 
-const OLD: ApiPost[] = [
-  post('old-1', '2026-10-01T15:00:00Z', { title: 'An old fixture post', image_url: photo('#c8a94a') }),
-  post('old-2', '2026-09-20T15:00:00Z', { title: 'An older fixture post' }),
-]
+/** The list /api/posts sends when every post is past its last day: none. */
+const NONE: ApiPost[] = []
 
 const INSTAGRAM: InstagramPost[] = ['#1a2744', '#c8a94a', '#5d6272', '#8a6d1e', '#2f3442', '#0d1322'].map((fill, i) => ({
   id: `fixture-ig-${i}`, imageUrl: photo(fill), permalinkUrl: `https://www.instagram.com/p/fixture${i}/`, caption: `Fixture photo ${i + 1}`,
@@ -51,7 +49,7 @@ export function HomeDoorsFixture({ name }: { name: 'home-doors' | 'home-news' | 
       {name === 'home-news' && <NewsBandV2 posts={POSTS} loading={false} now={NOW} instagram={INSTAGRAM} instagramLive />}
       {name === 'home-news-empty' && (
         <>
-          <NewsBandV2 posts={OLD} loading={false} now={NOW} />
+          <NewsBandV2 posts={NONE} loading={false} now={NOW} />
           <p data-fixture-end className="mx-auto max-w-[1120px] px-4 py-6 text-ink-muted sm:px-7">The page continues here, with no News section above.</p>
         </>
       )}

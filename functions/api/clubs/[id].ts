@@ -14,6 +14,8 @@ import { sectionResponsesFor } from '../../utils/events/sectionsRepo'
 import { CLUB_EMAIL_HIDDEN, publicClubAnswer } from '../../utils/clubs/publicAnswer'
 import { clubIdByShortAddress } from '../../utils/clubs/pageAnswer'
 import { CLUB_PAGES_ON } from '../../utils/clubs/pages'
+import { louisianaToday } from '../../utils/news/dates'
+import { clubNewsActiveWhere } from '../../../domain/news/activeWindow'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -74,14 +76,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // The live sections of all of them, read together from tournament_sections.
   const sections = await sectionResponsesFor(getDb(context.env.DB), tournaments.results.map((t) => t.id))
 
+  // A club's post past its last day to show (domain/news/activeWindow.ts) is left off.
   const news = await context.env.DB.prepare(
     `SELECT id, title, excerpt, news_date
      FROM club_news
-     WHERE club_id = ?
+     WHERE club_id = ? AND ${clubNewsActiveWhere()}
      ORDER BY news_date DESC
      LIMIT 10`,
   )
-    .bind(clubId)
+    .bind(clubId, louisianaToday())
     .all()
 
   return jsonResponse({

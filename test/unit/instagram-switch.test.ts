@@ -63,7 +63,7 @@ describe('INSTAGRAM_ON follows instagram', () => {
     expect(handler).toContain('import { INSTAGRAM_ON } from "../utils/instagram";')
     const get = handler.slice(handler.indexOf('export const onRequestGet'))
     expect(get.indexOf('if (!INSTAGRAM_ON)')).toBeGreaterThan(0)
-    expect(get.indexOf('if (!INSTAGRAM_ON)')).toBeLessThan(get.indexOf('env.FACEBOOK_PAGE_TOKEN'))
+    expect(get.indexOf('if (!INSTAGRAM_ON)')).toBeLessThan(get.indexOf('env.INSTAGRAM_ACCESS_TOKEN'))
     expect(handler).not.toMatch(/=\s*INSTAGRAM_ON\b/)
   })
 

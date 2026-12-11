@@ -59,7 +59,7 @@ async function makeClub() {
   const officer = await seedMember({ fullName: 'Player One', email: `player.${m}@example.org`, clubId: id })
   await env.DB.prepare(`INSERT INTO club_officers (id, club_id, member_id, role) VALUES (?, ?, ?, 'President')`).bind(`officer-${m}`, id, officer).run()
   await seedTournament({ clubId: id, name: `Example Open ${m}`, date: '2026-12-05' })
-  await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, excerpt, news_date) VALUES (?, ?, 'Example news', 'A made up note.', '2026-11-01')`)
+  await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, excerpt, news_date, active_until) VALUES (?, ?, 'Example news', 'A made up note.', '2026-11-01', '2999-12-31')`)
     .bind(`news-${m}`, id).run()
   return { id, slug, old }
 }
