@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bb36c29b-8f6c-47b9-9270-5f3d9663908b",
-  "prevId": "5acb8f70-41f8-42b3-8608-fbc1bb530a12",
+  "id": "86be9624-c7f4-4677-88e6-453dcd5933af",
+  "prevId": "c92380e6-b897-41cc-abe8-6f19c7353876",
   "tables": {
     "admin_audit_log": {
       "name": "admin_audit_log",
@@ -3404,9 +3404,23 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
+        "idx_manual_events_slug": {
+          "name": "idx_manual_events_slug",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        },
         "idx_manual_events_start_date": {
           "name": "idx_manual_events_start_date",
           "columns": [
@@ -3591,13 +3605,6 @@
         },
         "game_sharing_allowed_at": {
           "name": "game_sharing_allowed_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "family_covered_by": {
-          "name": "family_covered_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -4431,13 +4438,6 @@
         },
         "completed_at": {
           "name": "completed_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "review_reason": {
-          "name": "review_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

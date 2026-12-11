@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bb48a7d5-da3a-48ca-8988-b6ac10e64fa4",
-  "prevId": "bb36c29b-8f6c-47b9-9270-5f3d9663908b",
+  "id": "dc673636-1cc0-4102-b4e1-50da549fbd8a",
+  "prevId": "86be9624-c7f4-4677-88e6-453dcd5933af",
   "tables": {
     "admin_audit_log": {
       "name": "admin_audit_log",
@@ -3404,9 +3404,23 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
+        "idx_manual_events_slug": {
+          "name": "idx_manual_events_slug",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        },
         "idx_manual_events_start_date": {
           "name": "idx_manual_events_start_date",
           "columns": [
@@ -4326,20 +4340,6 @@
             "order_id"
           ],
           "isUnique": false
-        },
-        "idx_registration_order_lines_registration": {
-          "name": "idx_registration_order_lines_registration",
-          "columns": [
-            "registration_id"
-          ],
-          "isUnique": false
-        },
-        "idx_registration_order_lines_member": {
-          "name": "idx_registration_order_lines_member",
-          "columns": [
-            "member_id"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -4471,20 +4471,6 @@
           "name": "idx_registration_orders_session",
           "columns": [
             "stripe_session_id"
-          ],
-          "isUnique": false
-        },
-        "idx_registration_orders_status": {
-          "name": "idx_registration_orders_status",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
-        "idx_registration_orders_tournament": {
-          "name": "idx_registration_orders_tournament",
-          "columns": [
-            "tournament_id"
           ],
           "isUnique": false
         }

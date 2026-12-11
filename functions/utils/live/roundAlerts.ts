@@ -220,3 +220,19 @@ export async function purgeOldNotifications(db: D1Database): Promise<RunReport> 
   if (done.missing) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: ALERT_TABLES_MISSING_LOG }
   return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: `${done.value} old outbox rows deleted.` }
 }
+
+/**
+ * How many emails a publish of these sections would queue now, one per address, for the console's "about N emails"
+ * line. Null when the emails are off or their tables are not there yet. Reads only; queues and sends nothing.
+ */
+export async function countRoundAlertEmails(db: D1Database, tournamentId: string, round: number, sectionIds: readonly string[]): Promise<number | null> {
+  if (!ROUND_ALERTS_ON) return null
+  const event = await readEvent(db, tournamentId)
+  if (!event) return null
+  const sectionNames = sectionIds.length > 0 ? await readSectionNames(db, tournamentId, sectionIds) : null
+  const counted = await guarded(async () => {
+    const candidates = await recipientsForRound(db, { tournamentId, tournamentName: event.name, round, sectionNames, includeFollowers: FOLLOWER_ALERTS_ON })
+    return planAlerts(candidates).length
+  })
+  return counted.missing ? null : counted.value
+}

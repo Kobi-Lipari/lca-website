@@ -12,8 +12,10 @@ import { FilterChip } from '@/components/ui/filter-chip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ApiManageRosterPlayer } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { activePlayers, checkInCounts, searchRoster } from '../consoleState'
+import { CardScanField } from './CardScanField'
 import { QrCheckIn } from './QrCheckIn'
 
 type Filter = 'all' | 'needs' | 'notHere' | 'byes'
@@ -21,7 +23,9 @@ type Filter = 'all' | 'needs' | 'notHere' | 'byes'
 /** A US Chess ID's last four digits, as the row shows it. */
 const idEnding = (id: string | null) => (id ? `US Chess ID ending ${id.slice(-4)}` : 'No US Chess ID')
 
-export function CheckInStage({ roster, saving, canEdit, onCheckIn, onCheckInMany }: {
+export function CheckInStage({ tournamentId, onCardCheckedIn, roster, saving, canEdit, onCheckIn, onCheckInMany }: {
+  tournamentId: string
+  onCardCheckedIn?: () => void | Promise<void>
   roster: readonly ApiManageRosterPlayer[]
   /** The registration being saved, if any. */
   saving: string | null
@@ -55,6 +59,7 @@ export function CheckInStage({ roster, saving, canEdit, onCheckIn, onCheckInMany
         <Label htmlFor={field}>Name or US Chess ID</Label>
         <Input id={field} className="min-h-11" type="search" value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
       </div>
+      {FEATURES.memberCardQr && <CardScanField tournamentId={tournamentId} disabled={!canEdit} onCheckedIn={onCardCheckedIn} />}
       <QrCheckIn roster={active} disabled={!canEdit} onCheckIn={(p) => onCheckIn(p, true)} />
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2 [&_button]:min-h-11">
         <FilterChip className="min-h-11" label="All" pressed={filter === 'all'} count={active.length} onPressedChange={() => setFilter('all')} />

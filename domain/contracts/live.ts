@@ -145,6 +145,8 @@ export const roundPublicationResponseSchema = z.strictObject({
   sections: z.array(z.strictObject({ id: z.string(), name: z.string(), published: z.boolean() })),
   liveState: z.enum(['idle', 'live', 'finished']),
   currentRound: z.number().int().nullable(),
+  /** GET only: about how many emails Publish with the emails on would queue now (one per address); null when emails are off. */
+  emailCount: z.number().int().nullable().optional(),
 })
 
 /** POST body: every field is optional; no sections named means every section with pairings in the round. */

@@ -75,8 +75,20 @@ for (const scheme of ['light', 'dark'] as const) {
           await page.locator('summary', { hasText: 'Not sure? Answer two questions' }).click()
           await page.getByLabel('Me and my children').check()
           await page.getByLabel('How many children?').selectOption('5')
-          await expect(page.getByRole('status')).toContainText('each extra child is a $5 Scholastic membership')
+          await expect(page.getByRole('status').first()).toContainText('each extra child is a $5 Scholastic membership')
           await clean(page, 'the household questions answered')
+
+          // "Am I a member?": the server's one answer is stood in for, so no mail is sent and nothing outside is reached.
+          await page.route('**/api/membership/status-email', (route) => route.fulfill({ json: { message: 'If that address belongs to a member, we have emailed the answer to it.' } }))
+          const send = page.getByRole('button', { name: 'Email me the answer' })
+          // Measured from the top of the page, so a scroll the click made is not read as a move.
+          const top = () => page.locator('#am-i-a-member-heading').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+          const before = await top()
+          await page.getByLabel('Email address').fill('someone@example.org')
+          await send.click()
+          await expect(page.getByText('If that address belongs to a member, we have emailed the answer to it.').last()).toBeVisible()
+          await clean(page, 'the lookup answered')
+          expect(Math.abs((await top()) - before), 'the answer moved the lookup').toBeLessThan(1)
         }
 
         if (p.route === '/give') {

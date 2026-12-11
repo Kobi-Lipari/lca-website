@@ -992,6 +992,8 @@ export const partnerEventResponseSchema = z.strictObject({
     contact: z.string().nullable(),
     link: z.string().nullable(),
     synced_at: z.string().nullable(),
+    /** True for a tournament an LCA admin or a club rep added by hand (approved), whose page has no sync to tell. */
+    manual: z.literal(true).optional(),
   }),
   also_near: z.array(z.strictObject({
     id: idSchema,

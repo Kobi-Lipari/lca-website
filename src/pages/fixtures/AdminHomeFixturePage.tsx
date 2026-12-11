@@ -72,3 +72,6 @@ export function AdminHomeFixture({ queue: queuePage }: { queue: boolean }) {
     </div>
   )
 }
+
+// The admin's Grand Prix series form (Phase 5, gpSeries), drawn at /__fixtures/series-admin by the same page.
+export { SeriesAdminFixture } from '@/pages/fixtures/SeriesAdminFixturePage'

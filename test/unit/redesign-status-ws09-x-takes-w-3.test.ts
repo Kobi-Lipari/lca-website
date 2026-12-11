@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, checkpoint X taking checkpoint W in a third time: 
     expect(database).toContain('expect(ORDERS).toContainEqual([\'0072_regions_by_seat.sql\', \'0073_seat_listing.sql\', \'0071_rate_limits.sql\'])')
     if (latest) {
       expect(journal.entries).toHaveLength(19)
-      expect(migrations).toHaveLength(77)
+      expect(migrations).toHaveLength(78)
       expect(limits).toMatchObject({ idx: 18, tag: '0018_rate_limits' })
       expect(eighteen.prevId).toBe(seventeen.id)
     }

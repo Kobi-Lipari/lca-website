@@ -53,7 +53,7 @@ const pts = (result: string, side: 'w' | 'b'): number => {
 const fmt = (n: number) => (FEATURES.newLook ? formatScore(n) : n % 1 === 0 ? String(n) : n.toFixed(1).replace('.5', '½').replace('0½', '½'))
 
 /** Today's print page, which the kit replaces once newLive is on. */
-function TodaysPrintPage() {
+function TodaysPrintPage({ offlineCopy }: { offlineCopy: boolean }) {
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
@@ -63,7 +63,7 @@ function TodaysPrintPage() {
   const [error, setError] = useState<string | null>(null)
   // With consoleOutbox on, the page keeps what it loads on this device and opens that copy when the load fails.
   const authed = useContext(AuthContext)
-  const keepFor = FEATURES.consoleOutbox ? (authed?.member?.id ?? 'public') : null
+  const keepFor = FEATURES.consoleOutbox || offlineCopy ? (authed?.member?.id ?? 'public') : null
   const [copyAt, setCopyAt] = useState<string | null>(null)
   usePageTitle(tournament ? `Print · ${tournament.name}` : 'Print')
 
@@ -265,11 +265,11 @@ const SHEET_LABELS: Array<[SheetName, string]> = [
   ['checklist', 'Rating report checklist'],
 ]
 
-function PrintKitPage() {
+function PrintKitPage({ offlineCopy }: { offlineCopy: boolean }) {
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
   const { member: kitMember } = useAuth()
-  const { data, error, copyAt } = useLivePoll(id, 10 * 60_000, FEATURES.consoleOutbox ? { userId: kitMember?.id ?? 'public' } : undefined)
+  const { data, error, copyAt } = useLivePoll(id, 10 * 60_000, FEATURES.consoleOutbox || offlineCopy ? { userId: kitMember?.id ?? 'public' } : undefined)
   const manager = useManagesLiveEvent(id)
   const [menu, setMenu] = useState(false)
   // The Print Round N set button asks for the set, then prints once the set is on the page.
@@ -343,6 +343,7 @@ function PrintKitPage() {
   )
 }
 
-export function TournamentPrintPage() {
-  return FEATURES.newLive ? <PrintKitPage /> : <TodaysPrintPage />
+/** `offlineCopy` turns the offline copy on for the accessibility test build's fixture route; the site's own route leaves it to consoleOutbox. */
+export function TournamentPrintPage({ offlineCopy = false }: { offlineCopy?: boolean } = {}) {
+  return FEATURES.newLive ? <PrintKitPage offlineCopy={offlineCopy} /> : <TodaysPrintPage offlineCopy={offlineCopy} />
 }

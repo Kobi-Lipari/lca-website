@@ -326,6 +326,21 @@ export async function createDonationCheckout(
   return handleResponse(response)
 }
 
+/**
+ * "Am I a member?": asks for the answer to be emailed to the address typed.
+ * The server gives the same words for every address; only a member's own
+ * mailbox is told the answer. Throws the server's words for a bad address or
+ * a connection that has asked too often.
+ */
+export async function askMembershipByEmail(email: string): Promise<{ message: string }> {
+  const response = await fetch('/api/membership/status-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  return handleResponse(response)
+}
+
 export async function adminDeleteMember(memberId: string): Promise<void> {
   const response = await fetch(`/api/admin/members/${memberId}`, {
     method: 'DELETE',

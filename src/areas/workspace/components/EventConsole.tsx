@@ -32,7 +32,7 @@ export interface ConsoleEventInfo {
 
 export function EventConsole({
   info, sections, roster, games, report, reportLoading, canEdit, busy, saving, savedGameId, sync, backstop, initialStage, waitingGames, waitingNotes, keyboard,
-  onCheckIn, onCheckInMany, onResult, onSwap, onPair, onLoadReport, onDownloadCsv, onFinish,
+  onCardCheckedIn, onCheckIn, onCheckInMany, onResult, onSwap, onPair, onLoadReport, onDownloadCsv, onFinish,
 }: {
   info: ConsoleEventInfo
   sections: string[]
@@ -55,6 +55,8 @@ export function EventConsole({
   waitingNotes?: Readonly<Record<string, string>>
   /** Keyboard-first result entry (shortcuts shown above the boards). */
   keyboard?: boolean
+  /** A scanned member card checked someone in on the server: read the roster again. Used only with memberCardQr. */
+  onCardCheckedIn?: () => void | Promise<void>
   onCheckIn: (player: ApiManageRosterPlayer, checkedIn: boolean) => void
   onCheckInMany: (players: ApiManageRosterPlayer[]) => void
   onResult: (gameId: string, result: string) => void
@@ -91,7 +93,7 @@ export function EventConsole({
       <StageRail stages={stages(event)} current={open} now={now} onSelect={setOpen} />
       <NextStepStrip step={next} busy={busy} canPair={canEdit} onAction={act} />
       {open === 'checkin' && (
-        <CheckInStage roster={roster} saving={saving} canEdit={canEdit} onCheckIn={onCheckIn} onCheckInMany={onCheckInMany} />
+        <CheckInStage tournamentId={info.id} onCardCheckedIn={onCardCheckedIn} roster={roster} saving={saving} canEdit={canEdit} onCheckIn={onCheckIn} onCheckInMany={onCheckInMany} />
       )}
       {open.startsWith('round-') && (
         <RoundStage
