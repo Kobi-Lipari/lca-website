@@ -58,7 +58,7 @@ export function HouseholdPicker({ members, sections, choices, onChange }: {
                   </div>
                   {choice.selected && (
                     <div className="mt-2 pl-9">
-                      <label htmlFor={sectionId} className="mb-1 block text-xs text-muted-foreground">Section for {m.name}</label>
+                      <label htmlFor={sectionId} className="mb-1 block text-xs text-ink">Section for {m.name}</label>
                       <select
                         id={sectionId}
                         className="min-h-11 w-full rounded-md border bg-background px-2.5 text-sm"

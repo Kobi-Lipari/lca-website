@@ -4,7 +4,7 @@
 // pages, /__fixtures/household-checkout (the picker and "Check your answers") and /__fixtures/household-order (an
 // order held for review), at 1280 by 800 and 390 by 844, in light mode and, on the build that has it, dark:
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing on the page;
-// - every checkbox, select, button and link in the page is at least 44 pixels tall;
+// - every select, button and link is at least 44 pixels tall, and so is the label row that toggles each checkbox;
 // - the page does not scroll sideways, raises no script error, and has one h1;
 // - the picker's total is the sum of its lines, and a held order says its payment is being checked and offers no
 //   way to pay again;
@@ -24,12 +24,12 @@ const ROUTES = [
 async function targets(page: Page): Promise<{ name: string; height: number }[]> {
   return page.evaluate(() => {
     const found: { name: string; height: number }[] = []
-    for (const el of document.querySelectorAll<HTMLElement>('main a[href], main button, main select, main input[type="checkbox"], main label')) {
-      const box = el.getBoundingClientRect()
+    for (const el of document.querySelectorAll<HTMLElement>('main a[href], main button, main select, main input[type="checkbox"]')) {
+      // A checkbox is pressed through its label, which spans the whole row: the label's box is the target.
+      const target = el instanceof HTMLInputElement ? (el.labels?.[0] ?? el) : el
+      const box = target.getBoundingClientRect()
       const style = getComputedStyle(el)
       if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || style.display === 'none') continue
-      // A label's own box is only checked where it holds the control's whole row.
-      if (el.tagName === 'LABEL' && !el.querySelector('input')) continue
       found.push({ name: (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 50), height: Math.round(box.height) })
     }
     return found
