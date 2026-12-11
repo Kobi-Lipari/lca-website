@@ -1,7 +1,7 @@
 // The app half of "works with no signal" (src/areas/workspace/offlineApp.ts): which build the page runs, how the
 // worker is registered and where it stands, and the files stored ahead of time.
 import { describe, expect, it, vi } from 'vitest'
-import { buildIdOf, loadedAssetUrls, preloadConsoleChunks, registerConsoleWorker, waitForWorker, workerState, workerUrl, CONSOLE_CHUNKS } from '@/areas/workspace/offlineApp'
+import { buildIdOf, CONSOLE_CHUNK_NAMES, loadedAssetUrls, preloadConsoleChunks, registerConsoleWorker, waitForWorker, workerState, workerUrl } from '@/areas/workspace/offlineApp'
 
 const doc = (srcs: string[]) => ({ querySelectorAll: () => srcs.map((s) => ({ getAttribute: () => s })) }) as unknown as Pick<Document, 'querySelectorAll'>
 
@@ -69,7 +69,7 @@ describe('the files stored ahead of time', () => {
   it('loads each route file, asks for each loaded file again, and says which route files failed', async () => {
     const fetched: string[] = []
     const out = await preloadConsoleChunks(
-      [{ name: 'One', load: async () => undefined }, { name: 'Two', load: async () => { throw new Error('offline') } }],
+      async () => [{ name: 'One', ok: true }, { name: 'Two', ok: false }],
       async (u) => { fetched.push(u); if (u.endsWith('bad.js')) throw new Error('x') },
       () => ['/assets/a.js', '/assets/bad.js'],
     )
@@ -77,6 +77,6 @@ describe('the files stored ahead of time', () => {
     expect(fetched).toEqual(['/assets/a.js', '/assets/bad.js'])
   })
   it('names the console, print, TV, pairings and standings pages', () => {
-    expect(CONSOLE_CHUNKS.map((c) => c.name)).toEqual(['Event console', 'Print pages', 'Hall TV', 'Pairings', 'Standings'])
+    expect([...CONSOLE_CHUNK_NAMES]).toEqual(['Event console', 'Print pages', 'Hall TV', 'Pairings', 'Standings'])
   })
 })

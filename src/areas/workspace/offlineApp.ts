@@ -63,14 +63,8 @@ export async function waitForWorker(ms = 15_000, nav: Pick<Navigator, 'serviceWo
   return state
 }
 
-/** Each route file the console and the print pages use, loaded now: the same files the app's own links load later. */
-export const CONSOLE_CHUNKS: ReadonlyArray<{ name: string; load: () => Promise<unknown> }> = [
-  { name: 'Event console', load: () => import('@/pages/TournamentManagePage') },
-  { name: 'Print pages', load: () => import('@/pages/TournamentPrintPage') },
-  { name: 'Hall TV', load: () => import('@/pages/TournamentTvPage') },
-  { name: 'Pairings', load: () => import('@/pages/TournamentPairingsPage') },
-  { name: 'Standings', load: () => import('@/pages/TournamentStandingsPage') },
-]
+/** What a route file that could not be loaded is called in the checklist: "Could not load: Print pages". */
+export const CHUNK_FAILED = 'Could not load'
 
 export interface ChunkResult { name: string; ok: boolean }
 
@@ -89,14 +83,27 @@ export function loadedAssetUrls(perf: Pick<Performance, 'getEntriesByType'> | nu
  * must already be controlling the page) stores them: a file this page loaded before the worker took over is in the
  * browser's memory but not in the worker's store, and a reload with no signal would miss it.
  */
+/** The names of the route files the console and the print pages use, in the order they are loaded. */
+export const CONSOLE_CHUNK_NAMES = ['Event console', 'Print pages', 'Hall TV', 'Pairings', 'Standings'] as const
+
+/** Loads each of those route files, each in its own try: a file that is gone is named, not thrown. */
+export async function loadRouteFiles(): Promise<ChunkResult[]> {
+  const out: ChunkResult[] = []
+  const done = (name: string, ok: boolean) => { out.push({ name, ok }) }
+  try { await import('@/pages/TournamentManagePage'); done('Event console', true) } catch { done('Event console', false) }
+  try { await import('@/pages/TournamentPrintPage'); done('Print pages', true) } catch { done('Print pages', false) }
+  try { await import('@/pages/TournamentTvPage'); done('Hall TV', true) } catch { done('Hall TV', false) }
+  try { await import('@/pages/TournamentPairingsPage'); done('Pairings', true) } catch { done('Pairings', false) }
+  try { await import('@/pages/TournamentStandingsPage'); done('Standings', true) } catch { done('Standings', false) }
+  return out
+}
+
 export async function preloadConsoleChunks(
-  chunks: ReadonlyArray<{ name: string; load: () => Promise<unknown> }> = CONSOLE_CHUNKS,
+  load: () => Promise<ChunkResult[]> = loadRouteFiles,
   fetchFile: (url: string) => Promise<unknown> = (u) => fetch(u),
   assets: () => string[] = loadedAssetUrls,
 ): Promise<ChunkResult[]> {
-  const out = await Promise.all(chunks.map(async (c) => {
-    try { await c.load(); return { name: c.name, ok: true } } catch { return { name: c.name, ok: false } }
-  }))
+  const out = await load()
   await Promise.all(assets().map((u) => Promise.resolve(fetchFile(u)).catch(() => undefined)))
   return out
 }

@@ -12,7 +12,7 @@ import { adminGetRatingReport, adminGetTournamentManage, getTournament, type Api
 import { copyStore, type RecordStore } from './deviceStore'
 import { saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 import { savePrintCopy } from './printCopy'
-import { preloadConsoleChunks, waitForWorker, type ChunkResult, type WorkerState } from './offlineApp'
+import { CHUNK_FAILED, preloadConsoleChunks, waitForWorker, type ChunkResult, type WorkerState } from './offlineApp'
 
 export interface ReadyItem {
   key: 'event' | 'live' | 'print' | 'report' | 'pages' | 'worker'
@@ -92,7 +92,7 @@ export async function prepareForOffline(userId: string, eventId: string, deps: P
   const state = await (deps.worker ?? (() => waitForWorker(15_000)))()
   const chunks = await (deps.chunks ?? preloadConsoleChunks)()
   const failed = chunks.filter((c) => !c.ok).map((c) => c.name)
-  items.push({ key: 'pages', label: 'The console and print pages', ok: failed.length === 0, missing: failed.length ? `Could not load: ${failed.join(', ')}` : undefined })
+  items.push({ key: 'pages', label: 'The console and print pages', ok: failed.length === 0, missing: failed.length ? `${CHUNK_FAILED}: ${failed.join(', ')}` : undefined })
 
   const workerMissing: Record<WorkerState, string | undefined> = {
     ready: undefined,

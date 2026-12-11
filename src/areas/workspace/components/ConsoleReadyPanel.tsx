@@ -4,6 +4,7 @@
 // for how many players; anything missing is listed in words, each with what to
 // do about it.
 import { formatTime } from '@domain/format'
+import { cn } from '@/lib/utils'
 import { isReady, type Readiness } from '../prepareOffline'
 
 const BUTTON = 'inline-flex min-h-11 items-center rounded-md border border-ink bg-background px-3 text-sm font-semibold text-ink hover:bg-muted disabled:opacity-60'
@@ -28,7 +29,7 @@ export function ConsoleReadyPanel({ readiness, running, onRun }: { readiness: Re
       {readiness && !running && (
         <ul className="mt-2 space-y-1 text-sm">
           {readiness.items.map((i) => (
-            <li key={i.key} className={i.ok ? 'text-ink' : i.optional ? 'text-ink-muted' : 'text-bad-800'}>
+            <li key={i.key} className={cn(i.ok ? 'text-ink' : i.optional ? 'text-ink-muted' : 'text-bad-800')}>
               <span aria-hidden="true">{i.ok ? '✓' : i.optional ? '–' : '✗'}</span> {i.label}{i.ok ? '' : `: ${i.missing}`}
             </li>
           ))}
