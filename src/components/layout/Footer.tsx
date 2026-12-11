@@ -5,9 +5,9 @@ import { LcaLogo } from '@/components/LcaLogo'
 import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
 import lcaLogo from '@/assets/lca-logo.webp'
 import { FEATURES } from '@/lib/features'
+import { ColophonFooter } from '@/components/layout/ColophonFooter'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { chromeOn } from '@/lib/nav'
-
 // Every link of today's footer points somewhere distinct, and a richer link waits for the page that has it.
 const footerSections = [
   {
@@ -147,11 +147,13 @@ function TodaysInstagramButton() {
 /**
  * The site's footer. With the chrome on (newNav and newLook, chromeOn in
  * src/lib/nav.ts) it is the new footer, src/components/layout/SiteFooter.tsx,
- * at every width. With either switch off it is today's footer, above, which
+ * at every width, or, with footerColophon on, the colophon variant of it
+ * (ColophonFooter). With either switch off it is today's footer, above, which
  * every visitor sees with every switch off, drawn as it always was
  * (test/unit/footer-today.test.tsx). It calls no hook itself, so the branch
  * it takes is chosen before any hook of the footer it draws runs.
  */
 export function Footer() {
-  return chromeOn() ? <SiteFooter /> : <TodaysFooter />
+  if (!chromeOn()) return <TodaysFooter />
+  return FEATURES.footerColophon ? <ColophonFooter /> : <SiteFooter />
 }

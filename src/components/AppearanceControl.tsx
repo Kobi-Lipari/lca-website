@@ -40,10 +40,53 @@ interface AppearanceControlProps {
   segmented?: boolean
   /** Drawn before the word Appearance in the segmented form: the sheet's row icon. */
   lead?: ReactNode
+  /**
+   * The colophon footer's line form (build spec 5.10): "Appearance:" and the
+   * three choices in the order Light, Dark, Automatic, as words set between
+   * dots, each 44 pixels high, the chosen one bold and underlined. Colours
+   * are the page's own (inherited), muted for the label and the dots.
+   */
+  line?: boolean
 }
 
-export function AppearanceControl({ className, labelId = 'appearance-label', on = 'navy', segmented = false, lead }: AppearanceControlProps) {
+const LINE_ORDER: readonly Appearance[] = ['light', 'dark', 'system']
+
+export function AppearanceControl({ className, labelId = 'appearance-label', on = 'navy', segmented = false, lead, line = false }: AppearanceControlProps) {
   const { appearance, setAppearance } = useColorScheme()
+  if (line) {
+    return (
+      <div data-slot="appearance-control" data-form="line" className={cn('flex flex-wrap items-center justify-center gap-x-1', className)}>
+        <span id={labelId} className="text-[13px] text-(--hh-mute)">
+          Appearance:
+        </span>
+        <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center justify-center">
+          {LINE_ORDER.map((option, i) => {
+            const pressed = appearance === option
+            return (
+              <span key={option} className="flex items-center">
+                {i > 0 && (
+                  <span aria-hidden="true" className="text-(--hh-mute)">
+                    ·
+                  </span>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => setAppearance(option)}
+                  className={cn(
+                    'inline-flex min-h-11 items-center rounded-md px-2 text-[13px] underline-offset-4 hover:underline focus-visible:underline',
+                    pressed ? 'font-bold underline' : 'font-medium text-(--hh-mute)',
+                  )}
+                >
+                  {option === 'system' ? 'Automatic' : LABELS[option]}
+                </button>
+              </span>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
   if (segmented) {
     return (
       // Below 375 pixels the track has no room beside the word, so it takes a line of its own, the full width.

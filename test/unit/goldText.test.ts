@@ -758,7 +758,10 @@ describe('the gold guard on the tree', () => {
     // level's heading) and the tab bar's current tab's icon, less one since decision 119 changed the marks of the
     // homepage's Facebook column, the contact page and the News page.
     // The event page (WS05, behind newEventPage) adds one on its light venue card, its map pin (its directions link takes no gold hover): 87.
-    expect(ink.length).toBe(86)
+    // The homepage's event list and side cards (homeSidePanel) add nine, all words on a light ground: 95.
+    // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
+    // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
+    expect(ink.length).toBe(103)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -806,7 +809,7 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:92', 'src/components/home/HomeHero.tsx:62'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:92', 'src/components/home/HomeHero.tsx:72'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -832,6 +835,7 @@ describe('the gold guard on the tree', () => {
     // its default, its line read from the new footer's file the same way.
     const sheet = read('src/components/layout/MobileMenu.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(sheet).toBeGreaterThan(0)
+    const colophon = read('src/components/layout/ColophonFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     const newFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(newFooter).toBeGreaterThan(0)
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
@@ -856,7 +860,8 @@ describe('the gold guard on the tree', () => {
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
-      ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[41, 42, 43, 44].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
+      `src/components/layout/ColophonFooter.tsx:${colophon} <AppearanceControl> on=light -> light`,
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,

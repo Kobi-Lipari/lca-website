@@ -420,6 +420,8 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/areas/live/components/QrCode.tsx',
       'src/components/Seal.tsx',
       'src/components/StatusBadge.tsx',
+      // The homepage Clubs band (homeClubsV2) draws Louisiana as LcaMark itself inside its own SVG, as the seal does.
+      'src/components/home/ClubsMapBand.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/Navbar.tsx',
       'src/components/layout/SiteFooter.tsx',
@@ -429,7 +431,7 @@ describe('where the tree draws the rook and the official logo', () => {
     // (Footer.tsx) and /about draw it too, and the new footer no longer does.
     // WS07: the print kit's hall poster and final report of an LCA event (D1 gives the kit the official logo).
     // WS15's LCA scoresheet carries it at the head of the sheet, as Scan-S draws it (Q9).
-    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
+    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/ColophonFooter.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/Masthead.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
     // Decision 127's page header plate (PageSeal.tsx, behind pageHeaderSeal) draws it on the heroes of the section pages.
     // D1's places that exist and are left for later draw neither yet.
     for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {

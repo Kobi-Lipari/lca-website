@@ -4,7 +4,11 @@
 // step 10; behind homeSearch). The same SearchCombobox as the header's
 // panel, drawn inline with its list opening under the box. It draws nothing
 // with homeSearch off, so today's page is as it was.
+import { useId, useState, type FormEvent } from 'react'
+import { Search as SearchIcon } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
+import { heroSearchAddress } from '@/components/search/heroSearchAddress'
 import { FEATURES } from '@/lib/features'
 
 export function HomeSearchBand() {
@@ -18,5 +22,51 @@ export function HomeSearchBand() {
         <SearchCombobox variant="popup" label="Search the site" />
       </div>
     </section>
+  )
+}
+
+/**
+ * The search box of the homepage's top section (build spec 5.2): a white box
+ * with a magnifier, "Search tournaments and clubs" and, on desktop, a navy
+ * Search button inside it. A form with one field, so Enter sends it on a phone.
+ */
+export function HomeHeroSearch() {
+  const navigate = useNavigate()
+  const id = useId()
+  const [text, setText] = useState('')
+  function send(event: FormEvent) {
+    event.preventDefault()
+    navigate(heroSearchAddress(text))
+  }
+  return (
+    <form
+      role="search"
+      onSubmit={send}
+      data-slot="home-hero-search"
+      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1.5 pr-1.5 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
+      style={{ background: '#FFFFFF', color: '#5A6275', outlineColor: '#E2C873' }}
+    >
+      <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
+      <label htmlFor={id} className="sr-only">Search tournaments and clubs</label>
+      <input
+        id={id}
+        type="search"
+        name="q"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        enterKeyHint="search"
+        autoComplete="off"
+        placeholder="Search tournaments and clubs"
+        className="min-h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+        style={{ color: '#1A2744' }}
+      />
+      <button
+        type="submit"
+        className="min-h-9 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
+        style={{ background: '#1A2744', color: '#FFFFFF' }}
+      >
+        Search
+      </button>
+    </form>
   )
 }

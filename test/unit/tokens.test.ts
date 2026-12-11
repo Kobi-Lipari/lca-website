@@ -828,6 +828,8 @@ describe('fonts', () => {
       '@fontsource-variable/geist',
       '@fontsource-variable/geist-mono',
       '@fontsource/instrument-serif/400.css',
+      // The home page's Heritage look (Fraunces and the data-heritage scope), for the tucked masthead and the colophon footer.
+      './styles/homeHeritage.css',
     ])
     const pkg = JSON.parse(read('package.json'))
     expect(pkg.dependencies['@fontsource-variable/geist-mono']).toBe('5.3.0')

@@ -7,6 +7,8 @@
 @import "@fontsource-variable/geist-mono";
 /* The one display accent of the new look (font-accent). */
 @import "@fontsource/instrument-serif/400.css";
+/* The home page's Heritage look: Fraunces and the scope marked data-heritage (the tucked masthead and the colophon footer). */
+@import "./styles/homeHeritage.css";
 
 /* Tailwind reads every file in the repository for class names. The documents,
  * the tests, the scripts and the records at the root are not pages of the

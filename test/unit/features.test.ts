@@ -33,7 +33,7 @@
 // MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
 // (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
-import { FEATURES } from '@/lib/features'
+import { DECLARED_SWITCHES, FEATURES } from '@/lib/features'
 
 const PHASE_0 = [
   'themeScholastic',
@@ -51,6 +51,13 @@ const PHASE_0 = [
 ] as const
 
 /**
+ * The new top of the homepage and the trust line on its photo (build spec 5.2 and 5.3): off until the whole homepage
+ * is wired and checked. The trust line shows only with the top on, so turning it on alone changes nothing. Site only,
+ * with no server constant.
+ */
+const HOME_TOP = ['homeTopV2', 'homeTrustLine'] as const
+
+/**
  * The signed-in dashboard's left rail (decision 126): on, taken out of the off lists in the same change. The My LCA
  * menu's own rail switch is a separate switch and stays off. Site only, with no server constant.
  */
@@ -61,6 +68,9 @@ const EVENT_DAY_CARD = ['eventDayCard'] as const
 
 /** The member card's signed QR: held off, with MEMBER_CARD_QR_ON in functions/utils/memberCard.ts held equal (test/unit/member-card-qr-switch.test.ts). */
 const MEMBER_CARD_QR = ['memberCardQr'] as const
+
+/** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
+const HOME_SIDE_PANEL = ['homeSidePanel'] as const
 
 const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as const
 
@@ -142,6 +152,12 @@ const FAMILY_VIEW = ['familyView'] as const
  */
 const NAME_PARTS = ['nameParts'] as const
 
+/**
+ * The homepage's Clubs map, Champions honour roll and compact Membership bands (spec 5.7 to 5.9): off until the whole new
+ * homepage is switched on. Site only, with no server constant.
+ */
+const HOME_BANDS_V2 = ['homeClubsV2', 'homeChampionsV2', 'homeMembershipV2'] as const
+
 /** The new homepage (WS03 step 2): on, taken out of PHASE_0 in the same change; site only, with no server constant. */
 const NEW_HOME = ['newHome'] as const
 
@@ -157,10 +173,37 @@ const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 /** The sign-in library loaded after the first paint: off until it has been checked on a preview. Site only. */
 const LAZY_AUTH = ['lazyAuth'] as const
 
+/** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
+const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
+
 describe('feature switches', () => {
+  it.each(HOME_V2_PARTS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
+  })
+
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(HOME_TOP)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
+  })
+
+  it.each(HOME_BANDS_V2)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
@@ -177,6 +220,14 @@ describe('feature switches', () => {
   it.each(MEMBER_CARD_QR)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(HOME_SIDE_PANEL)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
   it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is on', (key) => {
@@ -313,7 +364,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {

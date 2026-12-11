@@ -40,6 +40,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       NULL AS link,
       1 AS is_lca,
       t.registration_status,
+      t.registration_closes_at,
+      t.registration_deadline,
       t.entry_fee,
       t.rounds,
       t.status,
