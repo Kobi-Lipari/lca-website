@@ -245,6 +245,8 @@ export interface ApiRoundPublication {
   sections: Array<{ id: string; name: string; published: boolean }>
   liveState: string
   currentRound: number | null
+  /** GET only: about how many emails Publish with the emails on would queue now; null when emails are off. */
+  emailCount?: number | null
 }
 
 /** Which sections of a round have pairings, and whether each is published. */
@@ -252,10 +254,10 @@ export async function adminGetRoundPublication(tournamentId: string, round: numb
   return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, { headers: await authHeaders() }))
 }
 
-/** Shows a round's pairings to players. Safe to repeat. */
-export async function adminPublishRound(tournamentId: string, round: number): Promise<ApiRoundPublication> {
+/** Shows a round's pairings to players, and with `notify` also emails them, their parents and their followers. Safe to repeat. */
+export async function adminPublishRound(tournamentId: string, round: number, notify = false): Promise<ApiRoundPublication> {
   return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, {
-    method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: '{}',
+    method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify(notify ? { notify: true } : {}),
   }))
 }
 
