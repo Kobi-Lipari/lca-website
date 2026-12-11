@@ -19,3 +19,10 @@ export const GOLD_ON_PHOTO = '#E2C873'
 export const SOFT_ON_PHOTO = '#DFE4EF'
 /** The panel's lines and the trust line's text. */
 export const LINE_ON_PHOTO = '#CFD6E4'
+
+/**
+ * A one pixel line in white at a fraction, written as a style rather than a
+ * class: dark mode draws every bordered element's line at 2px in its own token
+ * (decision 124), and the design's lines on the photo are 1px in both modes.
+ */
+export const hairline = (alpha: number): string => `1px solid rgba(255,255,255,${alpha})`

@@ -20,7 +20,7 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, tournamentQueryString, type TournamentQuery } from '@/areas/events/tournamentFilters'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { LiveTrustLine } from '@/components/home/TrustLine'
-import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO } from '@/components/home/topStyle'
+import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import heroPhoto from '@/assets/home-hall.webp'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
@@ -141,8 +141,8 @@ const PANEL_BUTTON =
 function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
-  const shell = 'rounded-2xl border border-white/20 p-[22px] text-white'
-  const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }
+  const shell = 'rounded-2xl p-[22px] text-white'
+  const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
   if (!event) {
     return (
@@ -174,8 +174,8 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
         {countdown && (
           <span
             data-slot="countdown"
-            className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
-            style={{ background: 'rgba(200,169,74,0.18)', color: '#F1DC9A', borderColor: 'rgba(226,200,115,0.45)' }}
+            className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+            style={{ background: 'rgba(200,169,74,0.18)', color: '#F1DC9A', border: '1px solid rgba(226,200,115,0.45)' }}
           >
             {countdown}
           </span>
@@ -192,7 +192,7 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
           <p id="home-side-events" className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#AAB4C8' }}>Also that weekend</p>
           <ul aria-labelledby="home-side-events" className="mt-1.5 m-0 list-none p-0 text-sm" style={{ color: LINE_ON_PHOTO }}>
             {sides.map((e, i) => (
-              <li key={e.id} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-white/15')}>
+              <li key={e.id} className="flex items-baseline justify-between gap-3 py-2" style={i > 0 ? { borderTop: hairline(0.15) } : undefined}>
                 <span className="min-w-0">{e.name}</span>
                 <span className="flex-none tabular-nums">{shortDayWords(e.start_date.slice(0, 10))}</span>
               </li>
@@ -250,7 +250,7 @@ export function HomeTopV2({ pick, events, trust, now = Date.now() }: HomeTopProp
         style={{ filter: 'brightness(0.6) saturate(0.85)' }}
       />
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
-      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
         <div className="min-w-0">
           {status && (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
@@ -271,7 +271,8 @@ export function HomeTopV2({ pick, events, trust, now = Date.now() }: HomeTopProp
                 <li key={chip.label} className="flex-none">
                   <Link
                     to={chipAddress(chip.filters)}
-                    className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-white/40 px-3 py-[7px] text-[13px] font-medium text-white hover:bg-white/10"
+                    className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 py-[7px] text-[13px] font-medium text-white hover:bg-white/10"
+                    style={{ border: hairline(0.4) }}
                   >
                     {chip.label}
                   </Link>

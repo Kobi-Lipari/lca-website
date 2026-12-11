@@ -181,7 +181,7 @@ describe('HomeHero and the switches', () => {
     flags.homeTrustLine = true
     hero()
     expect(document.querySelector('[data-slot="home-top"]')).toBeNull()
-    expect(document.querySelector('[data-slot="trust-line"]')).toBeNull()
+    expect(document.querySelector('[data-slot="home-trust-line"]')).toBeNull()
     expect(screen.getByRole('region', { name: 'Next at LCA' })).toBeTruthy()
   })
 
@@ -189,7 +189,7 @@ describe('HomeHero and the switches', () => {
     flags.homeTopV2 = true
     hero()
     expect(document.querySelector('[data-slot="home-top"]')).toBeTruthy()
-    expect(document.querySelector('[data-slot="trust-line"]')).toBeNull()
+    expect(document.querySelector('[data-slot="home-trust-line"]')).toBeNull()
     expect(screen.queryByRole('region', { name: 'Next at LCA' })).toBeNull()
   })
 
@@ -197,7 +197,7 @@ describe('HomeHero and the switches', () => {
     flags.homeTopV2 = true
     flags.homeTrustLine = true
     hero()
-    expect(document.querySelector('[data-slot="trust-line"]')).toBeTruthy()
+    expect(document.querySelector('[data-slot="home-trust-line"]')).toBeTruthy()
     expect(await screen.findByText('25+')).toBeTruthy()
     expect(screen.getByText('2')).toBeTruthy()
   })

@@ -18,7 +18,7 @@ import { getClubs } from '@/areas/clubs/api'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import {
-  GOLD_ON_PHOTO, LINE_ON_PHOTO,
+  GOLD_ON_PHOTO, LINE_ON_PHOTO, hairline,
 } from '@/components/home/topStyle'
 import {
   TABLET_FROM, itemsAtWidth, separatorPx, stateChampionCount, type TrustFigures, type TrustItem,
@@ -94,12 +94,12 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
 
   return (
     <div
-      data-slot="trust-line"
+      data-slot="home-trust-line"
       data-ring-ground="navy"
-      className="relative border-t border-white/14 py-3 min-[601px]:py-3.5"
-      style={{ background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+      className="relative py-3 min-[601px]:py-3.5"
+      style={{ borderTop: hairline(0.14), background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
     >
-      <div ref={outerRef} className="mx-auto w-full max-w-[1120px] px-[18px] min-[601px]:px-7 min-[901px]:px-10">
+      <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-[18px] min-[601px]:px-7 min-[901px]:px-10">
         <ul
           ref={rowRef}
           aria-label="The LCA at a glance"
@@ -120,7 +120,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
                     ? { paddingLeft: sep }
                     : i === 0
                       ? undefined
-                      : { borderLeft: '1px solid rgba(255,255,255,0.22)', paddingLeft: sep, marginLeft: sep }
+                      : { borderLeft: hairline(0.22), paddingLeft: sep, marginLeft: sep }
                 }
               >
                 {href ? (
