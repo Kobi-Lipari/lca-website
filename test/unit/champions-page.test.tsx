@@ -254,3 +254,63 @@ describe('the two lists as tabs, by decade (decision 119)', () => {
     expect(seen(entry('state-player-one'))).toBe('Player One2026')
   })
 })
+
+describe('the row of decades, one line that scrolls sideways (spot-check, Friday, December 11, 2026)', () => {
+  /** Twelve champions, one a decade from the 2020s back to the 1910s, so the row has more decades than a phone shows. */
+  const CENTURY: ApiChampion[] = Array.from({ length: 12 }, (_, i) => win(2025 - i * 10, `Player ${i + 1}`))
+
+  /** Gives the row the widths a narrow screen would, scrolled to left, and tells it so. */
+  async function narrow(row: HTMLElement, left: number) {
+    Object.defineProperty(row, 'clientWidth', { configurable: true, value: 300 })
+    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 900 })
+    row.scrollLeft = left
+    await act(async () => { row.dispatchEvent(new Event('scroll')) })
+  }
+
+  it('keeps every decade on one line in a row that scrolls sideways, with no wrap', async () => {
+    await draw(CENTURY)
+    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
+    const row = nav.querySelector<HTMLElement>('[data-more-after]')!
+    expect(row.className).toContain('overflow-x-auto')
+    expect(row.className).not.toContain('flex-wrap')
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual(['2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s', '1940s', '1930s', '1920s', '1910s'])
+    for (const link of links) expect(link.className).toMatch(/\bshrink-0\b.*\bwhitespace-nowrap\b/)
+  })
+
+  it('shows an arrow toward each side that has more decades, which scrolls the row and takes no Tab stop of its own', async () => {
+    await draw(CENTURY)
+    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
+    const row = nav.querySelector<HTMLElement>('[data-more-after]')!
+    expect(within(nav).queryAllByRole('button')).toEqual([])
+
+    await narrow(row, 0)
+    expect(row.dataset.moreBefore).toBe('false')
+    expect(row.dataset.moreAfter).toBe('true')
+    const older = within(nav).getByRole('button', { name: 'Scroll to older decades' })
+    expect(older.tabIndex).toBe(-1)
+    expect(within(nav).queryByRole('button', { name: 'Scroll to newer decades' })).toBeNull()
+
+    const scrollBy = vi.fn()
+    row.scrollBy = scrollBy as unknown as typeof row.scrollBy
+    await act(async () => older.click())
+    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 204 }))
+
+    await narrow(row, 300)
+    expect(within(nav).getByRole('button', { name: 'Scroll to newer decades' }).tabIndex).toBe(-1)
+    expect(within(nav).getByRole('button', { name: 'Scroll to older decades' })).toBeTruthy()
+
+    await narrow(row, 600)
+    expect(within(nav).queryByRole('button', { name: 'Scroll to older decades' })).toBeNull()
+  })
+
+  it('brings a decade into view when the keyboard reaches it', async () => {
+    await draw(CENTURY)
+    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
+    const last = within(nav).getByRole('link', { name: '1910s' })
+    const into = vi.fn()
+    last.scrollIntoView = into
+    await act(async () => last.focus())
+    expect(into).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+  })
+})
