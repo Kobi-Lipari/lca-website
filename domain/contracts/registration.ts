@@ -184,3 +184,51 @@ export type WalkInRequest = z.infer<typeof walkInRequestSchema>
 export type WalkInResponse = z.infer<typeof walkInResponseSchema>
 export type WaitlistOfferRequest = z.infer<typeof waitlistOfferRequestSchema>
 export type WaitlistOfferResponse = z.infer<typeof waitlistOfferResponseSchema>
+
+/** One player in a household checkout; the server reads no price from it. */
+const householdPlayerRequestSchema = z.looseObject({
+  /** Omitted means the signed-in member. */
+  memberId: z.string().min(1).optional(),
+  section: z.string({ error: 'Choose a section.' }).min(1, 'Choose a section.'),
+  byeRounds: byeRoundsSchema.optional(),
+  gradeRange: gradeRangeSchema.optional(),
+  /** The payer is 65 or older (a Senior membership), as /membership asks. */
+  senior: z.boolean().optional(),
+})
+
+/**
+ * POST /api/registrations/household (HOUSEHOLD_CHECKOUT_ON). One idempotency key per attempt:
+ * the same key from the same payer answers the same order.
+ */
+export const householdCheckoutRequestSchema = z.looseObject({
+  tournamentId: z.string({ error: 'Choose an event.' }).min(1, 'Choose an event.'),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  players: z.array(householdPlayerRequestSchema, { error: 'Choose who is playing.' }),
+  /** Takes the Family plan or the separate memberships when both are valid; the cheapest is used when left out. */
+  prefer: z.enum(['family', 'separate']).optional(),
+})
+
+const householdOrderStatusSchema = z.enum(['pending', 'paid', 'review', 'cancelled'])
+
+export const householdCheckoutResponseSchema = z.strictObject({
+  orderId: idSchema,
+  /** Integer cents. */
+  totalCents: z.number().int().nonnegative(),
+  status: householdOrderStatusSchema,
+  /** Where to pay; null when nothing is owed. */
+  paymentUrl: z.string().nullable(),
+})
+
+/** GET /api/registrations/household/[orderId]: the payer's own order, settled first when Stripe says it was paid. */
+export const householdOrderResponseSchema = z.strictObject({
+  orderId: idSchema,
+  status: householdOrderStatusSchema,
+  totalCents: z.number().int().nonnegative(),
+  paymentUrl: z.string().nullable(),
+  lines: z.array(z.strictObject({
+    kind: z.enum(['entry', 'membership', 'family_covered']),
+    memberId: idSchema.nullable(),
+    label: z.string(),
+    amountCents: z.number().int(),
+  })),
+})

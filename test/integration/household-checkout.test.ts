@@ -5,8 +5,9 @@
 // total settles nothing. Stripe is the harness stand-in.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { emailOutbox, flushWaitUntil, invoke, resetHarness, signStripePayload, stripeSessions, stripeBehavior } from './harness'
+import { emailOutbox, expectContract, flushWaitUntil, invoke, resetHarness, signStripePayload, stripeSessions, stripeBehavior } from './harness'
 import { seedMember, seedTournament } from './factories'
+import { householdCheckoutResponseSchema, householdOrderResponseSchema } from '../../domain/contracts/registration'
 
 import { onRequestPost as householdPost } from '../../functions/api/registrations/household'
 import { onRequestGet as householdGet } from '../../functions/api/registrations/household/[orderId]'
@@ -76,6 +77,7 @@ describe('household checkout', () => {
       },
     })
     expect(res.status).toBe(201)
+    await expectContract(res, householdCheckoutResponseSchema)
     const body = await res.json<{ orderId: string; totalCents: number; paymentUrl: string }>()
     expect(body.totalCents).toBe(4 * 3000 + 2500)
     expect(stripeSessions).toHaveLength(1)
@@ -153,7 +155,7 @@ describe('household checkout', () => {
     const stranger = await seedMember()
     expect((await invoke(householdGet, { params: { orderId }, as: stranger })).status).toBe(404)
     const read = await invoke(householdGet, { params: { orderId }, as: payer })
-    expect(await read.json()).toMatchObject({ status: 'paid', totalCents: 3000 })
+    expect(await expectContract(read, householdOrderResponseSchema)).toMatchObject({ status: 'paid', totalCents: 3000 })
   })
 
   it('refuses what is not a household entry', async () => {

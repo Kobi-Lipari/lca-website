@@ -168,6 +168,9 @@ import {
   waitlistOfferResponseSchema,
   walkInRequestSchema,
   walkInResponseSchema,
+  householdCheckoutRequestSchema,
+  householdCheckoutResponseSchema,
+  householdOrderResponseSchema,
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
@@ -499,6 +502,12 @@ export const contracts = {
   },
   'registrations/batch': {
     POST: { request: batchRegistrationRequestSchema, response: batchRegistrationResponseSchema },
+  },
+  'registrations/household': {
+    POST: { request: householdCheckoutRequestSchema, response: householdCheckoutResponseSchema },
+  },
+  'registrations/household/[orderId]': {
+    GET: { response: householdOrderResponseSchema },
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
