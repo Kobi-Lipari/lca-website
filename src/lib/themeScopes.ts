@@ -74,9 +74,14 @@ export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
   '/champions',
 ]
 
+/** The Champions tab's address, a heritage page once aboutChampions is on (with newAbout). */
+export const HERITAGE_ROUTE_CHAMPIONS = '/about/champions'
+
 /** The heritage addresses under a set of switches. */
-export function heritageRoutes(switches: { newAbout: boolean }): readonly string[] {
-  return switches.newAbout ? HERITAGE_ROUTES_ABOUT : HERITAGE_ROUTES
+export function heritageRoutes(switches: { newAbout: boolean; aboutChampions?: boolean }): readonly string[] {
+  if (!switches.newAbout) return HERITAGE_ROUTES
+  // The Champions tab, once aboutChampions puts it in the row.
+  return switches.aboutChampions ? [...HERITAGE_ROUTES_ABOUT, HERITAGE_ROUTE_CHAMPIONS] : HERITAGE_ROUTES_ABOUT
 }
 
 /**
@@ -112,10 +117,10 @@ function under(path: string, prefix: string): boolean {
  * too. The live look is not chosen by address here: it follows an event's
  * state.
  */
-export function routeScope(pathname: string, switches: { newAbout?: boolean; scholastic?: boolean } = {}): ThemeScopeName {
+export function routeScope(pathname: string, switches: { newAbout?: boolean; aboutChampions?: boolean; scholastic?: boolean } = {}): ThemeScopeName {
   const path = normalise(pathname)
   if (ALWAYS_BASE_PREFIXES.some((prefix) => under(path, prefix))) return 'base'
-  if (heritageRoutes({ newAbout: switches.newAbout ?? false }).includes(path)) return 'heritage'
+  if (heritageRoutes({ newAbout: switches.newAbout ?? false, aboutChampions: switches.aboutChampions ?? false }).includes(path)) return 'heritage'
   // Only the Scholastic page itself, and only once its look is switched on: never registration, checkout, an event page, pairings or standings.
   if (switches.scholastic && path === '/scholastic') return 'scholastic'
   return 'base'

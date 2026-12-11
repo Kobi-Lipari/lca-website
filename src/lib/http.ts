@@ -8,19 +8,29 @@
 //
 // Moved whole from src/lib/api.ts by scripts/split-api.ts.
 
-import { supabase } from '@/lib/supabase'
+import { authClientLoaded, knownSignedOut, loadAuthClient } from '@/lib/authClient'
 
 async function authHeaders(): Promise<HeadersInit> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
 
-  if (session?.access_token) {
-    headers.Authorization = `Bearer ${session.access_token}`
+  // A visitor who holds no session (and is not arriving with one) sends none,
+  // so a public page's calls do not wait for the sign-in library to load.
+  if (!authClientLoaded() && knownSignedOut()) return headers
+
+  // A library that cannot be fetched leaves the call without a token, so a
+  // public call still goes out; one that needs a session answers 401.
+  let token: string | undefined
+  try {
+    const supabase = await loadAuthClient()
+    token = (await supabase.auth.getSession()).data.session?.access_token
+  } catch {
+    return headers
+  }
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
   }
 
   return headers
