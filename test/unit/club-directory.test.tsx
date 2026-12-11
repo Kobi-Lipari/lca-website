@@ -116,7 +116,8 @@ describe('the directory on first paint', () => {
     draw([])
     expect(screen.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
     expect(screen.getByText(NO_CLUBS)).toBeTruthy()
-    expect(screen.queryByRole('list')).toBeNull()
+    // No list but the hero's breadcrumbs (Home > Clubs).
+    expect(screen.queryAllByRole('list').filter((l) => !l.closest('nav[aria-label="Breadcrumb"]'))).toHaveLength(0)
   })
 })
 
