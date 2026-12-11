@@ -112,12 +112,13 @@ function InstagramPhotos({ list: all }: { list: InstagramPost[] }) {
  * News, A2: the newest post with a photo as the lead and the other recent posts In brief. While the instagram
  * switch is on a row of photos follows. With no post from the last 30 days nothing is drawn, not even the heading.
  */
-export function NewsBandV2({ posts, loading, now, instagram }: { posts: ApiPost[]; loading: boolean; now?: Date; instagram?: InstagramPost[] }) {
+export function NewsBandV2({ posts, loading, now, instagram, instagramLive }: { posts: ApiPost[]; loading: boolean; now?: Date; instagram?: InstagramPost[]; instagramLive?: boolean }) {
   const layout = loading ? null : layoutNews(posts, now)
   if (!layout) return null
   const { lead, brief } = layout
   const facebook = navEntry('facebook')
-  const instagramOn = isLive('instagram')
+  // instagramLive lets a test page draw the row without the switch; the page itself passes nothing.
+  const instagramOn = instagramLive ?? isLive('instagram')
   return (
     <section aria-labelledby="news-heading" className="px-4 py-7 sm:px-7 lg:px-10 lg:py-11">
       <div className="mx-auto max-w-[1120px]">
