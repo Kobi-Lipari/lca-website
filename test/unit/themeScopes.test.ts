@@ -173,6 +173,7 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin',
       '/admin/:section',
       '/admin/clubs/:id',
+      '/admin/household-orders',
       '/admin/mail',
       '/admin/mail/newsletter',
       '/admin/mail/people',
