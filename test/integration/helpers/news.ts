@@ -20,6 +20,8 @@ export interface PostSeed {
   hiddenBy?: string | null
   facebookId?: string | null
   facebookCreatedAt?: string | null
+  /** The last day the post shows on the public lists (migration 0110); left out, none, so it counts from its date. */
+  activeUntil?: string | null
 }
 
 /** One lca_posts row, written straight into the table. Returns the row's id. */
@@ -30,8 +32,8 @@ export async function seedPost(opts: PostSeed = {}): Promise<string> {
   const facebookId = opts.facebookId === undefined ? (source === 'facebook' ? `fbid${n}` : null) : opts.facebookId
   await env.DB.prepare(
     `INSERT INTO lca_posts (id, slug, title, summary, status, pinned, pinned_until, published_at, category, source,
-                            facebook_post_id, facebook_url, facebook_created_at, promoted_at, hidden_at, hidden_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            facebook_post_id, facebook_url, facebook_created_at, promoted_at, hidden_at, hidden_by, active_until)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     id,
     opts.slug ?? (source === 'facebook' ? `fb-${facebookId}` : `sample-post-${n}`),
@@ -49,6 +51,7 @@ export async function seedPost(opts: PostSeed = {}): Promise<string> {
     opts.promoted ? "2026-10-02 12:00:00" : null,
     opts.hidden ? '2026-10-03 12:00:00' : null,
     opts.hiddenBy === undefined ? null : opts.hiddenBy,
+    opts.activeUntil ?? null,
   ).run()
   return id
 }

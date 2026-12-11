@@ -74,6 +74,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 // The Facebook band fetches from the server; the hero and the two lists are what is read here.
 vi.mock('@/components/FacebookFeed', () => ({ FacebookFeed: () => null }))
+vi.mock('@/components/SocialFeed', () => ({ SocialFeed: () => null }))
 
 const ROOT = join(__dirname, '../..')
 const GENERATED = join(ROOT, 'src/assets/generated')

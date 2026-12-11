@@ -61,6 +61,10 @@ export interface ApiClubNews {
   title: string
   news_date: string
   excerpt: string
+  /** The last day the post shows on the public lists, on the club's own admin list only (migration 0110). */
+  active_until?: string | null
+  /** True once the public lists no longer show the post; on the club's own admin list only. */
+  expired?: boolean
 }
 
 export interface ApiClubListItem {
@@ -540,9 +544,10 @@ export async function adminRemoveClubOfficer(clubId: string, officerId: string):
   await handleResponse(response)
 }
 
+/** Posts a club's news. activeUntil is the last day it shows (YYYY-MM-DD); left out or empty, 30 days after its date. */
 export async function adminCreateClubNews(
   clubId: string,
-  body: { title: string; newsDate: string; excerpt: string },
+  body: { title: string; newsDate: string; excerpt: string; activeUntil?: string },
 ): Promise<ApiClubNews> {
   const response = await fetch(`/api/admin/clubs/${clubId}/news`, {
     method: 'POST',
@@ -633,6 +638,17 @@ export async function adminGetClubNews(clubId: string): Promise<ApiClubNews[]> {
     headers: await authHeaders(),
   })
   const data = await handleResponse<{ news: ApiClubNews[] }>(response)
+  return data.news
+}
+
+/** Changes the last day a club's post shows (YYYY-MM-DD); null or empty sets it back to 30 days after its date. */
+export async function setClubNewsActiveUntil(clubId: string, newsId: string, activeUntil: string | null): Promise<ApiClubNews> {
+  const response = await fetch(`/api/admin/clubs/${clubId}/news/${newsId}`, {
+    method: 'PATCH',
+    headers: await authHeaders(),
+    body: JSON.stringify({ activeUntil }),
+  })
+  const data = await handleResponse<{ news: ApiClubNews }>(response)
   return data.news
 }
 

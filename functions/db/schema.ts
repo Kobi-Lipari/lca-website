@@ -286,6 +286,9 @@ export const clubNews = sqliteTable('club_news', {
   newsDate: text('news_date').notNull(),
   excerpt: text().notNull(),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  // The last day (YYYY-MM-DD) the post shows on the public lists (0110). Null on a post made before
+  // then, which counts as its news date plus 30 days (domain/news/activeWindow.ts).
+  activeUntil: text('active_until'),
 },
 (table) => [
   index('idx_club_news_club_id').on(table.clubId),
@@ -836,6 +839,9 @@ export const lcaPosts = sqliteTable('lca_posts', {
   hiddenBy: text('hidden_by').references(() => members.id),
   // The one pin's last day; the pin drops off by itself after it.
   pinnedUntil: text('pinned_until'),
+  // The last day (YYYY-MM-DD) the post shows on the public lists (0110). Null on a post made before
+  // then, which counts as its own date plus 30 days (domain/news/activeWindow.ts).
+  activeUntil: text('active_until'),
 },
 (table) => [
   index('idx_lca_posts_status_date').on(table.status, table.publishedAt),

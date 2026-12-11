@@ -43,6 +43,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 // The Facebook band fetches from the server; the hero is what is read here.
 vi.mock('@/components/FacebookFeed', () => ({ FacebookFeed: () => null }))
+vi.mock('@/components/SocialFeed', () => ({ SocialFeed: () => null }))
 
 const { HomePage } = await import('@/pages/HomePage')
 

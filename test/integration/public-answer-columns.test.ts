@@ -88,7 +88,7 @@ async function writeExampleClub(): Promise<string> {
   await seedTournament({ id: 'example-fall-open', name: 'Example Fall Open', date: '2026-10-24', clubId: id, rounds: 4, entryFee: 20, sections: [] })
   await seedTournament({ id: 'example-hidden-draft', name: 'Example Hidden Draft', date: '2026-11-21', clubId: id, isVisible: false, sections: [] })
   await env.DB.prepare(
-    `INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('news-one', ?, 'Example news', '2026-10-15', 'A made up news item.')`,
+    `INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('news-one', ?, 'Example news', '2026-10-15', 'A made up news item.', '2999-12-31')`,
   ).bind(id).run()
   return id
 }

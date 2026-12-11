@@ -25,8 +25,17 @@ interface GraphPost {
   created_time: string
   permalink_url: string
   full_picture?: string
-  /** A shared link / video: its title and where it points. */
-  attachments?: { data?: Array<{ title?: string; url?: string; unshimmed_url?: string; type?: string }> }
+  /** A shared link / video: its title and where it points; an album's photos are its subattachments. */
+  attachments?: { data?: GraphAttachment[] }
+}
+
+interface GraphAttachment {
+  title?: string
+  url?: string
+  unshimmed_url?: string
+  type?: string
+  media?: { image?: { src?: string } }
+  subattachments?: { data?: Array<{ type?: string; media?: { image?: { src?: string } } }> }
 }
 
 interface GraphPostsResponse {
@@ -44,6 +53,34 @@ export interface FacebookFeedPost {
   linkTitle?: string | null
   /** Where the shared link points (not the Facebook permalink). */
   linkUrl?: string | null
+  /** An album's pictures over https, the first first, when the post has two or more (four at most): the feed's gallery card. */
+  images?: string[]
+  /** The post is a video, so its card marks the picture as one. */
+  video?: boolean
+}
+
+/** The most pictures of one album that are kept, as many as a gallery card shows. */
+const ALBUM_PICTURES = 4;
+
+function isHttps(url: unknown): url is string {
+  if (typeof url !== "string") return false;
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** An album's pictures (each item's own, or a video item's cover), over https, four at most. */
+export function albumPictures(attachments: GraphAttachment[] | undefined): string[] {
+  const items = attachments?.flatMap((a) => a.subattachments?.data ?? []) ?? [];
+  const found = items.map((i) => i.media?.image?.src).filter(isHttps);
+  return [...new Set(found)].slice(0, ALBUM_PICTURES);
+}
+
+/** A post Facebook calls a video: its own upload or a live video, not a shared link to one. */
+export function isVideoPost(attachments: GraphAttachment[] | undefined): boolean {
+  return (attachments ?? []).some((a) => typeof a.type === "string" && /^(video|animated_image_video)/.test(a.type));
 }
 
 const GRAPH_VERSION = "v19.0";
@@ -84,7 +121,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   let graphResponse: Response;
   let body: GraphPostsResponse;
   try {
-    graphResponse = await fetch(graphUrl(`${baseFields},attachments{title,url,unshimmed_url,type}`));
+    graphResponse = await fetch(graphUrl(`${baseFields},attachments{title,url,unshimmed_url,type,subattachments.limit(${ALBUM_PICTURES}){type,media}}`));
     body = await graphResponse.json();
     if (!graphResponse.ok || body.error) {
       graphResponse = await fetch(graphUrl(baseFields));
@@ -106,7 +143,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const link = p.attachments?.data?.find(
         (a) => (a.title && !UNAVAILABLE_TITLE.test(a.title)) || a.unshimmed_url || a.url,
       )
-      return {
+      const post: FacebookFeedPost = {
         id: p.id,
         message: p.message ?? "",
         createdAt: p.created_time,
@@ -115,6 +152,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         linkTitle: link?.title ?? null,
         linkUrl: link?.unshimmed_url ?? link?.url ?? null,
       }
+      // An album's pictures, sent only when there are two or more; a video, marked. Neither is sent otherwise, so a
+      // post's answer is as it was before them.
+      const images = albumPictures(p.attachments?.data)
+      if (images.length > 1) post.images = images
+      if (isVideoPost(p.attachments?.data)) post.video = true
+      return post
     })
     // Skip posts with nothing to show: a share Facebook won't reveal has no
     // text, no picture and only a placeholder title. Photo posts (with or

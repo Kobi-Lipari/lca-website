@@ -1,13 +1,14 @@
 // domain/contracts/instagram.ts
-// The contract of GET /api/instagram-posts, the home page's Instagram section:
+// The contract of GET /api/instagram-posts, the Instagram half of the news feed:
 // the query it reads and the answer it gives.
 //
 // The answer holds LCA's latest Instagram posts, each with a picture and the
 // address of the post on Instagram. When the posts come from the copy kept
 // for when Instagram does not answer, it also says so (stale: true) and when
 // that copy was kept (cachedAt, the database's UTC time, "YYYY-MM-DD
-// HH:MM:SS"). Its errors, 404 while the instagram switch is off and 502 when
-// there is nothing to show, take the shape every error takes.
+// HH:MM:SS"). Its errors, 404 while the instagram switch is off and 424 when
+// Instagram fails with nothing kept, take the shape every error takes; with
+// no key set and nothing kept it answers an empty list.
 //
 // Response schemas are strict, like the other contracts: a field the
 // endpoint starts or stops sending fails its contract test until the schema
@@ -27,6 +28,8 @@ export const instagramPostSchema = z.strictObject({
   permalinkUrl: z.string().url(),
   imageUrl: z.string().url(),
   kind: z.enum(['image', 'video', 'album']),
+  /** An album's pictures in order, the first being imageUrl, when it has two or more: for the feed's gallery card. */
+  images: z.array(z.string().url()).min(2).max(4).optional(),
 })
 
 /** GET /api/instagram-posts: the posts, and, when they are the kept copy, stale and the time it was kept. */

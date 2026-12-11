@@ -2,27 +2,39 @@
 //
 // GET /api/instagram-posts?limit=6
 //
-// LCA's latest Instagram posts, for the home page's Instagram section. It
-// answers 404 until INSTAGRAM_ON (functions/utils/instagram.ts) is set.
+// LCA's latest Instagram posts, for the news feed beside Facebook's
+// (src/components/SocialFeed.tsx). It answers 404 until INSTAGRAM_ON
+// (functions/utils/instagram.ts) is set.
 //
-// One key serves both feeds: the Facebook page's key, FACEBOOK_PAGE_TOKEN,
-// with FACEBOOK_PAGE_ID. Instagram's posts are read through the page, from the
-// Instagram professional account linked to it, so the key must carry
-// Instagram's read permission (instagram_basic) as well as the page's. The key
-// never leaves the server, and the answer is the site's own small shape.
+// Instagram has its own two secrets, set in Cloudflare and never sent to a
+// visitor: INSTAGRAM_ACCESS_TOKEN, a key with Instagram's read permission
+// (instagram_basic) for the Instagram professional account linked to the LCA
+// Facebook page, and INSTAGRAM_ACCOUNT_ID, that account's id. The posts are
+// read with the Instagram Graph API, server-side, and the answer is the
+// site's own small shape. The Facebook feed's key is not used here, so a
+// change to one never stops the other.
 //
-// Every good read is kept in instagram_feed_cache (migration 0089). When the
-// key is missing, or Instagram refuses or does not answer, the kept posts are
-// sent with stale: true and the time they were kept, as the Facebook feed
-// does. With nothing kept, the answer is a 502, and the section hides itself.
+// Every good read is kept in instagram_feed_cache (migration 0089). When
+// Instagram refuses or does not answer, the kept posts are sent with
+// stale: true and the time they were kept, as the Facebook feed does. With no
+// key and nothing kept the answer is an empty list, not an error: Instagram
+// is simply not set up yet, and the feed shows Facebook alone. With a key
+// that fails and nothing kept it answers 424 (decision 84's pattern), and the
+// feed again shows Facebook alone.
 
 import type { InstagramPost } from "../../domain/contracts/instagram";
 import { INSTAGRAM_ON } from "../utils/instagram";
 
 interface Env {
   DB: D1Database
-  FACEBOOK_PAGE_TOKEN?: string
-  FACEBOOK_PAGE_ID?: string
+  INSTAGRAM_ACCESS_TOKEN?: string
+  INSTAGRAM_ACCOUNT_ID?: string
+}
+
+interface GraphChild {
+  media_type?: string
+  media_url?: string
+  thumbnail_url?: string
 }
 
 interface GraphMedia {
@@ -34,11 +46,11 @@ interface GraphMedia {
   permalink?: string
   timestamp?: string
   /** An album's items, each a photo or a video. */
-  children?: { data?: Array<{ media_type?: string; media_url?: string; thumbnail_url?: string }> }
+  children?: { data?: GraphChild[] }
 }
 
-interface GraphPageResponse {
-  instagram_business_account?: { id: string; media?: { data?: GraphMedia[] } }
+interface GraphMediaResponse {
+  data?: GraphMedia[]
   error?: { message: string; code: number }
 }
 
@@ -52,23 +64,25 @@ const MAX_LIMIT = 12;
  * post that cannot be shown still leaves enough to fill the row.
  */
 const ASKED_FROM_INSTAGRAM = 20;
+/** The most pictures of one album that are kept, as many as a gallery card shows. */
+const ALBUM_PICTURES = 4;
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!INSTAGRAM_ON) return jsonError("Not found", 404);
   const { env, request } = context;
 
-  if (!env.FACEBOOK_PAGE_TOKEN || !env.FACEBOOK_PAGE_ID) {
-    return await servedFromCacheOrError(env, request, "Instagram feed is not configured");
+  if (!env.INSTAGRAM_ACCESS_TOKEN || !env.INSTAGRAM_ACCOUNT_ID) {
+    return await servedFromCacheOrError(env, request, null);
   }
 
   const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
-  const fields = `instagram_business_account{media.limit(${ASKED_FROM_INSTAGRAM}){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}}}`;
+  const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
   const graphUrl =
-    `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(env.FACEBOOK_PAGE_ID)}` +
-    `?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(env.FACEBOOK_PAGE_TOKEN)}`;
+    `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(env.INSTAGRAM_ACCOUNT_ID)}/media` +
+    `?fields=${encodeURIComponent(fields)}&limit=${ASKED_FROM_INSTAGRAM}&access_token=${encodeURIComponent(env.INSTAGRAM_ACCESS_TOKEN)}`;
 
   let response: Response;
-  let body: GraphPageResponse;
+  let body: GraphMediaResponse;
   try {
     response = await fetch(graphUrl);
     body = await response.json();
@@ -77,14 +91,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return await servedFromCacheOrError(env, request, "Could not reach Instagram");
   }
 
-  if (!response.ok || body.error || !body.instagram_business_account) {
-    // An expired key, a key without Instagram's permission, no Instagram
-    // account linked to the page, or a refusal for too many requests.
+  if (!response.ok || body.error || !Array.isArray(body.data)) {
+    // An expired key, a key without Instagram's permission, a wrong account id, or a refusal for too many requests.
     console.error("instagram-posts: Instagram did not give posts, falling back to the kept copy:", body.error?.code ?? response.status);
     return await servedFromCacheOrError(env, request, "Could not load Instagram posts");
   }
 
-  const kept = toPosts(body.instagram_business_account.media?.data ?? []).slice(0, MAX_LIMIT);
+  const kept = toPosts(body.data).slice(0, MAX_LIMIT);
   // An answer with nothing to show is not kept, so it never replaces a good copy.
   if (kept.length === 0) return await servedFromCacheOrError(env, request, "Could not load Instagram posts");
   const posts = kept.slice(0, limit);
@@ -117,14 +130,23 @@ export function toPosts(media: GraphMedia[]): InstagramPost[] {
       : kind === "album" ? (first?.media_type === "VIDEO" ? first.thumbnail_url : first?.media_url)
       : m.media_url;
     if (!m.id || !imageUrl || !isHttps(imageUrl) || !m.permalink || !isHttps(m.permalink)) continue;
-    posts.push({
+    const post: InstagramPost = {
       id: m.id,
       caption: (m.caption ?? "").trim(),
       createdAt: m.timestamp ?? "",
       permalinkUrl: m.permalink,
       imageUrl,
       kind,
-    });
+    };
+    // An album's other pictures, for the feed's gallery card: each item's photo or a video's cover, four at most.
+    if (kind === "album") {
+      const images = (m.children?.data ?? [])
+        .map((c) => (c.media_type === "VIDEO" ? c.thumbnail_url : c.media_url))
+        .filter((u): u is string => typeof u === "string" && isHttps(u))
+        .slice(0, ALBUM_PICTURES);
+      if (images.length > 1) post.images = images;
+    }
+    posts.push(post);
   }
   return posts;
 }
@@ -137,7 +159,12 @@ function isHttps(url: string): boolean {
   }
 }
 
-async function servedFromCacheOrError(env: Env, request: Request, failureReason: string): Promise<Response> {
+/**
+ * The kept copy, marked stale; or, with none, the error, 424 with its words.
+ * failureReason null means no key is set: then, with nothing kept, an empty
+ * list, since there is nothing wrong to say.
+ */
+async function servedFromCacheOrError(env: Env, request: Request, failureReason: string | null): Promise<Response> {
   const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
   try {
     const row = await env.DB.prepare(
@@ -155,7 +182,14 @@ async function servedFromCacheOrError(env: Env, request: Request, failureReason:
   } catch (err) {
     console.error("instagram-posts: reading the kept copy failed too", err);
   }
-  return jsonError(failureReason, 502);
+  if (failureReason === null) {
+    return new Response(JSON.stringify({ posts: [] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+    });
+  }
+  // 424, not 502: on the live domain the host puts its own page in place of a 502 (decision 84).
+  return jsonError(failureReason, 424);
 }
 
 function clampLimit(raw: string | null): number {

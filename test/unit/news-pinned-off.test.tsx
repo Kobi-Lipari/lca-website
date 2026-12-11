@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({ getPosts: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 vi.mock('@/components/FacebookFeed', () => ({ FacebookFeed: () => null }))
+vi.mock('@/components/SocialFeed', () => ({ SocialFeed: () => null }))
 
 const { NewsPage } = await import('@/pages/NewsPage')
 const { formatPostDate } = await import('@/lib/posts')
