@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
+import { ACTION_SIZE } from '@/lib/brand'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -78,7 +78,7 @@ export function RunTournamentPage() {
           <p className="mt-2 text-ink">
             The tools for an event you direct are in My LCA. You will be asked to log in.
           </p>
-          <Button asChild variant="gold" className={cn(ACTION_SIZE, GOLD_BUTTON, 'mt-4')}>
+          <Button asChild variant="gold" className={cn(ACTION_SIZE, 'mt-4')}>
             <Link to={myLca.href ?? '/'}>Open My LCA</Link>
           </Button>
         </section>

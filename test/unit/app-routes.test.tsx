@@ -49,7 +49,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 61 with WS07: src/pages/TournamentStandingsPage.tsx and src/pages/TournamentTvPage.tsx, behind newLive.
     // 66 with the new Membership page, the Give page and its thank-you page (newMembership, WS12), the partner listing's page (WS04) and the Grand Prix standings page behind gpSeries: src/pages/SeriesStandingsPage.tsx, /series/:id.
     // 68 with the household checkout (WS06): src/pages/HouseholdCheckoutPage.tsx, /tournaments/:id/register, behind householdCheckout, and the admin's src/pages/AdminHouseholdOrdersPage.tsx, /admin/household-orders.
-    expect(pages.length).toBe(68)
+    // 69 with the Run a tournament page: src/pages/RunTournamentPage.tsx, /run-a-tournament, a public page.
+    expect(pages.length).toBe(69)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

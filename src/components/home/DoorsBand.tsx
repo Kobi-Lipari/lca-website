@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { DoorLinks } from '@/components/home/DoorLinks'
+import { DoorRows } from '@/components/home/DoorRows'
 import { doors, doorsV2 } from '@/components/home/doorsData'
 import { listClubTarget } from '@/components/home/listClubTarget'
 import { DISPLAY } from '@/components/home/homeType'
@@ -37,7 +38,7 @@ export function DoorsBandV2() {
             <div key={d.id} className="rounded-[10px] border border-t-[3px] border-hairline border-t-gold bg-surface p-5">
               <h3 className={cn(DISPLAY, 'text-[20px] text-ink')}>{d.title}</h3>
               <p className="mb-3 mt-1.5 text-sm leading-normal text-ink-muted">{d.note}</p>
-              <DoorLinks door={d} hero={false} rows />
+              <DoorRows door={d} />
             </div>
           ))}
         </div>
