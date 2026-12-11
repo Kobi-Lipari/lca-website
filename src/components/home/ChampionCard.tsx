@@ -3,8 +3,9 @@
 // NEWEST STATE CHAMPION (build spec 5.4): a 56px round photo with a 2px gold ring, the name in Fraunces 17px,
 // "2026 Louisiana State Champion" and "Champions since 1915". A champion with no photo gets a ring with the
 // initials, never someone else's picture.
+import { Link } from 'react-router-dom'
 import { navEntry } from '@/lib/nav'
-import { HOME_HEADING, SideLink, SideCard } from '@/components/home/SideCard'
+import { HOME_HEADING, SideCard } from '@/components/home/SideCard'
 import type { ApiChampion } from '@/areas/events/api'
 
 const initialsOf = (name: string): string => name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -23,7 +24,7 @@ export function ChampionCard({ champion }: { champion: ApiChampion }) {
           <p className="mt-0.5 text-sm text-ink-muted tabular-nums">{champion.year} Louisiana State Champion</p>
         </div>
       </div>
-      <SideLink to={navEntry('stateChampions').href ?? ''}>Champions since 1915 →</SideLink>
+      <Link to={navEntry('stateChampions').href ?? ''} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">Champions since 1915 →</Link>
     </SideCard>
   )
 }

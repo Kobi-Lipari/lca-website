@@ -5,7 +5,8 @@
 // meet", up to three clubs that meet that Friday to Sunday with their times, then the next tournament.
 import { formatDate } from '@/lib/format'
 import { placeLine } from '@/components/home/eventWords'
-import { SideLink, SideCard, SideCardTitle } from '@/components/home/SideCard'
+import { Link } from 'react-router-dom'
+import { SideCard, SideCardTitle } from '@/components/home/SideCard'
 import { eventDaysWords, eventSpan } from '@domain/events/weekendCard'
 import { weekendHref, type WeekendData } from '@/components/home/sideCardData'
 
@@ -27,7 +28,7 @@ export function WeekendCard({ data }: { data: WeekendData }) {
             ))}
           </ul>
         )}
-        <SideLink to={weekendHref()}>See the weekend →</SideLink>
+        <Link to={weekendHref()} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See the weekend →</Link>
       </SideCard>
     )
   }

@@ -5,7 +5,8 @@
 import { formatDate } from '@/lib/format'
 import { HomeDateBlock } from '@/components/home/HomeDateBlock'
 import { placeLine } from '@/components/home/eventWords'
-import { SideLink, SideCard, SideCardTitle } from '@/components/home/SideCard'
+import { Link } from 'react-router-dom'
+import { SideCard, SideCardTitle } from '@/components/home/SideCard'
 import { scholasticHref, type ScholasticData } from '@/components/home/sideCardData'
 
 export function ScholasticCard({ data }: { data: ScholasticData }) {
@@ -22,7 +23,7 @@ export function ScholasticCard({ data }: { data: ScholasticData }) {
         </div>
       </div>
       {then && <p className="mt-3 text-sm text-ink-muted">Then: {then.name}, {formatDate(then.start_date.slice(0, 10))}</p>}
-      <SideLink to={scholasticHref()}>All scholastic events →</SideLink>
+      <Link to={scholasticHref()} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">All scholastic events →</Link>
     </SideCard>
   )
 }
