@@ -75,7 +75,7 @@ import {
   workspaceRegionResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
-import { liveNowResponseSchema, liveResponseSchema } from './live'
+import { liveNowResponseSchema, liveResponseSchema, publishRoundRequestSchema, roundPublicationResponseSchema } from './live'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -438,6 +438,12 @@ export const contracts = {
   },
   'tournaments/[id]/live': {
     GET: { response: liveResponseSchema },
+  },
+  // A director's publish of one round (WS07, WS08), behind publishRounds.
+  'admin/tournaments/[id]/rounds/[round]/publish': {
+    GET: { response: roundPublicationResponseSchema },
+    POST: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
+    DELETE: { response: roundPublicationResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },

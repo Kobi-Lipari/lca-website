@@ -134,3 +134,22 @@ export type LivePublication = z.infer<typeof livePublicationSchema>
 export type LiveResponse = z.infer<typeof liveResponseSchema>
 export type LiveNowEvent = z.infer<typeof liveNowEventSchema>
 export type LiveNowResponse = z.infer<typeof liveNowResponseSchema>
+
+/** One round as a director sees its publication: each section with pairings in it, and whether players can see it. */
+export const roundPublicationResponseSchema = z.strictObject({
+  round: z.number().int(),
+  /** False when the request changed nothing (a repeat). */
+  changed: z.boolean(),
+  sections: z.array(z.strictObject({ id: z.string(), name: z.string(), published: z.boolean() })),
+  liveState: z.enum(['idle', 'live', 'finished']),
+  currentRound: z.number().int().nullable(),
+})
+
+/** POST body: every field is optional; no sections named means every section with pairings in the round. */
+export const publishRoundRequestSchema = z.strictObject({
+  sectionIds: z.array(z.string()).optional(),
+  /** Only a true asks for round emails; the console's Notify players sends it. */
+  notify: z.boolean().optional(),
+})
+
+export type RoundPublicationResponse = z.infer<typeof roundPublicationResponseSchema>
