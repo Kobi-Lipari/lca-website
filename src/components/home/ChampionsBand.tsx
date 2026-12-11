@@ -8,9 +8,59 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { championsFresh, currentChampions } from '@/components/home/homeRows'
+import { FEATURES } from '@/lib/features'
+import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
+import { decadeLinks, honourPortraits, navTo } from '@/components/home/bandsData'
 import type { ApiChampion } from '@/areas/events/api'
 
+/** The honour roll (spec 5.8, homeChampionsV2): four black and white portraits with their years, and the decade links. */
+function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
+  const portraits = honourPortraits(rows)
+  if (portraits.length === 0) return null
+  const base = navTo('stateChampions')
+  const decades = decadeLinks(rows)
+  return (
+    <section aria-labelledby="champions-heading" className={BAND_PAD}>
+      <div className={BAND_WIDTH}>
+        <div className="text-center">
+          <p className={CAPS_LABEL}>Honour roll</p>
+          <h2 id="champions-heading" style={HEADING_FONT} className="mt-2 text-[23px] text-ink min-[601px]:text-[28px] min-[901px]:text-[40px]">Louisiana State Champions</h2>
+          <p className="mt-1.5 font-serif text-lg italic text-ink-muted">From 1915 to today</p>
+        </div>
+        <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 min-[601px]:grid-cols-4 min-[601px]:gap-x-6">
+          {portraits.map((p) => (
+            <li key={p.id}>
+              <figure className="m-0 text-center">
+                <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-muted">
+                  {p.photoUrl && <img src={p.photoUrl} alt="" loading="lazy" width={320} height={400} className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
+                </div>
+                <p style={HEADING_FONT} className="mt-3 text-[28px] leading-none text-gold-ink tabular-nums min-[601px]:text-[34px]">{p.year}</p>
+                <figcaption className="mt-1 text-[15px] text-ink min-[601px]:text-[17px]">{p.name}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+        {decades.length > 0 && (
+          <nav aria-label="State champions by decade" className="mt-6">
+            <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-medium">
+              {decades.map((d, i) => (
+                <li key={d.anchor}>
+                  <Link to={`${base}#${d.anchor}`} className={`inline-flex min-h-11 items-center tabular-nums hover:underline ${i === 0 ? 'border-b-2 border-gold text-ink' : 'text-ink-muted'}`}>{d.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function ChampionsBand({ rows, now }: { rows: readonly ApiChampion[]; now?: Date }) {
+  return FEATURES.homeChampionsV2 ? <HonourRoll rows={rows} /> : <CurrentChampions rows={rows} now={now} />
+}
+
+function CurrentChampions({ rows, now }: { rows: readonly ApiChampion[]; now?: Date }) {
   const current = currentChampions(rows)
   if (current.length === 0 || !championsFresh(current, now)) return null
   return (

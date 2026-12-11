@@ -114,6 +114,15 @@ const SWITCHES = {
   /** The band of current champions on the homepage. */
   homeChampions: false,
 
+  /** The homepage Clubs band as the Louisiana map with the five region rows (spec 5.7). Off until the whole new homepage is switched on. */
+  homeClubsV2: false,
+
+  /** The homepage Champions band as the honour roll of four portraits and decade links (spec 5.8). Off until the whole new homepage is switched on. */
+  homeChampionsV2: false,
+
+  /** The homepage Membership band in its compact two column layout (spec 5.9). Off until the whole new homepage is switched on. */
+  homeMembershipV2: false,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
