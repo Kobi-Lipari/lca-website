@@ -88,9 +88,9 @@ const SCHOLASTIC_SPECS = /(^|[\\/])scholastic-[^\\/]*\.spec\.ts$/
 /** The Seal Left header's own spec files, which only the two seal projects run. */
 const SEAL_SPECS = /(^|[\\/])seal-[^\\/]*\.spec\.ts$/
 /** The new Tournaments page's own spec file, and the scopes spec, which the a11y-tournaments project also runs (for the pages that name it). */
-const TOURNAMENTS_SPECS = /(^|[\\/])(tournaments-new|scopes)\.spec\.ts$/
+const TOURNAMENTS_SPECS = /(^|[\\/])(tournaments-new|manual-event-page|scopes)\.spec\.ts$/
 /** The spec file that only the a11y-tournaments project runs. */
-const TOURNAMENTS_ONLY = /(^|[\\/])tournaments-new\.spec\.ts$/
+const TOURNAMENTS_ONLY = /(^|[\\/])(tournaments-new|manual-event-page)\.spec\.ts$/
 
 const SEAL_NAMES: readonly string[] = [A11Y_SEAL_VARIANT.name, A11Y_SEAL_EVENT_VARIANT.name]
 

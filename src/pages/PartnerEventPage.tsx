@@ -133,7 +133,7 @@ export function PartnerEventPage() {
             </p>
           )}
 
-          <p className="text-sm text-ink-muted">{sourceLine(listing.synced_at)}</p>
+          <p className="text-sm text-ink-muted">{sourceLine(listing.synced_at, listing.manual === true)}</p>
           <p className="text-sm text-ink">
             Something wrong with this listing? <Link to="/contact" className="font-medium underline underline-offset-2">Tell the LCA</Link>.
           </p>

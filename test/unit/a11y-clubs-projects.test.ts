@@ -72,7 +72,7 @@ const newsSpecs = specs.filter((f) => /news-[^/]*\.spec\.ts$/.test(f))
 const followsSpecs = specs.filter((f) => /follows-[^/]*\.spec\.ts$/.test(f))
 const liveSpecs = specs.filter((f) => /(live-[^/]*|hall-tv)\.spec\.ts$/.test(f))
 const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
-const tournamentsSpecs = specs.filter((f) => /tournaments-new\.spec\.ts$/.test(f))
+const tournamentsSpecs = specs.filter((f) => /(tournaments-new|manual-event-page)\.spec\.ts$/.test(f))
 
 describe('which project runs which file', () => {
   it('has the clubs pages\' own spec files, and they are the only files the clubs project runs', async () => {
