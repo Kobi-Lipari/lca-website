@@ -121,3 +121,148 @@ export function selectHomeHero<T extends HeroCandidate>(events: readonly T[] | n
   const anyListed = rows.some((r) => isLouisiana(r.e))
   return { mode: anyListed ? 'quiet' : 'clubs', event: null, registration: null, daysAway: null }
 }
+
+// ── The Glass panel: countdown words, side events and the status line ────────
+
+/** What the panel needs of an event beyond the ladder's own fields. */
+export interface PanelEvent extends HeroCandidate {
+  name: string
+  city?: string | null
+  venue?: string | null
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+/** An en dash, written as an escape: ranges of days ("Jan 16–18") are the one place the page draws it. */
+const RANGE = '–'
+
+function dayParts(day: string): { y: number; m: number; d: number; weekday: number } | null {
+  const n = dayNumber(day)
+  if (n === null) return null
+  const date = new Date(n * DAY_MS)
+  return { y: date.getUTCFullYear(), m: date.getUTCMonth(), d: date.getUTCDate(), weekday: date.getUTCDay() }
+}
+
+/**
+ * The countdown pill's words: "In 5 weeks" from 14 days away, "In 3 days"
+ * when nearer, "Tomorrow", "Today" on the first day and "On now" on a later
+ * day of an event that has started. Null when the distance is not known.
+ */
+export function countdownWords(daysAway: number | null | undefined): string | null {
+  if (daysAway == null || !Number.isFinite(daysAway)) return null
+  if (daysAway < 0) return 'On now'
+  if (daysAway === 0) return 'Today'
+  if (daysAway === 1) return 'Tomorrow'
+  if (daysAway >= 14) return `In ${Math.floor(daysAway / 7)} weeks`
+  return `In ${daysAway} days`
+}
+
+/** The event's days as "Jan 16–18", "Jan 31–Feb 2" or "Jan 16" for one day. */
+export function dateRangeWords(start: string, end?: string | null): string {
+  const a = dayParts(start)
+  if (!a) return ''
+  const b = end ? dayParts(end) : null
+  const first = `${MONTHS[a.m]} ${a.d}`
+  if (!b || dayNumber(end as string)! <= dayNumber(start)!) return first
+  if (b.y === a.y && b.m === a.m) return `${first}${RANGE}${b.d}`
+  return `${first}${RANGE}${MONTHS[b.m]} ${b.d}`
+}
+
+/** The weekdays of an event in words: "Saturday", or "Saturday to Monday" for more than one day. */
+export function weekdayRangeWords(start: string, end?: string | null): string {
+  const a = dayParts(start)
+  if (!a) return ''
+  const b = end ? dayParts(end) : null
+  if (!b || dayNumber(end as string)! <= dayNumber(start)!) return WEEKDAYS[a.weekday]
+  return `${WEEKDAYS[a.weekday]} to ${WEEKDAYS[b.weekday]}`
+}
+
+/** A day as "Sun, Jan 17", for a side event's row. */
+export function shortDayWords(day: string): string {
+  const a = dayParts(day)
+  return a ? `${WEEKDAYS[a.weekday].slice(0, 3)}, ${MONTHS[a.m]} ${a.d}` : ''
+}
+
+/**
+ * The weekend a day belongs to, as the day number of its Friday: Friday,
+ * Saturday and Sunday, and the Monday that ends a long weekend. Null for
+ * Tuesday to Thursday.
+ */
+function weekendOf(dayNum: number): number | null {
+  const weekday = new Date(dayNum * DAY_MS).getUTCDay()
+  switch (weekday) {
+    case 5: return dayNum
+    case 6: return dayNum - 1
+    case 0: return dayNum - 2
+    case 1: return dayNum - 3
+    default: return null
+  }
+}
+
+/** Every weekend (by its Friday) an event touches; an event is read as at most 14 days long. */
+function weekendsOf(e: HeroCandidate): Set<number> {
+  const out = new Set<number>()
+  const start = dayNumber(e.start_date)
+  if (start === null) return out
+  const endRaw = e.end_date ? dayNumber(e.end_date) : null
+  const end = endRaw !== null && endRaw >= start ? Math.min(endRaw, start + 13) : start
+  for (let d = start; d <= end; d++) {
+    const w = weekendOf(d)
+    if (w !== null) out.add(w)
+  }
+  return out
+}
+
+const sameText = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const x = (a ?? '').trim().toLowerCase()
+  const y = (b ?? '').trim().toLowerCase()
+  return x !== '' && x === y
+}
+
+/**
+ * The side events of the hero's event: other events on the same weekend
+ * (Friday to Sunday, with the Monday of a long weekend) in the same city or at
+ * the same venue. Completed events and events already over are left out. They
+ * come earliest first, ties by id, so the list never depends on feed order.
+ */
+export function sideEventsOf<T extends PanelEvent>(hero: T | null | undefined, events: readonly T[] | null | undefined, now: Date | number = Date.now()): T[] {
+  if (!hero) return []
+  const today = centralDayNumber(now)
+  const weekends = weekendsOf(hero)
+  if (weekends.size === 0) return []
+  const out: Array<{ e: T; start: number }> = []
+  for (const e of events ?? []) {
+    if (e.id === hero.id || e.status === 'completed') continue
+    const start = dayNumber(e.start_date)
+    if (start === null) continue
+    const endRaw = e.end_date ? dayNumber(e.end_date) : null
+    if ((endRaw !== null && endRaw >= start ? endRaw : start) < today) continue
+    if (!sameText(e.city, hero.city) && !sameText(e.venue, hero.venue)) continue
+    if (![...weekendsOf(e)].some((w) => weekends.has(w))) continue
+    out.push({ e, start })
+  }
+  out.sort((a, b) => a.start - b.start || a.e.id.localeCompare(b.e.id))
+  return out.map((r) => r.e)
+}
+
+/**
+ * The status line's facts: how many events are on the calendar (Louisiana
+ * events that are not over) and the first day of the next one. Count 0 and a
+ * null day when nothing is listed.
+ */
+export function calendarSummary(events: readonly PanelEvent[] | null | undefined, now: Date | number = Date.now()): { count: number; nextDay: string | null } {
+  const today = centralDayNumber(now)
+  let count = 0
+  let next: { n: number; day: string } | null = null
+  for (const e of events ?? []) {
+    if (e.status === 'completed' || !isLouisiana(e)) continue
+    const start = dayNumber(e.start_date)
+    if (start === null) continue
+    const endRaw = e.end_date ? dayNumber(e.end_date) : null
+    if ((endRaw !== null && endRaw >= start ? endRaw : start) < today) continue
+    count++
+    const first = Math.max(start, today)
+    if (!next || first < next.n) next = { n: first, day: new Date(first * DAY_MS).toISOString().slice(0, 10) }
+  }
+  return { count, nextDay: next?.day ?? null }
+}
