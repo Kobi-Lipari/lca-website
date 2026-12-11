@@ -69,7 +69,10 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     // Decision 119 takes the contact page's map pin away with its State row, and gives the Facebook mark the gold
     // ink on the homepage and the News page in place of News's building: 83.
     // The event page's venue block (WS05, behind newEventPage) adds one, its map pin beside the venue's words: 84.
-    expect(uses.filter((u) => u.icon)).toHaveLength(84)
+    // The mixed Facebook and Instagram feed adds five, each beside its source's name: the Instagram mark in the
+    // News page's feed heading, a card's Facebook or Instagram mark over its date, and the two in the feed's own
+    // heading on the homepage: 89.
+    expect(uses.filter((u) => u.icon)).toHaveLength(89)
     expect(uses.filter((u) => u.icon && /layout\/(MobileMenu|BottomTabs)\.tsx:/.test(u.where)).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
       'src/components/layout/BottomTabs.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',

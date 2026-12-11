@@ -109,9 +109,13 @@ describe('Admin\'s News posts and site banners keep their contracts', () => {
     const post = {
       id: 'post-1', slug: 'sample', title: 'Sample', summary: '', image_url: null, link_url: null, link_label: null,
       status: 'draft', pinned: 0, published_at: null, created_at: '2026-12-01 12:00:00', updated_at: '2026-12-01 12:00:00',
+      active_until: null, expired: false,
     }
     const answer = contracts['admin/posts'].GET.response
     expect(answer.safeParse({ posts: [post] }).success).toBe(true)
+    // The last day to show is a day, and whether the post expired is true or false (migration 0110).
+    expect(answer.safeParse({ posts: [{ ...post, active_until: 'soon' }] }).success).toBe(false)
+    expect(answer.safeParse({ posts: [{ ...post, expired: 0 }] }).success).toBe(false)
     expect(answer.safeParse({ posts: [{ ...post, created_by: 'someone' }] }).success).toBe(false)
     expect(answer.safeParse({ posts: [{ ...post, pinned: true }] }).success).toBe(false)
     expect(contracts['admin/posts/[id]'].DELETE.response.safeParse({ success: true, id: 'post-1' }).success).toBe(false)

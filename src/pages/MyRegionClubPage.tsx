@@ -541,6 +541,8 @@ function ClubInRegion({ id }: { id: string }) {
                   newsDeletingId={newsDeletingId}
                   handleDeleteNews={(item) => { void handleDeleteNews(item) }}
                   handlePostNews={(e) => { void handlePostNews(e) }}
+                  clubId={club.id}
+                  onActiveUntilSaved={(saved) => setNews((now) => (now && 'list' in now ? { club: now.club, list: now.list.map((n) => (n.id === saved.id ? saved : n)) } : now))}
                   myRegion
                 />
               </div>

@@ -8,7 +8,10 @@
 // markup as the page drew it at 173319c, before the move, read through this
 // same harness, and each draw here must match it byte for byte. Posting and
 // deleting call the same endpoints with the same bodies as before. Every
-// name and club here is made up.
+// name and club here is made up. The fixture was read again through this
+// harness when a post's last day to show joined (migration 0110): the form's
+// "Show until" field with its hint, and each post's own "Show until" field,
+// Save button and status line are the only markup added.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'

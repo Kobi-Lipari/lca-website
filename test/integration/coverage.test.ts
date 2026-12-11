@@ -264,9 +264,9 @@ describe('news', () => {
     await env.DB.prepare(`UPDATE clubs SET color = '#123abc' WHERE id = ?`)
       .bind(clubId).run()
     await env.DB.prepare(
-      `INSERT INTO club_news (id, club_id, title, news_date, excerpt)
-       VALUES (?, ?, 'Older post', '2026-07-01', 'first'),
-              (?, ?, 'Newer post', '2026-07-10', 'second')`,
+      `INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until)
+       VALUES (?, ?, 'Older post', '2026-07-01', 'first', '2999-12-31'),
+              (?, ?, 'Newer post', '2026-07-10', 'second', '2999-12-31')`,
     ).bind(crypto.randomUUID(), clubId, crypto.randomUUID(), clubId).run()
 
     const res = await invoke(newsGet) // no auth — endpoint is public

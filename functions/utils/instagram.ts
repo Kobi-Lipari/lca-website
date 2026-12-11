@@ -10,9 +10,9 @@
 // module.
 
 /**
- * Set: GET /api/instagram-posts reads LCA's latest Instagram posts through
- * the Facebook page's key and keeps a copy for when Instagram does not
- * answer. Unset, it answers 404 before it reads anything or asks Instagram.
+ * Set: GET /api/instagram-posts reads LCA's latest Instagram posts with
+ * Instagram's own key (INSTAGRAM_ACCESS_TOKEN and INSTAGRAM_ACCOUNT_ID) and
+ * keeps a copy for when Instagram does not answer. Unset, it answers 404 before it reads anything or asks Instagram.
  * Turned on with instagram in src/lib/features.ts, in the same change;
  * test/unit/instagram-switch.test.ts holds the two equal.
  */
