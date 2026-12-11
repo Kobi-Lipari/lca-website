@@ -45,33 +45,24 @@ const TournamentMap = lazy(() => import('@/areas/events/components/TournamentMap
 // ── Detail panes ──────────────────────────────────────────────────────────────
 
 /**
- * The details' type and spacing: the Calendar view's small panel as it is, and
- * the Map view's larger one (decision 120), whose body is 16 pixels or more,
- * its name a clear heading and its buttons 44 pixels tall.
+ * The details' type and spacing, one scale for the Calendar view and the Map
+ * view alike, so the selected tournament reads the same in both: a body of
+ * 15 pixels, the name an 18 pixel heading and the buttons 44 pixels tall.
  */
 const PANE = {
-  small: {
-    pad: 'p-4', name: 'mb-3 text-[15px] font-semibold leading-snug', rows: 'space-y-2', row: 'gap-2 text-xs', icon: 'size-3.5', chip: 'px-2 py-0.5 text-[11px]',
-    note: 'text-xs', button: 'text-xs', gap: 'mt-3',
-  },
-  large: {
-    pad: 'p-5 sm:p-6', name: 'mb-4 text-xl font-bold leading-snug sm:text-2xl', rows: 'space-y-3', row: 'gap-2.5 text-base', icon: 'size-4', chip: 'px-2.5 py-1 text-sm',
-    note: 'text-base', button: 'text-base', gap: 'mt-4',
-  },
+  pad: 'p-5', name: 'mb-3 text-lg font-bold leading-snug', rows: 'space-y-2.5', row: 'gap-2 text-[15px]', icon: 'size-4', chip: 'px-2.5 py-0.5 text-xs',
+  note: 'text-[15px]', button: 'text-sm', gap: 'mt-3.5',
 } as const
-
-type PaneSize = keyof typeof PANE
 
 // ── LCA Detail pane ───────────────────────────────────────────────────────────
 
-function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: PaneSize }) {
+function LCADetailPane({ t }: { t: UnifiedTournament }) {
   const finishProfile = useFinishProfileFirst()
   const color = t.club_color || LCA_GOLD
   const regOpen = t.registration_status === 'open'
   const isPast = t.status === 'completed'
   const sections = t.sections ?? []
-  const z = PANE[size]
-  const large = size === 'large'
+  const z = PANE
 
   return (
     <div className={z.pad}>
@@ -100,7 +91,7 @@ function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: Pan
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
           <Building2 className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
           <span className="flex items-center gap-1.5">
-            <span className={cn('rounded-full', large ? 'size-2.5' : 'size-1.5')} style={{ backgroundColor: color }} />
+            <span className={'size-2 rounded-full'} style={{ backgroundColor: color }} />
             {t.club_name ?? 'LCA event'}
           </span>
         </div>
@@ -123,7 +114,7 @@ function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: Pan
         </div>
       )}
       {t.entry_fee != null && (
-        <p className={cn(z.gap, z.note, large ? 'font-medium text-foreground' : 'text-muted-foreground')}>${t.entry_fee} entry</p>
+        <p className={cn(z.gap, z.note, 'font-medium text-foreground')}>${t.entry_fee} entry</p>
       )}
       {regOpen && !isPast && <p className={cn('mt-0.5 font-medium text-ok-600', z.note)}>Registration open</p>}
       {registrationSummary(t) && (
@@ -131,13 +122,13 @@ function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: Pan
           <Users className={cn(z.icon, 'text-gold-ink')} /> {registrationSummary(t)}
         </p>
       )}
-      <div className={cn('flex flex-wrap items-center gap-2', large ? 'mt-5' : 'mt-3.5')}>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {regOpen && !isPast && (
-          <Button asChild size={large ? 'default' : 'sm'} className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
+          <Button asChild size="sm" className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
             <Link to={`/tournaments/${t.id}`}>Register</Link>
           </Button>
         )}
-        <Button asChild size={large ? 'default' : 'sm'} variant="outline" className={cn('min-h-11', z.button)}>
+        <Button asChild size="sm" variant="outline" className={cn('min-h-11', z.button)}>
           <Link to={`/tournaments/${t.id}`}>
             {isPast ? 'View results' : 'Full details'}
           </Link>
@@ -150,17 +141,16 @@ function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: Pan
 
 // ── External detail pane ──────────────────────────────────────────────────────
 
-function ExternalDetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: PaneSize }) {
-  const z = PANE[size]
-  const large = size === 'large'
+function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
+  const z = PANE
   return (
     <div className={z.pad}>
       <div className="mb-2 flex items-center gap-1.5">
         {FEATURES.externalTags && (
-          <span className={cn('rounded-full border border-border px-1.5 py-0.5 text-muted-foreground', large ? 'text-xs' : 'text-[10px]')}>External</span>
+          <span className={"rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"}>External</span>
         )}
         {t.state && t.state !== 'LA' && (
-          <span className={cn('rounded-full border border-border px-1.5 py-0.5 text-muted-foreground', large ? 'text-xs' : 'text-[10px]')}>{t.state}</span>
+          <span className={"rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"}>{t.state}</span>
         )}
       </div>
       <h3 className={cn(z.name, 'text-ink')}>{t.name}</h3>
@@ -197,10 +187,10 @@ function ExternalDetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?
         )}
       </div>
       {t.link && (
-        <div className={large ? 'mt-5' : 'mt-3.5'}>
-          <Button asChild size={large ? 'default' : 'sm'} className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
+        <div className="mt-4">
+          <Button asChild size="sm" className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
             <a href={t.link} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className={cn('mr-1.5', large ? 'size-4' : 'size-3')} />
+              <ExternalLink className={"mr-1.5 size-3.5"} />
               Register / Details
             </a>
           </Button>
@@ -533,19 +523,19 @@ function TodaysTournamentsPage() {
 
   const emptyWords = past && activeSet.length === 0 ? 'No past tournaments yet.' : 'No tournaments match these filters.'
 
-  /** The selected tournament's panel: the Calendar view's small one, or the Map view's larger one (decision 120). */
-  const detailsFor = (size: PaneSize) => (
+  /** The selected tournament's panel, the same in the Calendar view and the Map view. */
+  const details = (
     <div ref={detailRef} className="scroll-mt-20 overflow-hidden rounded-xl border border-border bg-card">
-      <div className={cn('flex items-center gap-1.5 border-b border-border bg-muted/20', size === 'large' ? 'px-5 py-3 sm:px-6' : 'px-4 py-2.5')}>
-        <Trophy className={cn('text-muted-foreground', size === 'large' ? 'size-4' : 'size-3.5')} aria-hidden="true" />
-        <h2 className={cn('font-semibold text-foreground', size === 'large' ? 'text-base' : 'text-xs')}>Selected tournament</h2>
+      <div className={"flex items-center gap-1.5 border-b border-border bg-muted/20 px-5 py-2.5"}>
+        <Trophy className={"size-4 text-muted-foreground"} aria-hidden="true" />
+        <h2 className={"text-sm font-semibold text-foreground"}>Selected tournament</h2>
       </div>
       {selected ? (
         selected.is_lca === 1
-          ? <LCADetailPane t={selected} size={size} />
-          : <ExternalDetailPane t={selected} size={size} />
+          ? <LCADetailPane t={selected} />
+          : <ExternalDetailPane t={selected} />
       ) : (
-        <p className={cn('text-center text-muted-foreground', size === 'large' ? 'px-5 py-10 text-base' : 'px-4 py-8 text-xs')}>
+        <p className={"px-5 py-8 text-center text-sm text-muted-foreground"}>
           {filtered.length === 0 ? 'Nothing to show yet.' : 'Select a tournament to see details.'}
         </p>
       )}
@@ -705,7 +695,7 @@ function TodaysTournamentsPage() {
               fitKey={filterKey}
               selectedKey={selectedKey}
               onSelect={handleSelect}
-              details={detailsFor('large')}
+              details={details}
               onClearFilters={clearFilters}
             />
           </Suspense>
@@ -780,7 +770,7 @@ function TodaysTournamentsPage() {
                 onNext={() => moveMonth(1)}
                 onSelectDay={(day) => setCalendarPick({ ...shown, day: shown.day === day ? null : day })}
               />
-              {detailsFor('small')}
+              {details}
               {/* Hidden until clubs can run their own tournaments; turn it
                   back on with FEATURES.clubTournaments in src/lib/features.ts. */}
               {FEATURES.clubTournaments && (

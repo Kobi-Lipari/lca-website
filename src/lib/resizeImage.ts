@@ -121,20 +121,33 @@ export async function downscaleToWidth(file: Blob, maxWidth: number, quality = 0
 }
 
 /**
- * A square portrait for an officer card: crops to a square (keeping the
- * top of a tall photo, where faces usually are) and scales to size x size.
+ * The side of the square a portrait is stored at: a photo's own square side
+ * up to size, never more, so a small photo is not stretched into a blur on
+ * the way in. Rounded to whole pixels.
  */
-export async function cropToSquare(file: Blob, size = 480, quality = 0.85): Promise<Blob> {
+export function squareSide(width: number, height: number, size: number): number {
+  return Math.max(1, Math.round(Math.min(width, height, size)))
+}
+
+/**
+ * A square portrait for an officer card: crops to a square (keeping the
+ * top of a tall photo, where faces usually are) and scales it down to at
+ * most size x size, never up. 720 is enough for the Board page's large
+ * picture to stay sharp on a screen with up to three pixels to each of the page's.
+ */
+export async function cropToSquare(file: Blob, size = 720, quality = 0.85): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const side = Math.min(bitmap.width, bitmap.height)
   const sx = (bitmap.width - side) / 2
   const sy = bitmap.height > bitmap.width ? (bitmap.height - side) * 0.2 : (bitmap.height - side) / 2
+  const out = squareSide(bitmap.width, bitmap.height, size)
   const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
+  canvas.width = out
+  canvas.height = out
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas not supported')
-  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, out, out)
   bitmap.close()
   return new Promise((resolve, reject) => {
     canvas.toBlob(
