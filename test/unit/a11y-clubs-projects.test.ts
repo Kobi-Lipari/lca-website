@@ -63,7 +63,7 @@ const clubsSpecs = specs.filter((f) => /clubs-[^/]*\.spec\.ts$/.test(f))
 // The one Email page's own spec files belong to the a11y-email project (test/unit/a11y-email-build.test.ts) and to neither of the first two.
 const emailSpecs = specs.filter((f) => /email-[^/]*\.spec\.ts$/.test(f))
 // The new home page's spec belongs to the a11y-home project alone.
-const homeSpecs = specs.filter((f) => /home-new\.spec\.ts$/.test(f))
+const homeSpecs = specs.filter((f) => /home-(new|v2)\.spec\.ts$/.test(f))
 // The Scholastic page's own spec files belong to the a11y-scholastic project alone.
 const scholasticSpecs = specs.filter((f) => /scholastic-[^/]*\.spec\.ts$/.test(f))
 // The News pages' own spec files belong to the a11y-news project alone, which also runs the matrix (scopes.spec.ts).

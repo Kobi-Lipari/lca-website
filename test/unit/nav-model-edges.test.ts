@@ -27,7 +27,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FEATURES, applyFlagOverrides, type FeatureName, type Features } from '@/lib/features'
+import { DECLARED_SWITCHES, FEATURES, HOME_V2_PART_KEYS, applyFlagOverrides, type FeatureName, type Features } from '@/lib/features'
 import { MEMBER_ROLES } from '@/areas/admin/roles'
 import {
   ABOUT_ROWS,
@@ -309,7 +309,9 @@ describe('no row opens a page src/App.tsx lacks', () => {
     // The a11y-off build turns off again the three switches decision 117 wrote on, and reads every other one as
     // written, so its chrome is off while the site's is on.
     const off = applyFlagOverrides(FEATURES, 'a11y', variant('a11y-off').flags)
-    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false })
+    // The new homepage's parts follow the new look (homeV2Parts), so they go back to how they are declared (off) with it.
+    const parts = Object.fromEntries(HOME_V2_PART_KEYS.map((key) => [key, DECLARED_SWITCHES[key]]))
+    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, ...parts })
     expect([chromeOn(off), chromeOn(FEATURES)]).toEqual([false, true])
   })
 })
