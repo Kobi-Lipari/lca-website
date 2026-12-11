@@ -14,6 +14,8 @@ import { formatDate } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
 import { isMembershipTier, MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
+import { HouseholdLabel } from '@/areas/membership/components/HouseholdLabel'
+import { HOUSEHOLD_CARD } from '@/areas/membership/components/householdLook'
 
 interface MembershipTier {
   id: string
@@ -38,6 +40,8 @@ interface MembershipBenefit {
   description: string
 }
 
+// Family comes last, so from lg it sits on the right, apart from the three
+// tiers for one person, in the household look (householdLook.ts).
 const tiers: MembershipTier[] = [
   {
     id: 'adult',
@@ -60,14 +64,6 @@ const tiers: MembershipTier[] = [
     confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
   },
   {
-    id: 'family',
-    name: 'LCA Family Membership',
-    short: 'Family',
-    price: MEMBERSHIP_TIER_PRICES.family,
-    period: 'per year',
-    description: `Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.`,
-  },
-  {
     id: 'senior',
     name: 'LCA Senior Membership',
     short: 'Senior',
@@ -75,6 +71,14 @@ const tiers: MembershipTier[] = [
     period: 'per year',
     description: 'For members 65 and up. Full membership benefits at a reduced rate.',
     confirmation: 'I am 65 or older.',
+  },
+  {
+    id: 'family',
+    name: 'LCA Family Membership',
+    short: 'Family',
+    price: MEMBERSHIP_TIER_PRICES.family,
+    period: 'per year',
+    description: `Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.`,
   },
 ]
 
@@ -352,6 +356,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                 className={cn(
                   'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
+                  tier.id === 'family' && HOUSEHOLD_CARD,
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
                 )}
               >
@@ -372,6 +377,8 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                         Selected
                       </span>
                     )}
+                    {/* For the eye, like Selected; the card's own words say whom Family covers. */}
+                    {tier.id === 'family' && <HouseholdLabel className="ml-auto" aria-hidden />}
                   </span>{' '}
                   <span className="text-xl font-bold text-ink">{tier.name}</span>{' '}
                   <span className="mt-2 text-base text-muted-foreground">{tier.description}</span>{' '}
@@ -504,15 +511,17 @@ export function MembershipPage() {
                   className={cn(
                     'flex flex-col rounded-xl border bg-card p-6 shadow-sm lg:row-span-6 lg:grid lg:grid-rows-subgrid',
                     tier.highlighted && 'border-lca-gold ring-2 ring-lca-gold/30',
+                    tier.id === 'family' && HOUSEHOLD_CARD,
                   )}
                 >
-                  {/* The mark's row is on every card, empty but for Adult's, so the rows below it line up. */}
+                  {/* The mark's row is on every card, empty but for Adult's and Family's, so the rows below it line up. */}
                   <div>
                     {tier.highlighted && (
                       <span className="mb-3 inline-block rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-medium text-ink">
                         Most popular
                       </span>
                     )}
+                    {tier.id === 'family' && <HouseholdLabel className="mb-3" />}
                   </div>
 
                   <h3 className="text-xl font-bold text-ink">{tier.name}</h3>
