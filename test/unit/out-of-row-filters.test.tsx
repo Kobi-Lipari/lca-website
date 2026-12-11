@@ -18,7 +18,7 @@ describe('OutOfRowFilters', () => {
   it('names a town, a region and partner events, each with its own remove button', () => {
     const onRemove = vi.fn()
     render(<OutOfRowFilters query={{ ...DEFAULT_QUERY, city: 'New Orleans', region: 'North Louisiana', partnerOnly: true }} onRemove={onRemove} />)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Town: New Orleans', 'Region: North Louisiana', 'Type: Partner events only'])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Type: Partner events only', 'Town: New Orleans', 'Region: North Louisiana'])
     fireEvent.click(screen.getByRole('button', { name: 'Remove Town filter: New Orleans' }))
     expect(onRemove).toHaveBeenCalledWith('city')
   })
