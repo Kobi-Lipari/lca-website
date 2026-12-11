@@ -5,7 +5,8 @@
 // the directory's shape (src/pages/ClubsIndexPage.tsx chooses). A chunk of
 // its own, which today's Clubs page never fetches.
 //   - The title strip: "Chess clubs in Louisiana", and the count of clubs and
-//     of the regions with a club among them, both counted from the answer.
+//     of the regions with a club among them, both counted from the answer,
+//     drawn as the site's navy page hero with the Home > Clubs trail.
 //   - On first paint every club, A to Z, with no location read. The address
 //     holds the page's choices as step 32 writes them (a ZIP code, the order
 //     and the filters) and the page applies them (WS09 step 34): a link
@@ -74,6 +75,7 @@ import {
 } from '@/areas/clubs/directoryWords'
 import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
+import { PageHero } from '@/components/PageHero'
 import { cn } from '@/lib/utils'
 
 const lessMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -140,17 +142,16 @@ const NOTE_WORDS: Record<Exclude<Note['kind'], 'no_club'>, string> = {
   outside: OUTSIDE,
 }
 
-/** The title strip: the page's one heading and the line under it. */
+const CLUBS_TRAIL = [{ label: 'Home', to: '/' }, { label: 'Clubs' }] as const
+
+/**
+ * The title strip: the page's one heading and the line under it, in the
+ * site's navy page hero with its trail, as wide as the directory under it.
+ */
 function TitleStrip({ line }: { line: string }) {
-  return (
-    <section className="border-b border-hairline bg-surface">
-      <div className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{DIRECTORY_TITLE}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{line}</p>
-      </div>
-    </section>
-  )
+  return <PageHero size="compact" wide title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} />
 }
+
 
 const ORDER_BUTTON = 'inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-focus'
 const LINK_BUTTON = 'inline rounded-sm font-semibold text-ink underline underline-offset-2 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-focus'

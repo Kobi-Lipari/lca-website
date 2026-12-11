@@ -62,6 +62,7 @@ export function TodayScanner() {
     <div>
       <PageHero
         title="Scoresheet Scanner"
+        trail={[{ label: 'Home', to: '/' }, { label: 'Scanner' }]}
         subtitle="Photograph a handwritten scoresheet and get the game back as moves you can replay, check, and analyze on lichess."
       />
       <section className="mx-auto max-w-6xl px-6 py-10">

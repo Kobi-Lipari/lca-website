@@ -267,6 +267,8 @@ test.describe('/about', () => {
   for (const width of [1280, 390] as const) {
     test(`a11y-on at ${width} pixels: the official logo with its name in its frame on the surface, before "Who we are", the same file, and no sideways scroll`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
+      // The frame is drawn only with pageHeaderSeal off: with it on the logo is on the hero's plate, once (below).
+      await holdTodaysHero(page)
       const fetched = logoResponses(page)
       await openAbout(page, width)
       const mat = page.locator('main [data-slot="lca-logo-mat"]')
@@ -314,6 +316,7 @@ test.describe('/about', () => {
 
   test('a11y-on with a dark device: the frame is the dark surface, the logo the file as it is, and axe finds nothing', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'only the a11y-on build has dark mode')
+    await holdTodaysHero(page)
     await page.emulateMedia({ colorScheme: 'dark' })
     await openAbout(page, 1280)
     expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(true)
@@ -327,6 +330,19 @@ test.describe('/about', () => {
     console.log(report)
     expect(findings(results), report).toEqual([])
   })
+
+  for (const width of [1280, 390] as const) {
+    test(`a11y-on at ${width} pixels with the page header seal: the logo once, on the hero's plate, and no frame in the page's words`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
+      await openAbout(page, width)
+      await expect(page.locator('main h2', { hasText: 'Who we are' })).toBeVisible()
+      await expect(page.locator('[data-slot="lca-logo-mat"]')).toHaveCount(0)
+      await expect(page.locator('[data-slot="page-seal"]')).toHaveCount(1)
+      await expect(page.locator('main [data-slot="lca-logo"]')).toHaveCount(1)
+      await expect(page.locator('[data-slot="page-seal"] [data-slot="lca-logo"]')).toHaveCount(1)
+      expect(await scrollsSideways(page)).toBe(false)
+    })
+  }
 
   test('a11y-off at 1280 and 390 pixels: no logo and no frame, and no sideways scroll', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== OFF, 'today\'s /about is drawn with newLook off, on a11y-off')

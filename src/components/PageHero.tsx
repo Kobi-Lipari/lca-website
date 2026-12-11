@@ -46,6 +46,8 @@ export interface PageHeroProps {
   aside?: ReactNode
   asideAlign?: 'start' | 'end'
   size?: 'compact' | 'default'
+  /** Line the hero up with a page body that runs 1480 pixels wide (the Clubs directory) instead of the usual 6xl column. */
+  wide?: boolean
   children?: ReactNode
   className?: string
 }
@@ -61,6 +63,7 @@ export function PageHero({
   aside,
   asideAlign = 'start',
   size = 'default',
+  wide = false,
   children,
   className,
 }: PageHeroProps) {
@@ -71,12 +74,11 @@ export function PageHero({
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div
         className={cn(
-          'mx-auto max-w-6xl px-6',
-          seal ? (size === 'compact' ? 'pt-5' : 'pt-6') : size === 'compact' ? 'pt-8' : 'pt-10',
-          children ? 'pb-0' : size === 'compact' ? 'pb-8' : 'pb-10',
+          wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
+          seal ? (size === 'compact' ? 'pt-6' : 'pt-8') : size === 'compact' ? 'pt-8' : 'pt-10',
+          children ? 'pb-0' : seal ? (size === 'compact' ? 'pb-6' : 'pb-8') : size === 'compact' ? 'pb-8' : 'pb-10',
         )}
       >
-        {seal && trail && trail.length > 1 && <HeroTrail trail={trail} />}
         {backTo && !(seal && trail && trail.length > 1) && (
           <Link
             to={backTo.to}
@@ -101,8 +103,8 @@ export function PageHero({
           className={cn(
             seal
               ? cn(
-                  'mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7 sm:gap-y-1',
-                  eyebrow && 'mt-2',
+                  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7',
+                  (eyebrow || backTo) && 'mt-2',
                 )
               : cn(
                   (backTo && !eyebrow) && 'mt-4',
@@ -113,8 +115,15 @@ export function PageHero({
                 ),
           )}
         >
-          {seal && <div className="sm:row-span-3 sm:self-center"><PageSeal /></div>}
+          {seal && <div className="self-center"><PageSeal /></div>}
+          {/* With the seal, the trail, the title and the words under it are one
+              column beside the plate from 640 pixels, centred on it, so the
+              column stands about as tall as the plate. On a phone the column
+              steps aside (display: contents): the trail and the title sit beside
+              the smaller plate and the words under them take the full width. */}
+          <Column seal={seal}>
           <div className={cn('min-w-0', seal && 'sm:col-start-2')}>
+            {seal && trail && trail.length > 1 && <HeroTrail trail={trail} className="-mt-2 mb-1" />}
             {since && (
               <p data-slot="since-1915" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
                 <span aria-hidden="true" className="h-px w-6 bg-lca-gold" />
@@ -139,15 +148,16 @@ export function PageHero({
             )}
           </div>
           {seal && subtitle && (
-            <p className="col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:col-span-1 sm:col-start-2">{subtitle}</p>
+            <p className="col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2">{subtitle}</p>
           )}
           {seal && meta && (
-            <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:col-span-1 sm:col-start-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
               {meta}
             </div>
           )}
+          </Column>
           {aside && (
-            <div className={cn('flex-shrink-0', seal && cn('col-span-full min-w-0 sm:col-span-1 sm:col-start-3 sm:row-span-3 sm:row-start-1', asideAlign === 'end' ? 'sm:self-end' : 'sm:self-start'))}>{aside}</div>
+            <div className={cn('flex-shrink-0', seal && cn('col-span-full min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1', asideAlign === 'end' ? 'sm:self-end' : 'sm:self-start'))}>{aside}</div>
           )}
         </div>
 
@@ -157,4 +167,10 @@ export function PageHero({
       </div>
     </section>
   )
+}
+
+/** The column beside the seal (see above); with the switch off, no box at all, so the hero's markup stays what it was. */
+function Column({ seal, children }: { seal: boolean; children: ReactNode }) {
+  if (!seal) return <>{children}</>
+  return <div className="contents sm:col-start-2 sm:flex sm:min-w-0 sm:flex-col sm:justify-center sm:self-center">{children}</div>
 }
