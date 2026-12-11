@@ -12,7 +12,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { eventDates, eventLink, eventTags, placeLine, rowDates, spotsLine } from '@/components/home/eventWords'
 import { EVENT_FILTERS, NEAR_MILES, filterRows, listRows, listSummary, type EventFilter } from '@/components/home/homeRows'
 import { HomeDateBlock } from '@/components/home/HomeDateBlock'
-import { HOME_HEADING, SIDE_LINK } from '@/components/home/SideCard'
+import { HOME_HEADING } from '@/components/home/SideCard'
 import { SidePanel } from '@/components/home/SidePanel'
 import { SubscribeCard } from '@/components/home/SubscribeCard'
 import type { SideClub } from '@/components/home/sideCardData'
@@ -218,7 +218,7 @@ export function HomeEventsSection({ events, clubs, champions, loading, now, widt
             ) : shown.length === 0 ? (
               <p role="status" className="rounded-[10px] border border-hairline bg-surface px-5 py-6 text-sm text-ink">
                 Nothing matches this filter right now.{' '}
-                <button type="button" onClick={() => setFilter('all')} className={cn(SIDE_LINK, 'mt-0 min-h-0 underline')}>Show all events</button>
+                <button type="button" onClick={() => setFilter('all')} className="font-semibold text-gold-ink underline">Show all events</button>
               </p>
             ) : (
               <ul className="divide-y divide-hairline overflow-hidden rounded-[10px] border border-hairline bg-surface">

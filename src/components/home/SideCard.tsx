@@ -3,6 +3,7 @@
 // The frame every side card shares (build spec 5.4): a card with a 1px line, 10px corners,
 // 18px of padding and a caps label first. The card's own heading is the h3 inside it.
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 /** Fraunces for the headings the homepage sets in it; the heading font of the site stands in while the face is not loaded. */
@@ -23,4 +24,6 @@ export function SideCardTitle({ id, children }: { id: string; children: ReactNod
 }
 
 /** The gold text link at the foot of a card, Geist 600 14px, its arrow a plain character. */
-export const SIDE_LINK = 'mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline'
+export function SideLink({ to, children }: { to: string; children: ReactNode }) {
+  return <Link to={to} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{children}</Link>
+}

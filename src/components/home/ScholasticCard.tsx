@@ -2,11 +2,10 @@
 //
 // NEXT SCHOLASTIC EVENT (build spec 5.4): a date block, the name, "Sun, Jan 17 · New Orleans", the one after it
 // and "All scholastic events" (Tournaments, filtered to scholastic).
-import { Link } from 'react-router-dom'
 import { formatDate } from '@/lib/format'
 import { HomeDateBlock } from '@/components/home/HomeDateBlock'
 import { placeLine } from '@/components/home/eventWords'
-import { SIDE_LINK, SideCard, SideCardTitle } from '@/components/home/SideCard'
+import { SideLink, SideCard, SideCardTitle } from '@/components/home/SideCard'
 import { scholasticHref, type ScholasticData } from '@/components/home/sideCardData'
 
 export function ScholasticCard({ data }: { data: ScholasticData }) {
@@ -23,7 +22,7 @@ export function ScholasticCard({ data }: { data: ScholasticData }) {
         </div>
       </div>
       {then && <p className="mt-3 text-sm text-ink-muted">Then: {then.name}, {formatDate(then.start_date.slice(0, 10))}</p>}
-      <Link to={scholasticHref()} className={SIDE_LINK}>All scholastic events →</Link>
+      <SideLink to={scholasticHref()}>All scholastic events →</SideLink>
     </SideCard>
   )
 }

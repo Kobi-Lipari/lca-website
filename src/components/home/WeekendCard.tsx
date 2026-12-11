@@ -3,10 +3,9 @@
 // THIS WEEKEND (build spec 5.4). With a tournament that Friday to Sunday: the event, "Sat to Mon · New Orleans",
 // the other events that weekend and "See the weekend". With none: "No tournaments on Dec 12 and 13, but clubs
 // meet", up to three clubs that meet that Friday to Sunday with their times, then the next tournament.
-import { Link } from 'react-router-dom'
 import { formatDate } from '@/lib/format'
 import { placeLine } from '@/components/home/eventWords'
-import { SIDE_LINK, SideCard, SideCardTitle } from '@/components/home/SideCard'
+import { SideLink, SideCard, SideCardTitle } from '@/components/home/SideCard'
 import { eventDaysWords, eventSpan } from '@domain/events/weekendCard'
 import { weekendHref, type WeekendData } from '@/components/home/sideCardData'
 
@@ -28,7 +27,7 @@ export function WeekendCard({ data }: { data: WeekendData }) {
             ))}
           </ul>
         )}
-        <Link to={weekendHref()} className={SIDE_LINK}>See the weekend →</Link>
+        <SideLink to={weekendHref()}>See the weekend →</SideLink>
       </SideCard>
     )
   }
