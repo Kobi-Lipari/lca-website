@@ -6,7 +6,7 @@
 // with fixed data, so the director's screens are read in every look until the
 // test servers can sign in. /__fixtures/console, /__fixtures/console-closeout
 // and /__fixtures/setup.
-import { ConsoleAttentionList, EventConsole, SetupChecklist, useEventConsole, type SetupSource } from '@/areas/workspace'
+import { ConsoleAttentionList, ConsoleBackupPanel, EventConsole, SetupChecklist, useEventConsole, type SetupSource } from '@/areas/workspace'
 import type { ApiManageRosterPlayer, ApiRatingReport, ApiTournamentGame } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -76,6 +76,7 @@ function LiveConsole() {
       {c.offlineCopyAt && <p role="status">Offline copy from {c.offlineCopyAt}</p>}
       {c.refreshFailedAt && <p role="status">Could not refresh, showing the last copy.</p>}
       <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
+      {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
       {c.error && <p role="alert">{c.error}</p>}
       <EventConsole
         info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}

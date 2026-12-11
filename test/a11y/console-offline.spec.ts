@@ -135,3 +135,21 @@ test('results can be entered from the keyboard alone, and the shortcuts are writ
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
 })
+
+test('the event file downloads with the roster, results and what waits, and the standings as CSV', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const state = await serve(page)
+  await openDrawn(page, '/__fixtures/console-offline', [page.getByRole('heading', { level: 1, name: 'Fixture Fall Open' }), page.getByRole('heading', { level: 2, name: 'Round 1' })])
+  state.offline = true
+  await context.setOffline(true)
+  await page.getByRole('button', { name: '1-0' }).first().click()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my event file' }).click()])
+  expect(file.suggestedFilename()).toMatch(/^fixture-fall-open-\d{12}-event-file\.json$/)
+  const body = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8')) as { format: string; roster: unknown[]; waitingToUpload: Array<{ result: string; enteredBy: string }>; standingsCsv: string }
+  expect(body.format).toBe('lca-event-file')
+  expect(body.roster).toHaveLength(4)
+  expect(body.waitingToUpload).toEqual([expect.objectContaining({ result: '1-0', enteredBy: 'Dana Fixture' })])
+  expect(body.standingsCsv).toMatch(/^Section,Rank,Name,USCF ID,Rating,Score\n/)
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Standings (CSV)' }).click()])
+  expect(csv.suggestedFilename()).toBe('fixture-fall-open-standings.csv')
+})

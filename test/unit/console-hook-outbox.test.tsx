@@ -22,6 +22,8 @@ vi.mock('@/lib/api', async () => {
   const { ApiError } = await import('@/lib/http')
   return { ...api, ApiError }
 })
+const warm = vi.hoisted(() => vi.fn())
+vi.mock('@/areas/workspace/printCopy', () => ({ warmPrintCopies: warm }))
 vi.mock('@/lib/features', () => ({ FEATURES: { consoleOutbox: true, tdConsole: true } }))
 // jsdom has no IndexedDB: the device's lasting places are stood in for by two maps, one per store.
 const stores = vi.hoisted(() => ({ outbox: new Map<string, string>(), copy: new Map<string, string>() }))
@@ -66,6 +68,13 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+describe('keeping what the print pages draw from', () => {
+  it('asks for it after a good load, for the signed-in user', async () => {
+    await open()
+    expect(warm).toHaveBeenCalledWith('u1', 'e1')
+  })
+})
 
 describe('entering a result with the outbox on', () => {
   it('keeps a result on screen, marked waiting, when the connection drops, and sends it with what the screen saw when it returns', async () => {
@@ -286,5 +295,46 @@ describe('loading with no connection', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.data).toBeNull()
     expect(result.current.error).toBeTruthy()
+  })
+})
+
+describe('the event file', () => {
+  const closed = () => ({ ...server(), games: [{ ...server().games[0], result: '1-0' }] })
+  let clicks: string[]
+  beforeEach(() => {
+    clicks = []
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { clicks.push(this.download) })
+  })
+
+  it('is made, kept on the device and downloaded once when a round closes, and not again on the next visit', async () => {
+    api.adminGetTournamentManage.mockImplementation(async () => closed())
+    const first = await open()
+    await waitFor(() => expect(first.result.current.keptFile).toMatchObject({ round: 1 }))
+    expect(clicks).toHaveLength(1)
+    expect(clicks[0]).toMatch(/^fall-open-\d{12}-event-file\.json$/)
+    expect([...stores.copy.keys()].some((k) => k.startsWith('eventfile|u1|e1'))).toBe(true)
+    first.unmount()
+    resetConsoleOutbox()
+    const second = await open()
+    await waitFor(() => expect(second.result.current.keptFile).toMatchObject({ round: 1 }))
+    expect(clicks).toHaveLength(1)
+  })
+
+  it('is not made while a result is missing', async () => {
+    const { result } = await open()
+    expect(result.current.keptFile).toBeNull()
+    expect(clicks).toEqual([])
+  })
+
+  it('downloads on a press of the button, with what waits inside, and the standings alone', async () => {
+    api.adminUpdateGameResult.mockRejectedValue(net())
+    const { result, unmount } = await open()
+    void act(() => { void result.current.setResult('g1', '0-1') })
+    await waitFor(() => expect(result.current.sync.device?.pending).toBe(1))
+    act(() => { result.current.downloadEventFile(); result.current.downloadStandings() })
+    expect(clicks[0]).toMatch(/event-file\.json$/)
+    expect(clicks[1]).toBe('fall-open-standings.csv')
+    unmount()
   })
 })

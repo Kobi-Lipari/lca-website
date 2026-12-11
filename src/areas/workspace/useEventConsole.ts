@@ -18,6 +18,7 @@ import { lastPairedRound, activePlayers } from './consoleState'
 import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 import { warmPrintCopies } from './printCopy'
+import { buildEventFile, buildStandingsCsv, closedRound, downloadText, eventFileName, keepEventFile, loadKeptEventFile } from './eventFile'
 
 interface Loaded {
   tournament: ApiTournamentDetail
@@ -52,18 +53,51 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
   const [offlineCopyAt, setOfflineCopyAt] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [refreshFailed, setRefreshFailed] = useState(false)
+  const [keptFile, setKeptFile] = useState<{ round: number; savedAt: string } | null>(null)
+  /** Rounds whose file was already made in this page, so a re-read does not make it again. */
+  const autoSaved = useRef(new Set<string>())
   const flushing = useRef(false)
   const again = useRef(false)
   const alive = useRef(true)
   /** Ends the wait between tries early (the connection came back, the tab was focused, the page closed). */
   const skipWait = useRef<(() => void) | null>(null)
 
+  /** The event file as the screen shows it: the server's copy with what waits laid over it. */
+  const eventFileFor = useCallback((loaded: Loaded, reason: 'download' | { round: number }) => {
+    const waiting = outbox && id ? outbox.all(id) : []
+    const shown = overlayOutbox(loaded, waiting)
+    const t = loaded.tournament
+    return buildEventFile({
+      event: { id: t.id, name: t.name, date: t.date, rounds: t.rounds, status: t.status },
+      roster: shown.roster, games: shown.games, waiting, savedAt: new Date(), reason,
+    })
+  }, [outbox, id])
+
+  /** When a round has every result in, keeps an event file on the device and downloads it, once for that round. */
+  const autoBackup = useCallback(async (loaded: Loaded) => {
+    if (!outbox || !id || !userId) return
+    const shownGames = overlayOutbox(loaded, outbox.all(id)).games
+    const round = closedRound(shownGames)
+    const once = `${id}:${round}`
+    if (round === 0 || autoSaved.current.has(once)) return
+    autoSaved.current.add(once)
+    // A file for this round (or a later one) kept on an earlier visit is not made again.
+    const prior = await loadKeptEventFile(userId, id)
+    if (prior && prior.round >= round) { setKeptFile({ round: prior.round, savedAt: prior.savedAt }); return }
+    const made = eventFileFor(loaded, { round })
+    const text = JSON.stringify(made, null, 2)
+    const at = new Date()
+    await keepEventFile(userId, id, round, text, at)
+    downloadText(eventFileName(loaded.tournament.name, at), text, 'application/json')
+    setKeptFile({ round, savedAt: at.toISOString() })
+  }, [outbox, id, userId, eventFileFor])
+
   /** Puts a server answer on screen, with the changes still waiting on this device laid over it. */
   const show = useCallback((next: Loaded) => {
     setData(outbox && id ? overlayOutbox(next, outbox.all(id)) : next)
-    if (outbox && id && userId) { void saveOfflineCopy(userId, id, next); void warmPrintCopies(userId, id); setOfflineCopyAt(null) }
+    if (outbox && id && userId) { void saveOfflineCopy(userId, id, next); void warmPrintCopies(userId, id); setOfflineCopyAt(null); void autoBackup(next) }
     setSyncedAt(new Date().toISOString())
-  }, [id, outbox, userId])
+  }, [id, outbox, userId, autoBackup])
 
   const reload = useCallback(async () => {
     if (!id) return
@@ -368,6 +402,22 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     }
   }
 
+  const downloadEventFile = () => {
+    if (!data) return
+    const at = new Date()
+    downloadText(eventFileName(data.tournament.name, at), JSON.stringify(eventFileFor(data, 'download'), null, 2), 'application/json')
+  }
+  const downloadStandings = () => {
+    if (!data) return
+    const shown = outbox && id ? overlayOutbox(data, outbox.all(id)) : data
+    downloadText(eventFileName(data.tournament.name, new Date(), 'standings.csv'), buildStandingsCsv(shown.roster, shown.games), 'text/csv;charset=utf-8')
+  }
+  const downloadKeptFile = async () => {
+    if (!userId || !id || !data) return
+    const kept = await loadKeptEventFile(userId, id)
+    if (kept) downloadText(eventFileName(data.tournament.name, new Date(kept.savedAt)), kept.text, 'application/json')
+  }
+
   const downloadCsv = () => {
     if (!report) return
     const blob = new Blob([buildReportCsv(report)], { type: 'text/csv;charset=utf-8' })
@@ -405,6 +455,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     /** Keyboard-first result entry is on with the outbox. */
     keyboard: Boolean(outbox),
     resolveConflict, dismissRefused, retryRefused,
+    downloadEventFile, downloadStandings, downloadKeptFile, keptFile,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,
     checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
