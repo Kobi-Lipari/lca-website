@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/areas/governance/api'
 import { HouseholdOptimizer } from '@/areas/membership/components/HouseholdOptimizer'
 import { MembershipQuestions } from '@/areas/membership/components/MembershipQuestions'
+import { MemberLookup } from '@/areas/membership/components/MemberLookup'
 import { GiveLine } from '@/areas/membership/components/GiveLine'
 import { TakesCareOfItself } from '@/areas/membership/components/TakesCareOfItself'
 import { TierCards } from '@/areas/membership/components/TierCards'
@@ -65,6 +66,9 @@ export function NewMembershipPage() {
           <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
             <a href={user ? '#join-or-renew' : '/login'}>Renew</a>
           </Button>
+          <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
+            <a href="#am-i-a-member">Am I a member?</a>
+          </Button>
         </div>
       </PageHero>
 
@@ -84,6 +88,7 @@ export function NewMembershipPage() {
         </div>
       </section>
 
+      <MemberLookup />
       <WhatYourDuesDo report={report} />
       <TakesCareOfItself />
       <MembershipQuestions />

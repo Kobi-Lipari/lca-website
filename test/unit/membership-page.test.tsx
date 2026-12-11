@@ -46,6 +46,7 @@ describe('new membership page', () => {
     expect(headings).toEqual([
       'What you get',
       'Pick by who it covers',
+      'Am I a member?',
       'What your dues do',
       'How membership works',
       'Questions',
@@ -123,18 +124,18 @@ describe('new membership page', () => {
     await act(async () => {})
     fireEvent.click(screen.getByLabelText('Me and my children'))
     fireEvent.change(screen.getByLabelText('How many children?'), { target: { value: '3' } })
-    const status = screen.getByRole('status')
+    const status = screen.getAllByRole('status')[0]
     expect(status.textContent).toContain(`Family: $${P.family} a year`)
     expect(status.textContent).toContain(`Family saves $${P.adult + 3 * P.scholastic - P.family} with 3 children`)
     fireEvent.change(screen.getByLabelText('How many children?'), { target: { value: '5' } })
-    expect(screen.getByRole('status').textContent).toContain(`Family: $${P.family} a year`)
-    expect(screen.getByRole('status').textContent).toContain('each extra child is a $5 Scholastic membership')
+    expect(screen.getAllByRole('status')[0].textContent).toContain(`Family: $${P.family} a year`)
+    expect(screen.getAllByRole('status')[0].textContent).toContain('each extra child is a $5 Scholastic membership')
     fireEvent.change(screen.getByLabelText('How many children?'), { target: { value: '1' } })
-    expect(screen.getByRole('status').textContent).toContain(`Adult + Scholastic: $${P.adult + P.scholastic} a year`)
+    expect(screen.getAllByRole('status')[0].textContent).toContain(`Adult + Scholastic: $${P.adult + P.scholastic} a year`)
     fireEvent.click(screen.getByLabelText('The adult is 65 or older'))
-    expect(screen.getByRole('status').textContent).toContain(`Senior + Scholastic: $${P.senior + P.scholastic} a year`)
+    expect(screen.getAllByRole('status')[0].textContent).toContain(`Senior + Scholastic: $${P.senior + P.scholastic} a year`)
     fireEvent.click(screen.getByLabelText('My children only'))
     expect(screen.queryByLabelText('The adult is 65 or older')).toBeNull()
-    expect(screen.getByRole('status').textContent).toContain(`Scholastic: $${P.scholastic} a year`)
+    expect(screen.getAllByRole('status')[0].textContent).toContain(`Scholastic: $${P.scholastic} a year`)
   })
 })

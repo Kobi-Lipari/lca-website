@@ -2,7 +2,7 @@
 // features are not built yet, so no page the switch turns on may claim them:
 // auto-renew, renewal reminders with a one-tap link, a check when registering,
 // gift memberships, the member card and its QR code, renewing in one tap from
-// My LCA, a monthly gift, "put it toward", looking up a membership, and a
+// My LCA, a monthly gift, "put it toward", and a
 // receipt from LCA (today the payment provider emails the receipt).
 // When a feature lands, take its pattern out of this list in the same change.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -26,7 +26,6 @@ const UNBUILT: Array<[string, RegExp]> = [
   ['renewing in one tap', /renew in one tap/i],
   ['a monthly gift', /monthly|a month\b/i],
   ['put it toward', /put it toward/i],
-  ['a membership lookup', /am i a member/i],
   ['a receipt from LCA', /receipt[^.]*\bfrom LCA\b|LCA emails/i],
 ]
 
