@@ -13,28 +13,44 @@
 // carries its weekday, each Delete is named with the news it deletes, and an
 // empty list reads "Nothing posted yet." alone; unset, none of these is
 // drawn, as on the admin club page.
-import type { Dispatch, FormEvent, SetStateAction } from 'react'
+//
+// Each post has a last day to show on the public lists (migration 0110). The
+// form's "Show until" field sets it, left empty for 30 days after the news
+// date; each post in the list says "Expired" in words once the lists no
+// longer show it, or the day it shows until, and, when the page passes the
+// club's id, carries its own "Show until" field and Save button, which save
+// the day here (setClubNewsActiveUntil) and say the result beside it.
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Newspaper, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { ApiClubNews } from '@/lib/api'
+import { setClubNewsActiveUntil, type ApiClubNews } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** The admin club page's gold button, moved here with the form it draws. */
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
-/** The form's three values, as the news endpoint takes them. */
+/** The form's values, as the news endpoint takes them; activeUntil left out or empty means 30 days after the news date. */
 export interface ClubNewsForm {
   title: string
   newsDate: string
   excerpt: string
+  activeUntil?: string
+}
+
+/** Whether a post still shows, in words: "Expired", or the last day it shows. Nothing when the list did not say. */
+function showingWords(item: ApiClubNews): string | null {
+  if (item.expired === undefined) return null
+  if (item.expired) return 'Expired'
+  return item.active_until ? `Shows until ${formatDate(item.active_until, { year: true })}` : null
 }
 
 export function ClubNewsPanel({
   news, newsForm, setNewsForm, newsSaving, newsDeletingId, handleDeleteNews, handlePostNews, myRegion = false,
+  clubId, onActiveUntilSaved,
 }: {
   news: ApiClubNews[]
   newsForm: ClubNewsForm
@@ -46,7 +62,38 @@ export function ClubNewsPanel({
   handlePostNews: (e: FormEvent) => void
   /** Drawn on a club in My region: each date with its weekday, and each Delete named with its news. */
   myRegion?: boolean
+  /** The club's id: given, each post carries a field to change its last day to show; left out, none is drawn. */
+  clubId?: string
+  /** Called with the post as the server answers it once its last day is saved, for the page to keep. */
+  onActiveUntilSaved?: (saved: ApiClubNews) => void
 }) {
+  // The day typed in each post's own field, by the post's id, until it is saved.
+  const [untilTyped, setUntilTyped] = useState<Record<string, string>>({})
+  const [untilSavingId, setUntilSavingId] = useState<string | null>(null)
+  // What the last save of a post's day said, by the post's id.
+  const [untilSaid, setUntilSaid] = useState<Record<string, string>>({})
+
+  async function saveUntil(item: ApiClubNews) {
+    const typed = untilTyped[item.id]
+    if (!clubId || typed === undefined) return
+    setUntilSavingId(item.id)
+    try {
+      const saved = await setClubNewsActiveUntil(clubId, item.id, typed || null)
+      onActiveUntilSaved?.({ ...item, ...saved })
+      // Saved, the field reads the day the server kept.
+      setUntilTyped((t) => {
+        const rest = { ...t }
+        delete rest[item.id]
+        return rest
+      })
+      setUntilSaid((m) => ({ ...m, [item.id]: 'Saved.' }))
+    } catch (err) {
+      setUntilSaid((m) => ({ ...m, [item.id]: `Not saved: ${err instanceof Error ? err.message : 'the date could not be saved'}` }))
+    } finally {
+      setUntilSavingId(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="rounded-xl border bg-card p-6 shadow-sm">
@@ -68,7 +115,39 @@ export function ClubNewsPanel({
                 <div className="min-w-0">
                   <p className="font-medium text-ink">{item.title}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{myRegion ? formatDate(item.news_date, { year: true }) : item.news_date}</p>
+                  {showingWords(item) && (
+                    <p className="mt-0.5 text-xs">
+                      <span className={cn('rounded-full px-2 py-0.5 font-medium', item.expired ? 'bg-muted text-ink' : 'text-muted-foreground')}>
+                        {showingWords(item)}
+                      </span>
+                    </p>
+                  )}
                   <p className="mt-1 text-sm text-muted-foreground">{item.excerpt}</p>
+                  {clubId && (
+                    <div className="mt-2 flex flex-wrap items-end gap-2">
+                      <div className="space-y-1">
+                        <Label htmlFor={`news-until-${item.id}`} className="text-xs">Show until</Label>
+                        <Input
+                          id={`news-until-${item.id}`}
+                          type="date"
+                          className="h-9 w-44"
+                          value={untilTyped[item.id] ?? item.active_until ?? ''}
+                          onChange={(e) => setUntilTyped((t) => ({ ...t, [item.id]: e.target.value }))}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={untilSavingId === item.id || untilTyped[item.id] === undefined}
+                        onClick={() => { void saveUntil(item) }}
+                        aria-label={`Save the show-until date for ${item.title}`}
+                      >
+                        {untilSavingId === item.id ? 'Saving…' : 'Save'}
+                      </Button>
+                      <p role="status" className="basis-full text-xs text-muted-foreground">{untilSaid[item.id] ?? ''}</p>
+                    </div>
+                  )}
                 </div>
                 <Button
                   type="button"
@@ -101,6 +180,17 @@ export function ClubNewsPanel({
         <div className="space-y-1.5">
           <Label htmlFor="news-date">Date</Label>
           <Input id="news-date" type="date" value={newsForm.newsDate} onChange={(e) => setNewsForm((p) => ({ ...p, newsDate: e.target.value }))} required />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="news-active-until">Show until</Label>
+          <Input
+            id="news-active-until"
+            type="date"
+            value={newsForm.activeUntil ?? ''}
+            onChange={(e) => setNewsForm((p) => ({ ...p, activeUntil: e.target.value }))}
+            aria-describedby="news-active-until-hint"
+          />
+          <p id="news-active-until-hint" className="text-xs text-muted-foreground">Leave empty to show for 30 days.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="news-excerpt">Excerpt</Label>

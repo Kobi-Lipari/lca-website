@@ -584,6 +584,10 @@ export interface ApiPost {
   updated_at?: string
   /** A story promoted from a Facebook post: where it was first posted. */
   facebook_url?: string | null
+  /** The last day the post shows on the public lists (YYYY-MM-DD); on the admin responses only. */
+  active_until?: string | null
+  /** True for a published post the public lists no longer show; on the admin responses only. */
+  expired?: boolean
 }
 
 export interface ApiPostInput {
@@ -596,6 +600,8 @@ export interface ApiPostInput {
   status?: 'draft' | 'published'
   pinned?: boolean
   publishedAt?: string | null
+  /** The last day to show on the public lists (YYYY-MM-DD); null for 30 days after the post's date. */
+  activeUntil?: string | null
 }
 
 export async function getPosts(limit = 20): Promise<ApiPost[]> {

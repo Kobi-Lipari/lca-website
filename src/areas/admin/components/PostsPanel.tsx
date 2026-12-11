@@ -6,6 +6,11 @@
 // Admin passes viewOnly false for the holder of the Media manager seat while
 // mailTools is on, who writes posts whatever their role; left out, the
 // member's role decides, as before.
+//
+// Each post has a last day to show on the public lists ("Show until",
+// migration 0110), left empty for 30 days after its date. The list says
+// "Expired" in words beside a published post the lists no longer show, and
+// the day it shows until beside one they still do.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImagePlus, Pin, Plus, Share2, Trash2 } from 'lucide-react'
 
@@ -44,6 +49,7 @@ interface Draft {
   linkLabel: string
   pinned: boolean
   publishedAt: string
+  activeUntil: string
 }
 
 function toDraft(p: ApiPost): Draft {
@@ -55,7 +61,15 @@ function toDraft(p: ApiPost): Draft {
     linkLabel: p.link_label ?? '',
     pinned: p.pinned === 1,
     publishedAt: p.published_at ?? '',
+    activeUntil: p.active_until ?? '',
   }
+}
+
+/** A published post's showing on the lists, in words: "Expired", or the day it shows until. Nothing for a draft. */
+function showingWords(p: ApiPost): string | null {
+  if (p.status !== 'published') return null
+  if (p.expired) return 'Expired'
+  return p.active_until ? `Shows until ${formatPostDayDate(p.active_until)}` : null
 }
 
 const loadError = (err: unknown) => (err instanceof Error ? err.message : 'Failed to load posts')
@@ -168,9 +182,13 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {p.status === 'published' ? formatPostDayDate(p.published_at) : 'Draft'}
+                    {p.status === 'published' && !p.expired && p.active_until ? ` · ${showingWords(p)}` : ''}
                     {p.summary ? ` · ${p.summary}` : ''}
                   </span>
                 </span>
+                {p.status === 'published' && p.expired && (
+                  <span className="flex-shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium text-ink">Expired</span>
+                )}
                 <span className={cn('flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
                   p.status === 'published' ? 'bg-ok-100 text-ok' : 'bg-muted text-muted-foreground')}>
                   {p.status === 'published' ? 'Published' : 'Draft'}
@@ -216,6 +234,7 @@ function PostEditor({ post, onClose, onSaved }: {
         linkLabel: draft.linkLabel || null,
         pinned: draft.pinned,
         publishedAt: draft.publishedAt || null,
+        activeUntil: draft.activeUntil || null,
         ...(status ? { status } : {}),
       })
       const next = toDraft(updated)
@@ -358,6 +377,19 @@ function PostEditor({ post, onClose, onSaved }: {
           </label>
         </div>
         {!published && <p className="-mt-2 text-xs text-muted-foreground">Leave the date empty to use the day you publish.</p>}
+
+        <div className="space-y-1.5">
+          <Label htmlFor="post-active-until">Show until</Label>
+          <Input id="post-active-until" type="date" className="w-44" value={draft.activeUntil}
+            aria-describedby="post-active-until-hint"
+            onChange={(e) => set({ activeUntil: e.target.value })} />
+          <p id="post-active-until-hint" className="text-xs text-muted-foreground">
+            Leave empty to show for 30 days. After this day the post leaves the site's news lists; its own page and link keep working.
+          </p>
+          {published && post.expired && !dirty && (
+            <p className="text-xs font-medium text-ink">Expired: this post no longer shows on the lists. Choose a later day to show it again.</p>
+          )}
+        </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">

@@ -62,7 +62,8 @@ describe('a mirrored post that was never promoted', () => {
 
 describe('a promoted post', () => {
   it('has its page, in the list, with the address of its first posting', async () => {
-    await seedPost({ slug: 'a-real-story', source: 'facebook', facebookId: '888', promoted: true, title: 'A real story' })
+    // Still within its last day to show (migration 0110), so the public list has it.
+    await seedPost({ slug: 'a-real-story', source: 'facebook', facebookId: '888', promoted: true, title: 'A real story', activeUntil: '2999-12-31' })
     const list = await invoke(listGet, { path: '/api/posts' })
     expect((await list.json<{ posts: Array<{ slug: string }> }>()).posts.map((p) => p.slug)).toEqual(['a-real-story'])
     const one = await invoke(oneGet, { params: { slug: 'a-real-story' } })
