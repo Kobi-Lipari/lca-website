@@ -1,7 +1,8 @@
 // The app half of "works with no signal" (src/areas/workspace/offlineApp.ts): which build the page runs, how the
 // worker is registered and where it stands, and the files stored ahead of time.
 import { describe, expect, it, vi } from 'vitest'
-import { buildIdOf, CONSOLE_CHUNK_NAMES, loadedAssetUrls, preloadConsoleChunks, registerConsoleWorker, waitForWorker, workerState, workerUrl } from '@/areas/workspace/offlineApp'
+import { buildIdOf, CONSOLE_CHUNK_NAMES, loadedAssetUrls, notStoredAmong, preloadConsoleChunks, registerConsoleWorker, updateConsoleWorker, waitForWorker, workerState, workerUrl } from '@/areas/workspace/offlineApp'
+import { retireConsoleWorker } from '@/areas/workspace/retireWorker'
 
 const doc = (srcs: string[]) => ({ querySelectorAll: () => srcs.map((s) => ({ getAttribute: () => s })) }) as unknown as Pick<Document, 'querySelectorAll'>
 
@@ -72,11 +73,63 @@ describe('the files stored ahead of time', () => {
       async () => [{ name: 'One', ok: true }, { name: 'Two', ok: false }],
       async (u) => { fetched.push(u); if (u.endsWith('bad.js')) throw new Error('x') },
       () => ['/assets/a.js', '/assets/bad.js'],
+      async () => [],
     )
-    expect(out).toEqual([{ name: 'One', ok: true }, { name: 'Two', ok: false }])
+    expect(out.chunks).toEqual([{ name: 'One', ok: true }, { name: 'Two', ok: false }])
+    expect(out.notStored).toEqual([])
     expect(fetched).toEqual(['/assets/a.js', '/assets/bad.js'])
   })
   it('names the console, print, TV, pairings and standings pages', () => {
     expect([...CONSOLE_CHUNK_NAMES]).toEqual(['Event console', 'Print pages', 'Hall TV', 'Pairings', 'Standings'])
+  })
+})
+
+describe('looking each stored file up', () => {
+  it('names the files and the app page that no cache holds, tried a few times as the worker stores a file just after it answers', async () => {
+    const seen = new Map<string, number>()
+    const match = async (u: string) => {
+      seen.set(u, (seen.get(u) ?? 0) + 1)
+      if (u === '/assets/late.js') return seen.get(u)! >= 3 ? {} : undefined
+      return u === '/assets/gone.js' || u === '/' ? undefined : {}
+    }
+    const out = await notStoredAmong(['/assets/ok.js', '/assets/late.js', 'https://x.test/assets/gone.js?v=1'].map((u) => (u.startsWith('http') ? '/assets/gone.js' : u)), match, 5, 1)
+    expect(out).toEqual(['the app page', 'gone.js'])
+    expect(seen.get('/assets/late.js')).toBe(3)
+  })
+})
+
+describe('taking the worker back out when the switch is off', () => {
+  const worker = (url: string) => ({ scriptURL: `https://x.test${url}`, postMessage: vi.fn() })
+  const reg = (script: string, unregistered = true) => ({ active: worker(script), waiting: null, installing: null, unregister: vi.fn(async () => unregistered) })
+
+  it('tells each of the console\'s registrations to retire, unregisters it, and deletes the worker\'s stores and no one else\'s', async () => {
+    const mine = reg('/console-sw.js?v=b1')
+    const other = reg('/other-sw.js')
+    const nav = { serviceWorker: { getRegistrations: async () => [mine, other], register: vi.fn() } } as unknown as Pick<Navigator, 'serviceWorker'>
+    const deleted: string[] = []
+    const store = { keys: async () => ['lca-console-shell-b1', 'lca-console-shell-b0', 'workbox-x'], delete: async (n: string) => { deleted.push(n); return true } }
+    expect(await retireConsoleWorker(nav, store)).toEqual({ retired: 1 })
+    expect(mine.active.postMessage).toHaveBeenCalledWith({ type: 'retire' })
+    expect(mine.unregister).toHaveBeenCalled()
+    expect(other.unregister).not.toHaveBeenCalled()
+    expect(deleted).toEqual(['lca-console-shell-b1', 'lca-console-shell-b0'])
+  })
+  it('replaces a registration that cannot be removed with the killer version, and never throws', async () => {
+    const stuck = reg('/console-sw.js?v=b1', false)
+    const register = vi.fn(async () => ({}))
+    await retireConsoleWorker({ serviceWorker: { getRegistrations: async () => [stuck], register } } as unknown as Pick<Navigator, 'serviceWorker'>, null)
+    expect(register).toHaveBeenCalledWith('/console-sw.js?kill=1', { scope: '/' })
+    await expect(retireConsoleWorker({ serviceWorker: { getRegistrations: async () => { throw new Error('no') } } } as unknown as Pick<Navigator, 'serviceWorker'>, { keys: async () => { throw new Error('no') }, delete: async () => true })).resolves.toEqual({ retired: 0 })
+    expect(await retireConsoleWorker(null, null)).toEqual({ retired: 0 })
+  })
+})
+
+describe('Update now', () => {
+  it('tells a waiting worker to take over, and does nothing when none waits', async () => {
+    const waiting = { postMessage: vi.fn() }
+    expect(await updateConsoleWorker({ serviceWorker: { getRegistration: async () => ({ waiting }) } } as unknown as Pick<Navigator, 'serviceWorker'>)).toBe(true)
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'skip-waiting' })
+    expect(await updateConsoleWorker({ serviceWorker: { getRegistration: async () => ({ waiting: null }) } } as unknown as Pick<Navigator, 'serviceWorker'>)).toBe(false)
+    expect(await updateConsoleWorker(null)).toBe(false)
   })
 })

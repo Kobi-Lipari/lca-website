@@ -29,6 +29,17 @@ const params = new URL(self.location.href).searchParams
 const extra = (params.get('routes') || '').split(',').filter(Boolean)
 // Each release has a store of its own, named for the build the page that registered this worker was running.
 const STORE = PREFIX + (params.get('v') || 'dev').replace(/[^a-z0-9._-]/gi, '')
+const KILL = params.get('kill') === '1'
+// What an answer under /assets/ may be to be stored: never a page (the site answers an unknown address with its HTML).
+const STORABLE = /(javascript|ecmascript|css|font|woff|image|wasm|octet-stream)/i
+const storable = (res) => {
+  const type = (res.headers && res.headers.get('content-type')) || ''
+  return res.ok && STORABLE.test(type) && !/html/i.test(type)
+}
+
+async function deleteStores() {
+  for (const n of await caches.keys()) if (n.startsWith(PREFIX)) await caches.delete(n)
+}
 
 const ROUTES = [
   /^\/admin\/tournaments\/[^/]+\/?$/,
@@ -42,6 +53,7 @@ async function currentStore() {
 }
 
 self.addEventListener('install', (event) => {
+  if (KILL) { self.skipWaiting(); return }
   event.waitUntil((async () => {
     const response = await fetch(SHELL_URL, { cache: 'reload' })
     if (!response.ok) throw new Error(`The app shell answered ${response.status}`)
@@ -49,15 +61,30 @@ self.addEventListener('install', (event) => {
     const files = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]))]
     const store = await caches.open(STORE)
     await store.put(SHELL_URL, response)
-    await Promise.all(files.map(async (f) => {
+    const get = async (f) => {
       const r = await fetch(f)
-      if (!r.ok) throw new Error(`${f} answered ${r.status}`)
-      await store.put(f, r)
-    }))
+      if (!storable(r)) throw new Error(`${f} answered ${r.status} as ${(r.headers && r.headers.get && r.headers.get('content-type')) || 'something else'}`)
+      await store.put(f, r.clone())
+      return r
+    }
+    // The page's files, then the fonts its stylesheets name (woff2 only: every browser that can run the app reads it).
+    const got = await Promise.all(files.map(get))
+    const fonts = new Set()
+    for (let i = 0; i < files.length; i += 1) {
+      if (!files[i].endsWith('.css')) continue
+      for (const m of (await got[i].clone().text()).matchAll(/url\(["']?(\/assets\/[^)"']+\.woff2)/g)) fonts.add(m[1])
+    }
+    await Promise.all([...fonts].map(get))
+    // The icon sheet the console, print and TV pages draw from: kept when the site has it.
+    try { const icons = await fetch('/icons.svg'); if (icons.ok && /svg|xml/i.test(icons.headers.get('content-type') || '')) await store.put('/icons.svg', icons) } catch { /* the pages draw without it */ }
   })())
 })
 
 self.addEventListener('activate', (event) => {
+  if (KILL) {
+    event.waitUntil((async () => { await deleteStores(); await self.registration.unregister() })())
+    return
+  }
   event.waitUntil((async () => {
     // Only this release's store is kept; the older ones go now that nothing runs from them.
     for (const n of await caches.keys()) if (n.startsWith(PREFIX) && n !== STORE) await caches.delete(n)
@@ -86,7 +113,7 @@ async function asset(request) {
   const hit = await store.match(request)
   if (hit) return hit
   const net = await fetch(request)
-  if (net.ok) store.put(request, net.clone()).catch(() => undefined)
+  if (storable(net)) store.put(request, net.clone()).catch(() => undefined)
   return net
 }
 
@@ -100,11 +127,16 @@ self.addEventListener('fetch', (event) => {
     if (isRoute(url.pathname)) event.respondWith(navigate(request))
     return
   }
-  if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request))
+  if (url.pathname === '/icons.svg' || url.pathname.startsWith('/assets/')) event.respondWith(asset(request))
 })
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'version') {
+  const type = event.data && event.data.type
+  // A newer version takes over now: the page asks only when nothing is live and nothing waits to upload.
+  if (type === 'skip-waiting') self.skipWaiting()
+  // The console switch is off: this worker deletes its stores and goes.
+  if (type === 'retire') event.waitUntil(deleteStores().then(() => self.registration.unregister()))
+  if (type === 'version') {
     if (event.source) event.source.postMessage({ type: 'version', store: STORE })
   }
 })

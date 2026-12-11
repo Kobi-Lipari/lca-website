@@ -7,12 +7,17 @@
 // console and print pages use, and checks that the offline app worker is
 // running. It answers a checklist, so the screen can say "Ready, saved 6:42 PM,
 // 23 players" or exactly what is missing. Nothing here changes the event.
+//
+// Nothing is called saved because a write returned: each copy is read back from
+// the device and its size compared with what was written, each route file and
+// the app page are looked up in the worker's store, and a copy that was skipped
+// for its size or refused by a full device is listed as missing, by name.
 import { getLive, type LiveResponse } from '@/areas/live/api'
 import { adminGetRatingReport, adminGetTournamentManage, getTournament, type ApiRatingReport } from '@/lib/api'
 import { copyStore, type RecordStore } from './deviceStore'
-import { saveOfflineCopy, saveOfflineReport } from './offlineCopy'
-import { savePrintCopy } from './printCopy'
-import { CHUNK_FAILED, preloadConsoleChunks, waitForWorker, type ChunkResult, type WorkerState } from './offlineApp'
+import { loadOfflineCopy, OFFLINE_COPY_MAX_CHARS, saveOfflineCopy, saveOfflineReport, type KeepResult } from './offlineCopy'
+import { loadPrintCopy, savePrintCopy } from './printCopy'
+import { CHUNK_FAILED, preloadConsoleChunks, waitForWorker, type Preloaded, type WorkerState } from './offlineApp'
 
 export interface ReadyItem {
   key: 'event' | 'live' | 'print' | 'report' | 'pages' | 'worker'
@@ -22,6 +27,8 @@ export interface ReadyItem {
   missing?: string
   /** Not needed to be ready: a report cannot be built before the games are played. */
   optional?: boolean
+  /** For the worker: where it stands, so the screen can offer "Update now" when a newer version waits. */
+  state?: WorkerState
 }
 
 export interface Readiness {
@@ -40,13 +47,31 @@ export interface PrepareDeps {
   fetchLive?: typeof getLive
   fetchPage?: typeof getTournament
   fetchReport?: typeof adminGetRatingReport
-  chunks?: () => Promise<ChunkResult[]>
+  chunks?: () => Promise<Preloaded>
   worker?: () => Promise<WorkerState>
   store?: RecordStore
   now?: () => Date
 }
 
 const why = (err: unknown) => (err instanceof Error ? err.message : 'no answer')
+const size = (v: unknown) => JSON.stringify(v ?? null).length
+
+/** What a keep that did not go to plan means, in words; null when it was stored. */
+function keepProblem(result: KeepResult): string | null {
+  if (result === 'too-big') return `It is over ${OFFLINE_COPY_MAX_CHARS / 1_000_000} million characters, so it was not kept. Ask for the event to be split or the roster trimmed.`
+  if (result === 'failed') return 'This device refused to store it. Its storage may be full, or the browser is blocking site data.'
+  return null
+}
+
+/** Keeps something, reads it back, and answers the problem or null. */
+async function keepAndVerify(keep: () => Promise<KeepResult>, readBack: () => Promise<unknown>, wanted: unknown): Promise<string | null> {
+  const problem = keepProblem(await keep())
+  if (problem) return problem
+  const back = await readBack().catch(() => undefined)
+  if (back === undefined || back === null) return 'It was written but could not be read back from this device.'
+  if (size(back) !== size(wanted)) return 'It was written but what the device holds is not the same size, so it is not trusted.'
+  return null
+}
 
 export async function prepareForOffline(userId: string, eventId: string, deps: PrepareDeps = {}): Promise<Readiness> {
   const store = deps.store ?? copyStore()
@@ -58,41 +83,66 @@ export async function prepareForOffline(userId: string, eventId: string, deps: P
   try {
     const m = await (deps.fetchManage ?? adminGetTournamentManage)(eventId)
     players = m.roster.filter((p) => !p.withdrawn_at && !p.waitlisted_at).length
-    await saveOfflineCopy(userId, eventId, { tournament: m.tournament, roster: m.roster, games: m.games, directors: m.directors }, undefined, at, store)
-    items.push({ key: 'event', label: 'The event, its entries and their ratings', ok: true })
+    const data = { tournament: m.tournament, roster: m.roster, games: m.games, directors: m.directors }
+    const problem = await keepAndVerify(
+      () => saveOfflineCopy(userId, eventId, data, undefined, at, store),
+      async () => (await loadOfflineCopy<typeof data>(userId, eventId, store))?.data,
+      data,
+    )
+    items.push({ key: 'event', label: 'The event, its entries and their ratings', ok: !problem, missing: problem ?? undefined })
   } catch (err) {
     items.push({ key: 'event', label: 'The event, its entries and their ratings', ok: false, missing: `Could not load it: ${why(err)}` })
   }
 
   try {
     const r = await (deps.fetchLive ?? getLive)(eventId)
-    if (r.kind === 'changed') await savePrintCopy<LiveResponse>('live', userId, eventId, r.data, at, store)
-    items.push({ key: 'live', label: 'Pairings, results and standings', ok: r.kind === 'changed', missing: r.kind === 'changed' ? undefined : 'The server sent nothing new to keep' })
+    if (r.kind === 'changed') {
+      const problem = await keepAndVerify(
+        () => savePrintCopy<LiveResponse>('live', userId, eventId, r.data, at, store),
+        async () => (await loadPrintCopy<LiveResponse>('live', userId, eventId, store))?.data,
+        r.data,
+      )
+      items.push({ key: 'live', label: 'Pairings, results and standings', ok: !problem, missing: problem ?? undefined })
+    } else {
+      items.push({ key: 'live', label: 'Pairings, results and standings', ok: false, missing: 'The server sent nothing new to keep' })
+    }
   } catch (err) {
     items.push({ key: 'live', label: 'Pairings, results and standings', ok: false, missing: `Could not load them: ${why(err)}` })
   }
 
   try {
-    const d = await (deps.fetchPage ?? getTournament)(eventId)
-    await savePrintCopy('public', userId, eventId, { ...d, myRegistration: undefined }, at, store)
-    items.push({ key: 'print', label: 'What the print pages draw from', ok: true })
+    const d = { ...(await (deps.fetchPage ?? getTournament)(eventId)), myRegistration: undefined }
+    const problem = await keepAndVerify(
+      () => savePrintCopy('public', userId, eventId, d, at, store),
+      async () => (await loadPrintCopy<typeof d>('public', userId, eventId, store))?.data,
+      d,
+    )
+    items.push({ key: 'print', label: 'What the print pages draw from', ok: !problem, missing: problem ?? undefined })
   } catch (err) {
     items.push({ key: 'print', label: 'What the print pages draw from', ok: false, missing: `Could not load it: ${why(err)}` })
   }
 
   try {
     const report: ApiRatingReport = await (deps.fetchReport ?? adminGetRatingReport)(eventId)
-    await saveOfflineReport(userId, eventId, report, store)
-    items.push({ key: 'report', label: 'The rating report\'s inputs', ok: true, optional: true })
+    const problem = await keepAndVerify(
+      () => saveOfflineReport(userId, eventId, report, store),
+      async () => (await loadOfflineCopy<unknown, ApiRatingReport>(userId, eventId, store))?.report,
+      report,
+    )
+    items.push({ key: 'report', label: 'The rating report\'s inputs', ok: !problem, optional: true, missing: problem ?? undefined })
   } catch (err) {
     items.push({ key: 'report', label: 'The rating report\'s inputs', ok: false, optional: true, missing: `Not available yet (${why(err)}). It can be built once games are played.` })
   }
 
   // The worker first: the files are stored by it as they are asked for.
   const state = await (deps.worker ?? (() => waitForWorker(15_000)))()
-  const chunks = await (deps.chunks ?? preloadConsoleChunks)()
+  const { chunks, notStored } = await (deps.chunks ?? preloadConsoleChunks)()
   const failed = chunks.filter((c) => !c.ok).map((c) => c.name)
-  items.push({ key: 'pages', label: 'The console and print pages', ok: failed.length === 0, missing: failed.length ? `${CHUNK_FAILED}: ${failed.join(', ')}` : undefined })
+  const pagesMissing = [
+    failed.length ? `${CHUNK_FAILED}: ${failed.join(', ')}` : '',
+    notStored.length ? `Not stored on this device: ${notStored.join(', ')}` : '',
+  ].filter(Boolean).join('. ')
+  items.push({ key: 'pages', label: 'The console and print pages', ok: pagesMissing === '', missing: pagesMissing || undefined })
 
   const workerMissing: Record<WorkerState, string | undefined> = {
     ready: undefined,
@@ -101,7 +151,7 @@ export async function prepareForOffline(userId: string, eventId: string, deps: P
     installing: 'The offline app is still being saved. Wait a minute and run this again.',
     waiting: 'A newer version of the offline app is waiting. Close the other tabs of this site and reload once with a signal.',
   }
-  items.push({ key: 'worker', label: 'Reloading with no signal', ok: state === 'ready', missing: workerMissing[state] })
+  items.push({ key: 'worker', label: 'Reloading with no signal', ok: state === 'ready', missing: workerMissing[state], state })
 
   const readiness: Readiness = { savedAt: at.toISOString(), players, items }
   try { await store.put(readyKey(userId, eventId), JSON.stringify(readiness)) } catch { /* shown this time; not kept */ }

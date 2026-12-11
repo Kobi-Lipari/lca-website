@@ -68,11 +68,11 @@ export const CHUNK_FAILED = 'Could not load'
 
 export interface ChunkResult { name: string; ok: boolean }
 
-/** Every file under /assets/ this page has loaded so far, from the browser's own record of them. */
+/** Every file under /assets/ this page has loaded so far (scripts, styles, fonts, pictures), from the browser's own record of them. */
 export function loadedAssetUrls(perf: Pick<Performance, 'getEntriesByType'> | null = typeof performance === 'undefined' ? null : performance): string[] {
   try {
     const names = (perf?.getEntriesByType('resource') ?? []).map((e) => e.name)
-    return [...new Set(names.filter((n) => /\/assets\/[^/?#]+\.(js|css)(\?|$)/.test(n)))]
+    return [...new Set(names.filter((n) => /\/assets\/[^/?#]+\.(js|css|woff2?|ttf|otf|svg|png|jpe?g|webp|avif)(\?|$)/.test(n)))]
   } catch {
     return []
   }
@@ -98,12 +98,50 @@ export async function loadRouteFiles(): Promise<ChunkResult[]> {
   return out
 }
 
+export interface Preloaded {
+  chunks: ChunkResult[]
+  /** Files the worker should hold now and does not (by file name), after asking again for each. */
+  notStored: string[]
+}
+
+/** The names, among `urls` and the app shell, that no cache holds. `match` is caches.match; tried a few times, as the worker stores a file just after it answers. */
+export async function notStoredAmong(
+  urls: readonly string[],
+  match: (url: string) => Promise<unknown> = (u) => (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(u)),
+  tries = 8,
+  waitMs = 250,
+): Promise<string[]> {
+  let missing = ['/', ...urls]
+  for (let i = 0; i < tries && missing.length > 0; i += 1) {
+    if (i > 0) await new Promise((r) => setTimeout(r, waitMs))
+    const checked = await Promise.all(missing.map(async (u) => ((await match(u).catch(() => undefined)) ? null : u)))
+    missing = checked.filter((u): u is string => u !== null)
+  }
+  return missing.map((u) => (u === '/' ? 'the app page' : (u.split('/').pop() ?? u).split('?')[0]))
+}
+
 export async function preloadConsoleChunks(
   load: () => Promise<ChunkResult[]> = loadRouteFiles,
   fetchFile: (url: string) => Promise<unknown> = (u) => fetch(u),
   assets: () => string[] = loadedAssetUrls,
-): Promise<ChunkResult[]> {
-  const out = await load()
-  await Promise.all(assets().map((u) => Promise.resolve(fetchFile(u)).catch(() => undefined)))
-  return out
+  stored: (urls: readonly string[]) => Promise<string[]> = (urls) => notStoredAmong(urls),
+): Promise<Preloaded> {
+  const chunks = await load()
+  const urls = assets()
+  await Promise.all(urls.map((u) => Promise.resolve(fetchFile(u)).catch(() => undefined)))
+  return { chunks, notStored: await stored(urls) }
+}
+
+const WORKER_SCOPE = '/'
+
+/** A newer version of the worker is waiting: tell it to take over now, and answer when this page is under it. Never throws. */
+export async function updateConsoleWorker(nav: Pick<Navigator, 'serviceWorker'> | null = typeof navigator === 'undefined' ? null : navigator): Promise<boolean> {
+  try {
+    const reg = nav?.serviceWorker ? await nav.serviceWorker.getRegistration(WORKER_SCOPE) : undefined
+    if (!reg?.waiting) return false
+    reg.waiting.postMessage({ type: 'skip-waiting' })
+    return true
+  } catch {
+    return false
+  }
 }

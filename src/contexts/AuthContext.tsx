@@ -21,7 +21,7 @@ import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/rol
 import { clearKeptCard } from '@/areas/membership/useMyCard'
 import { afterSettled, knownSignedOut, loadAuthClient, whenClientCreated } from '@/lib/authClient'
 import { FEATURES } from '@/lib/features'
-import { forgetOfflineIdentity, keepOfflineIdentity, restoreOfflineIdentity } from './offlineIdentity'
+import { forgetOfflineIdentity, keepOfflineIdentity, removeStoredSessions, restoreOfflineIdentity } from './offlineIdentity'
 
 interface ImpersonationTarget {
   /** Needed to pair the audit log's start and end entries. */
@@ -197,6 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const memberInHand = useRef<ApiMember | null>(null)
   /** The user of the session the listener last heard, so it can tell the same person coming back from a new one. */
   const lastUserId = useRef<string | null>(null)
+  /** True while the page runs as the person from the kept profile, because the library has no session to give. */
+  const restoredOffline = useRef(false)
 
   useEffect(() => {
     memberInHand.current = member
@@ -260,28 +262,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * page builds it, so no event a sign-in link raises is missed.
    */
   const listenToAuth = useCallback((supabase: SupabaseClient) => {
+    // The library may take its time to say there is no session: with an expired one and no signal it retries the
+    // renewal for about half a minute before it answers. Where the browser already knows it is offline, the kept
+    // person is restored at once instead of leaving the page on "Loading..." for that long.
+    const restoreNow = () => {
+      const offline = FEATURES.consoleOutbox ? restoreOfflineIdentity() : null
+      if (!offline) return
+      restoredOffline.current = true
+      lastUserId.current = offline.user.id
+      setUser(offline.user)
+      setMember(offline.profile.member)
+      setSeats(offline.profile.seats)
+      setManagedClubs(offline.profile.managedClubs)
+      setDirectedTournaments(offline.profile.directedTournaments)
+      setLoading(false)
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) restoreNow()
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      if (!initialSession && restoredOffline.current) { setLoading(false); return }
       currentToken.current = initialSession?.access_token ?? null
       setSession(initialSession)
       setUser(initialSession?.user ?? null)
       setLoading(false)
       // No session, but the library still holds this person's stored one: its token ran out with no signal to renew
       // it. Run as them (offline) until it renews, so the console and the outbox stay open.
-      const offline = !initialSession && FEATURES.consoleOutbox ? restoreOfflineIdentity() : null
-      if (offline) {
-        lastUserId.current = offline.user.id
-        setUser(offline.user)
-        setMember(offline.profile.member)
-        setSeats(offline.profile.seats)
-        setManagedClubs(offline.profile.managedClubs)
-        setDirectedTournaments(offline.profile.directedTournaments)
-      }
+      if (!initialSession) restoreNow()
     })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
-      if (event === 'SIGNED_OUT') forgetOfflineIdentity()
+      // The library says "no session" when it cannot renew an expired one with no signal (INITIAL_SESSION after a
+      // failed renewal, or a token refresh that did not go): that is not a sign-out. While the page runs as the kept
+      // person, only a real sign-out, or a session that arrives, changes who it is.
+      if (restoredOffline.current && !nextSession && event !== 'SIGNED_OUT') return
+      if (nextSession) restoredOffline.current = false
+      if (event === 'SIGNED_OUT') {
+        restoredOffline.current = false
+        forgetOfflineIdentity()
+      }
       currentToken.current = nextSession?.access_token ?? null
       const sameUser = !!nextSession?.user && lastUserId.current === nextSession.user.id
       lastUserId.current = nextSession?.user?.id ?? null
@@ -310,6 +329,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // 401 or any other 4xx), a different person or no member yet clears
           // as before.
           const status = err instanceof ApiError ? err.status : null
+          // A plain no from the server about this person: the kept profile is not theirs to run on any more.
+          if (status === 401 || status === 403) forgetOfflineIdentity()
           const couldNotAnswer = status === null || status >= 500 || status === 408 || status === 429
           if (couldNotAnswer && sameUser && memberInHand.current) return
           setMember(null)
@@ -500,13 +521,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    await startAuth.current()
-    const supabase = await loadAuthClient()
-    await supabase.auth.signOut()
+    // Signing out always works, with or without a signal. The library's own sign-out needs the network to end the
+    // session on the server; with none it answers an error and keeps the session stored. So: try it, fall back to
+    // ending it on this device only, and then remove what is stored here whatever the library said. Nothing scary is
+    // shown for any of it. The outbox and the copies kept per person are left exactly as they are.
+    try {
+      await startAuth.current()
+      const supabase = await loadAuthClient()
+      const { error } = await supabase.auth.signOut()
+      if (error) await supabase.auth.signOut({ scope: 'local' })
+    } catch { /* offline, or the library could not be loaded: this device is signed out below all the same */ }
+    removeStoredSessions()
+    forgetOfflineIdentity()
+    restoredOffline.current = false
+    currentToken.current = null
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
     clearKeptCard()
     setImpersonating(null)
+    setSession(null)
+    setUser(null)
     setMember(null)
     setSeats([])
     setManagedClubs([])

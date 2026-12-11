@@ -19,7 +19,7 @@ import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, 
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 import { warmPrintCopies } from './printCopy'
 import { loadReadiness, prepareForOffline, type Readiness } from './prepareOffline'
-import { registerConsoleWorker } from './offlineApp'
+import { registerConsoleWorker, updateConsoleWorker } from './offlineApp'
 import { buildEventFile, buildStandingsCsv, closedRound, downloadText, eventFileName, keepEventFile, loadKeptEventFile } from './eventFile'
 
 interface Loaded {
@@ -78,6 +78,15 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     if (!outbox || !userId || !id) return
     setPreparing(true)
     try { setReadiness(await prepareForOffline(userId, id)) } finally { setPreparing(false) }
+  }
+
+  /** "Update now": a newer version waits, and nothing is live (the event is not under way) or waiting to upload. */
+  const workerWaiting = readiness?.items.find((i) => i.key === 'worker')?.state === 'waiting'
+  const canUpdateNow = Boolean(outbox && workerWaiting && data && data.tournament.status !== 'active' && held.length === 0)
+  const updateNow = async () => {
+    if (!canUpdateNow) return
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+    await updateConsoleWorker()
   }
 
   /** The event file as the screen shows it: the server's copy with what waits laid over it. */
@@ -474,7 +483,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     keyboard: Boolean(outbox),
     resolveConflict, dismissRefused, retryRefused,
     downloadEventFile, downloadStandings, downloadKeptFile, keptFile,
-    readiness, preparing, getReady,
+    readiness, preparing, getReady, canUpdateNow, updateNow,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,
     reload,

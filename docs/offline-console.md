@@ -67,3 +67,34 @@ Signing out never deletes the outbox.
 - The pairing engine runs on the server; pairing, colour swaps and finishing the event need a signal.
 - Issue notes are not built (there is no notes API).
 - A browser with no service worker support keeps the console working as long as the page stays open.
+
+## Updating the offline app
+
+A new release's worker installs and then **waits**; it takes over only when every tab running the old one is closed, so a
+release never changes the app under an event that is running. To force an update an organizer has two ways:
+
+1. Close every tab of the site on the device (the console, print and TV pages included) and open the console again with a
+   signal. The new version takes over on that load.
+2. In the console's Get ready for offline panel, **Update now** appears when a newer version is waiting, nothing waits to
+   upload and no event is under way (its status is not Active). It makes the waiting version take over and reloads the page.
+   It is never offered while results wait to upload or while the event is Active.
+
+## Switching it off
+
+With `consoleOutbox` off (the shipped state), every page load asks each registration of `/console-sw.js` to retire, unregisters
+it and deletes the worker's stores (`lca-console-shell-*`), once per load; if a registration cannot be removed, the page
+registers `/console-sw.js?kill=1`, a version that takes over at once, deletes the stores and unregisters itself. The kept
+copies and the outbox in IndexedDB and localStorage are not deleted by this.
+
+## Signing out
+
+Sign-out always works with or without a signal: it ends the session on the server when it can, ends it on this device
+otherwise, and in every case removes the library's stored session and the kept profile and shows the signed-out page,
+saying nothing alarming. The outbox and the per-user copies stay on the device and are not cleared.
+
+## How "Get ready" checks itself
+
+Each copy it saves (event, live answer, print answer, report) is read back from the device and its size compared with
+what was written; every route file it loads and the app page are looked up in the worker's store; and a copy skipped for
+being over 2 million characters, or refused by a full device, is listed as missing by name. "Ready" is said only when every
+required item checks out. The kept sign-in profile expires after 36 hours.

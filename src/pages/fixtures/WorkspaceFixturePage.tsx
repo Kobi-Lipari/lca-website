@@ -99,7 +99,7 @@ function LiveConsole() {
       {c.offlineCopyAt && <p role="status">Offline copy from {c.offlineCopyAt}</p>}
       {c.refreshFailedAt && <p role="status">Could not refresh, showing the last copy.</p>}
       <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
-      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} />}
+      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} onUpdate={c.canUpdateNow ? () => void c.updateNow() : undefined} />}
       {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
       {c.error && <p role="alert">{c.error}</p>}
       <EventConsole

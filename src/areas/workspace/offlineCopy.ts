@@ -41,24 +41,34 @@ export async function loadOfflineCopy<T, R = unknown>(userId: string, eventId: s
   }
 }
 
-/** Keeps `data` as the event's offline copy, with the report already held unless a new one is given. A failed write or an oversize copy is ignored. */
-export async function saveOfflineCopy<T, R>(userId: string, eventId: string, data: T, report?: R | null, now = new Date(), store: RecordStore = copyStore()): Promise<void> {
+/** How a keep went: it was stored, it was over the size cap and skipped, or this device refused it. */
+export type KeepResult = 'saved' | 'too-big' | 'failed'
+
+/**
+ * Keeps `data` as the event's offline copy, with the report already held unless a new one is given. The console's own
+ * keeping ignores the answer (the copy is a convenience); "Get ready for offline" reads it, and reads the copy back.
+ */
+export async function saveOfflineCopy<T, R>(userId: string, eventId: string, data: T, report?: R | null, now = new Date(), store: RecordStore = copyStore()): Promise<KeepResult> {
   try {
     const held = report === undefined ? await loadOfflineCopy<T, R>(userId, eventId, store) : null
     const copy: OfflineCopy<T, R> = { savedAt: now.toISOString(), data, report: report === undefined ? (held?.report ?? null) : report }
     const text = JSON.stringify(copy)
-    if (text.length > OFFLINE_COPY_MAX_CHARS) return
-    await store.put(copyKey(userId, eventId), text)
-  } catch { /* the copy is a convenience */ }
+    if (text.length > OFFLINE_COPY_MAX_CHARS) return 'too-big'
+    return (await store.put(copyKey(userId, eventId), text)).persisted ? 'saved' : 'failed'
+  } catch {
+    return 'failed'
+  }
 }
 
 /** Keeps the rating report with the event's copy, leaving the rest as it was. */
-export async function saveOfflineReport<R>(userId: string, eventId: string, report: R, store: RecordStore = copyStore()): Promise<void> {
+export async function saveOfflineReport<R>(userId: string, eventId: string, report: R, store: RecordStore = copyStore()): Promise<KeepResult> {
   try {
     const held = await loadOfflineCopy<unknown, R>(userId, eventId, store)
-    if (!held) return
+    if (!held) return 'failed'
     const text = JSON.stringify({ ...held, report })
-    if (text.length > OFFLINE_COPY_MAX_CHARS) return
-    await store.put(copyKey(userId, eventId), text)
-  } catch { /* ignored */ }
+    if (text.length > OFFLINE_COPY_MAX_CHARS) return 'too-big'
+    return (await store.put(copyKey(userId, eventId), text)).persisted ? 'saved' : 'failed'
+  } catch {
+    return 'failed'
+  }
 }
