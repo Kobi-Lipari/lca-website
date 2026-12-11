@@ -209,7 +209,8 @@ export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/l
             const c = byName.get(name)
             if (!c) return
             for (const dep of c.imports) visit(dep)
-            if (!already.has(name)) files.push(`/${name}`)
+            // The heritage stylesheet's loader stays out of every page's head (test/unit/heritage-edges.test.ts); the browser finds it as the page's files load.
+            if (!already.has(name) && !/^assets\/ThemeScope-/.test(name)) files.push(`/${name}`)
           }
           visit(chunk.fileName)
           return files
@@ -231,7 +232,8 @@ export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/l
         for (const { pattern, page, style } of ROUTE_PRELOADS) {
           const chunk = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith(`/src/pages/${page}.tsx`))
           if (!chunk) continue
-          const files = filesOf(chunk)
+          // The page's own file is imported, not just preloaded: the browser then finds the files it imports as soon as it has it, and fetches them beside the first script.
+          const files = filesOf(chunk).map((f) => (f === `/${chunk.fileName}` ? `js:${f}` : f))
           // A stylesheet is named with a leading "css:" so the script adds it as a style preload.
           const sheet = style ? Object.keys(bundle).find((name) => new RegExp(`^assets/${style}-[\\w-]+\\.css$`).test(name)) : undefined
           table.push([pattern.source, sheet ? [...files, `css:/${sheet}`] : files])
@@ -243,7 +245,7 @@ export function routePreloadPlugin(featuresFile = path.resolve(__dirname, 'src/l
         const libraryFiles = library ? filesOf(library) : []
         if (table.length === 0 && libraryFiles.length === 0 && entryFiles.length === 0) return undefined
         const rows = table.map(([source, files]) => `[new RegExp(${JSON.stringify(source)}),${JSON.stringify(files)}]`).join(',')
-        const add = 'function a(h){var l=document.createElement("link"),c=h.indexOf("css:")===0;l.rel=c?"preload":"modulepreload";if(c){l.as="style";l.crossOrigin=""}l.href=c?h.slice(4):h;document.head.appendChild(l)}'
+        const add = 'function a(h){if(h.indexOf("js:")===0){import(h.slice(3)).catch(function(){});return}var l=document.createElement("link"),c=h.indexOf("css:")===0;l.rel=c?"preload":"modulepreload";if(c){l.as="style";l.crossOrigin=""}l.href=c?h.slice(4):h;document.head.appendChild(l)}'
         const script =
           `(function(){${add}var p=location.pathname,t=[${rows}],e=${JSON.stringify(entryFiles)};for(var z=0;z<e.length;z++)a(e[z]);` +
           `for(var i=0;i<t.length;i++)if(t[i][0].test(p)){for(var j=0;j<t[i][1].length;j++)a(t[i][1][j]);break}` +
@@ -282,14 +284,16 @@ export default defineConfig({
         // ask for the sign-in library.
         codeSplitting: {
           groups: [
+            // Vite's loader for files fetched on demand keeps the file of its own name (test/unit/heritage-edges.test.ts drives it).
+            { name: 'preload-helper', priority: 20, test: /vite[\\/]preload-helper/ },
             { name: 'features', test: /[\\/]src[\\/]lib[\\/]features\.ts$/ },
             // The small modules the first script and most pages share, and the router and React, as one file instead of fifteen: a request costs a round trip on a slow line.
-            { name: 'core', test: /([\\/]node_modules[\\/](react|react-router)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge)|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/]searchText)\.ts$)/ },
-            // What the live pages and the tournament pages share, one file in place of fifteen.
-            { name: 'live', test: /([\\/]domain[\\/]format[\\/](score|clock|centralTime)\.ts$)|([\\/]src[\\/](areas[\\/]events[\\/]components[\\/](PrizeWinners|PreviewBanner)|components[\\/](ui[\\/](filter-chip|table)|ResultCell|ThemeScope)|areas[\\/]live[\\/](components[\\/](Crosstable|StandingsTable|LivePageFrame|LiveStatus|TextSizeMenu)|prefs|textSize|updatedWords)|hooks[\\/](useNow|useLivePoll)|lib[\\/](scopeStylesheets|themeScopes))\.tsx?$)/ },
+            { name: 'core', test: /([\\/]node_modules[\\/](react|react-router)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/]useNow|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge)|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
             // The icons the pages draw, one file in place of one request for each.
             { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](icons|createLucideIcon)/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
+            // What the live pages and the tournament pages share, one file in place of fifteen.
+            { name: 'live', test: /([\\/]domain[\\/]format[\\/](score)\.ts$)|([\\/]src[\\/](areas[\\/]events[\\/]components[\\/](PrizeWinners|PreviewBanner)|components[\\/](ui[\\/](filter-chip|table)|ResultCell)|areas[\\/]live[\\/](components[\\/](Crosstable|StandingsTable|LiveStatus|TextSizeMenu)|prefs|textSize|updatedWords)|hooks[\\/](useLivePoll))\.tsx?$)/ },
           ],
         },
       },

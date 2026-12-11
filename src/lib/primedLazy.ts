@@ -14,14 +14,19 @@ export function primeFirstPage(pathname: string): Promise<void> {
   return routes.find((r) => r.pattern.test(pathname))?.prime() ?? Promise.resolve()
 }
 
-function primedLazy(load: () => Promise<{ default: ComponentType }>, pattern: RegExp) {
+function primedLazy(load: () => Promise<{ default: ComponentType }>) {
   let loaded: ComponentType | null = null
   const Lazy = lazy(() => load().then((m) => { loaded = m.default; return m }))
   const Page = () => createElement(loaded ?? Lazy)
   Page.prime = () => load().then((m) => { loaded = m.default }, () => {})
-  routes.push({ pattern, prime: Page.prime })
   return Page
 }
 
-/** Written as primed.lazy(() => import(...), pattern), the shape of lazy(() => import(...)) that src/App.tsx's pages keep. */
-export const primed = { lazy: primedLazy }
+/** Written as primed.lazy(() => import(...)), the shape of lazy(() => import(...)) that src/App.tsx's pages keep. */
+export const primed = {
+  lazy: primedLazy,
+  /** Names the address a page is drawn at, so main.tsx can fetch it ahead of the first draw. */
+  route(page: { prime: () => Promise<void> }, pattern: RegExp) {
+    routes.push({ pattern, prime: page.prime })
+  },
+}
