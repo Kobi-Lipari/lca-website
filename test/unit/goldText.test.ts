@@ -832,6 +832,7 @@ describe('the gold guard on the tree', () => {
     // its default, its line read from the new footer's file the same way.
     const sheet = read('src/components/layout/MobileMenu.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(sheet).toBeGreaterThan(0)
+    const colophon = read('src/components/layout/ColophonFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     const newFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(newFooter).toBeGreaterThan(0)
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
@@ -857,7 +858,8 @@ describe('the gold guard on the tree', () => {
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
       ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
-      'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
+      `src/components/layout/ColophonFooter.tsx:${colophon} <AppearanceControl> on=light -> light`,
+      'src/components/layout/Footer.tsx:117 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
@@ -1218,7 +1220,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the footer\'s heading moved to gold-ink on its navy',
       { file: 'src/components/layout/Footer.tsx', from: 'tracking-widest text-lca-gold', to: 'tracking-widest text-gold-ink' },
-      'src/components/layout/Footer.tsx:94 ',
+      'src/components/layout/Footer.tsx:95 ',
       'sits on a navy ground',
     ],
     [
