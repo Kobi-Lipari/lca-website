@@ -138,7 +138,8 @@ describe('LcaMark: the favicon\'s rook, in the colour of its words', () => {
     // chrome design review that followed decision 118 the new footer's brand block (src/components/layout/SiteFooter.tsx),
     // white on its navy, a size alone too.
     // And since WS07 the centre of an LCA event's QR code (src/areas/live/components/QrCode.tsx), a size alone on its white square.
-    expect(calls).toHaveLength(9)
+    // And since the homepage's Clubs band (homeClubsV2) the map of Louisiana (src/components/home/ClubsMapBand.tsx), a size alone inside its own SVG as the seal does, coloured by the group around it.
+    expect(calls).toHaveLength(10)
     expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
     expect(calls.filter((c) => c.startsWith('src/components/Seal.tsx: '))).toHaveLength(1)
     for (const call of calls) {
