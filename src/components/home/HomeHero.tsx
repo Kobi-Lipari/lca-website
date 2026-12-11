@@ -126,12 +126,12 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
-  const shell = 'rounded-2xl p-[22px] text-white'
+  const panelClass = 'rounded-2xl p-[22px] text-white'
   const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
   if (!event) {
     return (
-      <div data-slot="glass-panel" data-ring-ground="navy" className={shell} style={glass}>
+      <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
         <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>Nothing on the calendar right now.</h2>
         <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Clubs meet all year, so there is always a game to find.</p>
@@ -153,7 +153,7 @@ function GlassPanel({ events, event, now }: { events: readonly UnifiedTournament
   const allText = summary.count > 0 ? `All ${summary.count} events →` : 'All events →'
 
   return (
-    <div data-slot="glass-panel" data-ring-ground="navy" className={shell} style={glass}>
+    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
         {countdown && (
@@ -227,7 +227,9 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   return (
-    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white [background:#0D1322] dark:[background:#0B0E15]">
+    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white">
+      <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
+      <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
       <img
         src={heroPhoto}
         alt=""
