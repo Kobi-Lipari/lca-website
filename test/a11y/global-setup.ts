@@ -8,6 +8,9 @@
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
 //      on are turned off again, and nothing else changes.
+//      homeV2, which the app ships on, is off in every accessibility build unless the build names it (src/lib/features.ts), so the
+//      specs that read the site's chrome on / read the old home page, header and footer as they always did; the new home page, its
+//      masthead and its colophon are read by the a11y-home build, which names homeV2, and the a11y-masthead build.
 //      a11y-on turns on the new look, the heritage look and the five switches
 //      of the new header, menus, footer, search and event strip, which show
 //      only with the new look on as well (chromeOn in src/lib/nav.ts).
@@ -188,7 +191,7 @@ export interface A11yHomeVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_HOME_VARIANT: A11yHomeVariant = {
   name: 'a11y-home',
   dist: 'dist-a11y-home',
-  flags: `${a11yOnFlags()},newHome`,
+  flags: `${a11yOnFlags()},newHome,homeV2`,
   port: 8805,
   inspectorPort: 9235,
   persist: `${A11Y_PERSIST}/home`,

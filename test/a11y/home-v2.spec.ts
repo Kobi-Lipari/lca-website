@@ -96,7 +96,7 @@ test.describe('the whole new homepage', () => {
       expect(t.keys.length, `items at ${width}`).toBeGreaterThanOrEqual(1)
       expect(t.keys).toEqual(TRUST_AT[width].slice(0, t.keys.length))
       expect(Math.max(...t.tops), 'one line').toBeLessThan(Math.min(...t.bottoms))
-      expect(t.height).toBeLessThanOrEqual(34)
+      expect(t.height, 'one line: a single 44 pixel target tall').toBeLessThanOrEqual(46)
       expect(t.white).toBe('nowrap')
       expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth + 1)
     })

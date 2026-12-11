@@ -45,7 +45,7 @@ export function HomeHeroSearch() {
       role="search"
       onSubmit={send}
       data-slot="home-hero-search"
-      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1.5 pr-1.5 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
+      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
       style={{ background: '#FFFFFF', color: '#5A6275', outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
@@ -64,7 +64,7 @@ export function HomeHeroSearch() {
       />
       <button
         type="submit"
-        className="min-h-9 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
+        className="min-h-11 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
         style={{ background: '#1A2744', color: '#FFFFFF' }}
       >
         Search
