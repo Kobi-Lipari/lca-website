@@ -37,8 +37,8 @@ describe('the News build', () => {
   it('is a build of its own, the a11y-on build\'s switches and newNews, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_NEWS_VARIANT.flags).toBe(`${on.flags},newNews`)
-    // The live pages build (WS07) comes after it.
-    expect(A11Y_ALL_VARIANTS.at(-3)).toBe(A11Y_NEWS_VARIANT)
+    // The live pages build and the follow star's (WS07) come after it.
+    expect(A11Y_ALL_VARIANTS.at(-4)).toBe(A11Y_NEWS_VARIANT)
   })
 
   it('has its own folder, port, inspector port and database, shared with no other build', () => {

@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { AdminNewsRow, ClearinghouseResponse, CompletedTournamentLine, NewsFeedResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { AdminNewsRow, ClearinghouseResponse, CompletedTournamentLine, EventsResponse, NewsFeedResponse, PartnerEventResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -147,6 +147,21 @@ export interface ApiNewsItem {
 export async function getClearinghouse(upcoming: boolean, view?: 'home'): Promise<ClearinghouseResponse> {
   const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}${view ? `&view=${view}` : ''}`)
   return response.json()
+}
+
+/**
+ * The events list (GET /api/events): the LCA's listed events and the partners' listings in one shape. `query` is
+ * the filter text domain/events/discovery.ts's apiQueryString writes, "" or "?when=weekend&type=blitz".
+ */
+export async function getEvents(query: string, signal?: AbortSignal): Promise<EventsResponse> {
+  const response = await fetch(`/api/events?${query.replace(/^\?/, '')}`, { signal })
+  return handleResponse<EventsResponse>(response)
+}
+
+/** One partner listing for its page, /tournaments/p/:slug, with the other events in its city. A slug that is not one throws the server's 404. */
+export async function getPartnerEvent(slug: string, signal?: AbortSignal): Promise<PartnerEventResponse> {
+  const response = await fetch(`/api/events/partner/${encodeURIComponent(slug)}`, { signal })
+  return handleResponse<PartnerEventResponse>(response)
 }
 
 /** What the News page reads (WS10): Latest, Recent tournaments and From the clubs, under the filters in the address. */

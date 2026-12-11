@@ -5,7 +5,8 @@
 //   0 12 * * *   daily tournament emails, then the clubs' 14 days
 //   */5 * * * *  the scheduled newsletter, then the scheduled letters to
 //                chosen people, then the campaign sweep, then the rest of
-//                each "Email all entrants" send, then the clubs' monthly
+//                each "Email all entrants" send, then the round-ready emails
+//                (two phases, behind roundAlerts), then the clubs' monthly
 //                check on the first Monday of the month
 //
 // The name is historical — it predates the sweep, and see the note in
@@ -126,6 +127,7 @@ import { runMonthlyCheck } from '../../../functions/utils/clubs/monthlyCheck'
 import { MAX_SENDS as CLOCK_SENDS, runReportClock } from '../../../functions/utils/clubs/reportClock'
 import { isCheckDue } from '../../../domain/clubs/monthlyCheck'
 import { CLUB_KEEPERS_ON } from '../../../functions/utils/clubs/pages'
+import { expireStaleAlerts, roundAlertsWaiting, sendRoundAlerts } from '../../../functions/utils/live/roundAlerts'
 import { anyStuckJob, retentionDue, runScanRetention, runStuckSweep, SCAN_RETENTION_JOB, SCAN_SWEEP_JOB } from '../../../functions/utils/scan/retention'
 
 interface Env {
@@ -235,6 +237,29 @@ const CHECK_NO_KEY_LOG = 'club monthly check: due, but no signing key long enoug
 
 /** The one log line of a daily run whose reminders left the 14 days less than their bound; it names no one. */
 const CLOCK_WAITS_LOG = 'club report clock: the reminders left less than its share of outside calls; it runs at the next daily run'
+
+/** The run record names of the two round-email phases, as the admin's automations list shows them. */
+export const ROUND_ALERT_EXPIRY_JOB = 'five_minute:round_alert_expiry'
+export const ROUND_ALERTS_JOB = 'five_minute:round_alerts'
+
+/**
+ * The round-ready emails (WS07), two phases of their own so one failing never stops the other: the expiry of the
+ * queued emails too old to be of use, then the send of what is queued, quiet hours holding a row for morning
+ * (functions/utils/live/roundAlerts.ts). With the switch off, or nothing queued, a phase reads once and writes no run
+ * record; with the switch on and the tables not yet there, the run says so and is recorded as ok.
+ */
+async function roundAlertExpiry(env: Env): Promise<void> {
+  if (!(await roundAlertsWaiting(env.DB))) return
+  const report = await recordRun(env.DB, ROUND_ALERT_EXPIRY_JOB, () => expireStaleAlerts(env.DB))
+  console.log(`round alert expiry: ${report.detail ?? report.outcome}`)
+}
+
+async function roundAlerts(env: Env): Promise<void> {
+  if (!(await roundAlertsWaiting(env.DB))) return
+  const report = await recordRun(env.DB, ROUND_ALERTS_JOB, () => sendRoundAlerts(env))
+  // One plain line, naming no person and no address.
+  console.log(`round alerts: ${report.detail ?? report.outcome}`)
+}
 
 /**
  * Mail set off by a person's action that the service turned away for a passing reason, sent again after its wait
@@ -590,6 +615,8 @@ export default {
         const report = await recordRun(env.DB, SCAN_SWEEP_JOB, () => runStuckSweep(env.DB))
         console.log(`scanner stuck jobs: ${report.detail ?? report.outcome}`)
       })
+      await phase('round alert expiry', () => roundAlertExpiry(env))
+      await phase('round alerts', () => roundAlerts(env))
       // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
       if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
       return

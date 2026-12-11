@@ -42,7 +42,7 @@ describe('the Membership and Give build', () => {
 
   it('has its own folder, port, inspector port and database, shared with no other build', () => {
     const { dist, port, inspectorPort, persist } = A11Y_MEMBERSHIP_VARIANT
-    expect([dist, port, inspectorPort, persist]).toEqual(['dist-a11y-membership', 8812, 9242, `${A11Y_PERSIST}/membership`])
+    expect([dist, port, inspectorPort, persist]).toEqual(['dist-a11y-membership', 8814, 9244, `${A11Y_PERSIST}/membership`])
     for (const v of A11Y_ALL_VARIANTS.filter((x) => x !== A11Y_MEMBERSHIP_VARIANT)) {
       expect(v.dist).not.toBe(dist)
       expect(v.port).not.toBe(port)
@@ -56,7 +56,7 @@ describe('the Membership and Give build', () => {
     const { projects } = await configFor('a11y-on,a11y-off,a11y-membership')
     const project = projects.find((p) => p.name === 'a11y-membership')!
     expect(specs.filter((f) => runs(project, f)).sort()).toEqual([...own].sort())
-    expect(project.use?.baseURL).toBe('http://127.0.0.1:8812')
+    expect(project.use?.baseURL).toBe('http://127.0.0.1:8814')
     for (const name of ['a11y-on', 'a11y-off']) {
       const other = projects.find((p) => p.name === name)!
       for (const file of own) expect(runs(other, file), `${name} runs ${file}`).toBe(false)
@@ -64,8 +64,8 @@ describe('the Membership and Give build', () => {
   })
 
   it('starts its server only when its project is asked for, and is on the test:a11y script', async () => {
-    expect((await configFor('a11y-on,a11y-off')).webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8812/')
-    const asked = (await configFor('a11y-on,a11y-off,a11y-membership')).webServer.find((s) => s.url === 'http://127.0.0.1:8812/')
+    expect((await configFor('a11y-on,a11y-off')).webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8814/')
+    const asked = (await configFor('a11y-on,a11y-off,a11y-membership')).webServer.find((s) => s.url === 'http://127.0.0.1:8814/')
     expect(asked?.cwd).toBe(ROOT)
     const script = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts['test:a11y']
     expect(script).toContain('--project=a11y-membership')

@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
+import { FollowStar } from '@/areas/live/components/FollowStar'
 import { isFinishProfileRefusal, useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
   createRegistration,
@@ -604,6 +605,7 @@ export function TournamentDetailPage() {
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                   {tournament.name}
                 </h1>
+                <FollowStar kind="event" targetKey={tournament.id} name={tournament.name} showWord />
                 <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', status.className)}>
                   {status.label}
                 </span>
