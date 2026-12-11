@@ -402,6 +402,19 @@ const SWITCHES = {
   pageHeaderSeal: true,
 
   /**
+   * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
+   * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
+   * motion. It changes nothing unless newLive is on as well.
+   */
+  hallTvPolish: false,
+
+  /**
+   * The Grand Prix series standings page (/series/:id), read-only. The server's half is SERIES_ON in
+   * functions/utils/series/switch.ts, set in the same change (test/unit/series-switch.test.ts).
+   */
+  gpSeries: false,
+
+  /**
    * The Champions tab of the About page, at /about/champions: the honor roll
    * as a tabbed page of state and scholastic champions, by title and year,
    * with filters, a name search and a detail for each champion. It shows only
@@ -431,13 +444,6 @@ const SWITCHES = {
 
   /** The console's Publish round and Take back control, which writes round_publications. On before newLive (see the note above it). */
   publishRounds: false,
-
-  /**
-   * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
-   * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
-   * motion. It changes nothing unless newLive is on as well.
-   */
-  hallTvPolish: false,
 
   /**
    * External tournaments added by hand, and one card per event: manually
