@@ -282,7 +282,7 @@ export interface A11yLiveVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_LIVE_VARIANT: A11yLiveVariant = {
   name: 'a11y-live',
   dist: 'dist-a11y-live',
-  flags: `${a11yOnFlags()},newLive`,
+  flags: `${a11yOnFlags()},newLive,hallTvPolish`,
   port: 8811,
   inspectorPort: 9241,
   persist: `${A11Y_PERSIST}/live`,

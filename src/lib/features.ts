@@ -429,6 +429,13 @@ const SWITCHES = {
 
   /** The console's Publish round and Take back control, which writes round_publications. On before newLive (see the note above it). */
   publishRounds: false,
+
+  /**
+   * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
+   * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
+   * motion. It changes nothing unless newLive is on as well.
+   */
+  hallTvPolish: false,
 } as const
 
 /** The name of one switch. */
