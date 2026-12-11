@@ -221,7 +221,15 @@ export type LiveFetch = { kind: 'changed'; data: LiveResponse; etag: string | nu
  */
 export async function getLive(tournamentId: string, etag?: string | null, signal?: AbortSignal): Promise<LiveFetch> {
   const headers = await authHeaders()
-  const response = await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}/live`, {
+  const url = `/api/tournaments/${encodeURIComponent(tournamentId)}/live`
+  // The first call of a visitor with no session takes the answer the page's
+  // head asked for before any script ran (see EARLY_LIVE_SCRIPT in vite.config.ts).
+  // (fresh, for this address, used once, and only if it answered)
+  const head = window as Window & { __lcaEarly?: { url: string; at: number; p: Promise<Response | null> } }
+  const waiting = !etag && !('Authorization' in headers) && head.__lcaEarly?.url === url && Date.now() - head.__lcaEarly.at <= 15_000 ? head.__lcaEarly.p : null
+  delete head.__lcaEarly
+  const early = waiting ? await waiting : null
+  const response = early ?? await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}/live`, {
     headers: etag ? { ...headers, 'If-None-Match': etag } : headers,
     signal,
   })

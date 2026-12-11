@@ -6,6 +6,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { startColorScheme } from '@/hooks/useColorScheme'
 import { FEATURES } from '@/lib/features'
 import { reloadOnStaleChunk } from '@/lib/reloadOnStaleChunk'
+import { primeFirstPage } from '@/lib/primedLazy'
 import App from './App.tsx'
 import './index.css'
 
@@ -23,14 +24,17 @@ if (FEATURES.newLook) {
   startColorScheme()
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <ErrorBoundary>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ErrorBoundary>
-    </BrowserRouter>
-  </StrictMode>,
-)
+// A page the head already asked for is drawn on the first pass, with no loading line to hold; a page not there within a moment draws as it always did.
+Promise.race([primeFirstPage(location.pathname), new Promise<void>((done) => setTimeout(done, 60))]).then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ErrorBoundary>
+      </BrowserRouter>
+    </StrictMode>,
+  )
+})
