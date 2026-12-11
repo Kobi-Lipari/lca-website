@@ -281,6 +281,20 @@
       "when": 1796929118186,
       "tag": "0039_events_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796930525377,
+      "tag": "0040_manual_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1796930530931,
+      "tag": "0041_manual_events_review",
+      "breakpoints": true
     }
   ]
 }

@@ -179,6 +179,10 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import {
+  eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
+  inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
+} from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
@@ -321,6 +325,29 @@ export const contracts = {
   },
   'admin/queue': {
     GET: { response: queueResponseSchema },
+  },
+  // Self-serve admin: external tournaments added by hand, the merged groups of external events, inviting a member.
+  'admin/manual-events': {
+    GET: { response: manualEventsResponseSchema },
+    POST: { request: manualEventRequestSchema, response: manualEventResponseSchema },
+  },
+  'admin/manual-events/[id]': {
+    PUT: { request: manualEventRequestSchema, response: manualEventResponseSchema },
+    DELETE: { response: okResponseSchema },
+  },
+  'admin/manual-events/[id]/approve': {
+    POST: { response: okResponseSchema },
+  },
+  'admin/members/invite/resend': {
+    POST: { request: resendSignInRequestSchema, response: resendSignInResponseSchema },
+  },
+  'admin/event-merges': {
+    GET: { response: eventMergesResponseSchema },
+    POST: { request: eventMergePairRequestSchema, response: eventMergeSplitResponseSchema },
+    DELETE: { response: okResponseSchema },
+  },
+  'admin/members/invite': {
+    POST: { request: inviteMemberRequestSchema, response: inviteMemberResponseSchema },
   },
   'admin/automations': {
     GET: { response: automationsResponseSchema },

@@ -188,6 +188,16 @@ export type AdminAction =
   // board in the detail, never the player's words or an address.
   | 'result_reported'
   | 'result_confirmed'
+  // Self-serve admin: an external tournament added, changed or removed by hand; a "not the same event" answer given or undone; a member invited; a club created. Never an email address in the detail.
+  | 'manual_event_add'
+  | 'manual_event_edit'
+  | 'manual_event_remove'
+  | 'manual_event_approve'
+  | 'member_invite_resend'
+  | 'event_merge_split'
+  | 'event_merge_restore'
+  | 'member_invite'
+  | 'club_create'
   // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
   // the names of the fields that changed, never their values.
   | 'meeting_details_set'

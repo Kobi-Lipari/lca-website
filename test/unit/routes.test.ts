@@ -59,7 +59,7 @@ describe('collectRoutes', () => {
 describe('collectRoutes on the real functions folder', () => {
   const real = collectRoutes(join(__dirname, '../../functions')).map((s) => s.join('/'))
 
-  it('finds the 166 handler files under api plus the page routes', () => {
+  it('finds the 172 handler files under api plus the page routes', () => {
     // 88 at the end of checkpoint F; functions/api/search.ts, a new route rather than a moved one, is the 89th since WS02 step 9;
     // functions/api/me/tournament-creation.ts and functions/api/me/payout-request.ts, two new routes, are the 90th and 91st since WS08 step 7;
     // functions/api/mail/unsubscribe/[token].ts and functions/api/mail/preferences/[token].ts, two new routes, are the 92nd and 93rd since WS16 step 3;
@@ -104,7 +104,9 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/events.ts, the events list's one read (WS04): 164.
     // functions/api/events/partner/[slug].ts, a partner listing's read for its page (WS04): 165.
     // functions/api/events/feed.ts, the events list as a calendar feed (WS04): 166.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(166)
+    // functions/api/admin/manual-events.ts, manual-events/[id].ts and manual-events/[id]/approve.ts for the external tournaments added by hand,
+    // admin/event-merges.ts for the not-the-same answers, and admin/members/invite.ts and invite/resend.ts for Invite a member (self-serve admin): 172.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(172)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).

@@ -411,6 +411,42 @@ export const governanceDocuments = sqliteTable('governance_documents', {
   content: text(),
 })
 
+/** External tournaments an admin or a club rep added by hand (0102). Read beside the feed's `clearinghouse` rows, marked as manually added. */
+export const manualEvents = sqliteTable('manual_events', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  startDate: text('start_date').notNull(),
+  endDate: text('end_date'),
+  organizer: text(),
+  city: text(),
+  state: text(),
+  venue: text(),
+  ratingSystem: text('rating_system'),
+  eligibility: text(),
+  contact: text(),
+  link: text(),
+  /** The member who added it, kept by id with no foreign key so deleting the member leaves the event. */
+  createdBy: text('created_by'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now'))`),
+  /** When an LCA admin approved it (0103). An entry by an admin is approved on save; one by a club rep stays out of the public read until an admin approves it, and a change by a rep clears it again. */
+  reviewedAt: text('reviewed_at'),
+  /** The admin who approved it, kept by id with no foreign key. */
+  reviewedBy: text('reviewed_by'),
+},
+(table) => [
+  index('idx_manual_events_start_date').on(table.startDate),
+  index('idx_manual_events_state').on(table.state),
+])
+
+/** Pairs of external events an admin said are NOT the same event (0103), so the read-time merge leaves them as two cards. */
+export const eventMergeOverrides = sqliteTable('event_merge_overrides', {
+  /** The two event ids in sorted order joined by "|" (domain/events/dedupe.ts pairKey). */
+  pairKey: text('pair_key').primaryKey(),
+  createdBy: text('created_by'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`),
+})
+
 export const clearinghouse = sqliteTable('clearinghouse', {
   id: text().primaryKey(),
   name: text().notNull(),
