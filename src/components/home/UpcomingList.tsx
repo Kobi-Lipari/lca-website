@@ -21,6 +21,8 @@ import { navEntry } from '@/lib/nav'
 import { eventIcs } from '@/lib/eventCalendar'
 import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
+import { milesBetween } from '@domain/clubs/distance'
+import { placeFor } from '@domain/clubs/nearZip'
 import { registrationOf } from '@domain/events/homeHero'
 import type { ApiChampion } from '@/areas/events/api'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -138,8 +140,7 @@ type NearState = { kind: 'off' } | { kind: 'asking' } | { kind: 'denied' } | { k
 function askForPlace(done: (state: NearState) => void): void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) { done({ kind: 'denied' }); return }
   navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      const [{ placeFor }, { milesBetween }] = await Promise.all([import('@domain/clubs/nearZip'), import('@domain/clubs/distance')])
+    (pos) => {
       const here = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }
       done({
         kind: 'ready',
