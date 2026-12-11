@@ -31,17 +31,18 @@ by number ("decision 126").
   `eventDayCard`, `memberCardQr`, `lazyAuth`, `manualEvents`, `selfServeAdmin`,
   `gpSeries`, `hallTvPolish`, `consoleOutbox`, `newTournaments`, `siteSearch`,
   and the rest of the false list in the file.
-- **Not on main yet:** household checkout (`householdCheckout`, migrations
-  0105 to 0107), open as PR 343 when this was written (section 2).
+- **Household checkout** (`householdCheckout`, migrations 0105 to 0107) merged
+  as PR 343 on Fri Dec 11 2026 (main `f00fb043`); switch and server constant
+  are OFF.
 
 ## 2. Open pull requests and pushed branches
 
-Open at the time of writing:
-
-| PR | What | Do |
-|----|------|----|
-| 343 | Household checkout: one payment for several family members' entries and memberships, an admin page for orders held for review, migrations 0105 to 0107. Switch and server constant OFF. Passed three independent reviews; its own fixture bug is fixed. | Merge once CI is green (one unit test in the clubs page file flaked once; see section 9). Keep the switch off until the switch-on checklist in section 6. |
-| 336 | Old copy of the alerts work, superseded by the combined merge that carried it. | Close without comment. |
+No pull requests are open. PR 343 (household checkout: one payment for several
+family members' entries and memberships, an admin page for orders held for
+review, migrations 0105 to 0107) merged on Fri Dec 11 2026 with the switch and
+server constant OFF; it passed three independent reviews. PR 336 (an old copy of
+the alerts work, superseded by a combined merge) was closed without comment.
+Keep the household switch off until the switch-on checklist in section 6.
 
 Branches pushed under `claude/` are almost all work that is already on main:
 the combined merges were made as clean squash commits, so git still lists the
@@ -63,9 +64,8 @@ Branches that are deliberately **not** merged:
   stylesheet with the switch off, no tests). Its useful part, the shared-chunk
   grouping, was rebuilt and merged separately (`check:chunks`). Abandon the rest;
   revisit only with a fresh measurement.
-- `claude/household-spec-fix`: one-file fixture fix, already carried into PR 343.
-- `claude/ws06-household`: the household work as originally built; PR 343 is its
-  clean fold. Abandon after 343 merges.
+- `claude/household-spec-fix` and `claude/ws06-household`: already carried into
+  PR 343 (merged). Abandon.
 
 ## 3. Workstreams
 
@@ -130,7 +130,7 @@ the migrate run to be sure it finished.
 
 - Applied or applying with merged work: 0093, 0094, 0097, 0098, 0100, 0101,
   0102, 0103, 0108, 0109 (and everything before).
-- Arrive with PR 343: 0105, 0106, 0107.
+- Arrived with PR 343 (merged): 0105, 0106, 0107. Confirm the migrate run finished.
 - **0095** (event page lifecycle): not written, needs a go-ahead.
 - Reserved or free: 0096, 0099, 0104 (gaps, do not reuse without checking
   `migrations/README.md`), 0110 is next.
