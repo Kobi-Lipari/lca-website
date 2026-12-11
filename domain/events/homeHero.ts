@@ -266,3 +266,28 @@ export function calendarSummary(events: readonly PanelEvent[] | null | undefined
   }
   return { count, nextDay: next?.day ?? null }
 }
+
+/** Days from today (Central) to the event's first day; negative once it has started. Null when the date cannot be read. */
+export function daysAwayOf(e: Pick<HeroCandidate, 'start_date'>, now: Date | number = Date.now()): number | null {
+  const start = dayNumber(e.start_date)
+  return start === null ? null : start - centralDayNumber(now)
+}
+
+/**
+ * The Louisiana event the panel falls back on when the ladder picks none
+ * (the quiet rung): the one that starts first, or is under way, of those not
+ * over. Ties go to the lower id. Null when none is listed.
+ */
+export function nextUpcoming<T extends PanelEvent>(events: readonly T[] | null | undefined, now: Date | number = Date.now()): T | null {
+  const today = centralDayNumber(now)
+  let best: { e: T; start: number } | null = null
+  for (const e of events ?? []) {
+    if (e.status === 'completed' || !isLouisiana(e)) continue
+    const start = dayNumber(e.start_date)
+    if (start === null) continue
+    const endRaw = e.end_date ? dayNumber(e.end_date) : null
+    if ((endRaw !== null && endRaw >= start ? endRaw : start) < today) continue
+    if (!best || start < best.start || (start === best.start && e.id.localeCompare(best.e.id) < 0)) best = { e, start }
+  }
+  return best?.e ?? null
+}

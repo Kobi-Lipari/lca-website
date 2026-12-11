@@ -2,7 +2,7 @@
 // side events on the same weekend and the status line's facts. Every name is made up.
 import { describe, expect, it } from 'vitest'
 import {
-  calendarSummary, countdownWords, dateRangeWords, shortDayWords, sideEventsOf, weekdayRangeWords, type PanelEvent,
+  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, shortDayWords, sideEventsOf, weekdayRangeWords, type PanelEvent,
 } from '@domain/events/homeHero'
 
 /** Friday, Dec 11, 2026, noon in Louisiana (CST, UTC-6). */
@@ -136,5 +136,23 @@ describe('calendarSummary', () => {
   it('is empty with nothing listed', () => {
     expect(calendarSummary([], NOW)).toEqual({ count: 0, nextDay: null })
     expect(calendarSummary(null, NOW)).toEqual({ count: 0, nextDay: null })
+  })
+})
+
+describe('daysAwayOf and nextUpcoming', () => {
+  it('counts whole Central days, negative once started', () => {
+    expect(daysAwayOf({ start_date: '2027-01-16' }, NOW)).toBe(36)
+    expect(daysAwayOf({ start_date: '2026-12-11' }, NOW)).toBe(0)
+    expect(daysAwayOf({ start_date: '2026-12-09' }, NOW)).toBe(-2)
+    expect(daysAwayOf({ start_date: 'soon' }, NOW)).toBeNull()
+  })
+  it('finds the first Louisiana event not over, ties to the lower id', () => {
+    const list = [ev('z', '2027-01-16'), ev('b', '2027-01-16'), ev('late', '2027-03-01'), ev('tx', '2026-12-20', null, { state: 'TX' }), ev('done', '2026-12-12', null, { status: 'completed' }), ev('old', '2026-12-01')]
+    expect(nextUpcoming(list, NOW)?.id).toBe('b')
+    expect(nextUpcoming([], NOW)).toBeNull()
+    expect(nextUpcoming(null, NOW)).toBeNull()
+  })
+  it('keeps an event under way as the next one', () => {
+    expect(nextUpcoming([ev('now', '2026-12-10', '2026-12-12'), ev('later', '2027-01-16')], NOW)?.id).toBe('now')
   })
 })

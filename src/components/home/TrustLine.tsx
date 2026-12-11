@@ -1,0 +1,150 @@
+// src/components/home/TrustLine.tsx
+//
+// The trust line (build spec 5.3): a see-through strip on the bottom edge of
+// the homepage photo, always one line. Items appear in priority order as the
+// window widens (trustFigures.ts holds the table), none of them wraps, and
+// the row clips what does not fit. Real text can run longer than the design's,
+// so after each draw the line is measured and, while it overflows, drops its
+// lowest priority item instead of wrapping. The count of upcoming events is
+// not here: it changes every week and has the status line above the headline.
+//
+// Every link comes from src/lib/nav.ts by id. The figures come from the live
+// champions and club lists (LiveTrustLine); a figure that has not loaded, or
+// failed to, is left out, never replaced by a made-up one.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getChampions } from '@/areas/events/api'
+import { getClubs } from '@/areas/clubs/api'
+import { navEntry } from '@/lib/nav'
+import { cn } from '@/lib/utils'
+import {
+  GOLD_ON_PHOTO, LINE_ON_PHOTO,
+} from '@/components/home/topStyle'
+import {
+  TABLET_FROM, itemsAtWidth, separatorPx, stateChampionCount, type TrustFigures, type TrustItem,
+} from '@/components/home/trustFigures'
+
+/** The window's width, kept up to date; the breakpoints are the window's, as the page's media queries are. */
+function useWindowWidth(): number {
+  const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1200 : window.innerWidth))
+  useEffect(() => {
+    const read = () => setWidth(window.innerWidth)
+    window.addEventListener('resize', read)
+    read()
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  return width
+}
+
+/** The gold underline of a linked word: 1.5px, offset 4px, no arrow. */
+const LINKED_WORDS = 'underline decoration-[1.5px] underline-offset-4 decoration-[rgba(226,200,115,0.85)]'
+
+function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
+  const words = phone && item.phoneWords ? item.phoneWords : item.words
+  if (item.key === 'affiliate') {
+    return (
+      <span className="font-semibold" style={{ color: GOLD_ON_PHOTO }}>
+        <span aria-hidden="true">✓ </span>
+        {words}
+      </span>
+    )
+  }
+  if (!item.figure) return <span>{words}</span>
+  return (
+    <>
+      <b className="text-sm font-bold tabular-nums text-white min-[601px]:text-lg">{item.figure}</b>
+      <span className={cn(item.link && LINKED_WORDS)}>{words}</span>
+    </>
+  )
+}
+
+const ITEM_BOX = 'inline-flex min-h-6 items-baseline gap-1 leading-6 min-[601px]:gap-1.5'
+const LINK_RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
+
+export function TrustLine({ figures, width }: { figures: TrustFigures; width?: number }) {
+  const windowWidth = useWindowWidth()
+  const w = width ?? windowWidth
+  const phone = w < TABLET_FROM
+  const sep = separatorPx(w)
+  const outerRef = useRef<HTMLDivElement>(null)
+  const rowRef = useRef<HTMLUListElement>(null)
+  // How many items the fallback has dropped, for one width and one set of figures; a new width or new figures start again.
+  const [tick, setTick] = useState(0)
+  const key = `${w}|${figures.clubs}|${figures.champions}|${tick}`
+  const [drop, setDrop] = useState({ key, count: 0 })
+  const dropped = drop.key === key ? drop.count : 0
+  const items = itemsAtWidth(figures, w, dropped)
+
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (!row || items.length <= 1) return
+    if (row.scrollWidth > row.clientWidth + 1) setDrop({ key, count: dropped + 1 })
+  })
+
+  // The text can grow once the fonts are in, and the strip can change width without the window doing so.
+  useEffect(() => {
+    const again = () => setTick((n) => n + 1)
+    void document.fonts?.ready.then(again)
+    const outer = outerRef.current
+    if (!outer || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(again)
+    observer.observe(outer)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div
+      data-slot="trust-line"
+      data-ring-ground="navy"
+      className="relative border-t border-white/14 py-3 min-[601px]:py-3.5"
+      style={{ background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+    >
+      <div ref={outerRef} className="mx-auto w-full max-w-[1120px] px-[18px] min-[601px]:px-7 min-[901px]:px-10">
+        <ul
+          ref={rowRef}
+          aria-label="The LCA at a glance"
+          className="m-0 flex list-none flex-nowrap items-baseline overflow-hidden whitespace-nowrap p-0 text-[13px] min-[601px]:text-sm"
+          style={{ color: LINE_ON_PHOTO }}
+        >
+          {items.map((item, i) => {
+            const entry = item.link ? navEntry(item.link) : null
+            const href = entry?.href ?? null
+            const body = <ItemBody item={item} phone={phone} />
+            return (
+              <li
+                key={item.key}
+                data-trust={item.key}
+                className={cn('flex-none', item.right && 'ml-auto')}
+                style={
+                  item.right
+                    ? { paddingLeft: sep }
+                    : i === 0
+                      ? undefined
+                      : { borderLeft: '1px solid rgba(255,255,255,0.22)', paddingLeft: sep, marginLeft: sep }
+                }
+              >
+                {href ? (
+                  <Link to={href} className={cn(ITEM_BOX, LINK_RING)}>{body}</Link>
+                ) : (
+                  <span className={ITEM_BOX}>{body}</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+/** The trust line with its figures read live: the champions list and the club list. */
+export function LiveTrustLine() {
+  const [figures, setFigures] = useState<TrustFigures>({ champions: null, clubs: null })
+  useEffect(() => {
+    let live = true
+    getChampions().then((d) => live && setFigures((f) => ({ ...f, champions: stateChampionCount(d.champions) }))).catch(() => undefined)
+    getClubs().then((c) => live && setFigures((f) => ({ ...f, clubs: c.length }))).catch(() => undefined)
+    return () => { live = false }
+  }, [])
+  return <TrustLine figures={figures} />
+}
