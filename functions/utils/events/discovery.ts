@@ -14,6 +14,7 @@ import {
 } from '../../../domain/events/discovery'
 import { slugFor } from '../../../domain/clubs/slug'
 import { getDb } from '../../db/client'
+import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from './external'
 import { listedWhere } from './listing'
 import { sectionResponsesFor } from './sectionsRepo'
 
@@ -129,6 +130,16 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
     WHERE is_lca = 0
   `).all<PartnerRow>()
 
+  // With the manualEvents switch on, the approved events added by hand join the partner listings and each event
+  // shows once (domain/events/dedupe.ts, unchanged): the feed's record beats a manual one. With it off, nothing is read.
+  const partnerRows: PartnerRow[] = MANUAL_EVENTS_ON
+    ? (mergeExternal(
+      (partners.results ?? []) as unknown as ExternalRow[],
+      await readManualRows(db),
+      await readNotSame(db),
+    ) as unknown as PartnerRow[])
+    : (partners.results ?? [])
+
   const lcaKept = (lca.results ?? []).filter((t) => touchesRange(t.date, t.end_date, range))
   const sections = await sectionResponsesFor(getDb(db), lcaKept.map((t) => t.id))
 
@@ -164,7 +175,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
       },
     })
   }
-  for (const p of partners.results ?? []) {
+  for (const p of partnerRows) {
     if (!touchesRange(p.start_date, p.end_date, range)) continue
     rows.push({
       region: null,

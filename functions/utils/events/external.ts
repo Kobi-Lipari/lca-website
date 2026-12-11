@@ -33,7 +33,7 @@ export async function readNotSame(db: D1Database): Promise<Set<string>> {
 
 /** The columns of a manual row the merge reads; the public answer never carries the last four (see PRIVATE_KEYS). */
 const MANUAL_COLUMNS = `id, name, start_date, end_date, organizer, city, state, venue, rating_system,
-        eligibility, contact, link, created_by, created_at, reviewed_at, reviewed_by`
+        eligibility, contact, link, slug, created_by, created_at, reviewed_at, reviewed_by`
 
 /** Keys the merge reads and no public answer carries. */
 const PRIVATE_KEYS = ['origin', 'created_by', 'created_at', 'reviewed_at', 'reviewed_by'] as const
@@ -74,6 +74,19 @@ export async function readManualRows(db: D1Database, filters: ManualReadOptions 
     return rows.map((r) => ({ ...r, id: String(r.id), name: String(r.name), start_date: String(r.start_date), is_lca: 0, source: 'clearinghouse', manual: true, sections: [] }))
   } catch {
     return []
+  }
+}
+
+/** One approved hand-entered tournament by its slug (or id), as the partner page reads it; null when there is none or it is not approved. The caller reads the switch. */
+export async function readManualListing(db: D1Database, slug: string): Promise<Record<string, string | null> | null> {
+  try {
+    return await db.prepare(
+      `SELECT id, COALESCE(slug, id) AS slug, name, start_date, end_date, organizer, city, state, venue, rating_system,
+              eligibility, contact, link
+         FROM manual_events WHERE (slug = ? OR id = ?) AND reviewed_at IS NOT NULL`,
+    ).bind(slug, slug).first<Record<string, string | null>>()
+  } catch {
+    return null
   }
 }
 

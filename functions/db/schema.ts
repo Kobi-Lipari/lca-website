@@ -433,8 +433,11 @@ export const manualEvents = sqliteTable('manual_events', {
   reviewedAt: text('reviewed_at'),
   /** The admin who approved it, kept by id with no foreign key. */
   reviewedBy: text('reviewed_by'),
+  /** The address of its partner page, /tournaments/p/:slug (0109): made from the title and start date, unique across manual events and the clearinghouse's slugs, never changed by an edit. NULL only before the backfill. */
+  slug: text(),
 },
 (table) => [
+  uniqueIndex('idx_manual_events_slug').on(table.slug),
   index('idx_manual_events_start_date').on(table.startDate),
   index('idx_manual_events_state').on(table.state),
 ])
