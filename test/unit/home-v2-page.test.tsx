@@ -25,7 +25,7 @@ vi.mock('@/areas/events/api', async (importOriginal) => ({
 vi.mock('@/areas/clubs/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/areas/clubs/api')>()), getClubs: api.clubs }))
 
 import { NewHome } from '@/components/home/NewHome'
-import { DECLARED_SWITCHES, HOME_V2_PART_KEYS, homeV2Parts, type Features } from '@/lib/features'
+import { DECLARED_SWITCHES, HOME_V2_PART_KEYS, applyFlagOverrides, homeV2Parts, type Features } from '@/lib/features'
 
 const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false } as Features
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
@@ -58,6 +58,19 @@ describe('homeV2Parts', () => {
     expect(homeV2Parts(REAL_OFF)).toBe(REAL_OFF)
     const on = homeV2Parts({ ...REAL_OFF, homeV2: true })
     for (const key of HOME_V2_PART_KEYS) expect(on[key], key).toBe(true)
+  })
+
+  it('does nothing with the new look off, and the flag line can take it off or on', () => {
+    expect(homeV2Parts({ ...REAL_OFF, homeV2: true, newLook: false })).toEqual({ ...REAL_OFF, homeV2: true, newLook: false })
+    const shipped = { ...REAL_OFF, homeV2: true, newLook: true } as Features
+    const on = homeV2Parts(shipped)
+    expect(applyFlagOverrides(on, 'a11y', '-homeV2').homeTopV2).toBe(false)
+    expect(applyFlagOverrides(on, 'a11y', '-newLook').mastheadTucked).toBe(false)
+    expect(applyFlagOverrides(on, 'a11y', '-newLook,-themeHeritage,-newNav').footerColophon).toBe(false)
+    expect(applyFlagOverrides(on, 'a11y', '-homeV2,homeTopV2').homeTopV2).toBe(true)
+    expect(applyFlagOverrides(on, 'a11y', '-homeNewsV2').homeNewsV2).toBe(false)
+    expect(applyFlagOverrides(REAL_OFF, 'a11y', 'homeV2').homeSidePanel).toBe(true)
+    expect(applyFlagOverrides(REAL_OFF, 'a11y', 'homeV2,-homeSidePanel').homeSidePanel).toBe(false)
   })
 
   it('keeps a part off when it is named, and never turns other switches on', () => {

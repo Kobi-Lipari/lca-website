@@ -54,7 +54,8 @@ export function NewHome() {
   const [champions, setChampions] = useState<ApiChampion[] | null>(null)
   const [clubs, setClubs] = useState<ApiClubListItem[] | null>(null)
 
-  const { homeV2, homeNewsV2, homeChampions, homeChampionsV2, homeTopV2, homeTrustLine, homeSidePanel, homeClubsV2 } = FEATURES
+  const { homeNewsV2, homeChampions, homeChampionsV2, homeTopV2, homeTrustLine, homeSidePanel, homeClubsV2 } = FEATURES
+  const homeV2 = FEATURES.homeV2 && FEATURES.newLook
   const needChampions = homeChampions || homeChampionsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
   const needClubs = homeClubsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
 
