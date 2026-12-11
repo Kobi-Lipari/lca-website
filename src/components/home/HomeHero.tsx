@@ -19,7 +19,8 @@ import {
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { TOP_CHIPS, chipAddress } from '@/components/home/topChips'
-import { LiveTrustLine } from '@/components/home/TrustLine'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'
+import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import heroPhoto from '@/assets/home-hall.webp'
 import { ACTION_SIZE } from '@/lib/brand'
@@ -277,8 +278,12 @@ export function HomeTopV2({ pick, events, trust, now: given }: HomeTopProps) {
   )
 }
 
-export function HomeHero({ pick, events }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[] }) {
-  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} trust={FEATURES.homeTrustLine ? <LiveTrustLine /> : undefined} />
+/**
+ * The hero. With homeTopV2 on, the new top section; the trust line on its photo reads `figures` when the page
+ * hands it the lists it has already loaded, and fetches its own when it does not.
+ */
+export function HomeHero({ pick, events, figures }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures }) {
+  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} /> : <LiveTrustLine />) : undefined} />
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
     <section aria-label="Next at LCA" data-hero-mode={pick.mode} className={shell}>

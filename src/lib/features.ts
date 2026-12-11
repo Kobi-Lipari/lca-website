@@ -142,6 +142,16 @@ const SWITCHES = {
   /** The homepage Membership band in its compact two column layout (spec 5.9). Off until the whole new homepage is switched on. */
   homeMembershipV2: false,
 
+  /**
+   * The whole new homepage (build spec 2): the tucked masthead, the top section
+   * with its trust line, the event list with its side panel, Start here, News,
+   * the Clubs map, the honour roll, the compact membership band and the colophon
+   * footer, in that order. One switch for all of it: homeV2Parts() turns every
+   * part switch below it on together. Each part switch still works on its own.
+   * With this off, the page is as it was.
+   */
+  homeV2: false,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
@@ -549,6 +559,23 @@ export type FeatureName = keyof typeof SWITCHES
 /** Every switch, on or off. */
 export type Features = { readonly [K in FeatureName]: boolean }
 
+/** The part switches of the new homepage: the single switch homeV2 turns them all on, and each works alone as well. */
+export const HOME_V2_PART_KEYS = [
+  'mastheadTucked', 'footerColophon', 'homeTopV2', 'homeTrustLine', 'homeSidePanel',
+  'homeDoorsV2', 'homeNewsV2', 'homeClubsV2', 'homeChampionsV2', 'homeMembershipV2',
+] as const satisfies readonly FeatureName[]
+
+/**
+ * `features` with every part switch of the new homepage on when homeV2 is on, and `features` itself,
+ * unchanged, when it is off. A name in `except` stays as it was, so a test build can still hold one part off.
+ */
+export function homeV2Parts(features: Features, except: ReadonlySet<string> = new Set()): Features {
+  if (!features.homeV2) return features
+  const out: Record<string, boolean> = { ...features }
+  for (const key of HOME_V2_PART_KEYS) if (!except.has(key)) out[key] = true
+  return out as Features
+}
+
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
 export const FLAG_OVERRIDE_MODE = 'a11y'
 
@@ -573,6 +600,8 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
     if (!Object.prototype.hasOwnProperty.call(base, name)) throw new Error(`VITE_FLAGS names "${name}", which is not a switch in src/lib/features.ts.`)
     out[name] = !off
   }
+  // homeV2 turned on by a name here brings its parts with it, except a part the list turned off by name.
+  if (out.homeV2 && !base.homeV2) return homeV2Parts(out as Features, new Set(names.filter((n) => n.startsWith('-')).map((n) => n.substring(1))))
   return out as Features
 }
 
@@ -582,5 +611,5 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
 // becomes plain `FEATURES = SWITCHES` and VITE_FLAGS never reaches the site.
 export const FEATURES: Features =
   import.meta.env.MODE === 'a11y'
-    ? applyFlagOverrides(SWITCHES, import.meta.env.MODE, import.meta.env.VITE_FLAGS)
-    : SWITCHES
+    ? applyFlagOverrides(homeV2Parts(SWITCHES), import.meta.env.MODE, import.meta.env.VITE_FLAGS)
+    : homeV2Parts(SWITCHES)
