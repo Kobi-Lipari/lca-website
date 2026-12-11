@@ -14,6 +14,9 @@ import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payme
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
 
+/** Pay now for an entry that belongs to a household order that is waiting for payment or being checked. */
+export const IN_ORDER = 'This entry is part of a household order. Pay for it with the order, or cancel the order first.'
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -48,6 +51,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (registration.payment_status !== 'pending') {
     return errorResponse('This registration does not have a pending payment', 400)
   }
+
+  // An entry in a household order is paid through its order, once: a second checkout would charge it twice.
+  // A lagging migration (no orders table yet) means no order holds it.
+  const inOrder = await context.env.DB.prepare(
+    `SELECT 1 AS held FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
+      WHERE l.registration_id = ? AND l.kind = 'entry' AND o.status IN ('pending', 'review') LIMIT 1`,
+  ).bind(registrationId).first().catch(() => null)
+  if (inOrder) return errorResponse(IN_ORDER, 409)
 
   // Amount comes from the payment row, not recomputed from the section —
   // this automatically honors any fee reconciliation from a section change.

@@ -34,6 +34,7 @@ export const QUEUE_KINDS = [
   'listing_report',
   'event_report',
   'payout_request',
+  'payment_review',
 ] as const
 
 export type QueueKind = (typeof QUEUE_KINDS)[number]
@@ -50,6 +51,7 @@ export const QUEUE_SOURCE_WORDS: Readonly<Record<QueueKind, string>> = {
   listing_report: 'Listing problem',
   event_report: 'Event report',
   payout_request: 'Payout account',
+  payment_review: 'Payment held for review',
 }
 
 /** One row of the queue. */
@@ -171,6 +173,19 @@ export async function loadQueue(
     )
     .all<Row>()
   out.push(...rows('rep_request', repRequests.results, () => '/admin/clubs'))
+
+  // A household order paid for but held: nothing is confirmed until an admin settles it (functions/utils/registration/householdOrders.ts).
+  // Where the orders table is not there yet (a lagging migration) the source is empty, and the queue is as it was.
+  const heldOrders = await db
+    .prepare(
+      `SELECT o.id AS id, 'Order ' || o.id AS title, o.review_reason AS detail, COALESCE(o.completed_at, o.created_at) AS since
+       FROM registration_orders o
+       WHERE o.status = 'review'
+       ORDER BY since ASC LIMIT ${PER_SOURCE_LIMIT}`,
+    )
+    .all<Row>()
+    .catch(() => ({ results: [] as Row[] }))
+  out.push(...rows('payment_review', heldOrders.results, () => '/admin/household-orders'))
 
   for (const a of options.automations) {
     out.push({

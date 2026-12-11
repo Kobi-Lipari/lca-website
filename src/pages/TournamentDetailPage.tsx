@@ -34,7 +34,7 @@ import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/ev
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useNow } from '@/hooks/useNow'
-import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'
+import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime } from '@/lib/format'
@@ -1045,7 +1045,7 @@ export function TournamentDetailPage() {
                       </Button>
                     </div>
                   ) : (
-                    <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
+                    FEATURES.householdCheckout ? <HouseholdRegisterLinks tournamentId={tournament.id} signedIn={!!user} /> : <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
                       {registerError && (
                         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                           {registerError}
@@ -1161,7 +1161,7 @@ export function TournamentDetailPage() {
                 )}
 
                 {/* Family registration: only renders for members with children */}
-                {user && authMember && regStatus === 'open' && tournament.status === 'upcoming' && (
+                {user && authMember && regStatus === 'open' && tournament.status === 'upcoming' && !FEATURES.householdCheckout && (
                   <FamilyRegistrationPanel
                     tournament={tournament}
                     selfName={authMember.full_name}

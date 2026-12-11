@@ -28,6 +28,8 @@ import {
   mailLists,
   members,
   payments,
+  registrationOrderLines,
+  registrationOrders,
   registrations,
   scanUsage,
   scanJobs,
@@ -400,5 +402,16 @@ export const mailListChoicesRelations = relations(mailListChoices, ({ one }) => 
   list: one(mailLists, {
     fields: [mailListChoices.listId],
     references: [mailLists.id],
+  }),
+}))
+// The household checkout's orders (0105): a line belongs to its order, which is deleted with it.
+export const registrationOrdersRelations = relations(registrationOrders, ({ many }) => ({
+  lines: many(registrationOrderLines),
+}))
+
+export const registrationOrderLinesRelations = relations(registrationOrderLines, ({ one }) => ({
+  order: one(registrationOrders, {
+    fields: [registrationOrderLines.orderId],
+    references: [registrationOrders.id],
   }),
 }))

@@ -170,6 +170,8 @@ export interface RetrievedCheckoutSession {
   status: 'open' | 'complete' | 'expired' | null
   /** The Stripe page to finish paying on; Stripe returns it only while the session is open. */
   url: string | null
+  /** What the checkout charges, in cents; null for an answer that did not carry it. */
+  amount_total: number | null
 }
 
 /**
@@ -195,6 +197,7 @@ export async function retrieveCheckoutSession(
     payment_intent?: string | { id?: string } | null
     status?: string
     url?: string | null
+    amount_total?: number | null
   }>()
 
   const intent = session.payment_intent
@@ -204,6 +207,7 @@ export async function retrieveCheckoutSession(
     payment_intent: typeof intent === 'string' ? intent : intent?.id ?? null,
     status: status === 'open' || status === 'complete' || status === 'expired' ? status : null,
     url: typeof session.url === 'string' && session.url ? session.url : null,
+    amount_total: typeof session.amount_total === 'number' && Number.isInteger(session.amount_total) ? session.amount_total : null,
   }
 }
 
