@@ -391,3 +391,202 @@ After Saturday:
 12. Zoom create, start and join buttons for the annual meeting.
 13. Analytics (Cloudflare Web Analytics first, per-club visit counts after).
 14. Demo mode with a captioned walkthrough video (for the January board meeting).
+
+---
+
+# Part B: for the new coordinator (added Fri Dec 11 2026, afternoon)
+
+Part A above is the day-to-day picture. Part B adds the architecture, a
+branch-by-branch table with head commits and pull request numbers, decisions,
+what is waiting on the association, risks, and the names of configuration
+values. Heads are short commit ids as of Fri Dec 11 2026; verify with
+`git ls-remote`.
+
+## 13. Architecture and stack
+
+- **Front end:** React 19 and TypeScript, built with Vite 8 (`src/`), Tailwind
+  tokens and a shared design system (themes: heritage, scholastic; light and
+  dark). Routes are lazy; `vite.config.ts` carries the route preload plugin and
+  the shared-chunk grouping checked by `npm run check:chunks`.
+- **Server:** Cloudflare Pages Functions (`functions/`), one handler per route;
+  shared server code in `functions/utils/`; pure domain rules in `domain/`
+  (registration, events, contracts) used by both sides.
+- **Data:** Cloudflare D1 (SQLite), described for Drizzle in
+  `functions/db/schema.ts`; migrations are hand-written SQL in `migrations/`
+  with Drizzle snapshots in `drizzle/meta/`. Files in R2 (`CLUB_LOGOS`; the scan
+  buckets are not created yet).
+- **Sign-in:** Supabase (email links and passwords); the server checks the
+  access token on each request.
+- **Payments:** Stripe checkout and webhooks. **Mail:** Amazon SES (events via
+  SNS) and Resend for some sends. **Bot check:** Turnstile. **Maps:** Google
+  Maps.
+- **Tests:** Vitest unit (`test/unit`, about 18,000 tests) and integration
+  (`vitest.integration.config.ts`, about 5,700 tests, run against a real local
+  database), Playwright with axe in many projects (`test/a11y`: a11y-on,
+  a11y-off, clubs, email, home, seal, scholastic, news, live, tournaments,
+  follows, membership). Pin tests guard counts and contracts.
+- **CI** (`.github/workflows/ci.yml`): Build and test (about 10 minutes),
+  Accessibility (about 1.2 to 1.6 hours), Cloudflare Pages deploy;
+  `migrate-db.yml` applies migrations on merge.
+- **Where the docs live:** `REDESIGN_STATUS.md` (record, workstream by
+  workstream, decisions by number), `docs/redesign/REDESIGN_SPEC.md` and
+  `DESIGN_REPLAN_phase0.md`, `DESIGN_REPLAN_phase1.md`, the board pictures in
+  `docs/redesign/lca-redesign-boards` and `decided-boards`,
+  `docs/offline-console.md`, `docs/member-card-qr.md`,
+  `docs/security-headers.md`, `migrations/README.md`,
+  `scripts/before-after/README.md`, `README.md`, and this file.
+
+## 14. Workstreams, branches, heads and pull requests
+
+All entries below are **merged** unless marked otherwise; merged means "on main
+by a clean squash" (branches show as unmerged in git for that reason). Switch
+state is in section 1. "Head" is the branch head the squash was taken from.
+
+| Work | Branch (`claude/...`) | Head | PR |
+|------|----------------------|------|----|
+| WS02 search panel and page | `ws02-search` | 6ad43541 | 319 |
+| WS02 event words, event-mode endpoint | `ws02-event-mode` | 6adf7ac2 | 329 |
+| WS03 home API, shared query, slideshow removal | `ws03-home-api` | 11ee879c | 321 |
+| WS04 event discovery (slug 0093) | `ws04-events` | f6c135f2 | in batch B (339) |
+| WS07 live mode data (0094) | `ws07-migration` | gone | 311 |
+| WS07 live pages | `ws07-live-pages` | 478118a3 | 335 |
+| WS07 follows | `ws07-follows` | 7f68ab3f | batch B (339) |
+| WS07 result reports and round alerts | `ws07-reports-alerts`, `alerts-wiring` | f1dca0fa, b7c865fb | 339, 341, 342 |
+| WS07 publish rounds | `publish-rounds` | 840b4be1 | batch C (340) |
+| WS08 TD console and checklist | `ws08-console` | de62122d | 318 |
+| WS08 admin home and queues | `ws08-admin-home` | 72b1e389 | 322 |
+| WS08/16 self-serve admin (0102, 0103) and manual events wiring (0109) | `self-serve-admin`, `manual-events-wiring` | 596b1ec9, e7cb2ec5 | 339, 342 |
+| WS10 news rebuild and results archive (0097) | `ws10-news-results` | 84d17ddc | 332 |
+| WS11 scholastic page and look | `ws11-scholastic` | b5985be2 | 327 |
+| WS12 membership, Give, household optimizer | `ws12-membership`, `membership-2` | bd0c45e6, 9a4da9e7 | 340, 342 |
+| WS06 household checkout (0105 to 0107) | `ws06-household`, `household-spec-fix` | 6c77d736, a0890257 | 343 |
+| WS13 event-day card, member card QR | `ws13-event-day`, `card-qr`, `card-qr-fix` | 7d5c50e2, a76bdaaf, 744a45ce | 338, 342 |
+| WS14 About tabs and bylaws reader | `ws14-about` | gone | 315 |
+| WS14 champions tab | `ws14-champions` | de8f7890 | 338, 340 |
+| WS15 scanner 2.0 (0098) | `ws15-scanner` | 710fdeca | 326 |
+| Phase 5 extras: hall TV, Grand Prix, team entries, series admin | `phase5-extras` | 6c3b28b3 | 340, 341, 342 |
+| Offline director console | `offline-console` | 7d882cf4 | 341, 342 |
+| Annual meeting page and admin (0100) | `annual-meeting-details`, `meeting-admin` | | 330, 338 |
+| Footer link to report out-of-date info | `footer-no-updated-line` | | 331 |
+| Chores, Clubs on, My LCA rail on | `batch-chores-clubs-rail` and others | | 334 |
+| Switch-ons: home, event page, Seal Left header | `switch-ons-batch` | | 337 |
+| Fewer shared files on first load | `batch-g` | f3493272 | 344 |
+| Before and after picture tooling | `before-after-tooling` | | 309 |
+| Combined merges A to F | `batch-a` to `batch-f-final` | | 338 to 343 |
+
+**Pushed only, deliberately not merged:** `perf-2` (6ad99941) and
+`perf-first-load` (see section 2).
+
+**In progress:** nothing in this build. Two draft pull requests, 345 (Membership:
+Family card on the right) and 346 (Tournaments: one size for the selected
+tournament in both views), were opened by other work on Fri Dec 11 2026; both had
+Cloudflare green and Build and Accessibility running when checked. They are not
+part of the batches above; review and merge them the usual way once green.
+
+## 15. Open pull requests
+
+PR 343 is merged (main `f00fb043`). Open now: 345 and 346 (above), checks
+running. PR 336 was closed without merging (superseded).
+
+## 16. Decisions and conventions to keep
+
+Product decisions the association made, in the order they came up:
+
+- Decision 126: the signed-in dashboard as a left rail (on). Decision 127: the
+  page header with the logo on a plate on the left, "Seal Left" (on). Decision
+  124: dark mode option A, navy continuity. Decision 120: the Clubs map on the
+  Tournaments map's base.
+- Footer keeps "See something out of date? Tell us" linking to /support instead
+  of a "site last updated" line.
+- Switch-ons done: dashboard rail, new home, new event page, Clubs with 44 pixel
+  map pins and the view switch, Seal Left header.
+- Annual meeting details stay blank until an editor fills them in: title, Zoom
+  details, start time, a button to email everyone, a join banner that expires two
+  hours after the meeting.
+- External tournaments can be added by hand; a match on title within 90 days is
+  treated as the same event (one shown); members and clubs can be created from the
+  admin screens.
+- Analytics, demo mode and captioned video, and the Zoom create and start
+  buttons come after Saturday (captions only for the video for now).
+- Offline director workflow: do all four slices (offline result entry and
+  printing, import and export formats, pairing offline later); directors use
+  laptops mostly, phone friendly, print a lot, one main director plus helpers;
+  no clearing of device data after events.
+- Saturday: compare before and after pictures, then the association's vision
+  check, then a full read-only review of everything once features have landed.
+
+Engineering conventions: section 10 and section 12 above (off switches with a
+held-equal server constant; pin tests recomputed honestly; clean squash under the
+repository's author; no force pushes; one re-run per failing job; independent
+review of risky work; probes after each merge; REDESIGN_STATUS.md refreshed
+last).
+
+## 17. What is waiting on the association, and whether it is still current
+
+- Batch B go-ahead: **no longer pending.** Batch B merged as PR 339.
+- WS13 QR question ("do you want the QR work?"): **answered and built.** The
+  signed member card QR and check-in scan are merged (batch E), switch OFF; its
+  switch-on needs the card flow checked on a phone.
+- Still waiting: migration 0095 go-ahead; Supabase session length; team and
+  coach entries decision; wallet pass and web push keys; Google Maps key
+  referrer check; create the two R2 scan buckets; retire the old Zoom meeting;
+  spot-check of the live pages; the Saturday comparison and review.
+
+## 18. Risks and follow-ups
+
+- `npm audit`: 78 findings, 2 critical (`cross-spawn` and `proxy-addr`, both
+  fixable through an update and not reachable at runtime on Cloudflare), 52
+  high, 24 moderate. Not yet addressed.
+- Migrations: everything merged is applied automatically by `migrate-db.yml`;
+  confirm each run finished. 0105 to 0107 arrived with PR 343 on Fri Dec 11
+  2026. 0095 is not written.
+- Live flows that must not be switched on without a real-event rehearsal:
+  `newLive`, `publishRounds`, `householdCheckout`, the offline console switch.
+- Household checkout: payment-after-cancel, release-after-claim and webhook
+  payment status were fixed in review; keep an eye on the admin "orders needing
+  review" queue after switch-on.
+- Test flakiness: section 9. The chunk check keeps the home page graph small; if
+  it fails, find the new shared file before raising a limit.
+- Scan buckets missing: the scanner answers 503 until they exist.
+- Deferred: monthly gifts, pairing engine in the browser, import and export
+  formats, issue notes endpoint, WS01 re-export cleanup, the full status
+  refresh.
+
+## 19. Names of configuration values (names only, never values)
+
+Set in the Cloudflare Pages project (production and preview) as encrypted
+variables or secrets unless noted:
+
+- Site and mail: `SITE_URL`, `CONTACT_EMAIL`, `SUPPORT_EMAIL`, `FROM_EMAIL`,
+  `REPLY_TO_EMAIL`, `RESEND_API_KEY`, `SES_ACCESS_KEY_ID`,
+  `SES_SECRET_ACCESS_KEY`, `SES_SNS_TOPIC_ARN`, `MAIL_LINK_SECRET` and
+  `MAIL_LINK_SECRET_PREVIOUS`.
+- Signing: `SIGNING_SECRET`, `SIGNING_SECRET_PREVIOUS`.
+- Sign-in: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; build-time
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+- Payments: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- Bot check: `TURNSTILE_SECRET_KEY`; build-time `VITE_TURNSTILE_SITE_KEY`.
+- Maps and flags: build-time `VITE_GOOGLE_MAPS_API_KEY`, `VITE_SITE_URL`,
+  `VITE_FLAGS`; `MODE`.
+- Social: `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_TOKEN`.
+- Other server keys read in code: `ANTHROPIC_API_KEY` (optional drafting aid;
+  leave unset if not used).
+- Bindings in `wrangler.toml`: `DB` (D1), `CLUB_LOGOS` (R2), `ASSETS`; `SCANS`
+  is commented out until its buckets exist.
+- GitHub Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
+  `SUPABASE_URL`, `E2E_DIRECTOR_EMAIL`, `E2E_DIRECTOR_PASSWORD`,
+  `E2E_GUARDIAN_EMAIL`, `E2E_GUARDIAN_PASSWORD`.
+- Local: `.dev.vars` (never committed), `.dev.vars.a11y` and `.env.example` list
+  the names the tests and the dev server expect.
+- Planned, not yet set: wallet pass keys (Apple pass type id, certificate;
+  Google issuer and service account) and web push keys (a VAPID pair and a
+  contact). Enter secrets only through the host's secure form, never in chat,
+  a file or a commit.
+
+## 20. Who built what
+
+Each workstream above was built on its own branch by a separate builder and
+folded into the combined merges by an integrator; independent reviews of money,
+sign-in, privacy, migrations and the boot path happened before folding (household
+checkout had three rounds; the chunk grouping change one). The branch table in
+section 14 is the authoritative list of what each delivered.
