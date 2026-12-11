@@ -13,6 +13,7 @@ import { recordAdminAction } from '../../../../../../utils/admin/audit'
 import { PUBLISH_ROUNDS_ON } from '../../../../../../utils/live/publishSwitch'
 import { publishHooks } from '../../../../../../utils/live/publishHooks'
 import { publishRoundFor, roundStatus, unpublishRoundFor, type PublishOutcome } from '../../../../../../utils/live/publishRound'
+import { countRoundAlertEmails, sendRoundAlerts, type AlertsEnv } from '../../../../../../utils/live/roundAlerts'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -27,9 +28,13 @@ async function readBody(request: Request): Promise<{ sectionIds: string[] | null
   return { sectionIds: (sectionIds as string[] | undefined) ?? null, notify: notify === true, force: force === true }
 }
 
-function answer(outcome: PublishOutcome) {
+function answer(outcome: PublishOutcome, emailCount?: number | null) {
   if (!outcome.ok) return errorResponse(outcome.error, outcome.status)
-  return jsonResponse({ round: outcome.round, changed: outcome.changed, resultsEntered: outcome.resultsEntered, sections: outcome.sections, liveState: outcome.liveState, currentRound: outcome.currentRound })
+  return jsonResponse({
+    round: outcome.round, changed: outcome.changed, resultsEntered: outcome.resultsEntered, sections: outcome.sections,
+    liveState: outcome.liveState, currentRound: outcome.currentRound,
+    ...(emailCount === undefined ? {} : { emailCount }),
+  })
 }
 
 async function guard(context: Parameters<PagesFunction<Env>>[0]) {
@@ -53,7 +58,13 @@ async function audit(context: Parameters<PagesFunction<Env>>[0], member: Paramet
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const g = await guard(context)
   if (g instanceof Response) return g
-  return answer(await roundStatus(context.env.DB, g.tournamentId, g.round))
+  const status = await roundStatus(context.env.DB, g.tournamentId, g.round)
+  if (!status.ok) return answer(status)
+  // How many emails Publish with "Email followers and parents" would queue now, for the console to say; null when
+  // the emails are off or their tables are not there.
+  const waiting = status.sections.filter((s) => !s.published).map((s) => s.id)
+  const emailCount = waiting.length === 0 ? null : await countRoundAlertEmails(context.env.DB, g.tournamentId, g.round, waiting)
+  return answer(status, emailCount)
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -65,12 +76,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (outcome.ok && outcome.changed) {
     const names = outcome.sections.filter((s) => s.published).map((s) => s.name)
     await audit(context, g.member, 'round_publish', g.tournamentId, g.round, names)
-    await publishHooks.afterPublish(context.env.DB, {
+    const queued = await publishHooks.afterPublish(context.env.DB, {
       tournamentId: g.tournamentId,
       round: g.round,
-      sectionIds: outcome.sections.filter((s) => s.published).map((s) => s.id),
+      sectionIds: outcome.fresh,
       notify: body.notify,
     })
+    // Send what was just queued now; the five-minute worker retries anything this leaves. A failed send never fails the publish.
+    if (queued && queued.keys.length > 0) {
+      context.waitUntil(sendRoundAlerts(context.env as unknown as AlertsEnv, { keys: queued.keys }).then(() => undefined, () => undefined))
+    }
   }
   return answer(outcome)
 }

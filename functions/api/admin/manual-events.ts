@@ -9,6 +9,7 @@ import { recordAdminAction } from '../../utils/admin/audit'
 import { requireManualEventEditor } from '../../utils/events/manualAuth'
 import { validateManualEvent } from '../../../domain/events/manual'
 import { MANUAL_ID_PREFIX } from '../../utils/events/external'
+import { freeManualSlug } from '../../utils/events/manualSlug'
 
 /** The most upcoming entries one club rep keeps at a time. */
 export const MANUAL_EVENT_CAP = 20
@@ -43,10 +44,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if ((mine?.n ?? 0) >= MANUAL_EVENT_CAP) return errorResponse(MANUAL_CAP_WORDS, 409)
   }
   const id = `${MANUAL_ID_PREFIX}${crypto.randomUUID()}`
+  const slug = await freeManualSlug(context.env.DB, v.name, v.start_date)
   await context.env.DB.prepare(
-    `INSERT INTO manual_events (id, name, start_date, end_date, organizer, city, state, venue, rating_system, eligibility, contact, link, created_by, reviewed_at, reviewed_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${admin ? "datetime('now')" : 'NULL'}, ?)`,
-  ).bind(id, v.name, v.start_date, v.end_date, v.organizer, v.city, v.state, v.venue, v.rating_system, v.eligibility, v.contact, v.link, authed.member.id, admin ? authed.member.id : null).run()
+    `INSERT INTO manual_events (id, name, start_date, end_date, organizer, city, state, venue, rating_system, eligibility, contact, link, created_by, slug, reviewed_at, reviewed_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${admin ? "datetime('now')" : 'NULL'}, ?)`,
+  ).bind(id, v.name, v.start_date, v.end_date, v.organizer, v.city, v.state, v.venue, v.rating_system, v.eligibility, v.contact, v.link, authed.member.id, slug, admin ? authed.member.id : null).run()
   await recordAdminAction(context.env.DB, authed.member, { action: 'manual_event_add', targetLabel: v.name, detail: { id, start_date: v.start_date, state: v.state, reviewed: admin } })
   return jsonResponse({ event: { id, ...v }, reviewed: admin }, 201)
 }

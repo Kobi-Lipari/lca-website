@@ -308,6 +308,46 @@ describe('what each import the site makes on demand meets when its file is gone'
       words: ['Sign-in could not be loaded. Check your connection and try again.'],
       names: ['src/lib/authClient.ts', 'src/lib/supabase.ts'],
     },
+    {
+      at: 'src/areas/workspace/offlineApp.ts: @/pages/TournamentManagePage',
+      // "Get ready for offline" loads the route file ahead of time; a file that is gone is named in its checklist, not thrown.
+      caller: 'src/areas/workspace/offlineApp.ts',
+      call: 'await import(\'@/pages/TournamentManagePage\')',
+      words: ['Could not load'],
+      names: ['src/areas/workspace/offlineApp.ts'],
+    },
+    {
+      at: 'src/areas/workspace/offlineApp.ts: @/pages/TournamentPrintPage',
+      // "Get ready for offline" loads the route file ahead of time; a file that is gone is named in its checklist, not thrown.
+      caller: 'src/areas/workspace/offlineApp.ts',
+      call: 'await import(\'@/pages/TournamentPrintPage\')',
+      words: ['Could not load'],
+      names: ['src/areas/workspace/offlineApp.ts'],
+    },
+    {
+      at: 'src/areas/workspace/offlineApp.ts: @/pages/TournamentTvPage',
+      // "Get ready for offline" loads the route file ahead of time; a file that is gone is named in its checklist, not thrown.
+      caller: 'src/areas/workspace/offlineApp.ts',
+      call: 'await import(\'@/pages/TournamentTvPage\')',
+      words: ['Could not load'],
+      names: ['src/areas/workspace/offlineApp.ts'],
+    },
+    {
+      at: 'src/areas/workspace/offlineApp.ts: @/pages/TournamentPairingsPage',
+      // "Get ready for offline" loads the route file ahead of time; a file that is gone is named in its checklist, not thrown.
+      caller: 'src/areas/workspace/offlineApp.ts',
+      call: 'await import(\'@/pages/TournamentPairingsPage\')',
+      words: ['Could not load'],
+      names: ['src/areas/workspace/offlineApp.ts'],
+    },
+    {
+      at: 'src/areas/workspace/offlineApp.ts: @/pages/TournamentStandingsPage',
+      // "Get ready for offline" loads the route file ahead of time; a file that is gone is named in its checklist, not thrown.
+      caller: 'src/areas/workspace/offlineApp.ts',
+      call: 'await import(\'@/pages/TournamentStandingsPage\')',
+      words: ['Could not load'],
+      names: ['src/areas/workspace/offlineApp.ts'],
+    },
   ]
 
   /** Whether the text at `at` sits inside a try block: a `try {` opens before it with no catch between, and a catch follows. */

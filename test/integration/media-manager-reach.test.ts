@@ -46,6 +46,11 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   }
 })
 
+// The member card's scan (memberCardQr) answers 404 to everyone while MEMBER_CARD_QR_ON is unset, before it asks who is
+// signed in; set here, the sweep holds the guard behind it: the holder is no manager of the event, so 403.
+// test/integration/member-card-qr.test.ts holds who passes.
+vi.mock('../../functions/utils/memberCard', () => ({ MEMBER_CARD_QR_ON: true }))
+
 type Handler = Parameters<typeof invoke>[0]
 
 const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: true }) as Record<string, Record<string, unknown>>

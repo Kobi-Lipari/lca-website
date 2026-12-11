@@ -18,6 +18,8 @@ import { lastPairedRound, activePlayers } from './consoleState'
 import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 import { warmPrintCopies } from './printCopy'
+import { loadReadiness, prepareForOffline, type Readiness } from './prepareOffline'
+import { registerConsoleWorker, updateConsoleWorker } from './offlineApp'
 import { buildEventFile, buildStandingsCsv, closedRound, downloadText, eventFileName, keepEventFile, loadKeptEventFile } from './eventFile'
 
 interface Loaded {
@@ -32,7 +34,7 @@ interface Loaded {
  * saves as it always did. `outbox` overrides the consoleOutbox switch; only the accessibility test build's fixture
  * page sets it.
  */
-export function useEventConsole(id: string | undefined, options: { outbox?: boolean; userId?: string; userName?: string } = {}) {
+export function useEventConsole(id: string | undefined, options: { outbox?: boolean; userId?: string; userName?: string; workerRoutes?: readonly string[] } = {}) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(Boolean(id))
@@ -53,6 +55,8 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
   const [offlineCopyAt, setOfflineCopyAt] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [refreshFailed, setRefreshFailed] = useState(false)
+  const [readiness, setReadiness] = useState<Readiness | null>(null)
+  const [preparing, setPreparing] = useState(false)
   const [keptFile, setKeptFile] = useState<{ round: number; savedAt: string } | null>(null)
   /** Rounds whose file was already made in this page, so a re-read does not make it again. */
   const autoSaved = useRef(new Set<string>())
@@ -61,6 +65,29 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
   const alive = useRef(true)
   /** Ends the wait between tries early (the connection came back, the tab was focused, the page closed). */
   const skipWait = useRef<(() => void) | null>(null)
+
+  // The offline app worker, and what the last "Get ready" found, are looked at once the user is known.
+  const workerRoutes = options.workerRoutes
+  useEffect(() => {
+    if (!outbox || !userId || !id) return
+    void registerConsoleWorker(workerRoutes)
+    void loadReadiness(userId, id).then(setReadiness)
+  }, [outbox, userId, id, workerRoutes])
+
+  const getReady = async () => {
+    if (!outbox || !userId || !id) return
+    setPreparing(true)
+    try { setReadiness(await prepareForOffline(userId, id)) } finally { setPreparing(false) }
+  }
+
+  /** "Update now": a newer version waits, and nothing is live (the event is not under way) or waiting to upload. */
+  const workerWaiting = readiness?.items.find((i) => i.key === 'worker')?.state === 'waiting'
+  const canUpdateNow = Boolean(outbox && workerWaiting && data && data.tournament.status !== 'active' && held.length === 0)
+  const updateNow = async () => {
+    if (!canUpdateNow) return
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+    await updateConsoleWorker()
+  }
 
   /** The event file as the screen shows it: the server's copy with what waits laid over it. */
   const eventFileFor = useCallback((loaded: Loaded, reason: 'download' | { round: number }) => {
@@ -456,8 +483,10 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     keyboard: Boolean(outbox),
     resolveConflict, dismissRefused, retryRefused,
     downloadEventFile, downloadStandings, downloadKeptFile, keptFile,
+    readiness, preparing, getReady, canUpdateNow, updateNow,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,
+    reload,
     checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
   }
 }

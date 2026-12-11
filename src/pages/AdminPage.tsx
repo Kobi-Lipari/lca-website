@@ -28,6 +28,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnouncementPanel'
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
 import { MeetingSection } from '@/areas/admin/components/MeetingSection'
+import { SeriesAdminSection } from '@/areas/series/SeriesListPanel'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
@@ -341,7 +342,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
   switch (section) {
     case 'members': return <MembersSection key="members" />
     case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
-    case 'tournaments': return <TournamentsSection key="tournaments" />
+    case 'tournaments': return <><TournamentsSection key="tournaments" /><SeriesAdminSection /></>
     case 'external-events': return <><SectionHeading title="External tournaments" description="Add a tournament the US Chess feed does not carry, and see which events show as one card." /><ManualEventsPanel isAdmin /></>
     case 'clubs': return <ClubsSection key="clubs" />
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
