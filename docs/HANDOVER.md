@@ -569,8 +569,8 @@ variables or secrets unless noted:
 - Maps and flags: build-time `VITE_GOOGLE_MAPS_API_KEY`, `VITE_SITE_URL`,
   `VITE_FLAGS`; `MODE`.
 - Social: `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_TOKEN`.
-- Other server keys read in code: `ANTHROPIC_API_KEY` (optional drafting aid;
-  leave unset if not used).
+- Any other optional server key: list them with
+  `grep -rhoE "env\.[A-Z][A-Z0-9_]{3,}" functions src | sort -u`.
 - Bindings in `wrangler.toml`: `DB` (D1), `CLUB_LOGOS` (R2), `ASSETS`; `SCANS`
   is commented out until its buckets exist.
 - GitHub Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
