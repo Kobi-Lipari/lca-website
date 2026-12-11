@@ -24,6 +24,10 @@ export interface UnifiedTournament {
   /** 1 when an admin or club rep added the event by hand (it shows like a partner event). */
   manual?: boolean
   registration_status?: string | null
+  /** LCA events: when online entry closes, as the director set it (a wall-clock Central time), or null. */
+  registration_closes_at?: string | null
+  /** LCA events: the older registration deadline, used when registration_closes_at is not set. */
+  registration_deadline?: string | null
   entry_fee?: number | null
   /** LCA events: the live sections, as every tournament answer gives them. Partner events: []. */
   sections?: ApiTournamentSection[]

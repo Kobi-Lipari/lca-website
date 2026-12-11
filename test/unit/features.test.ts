@@ -62,6 +62,9 @@ const EVENT_DAY_CARD = ['eventDayCard'] as const
 /** The member card's signed QR: held off, with MEMBER_CARD_QR_ON in functions/utils/memberCard.ts held equal (test/unit/member-card-qr-switch.test.ts). */
 const MEMBER_CARD_QR = ['memberCardQr'] as const
 
+/** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
+const HOME_SIDE_PANEL = ['homeSidePanel'] as const
+
 const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as const
 
 /** The first part of WS08, tournament creation: its switch, held off until that part is done. */
@@ -175,6 +178,12 @@ describe('feature switches', () => {
   })
 
   it.each(MEMBER_CARD_QR)('%s exists, is a boolean and is off', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(HOME_SIDE_PANEL)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
   })
@@ -313,7 +322,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {
