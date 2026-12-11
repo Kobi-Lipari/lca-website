@@ -236,3 +236,32 @@ export async function getLiveNow(signal?: AbortSignal): Promise<LiveNowResponse 
   if (response.status === 204) return null
   return handleResponse<LiveNowResponse>(response)
 }
+
+/** One section's standing in a round a director can publish. */
+export interface ApiRoundPublication {
+  round: number
+  changed: boolean
+  resultsEntered: number
+  sections: Array<{ id: string; name: string; published: boolean }>
+  liveState: string
+  currentRound: number | null
+}
+
+/** Which sections of a round have pairings, and whether each is published. */
+export async function adminGetRoundPublication(tournamentId: string, round: number): Promise<ApiRoundPublication> {
+  return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, { headers: await authHeaders() }))
+}
+
+/** Shows a round's pairings to players. Safe to repeat. */
+export async function adminPublishRound(tournamentId: string, round: number): Promise<ApiRoundPublication> {
+  return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, {
+    method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: '{}',
+  }))
+}
+
+/** Takes a round's pairings back from players. Safe to repeat. */
+export async function adminUnpublishRound(tournamentId: string, round: number, force = false): Promise<ApiRoundPublication> {
+  return handleResponse(await fetch(`/api/admin/tournaments/${tournamentId}/rounds/${round}/publish`, {
+    method: 'DELETE', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify(force ? { force: true } : {}),
+  }))
+}

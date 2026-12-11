@@ -4,6 +4,7 @@ import { optionalAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
+import { NEW_MEMBERSHIP_ON } from '../../utils/membershipSwitch'
 
 /**
  * Only the amount comes from the body.
@@ -16,6 +17,14 @@ import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
  */
 interface DonateBody {
   amount?: number
+  /**
+   * 'give' is sent only by the Give page (WS12, behind newMembership): the
+   * donor comes back to /give/thanks once paid, or to /give with the
+   * choices kept if they cancel. Anything else, or nothing, keeps today's
+   * addresses (and while the newMembership server switch is off, always), so today's Donate dialog never returns to a page that is not
+   * there.
+   */
+  returnTo?: string
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -33,12 +42,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!amount || typeof amount !== 'number' || amount < 1) {
     return errorResponse('Donation amount must be at least $1', 400)
   }
+  // At most two decimal places: a part of a cent cannot be charged. The Give page sends whole dollars; today's Donate dialog may send cents.
+  if (!Number.isFinite(amount) || Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6) {
+    return errorResponse('Donation amount must be in dollars and cents, such as 25 or 12.50', 400)
+  }
   if (amount > 10000) {
     return errorResponse('For donations over $10,000, please contact the board directly', 400)
   }
 
   const paymentId = `pay-donation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const origin = new URL(context.request.url).origin
+  const toGive = NEW_MEMBERSHIP_ON && body?.returnTo === 'give'
+  const successUrl = toGive ? `${origin}/give/thanks?paymentId=${paymentId}` : `${origin}/donate/success?paymentId=${paymentId}`
+  const cancelUrl = toGive ? `${origin}/give?cancelled=1&amount=${amount}` : `${origin}/`
 
   let session: { id: string; url: string }
   try {
@@ -46,8 +62,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       productName: 'Donation to Louisiana Chess Association',
       amountUsd: amount,
       customerEmail: authed?.member.email,
-      successUrl: `${origin}/donate/success?paymentId=${paymentId}`,
-      cancelUrl: `${origin}/`,
+      successUrl,
+      cancelUrl,
       clientReferenceId: paymentId,
       metadata: {
         payment_id: paymentId,

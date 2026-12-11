@@ -6,7 +6,9 @@
 // (WS07), so nothing here pretends to hold one.
 import { ResultsEntry } from '@/areas/live'
 import type { ApiTournamentGame } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { roundCount } from '../consoleState'
+import { PublishRoundControl } from './PublishRoundControl'
 
 export function RoundStage({ round, tournamentId, games, sections, canEdit, savedGameId, waitingGames, waitingNotes, keyboard, onResult, onSwap }: {
   round: number
@@ -29,6 +31,7 @@ export function RoundStage({ round, tournamentId, games, sections, canEdit, save
         <p className="text-sm text-ink-muted">Round {round} has not been paired yet. Pair it from the strip above once round {round - 1} is complete.</p>
       ) : (
         <>
+          {FEATURES.publishRounds && <PublishRoundControl key={round} tournamentId={tournamentId} round={round} canEdit={canEdit} />}
           <p className="text-sm text-ink-muted">
             <strong className="text-ink">{c.entered} of {c.boards}</strong> results entered · {c.left === 0 ? 'nothing left to enter' : `${c.left} left`}
           </p>

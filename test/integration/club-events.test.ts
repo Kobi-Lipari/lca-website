@@ -57,6 +57,7 @@ import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments
 import { onRequestGet as ratingReport } from '../../functions/api/admin/tournaments/[id]/rating-report'
 import { onRequestPatch as registrationSettings } from '../../functions/api/admin/tournaments/[id]/registration'
 import { onRequestDelete as deleteRound } from '../../functions/api/admin/tournaments/[id]/rounds/[round]'
+import { onRequestPost as publishRoundRoute } from '../../functions/api/admin/tournaments/[id]/rounds/[round]/publish'
 import { onRequestPost as offerWaitlist } from '../../functions/api/admin/tournaments/[id]/waitlist'
 import { onRequestPost as walkIn } from '../../functions/api/admin/tournaments/[id]/walk-ins'
 import { onRequestPost as payoutRequest } from '../../functions/api/me/payout-request'
@@ -562,6 +563,7 @@ function callers(event: string, entry: string): Caller[] {
     // The scanner's two (WS15): taking a game off the crosstable, and the linked games of a hidden event.
     { label: 'POST /api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink', file: 'api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink.ts', kind: 'guarded', run: (as) => status(invoke(unlinkScannedGame, { method: 'POST', as, params: { id: event, scannedGameId: 'example-no-such-game' } })) },
     { label: 'GET /api/tournaments/[id]/scanned-games', file: 'api/tournaments/[id]/scanned-games.ts', kind: 'detail', run: (as) => status(invoke(eventScannedGames, { as, params: at() })) },
+    { label: 'POST /api/admin/tournaments/[id]/rounds/[round]/publish', file: 'api/admin/tournaments/[id]/rounds/[round]/publish.ts', kind: 'guarded', run: (as) => status(invoke(publishRoundRoute, { method: 'POST', as, params: { id: event, round: '9' } })) },
     {
       label: 'POST /api/me/payout-request',
       file: 'api/me/payout-request.ts',

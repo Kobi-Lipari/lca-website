@@ -114,16 +114,19 @@ const pageAt = (route: string): HeritagePage => PAGES.find((p) => p.route === ro
  * About page's tabs and their old addresses redirect to them, so the pages
  * are opened and moved to at the tab addresses there.
  */
-const TAB_ADDRESS: Record<string, string> = { '/governance/board': '/about/board', '/governance/bylaws': '/about/bylaws', '/governance/minutes': '/about/minutes' }
+const TAB_ADDRESS: Record<string, string> = { '/governance/board': '/about/board', '/governance/bylaws': '/about/bylaws', '/governance/minutes': '/about/minutes', '/champions': '/about/champions' }
 let tabsOn = false
 test.beforeEach(({ page }, testInfo) => { void page; tabsOn = testInfo.project.name === ON })
 const at = (route: string) => (tabsOn ? TAB_ADDRESS[route] ?? route : route)
 
 test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
+/** A page's heading: with aboutChampions on (the a11y-on build) /champions leads to the Champions tab, which is titled Champions. */
+const headingOf = (p: HeritagePage): string => (tabsOn && p.route === '/champions' ? 'Champions' : p.heading)
+
 /** What a heritage page shows once it is drawn: its heading and the words of its data. */
 function content(page: Page, p: HeritagePage): Locator[] {
-  return [page.getByRole('heading', { level: 1, name: p.heading }), page.getByText(p.drawn).first()]
+  return [page.getByRole('heading', { level: 1, name: headingOf(p) }), page.getByText(p.drawn).first()]
 }
 
 /** Waits for two frames, so a change has been laid out and painted. */
@@ -897,7 +900,7 @@ test.describe('moving inside the site to a heritage page', () => {
         await frames(page)
         await releaseCode()
         const target = pageAt(to)
-        await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible({ timeout: DRAWN_TIMEOUT })
+        await expect(page.getByRole('heading', { level: 1, name: headingOf(target) })).toBeVisible({ timeout: DRAWN_TIMEOUT })
         // The page's own arrival is counted up to here; its data is still held.
         await page.waitForTimeout(300)
         await frames(page)

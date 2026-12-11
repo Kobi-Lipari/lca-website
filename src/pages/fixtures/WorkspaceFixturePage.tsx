@@ -6,7 +6,7 @@
 // with fixed data, so the director's screens are read in every look until the
 // test servers can sign in. /__fixtures/console, /__fixtures/console-closeout
 // and /__fixtures/setup.
-import { ConsoleAttentionList, ConsoleBackupPanel, ConsoleReadyPanel, EventConsole, SetupChecklist, useEventConsole, type SetupSource } from '@/areas/workspace'
+import { ConsoleAttentionList, ConsoleBackupPanel, ConsoleReadyPanel, EventConsole, PublishRoundControl, SetupChecklist, useEventConsole, type PublishApi, type SetupSource } from '@/areas/workspace'
 import type { ApiManageRosterPlayer, ApiRatingReport, ApiTournamentGame } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -90,11 +90,34 @@ function LiveConsole() {
   )
 }
 
-export function WorkspaceFixturePage({ name }: { name: 'console' | 'console-closeout' | 'console-offline' | 'setup' }) {
+/** Fixed answers for the publish control: nothing is called, and the state lives in this page. */
+function fixtureApi(): PublishApi {
+  let published = false
+  const answer = () => ({ round: 2, changed: true, resultsEntered: 0, liveState: 'live', currentRound: 2, sections: [{ id: 'fx-open', name: 'Open', published }, { id: 'fx-u12', name: 'Under 1200', published }] })
+  return {
+    get: async () => answer(),
+    publish: async () => { published = true; return answer() },
+    unpublish: async () => { published = false; return answer() },
+  }
+}
+const PUBLISH_API = fixtureApi()
+
+function PublishFixture() {
+  return (
+    <section aria-labelledby="round-h" className="space-y-3 rounded-xl border bg-card p-4">
+      <h1 className="text-2xl font-bold text-ink">Fixture Fall Open</h1>
+      <h2 id="round-h" className="text-lg font-bold text-ink">Round 2</h2>
+      <PublishRoundControl tournamentId="fx-console" round={2} canEdit api={PUBLISH_API} />
+      <p className="text-sm text-ink-muted">The line under the control, which must not move.</p>
+    </section>
+  )
+}
+
+export function WorkspaceFixturePage({ name }: { name: 'console' | 'console-closeout' | 'console-offline' | 'setup' | 'publish-round' }) {
   usePageTitle(`Fixture: ${name}`)
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      {name === 'console-offline' ? <LiveConsole /> : name === 'setup' ? <SetupChecklist eventId="fx-console" source={SETUP} initialStep="sections" /> : <Console stage={name === 'console' ? 'checkin' : 'closeout'} />}
+      {name === 'console-offline' ? <LiveConsole /> : name === 'publish-round' ? <PublishFixture /> : name === 'setup' ? <SetupChecklist eventId="fx-console" source={SETUP} initialStep="sections" /> : <Console stage={name === 'console' ? 'checkin' : 'closeout'} />}
     </div>
   )
 }
