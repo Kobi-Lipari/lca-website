@@ -184,6 +184,7 @@ import {
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
@@ -570,6 +571,9 @@ export const contracts = {
   },
   'feed-stale-report': {
     POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'membership/status-email': {
+    POST: { request: membershipStatusRequestSchema, response: membershipStatusResponseSchema },
   },
   'donations/checkout': {
     POST: { request: donationCheckoutRequestSchema, response: donationCheckoutResponseSchema },
