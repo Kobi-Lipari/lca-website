@@ -99,7 +99,7 @@ describe('GET, POST and DELETE /api/me/follows', () => {
   const unfollow = (as: string | undefined, body: unknown) => invoke(followsDelete, { method: 'DELETE', as, body, env: KEY as never })
 
   it('follows and unfollows a player, a club and an event, each answering the whole list, idempotently', async () => {
-    const me = await seedMember()
+    const me = await seedMember({ uscfId: '12345678' })
     const t = await seedTournament()
     const club = await seedClub()
     expect((await expectContract(await invoke(followsGet, { as: me }), contracts['me/follows'].GET.response)).follows).toEqual([])
@@ -114,9 +114,9 @@ describe('GET, POST and DELETE /api/me/follows', () => {
   })
 
   it('keeps each person\'s list to themselves, and refuses unknown events and clubs, bad bodies and signed out', async () => {
-    const a = await seedMember()
+    const a = await seedMember({ uscfId: '10000001' })
     const b = await seedMember()
-    await follow(a, { kind: 'player', key: '1' })
+    await follow(a, { kind: 'player', key: '10000001' })
     expect((await expectContract(await invoke(followsGet, { as: b }), contracts['me/follows'].GET.response)).follows).toEqual([])
     expect((await expectContract(await follow(a, { kind: 'event', key: 'nope' }), errorBodySchema)).error).toBe('No such event.')
     expect((await follow(a, { kind: 'club', key: 'nope' })).status).toBe(404)
@@ -127,10 +127,11 @@ describe('GET, POST and DELETE /api/me/follows', () => {
   })
 
   it('holds a person to the most follows', async () => {
-    const me = await seedMember()
+    const me = await seedMember({ uscfId: 'p0' })
+    const club = await seedClub()
     const values = Array.from({ length: MAX_FOLLOWS }, (_, i) => `('${me}', 'player', 'p${i}')`).join(', ')
     await env.DB.prepare(`INSERT INTO follows (member_id, target_kind, target_key) VALUES ${values}`).run()
-    const over = await follow(me, { kind: 'player', key: 'one-more' })
+    const over = await follow(me, { kind: 'club', key: club })
     expect(over.status).toBe(409)
     expect((await follow(me, { kind: 'player', key: 'p0' })).status).toBe(200)
   })

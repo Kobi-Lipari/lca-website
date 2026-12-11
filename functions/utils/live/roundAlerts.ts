@@ -26,7 +26,7 @@ import { openLoopGate } from '../mail/gate'
 import { signToken, TokenKeyMissing } from '../tokens'
 import { lcaTimeToMs } from '../time'
 import { resolveSiteUrl, type SiteEnv } from '../site'
-import { inQuietHours, mayRetry, planAlerts, roundAlertKey, roundSubject } from '../../../domain/live/roundAlerts'
+import { cleanupDue, inQuietHours, isQuietHour, mayRetry, planAlerts, roundAlertKey, roundStartWall, roundSubject, STARTS_SOON_MINUTES } from '../../../domain/live/roundAlerts'
 import {
   ALERT_TABLES_MISSING_LOG,
   claimRow,
@@ -37,12 +37,14 @@ import {
   markFailed,
   markFailedIfSpent,
   markSent,
+  purgeOld,
   readEvent,
   readQueued,
   readRoundStart,
   readSectionNames,
   type RoundAlertPayload,
 } from './alertsDb'
+import { NOTIFICATION_KEEP_DAYS } from '../../../domain/live/roundAlerts'
 import { FOLLOWER_ALERTS_ON, ROUND_ALERTS_ON, SEND_LIMIT, STALE_AFTER_HOURS, UNSUBSCRIBE_PURPOSE, UNSUBSCRIBE_TTL_SECONDS } from './alerts'
 import { recipientsForRound } from './recipients'
 import { buildRoundAlertEmail } from './roundAlertEmail'
@@ -75,7 +77,7 @@ function organizerOf(event: { clubId: string | null; organizer: string | null; c
 async function startOf(db: D1Database, tournamentId: string, round: number): Promise<number | null> {
   const row = await readRoundStart(db, tournamentId, round)
   if (!row) return null
-  const ms = lcaTimeToMs(row.time ? `${row.date}T${row.time}` : row.date)
+  const ms = lcaTimeToMs(roundStartWall(row.date, row.time, row.scheduleStart))
   return Number.isFinite(ms) ? ms : null
 }
 
@@ -99,7 +101,7 @@ export async function enqueueRoundAlerts(db: D1Database, ask: PublishAsk): Promi
     let queued = 0
     const keys: string[] = []
     for (const plan of planAlerts(candidates)) {
-      const key = roundAlertKey(ask.tournamentId, ask.round, plan.keyMemberId)
+      const key = roundAlertKey(ask.tournamentId, ask.round, plan.sectionIds, plan.keyMemberId)
       const payload: RoundAlertPayload = {
         tournamentId: ask.tournamentId,
         tournamentName: event.name,
@@ -129,16 +131,27 @@ export type AlertsEnv = EmailEnv & SiteEnv & { SIGNING_SECRET?: string; SIGNING_
 export async function sendRoundAlerts(env: AlertsEnv, opts: { now?: number; keys?: readonly string[] | null; limit?: number } = {}): Promise<RunReport> {
   if (!ROUND_ALERTS_ON) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: 'Round emails are switched off.' }
   const now = opts.now ?? Date.now()
-  const queuedRows = await guarded(() => readQueued(env.DB, opts.limit ?? SEND_LIMIT, opts.keys ?? null))
+  // In quiet hours only the rows that may still go are read, so a long line of held rows cannot crowd them out of the limit.
+  const quiet = isQuietHour(now) ? { nowMs: now, soonMs: STARTS_SOON_MINUTES * 60_000 } : null
+  const queuedRows = await guarded(() => readQueued(env.DB, opts.limit ?? SEND_LIMIT, opts.keys ?? null, quiet))
   if (queuedRows.missing) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: ALERT_TABLES_MISSING_LOG }
   const rows = queuedRows.value
-  if (rows.length === 0) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: 'Nothing was waiting.' }
+  if (rows.length === 0) {
+    const waiting = quiet ? await guarded(() => countWaiting(env.DB)) : null
+    const heldAll = waiting && !waiting.missing ? waiting.value : 0
+    return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: heldAll > 0 ? `0 sent, 0 not sent, ${heldAll} held for morning.` : 'Nothing was waiting.' }
+  }
 
+  // The rows held for morning were not read in quiet hours; they are counted, not loaded.
+  let held = 0
+  if (quiet && !opts.keys) {
+    const waiting = await guarded(() => countWaiting(env.DB))
+    if (!waiting.missing) held = Math.max(0, waiting.value - rows.length)
+  }
   const siteUrl = resolveSiteUrl(env)
   const gate = await openLoopGate(env.DB, rows.map((r) => r.email ?? ''))
   let sent = 0
   let failed = 0
-  let held = 0
   for (const row of rows) {
     let payload: RoundAlertPayload
     try {
@@ -194,4 +207,16 @@ export async function expireStaleAlerts(db: D1Database): Promise<RunReport> {
   const done = await guarded(() => expireStale(db, STALE_AFTER_HOURS))
   if (done.missing) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: ALERT_TABLES_MISSING_LOG }
   return { outcome: 'ok', sentCount: 0, failedCount: done.value, detail: `${done.value} stale round emails dropped.` }
+}
+
+/** True once a day, at the first run of 3 AM Central: the worker's cleanup phase has work to do then and not at any other run. */
+export function notificationCleanupDue(now: number = Date.now()): boolean {
+  return cleanupDue(now)
+}
+
+/** Deletes the outbox rows (sent or failed) older than NOTIFICATION_KEEP_DAYS days. Never touches a queued row; names no one. */
+export async function purgeOldNotifications(db: D1Database): Promise<RunReport> {
+  const done = await guarded(() => purgeOld(db, NOTIFICATION_KEEP_DAYS))
+  if (done.missing) return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: ALERT_TABLES_MISSING_LOG }
+  return { outcome: 'ok', sentCount: 0, failedCount: 0, detail: `${done.value} old outbox rows deleted.` }
 }

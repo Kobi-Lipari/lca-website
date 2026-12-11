@@ -12,7 +12,7 @@
 //                                            of each board, the header typed
 //   ?what=blank                            — a blank LCA scoresheet
 // Plain black on white, no site header or footer when printed.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 
@@ -31,6 +31,9 @@ import { PrintKit } from '@/areas/live/components/PrintKit'
 import { useManagesLiveEvent } from '@/hooks/useManagesLiveEvent'
 import type { SheetName } from '@/areas/live/components/printKitModel'
 import { useLivePoll } from '@/hooks/useLivePoll'
+import { AuthContext, useAuth } from '@/contexts/auth-context'
+import { loadPrintCopy, savePrintCopy } from '@/areas/workspace/printCopy'
+import { formatTime } from '@domain/format'
 
 type What = 'pairings' | 'alpha' | 'standings' | 'crosstable' | 'scoresheets' | 'blank'
 
@@ -58,14 +61,25 @@ function TodaysPrintPage() {
   const [standings, setStandings] = useState<ApiStanding[]>([])
   const [prizes, setPrizes] = useState<ApiPrizeAward[]>([])
   const [error, setError] = useState<string | null>(null)
+  // With consoleOutbox on, the page keeps what it loads on this device and opens that copy when the load fails.
+  const authed = useContext(AuthContext)
+  const keepFor = FEATURES.consoleOutbox ? (authed?.member?.id ?? 'public') : null
+  const [copyAt, setCopyAt] = useState<string | null>(null)
   usePageTitle(tournament ? `Print · ${tournament.name}` : 'Print')
 
   useEffect(() => {
     if (!id) return
+    const show = (d: Awaited<ReturnType<typeof getTournament>>) => { setTournament(d.tournament); setPairings(d.pairings ?? []); setStandings(d.standings ?? []); setPrizes(d.prizes ?? []) }
     getTournament(id)
-      .then((d) => { setTournament(d.tournament); setPairings(d.pairings ?? []); setStandings(d.standings ?? []); setPrizes(d.prizes ?? []) })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
-  }, [id])
+      .then((d) => {
+        show(d)
+        if (keepFor) void savePrintCopy('public', keepFor, id, { ...d, myRegistration: undefined })
+      })
+      .catch(async (e) => {
+        const held = keepFor ? await loadPrintCopy<Awaited<ReturnType<typeof getTournament>>>('public', keepFor, id) : null
+        if (held) { show(held.data); setCopyAt(held.savedAt) } else setError(e instanceof Error ? e.message : 'Failed to load')
+      })
+  }, [id, keepFor])
 
   if (error) return <p className="mx-auto max-w-3xl px-6 py-12 text-destructive">{error}</p>
   if (!tournament) return <p className="mx-auto max-w-3xl px-6 py-12 text-muted-foreground">Loading…</p>
@@ -143,6 +157,7 @@ function TodaysPrintPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
+      {copyAt && <p role="status" className="mb-4 rounded-md border bg-muted p-3 text-sm print:hidden">Offline copy from {formatTime(copyAt)}. These sheets are from the last time this device reached the server.</p>}
       {!tournament.is_visible && (
         <p className="mb-4 rounded-md border border-warn-300 bg-warn-50 px-3 py-2 text-sm text-warn-900 print:hidden">
           Preview: this event is hidden from the public. Printing works as normal.
@@ -253,7 +268,8 @@ const SHEET_LABELS: Array<[SheetName, string]> = [
 function PrintKitPage() {
   const { id } = useParams<{ id: string }>()
   const [params, setParams] = useSearchParams()
-  const { data, error } = useLivePoll(id, 10 * 60_000)
+  const { member: kitMember } = useAuth()
+  const { data, error, copyAt } = useLivePoll(id, 10 * 60_000, FEATURES.consoleOutbox ? { userId: kitMember?.id ?? 'public' } : undefined)
   const manager = useManagesLiveEvent(id)
   const [menu, setMenu] = useState(false)
   // The Print Round N set button asks for the set, then prints once the set is on the page.
@@ -315,6 +331,7 @@ function PrintKitPage() {
         </Button>
       </div>
 
+      {copyAt && <p role="status" className="mb-4 rounded-md border bg-muted p-3 text-sm print:hidden">Offline copy from {formatTime(copyAt)}. These sheets are from the last time this device reached the server.</p>}
       {sheet === 'set' ? (
         <>
           <PrintKit {...kit} sheet="poster" />

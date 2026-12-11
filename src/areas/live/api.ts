@@ -154,13 +154,15 @@ export async function adminUpdateGameResult(
   tournamentId: string,
   gameId: string,
   result: string,
+  /** The console's outbox sends what the screen last saw, and a director's answer to a conflict. */
+  extra: { expectedResult?: string; enteredAt?: string; resolved?: { choice: 'kept_server' | 'used_mine'; mine: string; theirs: string } } = {},
 ) {
   const response = await fetch(
     `/api/admin/tournaments/${tournamentId}/games/${gameId}`,
     {
       method: 'PATCH',
       headers: await authHeaders(),
-      body: JSON.stringify({ result }),
+      body: JSON.stringify({ result, ...extra }),
     },
   )
   return handleResponse<{ game: ApiTournamentGame }>(response)

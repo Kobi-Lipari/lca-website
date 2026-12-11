@@ -3,18 +3,24 @@
 // retry bound. Every name and address here is made up.
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_ROUND_START,
+  NOTIFICATION_KEEP_DAYS,
   ROUND_ALERT_MAX_ATTEMPTS,
   centralHour,
+  cleanupDue,
   inQuietHours,
+  isQuietHour,
   mayRetry,
   organizedByLine,
   planAlerts,
   roundAlertKey,
+  roundStartWall,
   roundSubject,
   type CandidateLine,
 } from '../../domain/live/roundAlerts'
+import { lcaTimeToMs } from '../../domain/format/centralTime'
 
-const line = (over: Partial<CandidateLine>): CandidateLine => ({ address: 'parent@sample.test.lca', name: 'Maya', text: 'Open, board 4', reason: 'guardian', memberId: 'g1', ...over })
+const line = (over: Partial<CandidateLine>): CandidateLine => ({ address: 'parent@sample.test.lca', name: 'Maya', text: 'Open, board 4', reason: 'guardian', memberId: 'g1', sectionId: 'sec-open', ...over })
 
 describe('planAlerts', () => {
   it('makes one email for a parent of two, lines in order', () => {
@@ -50,8 +56,17 @@ describe('roundSubject and the key', () => {
     expect(roundSubject(2, [])).toBe('Round 2 pairings')
   })
 
-  it('writes round:{id}:{n}:{member}', () => {
-    expect(roundAlertKey('t1', 3, 'm9')).toBe('round:t1:3:m9')
+  it('writes round:{id}:{n}:{sections}:{member}, the sections sorted and each once, and "all" for none', () => {
+    expect(roundAlertKey('t1', 3, ['sec-b', 'sec-a', 'sec-b'], 'm9')).toBe('round:t1:3:sec-a+sec-b:m9')
+    expect(roundAlertKey('t1', 3, ['sec-a'], 'm9')).toBe('round:t1:3:sec-a:m9')
+    expect(roundAlertKey('t1', 3, [], 'm9')).toBe('round:t1:3:all:m9')
+    // Two sections published apart are two keys, so a parent with a child in each gets both emails.
+    expect(roundAlertKey('t1', 3, ['sec-a'], 'm9')).not.toBe(roundAlertKey('t1', 3, ['sec-b'], 'm9'))
+  })
+
+  it('collects the sections an email covers, sorted, leaving out an event line\'s none', () => {
+    const plans = planAlerts([line({ sectionId: 'sec-u1200' }), line({ name: 'Leo', sectionId: 'sec-open' }), line({ name: 'Sample Open', reason: 'follower', sectionId: null })])
+    expect(plans[0].sectionIds).toEqual(['sec-open', 'sec-u1200'])
   })
 
   it('writes the organizer line of a member-created event', () => {
@@ -89,5 +104,40 @@ describe('mayRetry', () => {
   it('allows three tries in all', () => {
     expect(ROUND_ALERT_MAX_ATTEMPTS).toBe(3)
     expect([0, 1, 2, 3].map(mayRetry)).toEqual([true, true, true, false])
+  })
+})
+
+describe('a round with a date and no time', () => {
+  it('starts at the round\'s own time, else the schedule\'s first time, else nine in the morning', () => {
+    expect(roundStartWall('2026-12-13', '14:30', '10:00')).toBe('2026-12-13T14:30')
+    expect(roundStartWall('2026-12-13', null, '10:00')).toBe('2026-12-13T10:00')
+    expect(roundStartWall('2026-12-13', '', null)).toBe(`2026-12-13T${DEFAULT_ROUND_START}`)
+    expect(DEFAULT_ROUND_START).toBe('09:00')
+  })
+
+  it('is nine Central on either side of both daylight saving changes, never midnight', () => {
+    const at = (date: string) => lcaTimeToMs(roundStartWall(date, null, null))
+    expect(at('2026-03-07')).toBe(Date.UTC(2026, 2, 7, 15, 0)) // CST
+    expect(at('2026-03-08')).toBe(Date.UTC(2026, 2, 8, 14, 0)) // CDT from 2 AM
+    expect(at('2026-07-04')).toBe(Date.UTC(2026, 6, 4, 14, 0)) // CDT
+    expect(at('2026-10-31')).toBe(Date.UTC(2026, 9, 31, 14, 0)) // CDT
+    expect(at('2026-11-01')).toBe(Date.UTC(2026, 10, 1, 15, 0)) // CST from 2 AM
+    expect(centralHour(at('2026-03-08'))).toBe(9)
+    expect(centralHour(at('2026-11-01'))).toBe(9)
+  })
+})
+
+describe('isQuietHour and the cleanup hour', () => {
+  const at = (h: number, m = 0) => Date.UTC(2026, 11, 12, h + 6, m)
+  it('is 9 PM to 7 AM Central', () => {
+    expect([6, 7, 12, 20, 21, 23, 0].map((h) => isQuietHour(at(h)))).toEqual([true, false, false, false, true, true, true])
+  })
+  it('clears old outbox rows once a day, in the first run of 3 AM Central, and keeps 60 days', () => {
+    expect(cleanupDue(at(3, 0))).toBe(true)
+    expect(cleanupDue(at(3, 4))).toBe(true)
+    expect(cleanupDue(at(3, 5))).toBe(false)
+    expect(cleanupDue(at(2, 59))).toBe(false)
+    expect(cleanupDue(at(15, 0))).toBe(false)
+    expect(NOTIFICATION_KEEP_DAYS).toBe(60)
   })
 })
