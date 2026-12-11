@@ -92,6 +92,11 @@ const CLUB_FILES = [
   'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reportClock.ts', 'functions/utils/clubs/routing.ts',
   'functions/utils/tokens.ts',
 ]
+/** What the round-ready emails (WS07) bring into the worker: their rules in domain/, their reads, their email and their switches. */
+const ROUND_ALERT_FILES: string[] = [
+  'domain/live/roundAlerts.ts', 'functions/utils/live/alerts.ts', 'functions/utils/live/alertsDb.ts', 'functions/utils/live/recipients.ts',
+  'functions/utils/live/roundAlertEmail.ts', 'functions/utils/live/roundAlerts.ts',
+]
 /** The files the two earlier closure tests keep out of the worker: the sign-in client and what reaches it, the answer helpers, the audit log, the tickets and the creation rules. */
 const KEPT_OUT = [
   'functions/utils/admin/members.ts', 'functions/utils/supabase.ts', 'functions/utils/response.ts', 'functions/utils/admin/audit.ts',
@@ -154,10 +159,19 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
     // the due test it reads before the check and the switch it reads before the clock's share.
     const imports = [
       'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reportClock.ts', 'domain/clubs/monthlyCheck.ts', 'functions/utils/clubs/pages.ts',
+      // The round-ready emails' phases (WS07) reach the token and migration-lag files too; they have their own case below.
+      'functions/utils/live/roundAlerts.ts',
     ]
     const before = closure(ENTRY, (from, file) => from === ENTRY && imports.includes(file)).files
-    expect([...files].filter((file) => !before.has(file)).sort()).toEqual(CLUB_FILES)
+    expect([...files].filter((file) => !before.has(file) && !ROUND_ALERT_FILES.includes(file)).sort()).toEqual(CLUB_FILES)
     expect([...files].filter((file) => file.startsWith('functions/api/clubs/') || file === 'functions/utils/clubs/suggestions.ts')).toEqual([])
+  })
+
+  it('reach the round-ready emails\' files, and through them no endpoint and no package', () => {
+    // The walk with the worker's own import of the round emails left out: what only they bring in.
+    const before = closure(ENTRY, (from, file) => from === ENTRY && file === 'functions/utils/live/roundAlerts.ts').files
+    expect([...files].filter((file) => !before.has(file)).sort()).toEqual(ROUND_ALERT_FILES)
+    expect([...files].filter((file) => file.startsWith('functions/api/'))).toEqual([])
   })
 
   it('reach none of the receiver of Amazon\'s reports, which the worker never runs: its endpoint, the check of SNS\'s signature and the code that applies a report', () => {

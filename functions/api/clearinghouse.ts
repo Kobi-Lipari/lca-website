@@ -3,6 +3,7 @@ import { handleOptions, jsonResponse } from '../utils/response'
 import { getDb } from '../db/client'
 import { listedWhere } from '../utils/events/listing'
 import { sectionResponsesFor } from '../utils/events/sectionsRepo'
+import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from '../utils/events/external'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -113,9 +114,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }))
 
   // 4. Process clearinghouse rows
-  const chTournaments = (chRows.results ?? []).map(t => ({
+  const feedTournaments = (chRows.results ?? []).map(t => ({
     ...t, is_lca: 0, source: 'clearinghouse', sections: [],
   }))
+  // With the manualEvents switch on, the events added by hand join the feed's
+  // and each event shows once (domain/events/dedupe.ts); off, nothing changes.
+  const chTournaments = MANUAL_EVENTS_ON
+    ? mergeExternal(
+      feedTournaments as unknown as ExternalRow[],
+      await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true', homeRows: home ? HOME_ROWS : undefined }),
+      await readNotSame(context.env.DB),
+    )
+    : feedTournaments
 
   // 5. Merge and sort
   const merged = [...lcaTournaments, ...chTournaments].sort((a, b) => {

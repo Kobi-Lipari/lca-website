@@ -155,6 +155,8 @@ export const tournaments = sqliteTable('tournaments', {
   approvalRequestedAt: text('approval_requested_at'),
   approvedAt: text('approved_at'),
   approvedBy: text('approved_by').references(() => members.id),
+  /** The event's address part for the events list and feeds (0093): its id until a rename of the address is wanted. NULL until set; the unique index allows many NULLs. */
+  slug: text(),
   // The scanner (WS15, migration 0098). scan_allowance: the sheets the event's directors may scan, set by an LCA admin;
   // null is two sheets for each game in the published pairings. key_game_id: the one linked game the results page
   // shows as the Key game once the event is finalized. Nothing writes either yet; the public answers leave both out
@@ -172,6 +174,7 @@ export const tournaments = sqliteTable('tournaments', {
 (table) => [
   index('idx_tournaments_club_id').on(table.clubId),
   index('idx_tournaments_status').on(table.status),
+  uniqueIndex('idx_tournaments_slug').on(table.slug),
 ])
 
 // One row per section of a tournament (0052). tournaments.sections, the JSON
@@ -408,6 +411,42 @@ export const governanceDocuments = sqliteTable('governance_documents', {
   content: text(),
 })
 
+/** External tournaments an admin or a club rep added by hand (0102). Read beside the feed's `clearinghouse` rows, marked as manually added. */
+export const manualEvents = sqliteTable('manual_events', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  startDate: text('start_date').notNull(),
+  endDate: text('end_date'),
+  organizer: text(),
+  city: text(),
+  state: text(),
+  venue: text(),
+  ratingSystem: text('rating_system'),
+  eligibility: text(),
+  contact: text(),
+  link: text(),
+  /** The member who added it, kept by id with no foreign key so deleting the member leaves the event. */
+  createdBy: text('created_by'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now'))`),
+  /** When an LCA admin approved it (0103). An entry by an admin is approved on save; one by a club rep stays out of the public read until an admin approves it, and a change by a rep clears it again. */
+  reviewedAt: text('reviewed_at'),
+  /** The admin who approved it, kept by id with no foreign key. */
+  reviewedBy: text('reviewed_by'),
+},
+(table) => [
+  index('idx_manual_events_start_date').on(table.startDate),
+  index('idx_manual_events_state').on(table.state),
+])
+
+/** Pairs of external events an admin said are NOT the same event (0103), so the read-time merge leaves them as two cards. */
+export const eventMergeOverrides = sqliteTable('event_merge_overrides', {
+  /** The two event ids in sorted order joined by "|" (domain/events/dedupe.ts pairKey). */
+  pairKey: text('pair_key').primaryKey(),
+  createdBy: text('created_by'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`),
+})
+
 export const clearinghouse = sqliteTable('clearinghouse', {
   id: text().primaryKey(),
   name: text().notNull(),
@@ -423,10 +462,13 @@ export const clearinghouse = sqliteTable('clearinghouse', {
   link: text(),
   isLca: integer('is_lca').default(0),
   syncedAt: text('synced_at').default(sql`(datetime('now'))`),
+  /** The partner page's address part, /tournaments/p/:slug (0093): the id the sync makes from the name and start date, so it never changes for a listing. */
+  slug: text(),
 },
 (table) => [
   index('idx_clearinghouse_state').on(table.state),
   index('idx_clearinghouse_start_date').on(table.startDate),
+  uniqueIndex('idx_clearinghouse_slug').on(table.slug),
 ])
 
 export const payments = sqliteTable('payments', {
@@ -504,6 +546,46 @@ export const resultReports = sqliteTable('result_reports', {
 (table) => [
   uniqueIndex('idx_result_reports_open').on(table.gameId, table.reporterMemberId).where(sql`status = 'open'`),
   index('idx_result_reports_queue').on(table.tournamentId, table.round, table.status),
+])
+
+// The outbox of the site's own queued emails (0101): one row for each message to one person, its dedupe key held
+// unique so a message made twice is sent once. status is 'queued', 'sent' or 'failed' (a CHECK in the migration).
+export const notifications = sqliteTable('notifications', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  kind: text().notNull(),
+  channel: text().default('email').notNull(),
+  memberId: text('member_id').references(() => members.id, { onDelete: 'cascade' }),
+  email: text(),
+  dedupeKey: text('dedupe_key'),
+  payloadJson: text('payload_json').notNull(),
+  status: text().default('queued').notNull(),
+  attempts: integer().default(0).notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  sentAt: text('sent_at'),
+},
+(table) => [
+  uniqueIndex('notifications_dedupe_key_unique').on(table.dedupeKey),
+])
+
+// A row turns round emails off for one person on one entry (0101); no row means they are on.
+export const roundAlertOptouts = sqliteTable('round_alert_optouts', {
+  registrationId: text('registration_id').notNull().references(() => registrations.id, { onDelete: 'cascade' }),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.registrationId, table.memberId], name: 'round_alert_optouts_registration_id_member_id_pk' }),
+])
+
+// Whom a person follows (0101): a player, a club or an event. target_kind is 'player', 'club' or 'event' (a CHECK in the migration).
+export const follows = sqliteTable('follows', {
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  targetKind: text('target_kind').notNull(),
+  targetKey: text('target_key').notNull(),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  primaryKey({ columns: [table.memberId, table.targetKind, table.targetKey], name: 'follows_member_id_target_kind_target_key_pk' }),
 ])
 
 export const emailCampaigns = sqliteTable('email_campaigns', {
