@@ -24,6 +24,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { LcaLogo } from '@/components/LcaLogo'
 import { FEATURES } from '@/lib/features'
+import { cn } from '@/lib/utils'
 
 /** One step of a trail: a link, or (with no `to`) the page itself, which is last. */
 export interface TrailStep {
@@ -31,12 +32,15 @@ export interface TrailStep {
   to?: string
 }
 
-/** The logo plate: 124 pixels from 640 pixels wide, 68 below. Decoration beside the title, so its words are empty. */
-export function PageSeal() {
+/**
+ * The logo plate: 124 pixels from 640 pixels wide, 68 below, or 68 at every width when `small` (a dense hero over a
+ * map-first page). Decoration beside the title, so its words are empty.
+ */
+export function PageSeal({ small = false }: { small?: boolean }) {
   return (
     <span
       data-slot="page-seal"
-      className="block size-[68px] flex-none rounded-xl shadow-lg ring-2 ring-lca-gold forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText] sm:size-[124px] [&>img]:size-full"
+      className={cn('block size-[68px] flex-none rounded-xl shadow-lg ring-2 ring-lca-gold forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[CanvasText] [&>img]:size-full', !small && 'sm:size-[124px]')}
     >
       <LcaLogo width={124} height={124} alt="" />
     </span>

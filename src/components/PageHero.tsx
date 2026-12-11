@@ -48,6 +48,11 @@ export interface PageHeroProps {
   size?: 'compact' | 'default'
   /** Line the hero up with a page body that runs 1480 pixels wide (the Clubs directory) instead of the usual 6xl column. */
   wide?: boolean
+  /**
+   * With the seal: the small plate at every width, a smaller title and tighter padding, for a page whose map must show
+   * under the hero in a short window (the Clubs directory's phone layout, 200 percent zoom included).
+   */
+  dense?: boolean
   children?: ReactNode
   className?: string
 }
@@ -64,6 +69,7 @@ export function PageHero({
   asideAlign = 'start',
   size = 'default',
   wide = false,
+  dense = false,
   children,
   className,
 }: PageHeroProps) {
@@ -75,8 +81,8 @@ export function PageHero({
       <div
         className={cn(
           wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
-          seal ? (size === 'compact' ? 'pt-6' : 'pt-8') : size === 'compact' ? 'pt-8' : 'pt-10',
-          children ? 'pb-0' : seal ? (size === 'compact' ? 'pb-6' : 'pb-8') : size === 'compact' ? 'pb-8' : 'pb-10',
+          seal ? (dense ? 'pt-4' : size === 'compact' ? 'pt-6' : 'pt-8') : size === 'compact' ? 'pt-8' : 'pt-10',
+          children ? 'pb-0' : seal ? (dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8') : size === 'compact' ? 'pb-8' : 'pb-10',
         )}
       >
         {backTo && !(seal && trail && trail.length > 1) && (
@@ -115,7 +121,7 @@ export function PageHero({
                 ),
           )}
         >
-          {seal && <div className="self-center"><PageSeal /></div>}
+          {seal && <div className="self-center"><PageSeal small={dense} /></div>}
           {/* With the seal, the trail, the title and the words under it are one
               column beside the plate from 640 pixels, centred on it, so the
               column stands about as tall as the plate. On a phone the column
@@ -132,11 +138,11 @@ export function PageHero({
             )}
             {badges ? (
               <div className={cn(!seal && 'mb-2', 'flex flex-wrap items-center gap-2')}>
-                <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words')}>{title}</h1>
+                <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl')}>{title}</h1>
                 {badges}
               </div>
             ) : (
-              <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words')}>{title}</h1>
+              <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl')}>{title}</h1>
             )}
             {!seal && subtitle && (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>

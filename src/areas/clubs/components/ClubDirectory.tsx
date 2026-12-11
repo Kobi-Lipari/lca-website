@@ -148,9 +148,17 @@ const CLUBS_TRAIL = [{ label: 'Home', to: '/' }, { label: 'Clubs' }] as const
  * The title strip: the page's one heading and the line under it, in the
  * site's navy page hero with its trail, as wide as the directory under it.
  */
-function TitleStrip({ line }: { line: string }) {
-  return <PageHero size="compact" wide title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} />
+function TitleStrip({ line, className, dense }: { line: string; className?: string; dense?: boolean }) {
+  return <PageHero size="compact" wide dense={dense} title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} className={className} />
 }
+
+/**
+ * In the phone layout the title strip is the first thing inside the layout, drawn edge to edge over the layout's
+ * padding, so the list's sheet, which keeps to the window's foot inside the layout at its low rest, can rise over the
+ * strip as well as the map: in a short window (200 percent zoom) the strip would otherwise hold the sheet below the
+ * foot. It is the dense hero there (the small plate, a smaller title), so the map still starts inside such a window.
+ */
+const STRIP_IN_LAYOUT = '-mx-4 -mt-6 mb-6 sm:-mx-6'
 
 
 const ORDER_BUTTON = 'inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-focus'
@@ -678,9 +686,10 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const wide = !phone && source !== null
   return (
     <div data-slot="club-directory" data-address={writeDirectoryAddress(address)}>
-      <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} />
+      {!phone && <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} />}
       <div className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6">
         <div ref={layout} data-layout={phone ? 'phone' : undefined} className={wide ? 'grid grid-cols-1 gap-6 lg:grid-cols-[460px_minmax(0,1fr)]' : undefined}>
+          {phone && <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} className={STRIP_IN_LAYOUT} dense />}
           <div className={phone ? undefined : 'min-w-0'}>
             <div ref={band} className={phone ? cn('min-w-0', CLEAR_OF_SHEET) : undefined}>{controls}</div>
             {wide && (
