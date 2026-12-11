@@ -177,10 +177,16 @@ const SWITCHES = {
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
   rosterShortNames: false,
 
-  // newLive stays off until a director's publish action writes round_publications: the live pages show an event
-  // under way only for rounds that are published, and nothing writes that table yet, so turning it on today would
-  // hide the pairings of every event in play. Its server side is NEW_LIVE_ON in functions/utils/live/published.ts,
-  // set in the same change (test/unit/new-live-switch.test.ts).
+  // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
+  // rounds that are published, so before turning newLive on, all of this must be true:
+  //  - publishRounds is on (with PUBLISH_ROUNDS_ON in functions/utils/live/publishSwitch.ts, set in the same
+  //    change), so the console's Publish round control works and POST/DELETE
+  //    /api/admin/tournaments/:id/rounds/:round/publish write round_publications;
+  //  - every event that is under way has the rounds it has already shown players published, since a round that
+  //    was never published shows no pairings once newLive is on;
+  //  - the round emails are wired into functions/utils/live/publishHooks.ts, if they are wanted at launch.
+  // Its server side is NEW_LIVE_ON in functions/utils/live/published.ts, set in the same change
+  // (test/unit/new-live-switch.test.ts).
 
   /** The new live pages: pairings, standings, My board, Find your board, the hall TV and the print kit. */
   newLive: false,
@@ -421,6 +427,15 @@ const SWITCHES = {
    */
   lazyAuth: false,
 
+  /** The console's Publish round and Take back control, which writes round_publications. On before newLive (see the note above it). */
+  publishRounds: false,
+
+  /**
+   * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
+   * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
+   * motion. It changes nothing unless newLive is on as well.
+   */
+  hallTvPolish: false,
 
   /**
    * External tournaments added by hand, and one card per event: manually

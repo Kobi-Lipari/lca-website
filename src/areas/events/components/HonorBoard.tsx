@@ -12,6 +12,8 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Search, Trophy } from 'lucide-react'
 
+import { MissingYears } from './MissingYears'
+
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import type { ApiChampion } from '@/lib/api'
@@ -29,19 +31,22 @@ const LISTS: ReadonlyArray<{ kind: ChampionKind; label: string; intro: string }>
 
 const SELECT = 'h-11 w-full rounded-md border bg-background px-3 text-sm text-ink sm:w-auto'
 
-export function HonorBoard({ champions, title, onTitle }: {
+export function HonorBoard({ champions, title, onTitle, query, onQuery }: {
   champions: readonly ApiChampion[]
   /** The title filter, a title's slug, from the address's ?title=. */
   title: string
   onTitle: (slug: string) => void
+  /** The name search, held by the page so the reigning cards' "Every title" can fill it. */
+  query: string
+  onQuery: (query: string) => void
 }) {
   const lists = useMemo(() => LISTS.map((l) => ({ ...l, titles: groupByTitle(champions, l.kind), people: new Map(groupByPerson([...champions], l.kind).map((e) => [e.anchor, e])) })).filter((l) => l.titles.length > 0), [champions])
   const [picked, setPicked] = useState<ChampionKind>('state')
   // The tab the address's title is on, else the one picked; a list that is empty gives way to the other.
-  const named = lists.find((l) => l.titles.some((t) => t.slug === title))
+  // ?title= names a title, or one of the two lists ("state" or "scholastic", which the Scholastic page's link uses).
+  const named = lists.find((l) => l.titles.some((t) => t.slug === title)) ?? lists.find((l) => l.kind === title)
   const current = named ?? lists.find((l) => l.kind === picked) ?? lists[0]
   const [decade, setDecade] = useState('')
-  const [query, setQuery] = useState('')
   const [more, setMore] = useState<ReadonlySet<string>>(new Set())
   const [open, setOpen] = useState<string | null>(null)
   const hook = useHeritageHook()
@@ -68,12 +73,12 @@ export function HonorBoard({ champions, title, onTitle }: {
   }
   function clear() {
     setDecade('')
-    setQuery('')
+    onQuery('')
     onTitle('')
   }
 
   return (
-    <div>
+    <div id="honor-roll" className="scroll-mt-24">
       <div role="tablist" aria-label="Champions" className="-mb-px flex gap-1 overflow-x-auto border-b">
         {lists.map((l, index) => {
           const selected = l.kind === current.kind
@@ -116,7 +121,7 @@ export function HonorBoard({ champions, title, onTitle }: {
           <div className="relative flex flex-col gap-1">
             <label htmlFor="honor-search" className="text-sm font-medium text-ink">Find a name</label>
             <Search className="pointer-events-none absolute bottom-3.5 left-3 size-4 text-muted-foreground" aria-hidden="true" />
-            <input id="honor-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
+            <input id="honor-search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} autoComplete="off"
               className="h-11 w-full rounded-md border bg-background pl-9 pr-3 text-sm text-ink outline-none focus:border-ink/50" />
           </div>
           <button type="button" onClick={clear} disabled={!filtered}
@@ -145,7 +150,11 @@ export function HonorBoard({ champions, title, onTitle }: {
                 <ol data-heritage={hook('table')} className="mt-2 divide-y overflow-hidden rounded-xl border">
                   {years.map((y) => (
                     <li key={y.year} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-3 px-4 py-2.5">
-                      <span className="pt-2 text-sm font-semibold text-ink tabular-nums">{y.year}</span>
+                      <span className="pt-2 text-sm font-semibold text-ink tabular-nums">
+                        {y.champions.find((c) => c.results_id)
+                          ? <Link to={`/tournaments/${y.champions.find((c) => c.results_id)!.results_id}`} aria-label={`${y.year} results`} className="underline underline-offset-4">{y.year}</Link>
+                          : y.year}
+                      </span>
                       <ul className="min-w-0 space-y-1">
                         {y.champions.map((c) => (
                           <Champion key={c.id} row={c} shared={y.champions.length > 1} entry={current.people.get(`${current.kind}-${personSlug(c.champion)}`) ?? null}
@@ -170,6 +179,7 @@ export function HonorBoard({ champions, title, onTitle }: {
             )
           })}
         </div>
+        {current.kind === 'state' && current.titles.some((t) => missingRanges(t).length > 0) && <MissingYears />}
       </div>
     </div>
   )
@@ -184,7 +194,7 @@ function Champion({ row, shared, entry, all, open, onToggle }: {
   open: boolean
   onToggle: () => void
 }) {
-  const panel = `honor-detail-${row.id}`
+  const panel = `honor-detail-${row.id.replace(/[^A-Za-z0-9_-]+/g, '-')}`
   const chess = entry?.chessTitle ?? null
   return (
     <li className="min-w-0">
