@@ -26,7 +26,8 @@ export const REPORTS_AN_HOUR = 20
 export const REPORT_ROUTE = 'result-report'
 
 export const REPORT_NOT_FOUND = 'Not found'
-export const REPORT_NOT_YOUR_GAME = 'Only the two players of a game can report its result.'
+export const REPORT_NOT_YOUR_GAME = 'Only the two players of a game, or a parent of one of them, can report its result.'
+export const REPORT_CHANGED = 'This board changed while you were reporting. Reload it and try again.'
 export const REPORT_NOT_STARTED = 'This round has not started yet.'
 export const REPORT_CONFIRMED = 'Your TD has already confirmed this result.'
 export const REPORT_NO_OPPONENT = 'This board has no opponent, so there is no result to report.'
@@ -76,6 +77,25 @@ export function sideOf(game: GameRow, memberId: string): ReportSide | null {
   return null
 }
 
+/**
+ * Which side a member may report for: the side they play, or the side of their own child (a profile whose
+ * guardian_id is theirs) who plays the game. A parent of both players, which no real household has, gets null rather
+ * than a guess. Anyone else gets null.
+ */
+export async function reportingSide(db: D1Database, game: GameRow, memberId: string): Promise<ReportSide | null> {
+  const own = sideOf(game, memberId)
+  if (own) return own
+  const players = [game.white_member_id, game.black_member_id].filter((id): id is string => id !== null)
+  if (players.length === 0) return null
+  const { results } = await db
+    .prepare(`SELECT id FROM members WHERE guardian_id = ? AND id IN (${players.map(() => '?').join(', ')})`)
+    .bind(memberId, ...players)
+    .all<{ id: string }>()
+  const children = (results ?? []).map((r) => r.id)
+  if (children.length !== 1) return null
+  return sideOf(game, children[0])
+}
+
 /** A stored time, "2026-12-01 14:05:00" or ISO, as a moment; NaN when it cannot be read. */
 export function momentOf(stored: string): number {
   const text = /[zZ]|[+-]\d\d:?\d\d$/.test(stored) ? stored : `${stored.replace(' ', 'T')}Z`
@@ -99,16 +119,36 @@ export function hasDirectorResult(game: GameRow): boolean {
   return game.result_confirmed_at !== null || game.result !== 'pending'
 }
 
-/** Writes a player's report: the caller's earlier open report is marked replaced and the new one added, in one batch. */
-export async function writeReport(db: D1Database, game: GameRow, memberId: string, side: ReportSide, result: string): Promise<void> {
-  await db.batch([
-    db.prepare("UPDATE result_reports SET status = 'replaced' WHERE game_id = ? AND reporter_member_id = ? AND status = 'open'")
-      .bind(game.id, memberId),
+/**
+ * The condition every report write holds inside its own statement, so the game cannot change between the route's
+ * check and the write: no director's result, the same two players, and the round still published for the section.
+ * Binds, in order: game id, white, black, tournament, round, section id.
+ */
+const STILL_OPEN = `EXISTS (
+  SELECT 1 FROM tournament_games g
+   WHERE g.id = ? AND g.result = 'pending' AND g.result_confirmed_at IS NULL
+     AND g.white_member_id IS ? AND g.black_member_id IS ?
+     AND EXISTS (SELECT 1 FROM round_publications p WHERE p.tournament_id = ? AND p.round = ? AND p.section_id = ?))`
+
+function stillOpenBinds(game: GameRow): [string, string | null, string | null, string, number, string | null] {
+  return [game.id, game.white_member_id, game.black_member_id, game.tournament_id, game.round, game.section_id]
+}
+
+/**
+ * Writes a report: the reporter's earlier open report is marked replaced and the new one added, in one batch, and
+ * both only while the game is still as the caller read it (no director's result, the same players, the round still
+ * published). Answers false when the game changed in between, with nothing written.
+ */
+export async function writeReport(db: D1Database, game: GameRow, memberId: string, side: ReportSide, result: string): Promise<boolean> {
+  const [, inserted] = await db.batch([
+    db.prepare(`UPDATE result_reports SET status = 'replaced' WHERE game_id = ? AND reporter_member_id = ? AND status = 'open' AND ${STILL_OPEN}`)
+      .bind(game.id, memberId, ...stillOpenBinds(game)),
     db.prepare(
       `INSERT INTO result_reports (game_id, tournament_id, round, reporter_member_id, reporter_side, result, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'open')`,
-    ).bind(game.id, game.tournament_id, game.round, memberId, side, result),
+       SELECT ?, ?, ?, ?, ?, ?, 'open' WHERE ${STILL_OPEN}`,
+    ).bind(game.id, game.tournament_id, game.round, memberId, side, result, ...stillOpenBinds(game)),
   ])
+  return (inserted.meta.changes ?? 0) > 0
 }
 
 /** The reports of a game the caller may see: their own and the opponent's, each open or resolved, never a replaced one. */
@@ -123,17 +163,9 @@ export async function reportsFor(db: D1Database, gameId: string): Promise<Report
   return found.results
 }
 
-/**
- * Marks a game's open reports once a director has put a result on it: 'accepted' where the report matches, 'overridden'
- * where it does not. A game with no open report changes nothing. Returns the two counts.
- */
-export async function resolveReports(
-  db: D1Database,
-  gameId: string,
-  result: string,
-  resolvedBy: string,
-): Promise<{ accepted: number; overridden: number }> {
-  const [accepted, overridden] = await db.batch([
+/** The two statements that settle a game's open reports once a director has put a result on it: 'accepted' where the report matches, 'overridden' where it does not. */
+export function resolveStatements(db: D1Database, gameId: string, result: string, resolvedBy: string): D1PreparedStatement[] {
+  return [
     db.prepare(
       `UPDATE result_reports SET status = 'accepted', resolved_by = ?, resolved_at = datetime('now')
        WHERE game_id = ? AND status = 'open' AND result = ?`,
@@ -142,7 +174,20 @@ export async function resolveReports(
       `UPDATE result_reports SET status = 'overridden', resolved_by = ?, resolved_at = datetime('now')
        WHERE game_id = ? AND status = 'open'`,
     ).bind(resolvedBy, gameId),
-  ])
+  ]
+}
+
+/**
+ * Marks a game's open reports once a director has put a result on it: 'accepted' where the report matches,
+ * 'overridden' where it does not. A game with no open report changes nothing. Returns the two counts.
+ */
+export async function resolveReports(
+  db: D1Database,
+  gameId: string,
+  result: string,
+  resolvedBy: string,
+): Promise<{ accepted: number; overridden: number }> {
+  const [accepted, overridden] = await db.batch(resolveStatements(db, gameId, result, resolvedBy))
   return { accepted: accepted.meta.changes ?? 0, overridden: overridden.meta.changes ?? 0 }
 }
 

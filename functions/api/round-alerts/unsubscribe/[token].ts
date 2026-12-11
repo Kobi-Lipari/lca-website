@@ -7,7 +7,7 @@
 // - GET changes nothing, so a mail scanner that opens the link stops no one. It answers the event's name as JSON when
 //   the request asks for JSON, and otherwise a small page with one button, no script, that POSTs back here.
 // - POST switches off the round emails of every entry of that event whose emails these people get, and drops their
-//   follows of the event and its players; a second press changes nothing and answers the same. A browser form's POST
+//   follow of that one event (never a follow of a player in it, or of anything else); a second press changes nothing and answers the same. A browser form's POST
 //   (Accept: text/html) is answered with a small page, any other with JSON.
 //
 // Not behind a switch: a person can always stop an email they were sent. Every answer is 404 "This link isn't working."
@@ -60,7 +60,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
   return page(
     'Stop round emails',
-    `<p>Stop the round pairings emails for <strong>${escapeHtml(opened.event)}</strong>?</p><form method="post"><button type="submit">Stop these emails</button></form>`,
+    `<p>Stop the round pairings emails for <strong>${escapeHtml(opened.event)}</strong>?</p><p>This turns off the emails for every entry in this event that you get them for, and stops you following this event. It changes nothing for other events or for players you follow.</p><form method="post"><button type="submit">Stop these emails</button></form>`,
   )
 }
 

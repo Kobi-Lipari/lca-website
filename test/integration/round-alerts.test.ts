@@ -8,6 +8,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as roundAlertsGet, onRequestPut as roundAlertsPut } from '../../functions/api/me/round-alerts'
+import { insertNotification } from '../../functions/utils/live/alertsDb'
 import { enqueueRoundAlerts, expireStaleAlerts, sendRoundAlerts, type AlertsEnv } from '../../functions/utils/live/roundAlerts'
 import { ALERT_TABLES_MISSING_LOG } from '../../functions/utils/live/alertsDb'
 import { UNSUBSCRIBE_PURPOSE } from '../../functions/utils/live/alerts'
@@ -71,6 +72,9 @@ async function world(over: { createdBy?: string | null; clubId?: string | null }
     adultReg: await seedRegistration({ tournamentId, memberId: adult }),
   }
 }
+/** The id of a section by its name, as the keys of the round emails name it. */
+const sectionId = async (tournamentId: string, name: string) =>
+  (await env.DB.prepare('SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? AND archived_at IS NULL').bind(tournamentId, name).first<{ id: string }>())!.id
 const publish = (w: World, extra: Record<string, unknown> = {}) => enqueueRoundAlerts(env.DB, { tournamentId: w.tournamentId, round: 3, notify: true, ...extra })
 
 beforeEach(async () => {
@@ -96,7 +100,9 @@ describe('publishing a round', () => {
     const pat = queued.find((r) => r.email === 'pat@sample.test.lca')!
     expect(JSON.parse(pat.payload_json).subject).toBe('Round 3 pairings: Maya, Leo')
     expect(JSON.parse(pat.payload_json).lines.map((l: { name: string }) => l.name)).toEqual(['Maya', 'Leo'])
-    expect(pat.dedupe_key).toBe(`round:${w.tournamentId}:3:${w.parent}`)
+    // Both children's sections are in the key, sorted, so a later publish of one section alone is its own email.
+    const both = [await sectionId(w.tournamentId, 'Open'), await sectionId(w.tournamentId, 'U1200')].sort().join('+')
+    expect(pat.dedupe_key).toBe(`round:${w.tournamentId}:3:${both}:${w.parent}`)
     expect(pat.status).toBe('queued')
   })
 
@@ -180,7 +186,7 @@ describe('followers', () => {
     expect(queued.map((r) => r.email).sort()).toEqual(['ada@sample.test.lca', 'eve@sample.test.lca', 'pat@sample.test.lca', 'wes@sample.test.lca'])
     const wes = JSON.parse(queued.find((r) => r.email === 'wes@sample.test.lca')!.payload_json)
     expect(wes.lines).toEqual([{ name: 'Ada', text: 'Open', reason: 'follower' }])
-    expect(queued.find((r) => r.email === 'wes@sample.test.lca')!.dedupe_key).toBe(`round:${w.tournamentId}:3:${f.watcher}`)
+    expect(queued.find((r) => r.email === 'wes@sample.test.lca')!.dedupe_key).toBe(`round:${w.tournamentId}:3:${await sectionId(w.tournamentId, 'Open')}:${f.watcher}`)
     const eve = JSON.parse(queued.find((r) => r.email === 'eve@sample.test.lca')!.payload_json)
     expect(eve.lines[0]).toMatchObject({ name: 'Sample Open', reason: 'follower' })
   })
@@ -376,6 +382,43 @@ describe('the worker phases', () => {
   })
 })
 
+describe('the outbox cleanup', () => {
+  const at = (h: number, m = 0) => Date.UTC(2026, 11, 12, h + 6, m)
+  async function seedOld() {
+    const base = (key: string, status: string, age: string) =>
+      env.DB.prepare(`INSERT INTO notifications (kind, channel, email, dedupe_key, payload_json, status, created_at) VALUES ('round_ready', 'email', 'x@sample.test.lca', ?, '{}', ?, datetime('now', ?))`).bind(key, status, age).run()
+    await base('old-sent', 'sent', '-61 days')
+    await base('old-failed', 'failed', '-90 days')
+    await base('recent-sent', 'sent', '-59 days')
+    await base('old-queued', 'queued', '-61 days')
+  }
+  const left = async () => (await env.DB.prepare('SELECT dedupe_key FROM notifications ORDER BY dedupe_key').all<{ dedupe_key: string }>()).results.map((r) => r.dedupe_key)
+
+  it('deletes sent and failed rows older than 60 days at the first run of 3 AM Central, and nothing else', async () => {
+    await seedOld()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(3, 2))
+    await worker.scheduled(FIVE_MINUTES, { ...bindings, SIGNING_SECRET: KEY } as never)
+    vi.useRealTimers()
+    // The stale queued row was failed by the expiry phase just before, so it goes with the others; the 59 day one stays.
+    expect(await left()).toEqual(['recent-sent'])
+    expect(await runs('five_minute:notification_cleanup')).toEqual([{ outcome: 'ok', sent_count: 0, failed_count: 0, detail: '3 old outbox rows deleted.' }])
+  })
+
+  it('does not run at any other time of day, and runs whatever the round email switch says', async () => {
+    await seedOld()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(15, 2))
+    await worker.scheduled(FIVE_MINUTES, { ...bindings, SIGNING_SECRET: KEY } as never)
+    expect(await left()).toHaveLength(4)
+    flags.round = false
+    vi.setSystemTime(at(3, 3))
+    await worker.scheduled(FIVE_MINUTES, { ...bindings, SIGNING_SECRET: KEY } as never)
+    vi.useRealTimers()
+    expect(await left()).toEqual(['recent-sent'])
+  })
+})
+
 describe('before the tables exist', () => {
   it('queues nothing and records an ok run that says so', async () => {
     await dropAlertTables()
@@ -396,6 +439,87 @@ describe('before the tables exist', () => {
       expect(put.status).toBe(503)
     } finally {
       await createAlertTables()
+    }
+  })})
+
+describe('review fixes: sections in the key, the held queue, date-only rounds', () => {
+  async function scheduleOf(tournamentId: string): Promise<string> {
+    const found = await env.DB.prepare('SELECT id FROM tournament_schedules WHERE tournament_id = ? ORDER BY is_primary DESC LIMIT 1').bind(tournamentId).first<{ id: string }>()
+    if (found) return found.id
+    await env.DB.prepare("INSERT INTO tournament_schedules (id, tournament_id, position, is_primary) VALUES (?, ?, 0, 1)").bind(`sched-${tournamentId}`, tournamentId).run()
+    return `sched-${tournamentId}`
+  }
+  const setRound = async (tournamentId: string, round: number, date: string, time: string | null) =>
+    env.DB.prepare('INSERT OR REPLACE INTO tournament_schedule_rounds (schedule_id, round, date, time) VALUES (?, ?, ?, ?)').bind(await scheduleOf(tournamentId), round, date, time).run()
+
+  it('gives a parent with children in two sections published one after the other both pairings, and none twice', async () => {
+    const w = await world()
+    const open = await sectionId(w.tournamentId, 'Open')
+    const u1200 = await sectionId(w.tournamentId, 'U1200')
+    expect(await publish(w, { sectionIds: [open] })).toMatchObject({ skipped: null, queued: 2 })
+    // Section 1 alone: Pat's email names Maya only, and Ada's (the adult in Open) exists too.
+    expect((await rows()).filter((r) => r.email === 'pat@sample.test.lca')).toHaveLength(1)
+    // The second section is its own email to Pat, not one the first already made.
+    expect(await publish(w, { sectionIds: [u1200] })).toMatchObject({ skipped: null, queued: 1 })
+    const pat = (await rows()).filter((r) => r.email === 'pat@sample.test.lca')
+    expect(pat).toHaveLength(2)
+    expect(pat.map((r) => JSON.parse(r.payload_json).lines.map((l: { name: string }) => l.name))).toEqual([['Maya'], ['Leo']])
+    expect(pat.map((r) => r.dedupe_key)).toEqual([`round:${w.tournamentId}:3:${open}:${w.parent}`, `round:${w.tournamentId}:3:${u1200}:${w.parent}`])
+    // The same publish pressed again queues nothing new.
+    expect(await publish(w, { sectionIds: [u1200] })).toMatchObject({ skipped: null, queued: 0 })
+    expect(await rows()).toHaveLength(3)
+    // And both reach the parent when sent.
+    expect((await sendRoundAlerts(alertsEnv, { now: DAY })).sentCount).toBe(3)
+  })
+
+  it('lets a round that starts within the hour go at night even behind 40 held rows', async () => {
+    const w = await world()
+    await setRound(w.tournamentId, 3, '2026-12-13', '01:45')
+    const startsAtMs = Date.UTC(2026, 11, 13, 7, 45)
+    const payload = (n: number, starts: number | null) => ({
+      tournamentId: w.tournamentId, tournamentName: 'Sample Open', round: 3, subject: 'Round 3 pairings', lines: [{ name: `P${n}`, text: 'Open', reason: 'player' as const }],
+      memberIds: [`m${n}`], startsAtMs: starts, organizer: null,
+    })
+    // 45 rows held for morning (no start time), oldest first, and one that starts soon after them.
+    for (let i = 0; i < 45; i++) await insertNotification(env.DB, { memberId: w.adult, email: `held${i}@sample.test.lca`, dedupeKey: `held-${i}`, payload: payload(i, null) })
+    await insertNotification(env.DB, { memberId: w.adult, email: 'soon@sample.test.lca', dedupeKey: 'soon-1', payload: payload(99, startsAtMs) })
+    const night = await sendRoundAlerts(alertsEnv, { now: NIGHT })
+    expect(night.sentCount).toBe(1)
+    expect(night.detail).toContain('45 held for morning')
+    expect(emailOutbox.map((m) => m.to)).toEqual(['soon@sample.test.lca'])
+    expect((await rows()).filter((r) => r.status === 'queued')).toHaveLength(45)
+    // In the morning the held rows go, forty to a run.
+    const morning = await sendRoundAlerts(alertsEnv, { now: NIGHT + 8 * 3_600_000 })
+    expect(morning.sentCount).toBe(40)
+  })
+
+  it('starts a round with a date and no time at the event\'s own start time, else nine in the morning Central, never midnight', async () => {
+    const w = await world()
+    await setRound(w.tournamentId, 3, '2026-12-13', null)
+    await publish(w)
+    // No time anywhere: nine in the morning, Central (CST in December).
+    expect(JSON.parse((await rows())[0].payload_json).startsAtMs).toBe(Date.UTC(2026, 11, 13, 15, 0))
+    await clearAlertTables()
+    // The schedule's first round sets 10:30: a later round with a date and no time starts then.
+    await setRound(w.tournamentId, 1, '2026-12-12', '10:30')
+    await publish(w)
+    expect(JSON.parse((await rows())[0].payload_json).startsAtMs).toBe(Date.UTC(2026, 11, 13, 16, 30))
+    // At 1 AM that morning it is 8 hours off, so quiet hours hold it.
+    expect((await sendRoundAlerts(alertsEnv, { now: NIGHT })).sentCount).toBe(0)
+  })
+
+  it('reads a date-only round at nine Central on either side of daylight saving', async () => {
+    const w = await world()
+    for (const [date, utc] of [
+      ['2026-03-07', Date.UTC(2026, 2, 7, 15, 0)], // CST, the day before the clocks go forward
+      ['2026-03-08', Date.UTC(2026, 2, 8, 14, 0)], // CDT from 2 AM that day
+      ['2026-07-04', Date.UTC(2026, 6, 4, 14, 0)],
+      ['2026-11-01', Date.UTC(2026, 10, 1, 15, 0)], // CST from 2 AM that day
+    ] as const) {
+      await clearAlertTables()
+      await setRound(w.tournamentId, 3, date, null)
+      await publish(w)
+      expect(JSON.parse((await rows())[0].payload_json).startsAtMs, date).toBe(utc)
     }
   })
 })

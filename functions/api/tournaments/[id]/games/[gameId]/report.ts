@@ -1,8 +1,8 @@
 // functions/api/tournaments/[id]/games/[gameId]/report.ts
 //
 // A player's report of a game's result (WS07, resultReports). GET reads the caller's view of the game's reports and
-// POST sends or changes one. Only the signed-in White or Black player of the game may use either (a guardian is not
-// a player of the game and gets 403); the round must be published and started, and no director's result may exist
+// POST sends or changes one. Only the signed-in White or Black player of the game, or a parent of one of them (a
+// profile whose guardian_id is theirs), may use either, and anyone else gets 403; the round must be published and started, and no director's result may exist
 // yet (409). A report never writes tournament_games, so no public answer moves. Private and no-store. While
 // RESULT_REPORTS_ON is unset both methods answer 404 before reading anything.
 import type { Env } from '../../../../../types'
@@ -25,6 +25,8 @@ import {
   loadGame,
   reportsFor,
   roundStarted,
+  REPORT_CHANGED,
+  reportingSide,
   sideOf,
   writeReport,
   type GameRow,
@@ -47,7 +49,8 @@ async function answer(env: Env, game: GameRow, memberId: string, side: ReportSid
       result: r.result as GameReportResponse['reports'][number]['result'],
       status: r.status as GameReportResponse['reports'][number]['status'],
       reportedAt: r.reported_at,
-      mine: r.reporter_member_id === memberId,
+      // Anything said for this caller's side, by the player or by a parent, is theirs.
+      mine: r.reporter_side === side,
     })),
   }
 }
@@ -58,7 +61,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authed)) return authed
   const game = await loadGame(context.env.DB, String(context.params.id), String(context.params.gameId))
   if (!game) return errorResponse(REPORT_NOT_FOUND, 404)
-  const side = sideOf(game, authed.member.id)
+  const side = await reportingSide(context.env.DB, game, authed.member.id)
   if (!side) return errorResponse(REPORT_NOT_YOUR_GAME, 403)
   return jsonResponse(await answer(context.env, game, authed.member.id, side), 200, PRIVATE)
 }
@@ -71,7 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const tournamentId = String(context.params.id)
   const game = await loadGame(context.env.DB, tournamentId, String(context.params.gameId))
   if (!game) return errorResponse(REPORT_NOT_FOUND, 404)
-  const side = sideOf(game, authed.member.id)
+  const side = await reportingSide(context.env.DB, game, authed.member.id)
   if (!side) return errorResponse(REPORT_NOT_YOUR_GAME, 403)
 
   const body = await parseBody(context.request, reportRequestSchema)
@@ -84,10 +87,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const counted = await limit(context.env, context.request, REPORT_ROUTE, { perHour: REPORTS_AN_HOUR, key: authed.member.id })
   if (!counted.ok) return errorResponse(counted.status === 429 ? REPORT_TOO_MANY : counted.error, counted.status)
 
-  await writeReport(context.env.DB, game, authed.member.id, side, body.result)
+  if (!(await writeReport(context.env.DB, game, authed.member.id, side, body.result))) {
+    // The game moved between the checks above and the write: say what changed, and write nothing.
+    const now = await loadGame(context.env.DB, tournamentId, game.id)
+    return errorResponse(now && hasDirectorResult(now) ? REPORT_CONFIRMED : REPORT_CHANGED, 409)
+  }
   await recordAdminAction(context.env.DB, authed.member, {
     action: 'result_reported',
-    detail: { tournamentId, round: game.round, board: game.board, side },
+    detail: { tournamentId, round: game.round, board: game.board, side, byParent: sideOf(game, authed.member.id) === null },
   })
   return jsonResponse(await answer(context.env, game, authed.member.id, side), 200, PRIVATE)
 }

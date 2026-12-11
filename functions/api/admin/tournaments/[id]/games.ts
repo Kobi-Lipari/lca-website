@@ -108,6 +108,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
     // A board with one player is a full-point bye.
     const [w, b] = white ? [white, black] : [black, null]
+    // Before the upsert, so it still sees the old players: a board whose players change retires its reports (every one,
+    // open or settled, becomes 'replaced' and so is shown to no one), so the new players inherit none of them.
+    statements.push(db.prepare(
+      `UPDATE result_reports SET status = 'replaced'
+        WHERE status <> 'replaced' AND game_id IN (
+          SELECT id FROM tournament_games
+           WHERE tournament_id = ? AND round = ? AND board = ? AND section = ?
+             AND (white_member_id IS NOT ? OR black_member_id IS NOT ?))`,
+    ).bind(tournamentId, round, board, section, w, b))
     statements.push(db.prepare(
       `INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result, section_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM tournament_sections WHERE tournament_id = ? AND name = ? ORDER BY archived_at IS NOT NULL, archived_at DESC LIMIT 1))
@@ -115,7 +124,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
          section_id = COALESCE(excluded.section_id, tournament_games.section_id),
          white_member_id = excluded.white_member_id,
          black_member_id = excluded.black_member_id,
-         result = excluded.result`,
+         result = excluded.result,
+         result_confirmed_by = NULL,
+         result_confirmed_at = NULL`,
     ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye', tournamentId, section))
   }
   // A round that has a board re-paired is not public until a director publishes it again.

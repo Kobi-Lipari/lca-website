@@ -3,7 +3,7 @@
 // Entering results at the board: one round of every section at once (or
 // just one section), with one-tap buttons for the common results and a menu for forfeits and byes.
 // Each result saves on its own; the table never reloads under the director.
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeftRight, Check, Printer } from 'lucide-react'
 
@@ -25,7 +25,12 @@ const OTHER = [
 
 const ALL = '__all__'
 
-export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId }: {
+export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds, waitingNotes, keyboard }: {
+  /** Keyboard-first entry for a laptop: arrow keys move between boards, 1, 0 and D set the result, and the next board waiting is next. */
+  keyboard?: boolean
+  waitingNotes?: Readonly<Record<string, string>>
+  /** Games whose shown result is still waiting to upload from this device. */
+  waitingGameIds?: readonly string[]
   /** Shows print links for the selected round. */
   tournamentId?: string
   games: ApiTournamentGame[]
@@ -95,6 +100,13 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
         </span>
       </div>
 
+      {keyboard && (
+        <p id="result-keys" className="mb-3 hidden text-sm text-ink-muted sm:block">
+          Keyboard: <kbd>Tab</kbd> into the boards, <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>1</kbd> White wins, <kbd>0</kbd> Black wins,{' '}
+          <kbd>D</kbd> draw, <kbd>Delete</kbd> clears, <kbd>N</kbd> next board waiting. The next board waiting is selected after each result.
+        </p>
+      )}
+
       <div className="space-y-5">
         {shownSections.map((sec) => {
           const shown = boardsFor(sec)
@@ -116,7 +128,7 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
                   Round {round} isn't paired in {sec} yet.
                 </p>
               ) : (
-                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} />
+                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} waitingGameIds={waitingGameIds} waitingNotes={waitingNotes} keyboard={keyboard} />
               )}
             </section>
           )
@@ -126,7 +138,10 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
   )
 }
 
-function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
+function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, waitingNotes, keyboard }: {
+  keyboard?: boolean
+  waitingNotes?: Readonly<Record<string, string>>
+  waitingGameIds?: readonly string[]
   shown: ApiTournamentGame[]
   onResult: (gameId: string, result: string) => void
   onSwap?: (game: ApiTournamentGame) => void
@@ -135,6 +150,38 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
   // Under the new look each header cell says it heads its column; with
   // newLook off the cells are today's. A half point here is already ½.
   const headScope = FEATURES.newLook ? 'col' : undefined
+  // Keyboard entry: one board at a time is in the tab order (the active one); the others are reached with the arrow keys.
+  const [active, setActive] = useState<string | null>(null)
+  const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
+  const activeId = active && shown.some((g) => g.id === active) ? active : shown[0]?.id
+  const focusRow = (id: string | undefined) => { if (!id) return; setActive(id); rowRefs.current.get(id)?.focus() }
+  const nextWaiting = (from: number) => {
+    const after = [...shown.slice(from + 1), ...shown.slice(0, from)]
+    return after.find((g) => g.black_member_id && g.result === 'pending') ?? shown[Math.min(from + 1, shown.length - 1)]
+  }
+  const onRowKey = (e: KeyboardEvent<HTMLTableRowElement>, g: ApiTournamentGame) => {
+    if (!keyboard || e.ctrlKey || e.metaKey || e.altKey) return
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) return
+    const i = shown.findIndex((x) => x.id === g.id)
+    const enter = (result: string) => {
+      e.preventDefault()
+      if (!g.black_member_id) return
+      onResult(g.id, result)
+      focusRow(nextWaiting(i)?.id)
+    }
+    switch (e.key.toLowerCase()) {
+      case 'arrowdown': e.preventDefault(); focusRow(shown[Math.min(i + 1, shown.length - 1)]?.id); break
+      case 'arrowup': e.preventDefault(); focusRow(shown[Math.max(i - 1, 0)]?.id); break
+      case 'home': e.preventDefault(); focusRow(shown[0]?.id); break
+      case 'end': e.preventDefault(); focusRow(shown[shown.length - 1]?.id); break
+      case 'n': e.preventDefault(); focusRow(nextWaiting(i)?.id); break
+      case '1': enter('1-0'); break
+      case '0': enter('0-1'); break
+      case 'd': case '=': enter('1/2-1/2'); break
+      case 'delete': case 'backspace': enter('pending'); break
+      default:
+    }
+  }
   return (
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[560px] text-left text-sm">
@@ -150,7 +197,13 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
             {shown.map((g) => {
               const bye = !g.black_member_id
               return (
-                <tr key={g.id} className={cn('border-b last:border-0', g.result === 'pending' && 'bg-lca-gold/[0.06]')}>
+                <tr key={g.id} className={cn('border-b last:border-0', g.result === 'pending' && 'bg-lca-gold/[0.06]')}
+                  ref={keyboard ? (el) => { if (el) rowRefs.current.set(g.id, el); else rowRefs.current.delete(g.id) } : undefined}
+                  tabIndex={keyboard ? (g.id === activeId ? 0 : -1) : undefined}
+                  onKeyDown={keyboard ? (e) => onRowKey(e, g) : undefined}
+                  onFocus={keyboard ? () => setActive(g.id) : undefined}
+                  aria-keyshortcuts={keyboard && !bye ? '1 0 D Delete N ArrowUp ArrowDown' : undefined}
+                  aria-describedby={keyboard ? 'result-keys' : undefined}>
                   <td className="px-3 py-2 font-medium tabular-nums">{g.board}</td>
                   <td className="px-3 py-2">{g.white_name ?? g.white_member_id}</td>
                   <td className="px-3 py-2">{bye ? <span className="text-muted-foreground">Bye</span> : g.black_name ?? g.black_member_id}</td>
@@ -183,6 +236,7 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
                           </button>
                         )}
                         {savedGameId === g.id && <Check className="size-4 text-ok-600" aria-label="Saved" />}
+                        {waitingGameIds?.includes(g.id) && <span className="text-xs font-medium text-ink-muted">{waitingNotes?.[g.id] ?? 'Waiting to upload'}</span>}
                       </div>
                     )}
                   </td>

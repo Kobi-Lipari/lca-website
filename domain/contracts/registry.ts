@@ -83,6 +83,7 @@ import {
   reportRequestSchema,
 } from './resultReports'
 import { liveNowResponseSchema, liveResponseSchema, publishRoundRequestSchema, roundPublicationResponseSchema } from './live'
+import { seriesStandingsResponseSchema } from './series'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -495,6 +496,10 @@ export const contracts = {
     GET: { response: roundPublicationResponseSchema },
     POST: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
     DELETE: { request: publishRoundRequestSchema, response: roundPublicationResponseSchema },
+  },
+  // Grand Prix series standings (Phase 5, gpSeries).
+  'series/[id]/standings': {
+    GET: { response: seriesStandingsResponseSchema },
   },
   'clubs/[id]': {
     GET: { response: clubDetailResponseSchema },
