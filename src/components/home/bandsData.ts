@@ -90,10 +90,6 @@ export const MAP_PINS: readonly { town: string; x: number; y: number; lx: number
   { town: 'Slidell', x: 80, y: 62, lx: 82.6, ly: 63.1, anchor: 'start' },
 ]
 
-/** Louisiana in the rook outline, in a 100 by 100 box (the site's own mark, from the mockup). */
-export const LOUISIANA_ROOK_PATH =
-  'M5 7.1H16.6V23H28.3V7.1H39.9V23H51.6V7.1H63.2L65.4 25L56.5 40.7L54.2 54.1H90L94.5 74.3L90 78.7H99L92.3 89.9H87.8L83.3 96.6L74.4 94.4L67.7 98.9L49.8 83.2H43L40.8 87.7L9.5 83.2L16.2 49.6L5 31.7V7.1Z'
-
 // Champions
 
 /**

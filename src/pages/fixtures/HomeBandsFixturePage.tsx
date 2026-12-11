@@ -41,8 +41,8 @@ const CHAMPIONS: ApiChampion[] = [
   champion(1985, 'Sample Champion D', null), champion(1976, 'Sample Champion E', null), champion(1958, 'Sample Champion F', null), champion(1941, 'Sample Champion G', null),
 ]
 
-const ACTIVE_MEMBER = { user: { id: 'sample-member' }, member: { membership_status: 'active' }, memberLoading: false } as unknown as AuthContextValue
-const SIGNED_OUT = { user: null, member: null, memberLoading: false } as unknown as AuthContextValue
+const ACTIVE_MEMBER = { user: { id: 'sample-member' }, member: { membership_status: 'active' } } as unknown as AuthContextValue
+const SIGNED_OUT = { user: null, member: null } as unknown as AuthContextValue
 
 export function HomeBandsFixturePage() {
   usePageTitle('Fixture: home-bands')

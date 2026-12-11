@@ -76,8 +76,16 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
       'src/components/layout/MobileMenu.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',
     ])
-    expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/)])
-    const word = uses.find((u) => !u.icon)!.node
+    // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four more words in the gold ink:
+    // the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link.
+    expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([
+      expect.stringMatching(/^src\/components\/home\/ChampionsBand\.tsx:\d+ <p>$/),
+      expect.stringMatching(/^src\/components\/home\/MembershipBand\.tsx:\d+ <span>$/),
+      expect.stringMatching(/^src\/components\/home\/MembershipBand\.tsx:\d+ <Link>$/),
+      expect.stringMatching(/^src\/components\/home\/MembershipBand\.tsx:\d+ <Link>$/),
+      expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/),
+    ])
+    const word = uses.find((u) => !u.icon && u.where.startsWith('src/pages/NewsPage.tsx'))!.node
     expect(hasWords(word)).toBe(true)
   })
 

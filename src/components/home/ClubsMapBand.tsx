@@ -12,17 +12,21 @@ import { Button } from '@/components/ui/button'
 import { getClubs, type ApiClubListItem } from '@/areas/clubs/api'
 import { ACTION_SIZE } from '@/lib/brand'
 import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
-import { LOUISIANA_ROOK_PATH, MAP_PINS, clubsHeading, navTo, regionRows } from '@/components/home/bandsData'
+import { LcaMark } from '@/components/LcaMark'
+import { MAP_PINS, clubsHeading, navTo, regionRows } from '@/components/home/bandsData'
 
 /** The map: decorative paint named once for screen readers, since the region rows beside it say the same in text. */
 function RookMap() {
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label={`Map of Louisiana with clubs near ${MAP_PINS.map((p) => p.town).join(', ')}`}
       className="mx-auto block h-auto w-full max-w-[440px] overflow-visible text-ink">
-      <path d={LOUISIANA_ROOK_PATH} className="fill-card stroke-ink" strokeWidth={0.6} />
+      {/* The outline is LcaMark itself (its path is written once, in LcaMark.tsx), filled with the card colour and edged in ink. */}
+      <g className="text-card [&_path]:stroke-ink [&_path]:[stroke-width:0.6]">
+        <LcaMark title="" className="size-full" />
+      </g>
       {MAP_PINS.map((p) => (
         <g key={p.town} aria-hidden="true">
-          <circle cx={p.x} cy={p.y} r={1.9} className="stroke-ink" fill="var(--gold, #c8a94a)" strokeWidth={0.4} />
+          <circle cx={p.x} cy={p.y} r={1.9} className="fill-lca-gold stroke-ink" strokeWidth={0.4} />
           <text x={p.lx} y={p.ly} fontSize={3.3} textAnchor={p.anchor} fill="currentColor" style={{ fontFamily: 'var(--font-sans)' }}>{p.town}</text>
         </g>
       ))}

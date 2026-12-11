@@ -44,9 +44,6 @@ const PHASE_0 = [
   'liveMarker',
   'homeResults',
   'homeChampions',
-  'homeClubsV2',
-  'homeChampionsV2',
-  'homeMembershipV2',
   'homeLive',
   'homeWeek',
   'homeRecap',
@@ -145,6 +142,12 @@ const FAMILY_VIEW = ['familyView'] as const
  */
 const NAME_PARTS = ['nameParts'] as const
 
+/**
+ * The homepage's Clubs map, Champions honour roll and compact Membership bands (spec 5.7 to 5.9): off until the whole new
+ * homepage is switched on. Site only, with no server constant.
+ */
+const HOME_BANDS_V2 = ['homeClubsV2', 'homeChampionsV2', 'homeMembershipV2'] as const
+
 /** The new homepage (WS03 step 2): on, taken out of PHASE_0 in the same change; site only, with no server constant. */
 const NEW_HOME = ['newHome'] as const
 
@@ -162,6 +165,11 @@ const LAZY_AUTH = ['lazyAuth'] as const
 
 describe('feature switches', () => {
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(HOME_BANDS_V2)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
   })
