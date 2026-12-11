@@ -3,7 +3,7 @@
 // The colophon footer (build spec 5.10, the footerColophon switch), read in the browser on the a11y-masthead build.
 // Run by the a11y-masthead project alone.
 //
-// At 390, 820, 1200 and 1440 pixels, in light and in dark, on the home page and on an inner page:
+// At 390, 820, 1200 and 1440 pixels, in light and in dark, on the home page (the colophon is the home page's alone; an inner page keeps the new footer):
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing, and the page does not scroll sideways
 // - the footer is the colophon: the logo and the name, the italic line "Louisiana's chess community since 1915 · US Chess
 //   state affiliate · Run by volunteers", one row of links in the spec's order, and "Appearance: Light · Dark ·
@@ -22,7 +22,7 @@ import { expect, test } from './support'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const WIDTHS = [390, 820, 1200, 1440] as const
 const SCHEMES = ['light', 'dark'] as const
-const ROUTES = ['/', '/about'] as const
+const ROUTES = ['/'] as const
 
 /** The row of links in the spec's order, and where each goes with the switches this build runs. */
 const LINKS: readonly [string, string | null][] = [
@@ -110,6 +110,14 @@ for (const scheme of SCHEMES) {
     }
   })
 }
+
+test("an inner page keeps the new footer with all its links: the colophon is the home page's alone", async ({ page }) => {
+  await page.goto('/about')
+  const footer = siteFooter(page)
+  await expect(footer).toBeVisible()
+  await expect(footer).not.toHaveAttribute('data-variant', 'colophon')
+  for (const name of ['Scoresheet Scanner', 'Club map', 'Minutes']) await expect(footer.getByRole('link', { name }).first(), name).toBeAttached()
+})
 
 test('Donate opens the donation dialog and the focus comes back to it', async ({ page }) => {
   const footer = await openFooter(page, '/', 1200, 'light')

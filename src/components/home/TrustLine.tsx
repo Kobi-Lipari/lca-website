@@ -51,14 +51,14 @@ function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
   }
   if (!item.figure) return <span>{words}</span>
   return (
-    <>
+    <span className="inline-flex items-baseline gap-1 min-[601px]:gap-1.5">
       <b className="text-sm font-bold tabular-nums text-white min-[601px]:text-lg">{item.figure}</b>
       <span className={cn(item.link && LINKED_WORDS)}>{words}</span>
-    </>
+    </span>
   )
 }
 
-const ITEM_BOX = 'inline-flex min-h-6 items-baseline gap-1 leading-6 min-[601px]:gap-1.5'
+const ITEM_BOX = 'inline-flex min-h-11 items-center leading-6'
 const LINK_RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
 
 export function TrustLine({ figures, width }: { figures: TrustFigures; width?: number }) {
@@ -96,14 +96,14 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
     <div
       data-slot="home-trust-line"
       data-ring-ground="navy"
-      className="relative py-3 min-[601px]:py-3.5"
+      className="relative py-0.5 min-[601px]:py-1"
       style={{ borderTop: hairline(0.14), background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
     >
       <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-[18px] min-[601px]:px-7 min-[901px]:px-10">
         <ul
           ref={rowRef}
           aria-label="The LCA at a glance"
-          className="m-0 flex list-none flex-nowrap items-baseline overflow-hidden whitespace-nowrap p-0 text-[13px] min-[601px]:text-sm"
+          className="m-0 flex list-none flex-nowrap items-center overflow-hidden whitespace-nowrap p-0 text-[13px] min-[601px]:text-sm"
           style={{ color: LINE_ON_PHOTO }}
         >
           {items.map((item, i) => {

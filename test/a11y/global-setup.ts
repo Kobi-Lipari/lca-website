@@ -3,11 +3,14 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,-homeV2
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
 //      on are turned off again, and nothing else changes.
+//      a11y-on keeps the old home page and its header and footer, so the specs that read the site's chrome on / read
+//      it as they always did: homeV2, which the app ships on, is turned off in these builds (the new home page, its masthead
+//      and its colophon are read by the a11y-home and a11y-masthead builds, which turn it on).
 //      a11y-on turns on the new look, the heritage look and the five switches
 //      of the new header, menus, footer, search and event strip, which show
 //      only with the new look on as well (chromeOn in src/lib/nav.ts).
@@ -108,7 +111,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,-homeV2', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 
@@ -188,7 +191,7 @@ export interface A11yHomeVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_HOME_VARIANT: A11yHomeVariant = {
   name: 'a11y-home',
   dist: 'dist-a11y-home',
-  flags: `${a11yOnFlags()},newHome`,
+  flags: `${a11yOnFlags()},newHome,homeV2`,
   port: 8805,
   inspectorPort: 9235,
   persist: `${A11Y_PERSIST}/home`,

@@ -281,15 +281,12 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
           </p>
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
-            <ul className="m-0 mt-3.5 flex list-none flex-wrap gap-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
+            <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
               {visibleChips().map((chip) => (
                 <li key={chip.label} className="flex-none">
-                  <Link
-                    to={chipAddress(chip.filters)}
-                    className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 py-[7px] text-[13px] font-medium text-white"
-                    style={{ border: hairline(0.4), color: '#FFFFFF' }}
-                  >
-                    {chip.label}
+                  {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
+                  <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
+                    <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                   </Link>
                 </li>
               ))}

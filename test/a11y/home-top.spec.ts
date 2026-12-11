@@ -93,7 +93,8 @@ test.describe('the new top of the homepage', () => {
           expect(t.keys.length).toBeGreaterThanOrEqual(TRUST_AT[width].length - 1)
         } else expect(t.keys, `the items at ${width}`).toEqual(TRUST_AT[width])
         expect(sameLine(t), 'every item on one line').toBe(true)
-        expect(t.height, 'one line tall').toBeLessThanOrEqual(34)
+        // Every item is a 44 pixel target, so the row is 44 tall: one line, never two (two would be 88).
+        expect(t.height, 'one line tall').toBeLessThanOrEqual(46)
         expect(t.white).toBe('nowrap')
         expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth + 1)
         expect(t.lastRight).toBeLessThanOrEqual(t.rowRight + 1)
@@ -186,13 +187,13 @@ test.describe('the new top of the homepage', () => {
     expect(results.violations.map((v) => v.id)).toEqual([])
   })
 
+  // Rated opens a filter the Tournaments page shows only with tournamentQuickFilters on, which these builds leave off, so the chip is left out.
   test('the chips open Tournaments with their filters', async ({ page }) => {
     await open(page, 1200, 'light')
     const chips = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-slot="home-top-chips"] a')).map((a) => [a.textContent, a.getAttribute('href')]))
     expect(chips).toEqual([
       ['This weekend', '/tournaments?when=weekend'],
       ['Scholastic', '/tournaments?type=scholastic'],
-      ['Rated', '/tournaments?rated=1'],
       ['New Orleans', '/tournaments?city=New+Orleans'],
       ['Baton Rouge', '/tournaments?city=Baton+Rouge'],
       ['Lafayette', '/tournaments?city=Lafayette'],
