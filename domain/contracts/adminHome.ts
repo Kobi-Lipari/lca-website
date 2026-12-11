@@ -19,6 +19,7 @@ export const QUEUE_KIND_VALUES = [
   'listing_report',
   'event_report',
   'payout_request',
+  'payment_review',
 ] as const
 
 export const queueKindSchema = z.enum(QUEUE_KIND_VALUES)

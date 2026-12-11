@@ -24,7 +24,7 @@ const { AdminPage } = await import('@/pages/AdminPage')
 
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 19).replace('T', ' ')
 const row = (kind: string, id: string, title: string, since: string, source: string) => ({ kind, id, source, title, detail: null, since, href: '/admin/support' })
-const COUNTS = { automation_failure: 1, email_failure: 0, approval: 0, support: 6, board_ticket: 0, club_report: 0, rep_request: 0, listing_report: 0, event_report: 0, payout_request: 0 }
+const COUNTS = { automation_failure: 1, email_failure: 0, approval: 0, support: 6, board_ticket: 0, club_report: 0, rep_request: 0, listing_report: 0, event_report: 0, payout_request: 0, payment_review: 0 }
 const QUEUE = {
   total: 7,
   counts: COUNTS,

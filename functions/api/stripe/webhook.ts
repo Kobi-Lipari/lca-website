@@ -5,8 +5,7 @@ import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
 import { resolveSiteUrl } from '../../utils/site'
 import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
-import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
-import { settleHouseholdOrder } from '../../utils/registration/householdOrders'
+import { releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 
 /**
  * The answer to a delivery that could not be recorded yet: a payment row
@@ -111,9 +110,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse({ received: true })
     }
 
-    // A household order: one payment for entries and memberships together.
-    // Ignored (as an unknown type is) while the household checkout is off.
-    if (type === 'household_order' && HOUSEHOLD_CHECKOUT_ON) {
+    // A household order: one payment for entries and memberships together. Settled whether or not the household
+    // checkout is on: the switch gates making orders, never money that was already taken for one.
+    if (type === 'household_order') {
       const orderId = session.metadata?.order_id
       if (orderId) {
         const outcome = await settleHouseholdOrder(context.env, resolveSiteUrl(context.env, context.request), {
@@ -139,6 +138,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         memberId,
         paymentIntent: session.payment_intent ?? null,
       })
+    }
+  }
+
+  // A household order's checkout that lapsed unpaid: its entries and membership payments are given back.
+  if (event.type === 'checkout.session.expired') {
+    const lapsed = event.data?.object
+    if (lapsed?.metadata?.type === 'household_order' && lapsed.metadata.order_id) {
+      await releaseHouseholdOrder(context.env.DB, lapsed.metadata.order_id, 'expired')
     }
   }
 

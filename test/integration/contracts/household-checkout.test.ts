@@ -4,15 +4,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { onRequestPost as householdPost } from '../../../functions/api/registrations/household'
-import { onRequestGet as householdGet } from '../../../functions/api/registrations/household/[orderId]'
+import { onRequestDelete as householdDelete, onRequestGet as householdGet } from '../../../functions/api/registrations/household/[orderId]'
 import { seedMember, seedTournament } from '../factories'
-import { expectContract, invoke, resetHarness } from '../harness'
+import { expectContract, invoke, resetHarness, stripeBehavior } from '../harness'
 
 vi.mock('../../../functions/utils/registration/checkout', () => ({ HOUSEHOLD_CHECKOUT_ON: true }))
 beforeEach(resetHarness)
+beforeEach(() => { stripeBehavior.sessionPaymentStatus = 'unpaid' })
 
 const checkout = contracts['registrations/household'].POST
 const order = contracts['registrations/household/[orderId]'].GET
+const cancel = contracts['registrations/household/[orderId]'].DELETE
 
 describe('household checkout contracts', () => {
   it('takes the request the picker sends and refuses one with no key or no players', () => {
@@ -34,5 +36,8 @@ describe('household checkout contracts', () => {
     const read = await invoke(householdGet, { params: { orderId: made.orderId }, as: payer })
     const body = await expectContract(read, order.response)
     expect(body.lines.map((l) => l.kind)).toEqual(['entry'])
+    const cancelled = await invoke(householdDelete, { method: 'DELETE', params: { orderId: made.orderId }, as: payer })
+    expect(cancelled.status).toBe(200)
+    expect(await expectContract(cancelled, cancel.response)).toEqual({ orderId: made.orderId, status: 'cancelled' })
   })
 })

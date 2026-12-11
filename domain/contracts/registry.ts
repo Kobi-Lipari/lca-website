@@ -170,6 +170,7 @@ import {
   walkInResponseSchema,
   householdCheckoutRequestSchema,
   householdCheckoutResponseSchema,
+  householdOrderCancelResponseSchema,
   householdOrderResponseSchema,
 } from './registration'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
@@ -508,6 +509,7 @@ export const contracts = {
   },
   'registrations/household/[orderId]': {
     GET: { response: householdOrderResponseSchema },
+    DELETE: { response: householdOrderCancelResponseSchema },
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },

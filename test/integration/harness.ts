@@ -146,7 +146,9 @@ export const stripeBehavior: {
   expireAnswer: 'expired' | 'not_open' | 'error' | 'throw'
   /** false answers a read of a session's lines with a 404, as for a session Stripe does not know. */
   lineItemsReadable: boolean
-} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete', expireAnswer: 'expired', lineItemsReadable: true }
+  /** What a retrieved session says it charged, in cents; null answers the sum of the lines the session was made with. */
+  amountTotal: number | null
+} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete', expireAnswer: 'expired', lineItemsReadable: true, amountTotal: null }
 
 /**
  * Extra user_metadata for the stubbed Supabase user. Real accounts carry a
@@ -259,6 +261,7 @@ export function resetHarness(): void {
   stripeBehavior.sessionStatus = 'complete'
   stripeBehavior.expireAnswer = 'expired'
   stripeBehavior.lineItemsReadable = true
+  stripeBehavior.amountTotal = null
   authBehavior.extraMetadata = {}
   uscfBehavior.reachable = true
   uscfBehavior.members = {}
@@ -500,6 +503,8 @@ export function installFetchInterceptor(): void {
           id,
           payment_status: stripeBehavior.sessionPaymentStatus,
           payment_intent: 'pi_from_retrieve',
+          amount_total: stripeBehavior.amountTotal
+            ?? stripeSessions.find((s) => s.id === id)?.lineItems.reduce((n, l) => n + l.amountCents, 0),
           status: stripeBehavior.sessionStatus,
           // Stripe hands the page's address back only while it can still be used.
           url: stripeBehavior.sessionStatus === 'open' ? `https://checkout.stripe.test/${id}` : null,

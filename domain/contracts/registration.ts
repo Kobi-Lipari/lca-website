@@ -208,15 +208,17 @@ export const householdCheckoutRequestSchema = z.looseObject({
   prefer: z.enum(['family', 'separate']).optional(),
 })
 
-const householdOrderStatusSchema = z.enum(['pending', 'paid', 'review', 'cancelled'])
+const householdOrderStatusSchema = z.enum(['pending', 'paid', 'review', 'expired', 'cancelled'])
 
 export const householdCheckoutResponseSchema = z.strictObject({
   orderId: idSchema,
   /** Integer cents. */
   totalCents: z.number().int().nonnegative(),
   status: householdOrderStatusSchema,
-  /** Where to pay; null when nothing is owed. */
+  /** Where to pay; null when nothing is owed or the order is no longer waiting. */
   paymentUrl: z.string().nullable(),
+  /** What to tell the payer while the order is held in review; null otherwise. */
+  message: z.string().nullable(),
 })
 
 /** GET /api/registrations/household/[orderId]: the payer's own order, settled first when Stripe says it was paid. */
@@ -225,10 +227,17 @@ export const householdOrderResponseSchema = z.strictObject({
   status: householdOrderStatusSchema,
   totalCents: z.number().int().nonnegative(),
   paymentUrl: z.string().nullable(),
+  message: z.string().nullable(),
   lines: z.array(z.strictObject({
     kind: z.enum(['entry', 'membership', 'family_covered']),
     memberId: idSchema.nullable(),
     label: z.string(),
     amountCents: z.number().int(),
   })),
+})
+
+/** DELETE /api/registrations/household/[orderId]: the payer cancels an order still waiting for payment. */
+export const householdOrderCancelResponseSchema = z.strictObject({
+  orderId: idSchema,
+  status: householdOrderStatusSchema,
 })

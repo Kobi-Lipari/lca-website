@@ -813,6 +813,9 @@ export const members = sqliteTable('members', {
   // sharing is not allowed. Only read on a profile with a guardian.
   gameSharingAllowedBy: text('game_sharing_allowed_by'),
   gameSharingAllowedAt: text('game_sharing_allowed_at'),
+  // The guardian whose Family membership a household order named this child under (migration 0106). The Family sync
+  // keeps the named children covered and fills only the places left by order added; null for everyone else.
+  familyCoveredBy: text('family_covered_by'),
 },
 (table) => [
   index('idx_members_name_check').on(table.nameCheck),
@@ -1317,7 +1320,7 @@ export const registrationOrders = sqliteTable('registration_orders', {
   payerMemberId: text('payer_member_id').notNull(),
   tournamentId: text('tournament_id').notNull(),
   idempotencyKey: text('idempotency_key').notNull(),
-  /** pending, paid, review (charged an amount the order does not say) or cancelled. */
+  /** pending, paid, review (a payment the order could not settle as it stands), expired (Stripe closed the checkout) or cancelled (the payer did). */
   status: text().default('pending').notNull(),
   totalCents: integer('total_cents').notNull(),
   /** The cart's membership plan as JSON, kept so a receipt can be drawn again. */
@@ -1327,6 +1330,8 @@ export const registrationOrders = sqliteTable('registration_orders', {
   stripePaymentIntent: text('stripe_payment_intent'),
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   completedAt: text('completed_at'),
+  /** Why an order is held in review, in words an admin reads (migration 0106); null otherwise. */
+  reviewReason: text('review_reason'),
 },
 (table) => [
   uniqueIndex('idx_registration_orders_key').on(table.payerMemberId, table.idempotencyKey),

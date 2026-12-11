@@ -31,7 +31,7 @@ import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
-import { loadOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
+import { REVIEW_WORDS, loadOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 import { needsMembershipAtCheckout } from '../../../domain/membership/requirement'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '../../../domain/households/family'
 import {
@@ -76,7 +76,8 @@ function orderAnswer(order: { id: string; total_cents: number; status: string; c
     orderId: order.id,
     totalCents: order.total_cents,
     status: order.status,
-    paymentUrl: order.checkout_url,
+    paymentUrl: order.status === 'pending' ? order.checkout_url : null,
+    message: order.status === 'review' ? REVIEW_WORDS : null,
   }, status)
 }
 
@@ -178,6 +179,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         id: memberId,
         name: member.full_name,
         role,
+        // Senior is the payer's own word, as /membership asks it: LCA stores no age, so nothing can check it. Only the
+        // payer is asked; a child is priced as a child (Scholastic), and an adult child (18 or older) cannot be told
+        // from one while no date of birth is stored, so is priced as today's family pages price them.
         senior: isPayer && raw.senior === true,
         needsMembership: needs,
         entries: [{
@@ -232,7 +236,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const membershipPayments: Array<{ paymentId: string; memberId: string; tier: string; cents: number; label: string }> = []
   cart.plan.purchases.forEach((m, i) => {
     if (m.tier === 'family') {
-      membershipPayments.push({ paymentId: `pay-membership-${orderId}-${i}`, memberId: payer.id, tier: 'family', cents: m.amountCents, label: cart.lines.find((l) => l.kind === 'membership' && l.playerId === null)?.label ?? 'LCA Family Membership (1 year)' })
+      membershipPayments.push({ paymentId: `pay-membership-${orderId}-${i}`, memberId: payer.id, tier: 'family', cents: m.amountCents, label: 'LCA Family Membership (1 year)' })
     } else {
       m.playerIds.forEach((pid, j) => {
         const name = resolved.find((r) => r.memberId === pid)!.player.name
@@ -280,11 +284,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       memberId: r.memberId,
       section: r.section,
       sectionId: r.sectionId,
-      paymentStatus: r.cents <= 0 ? 'paid' : 'pending',
+      // Free entries wait too: nothing is confirmed until the whole order settles.
+      paymentStatus: 'pending',
       byeRounds: r.byeRounds,
       grade: r.grade,
       paymentId: r.paymentId,
-      amount: r.cents <= 0 ? 0 : r.cents / 100,
+      amount: r.cents / 100,
       stripeSessionId: r.cents <= 0 ? null : session?.id ?? null,
     } as const))),
     db.prepare(
@@ -312,6 +317,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   for (const m of membershipPayments) {
     statements.push(lineInsert('membership', m.memberId, null, m.paymentId, m.label, m.cents))
   }
+  // The children a Family membership covers, each by name: the ones the order buys it for, and the ones a Family
+  // membership the payer already holds still has places for. Settling names them under the payer's Family membership.
+  const familyPayment = membershipPayments.find((m) => m.tier === 'family')
+  const coveredByPurchase = cart.plan.purchases.find((m) => m.tier === 'family')?.playerIds.filter((id) => id !== payer.id) ?? []
+  for (const id of coveredByPurchase) {
+    const name = resolved.find((r) => r.memberId === id)!.player.name
+    statements.push(lineInsert('family_covered', id, null, familyPayment?.paymentId ?? null, `${name}: covered by your Family membership`, 0))
+  }
   for (const id of cart.coveredIds) {
     const name = resolved.find((r) => r.memberId === id)!.player.name
     statements.push(lineInsert('family_covered', id, null, null, `${name}: covered by your Family membership`, 0))
@@ -332,6 +345,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   if (firstResult.meta.changes === 0) {
     if (session) expireCheckoutsLater(context, [session.id])
+    // The same key arriving twice at once: the other request wrote the entries, so this one answers its order.
+    const twin = await db.prepare(
+      `SELECT id, total_cents, status, checkout_url FROM registration_orders WHERE payer_member_id = ? AND idempotency_key = ?`,
+    ).bind(payer.id, key).first<{ id: string; total_cents: number; status: string; checkout_url: string | null }>()
+    if (twin) return orderAnswer(twin)
     return errorResponse('Those spots were just taken, or a player is already entered. Nothing was charged. Please try again.', 409)
   }
   await markCheckoutStarted(db, [...entryRows.filter((r) => r.cents > 0).map((r) => r.paymentId), ...membershipPayments.map((m) => m.paymentId)])
