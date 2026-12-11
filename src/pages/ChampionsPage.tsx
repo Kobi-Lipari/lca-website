@@ -9,7 +9,7 @@
 // champions).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Search, Trophy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, Trophy } from 'lucide-react'
 
 import { championsTabOn } from '@/areas/governance/aboutTabs'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
@@ -229,6 +229,68 @@ function ChampionTabs({ tabs, current, onSelect }: {
 /** The decade a year falls in, as its first year: 1987 is 1980. */
 const decadeOf = (year: number) => Math.floor(year / 10) * 10
 
+/** Whether the visitor asked for less motion, so a scroll jumps rather than glides. */
+const lessMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * The row of decades above a list, newest first: always one line, scrolling
+ * sideways when the decades do not fit. Each side with more beyond it fades
+ * out and shows an arrow button that scrolls a screenful that way, so the row
+ * plainly goes on; a phone swipes it and a keyboard tabs along it, the
+ * focused decade kept clear of the fade.
+ */
+function DecadeRow({ label, kind, decades }: { label: string; kind: ChampionKind; decades: number[] }) {
+  const row = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  useEffect(() => {
+    const el = row.current
+    if (!el) return
+    const read = () => setMore({ before: el.scrollLeft > 4, after: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    read()
+    el.addEventListener('scroll', read, { passive: true })
+    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', read)
+    const observer = new ResizeObserver(read)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener('scroll', read)
+      observer.disconnect()
+    }
+  }, [])
+  const scroll = (way: 1 | -1) => {
+    const el = row.current
+    if (el?.scrollBy) el.scrollBy({ left: way * Math.max(el.clientWidth - 96, 96), behavior: lessMotion() ? 'auto' : 'smooth' })
+  }
+  const fade = `linear-gradient(to right, ${more.before ? 'transparent, black 48px' : 'black, black'}, ${more.after ? 'black calc(100% - 48px), transparent' : 'black, black'})`
+  // The arrows are for a pointer: a keyboard reaches every decade by Tab, so they take no stop of their own.
+  const arrow = 'absolute top-1/2 z-10 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border bg-card text-ink shadow-sm hover:border-ink/40'
+  return (
+    <nav aria-label={label} className="relative mt-4" data-decade-row="">
+      <div ref={row} data-more-before={more.before} data-more-after={more.after}
+        className="flex snap-x snap-proximity scroll-px-12 gap-1.5 overflow-x-auto overscroll-x-contain p-1 [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: 'none', maskImage: fade, WebkitMaskImage: fade }}>
+        {decades.map((d) => (
+          <a key={d} href={`#${kind}-${d}s`}
+            onClick={(e) => { e.preventDefault(); goToEntry(`${kind}-${d}s`) }}
+            onFocus={(e) => e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
+            className="inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border bg-card px-3.5 text-sm font-medium text-ink tabular-nums hover:border-ink/40">
+            {d}s
+          </a>
+        ))}
+      </div>
+      {more.before && (
+        <button type="button" tabIndex={-1} aria-label="Scroll to newer decades" onClick={() => scroll(-1)} className={cn(arrow, 'left-0')}>
+          <ChevronLeft aria-hidden className="size-5" />
+        </button>
+      )}
+      {more.after && (
+        <button type="button" tabIndex={-1} aria-label="Scroll to older decades" onClick={() => scroll(1)} className={cn(arrow, 'right-0')}>
+          <ChevronRight aria-hidden className="size-5" />
+        </button>
+      )}
+    </nav>
+  )
+}
+
 function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook, hidden }: {
   kind: ChampionKind
   heading: string
@@ -289,15 +351,7 @@ function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook,
       </div>
 
       {decades.length > 1 && (
-        <nav aria-label={`${heading} by decade`} className="mt-4 flex flex-wrap gap-1.5">
-          {decades.map(([d]) => (
-            <a key={d} href={`#${kind}-${d}s`}
-              onClick={(e) => { e.preventDefault(); goToEntry(`${kind}-${d}s`) }}
-              className="inline-flex min-h-11 items-center rounded-full border bg-card px-3.5 text-sm font-medium text-ink tabular-nums hover:border-ink/40">
-              {d}s
-            </a>
-          ))}
-        </nav>
+        <DecadeRow label={`${heading} by decade`} kind={kind} decades={decades.map(([d]) => d)} />
       )}
 
       {shown.length === 0 ? (
