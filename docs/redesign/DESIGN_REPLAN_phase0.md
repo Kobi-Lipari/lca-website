@@ -85,7 +85,7 @@ Heritage has two levels.
 - `/governance/bylaws` and `/governance/minutes`, the whole page. There is no separate editor route: `BylawsPage` and `MinutesPage` render `GovernanceDocuments` inline, with the TipTap editor lazy-loaded inside it. So `GovernanceDocuments` wraps its admin add/edit form and `RichTextEditor` in `<ThemeScope scope="base">`, a `data-theme=""` boundary that restores the base tokens, and the editors stay Minimal inside a Heritage page. Every other form inside a heritage page gets the same wrapper.
 - `/meeting` (Annual meeting)
 - `/champions` (honour roll; `/state-champions` keeps redirecting there)
-- Keepsakes built later: the membership card face and its printable version (WS12), champion and section-winner certificates (WS10), the cover of a state championship's final report (WS07 print kit).
+- Keepsakes built later: the digital membership card face (WS12), champion and section-winner certificates (WS10), the cover of a state championship's final report (WS07 print kit).
 - A component scope for `HonorBoard` (WS10): the block above the final standings of an event with `is_state_championship = 1` and status completed. It never appears on a live or ordinary event. The standings table beneath it stays the shared `StandingsTable`.
 
 **Level B: accent only** (base scope, Geist, no heritage fonts)
