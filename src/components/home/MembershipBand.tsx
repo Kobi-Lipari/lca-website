@@ -6,7 +6,13 @@
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
+import { FAMILY_MEMBERSHIP_CHILDREN } from '@domain/households/family'
 import { ACTION_SIZE } from '@/lib/brand'
+import { FEATURES } from '@/lib/features'
+import { useAuth } from '@/contexts/auth-context'
+import { joinSlotOf } from '@/components/layout/headerParts'
+import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
+import { MEMBERSHIP_BENEFITS, navTo } from '@/components/home/bandsData'
 
 const TIERS = [
   { name: 'Adult', price: MEMBERSHIP_TIER_PRICES.adult },
@@ -15,7 +21,69 @@ const TIERS = [
   { name: 'Senior', price: MEMBERSHIP_TIER_PRICES.senior },
 ]
 
+/** The four prices in the order and words of spec 5.9. The prices are the checkout's own list. */
+const PRICE_LIST = [
+  { name: 'Adult', who: '18 and up', price: MEMBERSHIP_TIER_PRICES.adult },
+  { name: 'Scholastic', who: 'Kindergarten to grade 12', price: MEMBERSHIP_TIER_PRICES.scholastic },
+  { name: 'Family', who: `You and up to ${FAMILY_MEMBERSHIP_CHILDREN} children`, price: MEMBERSHIP_TIER_PRICES.family },
+  { name: 'Senior', who: '65 and up', price: MEMBERSHIP_TIER_PRICES.senior },
+]
+
+/** The compact membership band (spec 5.9, homeMembershipV2): six benefits, the ruled price list, Join LCA and Renew. No card, no discounts. */
+function CompactMembership() {
+  return (
+    <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
+      <div className={`${BAND_WIDTH} grid items-start gap-8 min-[901px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] min-[901px]:gap-12`}>
+        <div>
+          <p className={CAPS_LABEL}>Membership</p>
+          <h2 id="membership-heading" style={HEADING_FONT} className="mb-3.5 mt-1.5 text-[23px] text-ink min-[601px]:text-[28px] min-[901px]:text-[30px]">Join the Louisiana Chess Association</h2>
+          <ul className="grid gap-x-[22px] gap-y-2 text-[15px] leading-[1.4] text-ink min-[601px]:grid-cols-2">
+            {MEMBERSHIP_BENEFITS.map((b) => (
+              <li key={b} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="font-bold text-gold-ink">✓</span>
+                <span>{b}</span>
+              </li>
+            ))}
+          </ul>
+          <Link to={navTo('membership')} className="mt-3.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See everything membership includes →</Link>
+        </div>
+        <div>
+          <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />
+          <ul>
+            {PRICE_LIST.map((t) => (
+              <li key={t.name} className="flex items-baseline gap-2.5 border-b border-hairline py-2.5">
+                <span className="text-base font-semibold text-ink">{t.name}</span>
+                <span className="text-sm text-ink-muted">{t.who}</span>
+                <span className="ml-auto text-lg font-bold tabular-nums text-ink">${t.price}<span className="text-sm font-normal text-ink-muted"> /yr</span></span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button asChild className={ACTION_SIZE}>
+              <Link to={navTo('joinLca')}>Join LCA</Link>
+            </Button>
+            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The band for the page: nothing for a signed-in member whose membership is
+ * active, and nothing while the signed-in person's record loads (the same
+ * rule the page has always used, decision 119).
+ */
+export function MembershipBandGate() {
+  const auth = useAuth()
+  const slot = joinSlotOf(auth)
+  if (auth.user && slot === null) return null
+  return <MembershipBand renew={slot === 'renew'} />
+}
+
 export function MembershipBand({ renew = false }: { renew?: boolean }) {
+  if (FEATURES.homeMembershipV2) return <CompactMembership />
   return (
     <section aria-labelledby="membership-heading" className="border-t-[3px] border-lca-gold bg-brand-navy px-4 py-12 text-center text-white sm:px-6">
       <div className="mx-auto max-w-2xl">

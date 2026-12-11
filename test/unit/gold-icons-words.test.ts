@@ -77,12 +77,16 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
       'src/components/layout/MobileMenu.tsx <Icon>',
     ])
     // The homepage's event list and side cards (homeSidePanel) add ten gold ink words, each a link or a date block's month
-    // with its own words, and the Start here band and News section (homeDoorsV2, homeNewsV2) add six more (the doors' arrow, then the Follow links and the gold text links of News): the News page's Pinned stays the last.
+    // with its own words, and the Start here band and News section (homeDoorsV2, homeNewsV2) add six more (the doors' arrow, then the Follow links and the gold text links of News): and the honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four more (the honour roll's big years, the membership band's ticks, its See everything link and its Renew link): the News page's Pinned stays the last.
     expect(uses.filter((u) => !u.icon).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
       'src/components/home/ChampionCard.tsx <Link>',
+      'src/components/home/ChampionsBand.tsx <p>',
       'src/components/home/DoorRows.tsx <span>',
       'src/components/home/HomeDateBlock.tsx <span>',
       'src/components/home/HomeDateBlock.tsx <span>',
+      'src/components/home/MembershipBand.tsx <span>',
+      'src/components/home/MembershipBand.tsx <Link>',
+      'src/components/home/MembershipBand.tsx <Link>',
       'src/components/home/NewsBand.tsx <a>',
       'src/components/home/NewsBand.tsx <Link>',
       'src/components/home/NewsBand.tsx <a>',

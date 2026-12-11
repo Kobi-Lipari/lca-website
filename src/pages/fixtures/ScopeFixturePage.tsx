@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHomeFixturePage'; import { SelfServeFixture } from '@/pages/fixtures/SelfServeFixturePage'; import { HouseholdCheckoutFixture } from '@/pages/fixtures/HouseholdCheckoutFixturePage'; import { HomeEventsFixture } from '@/pages/fixtures/HomeEventsFixturePage'; import { HomeBandsFixture } from '@/pages/fixtures/HomeBandsFixturePage'
+import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHomeFixturePage'; import { SelfServeFixture } from '@/pages/fixtures/SelfServeFixturePage'; import { HouseholdCheckoutFixture } from '@/pages/fixtures/HouseholdCheckoutFixturePage'; import { HomeEventsFixture } from '@/pages/fixtures/HomeEventsFixturePage'; import { HomeDoorsFixture } from '@/pages/fixtures/HomeDoorsFixturePage'; import { HomeBandsFixturePage } from '@/pages/fixtures/HomeBandsFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 import { ScannerFixturePage } from './ScannerFixturePage'; import { HomeTopFixture } from './HomeTopFixturePage'
@@ -61,8 +61,8 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name === 'self-serve' || name === 'home-top' || name === 'home-top-quiet' || name === 'series-admin' || name.startsWith('admin-') || name.startsWith('home-events-') || name === 'home-doors' || name === 'home-news' || name === 'home-news-empty' || name.startsWith('household-') ? `Fixture: ${name}` : 'Fixture not found')
-  if (name === 'home-doors' || name === 'home-news' || name === 'home-news-empty') return <HomeBandsFixture name={name} />; if (name === 'home-top' || name === 'home-top-quiet') return <HomeTopFixture quiet={name === 'home-top-quiet'} />; if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
+  usePageTitle(known || name === 'scanner' || name === 'result-reports' || name === 'self-serve' || name === 'home-top' || name === 'home-top-quiet' || name === 'series-admin' || name.startsWith('admin-') || name.startsWith('home-events-') || name === 'home-bands' || name === 'home-doors' || name === 'home-news' || name === 'home-news-empty' || name.startsWith('household-') ? `Fixture: ${name}` : 'Fixture not found')
+  if (name === 'home-bands') return <HomeBandsFixturePage />; if (name === 'home-doors' || name === 'home-news' || name === 'home-news-empty') return <HomeDoorsFixture name={name} />; if (name === 'home-top' || name === 'home-top-quiet') return <HomeTopFixture quiet={name === 'home-top-quiet'} />; if (name === 'result-reports') return <ResultReportsFixture />; if (name === 'scanner') return <ScannerFixturePage />
   if (name.startsWith('home-events-')) return <HomeEventsFixture scenario={name.slice('home-events-'.length)} />; if (name === 'self-serve') return <SelfServeFixture />; if (name === 'series-admin') return <SeriesAdminFixture />; if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />; if (name === 'household-checkout' || name === 'household-order' || name === 'household-review') return <HouseholdCheckoutFixture order={name === 'household-order'} held={name === 'household-review'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup' || name === 'publish-round' || name === 'console-offline') return <WorkspaceFixturePage name={name} />
     return (

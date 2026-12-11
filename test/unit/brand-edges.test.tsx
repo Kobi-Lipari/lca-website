@@ -420,6 +420,8 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/areas/live/components/QrCode.tsx',
       'src/components/Seal.tsx',
       'src/components/StatusBadge.tsx',
+      // The homepage Clubs band (homeClubsV2) draws Louisiana as LcaMark itself inside its own SVG, as the seal does.
+      'src/components/home/ClubsMapBand.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/Navbar.tsx',
       'src/components/layout/SiteFooter.tsx',
