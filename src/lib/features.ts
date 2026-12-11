@@ -580,7 +580,9 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
 export const DECLARED_SWITCHES: Features = DECLARED
 
 /** The switches as written above, with every part of the new homepage on when homeV2 is. */
-const SWITCHES: Features = homeV2Parts(DECLARED)
+// The accessibility test build reads the old home page unless it names homeV2 (VITE_FLAGS), so the specs of the site's chrome keep
+// reading it; the app, and every other mode, ships homeV2 as declared.
+const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, homeV2: false } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
 export const FLAG_OVERRIDE_MODE = 'a11y'
