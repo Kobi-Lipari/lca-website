@@ -76,7 +76,7 @@ import {
 } from './clubs'
 import { homeResponseSchema } from './home'
 import { liveNowResponseSchema, liveResponseSchema } from './live'
-import { seriesStandingsResponseSchema } from './series'
+import { adminSeriesResponseSchema, adminSeriesSaveRequestSchema, adminSeriesSaveResponseSchema, seriesStandingsResponseSchema } from './series'
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
@@ -438,6 +438,11 @@ export const contracts = {
   },
   'tournaments/[id]/live': {
     GET: { response: liveResponseSchema },
+  },
+  // Grand Prix series list for admins (Phase 5, gpSeries).
+  'admin/series': {
+    GET: { response: adminSeriesResponseSchema },
+    PUT: { request: adminSeriesSaveRequestSchema, response: adminSeriesSaveResponseSchema },
   },
   // Grand Prix series standings (Phase 5, gpSeries).
   'series/[id]/standings': {

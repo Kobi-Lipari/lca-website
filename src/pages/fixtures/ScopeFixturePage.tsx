@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { AdminHomeFixture } from '@/pages/fixtures/AdminHomeFixturePage'
+import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHomeFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
 import { ScannerFixturePage } from './ScannerFixturePage'
@@ -61,9 +61,9 @@ const STANDINGS = [
 export function ScopeFixturePage() {
   const { name = '' } = useParams()
   const known = Object.prototype.hasOwnProperty.call(FIXTURE_SCOPES, name)
-  usePageTitle(known || name === 'scanner' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
+  usePageTitle(known || name === 'scanner' || name === 'series-admin' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'scanner') return <ScannerFixturePage />
-  if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
+  if (name === 'admin-home' || name === 'admin-queue' || name === 'series-admin') return name === 'series-admin' ? <SeriesAdminFixture /> : <AdminHomeFixture queue={name === 'admin-queue'} />
   if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">

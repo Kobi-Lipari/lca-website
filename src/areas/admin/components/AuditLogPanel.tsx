@@ -32,6 +32,7 @@ const FILTERS: { value: string; label: string }[] = [
   // News posts and site banners (mailTools): each created, published or turned on, and deleted.
   ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
   { value: 'meeting_details_set', label: 'Annual meeting' },
+  ...(FEATURES.gpSeries ? [{ value: 'series_list_set', label: 'Grand Prix series' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
 
@@ -127,6 +128,7 @@ const ACTION_META: Record<
   news_hide: { label: 'Hid a Facebook post from the site', icon: Trash2, className: 'bg-muted text-muted-foreground' },
   news_unhide: { label: 'Put a Facebook post back on the site', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
   meeting_details_set: { label: 'Saved the annual meeting details', icon: Pencil, className: 'bg-info-100 text-info-800' },
+  series_list_set: { label: 'Saved the Grand Prix series list', icon: Pencil, className: 'bg-info-100 text-info-800' },
   mail_address_cleared: { label: 'Cleared a not delivered address', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
 }
 
@@ -175,6 +177,8 @@ function describeDetail(entry: ApiAuditEntry): string | null {
       const names: Record<string, string> = { title: 'page title', intro: 'intro line', startsAt: 'start', lengthMinutes: 'length', agenda: 'agenda note', joinUrl: 'join link', meetingId: 'meeting ID', passcode: 'passcode', dialIn: 'dial-in number', bannerLeadHours: 'banner lead time', banner: 'banner' }
       return Array.isArray(parsed.changed) ? `Changed ${parsed.changed.map((f) => names[String(f)] ?? String(f)).join(', ')}` : null
     }
+    case 'series_list_set':
+      return typeof parsed.series === 'number' ? `${parsed.series} series, ${Number(parsed.events ?? 0)} events` : null
     case 'club_edit':
       return Array.isArray(parsed.fields) ? `Changed ${parsed.fields.join(', ').replace(/_/g, ' ')}` : null
     case 'seat_assign':

@@ -187,6 +187,8 @@ export type AdminAction =
   // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
   // the names of the fields that changed, never their values.
   | 'meeting_details_set'
+  // The Grand Prix series list saved by an LCA admin (functions/api/admin/series.ts): how many series and events, never their names.
+  | 'series_list_set'
 
 export interface AuditEntry {
   action: AdminAction
