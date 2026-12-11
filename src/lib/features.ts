@@ -310,6 +310,8 @@ const SWITCHES = {
   letterPictures: true,
   /** The Email page's Requests tab (PR D of the one Email page): the club requests to announce an event, oldest first, each started as a tournament advertisement or declined with one of the fixed reasons. Shown only while mailAsk is on as well; off until both are turned on together. */
   mailRequestsTab: false,
+  /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
+  consoleOutbox: false,
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
