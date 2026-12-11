@@ -16,6 +16,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { FamilyViewBanner } from '@/areas/households/components/FamilyViewBanner'
 import { PasswordRecoveryRedirect } from '@/components/auth/PasswordRecoveryRedirect'
 import { FEATURES } from '@/lib/features'
+import { primed } from '@/lib/primedLazy'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
@@ -67,10 +68,10 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m 
 const ScholasticPage = lazy(() => import('@/pages/ScholasticPage').then(m => ({ default: m.ScholasticPage })))
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
-const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
+const TournamentDetailPage = primed.lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })), /^\/tournaments\/[^/]+\/?$/)
 const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').then(m => ({ default: m.TournamentManagePage })))
 const AnnounceAskPage = lazy(() => import('@/pages/AnnounceAskPage').then(m => ({ default: m.AnnounceAskPage })))
-const TournamentPairingsPage = lazy(() => import('@/pages/TournamentPairingsPage').then(m => ({ default: m.TournamentPairingsPage })))
+const TournamentPairingsPage = primed.lazy(() => import('@/pages/TournamentPairingsPage').then(m => ({ default: m.TournamentPairingsPage })), /^\/tournaments\/[^/]+\/pairings\/?$/)
 const TournamentStandingsPage = lazy(() => import('@/pages/TournamentStandingsPage').then(m => ({ default: m.TournamentStandingsPage })))
 const TournamentTvPage = lazy(() => import('@/pages/TournamentTvPage').then(m => ({ default: m.TournamentTvPage })))
 const TournamentPrintPage = lazy(() => import('@/pages/TournamentPrintPage').then(m => ({ default: m.TournamentPrintPage })))
@@ -79,7 +80,7 @@ const YourClubPage = lazy(() => import('@/pages/YourClubPage').then(m => ({ defa
 const MyRegionPage = lazy(() => import('@/pages/MyRegionPage').then(m => ({ default: m.MyRegionPage })))
 const MyRegionClubPage = lazy(() => import('@/pages/MyRegionClubPage').then(m => ({ default: m.MyRegionClubPage })))
 const PartnerEventPage = lazy(() => import('@/pages/PartnerEventPage').then(m => ({ default: m.PartnerEventPage })))
-const TournamentsPage = lazy(() => import('@/pages/TournamentsPage').then(m => ({ default: m.TournamentsPage })))
+const TournamentsPage = primed.lazy(() => import('@/pages/TournamentsPage').then(m => ({ default: m.TournamentsPage })), /^\/tournaments\/?$/)
 // The accessibility test build's fixture page (vite build --mode a11y, see
 // test/a11y). The build replaces import.meta.env.MODE with the mode's name,
 // so every other build drops this import, the route below and the page's

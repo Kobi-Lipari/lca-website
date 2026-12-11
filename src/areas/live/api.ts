@@ -210,6 +210,17 @@ export type LiveResponse = ContractLive
 export type LiveSection = ContractSection
 export type LiveStanding = ContractStanding
 
+interface EarlyLive { url: string; at: number; p: Promise<Response | null> }
+
+/** The head's answer for this address, once, if it is fresh; null when there is none or it failed. */
+async function takeEarlyLive(url: string): Promise<Response | null> {
+  const early = (window as Window & { __lcaEarly?: EarlyLive }).__lcaEarly
+  if (!early || early.url !== url || Date.now() - early.at > 15_000) return null
+  delete (window as Window & { __lcaEarly?: EarlyLive }).__lcaEarly
+  const response = await early.p
+  return response && response.status !== 0 ? response : null
+}
+
 /** What a poll of /live answers: new data, or "nothing changed" (304). */
 export type LiveFetch = { kind: 'changed'; data: LiveResponse; etag: string | null } | { kind: 'same' }
 
@@ -219,7 +230,11 @@ export type LiveFetch = { kind: 'changed'; data: LiveResponse; etag: string | nu
  */
 export async function getLive(tournamentId: string, etag?: string | null, signal?: AbortSignal): Promise<LiveFetch> {
   const headers = await authHeaders()
-  const response = await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}/live`, {
+  const url = `/api/tournaments/${encodeURIComponent(tournamentId)}/live`
+  // The first call of a visitor with no session takes the answer the page's
+  // head asked for before any script ran (see EARLY_LIVE_SCRIPT in vite.config.ts).
+  const early = !etag && !('Authorization' in headers) ? await takeEarlyLive(url) : null
+  const response = early ?? await fetch(url, {
     headers: etag ? { ...headers, 'If-None-Match': etag } : headers,
     signal,
   })
