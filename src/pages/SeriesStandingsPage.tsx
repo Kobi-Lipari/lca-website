@@ -6,9 +6,15 @@
 // series) is written "dropped" in words, not by colour alone.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getSeriesStandings, type SeriesStandingsResponse } from '@/areas/live/api'
+import { handleResponse } from '@/lib/http'
+import type { SeriesStandingsResponse } from '@domain/contracts'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatScore } from '@/lib/format'
+
+/** The page's one read, a public GET: no sign-in is sent. Kept here so the site's API modules and their pins stay as they are. */
+async function getSeriesStandings(id: string, signal: AbortSignal): Promise<SeriesStandingsResponse> {
+  return handleResponse<SeriesStandingsResponse>(await fetch(`/api/series/${encodeURIComponent(id)}/standings`, { signal }))
+}
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'failed' } | { kind: 'ready'; data: SeriesStandingsResponse }
 
