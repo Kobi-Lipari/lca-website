@@ -18,6 +18,8 @@ interface ResultBody {
    * on a device that was offline never overwrites another director's.
    */
   expectedResult?: string
+  /** When the director entered it on their device, if that was before it was sent (an instant). */
+  enteredAt?: string
   /** Sent with the director's answer to such a 409: which they chose, and what each side held. */
   resolved?: { choice?: string; mine?: string; theirs?: string }
 }
@@ -69,7 +71,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // result than the one the sender saw is a conflict, answered with what the board holds now.
   const held = (existing as { result?: string }).result
   if (typeof body.expectedResult === 'string' && held !== undefined && held !== body.expectedResult && held !== body.result) {
-    return jsonResponse({ error: 'This board has a different result now.', current: { result: held } }, 409)
+    // Who set it last, from the audit log, when the log has an entry for this board (a name only, never an address).
+    const last = await context.env.DB.prepare(
+      `SELECT m.full_name AS name, a.created_at AS at
+         FROM admin_audit_log a LEFT JOIN members m ON m.id = a.actor_id
+        WHERE a.action = 'pairing_edit' AND a.detail LIKE ?
+        ORDER BY a.created_at DESC, a.rowid DESC LIMIT 1`,
+    ).bind(`%"game_id":"${gameId}"%`).first<{ name: string | null; at: string }>()
+    const entered = last?.name ? { enteredBy: last.name, enteredAt: `${last.at.replace(' ', 'T')}Z` } : {}
+    return jsonResponse({ error: 'This board has a different result now.', current: { result: held, ...entered } }, 409)
   }
 
   if (body.resolved?.choice === 'kept_server' || body.resolved?.choice === 'used_mine') {
@@ -86,6 +96,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   await context.env.DB.prepare(
     'UPDATE tournament_games SET result = ? WHERE id = ?',
   ).bind(body.result, gameId).run()
+
+  // A result sent from the console's outbox is logged with who set it and when, so a later conflict can say.
+  if (typeof body.expectedResult === 'string' && !body.resolved) {
+    await recordAdminAction(context.env.DB, authResult.member, {
+      action: 'pairing_edit',
+      targetLabel: `Board ${existing.board} result`,
+      detail: { tournament_id: tournamentId, game_id: gameId, kind: 'result_entered', result: body.result, entered_at: body.enteredAt ?? null },
+    })
+  }
 
   const game = await context.env.DB.prepare(
     'SELECT * FROM tournament_games WHERE id = ?',

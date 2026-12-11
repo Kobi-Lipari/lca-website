@@ -46,6 +46,26 @@ describe('a result sent with the result it was entered over', () => {
     expect(await held()).toBe('1/2-1/2')
   })
 
+  it('names who set the board\'s result last, and when, in the 409, when the audit log knows', async () => {
+    const { patch } = await oneGame()
+    // A result sent from an outbox is logged with the director who sent it.
+    expect((await patch({ result: '1/2-1/2', expectedResult: 'pending' })).status).toBe(200)
+    const res = await patch({ result: '1-0', expectedResult: 'pending' })
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { current: { result: string; enteredBy?: string; enteredAt?: string } }
+    expect(body.current.result).toBe('1/2-1/2')
+    expect(body.current.enteredBy).toEqual(expect.any(String))
+    expect(body.current.enteredBy).not.toContain('@')
+    expect(Number.isNaN(Date.parse(body.current.enteredAt!))).toBe(false)
+  })
+
+  it('leaves the names out of the 409 when nothing in the audit log says', async () => {
+    const { patch } = await oneGame()
+    await patch({ result: '1/2-1/2' })
+    const res = await patch({ result: '1-0', expectedResult: 'pending' })
+    expect(((await res.json()) as { current: Record<string, unknown> }).current).toEqual({ result: '1/2-1/2' })
+  })
+
   it('still sets a result sent without one, as before', async () => {
     const { patch, held } = await oneGame()
     await patch({ result: '0-1' })

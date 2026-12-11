@@ -17,7 +17,7 @@ export function EventConsolePage() {
   const { id } = useParams<{ id: string }>() // /admin/tournaments/:id?view=live
   const { role, member } = useAuth()
   const viewOnly = useViewOnly()
-  const c = useEventConsole(FEATURES.tdConsole ? id : undefined, { userId: member?.id })
+  const c = useEventConsole(FEATURES.tdConsole ? id : undefined, { userId: member?.id, userName: member?.full_name })
   usePageTitle(c.data ? `${c.data.tournament.name}: event day` : 'Event day')
 
   if (!FEATURES.tdConsole) return <Navigate to={`/admin/tournaments/${id ?? ''}`} replace />
@@ -60,7 +60,7 @@ export function EventConsolePage() {
         info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}
         sections={t.sections.map((s) => s.name)}
         roster={roster} games={games} report={c.report} reportLoading={c.reportLoading}
-        canEdit={!viewOnly} busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} sync={c.sync} backstop={backstop}
+        canEdit={!viewOnly} busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} waitingNotes={c.waitingNotes} sync={c.sync} backstop={backstop}
         onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
         onPair={c.pairNext} onLoadReport={c.loadReport} onDownloadCsv={c.downloadCsv} onFinish={c.finish}
       />

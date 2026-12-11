@@ -28,7 +28,7 @@ export function ConsoleAttentionList({ entries, onResolve, onRetry, onDismiss }:
               {e.state === 'conflict' ? (
                 <>
                   <p>
-                    {e.label}: you entered <strong>{e.result}</strong> on this device at {at}, and the server now has <strong>{e.serverResult}</strong>.
+                    {e.label}: you entered <strong>{e.result}</strong> on this device at {at}, and the server now has <strong>{e.serverResult}</strong>{e.serverEnteredBy ? ` (entered by ${e.serverEnteredBy}${e.serverEnteredAt ? ` at ${formatTime(e.serverEnteredAt)}` : ''})` : ''}.
                     Nothing was changed.
                   </p>
                   <div className="flex flex-wrap gap-2">

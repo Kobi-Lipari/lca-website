@@ -15,7 +15,7 @@ import {
 import { FEATURES } from '@/lib/features'
 import { buildReportCsv } from './reportCsv'
 import { lastPairedRound, activePlayers } from './consoleState'
-import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, type OutboxEntry } from './consoleOutbox'
+import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 
 interface Loaded {
@@ -30,7 +30,7 @@ interface Loaded {
  * saves as it always did. `outbox` overrides the consoleOutbox switch; only the accessibility test build's fixture
  * page sets it.
  */
-export function useEventConsole(id: string | undefined, options: { outbox?: boolean; userId?: string } = {}) {
+export function useEventConsole(id: string | undefined, options: { outbox?: boolean; userId?: string; userName?: string } = {}) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(Boolean(id))
@@ -117,6 +117,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     if (e.kind === 'registration') return updateRegistration(e.targetId, e.change ?? {})
     return adminUpdateGameResult(e.eventId, e.targetId, e.result ?? '', {
       expectedResult: e.expected,
+      enteredAt: new Date(e.createdAt).toISOString(),
       resolved: e.resolved ? { choice: 'used_mine', mine: e.result ?? '', theirs: e.resolved.theirs } : undefined,
     })
   }, [])
@@ -254,7 +255,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     const now = new Date()
     const ids = new Set(players.map((p) => p.registration_id))
     setData((d) => d && { ...d, roster: d.roster.map((p) => (ids.has(p.registration_id) ? { ...p, checked_in_at: checkedIn ? (p.checked_in_at ?? now.toISOString()) : null } : p)) })
-    for (const p of players) await outbox.putRegistration(id, p.registration_id, { checkedIn }, `${p.full_name}'s check-in`, now)
+    for (const p of players) await outbox.putRegistration(id, p.registration_id, { checkedIn }, `${p.full_name}'s check-in`, now, options.userName)
     await flushNow()
   }
 
@@ -290,7 +291,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
       setError(null)
       setSavedGameId(null)
       setData((d) => d && { ...d, games: d.games.map((g) => (g.id === gameId ? { ...g, result } : g)) })
-      await outbox.putResult(id, gameId, result, game?.result ?? 'pending', game ? `Board ${game.board}, round ${game.round}'s result` : 'A result')
+      await outbox.putResult(id, gameId, result, game?.result ?? 'pending', game ? `Board ${game.board}, round ${game.round}'s result` : 'A result', undefined, options.userName)
       await flushNow()
       return
     }
@@ -399,6 +400,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
     },
     attention: held.filter((e) => e.state !== 'queued'),
     waitingGames: waitingGameIds(held),
+    waitingNotes: waitingNotes(held),
     resolveConflict, dismissRefused, retryRefused,
     refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,

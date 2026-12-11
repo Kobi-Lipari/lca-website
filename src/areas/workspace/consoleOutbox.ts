@@ -48,8 +48,12 @@ export interface OutboxEntry {
   updatedAt: number
   attempts: number
   state: OutboxState
-  /** For a conflict: what the server holds. */
+  /** For a conflict: what the server holds, and who set it and when when the server's audit log says. */
   serverResult?: string
+  serverEnteredBy?: string
+  serverEnteredAt?: string
+  /** The name of the person who entered it on this device, for the marker a main director sees. */
+  enteredBy?: string
   /** For a refusal: the server's words. */
   message?: string
   /** Set when the director chose "Use mine" over a conflict; sent along so the server can log the choice. */
@@ -68,12 +72,22 @@ export interface FlushOutcome {
 
 export type FailureKind = 'conflict' | 'refused' | 'signin' | 'access' | 'retry'
 
+/** What a 409 says the board holds (and, when the audit log knows, who set it and when), if its body says. */
+export function conflictDetail(err: unknown): { result: string; enteredBy?: string; enteredAt?: string } | null {
+  if (!(err instanceof ApiError) || err.status !== 409 || !err.fromApi) return null
+  const body = err.body as { current?: { result?: unknown; enteredBy?: unknown; enteredAt?: unknown } } | null | undefined
+  const c = body?.current
+  if (!c || typeof c.result !== 'string') return null
+  return {
+    result: c.result,
+    enteredBy: typeof c.enteredBy === 'string' ? c.enteredBy : undefined,
+    enteredAt: typeof c.enteredAt === 'string' ? c.enteredAt : undefined,
+  }
+}
+
 /** The result a 409 says the board holds, if its body says. */
 export function conflictResult(err: unknown): string | null {
-  if (!(err instanceof ApiError) || err.status !== 409 || !err.fromApi) return null
-  const body = err.body as { current?: { result?: unknown } } | null | undefined
-  const held = body?.current?.result
-  return typeof held === 'string' ? held : null
+  return conflictDetail(err)?.result ?? null
 }
 
 /**
@@ -103,9 +117,9 @@ export interface Outbox {
   /** Reads the device again, so another tab's changes are seen and its sent ones are gone. */
   refresh: () => Promise<void>
   /** Queues or replaces a result for a game; `expected` is what the screen showed. Answers whether the device took it. */
-  putResult: (eventId: string, gameId: string, result: string, expected: string, label: string, now?: Date) => Promise<boolean>
+  putResult: (eventId: string, gameId: string, result: string, expected: string, label: string, now?: Date, enteredBy?: string) => Promise<boolean>
   /** Queues or merges a change to a registration. */
-  putRegistration: (eventId: string, registrationId: string, change: RegistrationChange, label: string, now?: Date) => Promise<boolean>
+  putRegistration: (eventId: string, registrationId: string, change: RegistrationChange, label: string, now?: Date, enteredBy?: string) => Promise<boolean>
   /** Everything held for an event (or for all events), oldest first. */
   all: (eventId?: string) => OutboxEntry[]
   /** Changes waiting to upload. */
@@ -212,7 +226,7 @@ export function createOutbox(userId: string, options: OutboxOptions = {}): Outbo
     const entry: OutboxEntry = {
       ...fields, ...build(old),
       key, userId, createdAt: old?.createdAt ?? at, updatedAt: Math.max(at, (old?.updatedAt ?? 0) + 1), attempts: 0, state: 'queued',
-      serverResult: undefined, message: undefined, resolved: undefined,
+      serverResult: undefined, serverEnteredBy: undefined, serverEnteredAt: undefined, message: undefined, resolved: undefined,
     }
     entries = ordered(old ? entries.map((e) => (e.key === key ? entry : e)) : [...entries, entry])
     notify()
@@ -221,15 +235,15 @@ export function createOutbox(userId: string, options: OutboxOptions = {}): Outbo
 
   const outbox: Outbox = {
     ready, refresh,
-    putResult(eventId, gameId, result, expected, label, now = new Date(clock())) {
+    putResult(eventId, gameId, result, expected, label, now = new Date(clock()), enteredBy) {
       return put({ eventId, kind: 'result', targetId: gameId, label }, now, (old) => ({
-        result,
+        result, enteredBy,
         // The value the first change was entered over stays; an entry that was in conflict starts again from what the server holds.
         expected: old ? (old.state === 'conflict' ? (old.serverResult ?? expected) : (old.expected ?? expected)) : expected,
       }))
     },
-    putRegistration(eventId, registrationId, change, label, now = new Date(clock())) {
-      return put({ eventId, kind: 'registration', targetId: registrationId, label }, now, (old) => ({ change: { ...old?.change, ...change } }))
+    putRegistration(eventId, registrationId, change, label, now = new Date(clock()), enteredBy) {
+      return put({ eventId, kind: 'registration', targetId: registrationId, label }, now, (old) => ({ change: { ...old?.change, ...change }, enteredBy }))
     },
     all: (eventId) => entries.filter((e) => !eventId || e.eventId === eventId),
     count: (eventId) => outbox.all(eventId).filter((e) => e.state === 'queued').length,
@@ -253,9 +267,9 @@ export function createOutbox(userId: string, options: OutboxOptions = {}): Outbo
             const stillThis = current && current.updatedAt === entry.updatedAt
             if ((kind === 'conflict' || kind === 'refused') && stillThis) {
               const message = err instanceof Error ? err.message : 'The server refused it'
-              const held = conflictResult(err)
-              await save({ ...current, state: kind, message, serverResult: held ?? undefined, updatedAt: current.updatedAt + 1 })
-              entries = ordered(entries.map((e) => (e.key === entry.key ? { ...current, state: kind, message, serverResult: held ?? undefined, updatedAt: current.updatedAt + 1 } : e)))
+              const held = conflictDetail(err)
+              await save({ ...current, state: kind, message, serverResult: held?.result, serverEnteredBy: held?.enteredBy, serverEnteredAt: held?.enteredAt, updatedAt: current.updatedAt + 1 })
+              entries = ordered(entries.map((e) => (e.key === entry.key ? { ...current, state: kind, message, serverResult: held?.result, serverEnteredBy: held?.enteredBy, serverEnteredAt: held?.enteredAt, updatedAt: current.updatedAt + 1 } : e)))
               out.attention += 1
               notify()
               continue
@@ -288,7 +302,7 @@ export function createOutbox(userId: string, options: OutboxOptions = {}): Outbo
       if (!e) return
       const next: OutboxEntry = {
         ...e, state: 'queued', attempts: 0, updatedAt: e.updatedAt + 1,
-        expected: e.state === 'conflict' ? (e.serverResult ?? e.expected) : e.expected, serverResult: undefined, message: undefined,
+        expected: e.state === 'conflict' ? (e.serverResult ?? e.expected) : e.expected, serverResult: undefined, serverEnteredBy: undefined, serverEnteredAt: undefined, message: undefined,
         resolved: e.state === 'conflict' ? { choice: 'used_mine', theirs: e.serverResult ?? '' } : e.resolved,
       }
       entries = ordered(entries.map((x) => (x.key === key ? next : x)))
@@ -349,4 +363,15 @@ export function overlayOutbox<T extends { games: Array<{ id: string; result: str
 /** The ids of games whose shown result is a change still waiting to upload. */
 export function waitingGameIds(entries: readonly OutboxEntry[]): string[] {
   return entries.filter((e) => e.state === 'queued' && e.kind === 'result').map((e) => e.targetId)
+}
+
+/** What a main director reads beside a waiting result: who entered it and when (a helper's device says its owner). */
+export function waitingNotes(entries: readonly OutboxEntry[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const e of entries) {
+    if (e.state !== 'queued' || e.kind !== 'result') continue
+    const time = new Date(e.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    out[e.targetId] = `${e.enteredBy ? `entered by ${e.enteredBy} at ${time}` : `entered at ${time}`}, waiting to upload`
+  }
+  return out
 }

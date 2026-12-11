@@ -126,7 +126,7 @@ export async function adminUpdateGameResult(
   gameId: string,
   result: string,
   /** The console's outbox sends what the screen last saw, and a director's answer to a conflict. */
-  extra: { expectedResult?: string; resolved?: { choice: 'kept_server' | 'used_mine'; mine: string; theirs: string } } = {},
+  extra: { expectedResult?: string; enteredAt?: string; resolved?: { choice: 'kept_server' | 'used_mine'; mine: string; theirs: string } } = {},
 ) {
   const response = await fetch(
     `/api/admin/tournaments/${tournamentId}/games/${gameId}`,

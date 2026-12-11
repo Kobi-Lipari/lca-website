@@ -50,7 +50,7 @@ const net = () => new TypeError('Failed to fetch')
 const fromApi = (message: string, status: number, body?: unknown) => new ApiError(message, status, { fromApi: true, body })
 
 async function open(user = 'u1') {
-  const hook = renderHook(() => useEventConsole('e1', { userId: user }))
+  const hook = renderHook(() => useEventConsole('e1', { userId: user, userName: 'Dana Helper' }))
   await waitFor(() => expect(hook.result.current.data).not.toBeNull())
   return hook
 }
@@ -75,6 +75,7 @@ describe('entering a result with the outbox on', () => {
     await waitFor(() => expect(result.current.sync.device).toMatchObject({ pending: 1, phase: 'waiting' }))
     expect(result.current.data!.games[0].result).toBe('1-0')
     expect(result.current.waitingGames).toEqual(['g1'])
+    expect(result.current.waitingNotes.g1).toMatch(/^entered by Dana Helper at \d{1,2}:\d{2} [AP]M, waiting to upload$/)
     expect(result.current.error).toBeNull()
     expect(result.current.sync.device?.retrySeconds).toBe(2)
     expect(result.current.sync.device?.unsaved).toBe(0)
@@ -82,7 +83,7 @@ describe('entering a result with the outbox on', () => {
     // The connection returns.
     await act(async () => { window.dispatchEvent(new Event('online')) })
     await waitFor(() => expect(result.current.sync.device).toMatchObject({ pending: 0, phase: 'idle' }))
-    expect(api.adminUpdateGameResult).toHaveBeenLastCalledWith('e1', 'g1', '1-0', { expectedResult: 'pending', resolved: undefined })
+    expect(api.adminUpdateGameResult).toHaveBeenLastCalledWith('e1', 'g1', '1-0', expect.objectContaining({ expectedResult: 'pending', enteredAt: expect.any(String) }))
     expect(result.current.waitingGames).toEqual([])
     expect(result.current.savedGameId).toBe('g1')
     expect(result.current.error).toBeNull()
@@ -152,7 +153,7 @@ describe('entering a result with the outbox on', () => {
     await act(async () => { await result.current.setResult('g1', '1-0') })
     await waitFor(() => expect(result.current.attention).toHaveLength(1))
     await act(async () => { await result.current.resolveConflict(result.current.attention[0].key, 'used_mine') })
-    expect(api.adminUpdateGameResult).toHaveBeenLastCalledWith('e1', 'g1', '1-0', { expectedResult: '1/2-1/2', resolved: { choice: 'used_mine', mine: '1-0', theirs: '1/2-1/2' } })
+    expect(api.adminUpdateGameResult).toHaveBeenLastCalledWith('e1', 'g1', '1-0', expect.objectContaining({ expectedResult: '1/2-1/2', resolved: { choice: 'used_mine', mine: '1-0', theirs: '1/2-1/2' } }))
     await waitFor(() => expect(result.current.attention).toEqual([]))
   })
 

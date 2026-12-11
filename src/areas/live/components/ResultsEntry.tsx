@@ -25,7 +25,8 @@ const OTHER = [
 
 const ALL = '__all__'
 
-export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds }: {
+export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds, waitingNotes }: {
+  waitingNotes?: Readonly<Record<string, string>>
   /** Games whose shown result is still waiting to upload from this device. */
   waitingGameIds?: readonly string[]
   /** Shows print links for the selected round. */
@@ -118,7 +119,7 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
                   Round {round} isn't paired in {sec} yet.
                 </p>
               ) : (
-                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} waitingGameIds={waitingGameIds} />
+                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} waitingGameIds={waitingGameIds} waitingNotes={waitingNotes} />
               )}
             </section>
           )
@@ -128,7 +129,8 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
   )
 }
 
-function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds }: {
+function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, waitingNotes }: {
+  waitingNotes?: Readonly<Record<string, string>>
   waitingGameIds?: readonly string[]
   shown: ApiTournamentGame[]
   onResult: (gameId: string, result: string) => void
@@ -186,7 +188,7 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds }: {
                           </button>
                         )}
                         {savedGameId === g.id && <Check className="size-4 text-ok-600" aria-label="Saved" />}
-                        {waitingGameIds?.includes(g.id) && <span className="text-xs font-medium text-ink-muted">Waiting to upload</span>}
+                        {waitingGameIds?.includes(g.id) && <span className="text-xs font-medium text-ink-muted">{waitingNotes?.[g.id] ?? 'Waiting to upload'}</span>}
                       </div>
                     )}
                   </td>
