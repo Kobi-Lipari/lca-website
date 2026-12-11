@@ -17,6 +17,7 @@ import { buildReportCsv } from './reportCsv'
 import { lastPairedRound, activePlayers } from './consoleState'
 import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
+import { warmPrintCopies } from './printCopy'
 
 interface Loaded {
   tournament: ApiTournamentDetail
@@ -60,7 +61,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
   /** Puts a server answer on screen, with the changes still waiting on this device laid over it. */
   const show = useCallback((next: Loaded) => {
     setData(outbox && id ? overlayOutbox(next, outbox.all(id)) : next)
-    if (outbox && id && userId) { void saveOfflineCopy(userId, id, next); setOfflineCopyAt(null) }
+    if (outbox && id && userId) { void saveOfflineCopy(userId, id, next); void warmPrintCopies(userId, id); setOfflineCopyAt(null) }
     setSyncedAt(new Date().toISOString())
   }, [id, outbox, userId])
 
