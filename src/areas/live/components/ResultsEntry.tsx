@@ -25,7 +25,9 @@ const OTHER = [
 
 const ALL = '__all__'
 
-export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId }: {
+export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds }: {
+  /** Games whose shown result is still waiting to upload from this device. */
+  waitingGameIds?: readonly string[]
   /** Shows print links for the selected round. */
   tournamentId?: string
   games: ApiTournamentGame[]
@@ -116,7 +118,7 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
                   Round {round} isn't paired in {sec} yet.
                 </p>
               ) : (
-                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} />
+                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} waitingGameIds={waitingGameIds} />
               )}
             </section>
           )
@@ -126,7 +128,8 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
   )
 }
 
-function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
+function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds }: {
+  waitingGameIds?: readonly string[]
   shown: ApiTournamentGame[]
   onResult: (gameId: string, result: string) => void
   onSwap?: (game: ApiTournamentGame) => void
@@ -183,6 +186,7 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId }: {
                           </button>
                         )}
                         {savedGameId === g.id && <Check className="size-4 text-ok-600" aria-label="Saved" />}
+                        {waitingGameIds?.includes(g.id) && <span className="text-xs font-medium text-ink-muted">Waiting to upload</span>}
                       </div>
                     )}
                   </td>

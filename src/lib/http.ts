@@ -30,11 +30,17 @@ async function authHeaders(): Promise<HeadersInit> {
  *  apart from "the server broke" (5xx) and react differently. */
 export class ApiError extends Error {
   readonly status: number
+  /** False when the answer was not JSON in this API's error shape (an HTML login page, a proxy's page). */
+  readonly fromApi: boolean
+  /** The parsed JSON body of the answer, when there was one. */
+  readonly body: unknown
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, details: { fromApi?: boolean; body?: unknown } = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.fromApi = details.fromApi ?? true
+    this.body = details.body
   }
 }
 
@@ -51,13 +57,15 @@ async function handleResponse<T>(response: Response): Promise<T> {
         ? 'The server returned an unreadable response.'
         : `Request failed (${response.status})`,
       response.status,
+      { fromApi: false },
     )
   }
 
   if (!response.ok) {
     throw new ApiError(
-      data.error ?? `Request failed (${response.status})`,
+      data?.error ?? `Request failed (${response.status})`,
       response.status,
+      { fromApi: typeof data?.error === 'string', body: data },
     )
   }
   return data

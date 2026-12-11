@@ -6,7 +6,7 @@
 // composes the workspace area.
 import { Link, Navigate, useParams } from 'react-router-dom'
 
-import { EventConsole, useEventConsole } from '@/areas/workspace'
+import { ConsoleAttentionList, EventConsole, useEventConsole } from '@/areas/workspace'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useViewOnly } from '@/hooks/useViewOnly'
@@ -17,7 +17,7 @@ export function EventConsolePage() {
   const { id } = useParams<{ id: string }>() // /admin/tournaments/:id?view=live
   const { role, member } = useAuth()
   const viewOnly = useViewOnly()
-  const c = useEventConsole(FEATURES.tdConsole ? id : undefined)
+  const c = useEventConsole(FEATURES.tdConsole ? id : undefined, { userId: member?.id })
   usePageTitle(c.data ? `${c.data.tournament.name}: event day` : 'Event day')
 
   if (!FEATURES.tdConsole) return <Navigate to={`/admin/tournaments/${id ?? ''}`} replace />
@@ -51,12 +51,16 @@ export function EventConsolePage() {
           Offline copy from {formatTime(c.offlineCopyAt)}. The event could not be reached, so this is the last copy kept on this device. Results you enter are saved here and upload when the connection returns.
         </p>
       )}
+      {c.refreshFailedAt && (
+        <p role="status" className="text-sm text-ink-muted">Could not refresh, showing the last copy from {formatTime(c.refreshFailedAt)}.</p>
+      )}
+      <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
       {c.error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{c.error}</p>}
       <EventConsole
         info={{ id: t.id, name: t.name, date: t.date, timeControl: t.time_control, rounds: t.rounds, status: t.status, isRated: Boolean(t.is_rated) }}
         sections={t.sections.map((s) => s.name)}
         roster={roster} games={games} report={c.report} reportLoading={c.reportLoading}
-        canEdit={!viewOnly} busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} sync={c.sync} backstop={backstop}
+        canEdit={!viewOnly} busy={c.busy} saving={c.saving} savedGameId={c.savedGameId} waitingGames={c.waitingGames} sync={c.sync} backstop={backstop}
         onCheckIn={c.checkIn} onCheckInMany={c.checkInMany} onResult={c.setResult} onSwap={c.swap}
         onPair={c.pairNext} onLoadReport={c.loadReport} onDownloadCsv={c.downloadCsv} onFinish={c.finish}
       />

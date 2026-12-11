@@ -8,20 +8,32 @@ import { Link } from 'react-router-dom'
 import { describeTimeControl, formatDate, formatTime } from '@domain/format'
 import { deviceStatusText } from '../deviceStatus'
 
+export interface DeviceSync {
+  /** Changes waiting to upload. */
+  pending: number
+  /** Conflicts and refusals waiting for the director. */
+  attention: number
+  phase: 'idle' | 'sending' | 'waiting'
+  /** While waiting between tries: how long the wait is, in seconds. */
+  retrySeconds: number
+  /** 401 (sign in again) or 403 (access changed): everything is kept. */
+  signIn: 'signin' | 'access' | null
+  savedAt: string | null
+  /** The copy of the event the screen shows is the one kept on the device, not the server's. */
+  offlineCopyAt: string | null
+  /** Changes that no lasting storage on this device took. */
+  unsaved: number
+  /** Something else is being saved (a swap, a pairing run). */
+  otherBusy: boolean
+}
+
 export interface SyncState {
   /** Changes waiting to reach the server. */
   waiting: number
   /** The last time a save reached the server, as an instant. */
   syncedAt: string | null
   /** With the console outbox on: what the device holds. Without it, the band says what it always did. */
-  device?: {
-    pending: number
-    uploading: boolean
-    needsSignIn: boolean
-    savedAt: string | null
-    /** The copy of the event the screen shows is the one kept on the device, not the server's. */
-    offlineCopyAt: string | null
-  }
+  device?: DeviceSync
 }
 
 export function ConsoleStatusBand({ eventId, name, date, players, sections, rounds, timeControl, sync, playersSee }: {
@@ -52,7 +64,10 @@ export function ConsoleStatusBand({ eventId, name, date, players, sections, roun
         <Link to={`/tournaments/${eventId}`} className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-3 underline-offset-2 hover:underline">
           Public page
         </Link>
-        <span role="status" className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-3 font-medium">
+        <span role="status" aria-live="polite"
+          className={sync.device && sync.device.unsaved > 0
+            ? 'inline-flex min-h-11 items-center rounded-md border border-warn-300 bg-warn-100 px-3 font-semibold text-warn-950'
+            : 'inline-flex min-h-11 items-center rounded-md border border-white/40 px-3 font-medium'}>
           {sync.device
             ? deviceStatusText(sync.device)
             : sync.waiting > 0

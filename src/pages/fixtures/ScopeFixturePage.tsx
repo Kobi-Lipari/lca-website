@@ -64,7 +64,7 @@ export function ScopeFixturePage() {
   usePageTitle(known || name === 'scanner' || name.startsWith('admin-') ? `Fixture: ${name}` : 'Fixture not found')
   if (name === 'scanner') return <ScannerFixturePage />
   if (name === 'admin-home' || name === 'admin-queue') return <AdminHomeFixture queue={name === 'admin-queue'} />
-  if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'setup') return <WorkspaceFixturePage name={name} />
+  if (!known) { if (name === 'console' || name === 'console-closeout' || name === 'console-offline' || name === 'setup') return <WorkspaceFixturePage name={name} />
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-bold">No fixture named "{name}"</h1>

@@ -8,13 +8,14 @@ import { ResultsEntry } from '@/areas/live'
 import type { ApiTournamentGame } from '@/lib/api'
 import { roundCount } from '../consoleState'
 
-export function RoundStage({ round, tournamentId, games, sections, canEdit, savedGameId, onResult, onSwap }: {
+export function RoundStage({ round, tournamentId, games, sections, canEdit, savedGameId, waitingGames, onResult, onSwap }: {
   round: number
   tournamentId: string
   games: ApiTournamentGame[]
   sections: string[]
   canEdit: boolean
   savedGameId: string | null
+  waitingGames?: readonly string[]
   onResult: (gameId: string, result: string) => void
   onSwap: (game: ApiTournamentGame) => void
 }) {
@@ -35,6 +36,7 @@ export function RoundStage({ round, tournamentId, games, sections, canEdit, save
               games={games.filter((g) => g.round === round)}
               sections={sections}
               savedGameId={savedGameId}
+              waitingGameIds={waitingGames}
               onResult={onResult}
               onSwap={onSwap}
             />

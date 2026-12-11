@@ -15,7 +15,7 @@ import {
 import { FEATURES } from '@/lib/features'
 import { buildReportCsv } from './reportCsv'
 import { lastPairedRound, activePlayers } from './consoleState'
-import { backoffMs, consoleOutbox, overlayOutbox, type OutboxEntry } from './consoleOutbox'
+import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 
 interface Loaded {
@@ -25,7 +25,12 @@ interface Loaded {
   directors: Array<{ member_id: string; full_name: string }>
 }
 
-export function useEventConsole(id: string | undefined) {
+/**
+ * `userId` is the signed-in user: the outbox and the offline copy belong to them, and without one the console
+ * saves as it always did. `outbox` overrides the consoleOutbox switch; only the accessibility test build's fixture
+ * page sets it.
+ */
+export function useEventConsole(id: string | undefined, options: { outbox?: boolean; userId?: string } = {}) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(Boolean(id))
@@ -37,12 +42,15 @@ export function useEventConsole(id: string | undefined) {
   const [report, setReport] = useState<ApiRatingReport | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
 
-  const outbox = FEATURES.consoleOutbox ? consoleOutbox() : null
-  const [pending, setPending] = useState(0)
-  const [uploading, setUploading] = useState(false)
-  const [needsSignIn, setNeedsSignIn] = useState(false)
+  const userId = options.userId
+  const outbox = (options.outbox ?? FEATURES.consoleOutbox) && userId ? consoleOutbox(userId) : null
+  const [held, setHeld] = useState<OutboxEntry[]>([])
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'waiting'>('idle')
+  const [retrySeconds, setRetrySeconds] = useState(0)
+  const [signIn, setSignIn] = useState<'signin' | 'access' | null>(null)
   const [offlineCopyAt, setOfflineCopyAt] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const flushing = useRef(false)
   const again = useRef(false)
   const alive = useRef(true)
@@ -52,15 +60,29 @@ export function useEventConsole(id: string | undefined) {
   /** Puts a server answer on screen, with the changes still waiting on this device laid over it. */
   const show = useCallback((next: Loaded) => {
     setData(outbox && id ? overlayOutbox(next, outbox.all(id)) : next)
-    if (outbox && id) { void saveOfflineCopy(id, next); setOfflineCopyAt(null) }
+    if (outbox && id && userId) { void saveOfflineCopy(userId, id, next); setOfflineCopyAt(null) }
     setSyncedAt(new Date().toISOString())
-  }, [id, outbox])
+  }, [id, outbox, userId])
 
   const reload = useCallback(async () => {
     if (!id) return
     const next = await adminGetTournamentManage(id)
     show({ tournament: next.tournament, roster: next.roster, games: next.games, directors: next.directors })
   }, [id, show])
+
+  /** Reads the event again after a save that went through; a failed read is said, not mistaken for a failed save. */
+  const softReload = useCallback(async () => {
+    try { await reload(); setRefreshFailed(false) } catch { setRefreshFailed(true) }
+  }, [reload])
+
+  // Nothing of another user's is kept on screen when the signed-in user changes.
+  const [seenUser, setSeenUser] = useState(userId)
+  if (seenUser !== userId) {
+    setSeenUser(userId)
+    setData(null)
+    setOfflineCopyAt(null)
+    setHeld([])
+  }
 
   useEffect(() => {
     let live = true
@@ -73,9 +95,11 @@ export function useEventConsole(id: string | undefined) {
       })
       .catch(async (err) => {
         if (!live) return
-        const gone = err instanceof ApiError && (err.status === 403 || err.status === 404)
-        const copy = outbox && !gone ? await loadOfflineCopy<Loaded, ApiRatingReport>(id) : null
+        const status = err instanceof ApiError ? err.status : 0
+        // The event is not gone for a dropped connection, a server error or an expired sign-in: open the copy.
+        const copy = outbox && userId && status !== 404 ? await loadOfflineCopy<Loaded, ApiRatingReport>(userId, id) : null
         if (!live) return
+        if (status === 401 || status === 403) setSignIn(status === 401 ? 'signin' : 'access')
         if (copy) {
           setData(overlayOutbox(copy.data, outbox ? outbox.all(id) : []))
           setOfflineCopyAt(copy.savedAt)
@@ -86,69 +110,77 @@ export function useEventConsole(id: string | undefined) {
       })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [id, outbox, show])
+  }, [id, outbox, userId, show])
 
-  /** Sends one waiting change. */
-  const send = useCallback((e: OutboxEntry) => (
-    e.kind === 'result' ? adminUpdateGameResult(e.eventId, e.targetId, e.result ?? '') : updateRegistration(e.targetId, e.change ?? {})
-  ), [])
+  /** Sends one waiting change, with the result the screen saw when it was entered. */
+  const send = useCallback((e: OutboxEntry) => {
+    if (e.kind === 'registration') return updateRegistration(e.targetId, e.change ?? {})
+    return adminUpdateGameResult(e.eventId, e.targetId, e.result ?? '', {
+      expectedResult: e.expected,
+      resolved: e.resolved ? { choice: 'used_mine', mine: e.result ?? '', theirs: e.resolved.theirs } : undefined,
+    })
+  }, [])
 
   /** Uploads whatever waits for this event, and says what happened. One at a time; changes made meanwhile go in the next pass. */
   const flushNow = useCallback(async (): Promise<void> => {
     if (!outbox || !id) return
     if (flushing.current) { again.current = true; return }
     flushing.current = true
-    setUploading(true)
     try {
       do {
         again.current = false
-        const lastGame = outbox.all(id).filter((e) => e.kind === 'result').pop()
+        setPhase('sending')
         const out = await outbox.flush(send, id)
-        if (out.refused.length > 0) {
-          setError(out.refused.map((r) => `${r.label} was not saved: ${r.message}`).join(' '))
+        setSignIn(out.status === 'signin' ? 'signin' : out.status === 'access' ? 'access' : null)
+        if (out.sent > 0) {
+          setSavedAt(new Date().toISOString())
+          const lastGame = out.sentEntries.filter((e) => e.kind === 'result').pop()
+          if (lastGame) setSavedGameId(lastGame.targetId)
         }
-        if (out.status === 'signin') { setNeedsSignIn(true) } else { setNeedsSignIn(false) }
-        if (out.sent > 0 || out.refused.length > 0) {
-          if (out.sent > 0) { setSavedAt(new Date().toISOString()); if (lastGame) setSavedGameId(lastGame.targetId) }
-          // The server has them. A failed re-read leaves the screen as it is.
-          try { await reload() } catch { /* ignored */ }
-        }
-        if (out.status === 'offline' || out.status === 'server') {
+        if (out.sent > 0 || out.attention > 0) await softReload()
+        if (out.status === 'offline' || out.status === 'server' || out.status === 'busy') {
           // Wait out the backoff (or an early wake), then try again from the top of this loop.
           const attempts = Math.max(1, ...outbox.all(id).map((e) => e.attempts))
+          const ms = out.status === 'busy' ? 5000 : backoffMs(attempts)
+          setPhase('waiting')
+          setRetrySeconds(Math.round(ms / 1000))
           await new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, backoffMs(attempts))
+            const timer = setTimeout(resolve, ms)
             skipWait.current = () => { clearTimeout(timer); resolve() }
           })
           skipWait.current = null
           again.current = true
         }
-        if (out.status === 'signin') again.current = false
       } while (again.current && alive.current)
     } finally {
       flushing.current = false
-      setUploading(false)
+      setPhase('idle')
     }
-  }, [outbox, id, send, reload])
+  }, [outbox, id, send, softReload])
 
   // What the device holds, kept in step; sent on start, when the connection returns and when the tab comes back.
   useEffect(() => {
     if (!outbox || !id) return
-    const update = () => setPending(outbox.count(id))
+    const update = () => setHeld(outbox.all(id))
     const stop = outbox.subscribe(update)
     void outbox.ready.then(() => { update(); if (outbox.count(id) > 0) void flushNow() })
     alive.current = true
     const wake = () => {
+      void outbox.refresh()
       if (flushing.current) skipWait.current?.()
       else if (outbox.count(id) > 0) void flushNow()
-      else if (offlineCopyAt) void reload().catch(() => undefined)
+      else if (offlineCopyAt) void softReload()
     }
     const onVisible = () => { if (document.visibilityState === 'visible') wake() }
+    // Another tab changed the outbox's records.
+    const onStorage = (e: StorageEvent) => { if (e.key?.startsWith('outbox:')) void outbox.refresh() }
     window.addEventListener('online', wake)
     window.addEventListener('focus', wake)
+    window.addEventListener('storage', onStorage)
     document.addEventListener('visibilitychange', onVisible)
+    // Leaving with anything of this user's waiting, for any event, asks first.
     const warn = (e: BeforeUnloadEvent) => {
-      if (outbox.count(id) === 0) return
+      if (outbox.all().length === 0) return
       e.preventDefault()
       e.returnValue = ''
     }
@@ -159,10 +191,45 @@ export function useEventConsole(id: string | undefined) {
       skipWait.current?.()
       window.removeEventListener('online', wake)
       window.removeEventListener('focus', wake)
+      window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('beforeunload', warn)
     }
-  }, [outbox, id, flushNow, reload, offlineCopyAt])
+  }, [outbox, id, flushNow, softReload, offlineCopyAt])
+
+  /** A conflict: keep what the server holds (and say so to the server's log), or send mine over it. */
+  const resolveConflict = async (key: string, choice: 'kept_server' | 'used_mine') => {
+    if (!outbox || !id) return
+    const e = outbox.all(id).find((x) => x.key === key)
+    if (!e || e.state !== 'conflict' || e.result === undefined) return
+    setError(null)
+    if (choice === 'used_mine') {
+      await outbox.requeue(key)
+      await flushNow()
+      return
+    }
+    const theirs = e.serverResult ?? ''
+    try {
+      await adminUpdateGameResult(id, e.targetId, theirs, { expectedResult: theirs, resolved: { choice: 'kept_server', mine: e.result, theirs } })
+    } catch (err) {
+      setError(`${e.label} could not be settled yet: ${err instanceof Error ? err.message : 'no answer'}. Your choice is not lost; try again when the connection is back.`)
+      return
+    }
+    await outbox.discard(key)
+    await softReload()
+  }
+
+  /** A refused change: take it back (the screen returns to the server's copy), or send it again. */
+  const dismissRefused = async (key: string) => {
+    if (!outbox) return
+    await outbox.discard(key)
+    await softReload()
+  }
+  const retryRefused = async (key: string) => {
+    if (!outbox) return
+    await outbox.requeue(key)
+    await flushNow()
+  }
 
   /** Runs one save, counting it as waiting until it lands. */
   const save = useCallback(async (work: () => Promise<void>, fallback: string) => {
@@ -176,9 +243,9 @@ export function useEventConsole(id: string | undefined) {
       return
     }
     // The server has the change. A failed re-read must not look like a failed save.
-    try { await reload() } catch { /* the screen keeps what it shows until the next read */ }
+    await softReload()
     setWaiting((n) => n - 1)
-  }, [reload])
+  }, [softReload])
 
   /** Marks players here (or not) on screen at once, saves the change on the device and uploads it. */
   const checkInQueued = async (players: ApiManageRosterPlayer[], checkedIn: boolean) => {
@@ -223,7 +290,7 @@ export function useEventConsole(id: string | undefined) {
       setError(null)
       setSavedGameId(null)
       setData((d) => d && { ...d, games: d.games.map((g) => (g.id === gameId ? { ...g, result } : g)) })
-      await outbox.putResult(id, gameId, result, game ? `Board ${game.board}, round ${game.round}'s result` : 'A result')
+      await outbox.putResult(id, gameId, result, game?.result ?? 'pending', game ? `Board ${game.board}, round ${game.round}'s result` : 'A result')
       await flushNow()
       return
     }
@@ -291,7 +358,7 @@ export function useEventConsole(id: string | undefined) {
     try {
       const built = await adminGetRatingReport(id)
       setReport(built)
-      if (outbox) void saveOfflineReport(id, built)
+      if (outbox && userId) void saveOfflineReport(userId, id, built)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not build the report')
     } finally {
@@ -320,8 +387,20 @@ export function useEventConsole(id: string | undefined) {
     data, error, loading, busy, saving, savedGameId, report, reportLoading,
     sync: {
       waiting, syncedAt,
-      device: outbox ? { pending, uploading, needsSignIn, savedAt: savedAt ?? syncedAt, offlineCopyAt } : undefined,
+      device: outbox ? {
+        pending: held.filter((e) => e.state === 'queued').length,
+        attention: held.filter((e) => e.state !== 'queued').length,
+        phase, retrySeconds, signIn, savedAt: savedAt ?? syncedAt, offlineCopyAt,
+        /** A change on this device that no lasting storage took. */
+        unsaved: outbox.unsaved(),
+        /** Anything else is in flight: a save of the legacy kind, or a pairing run. */
+        otherBusy: waiting > 0 || busy,
+      } : undefined,
     },
+    attention: held.filter((e) => e.state !== 'queued'),
+    waitingGames: waitingGameIds(held),
+    resolveConflict, dismissRefused, retryRefused,
+    refreshFailedAt: refreshFailed ? syncedAt : null,
     offlineCopyAt,
     checkIn, checkInMany, setResult, swap, pairNext, loadReport, downloadCsv, finish,
   }

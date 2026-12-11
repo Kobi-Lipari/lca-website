@@ -1,6 +1,7 @@
 // functions/api/admin/tournaments/[id]/games/[gameId].ts
 import type { Env } from '../../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../../utils/auth'
+import { recordAdminAction } from '../../../../../utils/admin/audit'
 import {
   errorResponse,
   handleOptions,
@@ -10,6 +11,15 @@ import {
 
 interface ResultBody {
   result?: string
+  /**
+   * The result the director's screen last saw for this board. When the board
+   * now holds something else, and not what is being set, nothing is changed
+   * and the answer is 409 with the board's current result, so a result entered
+   * on a device that was offline never overwrites another director's.
+   */
+  expectedResult?: string
+  /** Sent with the director's answer to such a 409: which they chose, and what each side held. */
+  resolved?: { choice?: string; mine?: string; theirs?: string }
 }
 
 // Full GameResult union — matches the pairing engine and the 0019 CHECK.
@@ -41,7 +51,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   const existing = await context.env.DB.prepare(
     'SELECT * FROM tournament_games WHERE id = ? AND tournament_id = ?',
-  ).bind(gameId, tournamentId).first<{ white_member_id: string | null; black_member_id: string | null }>()
+  ).bind(gameId, tournamentId).first<{ white_member_id: string | null; black_member_id: string | null; result: string; board: number }>()
 
   if (!existing) return errorResponse('Game not found', 404)
 
@@ -53,6 +63,24 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }
   if (!twoPlayers && !BYES.includes(body.result) && body.result !== 'pending') {
     return errorResponse('This board has one player, so it can only take a bye.', 400)
+  }
+
+  // Setting the result a board already holds is always fine (a resend after a lost answer). A different
+  // result than the one the sender saw is a conflict, answered with what the board holds now.
+  const held = (existing as { result?: string }).result
+  if (typeof body.expectedResult === 'string' && held !== undefined && held !== body.expectedResult && held !== body.result) {
+    return jsonResponse({ error: 'This board has a different result now.', current: { result: held } }, 409)
+  }
+
+  if (body.resolved?.choice === 'kept_server' || body.resolved?.choice === 'used_mine') {
+    await recordAdminAction(context.env.DB, authResult.member, {
+      action: 'pairing_edit',
+      targetLabel: `Board ${(existing as { board?: number }).board ?? ''} result conflict`,
+      detail: {
+        tournament_id: tournamentId, game_id: gameId, kind: 'result_conflict', choice: body.resolved.choice,
+        mine: body.resolved.mine ?? null, theirs: body.resolved.theirs ?? null,
+      },
+    })
   }
 
   await context.env.DB.prepare(
