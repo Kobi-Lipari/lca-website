@@ -174,6 +174,9 @@ describe('News, with homeNewsV2 on', () => {
   it('draws the band as it was with the switch off', () => {
     flags.homeNewsV2 = false
     news([], false)
-    expect(screen.getByText(/No news yet/)).toBeTruthy()
+    // With no post showing the old band is the social feed itself (the news work): its heading and the All news link, no empty box.
+    expect(screen.getByRole('heading', { name: 'News' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /All news/ })).toBeTruthy()
+    expect(screen.queryByText(/No news yet/)).toBeNull()
   })
 })
