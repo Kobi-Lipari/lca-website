@@ -55,7 +55,7 @@ export function EventConsolePage() {
         <p role="status" className="text-sm text-ink-muted">Could not refresh, showing the last copy from {formatTime(c.refreshFailedAt)}.</p>
       )}
       <ConsoleAttentionList entries={c.attention} onResolve={c.resolveConflict} onRetry={c.retryRefused} onDismiss={c.dismissRefused} />
-      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} />}
+      {c.keyboard && <ConsoleReadyPanel readiness={c.readiness} running={c.preparing} onRun={() => void c.getReady()} onUpdate={c.canUpdateNow ? () => void c.updateNow() : undefined} />}
       {c.keyboard && <ConsoleBackupPanel onFile={c.downloadEventFile} onCsv={c.downloadStandings} kept={c.keptFile} onKept={() => void c.downloadKeptFile()} />}
       {c.error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{c.error}</p>}
       <EventConsole

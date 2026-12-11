@@ -12,7 +12,7 @@
 import { getLive, type LiveResponse } from '@/areas/live/api'
 import { getTournament } from '@/lib/api'
 import { copyStore, type RecordStore } from './deviceStore'
-import { OFFLINE_COPY_MAX_CHARS } from './offlineCopy'
+import { OFFLINE_COPY_MAX_CHARS, type KeepResult } from './offlineCopy'
 
 export type PrintKind = 'live' | 'public'
 
@@ -20,12 +20,14 @@ export interface PrintCopy<T> { savedAt: string; data: T }
 
 export const printKey = (kind: PrintKind, userId: string, eventId: string) => `printcopy|${kind}|${userId}|${eventId}`
 
-export async function savePrintCopy<T>(kind: PrintKind, userId: string, eventId: string, data: T, now = new Date(), store: RecordStore = copyStore()): Promise<void> {
+export async function savePrintCopy<T>(kind: PrintKind, userId: string, eventId: string, data: T, now = new Date(), store: RecordStore = copyStore()): Promise<KeepResult> {
   try {
     const text = JSON.stringify({ savedAt: now.toISOString(), data })
-    if (text.length > OFFLINE_COPY_MAX_CHARS) return
-    await store.put(printKey(kind, userId, eventId), text)
-  } catch { /* a convenience */ }
+    if (text.length > OFFLINE_COPY_MAX_CHARS) return 'too-big'
+    return (await store.put(printKey(kind, userId, eventId), text)).persisted ? 'saved' : 'failed'
+  } catch {
+    return 'failed'
+  }
 }
 
 export async function loadPrintCopy<T>(kind: PrintKind, userId: string, eventId: string, store: RecordStore = copyStore()): Promise<PrintCopy<T> | null> {
