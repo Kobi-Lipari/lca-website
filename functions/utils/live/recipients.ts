@@ -64,6 +64,7 @@ export async function recipientsForRound(db: D1Database, args: RecipientArgs): P
       text: whereWords(entry),
       reason: entry.guardianId ? 'guardian' : 'player',
       memberId: holder,
+      sectionId: entry.sectionKey,
     })
   }
   if (!args.includeFollowers) return lines
@@ -79,13 +80,13 @@ export async function recipientsForRound(db: D1Database, args: RecipientArgs): P
       // Someone who already gets this entry's own line is not told twice.
       if (holderOf(e) === f.memberId) continue
       hasPlayerLine.add(f.memberId)
-      lines.push({ address: f.email, name: firstNameOf(e), text: whereWords(e), reason: 'follower', memberId: f.memberId })
+      lines.push({ address: f.email, name: firstNameOf(e), text: whereWords(e), reason: 'follower', memberId: f.memberId, sectionId: e.sectionKey })
     }
   }
   for (const f of followers) {
     // A follower of the event who is also an entrant, or follows a player in it, has lines already.
     if (f.kind !== 'event' || holders.has(f.memberId) || hasPlayerLine.has(f.memberId)) continue
-    lines.push({ address: f.email, name: args.tournamentName, text: `Round ${args.round} pairings are posted`, reason: 'follower', memberId: f.memberId })
+    lines.push({ address: f.email, name: args.tournamentName, text: `Round ${args.round} pairings are posted`, reason: 'follower', memberId: f.memberId, sectionId: null })
   }
   return lines
 }

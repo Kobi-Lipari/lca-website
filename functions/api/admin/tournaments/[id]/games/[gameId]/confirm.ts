@@ -10,7 +10,7 @@ import { isResponse, requireTournamentManager } from '../../../../../../utils/au
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../../utils/response'
 import { recordAdminAction } from '../../../../../../utils/admin/audit'
 import { confirmRequestSchema, type ConfirmResponse } from '../../../../../../../domain/contracts/resultReports'
-import { REPORT_NOT_FOUND, RESULT_REPORTS_ON, confirmStatement, loadGame, resolveReports } from '../../../../../../utils/live/reports'
+import { REPORT_NOT_FOUND, RESULT_REPORTS_ON, confirmStatement, loadGame, resolveStatements } from '../../../../../../utils/live/reports'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -28,15 +28,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!game.white_member_id || !game.black_member_id) return errorResponse('This board has one player, so it can only take a bye.', 400)
 
   const db = context.env.DB
-  await db.batch([
+  // One batch: the result, who confirmed it, and the settling of every open report, so a report cannot land between them
+  // (a report written after the stamp is refused by its own statement's condition).
+  const [, , accepted, overridden] = await db.batch([
     db.prepare('UPDATE tournament_games SET result = ? WHERE id = ?').bind(body.result, game.id),
     confirmStatement(db, game.id, authed.member.id),
+    ...resolveStatements(db, game.id, body.result, authed.member.id),
   ])
-  const { accepted, overridden } = await resolveReports(db, game.id, body.result, authed.member.id)
   await recordAdminAction(db, authed.member, {
     action: 'result_confirmed',
-    detail: { tournamentId, round: game.round, board: game.board, result: body.result, accepted, overridden },
+    detail: { tournamentId, round: game.round, board: game.board, result: body.result, accepted: accepted.meta.changes ?? 0, overridden: overridden.meta.changes ?? 0 },
   })
-  const answer: ConfirmResponse = { gameId: game.id, result: body.result, accepted, overridden }
+  const answer: ConfirmResponse = { gameId: game.id, result: body.result, accepted: accepted.meta.changes ?? 0, overridden: overridden.meta.changes ?? 0 }
   return jsonResponse(answer)
 }

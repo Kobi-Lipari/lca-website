@@ -38,6 +38,8 @@ export async function guarded<T>(fn: () => Promise<T>): Promise<Guarded<T>> {
 export interface EntryRow {
   registrationId: string
   section: string
+  /** The section's id, or its name for an entry written before entries carried the id. */
+  sectionKey: string
   playerId: string
   playerName: string
   playerFirstName: string | null
@@ -57,7 +59,7 @@ export async function readEntries(db: D1Database, tournamentId: string, round: n
   const sectionClause = sectionNames && sectionNames.length > 0 ? ` AND r.section IN (${sectionNames.map(() => '?').join(', ')})` : ''
   const { results } = await db
     .prepare(
-      `SELECT r.id AS registrationId, r.section AS section, r.bye_rounds AS byeRounds,
+      `SELECT r.id AS registrationId, r.section AS section, COALESCE(r.section_id, r.section) AS sectionKey, r.bye_rounds AS byeRounds,
               m.id AS playerId, m.full_name AS playerName, m.first_name AS playerFirstName, m.email AS playerEmail,
               m.uscf_id AS playerUscfId, g.id AS guardianId, g.email AS guardianEmail,
               (SELECT gm.board FROM tournament_games gm
@@ -161,16 +163,26 @@ export interface QueuedRow {
   attempts: number
 }
 
-/** The queued round emails still within their tries, oldest first. `keys` limits it to those dedupe keys (the publish's own). */
-export async function readQueued(db: D1Database, limit: number, keys: readonly string[] | null = null): Promise<QueuedRow[]> {
+/**
+ * The queued round emails still within their tries, oldest first. `keys` limits it to those dedupe keys (the publish's
+ * own). With `quiet` set (quiet hours now) a row is read only when its round starts within `soonMs` of `nowMs`, which is
+ * the one exception, so rows held for morning never crowd the exempt ones out of the limit however many there are.
+ */
+export async function readQueued(
+  db: D1Database,
+  limit: number,
+  keys: readonly string[] | null = null,
+  quiet: { nowMs: number; soonMs: number } | null = null,
+): Promise<QueuedRow[]> {
   const keyClause = keys ? ` AND dedupe_key IN (${keys.map(() => '?').join(', ') || "''"})` : ''
+  const quietClause = quiet ? " AND json_extract(payload_json, '$.startsAtMs') IS NOT NULL AND json_extract(payload_json, '$.startsAtMs') - ? <= ?" : ''
   const { results } = await db
     .prepare(
       `SELECT id, member_id, email, dedupe_key, payload_json, attempts FROM notifications
-        WHERE kind = ? AND channel = 'email' AND status = 'queued' AND attempts < ?${keyClause}
+        WHERE kind = ? AND channel = 'email' AND status = 'queued' AND attempts < ?${keyClause}${quietClause}
         ORDER BY id LIMIT ?`,
     )
-    .bind(ROUND_ALERT_KIND, ROUND_ALERT_MAX_ATTEMPTS, ...(keys ?? []), limit)
+    .bind(ROUND_ALERT_KIND, ROUND_ALERT_MAX_ATTEMPTS, ...(keys ?? []), ...(quiet ? [quiet.nowMs, quiet.soonMs] : []), limit)
     .all<QueuedRow>()
   return results ?? []
 }
@@ -204,6 +216,15 @@ export async function expireStale(db: D1Database, hours: number): Promise<number
   const done = await db
     .prepare("UPDATE notifications SET status = 'failed' WHERE kind = ? AND status = 'queued' AND created_at < datetime('now', ?)")
     .bind(ROUND_ALERT_KIND, `-${Math.floor(hours)} hours`)
+    .run()
+  return done.meta?.changes ?? 0
+}
+
+/** Deletes the outbox rows that are not queued and are older than `days` days; answers how many. */
+export async function purgeOld(db: D1Database, days: number): Promise<number> {
+  const done = await db
+    .prepare("DELETE FROM notifications WHERE status <> 'queued' AND created_at < datetime('now', ?)")
+    .bind(`-${Math.floor(days)} days`)
     .run()
   return done.meta?.changes ?? 0
 }
@@ -242,16 +263,23 @@ export async function readEvent(db: D1Database, tournamentId: string): Promise<E
 }
 
 /** The time of a round's first game (date and time as typed, Central), from the event's schedules, or null. */
-export async function readRoundStart(db: D1Database, tournamentId: string, round: number): Promise<{ date: string; time: string | null } | null> {
+export async function readRoundStart(
+  db: D1Database,
+  tournamentId: string,
+  round: number,
+): Promise<{ date: string; time: string | null; scheduleStart: string | null } | null> {
   return db
     .prepare(
-      `SELECT sr.date AS date, sr.time AS time FROM tournament_schedule_rounds sr
+      `SELECT sr.date AS date, sr.time AS time,
+              (SELECT sr2.time FROM tournament_schedule_rounds sr2
+                WHERE sr2.schedule_id = sr.schedule_id AND sr2.time IS NOT NULL AND sr2.time <> '' ORDER BY sr2.round LIMIT 1) AS scheduleStart
+         FROM tournament_schedule_rounds sr
          JOIN tournament_schedules s ON s.id = sr.schedule_id
         WHERE s.tournament_id = ? AND sr.round = ? AND sr.date IS NOT NULL
         ORDER BY s.is_primary DESC, s.position, sr.date, sr.time LIMIT 1`,
     )
     .bind(tournamentId, round)
-    .first<{ date: string; time: string | null }>()
+    .first<{ date: string; time: string | null; scheduleStart: string | null }>()
 }
 
 /** The section names of the ids a publish names (archived rows included). */
@@ -324,8 +352,9 @@ export async function writeSwitch(db: D1Database, memberId: string, registration
 }
 
 /**
- * The unsubscribe link: switches off every entry of the event whose emails these members get, and drops their follows
- * of the event and of its players. Idempotent.
+ * The unsubscribe link, for exactly one event: switches off every entry of that event whose emails these members get,
+ * and drops their follow of that event. It touches no other follow, not a follow of a player who happens to play in
+ * the event, which the person made on its own. Idempotent.
  */
 export async function switchOffForEvent(db: D1Database, memberIds: readonly string[], tournamentId: string): Promise<void> {
   for (const memberId of memberIds) {
@@ -337,15 +366,7 @@ export async function switchOffForEvent(db: D1Database, memberIds: readonly stri
       )
       .bind(memberId, tournamentId)
       .run()
-    await db
-      .prepare(
-        `DELETE FROM follows WHERE member_id = ?1 AND (
-           (target_kind = 'event' AND target_key = ?2) OR
-           (target_kind = 'player' AND target_key IN (SELECT m.uscf_id FROM registrations r JOIN members m ON m.id = r.member_id
-                                                        WHERE r.tournament_id = ?2 AND m.uscf_id IS NOT NULL)))`,
-      )
-      .bind(memberId, tournamentId)
-      .run()
+    await db.prepare("DELETE FROM follows WHERE member_id = ? AND target_kind = 'event' AND target_key = ?").bind(memberId, tournamentId).run()
   }
 }
 
@@ -366,14 +387,43 @@ export async function readFollows(db: D1Database, memberId: string): Promise<Fol
   return results ?? []
 }
 
-export async function countFollows(db: D1Database, memberId: string): Promise<number> {
-  const row = await db.prepare('SELECT COUNT(*) AS n FROM follows WHERE member_id = ?').bind(memberId).first<{ n: number }>()
-  return row?.n ?? 0
+/** Whether a follow is held. */
+export async function holdsFollow(db: D1Database, memberId: string, kind: string, key: string): Promise<boolean> {
+  const row = await db.prepare('SELECT 1 AS ok FROM follows WHERE member_id = ? AND target_kind = ? AND target_key = ?').bind(memberId, kind, key).first()
+  return row !== null
 }
 
-/** Adds a follow unless it is there. */
-export async function addFollow(db: D1Database, memberId: string, kind: string, key: string): Promise<void> {
-  await db.prepare('INSERT OR IGNORE INTO follows (member_id, target_kind, target_key) VALUES (?, ?, ?)').bind(memberId, kind, key).run()
+/**
+ * Adds a follow unless it is there or the person already holds MAX_FOLLOWS: the cap is the insert's own condition, so
+ * two requests at once cannot both take the last place. Answers 'added', 'held' (it was there already) or 'full'.
+ */
+export async function addFollow(db: D1Database, memberId: string, kind: string, key: string): Promise<'added' | 'held' | 'full'> {
+  const done = await db
+    .prepare(
+      `INSERT OR IGNORE INTO follows (member_id, target_kind, target_key)
+       SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM follows WHERE member_id = ?1) < ?4`,
+    )
+    .bind(memberId, kind, key, MAX_FOLLOWS)
+    .run()
+  if ((done.meta?.changes ?? 0) > 0) return 'added'
+  return (await holdsFollow(db, memberId, kind, key)) ? 'held' : 'full'
+}
+
+/**
+ * Whether a person may follow a player: only themselves or a child of theirs (a profile whose guardian_id is theirs),
+ * named by US Chess ID. Following anyone else's child is refused, so a follow can never be a way to watch a stranger.
+ */
+export async function mayFollowPlayer(db: D1Database, memberId: string, uscfId: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS ok FROM members WHERE uscf_id = ?1 AND (id = ?2 OR guardian_id = ?2) LIMIT 1')
+    .bind(uscfId, memberId)
+    .first()
+  return row !== null
+}
+
+/** Whether an event may be followed: it exists and is listed (a draft or hidden event answers as if it were not there). */
+export async function isFollowableEvent(db: D1Database, tournamentId: string): Promise<boolean> {
+  return (await db.prepare('SELECT 1 AS ok FROM tournaments WHERE id = ? AND is_visible = 1').bind(tournamentId).first()) !== null
 }
 
 export async function removeFollow(db: D1Database, memberId: string, kind: string, key: string): Promise<void> {

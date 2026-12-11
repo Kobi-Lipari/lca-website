@@ -127,7 +127,7 @@ import { runMonthlyCheck } from '../../../functions/utils/clubs/monthlyCheck'
 import { MAX_SENDS as CLOCK_SENDS, runReportClock } from '../../../functions/utils/clubs/reportClock'
 import { isCheckDue } from '../../../domain/clubs/monthlyCheck'
 import { CLUB_KEEPERS_ON } from '../../../functions/utils/clubs/pages'
-import { expireStaleAlerts, roundAlertsWaiting, sendRoundAlerts } from '../../../functions/utils/live/roundAlerts'
+import { expireStaleAlerts, notificationCleanupDue, purgeOldNotifications, roundAlertsWaiting, sendRoundAlerts } from '../../../functions/utils/live/roundAlerts'
 import { anyStuckJob, retentionDue, runScanRetention, runStuckSweep, SCAN_RETENTION_JOB, SCAN_SWEEP_JOB } from '../../../functions/utils/scan/retention'
 
 interface Env {
@@ -241,6 +241,7 @@ const CLOCK_WAITS_LOG = 'club report clock: the reminders left less than its sha
 /** The run record names of the two round-email phases, as the admin's automations list shows them. */
 export const ROUND_ALERT_EXPIRY_JOB = 'five_minute:round_alert_expiry'
 export const ROUND_ALERTS_JOB = 'five_minute:round_alerts'
+export const NOTIFICATION_CLEANUP_JOB = 'five_minute:notification_cleanup'
 
 /**
  * The round-ready emails (WS07), two phases of their own so one failing never stops the other: the expiry of the
@@ -252,6 +253,13 @@ async function roundAlertExpiry(env: Env): Promise<void> {
   if (!(await roundAlertsWaiting(env.DB))) return
   const report = await recordRun(env.DB, ROUND_ALERT_EXPIRY_JOB, () => expireStaleAlerts(env.DB))
   console.log(`round alert expiry: ${report.detail ?? report.outcome}`)
+}
+
+/** Once a day (the first run of 3 AM Central), deletes the outbox rows older than 60 days. Runs whatever the switch says: old rows are old. */
+async function notificationCleanup(env: Env): Promise<void> {
+  if (!notificationCleanupDue()) return
+  const report = await recordRun(env.DB, NOTIFICATION_CLEANUP_JOB, () => purgeOldNotifications(env.DB))
+  console.log(`notification cleanup: ${report.detail ?? report.outcome}`)
 }
 
 async function roundAlerts(env: Env): Promise<void> {
@@ -617,6 +625,7 @@ export default {
       })
       await phase('round alert expiry', () => roundAlertExpiry(env))
       await phase('round alerts', () => roundAlerts(env))
+      await phase('notification cleanup', () => notificationCleanup(env))
       // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
       if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
       return
