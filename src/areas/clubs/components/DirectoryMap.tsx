@@ -358,12 +358,12 @@ function GoogleMap(props: DirectoryMapProps) {
       setArmed(true)
       return
     }
-    let timer: number | undefined
+    let idle: number | undefined
     let stopped = false
     const arm = () => {
       if (stopped) return
-      if (window.requestIdleCallback) timer = window.requestIdleCallback(() => setArmed(true), { timeout: 1500 })
-      else timer = window.setTimeout(() => setArmed(true), 200)
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(() => setArmed(true), { timeout: 1500 })
+      else setArmed(true)
     }
     const watch = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return
@@ -376,10 +376,7 @@ function GoogleMap(props: DirectoryMapProps) {
       stopped = true
       watch.disconnect()
       window.removeEventListener('load', arm)
-      if (timer !== undefined) {
-        if (window.cancelIdleCallback) window.cancelIdleCallback(timer)
-        else window.clearTimeout(timer)
-      }
+      if (idle !== undefined) window.cancelIdleCallback?.(idle)
     }
   }, [armed, frame])
 
