@@ -44,6 +44,7 @@ const traces = (unlisted: string) => [unlisted, MEDIA_MANAGER_SEAT, 'Media manag
 
 beforeEach(async () => {
   resetHarness()
+  Object.assign(env, { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' })
   await env.DB.prepare('DELETE FROM rate_limits').run()
   // A ticket routed to a seat holds it by a foreign key; let it go before the seat does.
   await env.DB.prepare(`UPDATE support_tickets SET seat_id = NULL WHERE seat_id LIKE 'seat-%'`).run()

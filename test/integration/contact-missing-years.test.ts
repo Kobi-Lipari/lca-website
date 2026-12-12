@@ -14,6 +14,7 @@ import { invoke, resetHarness } from './harness'
 let readers = 0
 beforeEach(async () => {
   resetHarness()
+  Object.assign(env, { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' })
   await env.DB.prepare('DELETE FROM rate_limits').run()
 })
 

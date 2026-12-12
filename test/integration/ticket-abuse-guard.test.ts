@@ -16,6 +16,7 @@ import { emailOutbox, invoke, resetHarness } from './harness'
 
 beforeEach(async () => {
   resetHarness()
+  Object.assign(env, { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' })
   await env.DB.prepare('DELETE FROM rate_limits').run()
   await env.DB.prepare('DELETE FROM support_messages').run()
   await env.DB.prepare('DELETE FROM support_tickets').run()
