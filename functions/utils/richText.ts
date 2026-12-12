@@ -31,14 +31,16 @@ function cleanAttributes(el: Element): void {
   const rel = tag === 'a' ? el.getAttribute('rel') : null
   for (const [name, value] of [...(el as unknown as Rewritten).attributes]) {
     const lower = name.toLowerCase()
+    if (tag === 'a' && lower === 'rel') continue // settled below, from the link itself
     const next = kept.includes(lower) ? keptAttributeValue(tag, lower, value) : null
     if (next === null) el.removeAttribute(name)
     else if (next !== value) el.setAttribute(name, next)
   }
   if (tag === 'a') {
     const hasAddress = el.hasAttribute('href')
-    if (hasAddress) el.setAttribute('rel', linkRel(rel))
-    else el.removeAttribute('rel')
+    // Written only when it changes, so a rel the editor wrote keeps its place among the attributes.
+    if (!hasAddress) el.removeAttribute('rel')
+    else if (rel !== linkRel(rel)) el.setAttribute('rel', linkRel(rel))
   }
 }
 

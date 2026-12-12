@@ -32,12 +32,19 @@ function copyChildren(from: Node, to: Node, doc: Document): void {
         continue
       }
       const made = doc.createElement(tag)
-      for (const name of KEPT_ATTRIBUTES[tag] ?? []) {
-        const value = source.getAttribute(name)
-        const kept = value === null ? null : keptAttributeValue(tag, name, value)
-        if (kept !== null) made.setAttribute(name, kept)
+      // In the order the words give them, so what the editor wrote comes out as it wrote it.
+      for (const { name, value } of Array.from(source.attributes)) {
+        if (tag === 'a' && name === 'rel') made.setAttribute('rel', linkRel(value))
+        else if ((KEPT_ATTRIBUTES[tag] ?? []).includes(name)) {
+          const kept = keptAttributeValue(tag, name, value)
+          if (kept !== null) made.setAttribute(name, kept)
+        }
       }
-      if (tag === 'a' && made.hasAttribute('href')) made.setAttribute('rel', linkRel(source.getAttribute('rel')))
+      // A link with an address always carries rel; one without keeps neither.
+      if (tag === 'a') {
+        if (!made.hasAttribute('href')) made.removeAttribute('rel')
+        else if (!made.hasAttribute('rel')) made.setAttribute('rel', linkRel(null))
+      }
       copyChildren(source, made, doc)
       to.appendChild(made)
     }
