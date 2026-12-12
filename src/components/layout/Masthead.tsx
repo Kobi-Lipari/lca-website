@@ -61,8 +61,15 @@ export const MASTHEAD_HOME_NAME = 'The Louisiana Chess Association, home'
 /** The links' focus ring is the look's own on a light ground: data-ring-ground="light" on the header. */
 const LINK = 'underline-offset-4 hover:underline focus-visible:underline'
 
-/** Log in and My LCA: Geist 500 14px. */
-const UTILITY = cn('inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-1 text-sm font-medium', LINK)
+/**
+ * The ruled line's links are 17 or 18 pixels high, so each one's hit area is drawn out 14 pixels above and below it by
+ * an empty ::after (the nav's padding and the logo line's gap leave room, so nothing beside it is covered, and the
+ * header's height and the look do not change). Join, a short word, is drawn out 8 pixels at each side as well.
+ */
+const HIT = "relative after:absolute after:inset-x-0 after:-inset-y-[14px] after:content-['']"
+
+/** Log in and My LCA: Geist 500 14px, at least 44 pixels each way. */
+const UTILITY = cn('inline-flex min-h-11 min-w-11 items-center whitespace-nowrap rounded-md px-1 text-sm font-medium', LINK)
 
 /** Donate's outline button: a 1px ink border, 6px by 12px, 6px corners. */
 const DONATE =
@@ -107,7 +114,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
       to="/"
       aria-label={MASTHEAD_HOME_NAME}
       data-slot="masthead-brand"
-      className={cn('flex flex-none items-center rounded-md', phone ? 'gap-[9px]' : tablet ? 'gap-3' : 'gap-[14px]')}
+      className={cn('flex flex-none items-center rounded-md', phone ? "relative gap-[9px] after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']" : tablet ? 'gap-3' : 'gap-[14px]')}
     >
       <LcaLogo width={phone ? 38 : tablet ? 54 : 58} height={phone ? 38 : tablet ? 54 : 58} alt="" />
       {phone ? (
@@ -146,7 +153,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
               {brand}
               <div className="flex min-w-11 justify-end">
                 {join?.href && (
-                  <Link to={join.href} className={cn('inline-flex min-h-11 items-center text-[13px] font-semibold text-(--hh-acct)', LINK)}>
+                  <Link to={join.href} className={cn('inline-flex min-h-11 min-w-11 items-center justify-end text-[13px] font-semibold text-(--hh-acct)', LINK)}>
                     {join.label}
                   </Link>
                 )}
@@ -200,12 +207,12 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
               )}
             >
               {links.map((link) => (
-                <Link key={link.id} to={link.href} className={cn('whitespace-nowrap', LINK)}>
+                <Link key={link.id} to={link.href} className={cn('whitespace-nowrap', HIT, LINK)}>
                   {link.label}
                 </Link>
               ))}
               {join?.href && (
-                <Link to={join.href} className={cn('whitespace-nowrap font-bold text-(--hh-acct)', LINK)}>
+                <Link to={join.href} className={cn('whitespace-nowrap font-bold text-(--hh-acct)', HIT, 'after:-inset-x-2', LINK)}>
                   {join.label}
                 </Link>
               )}
