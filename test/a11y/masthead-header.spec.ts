@@ -32,7 +32,7 @@ const SLACK = 3
 
 const form = (width: number) => (width >= 901 ? 'desktop' : width >= 601 ? 'tablet' : 'phone')
 
-/** The ruled line's words in order, and where each goes (src/lib/nav.ts, with the switches this build runs: newAbout is on, so About goes to the new Board tab). */
+/** The ruled line's words in order, and where each goes (src/lib/nav.ts, with the switches this build runs: About goes to the About LCA page). */
 const RULED: readonly [string, string][] = [
   ['Tournaments', '/tournaments'],
   ['Clubs', '/clubs'],
@@ -40,7 +40,7 @@ const RULED: readonly [string, string][] = [
   ['News', '/news'],
   ['Champions', '/champions'],
   ['Membership', '/membership'],
-  ['About', '/about/board'],
+  ['About', '/about'],
 ]
 
 async function openHome(page: Page, width: number, scheme: 'light' | 'dark'): Promise<Locator> {

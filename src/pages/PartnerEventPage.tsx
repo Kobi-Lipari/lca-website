@@ -50,7 +50,7 @@ export function PartnerEventPage() {
         <PageHero title={state.kind === 'missing' ? 'Listing not found' : 'Partner tournament'} backTo={{ to: '/tournaments', label: 'All tournaments' }} />
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
           {state.kind === 'loading' && <p role="status" className="text-sm text-ink-muted">Loading the listing…</p>}
-          {state.kind === 'missing' && <p className="text-sm text-ink">This listing is no longer in the Gulf South Tournament Clearinghouse. <Link to="/tournaments" className="font-medium underline underline-offset-2">See all tournaments</Link>.</p>}
+          {state.kind === 'missing' && <p className="text-sm text-ink">This listing is no longer in the Gulf South tournament calendar. <Link to="/tournaments" className="font-medium underline underline-offset-2">See all tournaments</Link>.</p>}
           {state.kind === 'error' && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
         </div>
       </>
