@@ -68,6 +68,7 @@ const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ defa
 const FinishProfilePage = lazy(() => import('@/pages/FinishProfilePage').then(m => ({ default: m.FinishProfilePage })))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const ScholasticPage = lazy(() => import('@/pages/ScholasticPage').then(m => ({ default: m.ScholasticPage })))
+const RunTournamentPage = lazy(() => import('@/pages/RunTournamentPage').then(m => ({ default: m.RunTournamentPage })))
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const AdminHouseholdOrdersPage = lazy(() => import('@/pages/AdminHouseholdOrdersPage').then(m => ({ default: m.AdminHouseholdOrdersPage })))
@@ -257,6 +258,7 @@ function App() {
             {FEATURES.gpSeries && <Route path="/series/:id" element={<SeriesStandingsPage />} />}
             <Route path="/tournaments/:id/print" element={<TournamentPrintPage />} />
             <Route path="/scholastic" element={<ScholasticPage />} />
+            <Route path="/run-a-tournament" element={<RunTournamentPage />} />
             {/* The new directory with clubPagesOn, when the list's answer has its shape (WS09 step 33); otherwise today's Clubs page, as it always was. */}
             <Route path="/clubs" element={clubPagesOn() ? <ClubsIndexPage /> : <ClubsPage />} />
             {/* The page a Still accurate link in the monthly check opens, with no sign-in (WS09 step 14); routed only while clubKeepers is on, so with it off the address draws what it draws today. */}

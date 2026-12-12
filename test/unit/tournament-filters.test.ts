@@ -18,9 +18,9 @@
 import { describe, expect, it } from 'vitest'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import {
-  DEFAULT_QUERY, addDays, addMonths, centralToday, clearedQuery, filterTournaments, hasActiveFilters, isBlitzOrRapid,
-  matchesAllButState, matchesType, matchesWhen, parseTournamentQuery, playerMinutes, tournamentQueryString, weekdayOf,
-  whenRange, type TournamentQuery,
+  DEFAULT_QUERY, activeFilters, addDays, addMonths, centralToday, clearedQuery, filterTournaments, hasActiveFilters, isBlitzOrRapid,
+  matchesAllButState, matchesCity, matchesRegion, matchesType, matchesWhen, parseTournamentQuery, playerMinutes, tournamentQueryString, weekdayOf,
+  whenRange, withoutFilter, type TournamentQuery,
 } from '@/areas/events/tournamentFilters'
 
 /** An instant: Central noon on the day, which is 18:00 UTC in winter. */
@@ -184,9 +184,9 @@ describe('the address', () => {
   })
 
   it('writes every filter in a fixed order and reads it back as written', () => {
-    const query: TournamentQuery = { view: 'map', when: '3-months', type: 'blitz-rapid', lcaOnly: true, state: 'MS', q: 'bayou & co', rated: true, here: true }
+    const query: TournamentQuery = { view: 'map', when: '3-months', type: 'blitz-rapid', lcaOnly: true, state: 'MS', q: 'bayou & co', rated: true, here: true, partnerOnly: false, city: 'Gulfport', region: 'North Louisiana' }
     const text = tournamentQueryString(query)
-    expect(text).toBe('?view=map&q=bayou+%26+co&state=MS&when=3-months&type=blitz-rapid&lca=1&rated=1&here=1')
+    expect(text).toBe('?view=map&q=bayou+%26+co&state=MS&when=3-months&type=blitz-rapid&lca=1&city=Gulfport&region=north-louisiana&rated=1&here=1')
     expect(parseTournamentQuery(new URLSearchParams(text))).toEqual(query)
   })
 
@@ -212,5 +212,79 @@ describe('the address', () => {
       expect(hasActiveFilters({ ...DEFAULT_QUERY, ...over })).toBe(true)
     }
     expect(clearedQuery({ ...DEFAULT_QUERY, view: 'map', when: 'past', state: 'all' })).toEqual({ ...DEFAULT_QUERY, view: 'map' })
+  })
+})
+
+describe('Where: a town or a region, and partner events only', () => {
+  const now = noonOn('2026-12-08')
+  const list = [
+    event({ id: 'no', city: 'New Orleans' }),
+    event({ id: 'br', city: 'Baton Rouge', is_lca: 0, source: 'clearinghouse' }),
+    event({ id: 'sh', city: 'Shreveport' }),
+    event({ id: 'mo', city: ' monroe ', is_lca: 0, source: 'clearinghouse' }),
+    event({ id: 'xx', city: 'Nowhereville' }),
+    event({ id: 'nc', city: null }),
+  ]
+  const ids = (over: Partial<TournamentQuery>) => filterTournaments(list, { ...DEFAULT_QUERY, ...over }, now).map((t) => t.id)
+
+  it('keeps one town, whatever its case and spacing', () => {
+    expect(ids({ city: 'new orleans' })).toEqual(['no'])
+    expect(ids({ city: 'Monroe' })).toEqual(['mo'])
+    expect(ids({ city: 'Lafayette' })).toEqual([])
+    expect(matchesCity({ city: null }, '')).toBe(true)
+    expect(matchesCity({ city: null }, 'Monroe')).toBe(false)
+  })
+
+  it('keeps one region, by the town\'s region', () => {
+    expect(ids({ region: 'North Louisiana' })).toEqual(['sh', 'mo'])
+    expect(ids({ region: 'Baton Rouge / East Central' })).toEqual(['br'])
+    expect(ids({ region: 'Lafayette / South Central' })).toEqual([])
+    expect(matchesRegion({ city: 'Nowhereville' }, null)).toBe(true)
+    expect(matchesRegion({ city: 'Nowhereville' }, 'North Louisiana')).toBe(false)
+  })
+
+  it('keeps partner events only, the opposite of LCA hosted only', () => {
+    expect(ids({ partnerOnly: true })).toEqual(['br', 'mo'])
+    expect(ids({ lcaOnly: true })).toEqual(['no', 'sh', 'xx', 'nc'])
+    expect(ids({ partnerOnly: true, region: 'North Louisiana' })).toEqual(['mo'])
+    expect(matchesType(list[0], 'all', false, true)).toBe(false)
+    expect(matchesType(list[1], 'all', false, true)).toBe(true)
+  })
+
+  it('writes and reads them in the address, with defaults left out', () => {
+    expect(tournamentQueryString({ ...DEFAULT_QUERY, city: 'New Orleans' })).toBe('?city=New+Orleans')
+    expect(tournamentQueryString({ ...DEFAULT_QUERY, region: 'North Louisiana' })).toBe('?region=north-louisiana')
+    expect(tournamentQueryString({ ...DEFAULT_QUERY, partnerOnly: true })).toBe('?partner=1')
+    for (const over of [{ city: 'Baton Rouge' }, { region: 'Lake Charles / Southwestern' }, { partnerOnly: true }] as Array<Partial<TournamentQuery>>) {
+      const query = { ...DEFAULT_QUERY, ...over }
+      expect(parseTournamentQuery(new URLSearchParams(tournamentQueryString(query)))).toEqual(query)
+    }
+  })
+
+  it('reads lca=0 as partner events only, and lca=1 with partner=1 as LCA only', () => {
+    expect(parseTournamentQuery(new URLSearchParams('lca=0')).partnerOnly).toBe(true)
+    const both = parseTournamentQuery(new URLSearchParams('lca=1&partner=1'))
+    expect(both.lcaOnly).toBe(true)
+    expect(both.partnerOnly).toBe(false)
+  })
+
+  it('reads every address that worked before exactly as before', () => {
+    const old = parseTournamentQuery(new URLSearchParams('when=weekend&type=scholastic&rated=1&lca=1&here=1&state=all&q=open'))
+    expect(old).toEqual({ ...DEFAULT_QUERY, when: 'weekend', type: 'scholastic', rated: true, lcaOnly: true, here: true, state: 'all', q: 'open' })
+  })
+
+  it('reads an unknown region and a spaced or oversized town as safe values', () => {
+    expect(parseTournamentQuery(new URLSearchParams('region=mars')).region).toBeNull()
+    expect(parseTournamentQuery(new URLSearchParams('city=%20%20New%20%20Orleans%20')).city).toBe('New Orleans')
+    expect(parseTournamentQuery(new URLSearchParams(`city=${'x'.repeat(200)}`)).city).toHaveLength(80)
+  })
+
+  it('says they narrow the list, shows them as chips and takes them off', () => {
+    for (const over of [{ city: 'Lafayette' }, { region: 'North Louisiana' }, { partnerOnly: true }] as Array<Partial<TournamentQuery>>) {
+      expect(hasActiveFilters({ ...DEFAULT_QUERY, ...over })).toBe(true)
+    }
+    const all = { ...DEFAULT_QUERY, state: 'all' as const, city: 'Lafayette', region: 'North Louisiana' as const, partnerOnly: true }
+    expect(activeFilters(all).map((f) => f.label)).toEqual(['Type: Partner events only', 'Town: Lafayette', 'Region: North Louisiana'])
+    expect(withoutFilter(withoutFilter(withoutFilter(all, 'city'), 'region'), 'partnerOnly')).toEqual({ ...DEFAULT_QUERY, state: 'all' })
   })
 })

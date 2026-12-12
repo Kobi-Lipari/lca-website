@@ -72,6 +72,7 @@ import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { focusIsHeld, joinSlotOf, useOnDemandPart } from '@/components/layout/headerParts'
+import { TRUST_FACTS } from '@/components/layout/mastheadParts'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
@@ -84,8 +85,6 @@ const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => 
 /** The brand block's one sentence, as the decided board words it. */
 const SENTENCE = 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'
 
-/** The trust line's facts before its links, in their order. */
-const TRUST_FACTS = ['US Chess state affiliate', "Louisiana's chess community since 1915"] as const
 
 /** Whether a column's list is open when the footer is first drawn below 768 pixels: none is, so the phone's footer starts short. */
 const opensAtStart = (column: FooterColumn) => column.links.length < 0

@@ -9,7 +9,7 @@
 // npm run test:a11y), which may turn switches on through VITE_FLAGS; see
 // applyFlagOverrides at the end of this file.
 
-const SWITCHES = {
+const DECLARED = {
   /**
    * The "By organizer" column on the Tournaments page, which lets visitors
    * filter by LCA club. Off until clubs are given permission to run their
@@ -108,11 +108,49 @@ const SWITCHES = {
    */
   newHome: true,
 
+  /**
+   * The tucked masthead on the homepage (build spec 5.1): no strip above it,
+   * Search, Log in and Donate on the logo line, a ruled line of links with a
+   * gold Join, and, on a phone, the two-line name with Join. It folds into the
+   * condensed bar once it leaves the screen, and every other page keeps the
+   * condensed bar. It also puts Donate, Contact and the affiliate line in the
+   * phone's Menu sheet. It shows only when newNav and newLook are on as well.
+   * Site only: the server needs no switch.
+   */
+  mastheadTucked: false,
+
+  /**
+   * The colophon footer (build spec 5.10): the logo and name centered over an
+   * italic line, one row of links and the Appearance choice, on the page's own
+   * ground. It shows only when newNav and newLook are on as well. Site only:
+   * the server needs no switch.
+   */
+  footerColophon: false,
+
   /** The final standings hero on the homepage for 7 days after an LCA event. */
   homeResults: false,
 
   /** The band of current champions on the homepage. */
   homeChampions: false,
+
+  /** The homepage Clubs band as the Louisiana map with the five region rows (spec 5.7). Off until the whole new homepage is switched on. */
+  homeClubsV2: false,
+
+  /** The homepage Champions band as the honour roll of four portraits and decade links (spec 5.8). Off until the whole new homepage is switched on. */
+  homeChampionsV2: false,
+
+  /** The homepage Membership band in its compact two column layout (spec 5.9). Off until the whole new homepage is switched on. */
+  homeMembershipV2: false,
+
+  /**
+   * The whole new homepage (build spec 2): the tucked masthead, the top section
+   * with its trust line, the event list with its side panel, Start here, News,
+   * the Clubs map, the honour roll, the compact membership band and the colophon
+   * footer, in that order. One switch for all of it: homeV2Parts() turns every
+   * part switch below it on together. Each part switch still works on its own.
+   * With this off, the page is as it was.
+   */
+  homeV2: true,
 
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
@@ -125,6 +163,31 @@ const SWITCHES = {
 
   /** The recap card on the homepage for the latest event. */
   homeRecap: false,
+
+  /**
+   * The new top of the homepage (build spec 5.2): the tournament photo with a
+   * gradient, the status line, the headline, the search box, the chips that
+   * open Tournaments already filtered, and the Glass panel for the next
+   * event with its side events and the countdown. Off, the hero is as it was.
+   */
+  homeTopV2: false,
+
+  /**
+   * The trust line on the bottom of that photo (build spec 5.3): one line of
+   * facts that drops its lowest priority item rather than wrap. It shows only
+   * when homeTopV2 is on as well, since the photo is its ground.
+   */
+  homeTrustLine: false,
+
+  /**
+   * The homepage's event list as dated rows with filter chips, and the side
+   * panel of cards beside it (this weekend, entries close soon, one rotating
+   * card, the calendar feed and the organizer card), four at the widest
+   * screens down to one on a phone. Off, the homepage keeps its list of the
+   * next events as it is.
+   */
+  homeSidePanel: false,
+
 
   // Redesign, Phase 1 (brief 1.3). Off until each part is checked on a preview.
 
@@ -467,6 +530,20 @@ const SWITCHES = {
   manualEvents: false,
 
   /**
+   * The homepage's Start here band as three door cards (a gold top border each, links as rows), with the
+   * Run a tournament page and the keeper-aware "List or update your club" link. Off, DoorsBand draws the
+   * band it drew before. Site only: the server needs no switch.
+   */
+  homeDoorsV2: false,
+
+  /**
+   * The homepage's News section as a lead post with its photo and an In brief list, long posts cut to three
+   * lines, the Instagram photo row while instagram is on, and nothing drawn at all when no post is from the
+   * last 30 days. Off, NewsBand draws the band it drew before. Site only: the server needs no switch.
+   */
+  homeNewsV2: false,
+
+  /**
    * The self-serve admin's entry points in Admin: the "External tournaments"
    * section in the list (the form for an event the feed does not carry, and
    * the merged groups) and the "Invite a member" button on Members. The
@@ -477,10 +554,35 @@ const SWITCHES = {
 } as const
 
 /** The name of one switch. */
-export type FeatureName = keyof typeof SWITCHES
+export type FeatureName = keyof typeof DECLARED
 
 /** Every switch, on or off. */
 export type Features = { readonly [K in FeatureName]: boolean }
+
+/** The part switches of the new homepage: the single switch homeV2 turns them all on, and each works alone as well. */
+export const HOME_V2_PART_KEYS = [
+  'mastheadTucked', 'footerColophon', 'homeTopV2', 'homeTrustLine', 'homeSidePanel',
+  'homeDoorsV2', 'homeNewsV2', 'homeClubsV2', 'homeChampionsV2', 'homeMembershipV2',
+] as const satisfies readonly FeatureName[]
+
+/**
+ * `features` with every part switch of the new homepage on when homeV2 is on and the new look is on (the page is drawn in
+ * it), and `features` itself, unchanged, when either is off. A name in `except` stays as it was, so a test build can still hold one part off.
+ */
+export function homeV2Parts(features: Features, except: ReadonlySet<string> = new Set()): Features {
+  if (!features.homeV2 || !features.newLook) return features
+  const out: Record<string, boolean> = { ...features }
+  for (const key of HOME_V2_PART_KEYS) if (!except.has(key)) out[key] = true
+  return out as Features
+}
+
+/** The switches exactly as declared above, before homeV2 brings its parts with it. */
+export const DECLARED_SWITCHES: Features = DECLARED
+
+/** The switches as written above, with every part of the new homepage on when homeV2 is. */
+// The accessibility test build reads the old home page unless it names homeV2 (VITE_FLAGS), so the specs of the site's chrome keep
+// reading it; the app, and every other mode, ships homeV2 as declared.
+const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, homeV2: false } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
 export const FLAG_OVERRIDE_MODE = 'a11y'
@@ -505,6 +607,13 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
     const name = off ? flag.substring(1) : flag
     if (!Object.prototype.hasOwnProperty.call(base, name)) throw new Error(`VITE_FLAGS names "${name}", which is not a switch in src/lib/features.ts.`)
     out[name] = !off
+  }
+  // homeV2 and newLook decide the parts together (homeV2Parts), so naming either takes the parts back to how they are
+  // declared first, and then brings them on again when both are on, except a part the list names itself.
+  const bare = names.map((n) => (n.startsWith('-') ? n.substring(1) : n))
+  if (bare.includes('homeV2') || bare.includes('newLook')) {
+    for (const key of HOME_V2_PART_KEYS) if (!bare.includes(key)) out[key] = DECLARED[key]
+    return homeV2Parts(out as Features, new Set(names.filter((n) => n.startsWith('-')).map((n) => n.substring(1))))
   }
   return out as Features
 }

@@ -108,7 +108,9 @@ import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
 import { focusIsHeld, joinSlotOf, logInFrom, membershipOf, personOf } from '@/components/layout/headerParts'
 import { NAV_ICONS } from '@/components/layout/navIcons'
 import { initialsOf, nextEvent, type MembershipLine } from '@/components/layout/sheetParts'
+import { SHEET_AFFILIATE_LINE, SHEET_BUTTONS } from '@/components/layout/mastheadParts'
 import { useAuth } from '@/contexts/auth-context'
+import { FEATURES } from '@/lib/features'
 import { mayLeavePage } from '@/lib/leaveGuard'
 import {
   navEntry,
@@ -513,6 +515,11 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const membership = signedIn ? membershipOf(auth) : null
   const initials = signedIn ? initialsOf(auth.member) : null
   const from = logInFrom(location)
+  // With the tucked masthead on, Donate and Contact are the two buttons under the sections, so the More card does not repeat them.
+  const tucked = FEATURES.mastheadTucked
+  const donateEntry = navEntry('donate')
+  const contactEntry = navEntry('contact')
+  const moreRows = tucked ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
   const shown = level ? (sheet.sections.find((s) => s.section === level) ?? null) : null
 
   const close = () => onOpenChange(false)
@@ -654,6 +661,32 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                     </ul>
                   </section>
 
+                  {tucked && (
+                    <div data-slot="menu-sheet-actions">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {donateEntry.href === null ? (
+                          <Button type="button" variant="gold" className="h-12 rounded-[10px] text-[15px] font-semibold" onClick={donate}>
+                            {donateEntry.label}
+                          </Button>
+                        ) : (
+                          <Button asChild variant="gold" className="h-12 rounded-[10px] text-[15px] font-semibold">
+                            <Link to={donateEntry.href} onClick={close}>
+                              {donateEntry.label}
+                            </Link>
+                          </Button>
+                        )}
+                        {contactEntry.href !== null && (
+                          <Button asChild variant="outline" className="h-12 rounded-[10px] border-[1px] border-ink bg-transparent text-[15px] font-semibold hover:bg-transparent dark:border-ink dark:bg-transparent dark:hover:bg-transparent">
+                            <Link to={contactEntry.href} onClick={close}>
+                              {contactEntry.label}
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                      <p className="mt-4 text-center text-[13px] text-ink-muted">{SHEET_AFFILIATE_LINE}</p>
+                    </div>
+                  )}
+
                   {sheet.roles.length > 0 && (
                     <section aria-labelledby={`${ids}-tools`}>
                       <h3 id={`${ids}-tools`} className={GROUP_HEADING}>
@@ -672,7 +705,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                       More
                     </h3>
                     <ul data-slot="menu-sheet-more" className={CARD}>
-                      {sheet.more.map((id) => (
+                      {moreRows.map((id) => (
                         <EntryRow key={id} id={id} onFollow={close} onDonate={donate} />
                       ))}
                       {sheet.controls.includes('appearance') && (

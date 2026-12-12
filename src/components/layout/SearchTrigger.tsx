@@ -25,11 +25,13 @@ const SearchPanel = lazy(() => import('@/components/search/SearchPanel').then((m
 
 
 interface SearchTriggerProps {
-  form: 'field' | 'link'
+  form: 'field' | 'link' | 'masthead' | 'masthead-icon'
   className?: string
+  /** For the masthead's forms: whether Ctrl K or ⌘K opens the panel from here. The field always does. */
+  shortcut?: boolean
 }
 
-export function SearchTrigger({ form, className }: SearchTriggerProps) {
+export function SearchTrigger({ form, className, shortcut = true }: SearchTriggerProps) {
   const label = navEntry('search').label
   const panel = useOnDemandPart()
   const from = useRef<HTMLElement | null>(null)
@@ -37,7 +39,7 @@ export function SearchTrigger({ form, className }: SearchTriggerProps) {
   const open = panel.open
 
   useEffect(() => {
-    if (form !== 'field') return
+    if (form === 'link' || !shortcut) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       event.preventDefault()
@@ -47,7 +49,7 @@ export function SearchTrigger({ form, className }: SearchTriggerProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [form, open, panel])
+  }, [form, open, panel, shortcut])
 
   if (form === 'link') {
     return (
@@ -63,6 +65,7 @@ export function SearchTrigger({ form, className }: SearchTriggerProps) {
   }
 
   const back = () => (from.current?.isConnected ? from.current : field.current)
+  const masthead = form === 'masthead' || form === 'masthead-icon'
   return (
     <>
       <Link
@@ -76,10 +79,15 @@ export function SearchTrigger({ form, className }: SearchTriggerProps) {
           from.current = event.currentTarget
           panel.show()
         }}
-        className={cn('inline-flex min-h-11 min-w-11 items-center justify-center rounded-[9px] border-[1.5px] border-white/75 hover:border-white', className)}
+        className={cn(
+          masthead
+            ? 'inline-flex min-h-11 min-w-11 items-center justify-start gap-2 rounded-md text-sm font-medium'
+            : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-[9px] border-[1.5px] border-white/75 hover:border-white',
+          className,
+        )}
       >
-        <SearchIcon aria-hidden="true" className="size-5 flex-none" />
-        <span className="sr-only">{label}</span>
+        <SearchIcon aria-hidden="true" className={cn('flex-none', form === 'masthead' ? 'size-[13px]' : 'size-5')} />
+        <span className={form === 'masthead' ? undefined : 'sr-only'}>{label}</span>
       </Link>
       {panel.drawn && (
         <OnDemand notice="Search could not be loaded. Reload the page to try again." onFailed={() => panel.setOpen(false)} returnFocus={back} tries={panel.tries}>

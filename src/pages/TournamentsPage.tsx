@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   Calendar, CalendarDays, Map as MapIcon, MapPin, Shapes, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'; import { OutOfRowFilters } from '@/components/tournaments/OutOfRowFilters'
 import { PageHero } from '@/components/PageHero'
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { RegistrationReminderButton } from '@/areas/registration/components/RegistrationReminderButton'
@@ -644,7 +644,7 @@ function TodaysTournamentsPage() {
                   : []),
               ]}
             />
-            {/* From two filters in force: one quiet link at the end of the same row, no row of its own. */}
+            {/* From two filters in force: one quiet link at the end of the same row, no row of its own. A town, region or partner filter has no dropdown: it is named here with a button that takes it off. */}<OutOfRowFilters query={query} onRemove={(key) => update(withoutFilter(query, key))} />
             {filtersInForce >= 2 && (
               <button
                 type="button"

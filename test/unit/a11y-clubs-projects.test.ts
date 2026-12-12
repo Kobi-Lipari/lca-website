@@ -63,7 +63,7 @@ const clubsSpecs = specs.filter((f) => /clubs-[^/]*\.spec\.ts$/.test(f))
 // The one Email page's own spec files belong to the a11y-email project (test/unit/a11y-email-build.test.ts) and to neither of the first two.
 const emailSpecs = specs.filter((f) => /email-[^/]*\.spec\.ts$/.test(f))
 // The new home page's spec belongs to the a11y-home project alone.
-const homeSpecs = specs.filter((f) => /home-new\.spec\.ts$/.test(f))
+const homeSpecs = specs.filter((f) => /home-(new|v2)\.spec\.ts$/.test(f))
 // The Scholastic page's own spec files belong to the a11y-scholastic project alone.
 const scholasticSpecs = specs.filter((f) => /scholastic-[^/]*\.spec\.ts$/.test(f))
 // The News pages' own spec files belong to the a11y-news project alone, which also runs the matrix (scopes.spec.ts).
@@ -72,13 +72,14 @@ const newsSpecs = specs.filter((f) => /news-[^/]*\.spec\.ts$/.test(f))
 const followsSpecs = specs.filter((f) => /follows-[^/]*\.spec\.ts$/.test(f))
 const liveSpecs = specs.filter((f) => /(live-[^/]*|hall-tv)\.spec\.ts$/.test(f))
 const membershipSpecs = specs.filter((f) => /give-membership-[^/]*\.spec\.ts$/.test(f))
+const mastheadSpecs = specs.filter((f) => /masthead-[^/]*\.spec\.ts$/.test(f))
 const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
 const tournamentsSpecs = specs.filter((f) => /(tournaments-new|manual-event-page)\.spec\.ts$/.test(f))
 
 describe('which project runs which file', () => {
   it('has the clubs pages\' own spec files, and they are the only files the clubs project runs', async () => {
     const { projects } = await configFor('a11y-on,a11y-off,a11y-clubs')
-    expect(projects.map((p) => p.name).filter((n) => n.startsWith('a11y'))).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-tournaments', 'a11y-news', 'a11y-live', 'a11y-follows', 'a11y-membership'])
+    expect(projects.map((p) => p.name).filter((n) => n.startsWith('a11y'))).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-tournaments', 'a11y-news', 'a11y-live', 'a11y-follows', 'a11y-membership', 'a11y-masthead'])
     expect(clubsSpecs.length).toBeGreaterThanOrEqual(2)
     const clubs = projects.find((p) => p.name === 'a11y-clubs')!
     expect(files.filter((f) => runs(clubs, f))).toEqual(clubsSpecs)
@@ -96,9 +97,10 @@ describe('which project runs which file', () => {
       for (const file of liveSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of followsSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of membershipSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
+      for (const file of mastheadSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of sealSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of tournamentsSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
-      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
+      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f) && !mastheadSpecs.includes(f))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
     }
   })
 
@@ -111,7 +113,7 @@ describe('which project runs which file', () => {
   it('points each project at its own server', async () => {
     const { projects } = await configFor('a11y-on,a11y-off,a11y-clubs')
     const urls = Object.fromEntries(projects.filter((p) => p.name.startsWith('a11y')).map((p) => [p.name, p.use?.baseURL]))
-    expect(urls).toEqual({ 'a11y-on': 'http://127.0.0.1:8801', 'a11y-off': 'http://127.0.0.1:8802', 'a11y-clubs': 'http://127.0.0.1:8803', 'a11y-email': 'http://127.0.0.1:8804', 'a11y-home': 'http://127.0.0.1:8805', 'a11y-seal': 'http://127.0.0.1:8807', 'a11y-seal-event': 'http://127.0.0.1:8808', 'a11y-scholastic': 'http://127.0.0.1:8809', 'a11y-tournaments': 'http://127.0.0.1:8812', 'a11y-news': 'http://127.0.0.1:8810', 'a11y-live': 'http://127.0.0.1:8811', 'a11y-follows': 'http://127.0.0.1:8813', 'a11y-membership': 'http://127.0.0.1:8814' })
+    expect(urls).toEqual({ 'a11y-on': 'http://127.0.0.1:8801', 'a11y-off': 'http://127.0.0.1:8802', 'a11y-clubs': 'http://127.0.0.1:8803', 'a11y-email': 'http://127.0.0.1:8804', 'a11y-home': 'http://127.0.0.1:8805', 'a11y-seal': 'http://127.0.0.1:8807', 'a11y-seal-event': 'http://127.0.0.1:8808', 'a11y-scholastic': 'http://127.0.0.1:8809', 'a11y-tournaments': 'http://127.0.0.1:8812', 'a11y-news': 'http://127.0.0.1:8810', 'a11y-live': 'http://127.0.0.1:8811', 'a11y-follows': 'http://127.0.0.1:8813', 'a11y-membership': 'http://127.0.0.1:8814', 'a11y-masthead': 'http://127.0.0.1:8830' })
   })
 })
 
