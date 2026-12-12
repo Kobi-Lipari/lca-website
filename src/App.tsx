@@ -15,6 +15,7 @@ import { AnnouncementBanner } from '@/components/AnnouncementBanner'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { FamilyViewBanner } from '@/areas/households/components/FamilyViewBanner'
 import { PasswordRecoveryRedirect } from '@/components/auth/PasswordRecoveryRedirect'
+import { RouteFocus } from '@/components/RouteFocus'
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
@@ -235,6 +236,8 @@ function App() {
   const chrome = chromeOn()
   return (
     <PageFrame chrome={chrome}>
+      {/* A new page starts at the top, with the focus on its heading (src/components/RouteFocus.tsx). */}
+      <RouteFocus />
       {chrome && <SkipLink />}
       <PasswordRecoveryRedirect />
       <ImpersonationBanner />
