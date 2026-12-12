@@ -41,6 +41,7 @@ const STATIC_PUBLIC = [
   '/', '/about', '/governance/board', '/champions', '/governance/bylaws', '/governance/minutes', '/meeting',
   '/tournaments', '/scholastic', '/clubs', '/clubs/suggest', '/news', '/scanner', '/membership', '/membership/success',
   '/contact', '/support', '/login', '/register', '/forgot-password', '/reset-password', '/donate/success',
+  '/run-a-tournament',
   '/does-not-exist',
 ]
 // Behind sign-in. The 401 rule means these show whatever a signed-out visitor
@@ -58,8 +59,12 @@ async function buildRoutes() {
   const clubs = (await liveJson('/api/clubs'))?.clubs ?? []
   for (const c of clubs.slice(0, 2)) routes.push({ path: `/clubs/${c.id}`, group: 'public' })
   const tours = (await liveJson('/api/tournaments'))?.tournaments ?? []
-  for (const t of tours.slice(0, 1)) routes.push({ path: `/tournaments/${t.id}`, group: 'public' })
-  const news = (await liveJson('/api/news'))?.news ?? []
+  for (const t of tours.slice(0, 1)) {
+    routes.push({ path: `/tournaments/${t.id}`, group: 'public' })
+    for (const sub of ['pairings', 'standings', 'print']) routes.push({ path: `/tournaments/${t.id}/${sub}`, group: 'public' })
+  }
+  const newsData = await liveJson('/api/news')
+  const news = newsData?.news?.length ? newsData.news : (newsData?.latest?.items ?? [])
   for (const n of news.slice(0, 1)) routes.push({ path: `/news/${n.slug}`, group: 'public' })
   for (const p of STATIC_SIGNED_IN) routes.push({ path: p, group: 'signed-in' })
   routes.push({ path: '/family/example', group: 'signed-in' }, { path: '/my/club/example', group: 'signed-in' },
@@ -145,9 +150,10 @@ async function capture(browser, side, variant, routes, results) {
   await installRoutes(context)
   const base = `http://127.0.0.1:${PORTS[side]}`
   for (const r of routes) {
-    const rec = { status: 'ok', finalPath: r.path, title: '', errors: 0 }
+    const rec = { status: 'ok', finalPath: r.path, title: '', errors: 0, consoleErrors: 0, overflowX: 0, brokenImages: 0, textLen: 0, height: 0, words: [] }
     const page = await context.newPage()
     page.on('pageerror', () => { rec.errors++ })
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) rec.consoleErrors++ })
     const file = path.join(OUT, 'img', r.slug, `${variant.w.name}-${variant.scheme}-${side}.png`)
     fs.mkdirSync(path.dirname(file), { recursive: true })
     try {
@@ -157,6 +163,7 @@ async function capture(browser, side, variant, routes, results) {
       await page.waitForTimeout(400)
       rec.finalPath = new URL(page.url()).pathname
       rec.title = await page.title()
+      Object.assign(rec, await page.evaluate(CHECKS).catch(() => ({})))
       await page.screenshot({ path: file, fullPage: true }).catch(() => page.screenshot({ path: file }))
     } catch (e) {
       rec.status = 'failed: ' + String(e.message).split('\n')[0]
@@ -165,6 +172,19 @@ async function capture(browser, side, variant, routes, results) {
     results.set(`${r.slug}|${variant.w.name}|${variant.scheme}|${side}`, rec)
   }
   await context.close()
+}
+
+// Page checks run after load: sideways scroll, images that did not load, size of the text.
+const CHECKS = () => {
+  const de = document.documentElement
+  const text = (document.body.innerText || '').replace(/\s+/g, ' ').trim()
+  return {
+    overflowX: Math.max(0, de.scrollWidth - window.innerWidth),
+    brokenImages: [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.currentSrc).length,
+    textLen: text.length,
+    height: de.scrollHeight,
+    words: [...new Set(text.toLowerCase().split(' ').filter((w) => w.length > 3))].slice(0, 4000),
+  }
 }
 
 // ---------------------------------------------------------------- reports
@@ -192,14 +212,36 @@ function writeReports(routes, results, refs) {
     }).join('\n')
     fs.writeFileSync(path.join(OUT, `${r.slug}.html`), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.path)}</title><style>${CSS}</style><p><a href="index.html">All pages</a></p><h1>${esc(r.path)}</h1>${sections}`)
   }
-  const rows = routes.map((r) => {
+  const flags = []
+  const metrics = routes.map((r) => {
+    const b = results.get(`${r.slug}|1280|light|before`), a = results.get(`${r.slug}|1280|light|after`)
+    const bw = new Set(b?.words ?? []), aw = new Set(a?.words ?? [])
+    const inter = [...aw].filter((w) => bw.has(w)).length
+    const union = bw.size + aw.size - inter
+    const change = union ? Math.round((1 - inter / union) * 100) : 0
+    for (const v of variants) for (const side of ['before', 'after']) {
+      const x = results.get(`${r.slug}|${v.w.name}|${v.scheme}|${side}`)
+      if (!x) continue
+      const where = `${r.path} ${v.w.name} ${v.scheme} ${side}`
+      if (x.overflowX > 1) flags.push(`${where}: sideways scroll (${x.overflowX}px)`)
+      if (x.brokenImages) flags.push(`${where}: ${x.brokenImages} picture(s) did not load`)
+      if (x.errors || x.consoleErrors) flags.push(`${where}: ${x.errors} script error(s), ${x.consoleErrors} console error(s)`)
+      if (x.status === 'ok' && x.textLen < 40) flags.push(`${where}: nearly blank (${x.textLen} characters)`)
+      if (x.status !== 'ok') flags.push(`${where}: ${x.status}`)
+    }
+    return { path: r.path, group: r.group, change, beforeHeight: b?.height, afterHeight: a?.height, beforeEnds: b?.finalPath, afterEnds: a?.finalPath }
+  })
+  fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify({ pages: metrics, flags }, null, 1))
+  fs.writeFileSync(path.join(OUT, 'flags.txt'), flags.join('\n') + '\n')
+  const rows = routes.map((r, i) => {
     const b = results.get(`${r.slug}|1280|light|before`), a = results.get(`${r.slug}|1280|light|after`)
     const differs = b && a && b.finalPath !== a.finalPath ? ' <span class="warn">(different ending page)</span>' : ''
-    return `<tr><td><a href="${r.slug}.html">${esc(r.path)}</a></td><td>${r.group}</td><td>${esc(b?.finalPath ?? '')}</td><td>${esc(a?.finalPath ?? '')}${differs}</td></tr>`
+    return `<tr><td><a href="${r.slug}.html">${esc(r.path)}</a></td><td>${r.group}</td><td>${esc(b?.finalPath ?? '')}</td><td>${esc(a?.finalPath ?? '')}${differs}</td><td>${metrics[i].change}%</td></tr>`
   }).join('\n')
   fs.writeFileSync(path.join(OUT, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Before and after</title><style>${CSS}</style>
 <h1>Before and after</h1><p>Before: ${esc(refs.before)} · After: ${esc(refs.after)} · ${routes.length} pages, 1280 and 390 wide, light and dark.</p>
-<table><tr><th>Page</th><th>Kind</th><th>Before ends at</th><th>After ends at</th></tr>${rows}</table>`)
+<h2>Checks (${flags.length})</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('') || '<li>none</li>'}</ul>
+<table><tr><th>Page</th><th>Kind</th><th>Before ends at</th><th>After ends at</th><th>Words changed</th></tr>${rows}</table>`)
 }
 
 // ---------------------------------------------------------------- main
