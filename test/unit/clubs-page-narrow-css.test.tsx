@@ -21,6 +21,10 @@ vi.mock('@/lib/supabase', () => ({
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))
+// The page loads its map lazily, and a chosen club's card on the map repeats that club's meeting line.
+// Left real, the map would settle at a time that depends on the load of the machine, so a query for the
+// line would find one or two. These tests are about the list's card, so the map is a stand-in that draws nothing.
+vi.mock('@/areas/clubs/components/ClubSvgMap', () => ({ ClubSvgMap: () => null, default: () => null }))
 
 const { ClubsPage } = await import('@/pages/ClubsPage')
 
