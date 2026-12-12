@@ -37,7 +37,6 @@ import { DECLARED_SWITCHES, FEATURES } from '@/lib/features'
 
 const PHASE_0 = [
   'themeScholastic',
-  'siteSearch',
   'homeSearch',
   'eventStrip',
   'eventStripLive',
@@ -117,6 +116,13 @@ const BOARD_BIOS = ['boardBios'] as const
 
 /** Asking LCA to announce an event (WS16 part 3, change F): on, turned on with MAIL_ASK_ON in the same change. */
 const ASK = ['mailAsk'] as const
+
+/**
+ * Site search (WS02 step 10): the Search button, the panel opened by it and by Ctrl K or ⌘K, the /search page, the
+ * homepage box's "Search tournaments and clubs" and the phone masthead's magnifier. On, taken out of PHASE_0 in the same
+ * change. Site only: GET /api/search has no switch and answers whether or not the site asks it.
+ */
+const SITE_SEARCH = ['siteSearch'] as const
 
 /** The mail tools of checkpoint N (decision 107): on, turned on in a change of their own with MAIL_TOOLS_ON, and off the same way. */
 const MAIL_TOOLS = ['mailTools'] as const
@@ -228,6 +234,13 @@ describe('feature switches', () => {
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
     expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
+  })
+
+  it.each(SITE_SEARCH)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is on', (key) => {
@@ -364,7 +377,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {

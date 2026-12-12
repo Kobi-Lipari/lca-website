@@ -6,18 +6,29 @@
 // US Chess row for a name or an ID. The page is what the phone's Search
 // button opens (/search?q=). With siteSearch off there is no such page, and
 // the address shows the not-found page.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { ResultsLinks } from '@/components/search/SearchResults'
-import { GROUP_LABELS, GROUP_ORDER, resultsSentence, usChessLookup, isIdLike, isNameLike, type GroupType } from '@/components/search/searchModel'
+import { GROUP_LABELS, GROUP_ORDER, SEARCH_MAX, SEARCH_MIN, resultsSentence, tooLong, usChessLookup, isIdLike, isNameLike, type GroupType } from '@/components/search/searchModel'
 import { useSearch } from '@/components/search/useSearch'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { searchOn } from '@/lib/nav'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
+/** No index of the page while it is drawn: every text gives it an address of its own, and none of them is a page to find. Taken away when it goes. */
+function useNoIndex() {
+  useEffect(() => {
+    const meta = Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex, follow' })
+    meta.setAttribute('data-search-page', '')
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [])
+}
+
 function SearchScreen() {
   usePageTitle('Search')
+  useNoIndex()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const typeParam = params.get('type')
@@ -80,8 +91,30 @@ function SearchScreen() {
         </div>
       )}
       <div role="status" aria-live="polite" className="mt-4 text-sm text-ink-muted">
-        {!search.asked ? (q.trim() === '' ? 'Type at least two letters to search.' : 'Search with at least two letters.') : search.status === 'loading' ? 'Searching…' : search.status === 'error' ? 'Search is not available right now. Try again in a moment.' : resultsSentence(count)}
+        {!search.asked
+          ? q.trim() === ''
+            ? 'Type at least two letters to search.'
+            : tooLong(q)
+              ? `Search for ${SEARCH_MIN} to ${SEARCH_MAX} letters or numbers.`
+              : 'Search with at least two letters.'
+          : search.status === 'loading'
+            ? 'Searching…'
+            : search.status === 'error'
+              ? 'Search is not available right now. Try again in a moment.'
+              : resultsSentence(count)}
       </div>
+      {search.status === 'error' && (
+        <button
+          type="button"
+          onClick={() => {
+            search.retry()
+            // The button goes while the page asks again, so the focus goes back to the field.
+            document.getElementById('search-page-q')?.focus()
+          }}
+          className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-field bg-surface px-4 text-sm font-semibold text-ink">
+          Try again
+        </button>
+      )}
       <div className="mt-4">
         <ResultsLinks groups={shown} extra={lookup ? { id: 'lookup:uschess', title: lookup.label, href: lookup.href, external: true } : null} />
       </div>

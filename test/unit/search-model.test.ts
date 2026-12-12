@@ -13,6 +13,7 @@ import {
   localMatches,
   resultsSentence,
   searchAddress,
+  tooLong,
   usChessLookup,
 } from '@/components/search/searchModel'
 
@@ -25,6 +26,25 @@ describe('askable', () => {
     expect(askable(' - ')).toBeNull()
     expect(askable('x'.repeat(65))).toBeNull()
     expect(askable('Saint Martin')).toBe('st martin')
+  })
+
+  it('counts characters as the server does, so a letter outside the basic plane is one, not two', () => {
+    // U+10400 and U+10401 are Deseret letters: two characters, four UTF-16 units. The server counts two and asks.
+    expect(askable('\u{10400}\u{10401}')).toBe('\u{10428}\u{10429}')
+    expect(askable('x'.repeat(64))).toBe('x'.repeat(64))
+    expect(askable('\u{10400}'.repeat(64))).not.toBeNull()
+    expect(askable('\u{10400}'.repeat(65))).toBeNull()
+  })
+})
+
+describe('tooLong', () => {
+  it('is true only above 64 characters once normalised, so a short or empty text is not too long', () => {
+    expect(tooLong('x'.repeat(64))).toBe(false)
+    expect(tooLong('x'.repeat(65))).toBe(true)
+    expect(tooLong('ab '.repeat(30))).toBe(true)
+    expect(tooLong('a')).toBe(false)
+    expect(tooLong('')).toBe(false)
+    expect(tooLong(' - '.repeat(40))).toBe(false)
   })
 })
 

@@ -41,6 +41,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       get newLook() {
         return flags.newLook
       },
+      // Held off: this file reads which bar is drawn and where, and the Search control in them is read in test/a11y/search.spec.ts.
+      siteSearch: false,
     },
   }
 })
