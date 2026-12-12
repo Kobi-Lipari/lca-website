@@ -3,6 +3,7 @@ import type { Env } from '../../types'
 import { errorResponse, jsonResponse, parseJsonBody } from '../../utils/response'
 import { requireGovernanceEditor, isResponse } from '../../utils/auth'
 import { recordAdminAction } from '../../utils/admin/audit'
+import { CONTENT_REFUSAL, sanitizeDocumentHtml } from '../../utils/richText'
 
 // Mirrors the frontend ApiGovernanceDocument['category'] union. The DB column
 // has no CHECK constraint, so this allowlist is what keeps a typo'd category
@@ -48,6 +49,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return errorResponse('title is required', 400)
   }
 
+  let content: string | null = null
+  if (body.content != null && body.content !== '') {
+    if (typeof body.content !== 'string') return errorResponse('content must be text', 400)
+    content = await sanitizeDocumentHtml(body.content)
+    if (content === null) return errorResponse(CONTENT_REFUSAL, 400)
+  }
+
   const year =
     body.year != null && Number.isFinite(Number(body.year)) ? Number(body.year) : null
 
@@ -58,7 +66,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     id,
     body.category,
     body.title.trim(),
-    body.content || null,
+    content || null,
     body.filename || null,
     body.file_url || null,
     body.doc_date || null,
