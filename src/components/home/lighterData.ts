@@ -75,10 +75,15 @@ export function goNearMe(navigate: NavigateFunction): void {
   if (!geolocation) { navigate(clubsNear(null)); return }
   geolocation.getCurrentPosition(
     (position) => {
-      void import('@domain/clubs/nearZip').then(({ nearestZip }) => {
-        const near = nearestZip({ latitude: position.coords.latitude, longitude: position.coords.longitude })
-        navigate(clubsNear(near.miles > FARTHEST_MILES ? null : near.zip))
-      }).catch(() => navigate(clubsNear(null)))
+      void (async () => {
+        let zip: string | null = null
+        try {
+          const { nearestZip } = await import('@domain/clubs/nearZip')
+          const near = nearestZip({ latitude: position.coords.latitude, longitude: position.coords.longitude })
+          zip = near.miles > FARTHEST_MILES ? null : near.zip
+        } catch { zip = null }
+        navigate(clubsNear(zip))
+      })()
     },
     () => navigate(clubsNear(null)),
     { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 },

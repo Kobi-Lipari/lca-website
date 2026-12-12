@@ -286,6 +286,13 @@ describe('what each import the site makes on demand meets when its file is gone'
    */
   const CAUGHT_BY_THEIR_CALLER = [
     {
+      at: 'src/components/home/lighterData.ts: @domain/clubs/nearZip',
+      caller: 'src/components/home/lighterData.ts',
+      call: 'await import(\'@domain/clubs/nearZip\')',
+      words: ['navigate(clubsNear(zip))'],
+      names: ['src/components/home/lighterData.ts', 'domain/clubs/nearZip.ts'],
+    },
+    {
       at: 'src/areas/governance/components/GovernanceDocuments.tsx: @/lib/parseDocumentFile',
       caller: 'src/areas/governance/components/GovernanceDocuments.tsx',
       call: 'await import(\'@/lib/parseDocumentFile\')',
