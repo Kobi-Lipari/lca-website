@@ -3,7 +3,7 @@
 // GET /api/instagram-posts keeps its contract (domain/contracts/instagram.ts):
 // its query as the registry gives it, a fresh answer and a stale one checked
 // through expectContract, which fails a field the schema does not name as
-// well as one it lacks, and its 404 and 502 in the shape every error takes
+// well as one it lacks, and its 404 and 424 in the shape every error takes
 // (errorBodySchema). Instagram is never called: graph.facebook.com is
 // answered here with made-up posts, and the key and page id are made up.
 import { env } from 'cloudflare:test'
@@ -23,7 +23,7 @@ vi.mock('../../../functions/utils/instagram', async (importOriginal) => {
   }
 })
 
-const KEY = { FACEBOOK_PAGE_TOKEN: 'made-up-page-key', FACEBOOK_PAGE_ID: 'fx-page-1' }
+const KEY = { INSTAGRAM_ACCESS_TOKEN: 'made-up-instagram-key', INSTAGRAM_ACCOUNT_ID: 'fx-ig-account' }
 const graph = { refuse: false }
 
 let harnessFetch: typeof fetch
@@ -38,14 +38,14 @@ beforeEach(async () => {
     if (url.hostname !== 'graph.facebook.com') return harnessFetch(input, init)
     if (graph.refuse) return Response.json({ error: { message: 'made-up refusal', code: 190 } }, { status: 400 })
     return Response.json({
-      id: 'fx-page-1',
-      instagram_business_account: {
-        id: 'fx-ig-account',
-        media: { data: [
-          { id: 'fx-ig-1', caption: 'Club night', media_type: 'IMAGE', media_url: 'https://example.org/ig/1.jpg', permalink: 'https://example.org/p/1', timestamp: '2026-11-28T18:00:00+0000' },
-          { id: 'fx-ig-2', media_type: 'VIDEO', thumbnail_url: 'https://example.org/ig/2.jpg', permalink: 'https://example.org/p/2', timestamp: '2026-11-21T18:00:00+0000' },
-        ] },
-      },
+      data: [
+        { id: 'fx-ig-1', caption: 'Club night', media_type: 'IMAGE', media_url: 'https://example.org/ig/1.jpg', permalink: 'https://example.org/p/1', timestamp: '2026-11-28T18:00:00+0000' },
+        { id: 'fx-ig-2', media_type: 'VIDEO', thumbnail_url: 'https://example.org/ig/2.jpg', permalink: 'https://example.org/p/2', timestamp: '2026-11-21T18:00:00+0000' },
+        { id: 'fx-ig-3', media_type: 'CAROUSEL_ALBUM', permalink: 'https://example.org/p/3', timestamp: '2026-11-14T18:00:00+0000', children: { data: [
+          { media_type: 'IMAGE', media_url: 'https://example.org/ig/3a.jpg' },
+          { media_type: 'IMAGE', media_url: 'https://example.org/ig/3b.jpg' },
+        ] } },
+      ],
     })
   }) as typeof fetch
 })
@@ -68,7 +68,8 @@ describe('GET /api/instagram-posts contract', () => {
     const res = await ask()
     expect(res.status).toBe(200)
     const body = await expectContract(res, contract.response)
-    expect(body.posts).toHaveLength(2)
+    expect(body.posts).toHaveLength(3)
+    expect(body.posts[2].images).toEqual(['https://example.org/ig/3a.jpg', 'https://example.org/ig/3b.jpg'])
     expect('stale' in body).toBe(false)
   })
 
@@ -94,10 +95,23 @@ describe('GET /api/instagram-posts contract', () => {
     await expectContract(res, errorBodySchema)
   })
 
-  it('answers 502 in the shared error shape with nothing to show', async () => {
+  it('answers 424 in the shared error shape when Instagram refuses with nothing kept', async () => {
     graph.refuse = true
     const res = await ask()
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     await expectContract(res, errorBodySchema)
+  })
+
+  it('holds for the empty list with no key set', async () => {
+    const res = await ask({ INSTAGRAM_ACCESS_TOKEN: '', INSTAGRAM_ACCOUNT_ID: '' })
+    expect(res.status).toBe(200)
+    await expectContract(res, contract.response)
+  })
+
+  it('refuses an album list of one picture or more than four', () => {
+    const post = { id: 'a', caption: '', createdAt: '', permalinkUrl: 'https://example.org/p', imageUrl: 'https://example.org/a.jpg', kind: 'album' }
+    expect(contract.response.safeParse({ posts: [{ ...post, images: ['https://example.org/a.jpg'] }] }).success).toBe(false)
+    expect(contract.response.safeParse({ posts: [{ ...post, images: Array.from({ length: 5 }, (_, i) => `https://example.org/${i}.jpg`) }] }).success).toBe(false)
+    expect(contract.response.safeParse({ posts: [{ ...post, images: ['https://example.org/a.jpg', 'https://example.org/b.jpg'] }] }).success).toBe(true)
   })
 })

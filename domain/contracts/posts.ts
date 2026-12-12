@@ -14,7 +14,7 @@ import { flagSchema, idSchema, isoDateSchema, storedTimestampSchema } from './co
 /** A post's status: a draft no visitor sees, or published on the News page. */
 export const postStatusSchema = z.enum(['draft', 'published'])
 
-/** The columns of a post the list sends (POST_LIST_COLUMNS in functions/utils/posts.ts): everything but the body and who wrote it. */
+/** The columns of a post the list sends (POST_LIST_COLUMNS in functions/utils/posts.ts, with active_until and expired): everything but the body and who wrote it. */
 const postListFields = {
   id: idSchema,
   slug: z.string().min(1),
@@ -28,6 +28,10 @@ const postListFields = {
   published_at: isoDateSchema.nullable(),
   created_at: storedTimestampSchema,
   updated_at: storedTimestampSchema,
+  // The last day the post shows on the public lists (migration 0110), null on a post made before it and on a draft
+  // given none; and whether a published post is past it (functions/utils/posts.ts postExpired).
+  active_until: isoDateSchema.nullable(),
+  expired: z.boolean(),
 }
 
 /** One post in Admin's list. */
@@ -67,6 +71,7 @@ export const adminPostRequestSchema = z.looseObject({
   status: postStatusSchema.optional(),
   pinned: z.boolean().optional(),
   publishedAt: z.string().nullable().optional(),
+  activeUntil: z.string().nullable().optional(),
 })
 
 /** POST /api/admin/posts (201), GET, PATCH /api/admin/posts/:id: the post whole. */

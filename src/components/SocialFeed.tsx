@@ -1,0 +1,367 @@
+// src/components/SocialFeed.tsx
+//
+// LCA's news from Facebook, and from Instagram while the instagram switch is
+// on, as one feed: the main news on the News page and in the homepage's news
+// band. The posts come from /api/facebook-posts and /api/instagram-posts and
+// are mixed, newest first, by domain/news/socialFeed.ts, which also drops a
+// post with nothing to show and shows a post put on both feeds once.
+//
+// Each post is drawn by what it has (cardLayout):
+//   gallery    two to four pictures, side by side, its words under them
+//   photo      its picture, a video's cover with a play mark, its words cut short under it
+//   link       a shared link's title and site in a small panel, no picture box
+//   long-text  words alone, cut at a whole word, with Read more
+//   text       a few words alone: a short quote card, as tall as its words
+// Cut words end with "Read more on Facebook" (or Instagram); the whole card
+// opens the post there, in a new tab.
+//
+// variant="full" lays the cards in columns, each card its own height, so a
+// short post is never stretched to the height of a photo beside it.
+// variant="compact" is the narrow column beside the site's own news: one row
+// a post, with a small picture when it has one.
+//
+// Either feed failing leaves the other; Instagram without a key answers an
+// empty list, so the feed shows Facebook alone. Only when both fail does the
+// feed say so, with a link to the Facebook page.
+
+import { useEffect, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { InstagramIcon } from '@/components/ui/SocialIcons'
+import { StaleFeedDot } from '@/components/StaleFeedDot'
+import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
+import { FEATURES } from '@/lib/features'
+import { formatDate } from '@/lib/format'
+import { INSTAGRAM_URL } from '@/lib/nav'
+import {
+  cardLayout,
+  cardText,
+  fromFacebook,
+  fromInstagram,
+  isShortText,
+  linkHost,
+  mixFeeds,
+  sourceName,
+  type FacebookFeedItem,
+  type InstagramFeedItem,
+  type SocialPost,
+} from '@domain/news/socialFeed'
+
+export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
+
+interface FeedState {
+  posts: SocialPost[] | null
+  /** Both feeds failed: nothing to show and something to say. */
+  failed: boolean
+  /** When a feed's answer is its saved copy (stale: true), the time it was saved. */
+  savedAt: { facebook: string | null; instagram: string | null }
+}
+
+type Answer<T> = { posts: T[]; savedAt: string | null } | null
+
+async function read<T>(url: string): Promise<Answer<T>> {
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = (await res.json()) as { posts?: unknown; stale?: unknown; cachedAt?: unknown }
+    const posts = Array.isArray(data.posts) ? (data.posts as T[]) : []
+    return { posts, savedAt: data.stale === true && typeof data.cachedAt === 'string' ? data.cachedAt : null }
+  } catch {
+    return null
+  }
+}
+
+/** Both feeds, mixed. Instagram is asked only while its switch is on. */
+function useSocialFeed(limit: number): FeedState {
+  const [state, setState] = useState<FeedState>({ posts: null, failed: false, savedAt: { facebook: null, instagram: null } })
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      read<FacebookFeedItem>(`/api/facebook-posts?limit=${limit}`),
+      FEATURES.instagram ? read<InstagramFeedItem>(`/api/instagram-posts?limit=${Math.min(limit, 12)}`) : Promise.resolve(null),
+    ]).then(([facebook, instagram]) => {
+      if (cancelled) return
+      const fb = (facebook?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromFacebook)
+      const ig = (instagram?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromInstagram)
+      setState({
+        posts: mixFeeds(fb, ig, limit),
+        failed: facebook === null && (instagram === null || ig.length === 0),
+        savedAt: { facebook: facebook?.savedAt ?? null, instagram: instagram?.savedAt ?? null },
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [limit])
+  return state
+}
+
+// The play and link marks are drawn here rather than taken from the icon library: each library icon used on the
+// homepage and on a page opened later becomes a file of its own on the first load (scripts/check-chunks.ts).
+
+/** A play triangle, over a video's cover. */
+function PlayMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 translate-x-px" fill="currentColor">
+      <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
+    </svg>
+  )
+}
+
+/** Two chain links, beside a shared link's title. */
+function LinkMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+      <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+      <line x1="8" x2="16" y1="12" y2="12" />
+    </svg>
+  )
+}
+
+function SourceMark({ post, className }: { post: SocialPost; className?: string }) {
+  return post.source === 'facebook' ? <FacebookIcon className={className} /> : <InstagramIcon className={className} />
+}
+
+/** The line over a card's words: where it was posted and when. */
+function CardHead({ post }: { post: SocialPost }) {
+  return (
+    <span className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+      {post.source === 'facebook' ? <FacebookIcon className="size-3.5 text-gold-ink" /> : <InstagramIcon className="size-3.5 text-gold-ink" />}
+      <span>{sourceName(post.source)}</span>
+      <span aria-hidden="true">·</span>
+      <span>{formatDate(post.createdAt, { year: true })}</span>
+    </span>
+  )
+}
+
+function ReadMore({ post }: { post: SocialPost }) {
+  return (
+    <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-ink underline-offset-4 group-hover:underline">
+      Read more on {sourceName(post.source)} <ArrowRight aria-hidden="true" className="size-3" />
+    </span>
+  )
+}
+
+/** One, two, three or four pictures: one fills the box; two sit side by side; three put one across the top; four make a square. */
+function Pictures({ post }: { post: SocialPost }) {
+  const [first, ...rest] = post.images
+  if (rest.length === 0) {
+    return (
+      <span className="relative block">
+        <img src={first} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-muted object-cover" />
+        {post.video && (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-brand-navy/90 text-white">
+              <PlayMark />
+              <span className="sr-only">Video</span>
+            </span>
+          </span>
+        )}
+      </span>
+    )
+  }
+  const three = post.images.length === 3
+  return (
+    <span className="grid grid-cols-2 gap-0.5 bg-muted" data-pictures={post.images.length}>
+      {post.images.map((src, i) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={three && i === 0 ? 'col-span-2 aspect-[2/1] w-full object-cover' : 'aspect-square w-full object-cover'}
+        />
+      ))}
+      <span className="sr-only">{post.images.length} photos</span>
+    </span>
+  )
+}
+
+const CARD = 'group mb-4 block break-inside-avoid overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
+
+/** One post as a card, drawn by what it has. */
+export function SocialCard({ post }: { post: SocialPost }) {
+  const layout = cardLayout(post)
+  const words = cardText(post)
+  const link = { href: post.permalinkUrl, target: '_blank', rel: 'noopener noreferrer', 'data-layout': layout } as const
+
+  if (layout === 'photo' || layout === 'gallery') {
+    return (
+      <a {...link} className={CARD}>
+        <Pictures post={post} />
+        <span className="block border-t-2 border-lca-gold p-4">
+          <CardHead post={post} />
+          {words.text ? (
+            <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>
+          ) : (
+            <span className="sr-only">{post.video ? 'A video' : layout === 'gallery' ? 'Photos' : 'A photo'}</span>
+          )}
+          {words.cut && <ReadMore post={post} />}
+        </span>
+      </a>
+    )
+  }
+
+  if (layout === 'link') {
+    const host = linkHost(post)
+    return (
+      <a {...link} className={CARD}>
+        <span className="block p-4">
+          <CardHead post={post} />
+          {words.text && <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>}
+          <span className="mt-3 flex items-start gap-3 rounded-lg bg-brand-navy p-3 text-white">
+            <LinkMark />
+            <span className="min-w-0">
+              {post.linkTitle && <span className="block text-sm font-semibold leading-snug">{post.linkTitle}</span>}
+              {host && <span className="block text-xs text-white/80">{host}</span>}
+            </span>
+          </span>
+          {words.cut && <ReadMore post={post} />}
+        </span>
+      </a>
+    )
+  }
+
+  // Words alone. A short post is a quote: larger words, a gold rule, no empty space under them.
+  const short = isShortText(post)
+  return (
+    <a {...link} className={`${CARD} border-l-[3px] border-l-lca-gold`}>
+      <span className="block p-4">
+        <CardHead post={post} />
+        <span className={short ? 'mt-1.5 block text-lg font-semibold leading-snug text-ink' : 'mt-1.5 block text-sm leading-relaxed text-ink'}>
+          {words.text}
+        </span>
+        {words.cut && <ReadMore post={post} />}
+      </span>
+    </a>
+  )
+}
+
+/** One post as a row of the narrow column: a small picture when it has one, and its words cut to two lines. */
+function SocialRow({ post }: { post: SocialPost }) {
+  const words = cardText(post)
+  const text = words.text || post.linkTitle || (post.video ? 'Shared a video' : post.images.length > 1 ? 'Shared photos' : 'Shared a photo')
+  return (
+    <a href={post.permalinkUrl} target="_blank" rel="noopener noreferrer" className={`${PREVIEW_ROW} flex items-start gap-3`} data-layout={cardLayout(post)}>
+      {post.images[0] && (
+        <img src={post.images[0]} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-md bg-muted object-cover" />
+      )}
+      <span className="min-w-0">
+        <span className="line-clamp-2 block text-[13px] font-medium text-foreground">{text}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <SourceMark post={post} className="size-3" />
+          {sourceName(post.source)} · {formatDate(post.createdAt, { year: true })}
+        </span>
+      </span>
+    </a>
+  )
+}
+
+function StaleDots({ savedAt }: { savedAt: FeedState['savedAt'] }) {
+  if (!FEATURES.feedStaleNote) return null
+  return (
+    <>
+      {savedAt.facebook && <StaleFeedDot feed="facebook" cachedAt={savedAt.facebook} />}
+      {FEATURES.instagram && savedAt.instagram && <StaleFeedDot feed="instagram" cachedAt={savedAt.instagram} />}
+    </>
+  )
+}
+
+interface SocialFeedProps {
+  variant: 'compact' | 'full'
+  limit?: number
+  /** Draws the Follow us link as a 44 pixel high target (the new home page). */
+  tallLink?: boolean
+}
+
+export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false }: SocialFeedProps) {
+  const { posts, failed, savedAt } = useSocialFeed(limit)
+  const instagram = FEATURES.instagram
+
+  if (variant === 'compact') {
+    return (
+      <>
+        <div className={PREVIEW_HEAD}>
+          <div className="flex items-center gap-2">
+            <FacebookIcon className="size-3.5 text-gold-ink" />
+            {instagram && <InstagramIcon className="size-3.5 text-gold-ink" />}
+            <span className="text-[13px] font-semibold text-foreground">{instagram ? 'Facebook and Instagram' : 'Facebook'}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <a
+              href={FACEBOOK_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`flex items-center gap-0.5 text-xs text-ink hover:underline${tallLink ? ' min-h-11' : ''}`}
+            >
+              Follow us <ArrowRight className="size-3" />
+            </a>
+            {posts && posts.length > 0 && <StaleDots savedAt={savedAt} />}
+          </div>
+        </div>
+        <div>
+          {failed ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+              <p className="text-xs text-muted-foreground">Couldn't load posts right now.</p>
+              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="text-xs text-ink hover:underline">
+                Visit our Facebook page
+              </a>
+            </div>
+          ) : posts === null ? (
+            <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
+          ) : posts.length === 0 ? (
+            <div className="px-4 py-6 text-xs text-muted-foreground">No recent posts.</div>
+          ) : (
+            posts.map((post) => <SocialRow key={post.key} post={post} />)
+          )}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <div>
+      {failed ? (
+        <p className="text-sm text-ink-muted">
+          Couldn't load our posts right now. You can still{' '}
+          <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+            visit our Facebook page
+          </a>
+          .
+        </p>
+      ) : posts === null ? (
+        <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
+      ) : posts.length === 0 ? (
+        <p className="text-sm text-ink-muted">No recent posts.</p>
+      ) : (
+        <div className="gap-4 sm:columns-2 lg:columns-3">
+          {posts.map((post) => <SocialCard key={post.key} post={post} />)}
+        </div>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6">
+        <a
+          href={FACEBOOK_PAGE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline"
+        >
+          See all posts on Facebook <ArrowRight className="size-4" aria-hidden="true" />
+        </a>
+        {instagram && (
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline"
+          >
+            Follow us on Instagram <ArrowRight className="size-4" aria-hidden="true" />
+          </a>
+        )}
+        {posts && posts.length > 0 && <StaleDots savedAt={savedAt} />}
+      </div>
+    </div>
+  )
+}

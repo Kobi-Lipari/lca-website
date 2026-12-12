@@ -25,7 +25,7 @@ beforeEach(async () => {
 describe('GET /api/news and GET /api/results', () => {
   it('answer as their contracts say, with every part filled', async () => {
     const club = await seedClub({ name: 'Sample Chess Club' })
-    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('cn-1', ?, 'Open house', '2026-10-05', 'Come play.')`).bind(club).run()
+    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('cn-1', ?, 'Open house', '2026-10-05', 'Come play.', '2999-12-31')`).bind(club).run()
     await seedFinishedEvent({ id: 'ct-1', name: 'Sample Open', date: '2026-09-05' })
     await seedPost({ slug: 'pinned-one', pinned: 1, pinnedUntil: '2999-01-01', category: 'board' })
     await seedPost({ slug: 'fb-1', source: 'facebook', facebookId: '1', category: 'results' })

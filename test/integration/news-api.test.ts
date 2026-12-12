@@ -42,7 +42,7 @@ describe('Latest', () => {
     await seedPost({ slug: 'newer', published: '2026-10-01' })
     await seedPost({ slug: 'draft-one', status: 'draft' })
     const club = await seedClub({ name: 'Sample Chess Club' })
-    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('cn1', ?, 'Club night moves', '2026-10-05', 'Now on Tuesdays.')`).bind(club).run()
+    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('cn1', ?, 'Club night moves', '2026-10-05', 'Now on Tuesdays.', '2999-12-31')`).bind(club).run()
     const { latest, clubs } = await feed()
     expect(latest.items.map((i) => i.slug)).toEqual(['newer', 'older'])
     expect(clubs.map((c) => c.title)).toEqual(['Club night moves'])
@@ -164,7 +164,7 @@ describe('From the clubs', () => {
   it('lists the newest club posts with each club\'s name and colour, and keeps the old list under `news`', async () => {
     const club = await seedClub({ name: 'Sample Chess Club' })
     await env.DB.prepare(`UPDATE clubs SET color = '#1f4e79' WHERE id = ?`).bind(club).run()
-    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt) VALUES ('cn1', ?, 'Open house', '2026-10-05', 'Come play.')`).bind(club).run()
+    await env.DB.prepare(`INSERT INTO club_news (id, club_id, title, news_date, excerpt, active_until) VALUES ('cn1', ?, 'Open house', '2026-10-05', 'Come play.', '2999-12-31')`).bind(club).run()
     const answer = await feed()
     expect(answer.clubs).toEqual([{ id: 'cn1', club_id: club, club_name: 'Sample Chess Club', club_color: '#1f4e79', title: 'Open house', news_date: '2026-10-05', excerpt: 'Come play.' }])
     expect(answer.news).toHaveLength(1)

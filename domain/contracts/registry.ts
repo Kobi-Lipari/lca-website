@@ -65,6 +65,8 @@ import {
   clubLinkConfirmRequestSchema,
   clubLinkConfirmResponseSchema,
   clubLinkResponseSchema,
+  clubNewsActiveUntilRequestSchema,
+  clubNewsActiveUntilResponseSchema,
   clubsAnswerSchema,
   clubPlacesRequestSchema,
   clubPlacesResponseSchema,
@@ -309,6 +311,10 @@ export const contracts = {
   },
   'admin/clubs/[id]/places': {
     PUT: { request: clubPlacesRequestSchema, response: clubPlacesResponseSchema },
+  },
+  // A club post's last day to show on the public lists (migration 0110); its DELETE waits in contracts-pending.ts.
+  'admin/clubs/[id]/news/[newsId]': {
+    PATCH: { request: clubNewsActiveUntilRequestSchema, response: clubNewsActiveUntilResponseSchema },
   },
   'admin/clubs/[id]/reports/[reportId]': {
     POST: { request: clubReportActionRequestSchema, response: clubReportActionResponseSchema },

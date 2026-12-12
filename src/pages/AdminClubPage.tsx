@@ -526,9 +526,7 @@ export function AdminClubPage() {
         {tab === 'news' && (
           <ViewOnlyFieldset>
             {/*
-              Posted news was previously invisible here — the tab only offered a
-              form, so anything already published could not be reviewed or
-              removed from the admin panel at all.
+              Posted news was once invisible here — the tab offered only a form; each post now shows, with its last day to show.
             */}
             <ClubNewsPanel
               news={news}
@@ -538,6 +536,8 @@ export function AdminClubPage() {
               newsDeletingId={newsDeletingId}
               handleDeleteNews={handleDeleteNews}
               handlePostNews={handlePostNews}
+              clubId={club.id}
+              onActiveUntilSaved={(saved) => setNews((prev) => prev.map((n) => (n.id === saved.id ? saved : n)))}
             />
           </ViewOnlyFieldset>
         )}

@@ -330,6 +330,13 @@
       "when": 1796988562675,
       "tag": "0046_household_order_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797006146232,
+      "tag": "0047_news_active_until",
+      "breakpoints": true
     }
   ]
 }

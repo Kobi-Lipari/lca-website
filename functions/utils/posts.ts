@@ -1,4 +1,5 @@
 // functions/utils/posts.ts — shared helpers for LCA news posts.
+import { defaultActiveUntil, isNewsActive, readActiveUntil } from '../../domain/news/activeWindow'
 
 export interface PostRow {
   id: string
@@ -14,6 +15,21 @@ export interface PostRow {
   published_at: string | null
   created_at: string
   updated_at: string
+  /** The last day the post shows on the public lists (migration 0110); null on a post made before it. */
+  active_until: string | null
+}
+
+/**
+ * True for a published post the public lists no longer show: past its last
+ * day, or, with none saved, past its own date plus 30 days
+ * (domain/news/activeWindow.ts). A draft is never called expired, since
+ * publishing it gives it a date and a last day of its own.
+ */
+export function postExpired(
+  row: { status: string; active_until: string | null; published_at: string | null; created_at: string },
+  today: string,
+): boolean {
+  return row.status === 'published' && !isNewsActive(row.active_until, row.published_at ?? row.created_at, today)
 }
 
 /** Columns for list views — everything except the (possibly long) body. */
@@ -232,6 +248,8 @@ export interface PostBody {
   status?: 'draft' | 'published'
   pinned?: boolean
   publishedAt?: string | null
+  /** The last day to show on the public lists, YYYY-MM-DD; null or empty for the default, 30 days after the post's date. */
+  activeUntil?: string | null
 }
 
 const MAX_TITLE = 140
@@ -245,7 +263,7 @@ export const POST_FIELD_REFUSAL =
 /**
  * Holds every field of a create or edit request to its kind before any field
  * is read or any row is written: the whole body an object; title, slug,
- * summary and bodyHtml text; linkUrl, linkLabel and publishedAt text or null;
+ * summary and bodyHtml text; linkUrl, linkLabel, publishedAt and activeUntil text or null;
  * status text; pinned true or false. A field left out is fine. Anything else
  * returns the one refusal above, so a request made by hand cannot end in an
  * unhandled error, leave a half-made post behind, or pass a length limit on a
@@ -258,7 +276,7 @@ export function checkPostBody(body: unknown): string | null {
   const text = (v: unknown) => v === undefined || typeof v === 'string'
   const textOrNull = (v: unknown) => v === undefined || v === null || typeof v === 'string'
   if (!text(b.title) || !text(b.slug) || !text(b.summary) || !text(b.bodyHtml) || !text(b.status)) return POST_FIELD_REFUSAL
-  if (!textOrNull(b.linkUrl) || !textOrNull(b.linkLabel) || !textOrNull(b.publishedAt)) return POST_FIELD_REFUSAL
+  if (!textOrNull(b.linkUrl) || !textOrNull(b.linkLabel) || !textOrNull(b.publishedAt) || !textOrNull(b.activeUntil)) return POST_FIELD_REFUSAL
   if (b.pinned !== undefined && typeof b.pinned !== 'boolean') return POST_FIELD_REFUSAL
   return null
 }
@@ -314,6 +332,12 @@ export async function applyPostEdits(
     if (body.publishedAt && !date) return 'The date must be YYYY-MM-DD'
     next.published_at = date
   }
+  if (body.activeUntil !== undefined) {
+    const read = readActiveUntil(body.activeUntil)
+    if (!read.ok) return read.message
+    // Null asks for the default, which is written below once the post is published.
+    next.active_until = read.value ?? null
+  }
   if (body.status !== undefined) {
     if (body.status !== 'draft' && body.status !== 'published') return 'Invalid status'
     next.status = body.status
@@ -328,16 +352,19 @@ export async function applyPostEdits(
   if (next.status === 'published') {
     if (!next.summary && !next.body_html) return 'Add a summary or some text before publishing'
     if (!next.published_at) next.published_at = todayIso()
+    // A published post with no last day gets the default written in, 30 days after its date, so the
+    // date the admin page shows is the one the public lists go by. A draft keeps none until then.
+    if (!next.active_until) next.active_until = defaultActiveUntil(next.published_at)
   }
 
   await db.prepare(
     `UPDATE lca_posts SET
        slug = ?, title = ?, summary = ?, body_html = ?, link_url = ?, link_label = ?,
-       status = ?, pinned = ?, published_at = ?, updated_by = ?, updated_at = datetime('now')
+       status = ?, pinned = ?, published_at = ?, active_until = ?, updated_by = ?, updated_at = datetime('now')
      WHERE id = ?`,
   ).bind(
     next.slug, next.title, next.summary, next.body_html, next.link_url, next.link_label,
-    next.status, next.pinned, next.published_at, memberId, id,
+    next.status, next.pinned, next.published_at, next.active_until, memberId, id,
   ).run()
 
   return (await db.prepare('SELECT * FROM lca_posts WHERE id = ?').bind(id).first<PostRow>())!

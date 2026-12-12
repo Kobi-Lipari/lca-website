@@ -50,6 +50,8 @@ import { nearestClubs } from './nearest'
 import { relayKind } from './relay'
 import { suggestionGoesTo } from './suggestions'
 import { listedWhere } from '../events/listing'
+import { louisianaToday } from '../news/dates'
+import { clubNewsActiveWhere } from '../../../domain/news/activeWindow'
 import { clubPageSections, filled } from '../../../domain/clubs/sections'
 import type { ClubPageEvent, ClubPageResponse } from '../../../domain/contracts/clubPage'
 
@@ -180,10 +182,11 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     .bind(club.id)
     .all<ClubPageEvent>()
 
-  // Today's club answer's rule for its news, as GET /api/clubs/[id] reads it.
+  // Today's club answer's rule for its news, as GET /api/clubs/[id] reads it: a post past its
+  // last day to show (domain/news/activeWindow.ts) is left off.
   const { results: news } = await db
-    .prepare('SELECT id, title, excerpt, news_date FROM club_news WHERE club_id = ? ORDER BY news_date DESC LIMIT 10')
-    .bind(club.id)
+    .prepare(`SELECT id, title, excerpt, news_date FROM club_news WHERE club_id = ? AND ${clubNewsActiveWhere()} ORDER BY news_date DESC LIMIT 10`)
+    .bind(club.id, louisianaToday())
     .all<{ id: string; title: string; excerpt: string; news_date: string }>()
 
   // The people who run the club (decision 19), only while CLUB_PAGES_ON is set: role and name, never an email or an id.
