@@ -4,6 +4,9 @@ import { env } from 'cloudflare:test'
 import { prettifyError, type output, type ZodType } from 'zod'
 import type { Env } from '../../functions/types'
 
+// The rate limiter counts with this key (the public ticket forms are counted); a made-up one, set at run time.
+Object.assign(env, { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' })
+
 // ── Assertion surfaces ───────────────────────────────────────────
 
 export interface SentEmail {
@@ -757,12 +760,17 @@ export async function invoke(
     as,
     aal = 'aal2',
     path = '/api/test',
-    headers = {},
+    headers: given,
     rawBody,
     env: envOverride,
   } = options
 
+  const headers = given ?? {}
   const requestHeaders = new Headers(headers)
+  // Cloudflare sets the visitor's address on every request; a call that names none is a new place each time,
+  // so counts made by place never build up across tests. A test that checks a count names its own address.
+  // A test that hands in headers of its own is deciding what the request carries, and gets exactly that.
+  if (given === undefined) requestHeaders.set('CF-Connecting-IP', `198.18.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`)
   if (as) requestHeaders.set('Authorization', `Bearer ${accessToken(as, aal)}`)
 
   let requestBody: string | undefined
