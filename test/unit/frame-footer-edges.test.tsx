@@ -65,7 +65,9 @@ const ROOM = ':root[data-look="new"] #main-content ~ footer'
 /** The rule that keeps the footer from being drawn while the loading line shows. */
 const WHILE_LOADING = ':root[data-look="new"] main:has(> [data-loading-line]) ~ footer'
 /** The rule that keeps it from being drawn while a page holds its place for its data (PageHold). */
-const WHILE_HELD = ':root[data-look="new"] main:has([data-page-hold], [data-layout="heritage"]:empty) ~ footer'
+const WHILE_HELD = ':root[data-look="new"] main:has([data-page-hold]) ~ footer'
+/** And while the heritage pages' box is empty, in the moment before its own fallback shows. */
+const WHILE_EMPTY = ':root[data-look="new"] main:has([data-layout="heritage"]:empty) ~ footer'
 
 function visitor(): AuthContextValue {
   return {
@@ -152,9 +154,9 @@ describe('the room under the footer in src/index.css', () => {
     const margins = rules.filter((r) => [...r.decls.entries()].some(([prop, value]) => prop.startsWith('margin') && value.includes('--bottom-chrome-h')))
     expect(margins.map((r) => r.selector)).toEqual([])
     expect(rules.flatMap((r) => r.selectors).filter((s) => /\+\s*footer\b/.test(s))).toEqual([])
-    // The three rules that find the footer past the main start from the new look's root, as every rule outside the legacy blocks does.
+    // The four rules that find the footer past the main start from the new look's root, as every rule outside the legacy blocks does.
     const pastMain = rules.flatMap((r) => r.selectors).filter((s) => /~\s*footer\b/.test(s))
-    expect(pastMain.sort()).toEqual([ROOM, WHILE_LOADING, WHILE_HELD].sort())
+    expect(pastMain.sort()).toEqual([ROOM, WHILE_LOADING, WHILE_HELD, WHILE_EMPTY].sort())
   })
 
   it('leaves the footer\'s own file with no padding at its foot for the rule to fight, and names no id of the page', () => {
