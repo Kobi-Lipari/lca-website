@@ -205,6 +205,26 @@ for (const club of FIXTURE_CLUBS) {
   }
 }
 
+test('a club page opened directly moves the focus to its h1 and draws no ring around it, while a real control keeps its ring', async ({ page }, testInfo) => {
+  onlyClubs(testInfo)
+  const club = FIXTURE_CLUBS[0]
+  const h1 = page.getByRole('heading', { level: 1, name: club.name, exact: true })
+  await openDrawn(page, `/clubs/${club.slug}`, [h1])
+  // The router's focus move stays, for screen readers...
+  await expect(h1).toBeFocused()
+  // ...but the heading is not a control, so nothing is drawn around it.
+  const heading = await h1.evaluate((el) => { const c = getComputedStyle(el); return { style: c.outlineStyle, width: c.outlineWidth } })
+  expect(heading.style === 'none' || heading.width === '0px', `the focused h1 draws an outline: ${JSON.stringify(heading)}`).toBe(true)
+  // A real control a keyboard user tabs to still shows its ring.
+  await page.keyboard.press('Tab')
+  const control = page.locator(':focus-visible')
+  await expect(control).toHaveCount(1)
+  expect(await control.evaluate((el) => el.tagName)).not.toBe('H1')
+  const ring = await control.evaluate((el) => { const c = getComputedStyle(el); return { style: c.outlineStyle, width: c.outlineWidth } })
+  expect(ring.style).not.toBe('none')
+  expect(ring.width).not.toBe('0px')
+})
+
 test('a short address that names no club draws the page\'s own not-found state', async ({ page, external }, testInfo) => {
   onlyClubs(testInfo)
   const errors: string[] = []
