@@ -8,6 +8,10 @@
 //   when there is a post, Clubs, Champions, Membership
 // - the trust line is one line, never wrapped, at 360, 390, 601, 820, 901, 1024, 1200, 1400 and 1440 pixels
 // - the header and footer are the tucked masthead and the colophon
+// - with siteSearch on, the top section's search box says "Search tournaments and clubs", is named so, is at least 44
+//   pixels high as drawn, and Enter sends the words to the site search page, which lists the seeded event as a link
+//   (360, 390, 601, 820 and 1200 pixels, in light and in dark); the masthead's own Search control is read in
+//   masthead-search.spec.ts
 // - no Geist Mono, and no word of a printed card
 //
 // Reads only.
@@ -18,6 +22,7 @@ import { expect, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const WIDTHS = [390, 820, 1200, 1440] as const
+const SEARCH_WIDTHS = [360, 390, 601, 820, 1200] as const
 const TRUST_WIDTHS = [360, 390, 601, 820, 901, 1024, 1200, 1400, 1440] as const
 const SCHEMES = ['light', 'dark'] as const
 
@@ -100,6 +105,29 @@ test.describe('the whole new homepage', () => {
       expect(t.white).toBe('nowrap')
       expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth + 1)
     })
+  }
+
+  for (const scheme of SCHEMES) {
+    for (const width of SEARCH_WIDTHS) {
+      test(`the top section's search box says "Search tournaments and clubs" and searches the site at ${width} in ${scheme}`, async ({ page }) => {
+        await openHome(page, width, scheme)
+        const box = page.getByRole('searchbox', { name: 'Search tournaments and clubs', exact: true })
+        await expect(box).toHaveCount(1)
+        await expect(box).toHaveAttribute('placeholder', 'Search tournaments and clubs')
+        await expect(page.getByRole('searchbox', { name: 'Search tournaments', exact: true })).toHaveCount(0)
+        const form = page.locator('[data-slot="home-hero-search"]')
+        const drawn = (await form.boundingBox())!
+        expect(drawn.height, 'the box as drawn is a 44 pixel target').toBeGreaterThanOrEqual(44)
+        // A phone has no Search button inside the box (Enter sends it); a wide window has one at least 44 high.
+        const button = form.getByRole('button', { name: 'Search', exact: true })
+        if (width > 900) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        else await expect(button).toBeHidden()
+        await box.fill('fixture')
+        await box.press('Enter')
+        await expect(page).toHaveURL(/\/search\?q=fixture$/)
+        await expect(page.locator('main').getByRole('link', { name: /Fixture Fall Open/ }).first()).toBeVisible()
+      })
+    }
   }
 
   test('draws the tucked masthead and the colophon footer, no Geist Mono, and no printed card', async ({ page }) => {
