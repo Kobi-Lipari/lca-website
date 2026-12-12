@@ -99,7 +99,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
       className="relative py-0.5 min-[601px]:py-1"
       style={{ borderTop: hairline(0.14), background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
     >
-      <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-[18px] min-[601px]:px-7 min-[901px]:px-10">
+      <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-3 min-[601px]:px-7 min-[901px]:px-10">
         <ul
           ref={rowRef}
           aria-label="The LCA at a glance"

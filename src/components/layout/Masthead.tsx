@@ -30,7 +30,7 @@
 // twice) and Ctrl K belongs to the bar that took its place.
 //
 // Its colours are the spec's Heritage tokens (src/styles/homeHeritage.css),
-// a scope of its own marked with data-heritage, so no other page changes.
+// a scope of its own marked with data-home-heritage, so no other page changes.
 // The brand link keeps the chrome's name for the home page's link, with the
 // leading "The" the masthead writes, and the page's one h1 stays in the top
 // section: the masthead's name is a link, not a heading.
@@ -131,7 +131,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
     <header
       data-slot="masthead"
       data-form={form}
-      data-heritage=""
+      data-home-heritage=""
       data-ring-ground="light"
       inert={folded}
       className={cn('print:hidden', phone ? 'px-4 pt-[10px] pb-3' : tablet ? 'px-7 pt-4' : 'px-10 pt-4')}
