@@ -30,3 +30,10 @@ How the pages are fed:
 - Every email address, in the data and on the page, is shown as
   `masked@example.org`.
 - Dark is the device setting plus the saved Appearance choice.
+
+Pages that are switched off in `src/lib/features.ts` (for example /results, /search, /give, /about/board) are left out, since they only show the not-found page.
+
+Checks: each picture is also checked for sideways scroll, pictures that did not
+load, script or console errors, and a nearly blank page. Problems are listed at
+the top of the index, in `flags.txt`, and in `metrics.json`, which also holds a
+"words changed" share per page (before against after, 1280 light).
