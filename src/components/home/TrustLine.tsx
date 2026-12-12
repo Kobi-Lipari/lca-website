@@ -37,7 +37,7 @@ function useWindowWidth(): number {
 /** A linked word is not underlined at rest; the line appears under the pointer and on keyboard focus (the link is the `group`). */
 const LINKED_WORDS = 'decoration-[1.5px] underline-offset-4 decoration-white/80 group-hover:underline group-focus-visible:underline'
 
-function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
+function ItemBody({ item, phone, lighter }: { item: TrustItem; phone: boolean; lighter: boolean }) {
   const words = phone && item.phoneWords ? item.phoneWords : item.words
   if (item.key === 'affiliate') {
     // The same treatment as the figures: the leading words in white, the rest in the line's light grey.
@@ -54,7 +54,7 @@ function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
   if (!item.figure) return <span>{words}</span>
   return (
     <span className="inline-flex items-baseline gap-1 min-[601px]:gap-1.5">
-      <b className="text-sm font-bold tabular-nums text-white min-[601px]:text-lg">{item.figure}</b>
+      <b className={cn('text-sm font-bold tabular-nums text-white', !lighter && 'min-[601px]:text-lg')}>{item.figure}</b>
       <span className={cn(item.link && LINKED_WORDS)}>{words}</span>
     </span>
   )
@@ -63,7 +63,7 @@ function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
 const ITEM_BOX = 'inline-flex min-h-11 items-center leading-6'
 const LINK_RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
 
-export function TrustLine({ figures, width }: { figures: TrustFigures; width?: number }) {
+export function TrustLine({ figures, width, lighter = false }: { figures: TrustFigures; width?: number; lighter?: boolean }) {
   const windowWidth = useWindowWidth()
   const w = width ?? windowWidth
   const phone = w < TABLET_FROM
@@ -75,7 +75,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
   const key = `${w}|${figures.clubs}|${figures.champions}|${tick}`
   const [drop, setDrop] = useState({ key, count: 0 })
   const dropped = drop.key === key ? drop.count : 0
-  const items = itemsAtWidth(figures, w, dropped)
+  const items = itemsAtWidth(figures, w, dropped, lighter)
 
   useLayoutEffect(() => {
     const row = rowRef.current
@@ -105,13 +105,14 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
         <ul
           ref={rowRef}
           aria-label="The LCA at a glance"
-          className="m-0 flex list-none flex-nowrap items-center overflow-hidden whitespace-nowrap p-0 text-[13px] min-[601px]:text-sm"
+          className={cn('m-0 flex list-none flex-nowrap items-center overflow-hidden whitespace-nowrap p-0', lighter ? 'text-sm' : 'text-[13px] min-[601px]:text-sm')}
           style={{ color: LINE_ON_PHOTO }}
         >
           {items.map((item, i) => {
-            const entry = item.link ? navEntry(item.link) : null
+            // The lighter line is plain words: the header and the bands below already link to each of its pages.
+            const entry = item.link && !lighter ? navEntry(item.link) : null
             const href = entry?.href ?? null
-            const body = <ItemBody item={item} phone={phone} />
+            const body = <ItemBody item={item} phone={phone} lighter={lighter} />
             return (
               <li
                 key={item.key}
@@ -140,7 +141,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
 }
 
 /** The trust line with its figures read live: the champions list and the club list. */
-export function LiveTrustLine() {
+export function LiveTrustLine({ lighter = false }: { lighter?: boolean }) {
   const [figures, setFigures] = useState<TrustFigures>({ champions: null, clubs: null })
   useEffect(() => {
     let live = true
@@ -148,5 +149,5 @@ export function LiveTrustLine() {
     getClubs().then((c) => live && setFigures((f) => ({ ...f, clubs: c.length }))).catch(() => undefined)
     return () => { live = false }
   }, [])
-  return <TrustLine figures={figures} />
+  return <TrustLine figures={figures} lighter={lighter} />
 }

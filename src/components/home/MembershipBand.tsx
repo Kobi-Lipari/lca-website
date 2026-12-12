@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
 import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
 import { MEMBERSHIP_BENEFITS, navTo } from '@/components/home/bandsData'
+import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
 
 const TIERS = [
   { name: 'Adult', price: MEMBERSHIP_TIER_PRICES.adult },
@@ -71,6 +72,42 @@ function CompactMembership() {
 }
 
 /**
+ * The lighter membership band: the four prices, Join LCA and Renew, and one link to everything membership includes. The six
+ * benefits live on the Membership page.
+ */
+function LighterMembership() {
+  return (
+    <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
+      <div className={`${BAND_WIDTH} grid items-center gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[901px]:gap-12`}>
+        <div>
+          <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Membership</p>
+          <h2 id="membership-heading" style={HEADING_FONT} className={`mb-3 mt-1.5 text-ink ${LIGHTER_H2}`}>Join the Louisiana Chess Association</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Button asChild className={ACTION_SIZE}>
+              <Link to={navTo('joinLca')}>Join LCA</Link>
+            </Button>
+            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
+          </div>
+          <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See everything membership includes →</Link>
+        </div>
+        <div>
+          <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />
+          <ul>
+            {PRICE_LIST.map((t) => (
+              <li key={t.name} className="flex items-baseline gap-2.5 border-b border-hairline py-2">
+                <span className="text-base font-semibold text-ink">{t.name}</span>
+                <span className="text-sm text-ink-muted">{t.who}</span>
+                <span className="ml-auto text-xl font-bold tabular-nums text-ink">${t.price}<span className="text-sm font-normal text-ink-muted"> /yr</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
  * The band for the page: nothing for a signed-in member whose membership is
  * active, and nothing while the signed-in person's record loads (the same
  * rule the page has always used, decision 119).
@@ -83,7 +120,7 @@ export function MembershipBandGate() {
 }
 
 export function MembershipBand({ renew = false }: { renew?: boolean }) {
-  if (FEATURES.homeMembershipV2) return <CompactMembership />
+  if (FEATURES.homeMembershipV2) return lighterOn() ? <LighterMembership /> : <CompactMembership />
   return (
     <section aria-labelledby="membership-heading" className="border-t-[3px] border-lca-gold bg-brand-navy px-4 py-12 text-center text-white sm:px-6">
       <div className="mx-auto max-w-2xl">

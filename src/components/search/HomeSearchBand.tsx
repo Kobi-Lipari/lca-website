@@ -9,7 +9,7 @@ import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
 import { heroSearchAddress } from '@/components/search/heroSearchAddress'
-import { FEATURES } from '@/lib/features'; import { isLive, searchOn } from '@/lib/nav'
+import { FEATURES, lighterHomeOn } from '@/lib/features'; import { isLive, searchOn } from '@/lib/nav'
 
 export function HomeSearchBand() {
   if (!FEATURES.homeSearch) return null
@@ -59,7 +59,7 @@ export function HomeHeroSearch() {
         enterKeyHint="search"
         autoComplete="off"
         placeholder={words}
-        className="min-h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+        className={`min-h-9 min-w-0 flex-1 bg-transparent ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none`}
         style={{ color: '#1A2744' }}
       />
       <button

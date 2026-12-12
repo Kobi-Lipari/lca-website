@@ -37,6 +37,9 @@
     "scanner:bench": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/bench.ts",
     "scanner:snapshot": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/snapshot.ts",
     "scanner:perft": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/perft.ts",
+    "test:home-lighter": "node --no-warnings --experimental-strip-types test/home-lighter/setup.ts && playwright test -c playwright.lighter.config.ts --project=lighter home-lighter.spec.ts",
+    "measure:home": "node --no-warnings --experimental-strip-types test/home-lighter/setup.ts && playwright test -c playwright.lighter.config.ts measure.spec.ts",
+    "shots:home": "node --no-warnings --experimental-strip-types test/home-lighter/setup.ts && playwright test -c playwright.lighter.config.ts shots.spec.ts",
     "test:a11y:event": "node --no-warnings --experimental-strip-types test/a11y-event/setup.ts && playwright test -c playwright.event.config.ts"
   },
   "dependencies": {
