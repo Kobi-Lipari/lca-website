@@ -6,7 +6,7 @@
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
@@ -19,6 +19,7 @@ import {
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
+import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'
@@ -127,6 +128,8 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
  * calendar arrives.
  */
 const PANEL_MIN_HEIGHT = 'min-h-[23.5rem]'
+/** The lighter homepage's panel has no side events, so it holds less height (in every state, the same). */
+const PANEL_MIN_HEIGHT_LIGHTER = 'min-h-[17.5rem]'
 
 /** The side events show at most this many rows. */
 const SIDE_EVENT_ROWS = 3
@@ -138,10 +141,11 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
-  const panelClass = cn('rounded-2xl p-[22px] text-white', PANEL_MIN_HEIGHT)
+  const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT)
+  const titleSize = lighter ? 'text-xl' : 'text-[23px]'
   const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
   if (calendar === 'loading') {
@@ -157,7 +161,7 @@ function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readon
     return (
       <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
-        <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>The calendar could not be loaded.</h2>
+        <h2 className={cn('mt-3', titleSize)} style={HEADING_FONT}>The calendar could not be loaded.</h2>
         <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Try again in a moment, or open the full list of tournaments.</p>
         <div className="mt-5">
           <Link to={tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>All tournaments</Link>
@@ -169,7 +173,7 @@ function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readon
     return (
       <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
-        <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>Nothing on the calendar right now.</h2>
+        <h2 className={cn('mt-3', titleSize)} style={HEADING_FONT}>Nothing on the calendar right now.</h2>
         <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Clubs meet all year, so there is always a game to find.</p>
         <div className="mt-5">
           <Link to={navEntry('clubs').href ?? ''} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>Find a club</Link>
@@ -182,7 +186,7 @@ function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readon
   const end = event.end_date?.slice(0, 10)
   const link = eventLink(event)
   const countdown = countdownWords(daysAwayOf(event, now))
-  const sides = sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
+  const sides = lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
   const place = event.city ?? ''
   const kind = event.source === 'lca' ? 'LCA event' : 'Partner event'
   const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
@@ -206,7 +210,7 @@ function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readon
         <span aria-hidden="true">{dateRangeWords(start, end)}</span>
         <span className="sr-only">{eventDates(event)}</span>
       </p>
-      <h2 className="mt-2.5 text-[23px]" style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
+      <h2 className={cn('mt-2.5', titleSize)} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
       <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{line}</p>
       {sides.length > 0 && (
         <div className="mt-[18px]">
@@ -229,9 +233,11 @@ function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readon
         ) : (
           <Link to={link?.href ?? tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>See the event</Link>
         )}
-        <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold" style={{ color: GOLD_ON_PHOTO }}>
-          {allText}
-        </Link>
+        {!lighter && (
+          <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold" style={{ color: GOLD_ON_PHOTO }}>
+            {allText}
+          </Link>
+        )}
       </div>
     </div>
   )
@@ -247,6 +253,8 @@ export interface HomeTopProps {
   now?: number
   /** Where the calendar is: the section draws at once, and its panel says so while the calendar loads or when it could not be had. */
   calendar?: CalendarState
+  /** The lighter homepage's top: no status line, three chips, no side events in the panel, one size of words more. */
+  lighter?: boolean
 }
 
 /**
@@ -255,13 +263,14 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false }: HomeTopProps) {
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
+  const navigate = useNavigate()
   const event = pick.event ?? nextUpcoming(events, now)
   const summary = calendarSummary(events, now)
   const status =
-    calendar === 'ready' && summary.count > 0 && summary.nextDay
+    !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   return (
@@ -285,7 +294,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
       <div className="mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
         <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
-          {status ? (
+          {lighter ? null : status ? (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
               <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
               {status}
@@ -293,16 +302,28 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          <h1 className="mt-3.5 mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]" style={HEADING_FONT}>
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]')} style={HEADING_FONT}>
             Find your next game in Louisiana.
           </h1>
-          <p className="max-w-[46ch] text-[17px] leading-normal" style={{ color: SOFT_ON_PHOTO }}>
+          <p className={cn('max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
             Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.
           </p>
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
             <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
-              {visibleChips().map((chip) => (
+              {lighter ? LIGHTER_CHIPS.map((chip) => (
+                <li key={chip.label} className="flex-none">
+                  {'near' in chip ? (
+                    <button type="button" onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}<span className="sr-only">, clubs near you</span></span>
+                    </button>
+                  ) : (
+                    <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
+                    </Link>
+                  )}
+                </li>
+              )) : visibleChips().map((chip) => (
                 <li key={chip.label} className="flex-none">
                   {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
                   <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
@@ -313,7 +334,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
       </div>
       {trust}
     </section>
@@ -325,7 +346,10 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
  * hands it the lists it has already loaded, and fetches its own when it does not.
  */
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
-  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} calendar={calendar} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} /> : <LiveTrustLine />) : undefined} />
+  if (FEATURES.homeTopV2) {
+    const lighter = lighterOn()
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+  }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
     <section aria-label="Next at LCA" data-hero-mode={pick.mode} className={shell}>

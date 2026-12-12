@@ -12,6 +12,7 @@ import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
 import { decadeLinks, honourPortraits, navTo } from '@/components/home/bandsData'
+import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
 import type { ApiChampion } from '@/areas/events/api'
 
 /** The honour roll (spec 5.8, homeChampionsV2): four black and white portraits with their years, and the decade links. */
@@ -57,7 +58,43 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
   )
 }
 
+/**
+ * The lighter honour roll: the same four portraits, smaller, with one link to the champions page in place of the nine
+ * decade links, and no second year ("From 1915 to today" is left out: the headline's line says it once).
+ */
+function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
+  const portraits = honourPortraits(rows)
+  if (portraits.length === 0) return null
+  return (
+    <section aria-labelledby="champions-heading" className={BAND_PAD}>
+      <div className={BAND_WIDTH}>
+        <div className="text-center">
+          <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Honour roll</p>
+          <h2 id="champions-heading" style={HEADING_FONT} className={cn('mt-2 text-ink', LIGHTER_H2)}>Louisiana State Champions</h2>
+        </div>
+        <ul className="mx-auto mt-6 grid max-w-[560px] grid-cols-2 gap-x-4 gap-y-5 min-[601px]:grid-cols-4">
+          {portraits.map((p) => (
+            <li key={p.id}>
+              <figure className="m-0 text-center">
+                <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-muted">
+                  {p.photoUrl && <img src={p.photoUrl} alt="" loading="lazy" width={320} height={400} className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
+                </div>
+                <p style={HEADING_FONT} className="mt-2.5 text-xl leading-none text-gold-ink tabular-nums">{p.year}</p>
+                <figcaption className="mt-1 text-sm text-ink">{p.name}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-center">
+          <Link to={navTo('stateChampions')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See all state champions <span aria-hidden="true">&nbsp;→</span></Link>
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export function ChampionsBand({ rows, now }: { rows: readonly ApiChampion[]; now?: Date }) {
+  if (FEATURES.homeChampionsV2 && lighterOn()) return <LighterHonourRoll rows={rows} />
   return FEATURES.homeChampionsV2 ? <HonourRoll rows={rows} /> : <CurrentChampions rows={rows} now={now} />
 }
 

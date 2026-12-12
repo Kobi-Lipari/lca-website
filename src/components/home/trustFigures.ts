@@ -82,12 +82,15 @@ export function trustItems(figures: TrustFigures): TrustItem[] {
   return items
 }
 
+/** The items the lighter homepage's line leaves out: the founding year (said once, in the headline's line), the regions and the volunteers. */
+export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['founded', 'regions', 'volunteers']
+
 /**
  * The items shown at a width: those that show from it, in priority order,
  * less `dropped` from the end. The fallback raises `dropped` while the line
  * does not fit; the first item (the affiliate) is never dropped.
  */
-export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0): TrustItem[] {
-  const fit = trustItems(figures).filter((i) => width >= i.from)
+export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0, lighter = false): TrustItem[] {
+  const fit = trustItems(figures).filter((i) => width >= i.from && !(lighter && LIGHTER_LEAVES_OUT.includes(i.key)))
   return fit.slice(0, Math.max(1, fit.length - Math.max(0, dropped)))
 }

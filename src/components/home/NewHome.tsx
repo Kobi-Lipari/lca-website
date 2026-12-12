@@ -40,6 +40,8 @@ import { ChampionsBand } from '@/components/home/ChampionsBand'
 import { ClubsMapBand } from '@/components/home/ClubsMapBand'
 import { MembershipBand, MembershipBandGate } from '@/components/home/MembershipBand'
 import { stateChampionCount, type TrustFigures } from '@/components/home/trustFigures'
+import { LighterEvents } from '@/components/home/LighterEvents'
+import { lighterOn } from '@/components/home/lighterData'
 
 /** The pick the new top section draws while the calendar is on its way: no event, and nothing says so. */
 const WAITING = selectHomeHero<UnifiedTournament>([])
@@ -60,6 +62,8 @@ export function NewHome() {
 
   const { homeNewsV2, homeChampions, homeChampionsV2, homeTopV2, homeTrustLine, homeSidePanel, homeClubsV2 } = FEATURES
   const homeV2 = FEATURES.homeV2 && FEATURES.newLook
+  // The lighter homepage (homeLighter) is homeV2's page with less on it: five bands, and no News, which has its own page.
+  const lighter = lighterOn()
   // The parts that count the calendar (the status line, All N events, the list's heading, the side cards) need all of it;
   // the old page's list of the next few events keeps the short feed it has always asked for.
   const wantsWholeCalendar = homeV2 || homeSidePanel || homeTopV2
@@ -71,10 +75,11 @@ export function NewHome() {
       .then((d) => setEvents(louisianaFirst(d.tournaments ?? [])))
       .catch(() => { setEvents([]); setEventsFailed(true) })
     const limit = homeNewsV2 ? POSTS_V2 : POSTS_OLD
-    getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
+    if (lighter) setPosts([])
+    else getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
     if (needChampions) getChampions().then((d) => setChampions(d.champions)).catch(() => setChampions(null))
     if (needClubs) getClubs().then(setClubs).catch(() => setClubs(null))
-  }, [homeNewsV2, needChampions, needClubs, wantsWholeCalendar])
+  }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar])
 
   const pick = useMemo(() => (events ? selectHomeHero(events) : null), [events])
   const rows = useMemo(() => upcomingRows(events ?? [], pick?.event ? [pick.event.id] : []), [events, pick])
@@ -91,6 +96,19 @@ export function NewHome() {
     : homeTopV2 ? <HomeHero pick={WAITING} figures={homeTrustLine ? figures : undefined} calendar="loading" /> : <HomeHeroSkeleton />
   const list = <UpcomingList rows={rows} loading={events === null} data={homeSidePanel ? { events: events ?? [], clubs: clubs ?? [], champions: champions ?? [], failed: eventsFailed } : undefined} />
   const clubsBand = homeClubsV2 && <ClubsMapBand clubs={clubs} />
+
+  if (homeV2 && lighter) {
+    // Top, Start here (right under the trust line), Coming up with the club finder, the honour roll and membership.
+    return (
+      <div>
+        {hero}
+        <DoorsBand />
+        <LighterEvents events={events ?? []} clubs={clubs ?? []} loading={events === null} failed={eventsFailed} />
+        <ChampionsBand rows={champions ?? []} />
+        <MembershipBandGate />
+      </div>
+    )
+  }
 
   if (homeV2) {
     return (

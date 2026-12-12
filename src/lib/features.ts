@@ -154,6 +154,14 @@ const DECLARED = {
    */
   homeV2: true,
 
+  /**
+   * The lighter homepage: homeV2's page with less on it. Five bands (top, Start here, Coming up, honour roll, membership),
+   * the next four events only, one row of three chips, one side card, a one line club finder in place of the map and a
+   * smaller type scale. Not one of homeV2's parts: homeV2 does not turn it on, and it changes nothing unless homeV2 and the
+   * new look are on as well. Off until the association chooses it.
+   */
+  homeLighter: false,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
@@ -576,6 +584,11 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
   const out: Record<string, boolean> = { ...features }
   for (const key of HOME_V2_PART_KEYS) if (!except.has(key)) out[key] = true
   return out as Features
+}
+
+/** Whether the page is the lighter homepage: homeLighter on, on top of the new homepage (homeV2 with the new look). */
+export function lighterHomeOn(features: Features): boolean {
+  return features.homeLighter && features.homeV2 && features.newLook
 }
 
 /** The switches exactly as declared above, before homeV2 brings its parts with it. */
