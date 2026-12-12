@@ -1,6 +1,6 @@
 // functions/api/tournaments/[id]/remind.ts
 import type { Env } from '../../../types'
-import { verifySupabaseUser } from '../../../utils/auth'
+import { AuthUnavailableError, authUnavailableResponse, isResponse, requireUser, verifySupabaseUser } from '../../../utils/auth'
 import { finishProfileFirst, mustFinishProfile } from '../../../utils/finishProfile'
 import {
   errorResponse,
@@ -11,8 +11,8 @@ import {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
-  if (!user) return errorResponse('Unauthorized', 401)
+  const user = await requireUser(context.request, context.env)
+  if (isResponse(user)) return user
 
   const tournamentId = context.params.id as string
 
@@ -42,8 +42,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
-  if (!user) return errorResponse('Unauthorized', 401)
+  const user = await requireUser(context.request, context.env)
+  if (isResponse(user)) return user
 
   const tournamentId = context.params.id as string
   const id = `reminder-${user.id}-${tournamentId}`
@@ -56,7 +56,14 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
+  let user
+  try {
+    user = await verifySupabaseUser(context.request, context.env)
+  } catch (err) {
+    // Unknown is not "not opted in": say so, so the page keeps what it showed.
+    if (err instanceof AuthUnavailableError) return authUnavailableResponse()
+    throw err
+  }
   if (!user) return jsonResponse({ opted_in: false })
 
   const tournamentId = context.params.id as string
