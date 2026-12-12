@@ -28,6 +28,17 @@ export const LIGHTER_CHIPS: ReadonlyArray<{ label: string; filters: Partial<Tour
  */
 export const LIGHTER_SCALE = [12, 14, 16, 20, 24, 28, 36] as const
 
+/**
+ * The Start here links the lighter homepage leaves out, by door: each one is a second way to a page another link, the
+ * header or a band of the page already reaches (Join LCA is in the header and the membership band, Find a club in the
+ * first door and the club finder, Suggest a club on the Clubs page).
+ */
+export const LIGHTER_DOOR_DROPS: Readonly<Record<string, readonly string[]>> = {
+  play: ['Join LCA'],
+  child: ['Find a club'],
+  run: ['Suggest a club'],
+}
+
 /** A section heading in the scale. */
 export const LIGHTER_H2 = 'text-[24px] min-[601px]:text-[28px]'
 

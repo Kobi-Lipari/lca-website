@@ -12,7 +12,7 @@ import { DoorLinks } from '@/components/home/DoorLinks'
 import { DoorRows } from '@/components/home/DoorRows'
 import { doors, doorsV2 } from '@/components/home/doorsData'
 import { listClubTarget } from '@/components/home/listClubTarget'
-import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
+import { LIGHTER_DOOR_DROPS, LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
 import { DISPLAY } from '@/components/home/homeType'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
@@ -39,8 +39,8 @@ export function DoorsBandV2() {
           {list.map((d) => (
             <div key={d.id} className="rounded-[10px] border border-t-[3px] border-hairline border-t-gold bg-surface p-5">
               <h3 className={cn(DISPLAY, 'text-[20px] text-ink')}>{d.title}</h3>
-              <p className="mb-3 mt-1.5 text-sm leading-normal text-ink-muted">{d.note}</p>
-              <DoorRows door={d} />
+              {light ? <div className="mb-2" /> : <p className="mb-3 mt-1.5 text-sm leading-normal text-ink-muted">{d.note}</p>}
+              <DoorRows door={light ? { ...d, links: d.links.filter((l) => !LIGHTER_DOOR_DROPS[d.id]?.includes(l.label)) } : d} />
             </div>
           ))}
         </div>

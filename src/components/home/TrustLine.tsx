@@ -109,7 +109,8 @@ export function TrustLine({ figures, width, lighter = false }: { figures: TrustF
           style={{ color: LINE_ON_PHOTO }}
         >
           {items.map((item, i) => {
-            const entry = item.link ? navEntry(item.link) : null
+            // The lighter line is plain words: the header and the bands below already link to each of its pages.
+            const entry = item.link && !lighter ? navEntry(item.link) : null
             const href = entry?.href ?? null
             const body = <ItemBody item={item} phone={phone} lighter={lighter} />
             return (

@@ -82,8 +82,8 @@ export function trustItems(figures: TrustFigures): TrustItem[] {
   return items
 }
 
-/** The items the lighter homepage's line leaves out: the founding year (said once, in the headline's line), the regions and the volunteers. */
-export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['founded', 'regions', 'volunteers']
+/** The items the lighter homepage's line leaves out: the founding year (said once, in the headline's line), the champions (the honour roll says them), the regions and the volunteers. */
+export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['founded', 'champions', 'regions', 'volunteers']
 
 /**
  * The items shown at a width: those that show from it, in priority order,

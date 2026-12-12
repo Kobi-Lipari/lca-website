@@ -64,3 +64,9 @@ lca-db-backup-*.sql
 dist-a11y-event/
 test-results-event/
 dist-a11y-event-old/
+
+# The lighter homepage's two browser builds, their results and the pictures taken of them
+dist-home-current/
+dist-home-lighter/
+test-results-lighter/
+lighter-home-shots/

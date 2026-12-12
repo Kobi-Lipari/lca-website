@@ -306,7 +306,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             Find your next game in Louisiana.
           </h1>
           <p className={cn('max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
-            Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.
+            {lighter ? 'Tournaments, clubs and scholastic chess, run by volunteers since 1915.' : 'Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.'}
           </p>
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
