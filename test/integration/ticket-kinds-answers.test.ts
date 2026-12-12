@@ -36,7 +36,13 @@ import { holdsPresidentSeat } from '../../functions/utils/events/creation'
 import { seedAdmin, seedClub, seedDirector, seedMember, seedPresident, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
 
-beforeEach(resetHarness)
+// The public forms count by place and by address; each test starts with the counts clear and a fresh address.
+let formCounter = 0
+beforeEach(async () => {
+  resetHarness()
+  Object.assign(env, { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' })
+  await env.DB.prepare('DELETE FROM rate_limits').run()
+})
 
 interface TicketRow {
   id: string
@@ -51,7 +57,7 @@ const kindsOf = async (ticketId: string) =>
 
 /** What a visitor or a member types into either form, with the two columns added, in both spellings. */
 const formBody = (subject: string) => ({
-  name: 'Lee Visitor', email: 'lee.visitor@example.org', subject, body: 'Where is the playing hall?',
+  name: 'Lee Visitor', email: `lee.visitor${++formCounter}@example.org`, subject, body: 'Where is the playing hall?',
   kind: 'payout_request', about_id: 'tour-claimed', aboutId: 'tour-claimed',
 })
 
