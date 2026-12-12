@@ -6,7 +6,7 @@
 // normalised; a newer ask replaces an older, whose answer is dropped; and
 // an answer is kept for the visit, so going back over a text asks nothing.
 // The device's own matches (pages, regions, tools) show at once.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SearchResponse } from '@domain/contracts/search'
 import { useAuth } from '@/contexts/auth-context'
 import { fetchSearch } from '@/lib/searchApi'
@@ -26,6 +26,8 @@ export interface SearchState {
   readonly rows: readonly FlatRow[]
   /** The text is long enough to ask about. */
   readonly asked: boolean
+  /** Asks the server again for a text whose last ask failed. */
+  readonly retry: () => void
 }
 
 export function useSearch(text: string): SearchState {
@@ -34,7 +36,12 @@ export function useSearch(text: string): SearchState {
   const { loading: authLoading } = useAuth()
   const [answer, setAnswer] = useState<{ q: string; response: SearchResponse } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const last = useRef(0)
+  const retry = useCallback(() => {
+    setFailed(null)
+    setAttempt((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     if (q === null) return
@@ -58,13 +65,13 @@ export function useSearch(text: string): SearchState {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q])
+  }, [q, attempt])
 
   return useMemo(() => {
-    if (q === null) return { status: 'idle', groups: [], rows: [], asked: false }
+    if (q === null) return { status: 'idle', groups: [], rows: [], asked: false, retry }
     const current = KEPT.get(q) ?? (answer?.q === q ? answer.response : null)
     const groups = buildGroups(current?.groups ?? [], localMatches(text, authLoading ? [] : tools))
     const status: SearchStatus = current ? 'ready' : failed === q ? 'error' : 'loading'
-    return { status, groups, rows: flatten(groups, text), asked: true }
-  }, [q, answer, failed, text, tools, authLoading])
+    return { status, groups, rows: flatten(groups, text), asked: true, retry }
+  }, [q, answer, failed, text, tools, authLoading, retry])
 }

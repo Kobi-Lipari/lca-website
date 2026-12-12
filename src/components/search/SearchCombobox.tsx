@@ -16,7 +16,7 @@
 // with the text, so the keyboard reaches the page; when the text looks like
 // a name or a US Chess ID the row before it is the link out to US Chess's
 // own lookup. No name is matched here or on the server.
-import { useId, useState, type KeyboardEvent, type Ref } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ScrollPanel } from '@/components/ScrollPanel'
@@ -49,15 +49,28 @@ export function SearchCombobox({
   const navigate = useNavigate()
   const listId = useId()
   const [text, setText] = useState('')
-  const [active, setActive] = useState(-1)
+  // The row the arrow keys are on, by its id, so an answer that arrives while a row is chosen never moves the choice to another row.
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [closed, setClosed] = useState(false)
   const search = useSearch(text)
+  const field = useRef<HTMLInputElement | null>(null)
+  const setField = (node: HTMLInputElement | null) => {
+    field.current = node
+    if (typeof inputRef === 'function') inputRef(node)
+    else if (inputRef) inputRef.current = node
+  }
+  /** Asks again, and puts the focus back on the box, since the button that was pressed goes. */
+  function retry() {
+    search.retry()
+    field.current?.focus({ preventScroll: true })
+  }
 
   const lookup = search.rows.filter((row) => row.lookup)
   const results = search.rows.filter((row) => !row.lookup)
   const all: FlatRow = { id: 'all', title: `See all results for “${text.trim()}”`, href: searchAddress(text), group: 'lookup' }
   const extra: FlatRow[] = search.asked ? [...lookup, all] : []
   const walk: FlatRow[] = [...results, ...extra]
+  const active = activeId === null ? -1 : walk.findIndex((row) => row.id === activeId)
   const shown = search.asked && !(variant === 'popup' && closed)
   const empty = search.asked && search.status === 'ready' && results.length === 0
 
@@ -73,8 +86,11 @@ export function SearchCombobox({
       event.preventDefault()
       setClosed(false)
       const step = event.key === 'ArrowDown' ? 1 : -1
-      setActive((at) => (at < 0 ? (step === 1 ? 0 : walk.length - 1) : (at + step + walk.length) % walk.length))
+      const next = active < 0 ? (step === 1 ? 0 : walk.length - 1) : (active + step + walk.length) % walk.length
+      setActiveId(walk[next]?.id ?? null)
     } else if (event.key === 'Enter') {
+      // The Enter that ends a word being composed (an input method's) belongs to the method, not to the search.
+      if (event.nativeEvent.isComposing) return
       event.preventDefault()
       const row = shown && active >= 0 ? walk[active] : undefined
       if (row) choose(row)
@@ -86,7 +102,7 @@ export function SearchCombobox({
       if (shown) {
         event.preventDefault()
         setClosed(true)
-        setActive(-1)
+        setActiveId(null)
       } else if (text !== '') {
         event.preventDefault()
         setText('')
@@ -98,10 +114,10 @@ export function SearchCombobox({
 
   return (
     <div data-slot="search-combobox" data-variant={variant} className={cn('relative', className)}>
-      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-field bg-surface px-3 text-ink focus-within:ring-2 focus-within:ring-(--focus)">
+      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-field bg-surface px-3 text-ink">
         <SearchIcon aria-hidden="true" className="size-4 flex-none text-ink-muted" />
         <input
-          ref={inputRef}
+          ref={setField}
           type="text"
           role="combobox"
           aria-label={label}
@@ -118,7 +134,7 @@ export function SearchCombobox({
           maxLength={80}
           onChange={(event) => {
             setText(event.target.value)
-            setActive(-1)
+            setActiveId(null)
             setClosed(false)
           }}
           onKeyDown={onKeyDown}
@@ -132,12 +148,25 @@ export function SearchCombobox({
         (() => {
           const list = (
             <>
+              {search.status === 'loading' && (
+                <p data-slot="search-loading" aria-hidden="true" className="px-4 pt-3 pb-1 text-sm text-ink-muted">
+                  Searching…
+                </p>
+              )}
+              {search.status === 'error' && (
+                <p data-slot="search-error" className="px-4 pt-3 pb-1 text-sm text-ink-muted">
+                  Search is not available right now.{' '}
+                  <button type="button" onClick={retry} className="inline-flex min-h-11 items-center rounded-md px-1 font-semibold text-ink underline underline-offset-2">
+                    Try again
+                  </button>
+                </p>
+              )}
               {empty && (
                 <p data-slot="search-empty" className="px-4 pt-3 pb-1 text-sm text-ink-muted">
                   No results for “{text.trim()}”. Try fewer words, or see all results.
                 </p>
               )}
-              <ResultsListbox id={listId} groups={search.groups} extra={extra} activeIndex={active} onChoose={choose} onHover={setActive} label="Search results" />
+              <ResultsListbox id={listId} groups={search.groups} extra={extra} activeIndex={active} onChoose={choose} onHover={(at) => setActiveId(walk[at]?.id ?? null)} label="Search results" />
             </>
           )
           return variant === 'inline' ? (
