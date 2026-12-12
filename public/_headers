@@ -29,14 +29,12 @@
   Cache-Control: private, no-store
   X-Robots-Tag: noindex
 
-# Everything the build writes under /assets (the scripts, the stylesheet, the
-# fonts and the pictures the pages import) carries a hash of its own contents in
-# its name, so a changed file has a new address and a file at an address never
-# changes: browsers may keep it for a year without asking again. Nothing unhashed
-# may be put under /assets (public/ holds no assets folder; test/unit/assets-cache.test.ts
-# reads the built files and this rule).
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+# No long-cache rule is set for /assets (the hashed scripts, stylesheet, fonts and
+# pictures the build writes there), so Cloudflare's default caching applies to
+# them. Pages answers an address it holds no file for with the app's shell
+# (status 200, text/html), so a year-long rule on /assets/* would let a
+# missing file, asked for by a page from before a deploy, be kept as that HTML
+# for a year. test/unit/assets-cache.test.ts pins that no such rule is added.
 
 # Content-Security-Policy-Report-Only: every page. REPORT ONLY: the browser
 # checks each load against this list and logs what would have been blocked in
