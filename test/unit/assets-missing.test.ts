@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { onRequest } from '../../functions/assets/[[path]]'
+import { onRequestGet as onRequest, onRequestHead } from '../../functions/assets/[[path]]'
 
 const ROOT = join(__dirname, '../..')
 
@@ -71,6 +71,12 @@ describe('a file the build holds under /assets', () => {
     const res = await ask('/assets/font-abc123.woff2')
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('font')
+  })
+})
+
+describe('HEAD', () => {
+  it('is answered by the same handler', () => {
+    expect(onRequestHead).toBe(onRequest)
   })
 })
 

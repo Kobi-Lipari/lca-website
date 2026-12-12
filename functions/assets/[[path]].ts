@@ -26,7 +26,10 @@ export function isRealFile(res: Response): boolean {
   return res.status !== 404 && !(res.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')
 }
 
-export const onRequest: PagesFunction<Env> = async (context) => {
+const answer: PagesFunction<Env> = async (context) => {
   const res = context.env.ASSETS ? await context.env.ASSETS.fetch(context.request) : await context.next()
   return isRealFile(res) ? res : missingAsset()
 }
+
+export const onRequestGet = answer
+export const onRequestHead = answer
