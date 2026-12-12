@@ -182,7 +182,7 @@ describe('taking a game off the crosstable', () => {
     const { id } = await seedScannedGame({ memberId: owner, gameId: tg, linked: true })
     return { owner, tournamentId, id }
   }
-  const logRows = (id: string) => env.DB.prepare("SELECT actor_id, target_member_id, target_label, detail FROM admin_audit_log WHERE action = 'scanned_game_unlinked' AND json_extract(detail, '$.scanned_game_id') = ?")
+  const logRows = (id: string) => env.DB.prepare("SELECT actor_id, target_member_id, target_label, detail FROM admin_audit_log WHERE action = 'scanned_game_unlinked' AND json_extract(detail, '$.scanned_game_id') = ? ORDER BY rowid")
     .bind(id).all<Record<string, unknown>>()
 
   it('the owner takes it off, and the game stays private in My games', async () => {
