@@ -25,13 +25,33 @@ describe('TrustLine', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(count as number)
   })
 
+  const affiliate = () => document.querySelector('[data-trust="affiliate"]')!
+
   it('says the full affiliate words from 601 px and the shorter ones on a phone', () => {
     draw(820)
-    expect(screen.getByText('US Chess state affiliate')).toBeTruthy()
+    expect(affiliate().textContent).toBe('✓ US Chess state affiliate')
     cleanup()
     draw(390)
-    expect(screen.getByText('US Chess affiliate')).toBeTruthy()
-    expect(screen.queryByText('US Chess state affiliate')).toBeNull()
+    expect(affiliate().textContent).toBe('✓ US Chess affiliate')
+  })
+
+  it('draws the affiliate as the other items are drawn: leading words white, the rest in the line colour, no gold', () => {
+    draw(1440)
+    expect(affiliate().querySelector('b')!.textContent).toBe('US Chess')
+    expect(affiliate().querySelector('b')!.className).toContain('text-white')
+    expect(affiliate().innerHTML).not.toMatch(/E2C873|226,\s*200|gold/i)
+    expect(document.querySelector('[data-slot="home-trust-line"]')!.outerHTML).not.toMatch(/E2C873|226,\s*200|gold/i)
+  })
+
+  it('underlines a linked word only on hover and focus, never at rest', () => {
+    draw(1440)
+    const linked = screen.getAllByRole('link').map((a) => a.querySelector('span span, :scope > span > span:last-child')!.className)
+    expect(linked).toHaveLength(4)
+    for (const cls of linked) {
+      expect(cls).not.toMatch(/(^|\s)underline(\s|$)/)
+      expect(cls).toContain('group-hover:underline')
+      expect(cls).toContain('group-focus-visible:underline')
+    }
   })
 
   it('links the figures through the nav table and leaves the others plain', () => {
