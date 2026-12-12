@@ -49,6 +49,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Guests are fine here; a logged-in submitter gets member_id bound to the
   // ticket, which is what lets them open it again later from /support.
   const authed = await optionalAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
 
   const { ticketId, seat } = await createTicket(context.env, {
     name: body.name,
