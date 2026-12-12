@@ -156,7 +156,7 @@ describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks', () => 
       expect(sql, file).not.toMatch(/^\s*(?:DROP|ALTER|UPDATE|DELETE|INSERT)\b/m)
     }
     // The headers file named one address at checkpoint U; WS09 step 27 adds the Reply through LCA page's, after it.
-    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*', '/assets/*', '/*']) // the admin home's two rules follow (WS08, adminHome); then the long cache of the hashed files under /assets; then the report-only content security policy for every page
+    expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*', '/admin', '/admin/*', '/*']) // the admin home's two rules follow (WS08, adminHome); then the report-only content security policy for every page (no rule for /assets: a missing file would be kept as the site's HTML)
   })
 
   it('names what is owed before clubKeepers goes on as still open, step 15 by agreement, and the days for the merge', () => {
