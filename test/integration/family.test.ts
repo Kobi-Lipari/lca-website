@@ -82,13 +82,13 @@ describe('children on an account', () => {
     expect(res.status).toBe(409)
   })
 
-  it('refuses a USCF ID that already belongs to another account', async () => {
+  it('refuses a US Chess ID that already belongs to another account', async () => {
     const parent = await seedMember()
     await seedMember({ uscfId: '12345678' })
     const res = await invoke(childrenPost, { method: 'POST', as: parent, body: { fullName: 'Dup', uscfId: '12345678' } })
     expect(res.status).toBe(409)
     // The refusal reaches the page, so its words say US Chess.
-    expect(JSON.stringify(await res.json())).toContain('That USCF ID already belongs to')
+    expect(JSON.stringify(await res.json())).toContain('That US Chess ID already belongs to')
   })
 })
 
@@ -224,7 +224,7 @@ describe('registering a family in one checkout', () => {
     expect(n?.n).toBe(0)
   })
 
-  it('names the child who needs a USCF ID for a rated event', async () => {
+  it('names the child who needs a US Chess ID for a rated event', async () => {
     const parent = await seedMember({ uscfId: '44440000' })
     const kid = await addChild(parent, 'No Id Yet')
     const tournamentId = await seedTournament({ isRated: true })

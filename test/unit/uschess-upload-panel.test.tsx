@@ -70,7 +70,7 @@ describe('the US Chess upload card', () => {
     expect(players.value).toBe('N')
     // A grade-limited section starts as Scholastic.
     expect((within(sectionCard(card, 'K-5')).getByLabelText('Players') as HTMLSelectElement).value).toBe('S')
-    expect(within(card).getByLabelText("Other assistant TDs' USCF IDs (optional)")).toBeTruthy()
+    expect(within(card).getByLabelText("Other assistant TDs' US Chess IDs (optional)")).toBeTruthy()
     expect(within(card).queryByLabelText(/Scholastic event/)).toBeNull()
     expect(within(card).queryByText(/Crosstable mailed to/)).toBeNull()
   })

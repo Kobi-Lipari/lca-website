@@ -18,8 +18,8 @@ import { repDeclinedEmail, repNamedEmail, repRequestKeeperEmail } from '../../fu
 import { REGIONS } from '../../domain/clubs/regions'
 import { openRepRequests } from '../../functions/utils/clubs/repRequests'
 
-/** The old initials, but for the member number's name, the initials and "ID", which keeps them (decision 111). */
-const OLD_NAME = new RegExp(`\\b${'US' + 'CF'}\\b(?! IDs?\\b)`)
+/** The old initials, which no sentence of these files holds. */
+const OLD_NAME = new RegExp(`\\b${'US' + 'CF'}\\b`)
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
@@ -108,7 +108,7 @@ describe('the words of Ask to be its named rep', () => {
   })
 
   it('the question before Name as rep names the member directory straight after its first sentence, in each of its three forms', async () => {
-    const directory = `They will also be able to look up members in the member directory: names, email addresses and ${'US' + 'CF'} IDs.`
+    const directory = `They will also be able to look up members in the member directory: names, email addresses and US Chess IDs.`
     const first = 'Player One will be able to edit Example Knights Club\'s page, create its events and set their fees.'
     expect(words.nameQuestion('Player One', 'Example Knights Club')).toBe(`${first} ${directory}`)
     // The three forms as the rows are built: a plain member, a plain member on another club's roster, and a member who

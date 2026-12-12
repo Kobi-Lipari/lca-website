@@ -155,7 +155,7 @@ export function ManageStandingsTab({
                         <tr className="border-b bg-muted/50">
                           <th className="px-3 py-2">#</th>
                           <th className="px-3 py-2">Name</th>
-                          <th className="px-3 py-2">USCF ID</th>
+                          <th className="px-3 py-2">US Chess ID</th>
                           <th className="px-3 py-2">Rating</th>
                           <th className="px-3 py-2">Total</th>
                           {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (

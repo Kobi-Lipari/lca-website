@@ -241,11 +241,11 @@ const splitIds = (text: string) => text.split(',').map((x) => x.trim()).filter((
 export function settingsProblems(s: UploadSettings, report: ApiRatingReport): string[] {
   const out: string[] = []
   if (!/^[A-Z]\d{7}$/i.test(s.affiliateId.trim())) out.push('Affiliate ID: a letter and 7 digits, like A1234567.')
-  if (!ID8.test(s.chiefTdId.trim())) out.push("Chief TD's USCF ID: 8 digits.")
-  if (s.assistantTdId.trim() && !ID8.test(s.assistantTdId.trim())) out.push("Assistant TD's USCF ID: 8 digits, or leave it blank.")
+  if (!ID8.test(s.chiefTdId.trim())) out.push("Chief TD's US Chess ID: 8 digits.")
+  if (s.assistantTdId.trim() && !ID8.test(s.assistantTdId.trim())) out.push("Assistant TD's US Chess ID: 8 digits, or leave it blank.")
   const others = s.otherTdIds.trim()
   if (others && !(/^[\d,\s]*$/.test(others) && splitIds(others).every((id) => ID8.test(id)))) {
-    out.push("Other assistant TDs' USCF IDs: 8 digits each, separated by commas, or leave it blank.")
+    out.push("Other assistant TDs' US Chess IDs: 8 digits each, separated by commas, or leave it blank.")
   }
   if (!s.city.trim()) out.push('City: fill it in.')
   if (!/^[A-Z]{2}$/i.test(s.state.trim())) out.push('State: two letters, like LA.')

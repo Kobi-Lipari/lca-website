@@ -171,13 +171,13 @@ describe('POST /api/admin/tournaments/[id]/walk-ins contract', () => {
     const tournamentId = await seedTournament({ isRated: true })
     const noId = await invoke(walkInPost, { method: 'POST', as: admin, params: { id: tournamentId }, body: walkInBody('Open') })
     expect(noId.status).toBe(400)
-    expect(await expectContract(noId, errorBodySchema)).toEqual({ error: 'A USCF ID is required for walk-ins to rated tournaments.' })
+    expect(await expectContract(noId, errorBodySchema)).toEqual({ error: 'A US Chess ID is required for walk-ins to rated tournaments.' })
 
     const first = await invoke(walkInPost, { method: 'POST', as: admin, params: { id: tournamentId }, body: walkInBody('Open', { uscfId: '12345678' }) })
     expect(first.status).toBe(201)
     const again = await invoke(walkInPost, { method: 'POST', as: admin, params: { id: tournamentId }, body: walkInBody('U1200', { uscfId: '12345678' }) })
     expect(again.status).toBe(409)
-    expect(await expectContract(again, errorBodySchema)).toEqual({ error: 'A player with this USCF ID is already registered.' })
+    expect(await expectContract(again, errorBodySchema)).toEqual({ error: 'A player with this US Chess ID is already registered.' })
   })
 
   it('a full event and a missing event answer with { error }', async () => {

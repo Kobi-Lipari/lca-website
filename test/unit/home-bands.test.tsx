@@ -69,11 +69,11 @@ describe('Champions band', () => {
     inRouter(<ChampionsBand rows={rows} now={new Date('2026-12-11')} />)
     expect(screen.getByRole('heading', { name: 'Current champions' })).toBeTruthy()
   })
-  it('draws the honour roll with it on: four portraits, big years and decade links to the champions page', () => {
+  it('draws the honor roll with it on: four portraits, big years and decade links to the champions page', () => {
     flags.homeChampionsV2 = true
     inRouter(<ChampionsBand rows={rows} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Louisiana State Champions' })).toBeTruthy()
-    expect(screen.getByText('HONOUR ROLL'.toLowerCase(), { exact: false, selector: 'p' })).toBeTruthy()
+    expect(screen.getByText('HONOR ROLL'.toLowerCase(), { exact: false, selector: 'p' })).toBeTruthy()
     expect(screen.getByText('From 1915 to today')).toBeTruthy()
     const figures = screen.getAllByRole('figure')
     expect(figures.map((f) => f.textContent)).toEqual(['2026Dr. Robert Forney', '2025Nicholas Matta, FM', '1967Jude Acers', '1923Carlos Torre Repetto'])

@@ -10,7 +10,7 @@ import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const PARTS = /^([A-Z][a-z]{2}), ([A-Z][a-z]{2}) (\d{1,2})$/
-const DASH = "after:content-['\\2013']"
+const DASH = String.raw`after:content-['\2013']`
 
 const dayOf = (value: DateInput): string | null => {
   const p = zonedParts(value)
