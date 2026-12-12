@@ -93,11 +93,22 @@ async function rewriterAgrees(html: string): Promise<boolean> {
   return agrees
 }
 
+/** The text without the control characters nobody types: every one below a space but tab, line feed, form feed and carriage return, and delete. */
+function withoutControls(text: string): string {
+  let out = ''
+  for (const ch of text) {
+    const code = ch.charCodeAt(0)
+    const control = (code < 0x20 && code !== 9 && code !== 10 && code !== 12 && code !== 13) || code === 0x7f
+    if (!control) out += ch
+  }
+  return out
+}
+
 /** The document cleaned to what the editor writes, or null when it cannot be made safe to show. */
 export async function sanitizeDocumentHtml(html: string): Promise<string | null> {
   try {
     // A control character nobody types and a browser shows nothing for, but tab, line feed, form feed and carriage return.
-    let out = html.replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/g, '')
+    let out = withoutControls(html)
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       const next = await cleanOnce(out)
       if (next === out) return onlyKeptTags(out) && (await rewriterAgrees(out)) ? out : null
