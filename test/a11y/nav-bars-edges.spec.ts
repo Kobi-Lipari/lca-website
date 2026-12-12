@@ -6,8 +6,9 @@
 // drawer as they are drawn and used; this file holds what that leaves:
 //
 // - Log out in the sheet, for a person signed in, at 390 pixels: the person
-//   is signed out, the sheet closes with the focus back on Menu, the home
-//   page opens, the session is gone from the page and the sheet then offers
+//   is signed out, the sheet closes, the home page opens with the focus on
+//   its heading (as every new page does, src/components/RouteFocus.tsx), not
+//   left on Menu, the session is gone from the page and the sheet then offers
 //   Log in and Join LCA; the one call to the sign-in service is the
 //   library's own call to end the session.
 // - The page given back whole when the window crosses a line with the sheet
@@ -131,7 +132,7 @@ const focusedPart = (page: Page) =>
 test.describe('the tablet header, the app bar and the Menu sheet at their edges', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('a11y-on at 390 by 844, signed in as a member: Log out in the sheet signs the person out, closes the sheet with the focus on Menu and opens the home page; the session is gone, the sheet then offers Log in and Join LCA, and the one call to the sign-in service ends the session', async ({ page, external, baseURL }, testInfo) => {
+  test('a11y-on at 390 by 844, signed in as a member: Log out in the sheet signs the person out, closes the sheet and opens the home page with the focus on its heading, not left on Menu; the session is gone, the sheet then offers Log in and Join LCA, and the one call to the sign-in service ends the session', async ({ page, external, baseURL }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the app bar\'s sheet for someone signed in')
     const visit = await signInAs(page, navPersona('active-member'), baseURL!)
@@ -144,7 +145,9 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     await sheet.getByRole('button', { name: NEW_NAMES.logOut }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(menuSheet(page)).toHaveCount(0)
-    await expect(menu).toBeFocused()
+    // A new page takes the focus on its heading (src/components/RouteFocus.tsx), from the sheet as from anywhere.
+    await expect(page.locator('main h1').first()).toBeFocused()
+    await expect(menu).not.toBeFocused()
     await expect.poll(() => sessionInPage(page), 'the session gone from the page').toBeNull()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     // Signed out now: the sheet gives Log in and Join LCA, and no My LCA or Log out.
