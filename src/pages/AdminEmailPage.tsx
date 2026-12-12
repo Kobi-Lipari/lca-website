@@ -27,6 +27,7 @@ import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { scheduledForWords } from '@domain/mail/sendLater'
 import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
 import { groupStopWords } from '@domain/mail/groupSendWords'
+import { safeHtml } from '@/lib/safeHtml'
 import {
   getCampaigns,
   createCampaign,
@@ -140,13 +141,17 @@ function BrandedEmailPreview({ subject, bodyHtml, listFooter }: { subject: strin
           <h1 style={{ margin: '0 0 12px', fontSize: 18, color: LCA.navy, fontFamily: 'Georgia, serif' }}>
             {subject || 'Your subject line will appear here'}
           </h1>
-          <div
-            className="prose prose-sm max-w-none"
-            style={{ color: '#444', fontSize: 13, lineHeight: 1.6, minHeight: 60 }}
-            dangerouslySetInnerHTML={{
-              __html: bodyHtml || '<p style="color:#aaa;font-style:italic">Your message will appear here as you type.</p>',
-            }}
-          />
+          {bodyHtml ? (
+            <div
+              className="prose prose-sm max-w-none"
+              style={{ color: '#444', fontSize: 13, lineHeight: 1.6, minHeight: 60 }}
+              dangerouslySetInnerHTML={{ __html: safeHtml(bodyHtml) }}
+            />
+          ) : (
+            <div className="prose prose-sm max-w-none" style={{ color: '#444', fontSize: 13, lineHeight: 1.6, minHeight: 60 }}>
+              <p style={{ color: '#aaa', fontStyle: 'italic' }}>Your message will appear here as you type.</p>
+            </div>
+          )}
         </div>
         {/* Footer */}
         <div style={{ background: LCA.cream, borderTop: '1px solid #e0ddd5', padding: '16px 28px', textAlign: 'center' }}>
