@@ -266,7 +266,13 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/areas/households/components/FamilyViewBanner.tsx',
       'src/components/AnnouncementBanner.tsx',
       'src/components/ImpersonationBanner.tsx',
+      // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
+      'src/components/home/HomeHero.tsx',
+      'src/components/home/TrustLine.tsx',
       'src/components/layout/AboutMenu.tsx',
+      // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
+      'src/components/layout/ColophonFooter.tsx',
+      'src/components/layout/Masthead.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
       'src/components/layout/MyLcaMenu.tsx',
@@ -1066,8 +1072,32 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     const icons = pairs.filter((p) => p.words === 'text-gold-ink' && p.icon)
     // 80 until decision 119 took the contact page's map pin away with its State row.
     expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
-    // Gold-ink words: the word beside the News page's pin, under the new look.
-    expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/pages/NewsPage.tsx'])
+    // Gold-ink words: the word beside the News page's pin, and the homepage's event list and side cards, whose links
+    // and month names are gold ink words on the light grounds (the date blocks' month twice, the list's All tournaments,
+    // Details twice and the show-all button, and one link at the foot of each of four side cards), and the Start here band and News section (homeDoorsV2, homeNewsV2), and the honour roll's years and compact membership band's ticks and links (homeChampionsV2, homeMembershipV2), under the new look.
+    expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
+      'src/components/home/ChampionCard.tsx',
+      'src/components/home/ChampionsBand.tsx',
+      'src/components/home/DoorRows.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/MembershipBand.tsx',
+      'src/components/home/MembershipBand.tsx',
+      'src/components/home/MembershipBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/NewsBand.tsx',
+      'src/components/home/OrganizersCard.tsx',
+      'src/components/home/ScholasticCard.tsx',
+      'src/components/home/UpcomingList.tsx',
+      'src/components/home/UpcomingList.tsx',
+      'src/components/home/UpcomingList.tsx',
+      'src/components/home/UpcomingList.tsx',
+      'src/components/home/WeekendCard.tsx',
+      'src/pages/NewsPage.tsx',
+    ])
     const has = (file: string, words: string, tint: number) =>
       pairs.some((p) => p.where.startsWith(file) && p.words === words && p.layers.slice(1).some((l) => l.colour === '#c8a94a' && Math.abs(l.alpha - tint) < 1e-9))
     expect(has('src/components/StatusBadge.tsx', 'text-gold-ink-badge', 0.2)).toBe(true)

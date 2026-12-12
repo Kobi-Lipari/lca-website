@@ -16,7 +16,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 50) : 20
 
   const { results } = await context.env.DB.prepare(
-    `SELECT ${POST_LIST_COLUMNS} FROM lca_posts
+    `SELECT ${POST_LIST_COLUMNS}, facebook_url FROM lca_posts
       WHERE ${pagePostWhere()} AND ${postActiveWhere()}
       ORDER BY pinned DESC, published_at DESC, created_at DESC
       LIMIT ?`,

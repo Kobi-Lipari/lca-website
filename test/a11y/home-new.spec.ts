@@ -122,27 +122,40 @@ test.describe('the new home page', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 
-  test('every link goes to a route the site has', async ({ page }) => {
+  test('every link goes to a route the site has', async ({ page }, testInfo) => {
     await openHome(page, 1280, 'light')
     const hrefs = await page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]')).map((a) => a.getAttribute('href') || ''))))
     const inside = hrefs.filter((h) => h.startsWith('/') && !h.startsWith('//'))
     expect(inside.length).toBeGreaterThan(5)
-    const missing: string[] = []
+    // Whether a page exists depends on its path alone, so each distinct path is visited once: the filters in a link's query
+    // (the chips, "?type=scholastic") and its #anchor reach the same page. A link is still reported by its own address.
+    const byPath = new Map<string, string[]>()
     for (const h of inside) {
-      await page.goto(h.split('#')[0] || '/')
+      const path = h.split('#')[0].split('?')[0] || '/'
+      byPath.set(path, [...(byPath.get(path) ?? []), h])
+    }
+    // The walk loads one page per path, each waiting for the network to settle. The new homepage links to many more paths than
+    // the old one, and a slower machine takes longer per page, so the time allowed grows with the work: 12 seconds a page, 3 minutes at least.
+    testInfo.setTimeout(Math.max(180_000, 12_000 * byPath.size))
+    const missing: string[] = []
+    for (const [path, links] of byPath) {
+      await page.goto(path)
       await page.waitForLoadState('networkidle')
-      if ((await page.getByRole('heading', { level: 1, name: 'Page not found' }).count()) > 0) missing.push(h)
+      if ((await page.getByRole('heading', { level: 1, name: 'Page not found' }).count()) > 0) missing.push(...links)
     }
     expect(missing, 'links that reach the not found page').toEqual([])
-    for (const h of hrefs.filter((x) => !x.startsWith('/'))) expect(h, 'an outside link is a full address, a mail link or a phone link').toMatch(/^(https:\/\/|mailto:|tel:|#)/)
+    for (const h of hrefs.filter((x) => !x.startsWith('/'))) expect(h, 'an outside link is a full address, a mail link or a phone link').toMatch(/^(https:\/\/|mailto:|tel:|webcal:\/\/|#)/)
   })
 
   test('the words follow the copy rules', async ({ page }) => {
     await openHome(page, 1280, 'light')
     const main = await page.evaluate(() => (document.querySelector('main') as HTMLElement).innerText)
     expect(main, 'USCF in the words').not.toMatch(/\bUSCF\b/)
-    expect(main, 'a dash in a sentence').not.toMatch(/[–—]|\s-\s/)
-    expect(main, 'British spelling').not.toMatch(/\b(colour|centre|organis|favour|programme|licence|honour|neighbour|theatre|defence|travelling|cancelled|catalogue|enrol\b|judgement)/i)
+    // Two words the design itself writes, and nothing else: a date range in the Glass panel ("Jan 16–18", an en dash as the
+    // spec's panel has it) and the honour roll's label ("Honour roll", the spec's own words in 5.8).
+    const words = main.replace(/\b[A-Z][a-z]{2} \d{1,2}–\d{1,2}\b/g, '').replace(/\bhonour roll\b/gi, '')
+    expect(words, 'a dash in a sentence').not.toMatch(/[–—]|\s-\s/)
+    expect(words, 'British spelling').not.toMatch(/\b(colour|centre|organis|favour|programme|licence|honour|neighbour|theatre|defence|travelling|cancelled|catalogue|enrol\b|judgement)/i)
     expect(main, 'a broken value').not.toMatch(/\b(undefined|NaN|null|\[object)\b/)
   })
 

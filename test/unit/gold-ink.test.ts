@@ -422,7 +422,7 @@ describe('the command line', () => {
     expect(readFileSync(join(root, 'src/pages/Planted.tsx'), 'utf8')).toBe(before)
   }, 20_000)
 
-  it('--check on the real tree passes: 57 brand gold classes kept, 91 text-gold-ink in place, nothing left', () => {
+  it('--check on the real tree passes: 57 brand gold classes kept, 108 text-gold-ink in place, nothing left', () => {
     // 53 in 21 files until WS02 step 8, whose new footer adds its headings' one class, kept on the footer's
     // navy, which the codemod reads through bg-(--color-brand-navy) since that step. The Menu sheet's tiles design
     // (decision 118) adds two in a 23rd file on its band's navy, and four text-gold-ink icons on light grounds: its
@@ -430,8 +430,9 @@ describe('the command line', () => {
     // icon out of four heroes and changed the marks of the homepage's Facebook column, the contact page and the News page.
     // The event page (WS05, behind newEventPage) adds five brand gold uses on its band's navy in a 20th file, and two
     // text-gold-ink uses on the light venue card: its map pin and its directions link's hover.
+    // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four text-gold-ink uses on light grounds: the honour roll's big years, and the membership band's ticks, "See everything" link and Renew link.
     const r = run('--check')
     expect(r.status, r.stdout + r.stderr).toBe(0)
-    expect(r.stdout).toContain(`57 uses of ${GOLD} in 20 files: 0 on a light ground to rewrite to ${GOLD_INK}, 55 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 91 ${GOLD_INK} already in place.`)
+    expect(r.stdout).toContain(`57 uses of ${GOLD} in 20 files: 0 on a light ground to rewrite to ${GOLD_INK}, 55 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 108 ${GOLD_INK} already in place.`)
   }, 20_000)
 })

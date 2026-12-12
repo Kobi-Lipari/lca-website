@@ -8,12 +8,17 @@
 //     clock, whatever zone the visitor's device is in.
 //   - Type: all types, scholastic, open / adult, or blitz and rapid, and on
 //     its own "LCA hosted only", which goes with any of them.
+//   - Where: one town (city=New+Orleans) or one of the five regions
+//     (region=north-louisiana), and with it "Partner events only" (partner=1),
+//     the opposite of "LCA hosted only" (lca=1). The homepage's chips link here.
 //   - State, and the search words, as before.
 //   - The view: the calendar (the default) or the map.
 // Each filter lives in the page's address (tournamentQueryString), so a view
 // can be shared and the browser's Back button steps back through filters.
 // Values at their defaults are left out, so the bare /tournaments is the
 // default view.
+import { regionFromSlug, regionOfTown, regionSlug, sameTown } from '@domain/events/eventRegions'
+import type { Region } from '@domain/clubs/regions'
 import { zonedParts } from '@domain/format/date'
 import { matchesSearch, normalizeSearchText } from '@domain/format/searchText'
 import type { UnifiedTournament } from './clearinghouse'
@@ -34,6 +39,12 @@ export interface TournamentQuery {
   state: StateFilter
   /** The search box's words, as typed. */
   q: string
+  /** Only the events that are not hosted by the LCA (partner events). The opposite of lcaOnly; never on with it. */
+  partnerOnly: boolean
+  /** One town, as typed in the address ("New Orleans"); "" for any town. */
+  city: string
+  /** One of the five regions; null for any. */
+  region: Region | null
   /** US Chess rated only, behind FEATURES.tournamentQuickFilters. */
   rated: boolean
   /** Registers on this site only, behind FEATURES.tournamentQuickFilters. */
@@ -42,6 +53,7 @@ export interface TournamentQuery {
 
 export const DEFAULT_QUERY: TournamentQuery = {
   view: 'calendar', when: 'any', type: 'all', lcaOnly: false, state: 'LA', q: '', rated: false, here: false,
+  partnerOnly: false, city: '', region: null,
 }
 
 export const WHEN_OPTIONS: ReadonlyArray<{ value: WhenFilter; label: string }> = [
@@ -79,11 +91,16 @@ const oneOf = <T extends string>(values: readonly T[], raw: string | null, fallb
 /** The filters an address holds; anything missing or unknown is its default. */
 export function parseTournamentQuery(params: URLSearchParams): TournamentQuery {
   const state = params.get('state')
+  const lcaOnly = params.get('lca') === '1'
   return {
     view: oneOf(VIEWS, params.get('view'), DEFAULT_QUERY.view),
     when: oneOf(WHEN_OPTIONS.map((o) => o.value), params.get('when'), DEFAULT_QUERY.when),
     type: oneOf(TYPE_OPTIONS.map((o) => o.value), params.get('type'), DEFAULT_QUERY.type),
-    lcaOnly: params.get('lca') === '1',
+    lcaOnly,
+    // The opposite of lca=1: partner=1, or lca=0. Both together keep lca=1, which is the narrower reading.
+    partnerOnly: !lcaOnly && (params.get('partner') === '1' || params.get('lca') === '0'),
+    city: (params.get('city') ?? '').trim().replace(/\s+/g, ' ').slice(0, 80),
+    region: regionFromSlug(params.get('region')),
     // State codes are matched whatever their case: ?state=ms is Mississippi.
     state: oneOf(STATES, state && state.length === 2 ? state.toUpperCase() : state, DEFAULT_QUERY.state),
     q: params.get('q') ?? '',
@@ -101,6 +118,9 @@ export function tournamentQueryString(query: TournamentQuery): string {
   if (query.when !== DEFAULT_QUERY.when) params.set('when', query.when)
   if (query.type !== DEFAULT_QUERY.type) params.set('type', query.type)
   if (query.lcaOnly) params.set('lca', '1')
+  else if (query.partnerOnly) params.set('partner', '1')
+  if (query.city.trim() !== '') params.set('city', query.city.trim())
+  if (query.region) params.set('region', regionSlug(query.region))
   if (query.rated) params.set('rated', '1')
   if (query.here) params.set('here', '1')
   const text = params.toString()
@@ -111,7 +131,8 @@ export function tournamentQueryString(query: TournamentQuery): string {
 export function hasActiveFilters(query: TournamentQuery): boolean {
   return (
     query.q.trim() !== '' || query.state !== DEFAULT_QUERY.state || query.when !== DEFAULT_QUERY.when ||
-    query.type !== DEFAULT_QUERY.type || query.lcaOnly || query.rated || query.here
+    query.type !== DEFAULT_QUERY.type || query.lcaOnly || query.partnerOnly || query.city.trim() !== '' || query.region !== null ||
+    query.rated || query.here
   )
 }
 
@@ -122,7 +143,7 @@ export function clearedQuery(query: TournamentQuery): TournamentQuery {
 
 // ── The active filters, as chips (decision 120) ──────────────────────────────
 
-export type FilterKey = 'state' | 'when' | 'type' | 'lcaOnly' | 'rated' | 'here' | 'q'
+export type FilterKey = 'state' | 'when' | 'type' | 'lcaOnly' | 'partnerOnly' | 'city' | 'region' | 'rated' | 'here' | 'q'
 
 /** One filter that narrows the list: the words of its chip, and the name of the button that removes it. */
 export interface ActiveFilter {
@@ -145,6 +166,9 @@ export function activeFilters(query: TournamentQuery, quick = false): ActiveFilt
   if (query.when !== 'any') add('when', `When: ${WHEN_OPTIONS.find((o) => o.value === query.when)?.label ?? query.when}`, 'When')
   if (query.type !== 'all') add('type', `Type: ${TYPE_OPTIONS.find((o) => o.value === query.type)?.label ?? query.type}`, 'Type')
   if (query.lcaOnly) add('lcaOnly', 'Type: LCA hosted only', 'LCA hosted only')
+  if (query.partnerOnly) add('partnerOnly', 'Type: Partner events only', 'Partner events only')
+  if (query.city.trim() !== '') add('city', `Town: ${query.city.trim()}`, 'Town')
+  if (query.region) add('region', `Region: ${query.region}`, 'Region')
   if (quick && query.rated) add('rated', 'Type: US Chess rated', 'US Chess rated')
   if (quick && query.here) add('here', 'Type: Register on this site', 'Register on this site')
   if (query.q.trim() !== '') add('q', `Search: ${query.q.trim()}`, 'Search')
@@ -162,6 +186,9 @@ export function withoutFilter(query: TournamentQuery, key: FilterKey): Tournamen
     case 'when': return { ...query, when: 'any' }
     case 'type': return { ...query, type: 'all' }
     case 'lcaOnly': return { ...query, lcaOnly: false }
+    case 'partnerOnly': return { ...query, partnerOnly: false }
+    case 'city': return { ...query, city: '' }
+    case 'region': return { ...query, region: null }
     case 'rated': return { ...query, rated: false }
     case 'here': return { ...query, here: false }
     case 'q': return { ...query, q: '' }
@@ -294,9 +321,20 @@ export function isBlitzOrRapid(t: Pick<UnifiedTournament, 'name' | 'time_control
   return minutes !== null && minutes < 60
 }
 
-/** Whether the event is of the chosen type and, with lcaOnly, hosted by the LCA. */
-export function matchesType(t: UnifiedTournament, type: TypeFilter, lcaOnly = false): boolean {
+/** Whether the event is in the town asked for (any town when none is), ignoring case. */
+export function matchesCity(t: Pick<UnifiedTournament, 'city'>, city: string): boolean {
+  return city.trim() === '' || sameTown(t.city, city)
+}
+
+/** Whether the event's town is in the region asked for (any region when none is). A town no region lists is in none. */
+export function matchesRegion(t: Pick<UnifiedTournament, 'city'>, region: Region | null): boolean {
+  return region === null || regionOfTown(t.city) === region
+}
+
+/** Whether the event is of the chosen type and, with lcaOnly, hosted by the LCA, or, with partnerOnly, not hosted by it. */
+export function matchesType(t: UnifiedTournament, type: TypeFilter, lcaOnly = false, partnerOnly = false): boolean {
   if (lcaOnly && t.is_lca !== 1) return false
+  if (partnerOnly && t.is_lca === 1) return false
   switch (type) {
     case 'scholastic':
       return isScholasticTournament(t.name, t.sections)
@@ -347,7 +385,8 @@ export function registersHere(t: UnifiedTournament): boolean {
  */
 export function matchesAllButState(t: UnifiedTournament, query: TournamentQuery, nowMs: number = Date.now()): boolean {
   if (query.when !== 'past' && !matchesWhen(t, query.when, nowMs)) return false
-  if (!matchesType(t, query.type, query.lcaOnly)) return false
+  if (!matchesType(t, query.type, query.lcaOnly, query.partnerOnly)) return false
+  if (!matchesCity(t, query.city) || !matchesRegion(t, query.region)) return false
   if (query.rated && !isUscfRated(t)) return false
   if (query.here && !registersHere(t)) return false
   return searchKeeps(t, query.q)

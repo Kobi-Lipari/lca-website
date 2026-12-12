@@ -9,39 +9,14 @@
 // takes its post out, so the page never shows an empty or broken band. The
 // Instagram links in the header, menus and footer show either way.
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useInstagramPosts } from '@/components/useInstagramPosts'
 import { ArrowRight } from 'lucide-react'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
-import type { InstagramPost } from '@domain/contracts'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { photoName } from '@/lib/instagram'
 import { INSTAGRAM_URL } from '@/lib/nav'
-
-/** The posts, null while they load, and, when they are the saved copy (stale: true), the time it was saved. */
-function useInstagramPosts(limit: number): { posts: InstagramPost[] | null; savedAt: string | null } {
-  const [posts, setPosts] = useState<InstagramPost[] | null>(null)
-  const [savedAt, setSavedAt] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    fetch(`/api/instagram-posts?limit=${limit}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`instagram-posts ${res.status}`)
-        const data = (await res.json()) as { posts?: unknown; stale?: unknown; cachedAt?: unknown }
-        if (cancelled) return
-        const list = Array.isArray(data.posts) ? (data.posts as InstagramPost[]) : []
-        setPosts(list.filter((p) => p && typeof p.imageUrl === 'string' && typeof p.permalinkUrl === 'string').slice(0, limit))
-        setSavedAt(data.stale === true && typeof data.cachedAt === 'string' ? data.cachedAt : null)
-      })
-      .catch(() => {
-        if (!cancelled) setPosts([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [limit])
-  return { posts, savedAt }
-}
 
 export function InstagramFeed({ limit = 6 }: { limit?: number }) {
   const { posts: loaded, savedAt } = useInstagramPosts(limit)

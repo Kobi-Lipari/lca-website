@@ -858,6 +858,8 @@ const feedLcaEventSchema = z.strictObject({
   is_lca: z.literal(1),
   source: z.literal('lca'),
   registration_status: registrationStatusSchema,
+  registration_closes_at: wallClockTextSchema.nullable(),
+  registration_deadline: wallClockTextSchema.nullable(),
   entry_fee: dollarsSchema,
   sections: z.array(savedSectionSchema),
   rounds: z.number().int().min(0),

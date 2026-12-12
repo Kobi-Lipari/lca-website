@@ -15,7 +15,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
-    FEATURES: new Proxy(real.FEATURES, {
+    // The band as the news work wrote it: the part switches at their declared values (off), as before homeV2.
+    FEATURES: new Proxy({ ...real.DECLARED_SWITCHES, homeV2: false }, {
       get: (target, name) => (name === 'instagram' ? flags.instagram : name === 'feedStaleNote' ? false : Reflect.get(target, name)),
     }),
   }

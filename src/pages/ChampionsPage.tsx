@@ -47,7 +47,7 @@ function ChampionsHonorRollPage() {
     if (hash === '#scholastic-champions' || hash === '#state-champions') setTab(hash === '#scholastic-champions' ? 'scholastic' : 'state')
   }
   // An entry to move to once its tab is drawn: a jump from the reigning card, or the list an address names.
-  const pending = useRef<string | null>(hash === '#scholastic-champions' || hash === '#state-champions' ? hash.slice(1) : null)
+  const pending = useRef<string | null>(hash === '#scholastic-champions' || hash === '#state-champions' || /^#state-\d{4}s$/.test(hash) ? hash.slice(1) : null)
   const [jumps, setJumps] = useState(0)
   // In the heritage layout the cards and the lists' frames take the look's
   // hooks, and under the new look a thick-thin rule opens the page under its
