@@ -53,6 +53,9 @@ async function axeFindings(page: Page): Promise<string[]> {
   // Each run is made from the top of the page, as the first one is. With the page scrolled down at 1280 wide, axe flags
   // the Admin sidebar's own links for target size; that sidebar is not this tab's, and this change does not touch it.
   await page.evaluate(() => window.scrollTo(0, 0))
+  // axe reads the colours as they are drawn at that moment; a colour still fading (a link turning current) is not the
+  // page's colour. Nothing in the tab should still be moving, and the run waits for that rather than sampling a blend.
+  await page.waitForFunction(() => document.getAnimations().length === 0)
   const results = await new AxeBuilder({ page }).include('main').withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? 'no impact given'}) at ${n.target.map(String).join(' ')}`))
 }
