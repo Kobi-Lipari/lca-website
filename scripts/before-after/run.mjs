@@ -30,7 +30,10 @@ const OUT = path.resolve(opt('out', path.join(REPO, '.wrangler', 'before-after')
 const ONLY = opt('only', '')
 const WORK = opt('work', path.join(os.tmpdir(), 'lca-before-after'))
 const PORTS = { before: 4171, after: 4172 }
-const WIDTHS = [{ name: '1280', width: 1280, height: 900 }, { name: '390', width: 390, height: 844 }]
+const WIDTHS = [{ name: '1280', width: 1280, height: 900 }, { name: '390', width: 390, height: 844 },
+  { name: '360', width: 360, height: 780 }, { name: '820', width: 820, height: 1180 }, { name: '1440', width: 1440, height: 900 }]
+const BASE_WIDTHS = ['1280', '390']
+const widthsFor = (r) => r.widths ?? BASE_WIDTHS
 const SCHEMES = ['light', 'dark']
 
 const sh = (cmd, a, cwd = REPO, stdio = 'pipe') => execFileSync(cmd, a, { cwd, stdio, encoding: 'utf8' }).toString().trim()
@@ -41,7 +44,7 @@ const STATIC_PUBLIC = [
   '/', '/about', '/governance/board', '/champions', '/governance/bylaws', '/governance/minutes', '/meeting',
   '/tournaments', '/scholastic', '/clubs', '/clubs/suggest', '/news', '/scanner', '/membership', '/membership/success',
   '/contact', '/support', '/login', '/register', '/forgot-password', '/reset-password', '/donate/success',
-  '/run-a-tournament',
+  '/run-a-tournament', '/search', '/search?q=chess', '/search?q=zzzzqx',
   '/does-not-exist',
 ]
 // Behind sign-in. The 401 rule means these show whatever a signed-out visitor
@@ -55,7 +58,7 @@ async function liveJson(p) {
   try { const r = await fetch(LIVE + p); return r.ok ? await r.json() : null } catch { return null }
 }
 async function buildRoutes() {
-  const routes = STATIC_PUBLIC.map((p) => ({ path: p, group: 'public' }))
+  const routes = STATIC_PUBLIC.map((p) => ({ path: p, group: 'public', widths: p === '/' ? WIDTHS.map((w) => w.name) : undefined }))
   const clubs = (await liveJson('/api/clubs'))?.clubs ?? []
   for (const c of clubs.slice(0, 2)) routes.push({ path: `/clubs/${c.id}`, group: 'public' })
   const tours = (await liveJson('/api/tournaments'))?.tournaments ?? []
@@ -149,7 +152,7 @@ async function capture(browser, side, variant, routes, results) {
   await context.addInitScript((s) => { try { localStorage.setItem('lca-appearance', s) } catch { /* blocked */ } }, variant.scheme)
   await installRoutes(context)
   const base = `http://127.0.0.1:${PORTS[side]}`
-  for (const r of routes) {
+  for (const r of routes.filter((x) => widthsFor(x).includes(variant.w.name))) {
     const rec = { status: 'ok', finalPath: r.path, title: '', errors: 0, consoleErrors: 0, overflowX: 0, brokenImages: 0, textLen: 0, height: 0, words: [] }
     const page = await context.newPage()
     page.on('pageerror', () => { rec.errors++ })
@@ -159,6 +162,12 @@ async function capture(browser, side, variant, routes, results) {
     try {
       await page.goto(base + r.path, { waitUntil: 'load', timeout: 30000 })
       await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+      // Scroll down and back so lazy pictures load before the full-page picture.
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)) }
+        window.scrollTo(0, 0)
+      }).catch(() => {})
+      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
       await page.evaluate(MASK_DOM, MASK).catch(() => {})
       await page.waitForTimeout(400)
       rec.finalPath = new URL(page.url()).pathname
@@ -203,8 +212,9 @@ function note(rec) {
   return `<div class="meta">${bits.filter(Boolean).join(' · ')}</div>`
 }
 function writeReports(routes, results, refs) {
-  const variants = WIDTHS.flatMap((w) => SCHEMES.map((scheme) => ({ w, scheme })))
+  const allVariants = WIDTHS.flatMap((w) => SCHEMES.map((scheme) => ({ w, scheme })))
   for (const r of routes) {
+    const variants = allVariants.filter((v) => widthsFor(r).includes(v.w.name))
     const sections = variants.map((v) => {
       const k = (side) => `${r.slug}|${v.w.name}|${v.scheme}|${side}`
       const fig = (side, label) => `<figure><figcaption>${label}</figcaption><img loading="lazy" src="img/${r.slug}/${v.w.name}-${v.scheme}-${side}.png" alt="${label}, ${v.w.name} wide, ${v.scheme}">${note(results.get(k(side)))}</figure>`
@@ -219,7 +229,7 @@ function writeReports(routes, results, refs) {
     const inter = [...aw].filter((w) => bw.has(w)).length
     const union = bw.size + aw.size - inter
     const change = union ? Math.round((1 - inter / union) * 100) : 0
-    for (const v of variants) for (const side of ['before', 'after']) {
+    for (const v of allVariants.filter((v) => widthsFor(r).includes(v.w.name))) for (const side of ['before', 'after']) {
       const x = results.get(`${r.slug}|${v.w.name}|${v.scheme}|${side}`)
       if (!x) continue
       const where = `${r.path} ${v.w.name} ${v.scheme} ${side}`
@@ -239,7 +249,7 @@ function writeReports(routes, results, refs) {
     return `<tr><td><a href="${r.slug}.html">${esc(r.path)}</a></td><td>${r.group}</td><td>${esc(b?.finalPath ?? '')}</td><td>${esc(a?.finalPath ?? '')}${differs}</td><td>${metrics[i].change}%</td></tr>`
   }).join('\n')
   fs.writeFileSync(path.join(OUT, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Before and after</title><style>${CSS}</style>
-<h1>Before and after</h1><p>Before: ${esc(refs.before)} · After: ${esc(refs.after)} · ${routes.length} pages, 1280 and 390 wide, light and dark.</p>
+<h1>Before and after</h1><p>Before: ${esc(refs.before)} · After: ${esc(refs.after)} · ${routes.length} pages, 1280 and 390 wide (home also 360, 820, 1440), light and dark.</p>
 <h2>Checks (${flags.length})</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('') || '<li>none</li>'}</ul>
 <table><tr><th>Page</th><th>Kind</th><th>Before ends at</th><th>After ends at</th><th>Words changed</th></tr>${rows}</table>`)
 }
@@ -271,7 +281,7 @@ async function main() {
     const results = new Map()
     const jobs = []
     for (const side of ['before', 'after']) for (const w of WIDTHS) for (const scheme of SCHEMES) jobs.push(capture(browser, side, { w, scheme }, routes, results))
-    log(`capturing ${routes.length} pages x ${WIDTHS.length * SCHEMES.length} variants x 2 sides`)
+    log(`capturing ${routes.length} pages (home at ${WIDTHS.length} widths, others at ${BASE_WIDTHS.length}), light and dark, x 2 sides`)
     await Promise.all(jobs)
     await browser.close()
     writeReports(routes, results, { before: `${BEFORE_REF} (${builds.before.sha.slice(0, 9)})`, after: `${AFTER_REF} (${builds.after.sha.slice(0, 9)})` })
