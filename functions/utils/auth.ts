@@ -42,6 +42,50 @@ function bearerToken(request: Request): string | null {
   return authHeader.slice(7)
 }
 
+/** How long the sign-in service gets to answer before it counts as unreachable. */
+export const AUTH_SERVICE_TIMEOUT_MS = 8000
+
+/** Seconds a caller is told to wait before asking again when the sign-in service could not be reached. */
+export const AUTH_RETRY_AFTER_SECONDS = 5
+
+/**
+ * The sign-in service could not be asked (a network error, a timeout, a 5xx or a 429), so who the caller is
+ * stays unknown. That is neither "signed in" nor "signed out": a guard turns it into a 503, never a 401.
+ */
+export class AuthUnavailableError extends Error {
+  constructor(message = 'The sign-in service could not be reached') {
+    super(message)
+    this.name = 'AuthUnavailableError'
+  }
+}
+
+/** The 503 sent while the sign-in service cannot answer, with Retry-After. */
+export function authUnavailableResponse(): Response {
+  return jsonResponse(
+    { error: 'We could not reach the sign-in service just now. Please try again in a moment.', retryable: true },
+    503,
+    { 'Retry-After': String(AUTH_RETRY_AFTER_SECONDS) },
+  )
+}
+
+/**
+ * Whether an error from the sign-in service means it could not answer, as opposed to it answering no.
+ * A status of 0 (the library's own mark for a failed fetch), 408, 429 or any 5xx, and the library's
+ * retryable-fetch error, are unreachable; a 401, a 403 and any other answer are a real rejection.
+ */
+function authServiceUnreachable(error: { name?: string; status?: number }): boolean {
+  if (error.name === 'AuthRetryableFetchError') return true
+  const status = error.status
+  if (typeof status !== 'number') return false
+  return status === 0 || status === 408 || status === 429 || status >= 500
+}
+
+/**
+ * The signed-in user the request's token names, or null when there is no token or the sign-in service
+ * rejected it (401, 403 or another plain no). Throws AuthUnavailableError when the service could not be
+ * reached, so a caller never reads "unknown" as "signed out"; requireUser and optionalAuthedMember turn
+ * it into the 503.
+ */
 export async function verifySupabaseUser(
   request: Request,
   env: Env,
@@ -56,25 +100,39 @@ export async function verifySupabaseUser(
       autoRefreshToken: false,
       persistSession: false,
     },
+    // A service that never answers is cut off by the request itself (an abort signal, not a timer of ours), and
+    // the library reports the aborted fetch as a retryable error, which reads as unreachable below.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(AUTH_SERVICE_TIMEOUT_MS) }),
+    },
   })
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser(token)
-
-  if (error || !user) {
-    return null
+  let result: Awaited<ReturnType<typeof supabase.auth.getUser>>
+  try {
+    result = await supabase.auth.getUser(token)
+  } catch {
+    throw new AuthUnavailableError()
   }
 
-  return user
+  const { data, error } = result
+  if (error) {
+    if (authServiceUnreachable(error)) throw new AuthUnavailableError(error.message)
+    return null
+  }
+  return data?.user ?? null
 }
 
 export async function requireUser(
   request: Request,
   env: Env,
 ): Promise<User | Response> {
-  const user = await verifySupabaseUser(request, env)
+  let user: User | null
+  try {
+    user = await verifySupabaseUser(request, env)
+  } catch (err) {
+    if (err instanceof AuthUnavailableError) return authUnavailableResponse()
+    throw err
+  }
   if (!user) {
     return errorResponse('Unauthorized', 401)
   }
@@ -124,13 +182,22 @@ export async function requireActiveMember(
 /**
  * Resolves an optional session without failing the request. Endpoints that
  * accept both guests and members (contact form, ticket creation) use this so a
- * logged-in submitter gets their member_id attached to the ticket.
+ * logged-in submitter gets their member_id attached to the ticket. A token the sign-in service could not
+ * check gets the 503 as a Response, which the caller returns as is.
  */
 export async function optionalAuthedMember(
   request: Request,
   env: Env,
-): Promise<AuthedMember | null> {
-  const user = await verifySupabaseUser(request, env)
+): Promise<AuthedMember | Response | null> {
+  let user: User | null
+  try {
+    user = await verifySupabaseUser(request, env)
+  } catch (err) {
+    // A token was sent but could not be checked: unknown, not a guest. Asking the caller to try again keeps a
+    // member's message or gift from being filed as a guest's.
+    if (err instanceof AuthUnavailableError) return authUnavailableResponse()
+    throw err
+  }
   if (!user) return null
 
   let member = await getMemberById(env.DB, user.id)

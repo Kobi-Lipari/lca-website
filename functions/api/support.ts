@@ -1,6 +1,6 @@
 // functions/api/support.ts
 import type { Env } from '../types'
-import { optionalAuthedMember, verifySupabaseUser } from '../utils/auth'
+import { isResponse, optionalAuthedMember, requireUser } from '../utils/auth'
 import {
   errorResponse,
   handleOptions,
@@ -34,6 +34,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const authed = await optionalAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
 
   const { ticketId, seat } = await createTicket(context.env, {
     name: body.name,
@@ -52,8 +53,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
-  if (!user) return errorResponse('Unauthorized', 401)
+  const user = await requireUser(context.request, context.env)
+  if (isResponse(user)) return user
 
   // Get member email from D1
   const member = await context.env.DB.prepare(
