@@ -15,6 +15,7 @@
 // With NEWS_MIRROR_ON unset it writes no row at all.
 import { NEWS_MIRROR_ON } from './mirror'
 import { louisianaToday } from './dates'
+import { escapeHtmlText } from '../../../domain/format/html'
 
 export interface MirroredPost {
   /** The Facebook post's id. */
@@ -67,13 +68,9 @@ function summaryOf(message: string): string {
   return flat.length <= SUMMARY_MAX ? flat : `${flat.slice(0, SUMMARY_MAX - 1).trimEnd()}…`
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 /** The text as paragraphs, escaped: a mirrored post's body never carries markup from Facebook. */
 function bodyHtml(message: string): string {
-  return message.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')
+  return message.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${escapeHtmlText(p).replace(/\n/g, '<br>')}</p>`).join('')
 }
 
 export async function syncFacebookPosts(deps: SyncDeps): Promise<SyncSummary> {

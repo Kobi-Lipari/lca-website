@@ -41,6 +41,7 @@ import {
 } from '@domain/contracts'
 import { RESERVED_SLUGS } from '@domain/clubs/slug'
 import { EDITOR_LIMITS, EMAIL_FORM, LINK_WORDS, SLUG_FORM, WEB_ADDRESS_FORM, isWebAddress } from '@/areas/clubs/editor'
+import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 import { builder, setBy } from './helpers/tailwindPx'
 import { clubSaveServer } from './helpers/clubSaveServer'
 
@@ -522,7 +523,9 @@ describe('the club editor: the save\'s own rules, said before anything is sent',
       websiteUrl: CLUB_TEXT_LIMITS.websiteUrl, otherUrl: CLUB_TEXT_LIMITS.otherUrl,
     })
     expect(SLUG_FORM.source).toBe(CLUB_SLUG_FORM.source)
-    expect(read('functions/api/admin/clubs/[id].ts')).toContain(`if (body.contactEmail && !/${EMAIL_FORM.source}/.test(body.contactEmail)) {`)
+    expect(EMAIL_FORM).toBe(EMAIL_ADDRESS)
+    expect(read('functions/api/admin/clubs/[id].ts')).toContain('if (body.contactEmail && !EMAIL_ADDRESS.test(body.contactEmail)) {')
+    expect(read('functions/api/admin/clubs/[id].ts')).toContain("import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'")
   })
 
   it('says each field\'s limit in words under it, with the focus on the first, and sends nothing until each is within it', async () => {
