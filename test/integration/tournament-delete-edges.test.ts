@@ -12,15 +12,19 @@
 //   reads once before requireAdmin reads it again (the verify item
 //   "requireAdmin after requireAuthedMember"). So nothing about the event is
 //   read before requireAdmin has answered. The new handler adds two reads,
-//   and only when the six deletes run (functions/utils/payments/staleCheckouts.ts):
+//   and only when the deletes run (functions/utils/payments/staleCheckouts.ts):
 //   EVENT_CHECKOUTS_SQL, of the entries' open checkouts, just before the
 //   deletes, and, when there was one, UNNEEDED_CHECKOUTS_SQL, of which no
 //   entry still on the site needs, just after them, prepared as the delete
 //   hands the closing of them to waitUntil. The published event's entry has
-//   an open checkout, so both are seen. Every other statement, the deletes
-//   included, is today's in today's order.
+//   an open checkout, so both are seen. The deletes are the whole of
+//   EVENT_DELETES, run as one batch: today's six, in today's order, at its
+//   end, after the statements that take the event off scanned games and
+//   scan uploads and remove its follows, round publications and result
+//   reports (test/integration/event-delete-batch.test.ts). Every other
+//   statement is today's in today's order.
 // - Set, an LCA admin's answers are still those, with the entries counted
-//   after the event is read and the row in the activity log after the six
+//   after the event is read and the row in the activity log after the
 //   deletes. Every other caller who may not delete gets one answer, the same
 //   status, words and headers as today's "Forbidden", for an event that does
 //   not exist, another's hidden draft, a published event and the event a
@@ -46,7 +50,7 @@ import type { Env } from '../../functions/types'
 import { isResponse, requireAdmin } from '../../functions/utils/auth'
 import { errorResponse, jsonResponse } from '../../functions/utils/response'
 import { onRequestPost as createTournament } from '../../functions/api/admin/tournaments'
-import { onRequestDelete as deleteTournament, onRequestPatch as patchTournament } from '../../functions/api/admin/tournaments/[id]'
+import { EVENT_DELETES, onRequestDelete as deleteTournament, onRequestPatch as patchTournament } from '../../functions/api/admin/tournaments/[id]'
 import { onRequestGet as auditGet } from '../../functions/api/admin/audit'
 import {
   seedAdmin, seedClub, seedDirector, seedMember, seedPresident, seedRegistration, seedTournament, seedTournamentDirector,
@@ -103,15 +107,21 @@ const CHECKOUTS_READ = EVENT_CHECKOUTS_SQL.replace(/\s+/g, ' ').trim()
 /** Its read, after the deletes, of which of those checkouts no entry still on the site needs. */
 const UNNEEDED_READ = UNNEEDED_CHECKOUTS_SQL.replace(/\s+/g, ' ').trim()
 
+/** The new handler's whole delete, EVENT_DELETES, as traced keeps each statement. */
+const DELETES_NOW = EVENT_DELETES.map((s) => s.replace(/\s+/g, ' ').trim())
+
 /**
- * Today's statements with the checkout reads put in, when the six deletes run: the first just before them, and,
- * when the event had an open checkout, the second just after them. What the new handler prepares.
+ * Today's statements with today's six deletes made the new handler's whole delete, and the checkout reads put in: the
+ * first just before the deletes, and, when the event had an open checkout, the second just after them. What the new
+ * handler prepares. Today's six are the last six of the new delete, word for word and in today's order.
  */
-function withCheckoutsRead(statements: string[], open: boolean): string[] {
+function withDeletesNow(statements: string[], open: boolean): string[] {
   const at = statements.findIndex((s) => s.startsWith('DELETE FROM '))
   if (at < 0) return statements
   const after = statements.findIndex((s) => s === 'DELETE FROM tournaments WHERE id = ?') + 1
-  return [...statements.slice(0, at), CHECKOUTS_READ, ...statements.slice(at, after), ...(open ? [UNNEEDED_READ] : []), ...statements.slice(after)]
+  expect(statements.slice(at, after).map(kindOf)).toEqual(SIX_DELETES)
+  expect(DELETES_NOW.slice(-SIX_DELETES.length)).toEqual(statements.slice(at, after))
+  return [...statements.slice(0, at), CHECKOUTS_READ, ...DELETES_NOW, ...(open ? [UNNEEDED_READ] : []), ...statements.slice(after)]
 }
 
 /** The kind of event whose entry has an open checkout. */
@@ -294,10 +304,10 @@ describe('with CREATION_ROLES_ON unset, the delete is today\'s, byte for byte', 
         expect(await wire(now.result.response), label).toEqual(await wire(today.result.response))
         expect(await under(b), label).toEqual(await under(a))
         expect(await logRows(), label).toBe(logBefore)
-        // The same statements in the same order, but for the one more read of the caller's own row and the read of
-        // the entries' open checkouts just before the deletes.
+        // The same statements in the same order, but for the one more read of the caller's own row, the read of the
+        // entries' open checkouts just before the deletes, and the whole delete in place of today's six.
         const others = (statements: string[]) => statements.filter((s) => s !== MEMBER_READ)
-        expect(others(now.statements), label).toEqual(withCheckoutsRead(others(today.statements), kind === PUBLISHED))
+        expect(others(now.statements), label).toEqual(withDeletesNow(others(today.statements), kind === PUBLISHED))
         const reads = (statements: string[]) => statements.filter((s) => s === MEMBER_READ).length
         expect(reads(now.statements), label).toBe(reads(today.statements) === 0 ? 0 : reads(today.statements) + 1)
         // Nothing reads the seat, counts the entries or writes the log.
@@ -326,7 +336,7 @@ describe('with CREATION_ROLES_ON set, an LCA admin\'s delete answers as today an
     flags.rolesOn = true
   })
 
-  it('with and without two-step sign-in, for every kind of event, the answer and the rows are today\'s; a delete that happens counts the entries after the event is read and writes one row after the six deletes', async () => {
+  it('with and without two-step sign-in, for every kind of event, the answer and the rows are today\'s; a delete that happens counts the entries after the event is read, runs the whole delete and writes one row after it', async () => {
     for (const aal of ['aal2', 'aal1'] as const) {
       for (const kind of KINDS) {
         const admin = await seedAdmin()
@@ -346,7 +356,9 @@ describe('with CREATION_ROLES_ON set, an LCA admin\'s delete answers as today an
         const expected = today.statements.filter((s) => s !== MEMBER_READ).map(kindOf)
         if (deleted) {
           expected.splice(expected.indexOf('event') + 1, 0, 'entries')
-          expected.splice(expected.indexOf('delete registrations'), 0, 'checkouts')
+          const at = expected.indexOf('delete registrations')
+          expect(expected.slice(at, at + SIX_DELETES.length), label).toEqual(SIX_DELETES)
+          expected.splice(at, SIX_DELETES.length, 'checkouts', ...DELETES_NOW.map(kindOf))
           if (kind === PUBLISHED) expected.splice(expected.indexOf('delete tournaments') + 1, 0, 'unneeded')
           expected.push('log')
         }
@@ -422,11 +434,13 @@ describe('with CREATION_ROLES_ON set, a creator\'s delete', () => {
       const { result, statements } = await traced(() => remove(deleteTournament, id, creator, 'aal1'))
       expect(result.status, grant).toBe(200)
       expect(await result.json(), grant).toEqual({ success: true })
-      // Read before any delete: the event, its entries and the person's seat; then today's six, then the row.
+      // Read before any delete: the event, its entries and the person's seat; then the whole delete, then the row.
       const kinds = statements.map(kindOf).filter((k) => k !== 'member')
+      const deletes = DELETES_NOW.map(kindOf)
       expect(kinds.slice(0, 2), grant).toEqual(['event', 'entries'])
-      expect(kinds.slice(-7), grant).toEqual([...SIX_DELETES, 'log'])
-      expect(kinds.indexOf('seat'), grant).toBeLessThan(kinds.indexOf(SIX_DELETES[0]))
+      expect(kinds.slice(-(deletes.length + 1)), grant).toEqual([...deletes, 'log'])
+      expect(deletes.slice(-SIX_DELETES.length), grant).toEqual(SIX_DELETES)
+      expect(kinds.indexOf('seat'), grant).toBeLessThan(kinds.indexOf(deletes[0]))
       expect(await under(id), grant).toEqual({
         tournaments: 0, registrations: 0, tournament_games: 0, tournament_directors: 0, tournament_reminders: 0,
         tournament_attendee_reminders: 0, tournament_sections: 0, tournament_schedules: 0,

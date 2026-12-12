@@ -337,11 +337,29 @@ async function entryCount(db: D1Database, tournamentId: string): Promise<number>
 }
 
 /**
- * The six deletes of an event, in the order they run: the rows under it, then the event's own row. The admin's member
- * delete (functions/api/admin/members/[id].ts) runs the same six for each empty event the deleted member made and the
- * admin chose to delete, each ending "= ?" so that delete can read the events from its choices instead.
+ * Everything an event's delete changes, in the order it runs, ending with the event's own row. Both paths run the whole
+ * list as one batch, so either all of it happens or none of it does: before, the admin's path ran six deletes one at a
+ * time and missed the round publications and the scan uploads, whose references to the event have no cascade, so the
+ * event's own row could fail to delete after its entries and games were already gone.
+ *
+ * - A member's scanned game stays in their My games: one tied to a game of the event is untied, as the crosstable's
+ *   Unlink unties it, and the event's scan uploads are kept with the event taken off them (the database already clears
+ *   their game when the event's games go). The uploads hold the games and their photos, which the scan retention and a
+ *   member's own delete look after.
+ * - Follows of the event go, since there is nothing left to follow.
+ * - The round publications and result reports go (a report also goes with its game, by cascade), then the entries (with their round email opt-outs, which cascade), the
+ *   games, the directors and the reminders, then the event; its sections, schedules and entrant mail cascade from it,
+ *   and a state champion row keeps its title with the event taken off it.
+ * - Money records stay: payments and household orders name the event or its entries without a database reference, and
+ *   are kept as the record of what was paid, as payments always were.
  */
 export const EVENT_DELETES = [
+  `UPDATE scanned_games SET linked_at = NULL, linked_by = NULL, hidden_by_opponent_at = NULL, hidden_by = NULL, updated_at = datetime('now')
+    WHERE linked_at IS NOT NULL AND game_id IN (SELECT id FROM tournament_games WHERE tournament_id = ?)`,
+  'UPDATE scan_jobs SET tournament_id = NULL WHERE tournament_id = ?',
+  "DELETE FROM follows WHERE target_kind = 'event' AND target_key = ?",
+  'DELETE FROM round_publications WHERE tournament_id = ?',
+  'DELETE FROM result_reports WHERE tournament_id = ?',
   'DELETE FROM registrations WHERE tournament_id = ?',
   'DELETE FROM tournament_games WHERE tournament_id = ?',
   'DELETE FROM tournament_directors WHERE tournament_id = ?',
@@ -349,6 +367,11 @@ export const EVENT_DELETES = [
   'DELETE FROM tournament_attendee_reminders WHERE tournament_id = ?',
   'DELETE FROM tournaments WHERE id = ?',
 ] as const
+
+/** The event's delete as statements bound to the event, for one batch. */
+function eventDeletes(db: D1Database, tournamentId: string): D1PreparedStatement[] {
+  return EVENT_DELETES.map((statement) => db.prepare(statement).bind(tournamentId))
+}
 
 /**
  * What the guard of a creator's delete raises: json_extract with a malformed
@@ -451,9 +474,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     // payment on it is still recorded, with the same note to the organizers.
     const checkouts = await eventCheckoutSessions(context.env.DB, tournamentId)
 
-    // One statement at a time, in today's order, as before.
-    let removed: D1Result | undefined
-    for (const statement of EVENT_DELETES) removed = await context.env.DB.prepare(statement).bind(tournamentId).run()
+    // The whole delete in one batch: all of it or, if any statement fails, none of it.
+    const removed = (await context.env.DB.batch(eventDeletes(context.env.DB, tournamentId))).at(-1)
     expireUnneededCheckoutsLater(context, context.env.DB, checkouts, [])
 
     // An admin's delete sent twice at once is logged by the one that took the event's row.
@@ -472,13 +494,13 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     return errorResponse('Forbidden', 403)
   }
 
-  // The same six deletes, in one batch led by draftGuard, which checks the
+  // The same delete, in one batch led by draftGuard, which checks the
   // draft again as the batch runs.
   let results: D1Result[]
   try {
     results = await context.env.DB.batch([
       draftGuard(context.env.DB, tournamentId, existing.club_id),
-      ...EVENT_DELETES.map((statement) => context.env.DB.prepare(statement).bind(tournamentId)),
+      ...eventDeletes(context.env.DB, tournamentId),
     ])
   } catch (err) {
     if (isDraftChanged(err)) return errorResponse('Forbidden', 403)
