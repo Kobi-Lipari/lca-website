@@ -46,6 +46,8 @@ export const WHOLE_STATE = 'All of Louisiana'
 
 /** The map's name, for a screen reader. */
 export const MAP_NAME = 'Map of the clubs'
+/** The placeholder's button, before the map's script is fetched. */
+export const LOAD_MAP = 'Show the map'
 
 /** The link before the list that goes straight to the map. */
 export const SKIP_TO_MAP = 'Skip to the map'

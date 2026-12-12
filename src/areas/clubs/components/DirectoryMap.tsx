@@ -69,7 +69,7 @@ import {
   PIN_GAP,
   PIN_RING,
 } from '@/areas/clubs/directoryPins'
-import { MAP_NAME, WHOLE_STATE } from '@/areas/clubs/directoryWords'
+import { LOAD_MAP, MAP_NAME, WHOLE_STATE } from '@/areas/clubs/directoryWords'
 import { LCA } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
@@ -335,6 +335,9 @@ function GoogleMap(props: DirectoryMapProps) {
   const mapObj = useRef<google.maps.Map | null>(null)
   const layer = useRef<google.maps.OverlayView | null>(null)
   const [loaded, setLoaded] = useState(false)
+  // Google's script is asked for only once the map is near the window, the visitor presses the placeholder's button, or
+  // the page picks a club or a place; until then the frame holds its final size, so nothing moves when the map arrives.
+  const [armed, setArmed] = useState(false)
   // Each move of the map draws the pins again where it now puts them.
   const [, setMoves] = useState(0)
   // What the map was last framed on: the whole state, or a place by its key; and the place as the page now gives it.
@@ -342,9 +345,47 @@ function GoogleMap(props: DirectoryMapProps) {
   const focus = useRef(props.focus ?? null)
   focus.current = props.focus ?? null
 
+  const chosen = props.selectedId !== null || props.focus != null
   useEffect(() => {
-    loadMapsScript(apiKey, () => setLoaded(true))
-  }, [apiKey])
+    if (chosen) setArmed(true)
+  }, [chosen])
+
+  // Near the window: when the page has finished loading and the browser is idle, so the list paints first.
+  useEffect(() => {
+    const el = frame.current
+    if (armed || !el) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setArmed(true)
+      return
+    }
+    let timer: number | undefined
+    let stopped = false
+    const arm = () => {
+      if (stopped) return
+      if (window.requestIdleCallback) timer = window.requestIdleCallback(() => setArmed(true), { timeout: 1500 })
+      else timer = window.setTimeout(() => setArmed(true), 200)
+    }
+    const watch = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      watch.disconnect()
+      if (document.readyState === 'complete') arm()
+      else window.addEventListener('load', arm, { once: true })
+    }, { rootMargin: '300px 0px' })
+    watch.observe(el)
+    return () => {
+      stopped = true
+      watch.disconnect()
+      window.removeEventListener('load', arm)
+      if (timer !== undefined) {
+        if (window.cancelIdleCallback) window.cancelIdleCallback(timer)
+        else window.clearTimeout(timer)
+      }
+    }
+  }, [armed, frame])
+
+  useEffect(() => {
+    if (armed) loadMapsScript(apiKey, () => setLoaded(true))
+  }, [apiKey, armed])
 
   useEffect(() => {
     if (!loaded || !mapRef.current || mapObj.current) return
@@ -452,7 +493,13 @@ function GoogleMap(props: DirectoryMapProps) {
       )}
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading map...</p>
+          {armed ? (
+            <p className="text-sm text-muted-foreground">Loading map...</p>
+          ) : (
+            <button type="button" data-map-load="true" onClick={() => setArmed(true)} className="inline-flex min-h-11 items-center rounded-md bg-surface px-4 text-sm font-semibold text-ink shadow-md ring-1 ring-black/5 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-brand-navy">
+              {LOAD_MAP}
+            </button>
+          )}
         </div>
       )}
     </div>

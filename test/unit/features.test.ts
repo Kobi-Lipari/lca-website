@@ -170,7 +170,7 @@ const PAGE_HEADER_SEAL = ['pageHeaderSeal'] as const
  */
 const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 
-/** The sign-in library loaded after the first paint: off until it has been checked on a preview. Site only. */
+/** The sign-in library loaded after the first paint, and at once for a stored session or a sign-in link. On. Site only. */
 const LAZY_AUTH = ['lazyAuth'] as const
 
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
@@ -185,9 +185,9 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
-  it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
+  it.each(LAZY_AUTH)('%s exists, is a boolean and is on', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(HOME_TOP)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
