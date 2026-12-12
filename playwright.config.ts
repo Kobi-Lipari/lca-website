@@ -161,6 +161,14 @@ function selectedProjects(): string[] | 'all' {
 const selected = selectedProjects()
 const wants = (prefix: string) => selected === 'all' || selected.some((name) => name.startsWith(prefix) || name.includes('*'))
 
+/**
+ * Whether a run starts this build's server: when every project is asked for,
+ * when a name asked for holds a *, or when this build's own project is asked
+ * for by its whole name. A run that asks for some builds alone, as each of
+ * CI's accessibility jobs does, starts their servers and no other.
+ */
+const startsServer = (name: string) => selected === 'all' || selected.some((asked) => asked === name || asked.includes('*'))
+
 const e2eBaseURL = wants('e2e') ? checkE2EBaseUrl(process.env.E2E_BASE_URL) : undefined
 
 const chromiumPath = process.env.PW_CHROMIUM_PATH
@@ -201,7 +209,7 @@ export default defineConfig({
     },
   ],
   webServer: wants('a11y')
-    ? A11Y_ALL_VARIANTS.filter((variant) => (variant.name !== A11Y_CLUBS_VARIANT.name || wants(A11Y_CLUBS_VARIANT.name)) && (variant.name !== A11Y_EMAIL_VARIANT.name || wants(A11Y_EMAIL_VARIANT.name)) && (variant.name !== A11Y_HOME_VARIANT.name || wants(A11Y_HOME_VARIANT.name)) && (variant.name !== A11Y_NEWS_VARIANT.name || wants(A11Y_NEWS_VARIANT.name)) && (variant.name !== A11Y_LIVE_VARIANT.name || wants(A11Y_LIVE_VARIANT.name)) && (variant.name !== A11Y_MEMBERSHIP_VARIANT.name || wants(A11Y_MEMBERSHIP_VARIANT.name)) && (variant.name !== A11Y_MASTHEAD_VARIANT.name || wants(A11Y_MASTHEAD_VARIANT.name)) && (!SEAL_NAMES.includes(variant.name) || wants(variant.name)) && (variant.name !== A11Y_SCHOLASTIC_VARIANT.name || wants(A11Y_SCHOLASTIC_VARIANT.name)) && (variant.name !== A11Y_TOURNAMENTS_VARIANT.name || wants(A11Y_TOURNAMENTS_VARIANT.name)) && (variant.name !== A11Y_FOLLOWS_VARIANT.name || wants(A11Y_FOLLOWS_VARIANT.name))).map((variant) => {
+    ? A11Y_ALL_VARIANTS.filter((variant) => startsServer(variant.name)).map((variant) => {
       // The clubs server runs from its copy of functions/, so it reaches the
       // build and its database by their full paths.
       const from = 'serveFrom' in variant ? variant.serveFrom : null
