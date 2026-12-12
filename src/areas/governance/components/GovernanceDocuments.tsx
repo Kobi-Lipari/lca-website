@@ -20,6 +20,7 @@ import { ACCEPTED_UPLOAD_TYPES, stripDocumentExtension } from '@/lib/documentUpl
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { previewSnippet } from '@/areas/governance/previewText'
+import { safeHtml } from '@/lib/safeHtml'
 
 /**
  * The editor is admin-only, and TipTap is not small.
@@ -133,7 +134,7 @@ function DocumentCard({
       {layout === 'accordion' ? (
         <div id={bodyId} hidden={!expanded} className="px-4 pb-4 pt-1">
           {expanded && (doc.content ? (
-            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: doc.content }} />
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(doc.content) }} />
           ) : (
             <div className="flex items-center gap-2 text-sm">
               <FileText className="size-3.5 text-muted-foreground" />
@@ -146,7 +147,7 @@ function DocumentCard({
           {doc.content ? (
             <div id={bodyId}>
               {expanded ? (
-                <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: doc.content }} />
+                <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(doc.content) }} />
               ) : (
                 <p className="text-sm leading-relaxed text-foreground line-clamp-4">{snippet}</p>
               )}
