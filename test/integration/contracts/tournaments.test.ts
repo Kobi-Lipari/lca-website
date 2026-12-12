@@ -457,8 +457,8 @@ describe('GET /api/clearinghouse contract', () => {
     const { tournamentId } = await seedPlayedEvent({ clubId })
     await env.DB.prepare(`UPDATE tournaments SET status = 'upcoming' WHERE id = ?`).bind(tournamentId).run()
     const draft = await seedTournament({ name: 'Secret draft', isVisible: false })
-    // The read keeps a partner event from SQLite's own today on (start_date >= date('now')), which a fake JavaScript
-    // clock does not move, so the event's days are built from the real today: always a month to come.
+    // The read keeps a partner event through its last day in Central time, by the real clock here, so the event's days
+    // are built from the database's real today: always a month to come.
     await env.DB.prepare(
       `INSERT INTO clearinghouse (id, name, start_date, end_date, organizer, city, state, venue, rating_system, eligibility, contact, link, is_lca)
        VALUES ('ch-1', 'Gulf Coast Open', date('now', '+30 days'), date('now', '+31 days'), 'Gulf Coast CC', 'Mobile', 'AL', NULL, 'US Chess', 'Open', 'td@example.org', 'https://example.org/gco', 0)`,
