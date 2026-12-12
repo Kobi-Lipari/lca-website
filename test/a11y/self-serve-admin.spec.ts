@@ -9,7 +9,7 @@
 // - the page does not scroll sideways, raises no script error, and asks no host but the local server.
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from './support'
+import { expect, openDrawn, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }]
@@ -22,8 +22,7 @@ for (const size of SIZES) {
       page.on('pageerror', (e) => errors.push(e.message))
       await page.setViewportSize(size)
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-      await page.goto('/__fixtures/self-serve')
-      await expect(page.getByRole('heading', { name: 'Add an external tournament' })).toBeVisible({ timeout: 15_000 })
+      await openDrawn(page, '/__fixtures/self-serve', [page.getByRole('heading', { name: 'Add an external tournament' })], { assets: true })
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
 
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()

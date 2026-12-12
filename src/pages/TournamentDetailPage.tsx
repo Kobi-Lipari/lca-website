@@ -27,7 +27,7 @@ import {
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
-import { HeroTrail, WithSeal } from '@/components/PageSeal'
+import { WithSeal } from '@/components/PageSeal'
 import { describeRules, effectiveRules, eligibilityProblem, gradeRangeText, needsGrade, parseGradeRange } from '@/lib/sectionRules'
 import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
@@ -588,9 +588,7 @@ export function TournamentDetailPage() {
       ) : (
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-10">
-          {FEATURES.pageHeaderSeal ? (
-            <HeroTrail trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: tournament.name }]} />
-          ) : (
+          {!FEATURES.pageHeaderSeal && (
             <Link
               to="/tournaments"
               className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
@@ -599,8 +597,8 @@ export function TournamentDetailPage() {
             </Link>
           )}
 
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <WithSeal>
+          <div className={cn(!FEATURES.pageHeaderSeal && 'mt-4', 'flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between')}>
+            <WithSeal trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: tournament.name }]}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                   {tournament.name}

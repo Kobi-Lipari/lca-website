@@ -43,9 +43,13 @@ const PAGES: readonly HeaderPage[] = [
   { name: 'Annual meeting', route: '/meeting', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Champions', route: '/champions', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Tournaments', route: '/tournaments', last: 'Tournaments', parent: HOME, builds: [SEAL] },
-  // The Clubs page is the new directory since newClubs shipped on, with a band of its own and no Seal Left trail; its header is read by the a11y-clubs project.
+  // The Clubs page is the new directory since newClubs shipped on; its hero, with the Home > Clubs trail, is read by the a11y-clubs project.
   { name: 'Membership', route: '/membership', last: 'Membership', parent: HOME, builds: [SEAL] },
   { name: 'News', route: '/news', last: 'News', parent: HOME, builds: [SEAL] },
+  { name: 'Scholastic', route: '/scholastic', last: 'Scholastic', parent: HOME, builds: [SEAL] },
+  { name: 'Support', route: '/support', last: 'Support', parent: HOME, builds: [SEAL] },
+  { name: 'Contact', route: '/contact', last: 'Contact', parent: HOME, builds: [SEAL] },
+  { name: 'Scanner', route: '/scanner', last: 'Scanner', parent: HOME, builds: [SEAL] },
   { name: 'a news post', route: '/news/fixture-summer-recap', last: 'Fixture Summer Championship recap', parent: { label: 'News', to: '/news' }, builds: [SEAL] },
   { name: 'an event page (today\'s hero)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL] },
   { name: 'an event page (the new band)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL_EVENT] },
@@ -125,6 +129,20 @@ for (const scheme of SCHEMES) {
           expect([Math.round(size.width), Math.round(size.height)], 'the plate').toEqual(phone ? [68, 68] : [124, 124])
           expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), 'the picture loaded').toBe(true)
           expect(size.x, 'the plate is left of the title').toBeLessThan((await hero.getByRole('heading', { level: 1 }).boundingBox())!.x)
+          // From 640 pixels the trail is in the column beside the plate, above the title, not over the plate.
+          if (!phone) {
+            const crumbs = (await nav.boundingBox())!
+            const title = (await hero.getByRole('heading', { level: 1 }).boundingBox())!
+            expect(crumbs.x, 'the trail starts right of the plate').toBeGreaterThan(size.x + size.width)
+            expect(crumbs.y + crumbs.height, 'the trail ends above the title').toBeLessThanOrEqual(title.y + 1)
+            // On a section page the trail, the title and the words under them are one column centred on the plate,
+            // so the header stands balanced. The event heroes' columns hold more than the plate is tall, so there the
+            // trail simply heads the column.
+            if (!p.name.startsWith('an event page')) {
+              const column = await trail.evaluate((el) => { const r = el.parentElement!.parentElement!.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height } })
+              expect(Math.abs(column.top + column.height / 2 - (size.y + size.height / 2)), 'the column is centred on the plate').toBeLessThanOrEqual(2)
+            }
+          }
 
           // No sideways scroll, on the page and in the hero.
           const over = await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth])

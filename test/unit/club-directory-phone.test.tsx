@@ -87,7 +87,9 @@ describe('the phone layout with a map', () => {
   it('meets the field, Near me, the orders and Filters, then Skip to the list, then the pins in the list\'s order, then the sheet', async () => {
     const { view } = await drawWithMap()
     const order = [...view.container.querySelectorAll<HTMLElement>('a, button')].map((el) => el.getAttribute('data-card') ?? el.getAttribute('data-pin') ?? el.textContent)
+    // The hero's trail first: the phone's back link to Home and the breadcrumb's Home link (one is drawn at a time).
     expect(order).toEqual([
+      ' Home', 'Home',
       '', words.NEAR_ME, words.A_TO_Z, words.NEAREST, 'Filters', words.SKIP_TO_LIST,
       'a', 'b', 'c', words.WHOLE_STATE,
       words.SHOW_LIST, 'a', 'b', 'c', words.SUGGEST_A_CLUB, words.START_ONE,

@@ -972,7 +972,9 @@ function readOrnaments() {
       line: { colour: getComputedStyle(line).backgroundColor, height: getComputedStyle(line).height, hidden: line.getAttribute('aria-hidden') },
     }
   })
-  const corners = [...scope.querySelectorAll('[data-heritage~="card"], [data-heritage~="table"], [data-slot="lca-logo-mat"]')].map((el) => {
+  // The hooked boxes, and the logo's frame: the framed logo on /about with the page header seal off, the hero's
+  // logo plate with it on (the plate is where /about draws its one logo since the seal took the framed one's place).
+  const corners = [...scope.querySelectorAll('[data-heritage~="card"], [data-heritage~="table"], [data-slot="lca-logo-mat"], [data-slot="page-seal"]')].map((el) => {
     const s = getComputedStyle(el)
     return `${el.tagName.toLowerCase()} ${s.borderTopLeftRadius} ${s.borderTopRightRadius} ${s.borderBottomRightRadius} ${s.borderBottomLeftRadius}`
   })

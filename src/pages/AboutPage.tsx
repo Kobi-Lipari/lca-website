@@ -19,8 +19,10 @@ export function AboutPage() {
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         {/* Under the new look the official logo heads the page's words (decision
             D1 gives it the About and history pages), framed on the surface:
-            white, and cream in the heritage look. */}
-        {FEATURES.newLook && (
+            white, and cream in the heritage look. With the page header seal on,
+            the same logo already sits on the plate in the hero right above, so
+            the page draws it once, there. */}
+        {FEATURES.newLook && !FEATURES.pageHeaderSeal && (
           <div data-slot="lca-logo-mat" className="w-fit rounded-xl border border-hairline bg-surface p-3">
             <LcaLogo width={160} height={160} />
           </div>

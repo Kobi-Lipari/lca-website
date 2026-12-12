@@ -120,15 +120,23 @@ export const DRAWN_TIMEOUT = 15_000
  * and this time everything must be there, or the test fails here with the
  * reason, rather than reading the wrong state later. Gives back how many
  * loads it took (1 or 2).
+ *
+ * With `assets`, a script, style or font of the site itself (the local
+ * /assets/) answered with a server error, or failed outright, counts the same
+ * way. The local server did answer 500 for the site's own first scripts now and
+ * then, while another test's sign-in checks failed against the closed port
+ * (test/a11y/seeded-data.spec.ts), and a page whose first scripts failed never
+ * starts, so it is opened once more at once instead of after the wait. Leave it
+ * off in a spec that stops or fails assets on purpose.
  */
-export async function openDrawn(page: Page, route: string, content: readonly Locator[]): Promise<number> {
+export async function openDrawn(page: Page, route: string, content: readonly Locator[], options: { assets?: boolean } = {}): Promise<number> {
   const failed: string[] = []
   // Only the requests this load makes count, not one the page before it left
   // running (which the navigation cancels).
   let ours = new WeakSet<Request>()
   const local = (url: string) => {
     const u = new URL(url)
-    return LOCAL_HOSTS.has(u.hostname) && u.pathname.startsWith('/api/') ? `${u.pathname}${u.search}` : null
+    return LOCAL_HOSTS.has(u.hostname) && (u.pathname.startsWith('/api/') || (options.assets === true && u.pathname.startsWith('/assets/'))) ? `${u.pathname}${u.search}` : null
   }
   const onRequest = (request: Request) => {
     if (local(request.url())) ours.add(request)
@@ -163,7 +171,7 @@ export async function openDrawn(page: Page, route: string, content: readonly Loc
         }
       }
       if (missing.length === 0 && failed.length === 0) return load
-      const why = [...missing.map((m) => `${m} not drawn`), ...failed.map((f) => `data request ${f}`)].join('; ')
+      const why = [...missing.map((m) => `${m} not drawn`), ...failed.map((f) => `request ${f}`)].join('; ')
       if (last) throw new Error(`${route} was not drawn after loading it twice: ${why}`)
       console.log(`${route} was not drawn on its first load (${why}); loading it once more`)
     }

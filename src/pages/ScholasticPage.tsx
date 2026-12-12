@@ -114,6 +114,7 @@ function ScholasticPageToday() {
       {/* ── Hero ── */}
       <PageHero
         title="Chess in Louisiana schools"
+        trail={[{ label: 'Home', to: '/' }, { label: 'Scholastic' }]}
         subtitle="Tournaments, programs, and resources for K-12 players and educators across the state."
       />
 

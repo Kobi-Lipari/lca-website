@@ -66,7 +66,7 @@ export function NewScanner() {
   usePageTitle(W.title)
   return (
     <div>
-      <PageHero title={W.title} subtitle={W.subtitle} />
+      <PageHero title={W.title} subtitle={W.subtitle} trail={[{ label: 'Home', to: '/' }, { label: 'Scanner' }]} />
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
