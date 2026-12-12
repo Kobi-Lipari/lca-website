@@ -5,7 +5,7 @@
 // At 360, 390, 601, 820, 901, 1024, 1200 and 1440 pixels, every link and button in the masthead (the name, Search,
 // Log in, Donate, each of the ruled line's sections and Join, and on the phone Search and Join) has a hit area of at
 // least 44 by 44 pixels: a box 44 pixels each way, centred on the control (or the control's own box where that is
-// larger), answers every one of nine points inside it with that control and nothing else. The hit area may be the
+// larger), answers every one of nine points inside it (the corner ones 3 pixels in, clear of the rounded corners) with that control and nothing else. The hit area may be the
 // control's own box or its ::after drawn out past the text, so this reads what a finger or a pointer reaches, not
 // the box the text takes. The masthead keeps its height, and a focused control still shows a ring.
 //
@@ -16,7 +16,7 @@ import { expect, test } from './support'
 const WIDTHS = [360, 390, 601, 820, 901, 1024, 1200, 1440] as const
 const SIZE = 44
 /** The spec's measured heights, and how far the browser's own rounding may move them. */
-const HEIGHT = { phone: 82, tablet: 125, desktop: 130 } as const
+const HEIGHT = { phone: 82, tablet: 127, desktop: 132 } as const
 const SLACK = 3
 
 const form = (width: number) => (width >= 901 ? 'desktop' : width >= 601 ? 'tablet' : 'phone')
@@ -49,8 +49,8 @@ async function reach(masthead: Locator, size: number): Promise<Reach[]> {
       const [x0, x1] = span(r.left, r.width)
       const [y0, y1] = span(r.top, r.height)
       const missed: string[] = []
-      for (const x of [x0 + 1, (x0 + x1) / 2, x1 - 1]) {
-        for (const y of [y0 + 1, (y0 + y1) / 2, y1 - 1]) {
+      for (const x of [x0 + 3, (x0 + x1) / 2, x1 - 3]) {
+        for (const y of [y0 + 3, (y0 + y1) / 2, y1 - 3]) {
           const hit = document.elementFromPoint(x, y)
           if (!hit || !(hit === el || el.contains(hit))) missed.push(`(${x.toFixed(1)}, ${y.toFixed(1)}) -> ${hit ? hit.tagName.toLowerCase() + ' ' + (hit.textContent ?? '').trim().slice(0, 20) : 'nothing'}`)
         }

@@ -7,12 +7,12 @@
 // way in. It is drawn in three layouts, chosen from the spec's breakpoints
 // (src/hooks/useMastheadForm.ts):
 //
-// - desktop, 901 pixels and up, 130 pixels high: Search at the left, the
+// - desktop, 901 pixels and up, 132 pixels high: Search at the left, the
 //   58 pixel logo and the name in Fraunces at the centre, Log in and an
 //   outlined Donate at the right; under them the ruled line, a 3 pixel
 //   double rule above and a 1 pixel rule below, with the sections and the
 //   gold Join;
-// - tablet, 601 to 900, 125 pixels high: the same with a 54 pixel logo, a
+// - tablet, 601 to 900, 127 pixels high: the same with a 54 pixel logo, a
 //   smaller name, 13 pixel links and no Donate;
 // - phone, up to 600, 82 pixels high: a magnifier at the left, the 38 pixel
 //   logo and the two-line name at the centre, Join at the right, and a 3
@@ -62,11 +62,11 @@ export const MASTHEAD_HOME_NAME = 'The Louisiana Chess Association, home'
 const LINK = 'underline-offset-4 hover:underline focus-visible:underline'
 
 /**
- * The ruled line's links are 17 or 18 pixels high, so each one's hit area is drawn out 14 pixels above and below it by
- * an empty ::after (the nav's padding and the logo line's gap leave room, so nothing beside it is covered, and the
- * header's height and the look do not change). Join, a short word, is drawn out 8 pixels at each side as well.
+ * The ruled line's links are 17 or 18 pixels high and some are under 44 wide, so each one's hit area is drawn out by an
+ * empty ::after: 14 pixels above, 13 below (the nav's padding, 12 below the links, and the gap above the line leave
+ * room, so nothing beside it is covered) and 4 pixels at each side. Join, a short word, is drawn out 9 at each side.
  */
-const HIT = "relative after:absolute after:inset-x-0 after:-inset-y-[14px] after:content-['']"
+const HIT = "relative after:absolute after:-inset-x-1 after:-top-[14px] after:-bottom-[13px] after:content-['']"
 
 /** Log in and My LCA: Geist 500 14px, at least 44 pixels each way. */
 const UTILITY = cn('inline-flex min-h-11 min-w-11 items-center whitespace-nowrap rounded-md px-1 text-sm font-medium', LINK)
@@ -202,7 +202,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
               aria-label="Main"
               data-slot="masthead-sections"
               className={cn(
-                'flex items-center justify-center border-t-[3px] border-b-[1px] border-(--hh-ink) [border-top-style:double] [border-bottom-style:solid] py-[10px] font-medium',
+                'flex items-center justify-center border-t-[3px] border-b-[1px] border-(--hh-ink) [border-top-style:double] [border-bottom-style:solid] pt-[10px] pb-3 font-medium',
                 tablet ? 'gap-4 text-[13px] leading-[17px]' : 'gap-[26px] text-sm leading-[18px]',
               )}
             >
@@ -212,7 +212,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
                 </Link>
               ))}
               {join?.href && (
-                <Link to={join.href} className={cn('whitespace-nowrap font-bold text-(--hh-acct)', HIT, 'after:-inset-x-2', LINK)}>
+                <Link to={join.href} className={cn('whitespace-nowrap font-bold text-(--hh-acct)', HIT, 'after:-inset-x-[9px]', LINK)}>
                   {join.label}
                 </Link>
               )}
