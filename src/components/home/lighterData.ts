@@ -76,7 +76,7 @@ export function goNearMe(navigate: NavigateFunction): void {
   geolocation.getCurrentPosition(
     (position) => {
       void (async () => {
-        let zip: string | null = null
+        let zip: string | null
         try {
           const { nearestZip } = await import('@domain/clubs/nearZip')
           const near = nearestZip({ latitude: position.coords.latitude, longitude: position.coords.longitude })
