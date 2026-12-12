@@ -603,6 +603,7 @@ describe('a membership activates even when the webhook never arrives', () => {
       data: {
         object: {
           payment_intent: 'pi_hook',
+          payment_status: 'paid',
           metadata: { type: 'membership', payment_id: paymentId, member_id: id },
         },
       },
@@ -1018,7 +1019,7 @@ describe('donations (0019 regression: type + anonymous member)', () => {
 
     const rawBody = JSON.stringify({
       type: 'checkout.session.completed',
-      data: { object: { payment_intent: 'pi_d1', metadata: session.metadata } },
+      data: { object: { payment_status: 'paid', payment_intent: 'pi_d1', metadata: session.metadata } },
     })
     const hook = await invoke(webhookPost, {
       method: 'POST', rawBody,
