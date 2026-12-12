@@ -44,6 +44,7 @@ const traces = (unlisted: string) => [unlisted, MEDIA_MANAGER_SEAT, 'Media manag
 
 beforeEach(async () => {
   resetHarness()
+  await env.DB.prepare('DELETE FROM rate_limits').run()
   // A ticket routed to a seat holds it by a foreign key; let it go before the seat does.
   await env.DB.prepare(`UPDATE support_tickets SET seat_id = NULL WHERE seat_id LIKE 'seat-%'`).run()
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()
@@ -75,7 +76,8 @@ describe('the public seat reads leave an unlisted seat out', () => {
 })
 
 describe('a message naming an unlisted seat is a general inquiry', () => {
-  const message = (seatRef: string) => ({ name: 'Sample Visitor', email: 'visitor@example.org', subject: 'A question', body: 'Hello there.', seatRef })
+  let visitors = 0
+  const message = (seatRef: string) => ({ name: 'Sample Visitor', email: `visitor${++visitors}@example.org`, subject: 'A question', body: 'Hello there.', seatRef })
 
   for (const [label, handler, path] of [['POST /api/contact', contactPost, '/api/contact'], ['POST /api/support', supportPost, '/api/support']] as const) {
     it(`${label} answers for its slug and its id exactly as for a slug nobody has, and the ticket has no seat`, async () => {

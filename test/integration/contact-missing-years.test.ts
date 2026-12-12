@@ -11,28 +11,38 @@ import { onRequestPost as contactPost, MISSING_YEARS_AN_HOUR } from '../../funct
 import { TOO_MANY } from '../../functions/utils/rateLimit'
 import { invoke, resetHarness } from './harness'
 
-beforeEach(resetHarness)
+let readers = 0
+beforeEach(async () => {
+  resetHarness()
+  await env.DB.prepare('DELETE FROM rate_limits').run()
+})
 
 const KEYED = { SIGNING_SECRET: 'example-made-up-signing-key-for-missing-years' }
-const message = { name: 'A Reader', email: 'reader@example.com', subject: 'Missing champion years', body: '2014, State Champion, Someone' }
+// A fresh address each time: one address may be acknowledged only a few times a day.
+const message = () => ({ name: 'A Reader', email: `reader${++readers}@example.com`, subject: 'Missing champion years', body: '2014, State Champion, Someone' })
 const tickets = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM support_tickets').first<{ n: number }>())!.n
 
 describe('POST /api/contact from the Missing years card', () => {
   it('opens a general ticket and counts the card\'s messages per place', async () => {
+    const before = await tickets()
     for (let i = 1; i <= MISSING_YEARS_AN_HOUR; i++) {
-      expect((await invoke(contactPost, { method: 'POST', body: { ...message, source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.44' } })).status, `message ${i}`).toBe(201)
+      expect((await invoke(contactPost, { method: 'POST', body: { ...message(), source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.44' } })).status, `message ${i}`).toBe(201)
     }
-    const refused = await invoke(contactPost, { method: 'POST', body: { ...message, source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.44' } })
+    const refused = await invoke(contactPost, { method: 'POST', body: { ...message(), source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.44' } })
     expect(refused.status).toBe(429)
     expect((await refused.json<{ error: string }>()).error).toBe(TOO_MANY)
-    expect(await tickets()).toBe(MISSING_YEARS_AN_HOUR)
+    expect(await tickets()).toBe(before + MISSING_YEARS_AN_HOUR)
     // Another place has its own count.
-    expect((await invoke(contactPost, { method: 'POST', body: { ...message, source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '198.51.100.9' } })).status).toBe(201)
+    expect((await invoke(contactPost, { method: 'POST', body: { ...message(), source: 'missing-years' }, env: KEYED, headers: { 'CF-Connecting-IP': '198.51.100.9' } })).status).toBe(201)
   })
 
-  it('leaves the contact page\'s own messages uncounted', async () => {
-    for (let i = 0; i < MISSING_YEARS_AN_HOUR + 2; i++) {
-      expect((await invoke(contactPost, { method: 'POST', body: message, env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.55' } })).status).toBe(201)
+  it('counts the contact page\'s own messages too, five an hour per place, under a count of their own', async () => {
+    for (let i = 0; i < MISSING_YEARS_AN_HOUR; i++) {
+      expect((await invoke(contactPost, { method: 'POST', body: message(), env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.55' } })).status).toBe(201)
     }
+    const before = await tickets()
+    const refused = await invoke(contactPost, { method: 'POST', body: message(), env: KEYED, headers: { 'CF-Connecting-IP': '192.0.2.55' } })
+    expect(refused.status).toBe(429)
+    expect(await tickets()).toBe(before)
   })
 })

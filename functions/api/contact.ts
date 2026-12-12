@@ -15,6 +15,7 @@ import {
 } from '../utils/response'
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
 import { limit } from '../utils/rateLimit'
+import { CONTACT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
 
 /** The count for messages sent from the honor roll's Missing years card: a few an hour from one place. */
 export const MISSING_YEARS_ROUTE = 'contact-missing-years'
@@ -49,6 +50,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Guests are fine here; a logged-in submitter gets member_id bound to the
   // ticket, which is what lets them open it again later from /support.
   const authed = await optionalAuthedMember(context.request, context.env)
+
+  const refused = await ticketAbuseRefusal(context.env, context.request, CONTACT_ROUTE, { memberId: authed?.member.id ?? null, email: body.email })
+  if (refused) return refused
 
   const { ticketId, seat } = await createTicket(context.env, {
     name: body.name,
