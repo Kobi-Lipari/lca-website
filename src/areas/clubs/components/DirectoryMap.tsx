@@ -109,6 +109,9 @@ function PinShape({ listed, state }: { listed: boolean; state: PinState }) {
   )
 }
 
+/** The widest window, in pixels, that counts as a phone for the map's wait (Tailwind's sm breakpoint is 640). */
+const PHONE_MAX = 639
+
 const MARK_BUTTON = 'pointer-events-auto absolute flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-brand-navy'
 
 /** The pins and circles, as buttons in the list's order. */
@@ -354,6 +357,8 @@ function GoogleMap(props: DirectoryMapProps) {
   useEffect(() => {
     const el = frame.current
     if (armed || !el) return
+    // On a phone the map is in the first screen: it waits for a tap (or a chosen club or place), so the list comes first.
+    if (typeof window.matchMedia === 'function' && window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches) return
     if (typeof IntersectionObserver === 'undefined') {
       setArmed(true)
       return

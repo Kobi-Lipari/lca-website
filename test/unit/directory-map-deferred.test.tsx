@@ -90,6 +90,32 @@ describe('the directory map with a maps key', () => {
   })
 })
 
+describe('the directory map on a phone', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 639px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  })
+
+  it('waits for a tap even when it is in the window, and not even an observer is set', () => {
+    render(<DirectoryMap {...props()} />)
+    expect(watchers).toHaveLength(0)
+    expect(loader.calls).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Show the map' }))
+    expect(loader.calls).toBe(1)
+  })
+
+  it('waits with no observer in the browser too', () => {
+    vi.stubGlobal('IntersectionObserver', undefined)
+    render(<DirectoryMap {...props()} />)
+    expect(loader.calls).toBe(0)
+  })
+
+  it('still asks at once when the page picks a club', () => {
+    const { rerender } = render(<DirectoryMap {...props()} />)
+    rerender(<DirectoryMap {...props({ selectedId: 'c-example' })} />)
+    expect(loader.calls).toBe(1)
+  })
+})
+
 describe('the directory map with no key', () => {
   it('draws nothing and asks for nothing, as before', () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
