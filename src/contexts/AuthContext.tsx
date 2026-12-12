@@ -266,7 +266,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMemberLoading(true)
     profileLoadStarted()
     try {
-      const data = await withRetries(loadMemberProfile, () => setServerTrouble(true), () => mounted.current)
+      // Retried, with the notice, only for a refresh while signed in with a member in hand; a first load with no
+      // member ends at once, as it always has.
+      const data = memberInHand.current
+        ? await withRetries(loadMemberProfile, () => setServerTrouble(true), () => mounted.current)
+        : await loadMemberProfile()
       setServerTrouble(false)
       setMember(data.member)
       setSeats(data.seats)
@@ -278,7 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The server could not answer (no answer, a 5xx, a 408 or a 429), even after trying again: who this person is
       // stays unknown, not "signed out". The session and any member already in hand are kept, and the notice stays
       // until a load works.
-      if (couldNotAnswer(err)) {
+      if (couldNotAnswer(err) && memberInHand.current) {
         if (mounted.current) setServerTrouble(true)
       } else {
         setServerTrouble(false)
