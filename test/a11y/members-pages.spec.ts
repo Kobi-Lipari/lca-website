@@ -66,6 +66,11 @@ for (const size of SIZES) {
   for (const scheme of ['light', 'dark'] as const) {
     test(`the Members tab's page links at ${size.width} by ${size.height}, ${scheme}: named, 44 pixels, nothing for axe, and the focus kept`, async ({ page, external, baseURL }, testInfo) => {
       test.skip(scheme === 'dark' && testInfo.project.name !== 'a11y-on', 'only the a11y-on build has dark mode')
+      // Two axe runs over a full page of 50 rows (about 3,700 nodes) cost about 4 s each on a quiet machine and about
+      // 8 s on the CI runner, so the whole test takes 30 to 35 s there, with a 60 s limit. In a slow minute on the runner
+      // it ran past 60 s, and the limit ended it wherever it stood (once at page.goBack). Nothing in it waits on the
+      // server after the first load; the time is the page's own work, so it gets the longer limit its work needs.
+      test.slow()
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       const { asked } = await standIn(page)
