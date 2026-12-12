@@ -810,7 +810,7 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:72'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:76'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -1218,7 +1218,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the News page\'s megaphone put back in brand gold on the page',
       { file: 'src/pages/NewsPage.tsx', from: '<Megaphone className="size-4 text-gold-ink" />', to: `<Megaphone className="size-4 ${GOLD_TEXT}" />` },
-      'src/pages/NewsPage.tsx:160 ',
+      'src/pages/NewsPage.tsx:163 ',
       'left to rewrite',
     ],
     [
@@ -1307,8 +1307,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     const entry: GoldAllowEntry = { file: change.file, class: GOLD_TEXT, count: 1, ground: 'navy', reason: 'A planted entry for a use on the page, for this test only.' }
     const problems = goldGuard(copy(change), { allowlist: [...GOLD_ALLOWLIST, entry] }).problems
     expect(problems).toHaveLength(2)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:160 ') && p.includes('left to rewrite'))).toHaveLength(1)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:160 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:163 ') && p.includes('left to rewrite'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:163 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
   }, 60_000)
 })
 

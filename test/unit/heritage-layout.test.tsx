@@ -320,7 +320,9 @@ describe('the layout waits for the look\'s stylesheet', () => {
     const loading = screen.getByRole('status')
     expect(loading.textContent).toBe('Loading…')
     expect(scope.contains(loading)).toBe(true)
-    expect(loading.parentElement!.classList.contains('min-h-screen')).toBe(true)
+    // At least the window's height under the header, and marked so the footer waits for the page (PageHold).
+    expect(loading.parentElement!.classList.contains('min-h-[calc(100vh-var(--header-h,64px))]')).toBe(true)
+    expect(loading.parentElement!.hasAttribute('data-page-hold')).toBe(true)
     await act(async () => {
       gate.open()
       await new Promise((r) => setTimeout(r, 30))

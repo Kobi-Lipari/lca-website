@@ -57,7 +57,8 @@ describe('the News build', () => {
     expect(newsSpecs.length).toBeGreaterThanOrEqual(2)
     const { projects } = await configFor('a11y-on,a11y-off,a11y-news')
     const news = projects.find((p) => p.name === 'a11y-news')!
-    expect(specs.filter((f) => runs(news, f)).sort()).toEqual([...newsSpecs].sort())
+    // Its own files, and the layout shift guard, which each of four builds runs for its own page.
+    expect(specs.filter((f) => runs(news, f)).sort()).toEqual([...newsSpecs, ...specs.filter((f) => /cls-guard\.spec\.ts$/.test(f))].sort())
     expect(news.use?.baseURL).toBe('http://127.0.0.1:8810')
   })
 

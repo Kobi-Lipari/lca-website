@@ -27,6 +27,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { PageHold } from '@/components/layout/PageHold'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
@@ -274,9 +275,11 @@ interface SocialFeedProps {
   limit?: number
   /** Draws the Follow us link as a 44 pixel high target (the new home page). */
   tallLink?: boolean
+  /** Holds the window's height, with the footer left out, while the posts load (the News page). */
+  hold?: boolean
 }
 
-export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false }: SocialFeedProps) {
+export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false }: SocialFeedProps) {
   const { posts, failed, savedAt } = useSocialFeed(limit)
   const instagram = FEATURES.instagram
 
@@ -332,7 +335,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
           .
         </p>
       ) : posts === null ? (
-        <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
+        hold ? <PageHold><p className="text-sm text-ink-muted" role="status">Loading posts…</p></PageHold> : <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
       ) : posts.length === 0 ? (
         <p className="text-sm text-ink-muted">No recent posts.</p>
       ) : (
