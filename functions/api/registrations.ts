@@ -97,7 +97,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // A rated tournament needs the player's US Chess ID
   if (tournament.is_rated && !authed.member.uscf_id) {
-    return errorResponse('A USCF ID is required to enter a rated tournament.', 400)
+    return errorResponse('A US Chess ID is required to enter a rated tournament.', 400)
   }
 
   const section = (await loadSections(db, tournament.id)).find((s) => s.name === body.section)

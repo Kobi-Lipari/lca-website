@@ -38,10 +38,10 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD = 'US' + 'CF'
 /**
- * The member number's name. Decision 111 later gave the number back its common name, the initials and "ID", so the
- * pages may hold the initials there and nowhere else; the record keeps the words it gave at the time.
+ * The member number's name, "US Chess ID", the words the record gave at the time and the pages hold again; the old
+ * initials are in no page's words.
  */
-const THE_ID = `${OLD} ID`
+const THE_ID = 'US Chess ID'
 const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const OLD_INITIALS = new RegExp(`\\b${OLD}\\b`)
 /** What a draft would hold before its figures were filled in. */
@@ -98,7 +98,7 @@ const BOX_COMMENT = '{/* The box the table scrolls in is a named region in the t
 const ROW = '<div className="flex justify-between gap-4">\n                    <dt className="text-muted-foreground">Format</dt>\n                    <dd className="text-right font-medium">'
 /** The page as this aside left it, by its sha256, as the page's test pins it. */
 const AS_LEFT_SHA256 = '962b8ad0684dc8f3c3256e9bfff024e162c095beb57a0509127d67853eb07080'
-/** The six wordings as the page now holds them, the member number named as decision 111 gives it. */
+/** The six wordings as the page now holds them, the member number named US Chess ID. */
 const NEW_WORDS = [
   `>${THE_ID}</span>`,
   `'This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.'`,

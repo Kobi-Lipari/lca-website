@@ -149,7 +149,7 @@ export const updateRegistrationResponseSchema = z.strictObject({
  */
 export const walkInRequestSchema = z.looseObject({
   fullName: z.string({ error: "Enter the player's name." }).trim().min(1, "Enter the player's name."),
-  uscfId: z.string({ error: 'Enter a USCF ID, or leave it blank.' }).nullable().optional(),
+  uscfId: z.string({ error: 'Enter a US Chess ID, or leave it blank.' }).nullable().optional(),
   uscfRating: z.number({ error: 'Enter the rating as a number, or leave it blank.' }).nullable().optional(),
   section: z.string({ error: 'Choose a section.' }).min(1, 'Choose a section.'),
   /** Paid at the door (the default) or still owed. */

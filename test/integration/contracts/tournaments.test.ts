@@ -419,14 +419,14 @@ describe('GET /api/admin/tournaments/[id]/rating-report contract', () => {
     expect(body.validationErrors).toEqual([])
   })
 
-  it('says US Chess for the organization and USCF ID for the member number, and gives an expiry date with its weekday', async () => {
+  it('says US Chess for the organization and US Chess ID for the member number, and gives an expiry date with its weekday', async () => {
     const admin = await seedAdmin()
     const { tournamentId, winner, loser } = await seedPlayedEvent()
     await env.DB.prepare(`UPDATE members SET uscf_id = NULL WHERE id = ?`).bind(winner).run()
     await env.DB.prepare(`UPDATE members SET uscf_expiration = '2026-08-31' WHERE id = ?`).bind(loser).run()
     const body = await expectContract(await invoke(ratingReportGet, { as: admin, params: { id: tournamentId } }), contract.response)
     expect(body.validationErrors).toEqual([
-      'Alice Winner (Open) has no USCF ID. The report cannot be submitted until one is added.',
+      'Alice Winner (Open) has no US Chess ID. The report cannot be submitted until one is added.',
       'Bob Second (Open): US Chess membership expired Mon, Aug 31, 2026. It must be renewed before US Chess will rate the event.',
     ])
 

@@ -148,7 +148,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
         </div>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="child-uscf">USCF ID <span className="font-normal text-muted-foreground">(optional)</span></Label>
+        <Label htmlFor="child-uscf">US Chess ID <span className="font-normal text-muted-foreground">(optional)</span></Label>
         <Input id="child-uscf" inputMode="numeric" maxLength={8} placeholder="8 digits" value={form.uscfId}
           onChange={(e) => setForm((p) => ({ ...p, uscfId: e.target.value.replace(/\D/g, '') }))} />
       </div>
@@ -228,7 +228,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{c.full_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {c.uscf_id ? `USCF ID ${c.uscf_id}` : 'No USCF ID yet, needed for rated events'}
+                        {c.uscf_id ? `US Chess ID ${c.uscf_id}` : 'No US Chess ID yet, needed for rated events'}
                         {c.uscf_rating ? ` · rating ${c.uscf_rating}` : ''}
                         {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${c.membership_expiry}` : ''}
                       </p>

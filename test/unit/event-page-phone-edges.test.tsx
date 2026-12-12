@@ -45,8 +45,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
 
 const OLD = 'US' + 'CF'
-/** The member number's name, the one place the initials may appear. */
-const THE_ID = `${OLD} ID`
+/** The member number's name, which says US Chess; the old initials appear nowhere. */
+const THE_ID = 'US Chess ID'
 const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const GRID = 'grid grid-cols-1 gap-8 lg:grid-cols-3'
 
@@ -217,13 +217,13 @@ describe('the states the six wordings meet', () => {
       expect(screen.getByText(THE_ID).nextElementSibling?.textContent).toBe('87654321')
     })
 
-    it(`${look}, the refusal is kept in the page, no registration is sent, and the sentence names US Chess once and the old initials only in the number's name`, async () => {
+    it(`${look}, the refusal is kept in the page, no registration is sent, and the sentence names US Chess for the rating and again in the number's name, with no old initials`, async () => {
       flags.newLook = on
       await draw(true, member(null), [])
       fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
       const link = await screen.findByRole('link', { name: /to your profile/ })
       const sentence = link.parentElement?.firstChild?.textContent ?? ''
-      expect(sentence.match(/US Chess/g)).toHaveLength(1)
+      expect(sentence.match(/US Chess/g)).toHaveLength(2)
       expect(sentence).toContain(`Add your ${THE_ID} to your profile`)
       expect(besidesTheId(sentence)).not.toContain(OLD)
       expect(api.registerForTournament).not.toHaveBeenCalled()
