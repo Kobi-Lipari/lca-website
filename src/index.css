@@ -1152,6 +1152,23 @@
     display: none;
 }
 
+/* The same for a page's own wait for its data: PageHold
+ * (src/components/layout/PageHold.tsx) is as tall as the window under the
+ * header and marked data-page-hold, may stand anywhere inside the main, and
+ * while it shows the footer is not drawn, so the footer comes with the
+ * content and does not move when a taller or a shorter list arrives. The
+ * heritage pages' box (src/layouts/HeritageLayout.tsx) is empty for a moment
+ * between the site's loading line and its own: React shows an inner
+ * boundary's fallback up to 300 ms late when the boundary around it was just
+ * revealed. The footer is left out for that moment too, by the second rule. */
+:root[data-look="new"] main:has([data-page-hold]) ~ footer {
+    display: none;
+}
+
+:root[data-look="new"] main:has([data-layout="heritage"]:empty) ~ footer {
+    display: none;
+}
+
 /* The new chrome's bar writes its own height to --header-h on the page's
  * root while it is drawn: 64 pixels for the new header, in its desktop form
  * from 1024 pixels up and its tablet form from 768

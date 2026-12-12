@@ -316,11 +316,14 @@ function filesUnder(dir: string): string[] {
 }
 
 describe('what a build carries of the generated files', () => {
-  it('names slide 1\'s six in HomePage.tsx and no other file in src, and nothing gathers the folder', () => {
+  it('names slide 1\'s six in HomePage.tsx and slide 3\'s four (640 and 1024) in HomeHero.tsx and no other file in src, and nothing gathers the folder', () => {
     const read = [...filesUnder(join(ROOT, 'src')), join(ROOT, 'index.html'), join(ROOT, 'vite.config.ts')].filter((path) => /\.(tsx?|css|html)$/.test(path))
     expect(read.length).toBeGreaterThan(150)
     const named = read.flatMap((path) => [...readFileSync(path, 'utf8').matchAll(/assets\/generated\/([\w.-]+)/g)].map((m) => `${relative(ROOT, path)} ${m[1]}`))
-    expect(named).toEqual(['avif', 'webp'].flatMap((format) => [640, 1024, 1600].map((w) => `src/pages/HomePage.tsx LCA_Slide_1-${w}.${format}`)))
+    expect(named).toEqual([
+      ...['avif', 'webp'].flatMap((format) => [640, 1024].map((w) => `src/components/home/HomeHero.tsx LCA_Slide_3-${w}.${format}`)),
+      ...['avif', 'webp'].flatMap((format) => [640, 1024, 1600].map((w) => `src/pages/HomePage.tsx LCA_Slide_1-${w}.${format}`)),
+    ])
     expect(read.filter((path) => /import\.meta\.glob/.test(readFileSync(path, 'utf8'))).map((path) => relative(ROOT, path))).toEqual([])
   })
 })

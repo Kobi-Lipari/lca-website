@@ -13,6 +13,7 @@ import type { NewsFeedResponse } from '@domain/contracts'
 import { parseCategory, parseSource, parseYear, type NewsCategory, type NewsSourceFilter } from '@domain/news/categories'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { PageHero } from '@/components/PageHero'
+import { PageHold } from '@/components/layout/PageHold'
 import { CategoryChips } from '@/areas/events/components/CategoryChips'
 import { FromTheClubs } from '@/areas/events/components/FromTheClubs'
 import { LatestList } from '@/areas/events/components/LatestList'
@@ -97,7 +98,7 @@ export function NewsFeedPage() {
               {failed ? (
                 <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The news could not be loaded. Try again in a moment.</p>
               ) : !ready ? (
-                <p role="status" className="text-sm text-ink-muted">Loading…</p>
+                <PageHold><p role="status" className="text-sm text-ink-muted">Loading…</p></PageHold>
               ) : (
                 <LatestList
                   pinned={feed.latest.pinned}

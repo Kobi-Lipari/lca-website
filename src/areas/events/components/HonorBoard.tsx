@@ -14,6 +14,7 @@ import { ChevronDown, Search, Trophy } from 'lucide-react'
 
 import { MissingYears } from './MissingYears'
 
+import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import type { ApiChampion } from '@/lib/api'
@@ -209,7 +210,7 @@ function Champion({ row, shared, entry, all, open, onToggle }: {
       {open && (
         <div id={panel} role="group" aria-label={`${row.champion}, every title`} className="mb-2 flex gap-4 rounded-lg border bg-card p-3">
           {entry?.photoUrl ? (
-            <img src={entry.photoUrl} alt="" loading="lazy" width={64} height={80} className="h-20 w-16 shrink-0 rounded-md bg-muted object-cover" />
+            <ChampionPhoto url={entry.photoUrl} alt="" size="thumb" width={64} height={80} className="h-20 w-16 shrink-0 rounded-md bg-muted object-cover" />
           ) : (
             <div aria-hidden="true" className="flex h-20 w-16 shrink-0 items-center justify-center rounded-md bg-muted"><Trophy className="size-6 text-muted-foreground" /></div>
           )}

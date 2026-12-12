@@ -7,6 +7,7 @@
 import { Link } from 'react-router-dom'
 import { Calendar, Crown, MapPin, Trophy } from 'lucide-react'
 
+import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import type { ApiChampionshipEvent } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -54,7 +55,7 @@ export function ReigningChampions({ reigning, onEvery }: { reigning: readonly Re
               {r.holders.map(({ row, entry }) => (
                 <div key={row.id} className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   {entry?.photoUrl ? (
-                    <img src={entry.photoUrl} alt={row.champion} width={160} height={200}
+                    <ChampionPhoto url={entry.photoUrl} alt={row.champion} size="lead" width={160} height={208} eager
                       className="h-52 w-40 shrink-0 rounded-xl border border-lca-gold/50 bg-muted object-cover shadow-sm" />
                   ) : (
                     <div aria-hidden="true" className="flex h-52 w-40 shrink-0 items-center justify-center rounded-xl border border-lca-gold/50 bg-muted">

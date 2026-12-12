@@ -82,7 +82,8 @@ describe('which project runs which file', () => {
     expect(projects.map((p) => p.name).filter((n) => n.startsWith('a11y'))).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-tournaments', 'a11y-news', 'a11y-live', 'a11y-follows', 'a11y-membership', 'a11y-masthead'])
     expect(clubsSpecs.length).toBeGreaterThanOrEqual(2)
     const clubs = projects.find((p) => p.name === 'a11y-clubs')!
-    expect(files.filter((f) => runs(clubs, f))).toEqual(clubsSpecs)
+    // The clubs pages' own files, and the layout shift guard, which each of four builds runs for its own page.
+    expect(files.filter((f) => runs(clubs, f)).sort()).toEqual([...clubsSpecs, ...specs.filter((f) => /cls-guard\.spec\.ts$/.test(f))].sort())
   })
 
   it('keeps every clubs spec out of a11y-on and a11y-off, and every other spec in both', async () => {
