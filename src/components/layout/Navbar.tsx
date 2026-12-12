@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Menu, UserCircle, X } from 'lucide-react'
 import { LcaMark } from '@/components/LcaMark'
+import { Masthead } from '@/components/layout/Masthead'
 import { MobileAppBar } from '@/components/layout/MobileAppBar'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,7 @@ import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { useAuth } from '@/contexts/auth-context'
 import { WORKSPACE_ROLES, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
-import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
+import { useReflowFallback, useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { FEATURES } from '@/lib/features'
 import { mayLeavePage } from '@/lib/leaveGuard'
 import { chromeOn } from '@/lib/nav'
@@ -271,7 +272,10 @@ function DrawerLink({ link, onNavigate }: { link: NavLink; onNavigate: () => voi
  * before any hook of the header it draws runs.
  */
 export function Navbar() {
-  return chromeOn() ? <ChromeHeader /> : <TodaysHeader />
+  const { pathname } = useLocation()
+  if (!chromeOn()) return <TodaysHeader />
+  // The home page, with the tucked masthead on, draws the masthead, which folds into the condensed bar; every other page keeps the bar.
+  return FEATURES.mastheadTucked && pathname === '/' ? <HomeHeader /> : <ChromeHeader />
 }
 
 /**
@@ -285,6 +289,44 @@ function ChromeHeader() {
   const wide = useWideScreen()
   const tablet = useTabletScreen()
   return wide || tablet ? <SiteHeader form={wide ? 'desktop' : 'tablet'} /> : <MobileAppBar />
+}
+
+/**
+ * The home page's header with mastheadTucked on (build spec 5.1): the tucked
+ * masthead in the page's flow, and, once it has left the top of the window,
+ * the condensed bar (the chrome's own header) fixed in its place, so the page
+ * never moves under the reader. The masthead stays in the page, inert while
+ * folded. Where the window is in the reflow fallback the condensed bar scrolls
+ * away with the page and nothing folds; where there is no
+ * IntersectionObserver the masthead simply stays as it is.
+ */
+function HomeHeader() {
+  const spot = useRef<HTMLDivElement>(null)
+  const [gone, setGone] = useState(false)
+  const reflow = useReflowFallback()
+  useEffect(() => {
+    const el = spot.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const watch = new IntersectionObserver((entries) => {
+      const last = entries[entries.length - 1]
+      if (last) setGone(!last.isIntersecting && last.boundingClientRect.bottom <= 0)
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  const folded = gone && !reflow
+  return (
+    <>
+      <div ref={spot} data-slot="masthead-spot">
+        <Masthead folded={folded} />
+      </div>
+      {folded && (
+        <div data-slot="folded-bar" className="fixed inset-x-0 top-0 z-50">
+          <ChromeHeader />
+        </div>
+      )}
+    </>
+  )
 }
 
 /** Today's header. */

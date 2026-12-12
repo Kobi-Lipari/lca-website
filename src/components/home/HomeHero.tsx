@@ -5,16 +5,26 @@
 // rung has exactly one primary action. A partner event never gets a Register
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
 import { DoorsHero as Doors } from '@/components/home/DoorsHero'
 import { eventDates, eventLink, placeLine, spotsLine } from '@/components/home/eventWords'
-import type { HeroPick } from '@domain/events/homeHero'
+import {
+  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, shortDayWords, sideEventsOf, weekdayRangeWords,
+  type HeroPick,
+} from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
+import { chipAddress, visibleChips } from '@/components/home/topChips'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
+import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
+import heroPhoto from '@/assets/home-hall.webp'
 import { ACTION_SIZE } from '@/lib/brand'
+import { FEATURES } from '@/lib/features'
+import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 /** The hero holds this height while the feed loads, so nothing below it moves. */
@@ -104,7 +114,198 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
   )
 }
 
-export function HomeHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
+// ── The new top section (build spec 5.2), behind homeTopV2 ──────────────────
+
+/** The side events show at most this many rows. */
+const SIDE_EVENT_ROWS = 3
+
+const PANEL_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-[10px] px-[17px] py-[11px] text-sm font-semibold'
+/** The gold button's colours (gold ground, navy words), as style: they are fixed on the photo in both looks. */
+const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
+
+/** Whether the calendar is still loading, could not be loaded, or is in. */
+export type CalendarState = 'loading' | 'error' | 'ready'
+
+function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState }) {
+  const tournaments = navEntry('tournaments').href ?? ''
+  const summary = useMemo(() => calendarSummary(events, now), [events, now])
+  const panelClass = 'rounded-2xl p-[22px] text-white'
+  const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
+
+  if (calendar === 'loading') {
+    // The panel holds its height while the calendar comes, so nothing below it moves.
+    return (
+      <div data-slot="glass-panel" data-ring-ground="navy" aria-busy="true" className={cn(panelClass, 'min-h-[18rem]')} style={glass}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        <p role="status" className="mt-3 text-sm" style={{ color: LINE_ON_PHOTO }}>Loading the calendar…</p>
+      </div>
+    )
+  }
+  if (calendar === 'error') {
+    return (
+      <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>The calendar could not be loaded.</h2>
+        <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Try again in a moment, or open the full list of tournaments.</p>
+        <div className="mt-5">
+          <Link to={tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>All tournaments</Link>
+        </div>
+      </div>
+    )
+  }
+  if (!event) {
+    return (
+      <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        <h2 className="mt-3 text-[23px]" style={HEADING_FONT}>Nothing on the calendar right now.</h2>
+        <p className="mt-2 text-sm" style={{ color: LINE_ON_PHOTO }}>Clubs meet all year, so there is always a game to find.</p>
+        <div className="mt-5">
+          <Link to={navEntry('clubs').href ?? ''} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>Find a club</Link>
+        </div>
+      </div>
+    )
+  }
+
+  const start = event.start_date.slice(0, 10)
+  const end = event.end_date?.slice(0, 10)
+  const link = eventLink(event)
+  const countdown = countdownWords(daysAwayOf(event, now))
+  const sides = sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
+  const place = event.city ?? ''
+  const kind = event.source === 'lca' ? 'LCA event' : 'Partner event'
+  const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
+  const allText = summary.count > 0 ? `All ${summary.count} events →` : 'All events →'
+
+  return (
+    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
+        {countdown && (
+          <span
+            data-slot="countdown"
+            className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+            style={{ background: 'rgba(200,169,74,0.18)', color: '#F1DC9A', border: '1px solid rgba(226,200,115,0.45)' }}
+          >
+            {countdown}
+          </span>
+        )}
+      </div>
+      <p className="mt-3.5 text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+        <span aria-hidden="true">{dateRangeWords(start, end)}</span>
+        <span className="sr-only">{eventDates(event)}</span>
+      </p>
+      <h2 className="mt-2.5 text-[23px]" style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
+      <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{line}</p>
+      {sides.length > 0 && (
+        <div className="mt-[18px]">
+          <p id="home-side-events" className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#AAB4C8' }}>Also that weekend</p>
+          <ul aria-labelledby="home-side-events" className="mt-1.5 m-0 list-none p-0 text-sm" style={{ color: LINE_ON_PHOTO }}>
+            {sides.map((e, i) => (
+              <li key={e.id} className="flex items-baseline justify-between gap-3 py-2" style={i > 0 ? { borderTop: hairline(0.15) } : undefined}>
+                <span className="min-w-0">{e.name}</span>
+                <span className="flex-none tabular-nums">{shortDayWords(e.start_date.slice(0, 10))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {link?.external ? (
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>
+            See the event<ArrowUpRight aria-hidden="true" className="ml-1 size-4" /><span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          <Link to={link?.href ?? tournaments} className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>See the event</Link>
+        )}
+        <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold" style={{ color: GOLD_ON_PHOTO }}>
+          {allText}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+export interface HomeTopProps {
+  pick: HeroPick<UnifiedTournament>
+  /** The feed the page already has: the status line, the side events and "All N events" read it. Without it they are left out. */
+  events?: readonly UnifiedTournament[]
+  /** The trust line, drawn on the bottom of the photo. */
+  trust?: ReactNode
+  /** The moment the page reads as now; the page's own clock when omitted. */
+  now?: number
+  /** Where the calendar is: the section draws at once, and its panel says so while the calendar loads or when it could not be had. */
+  calendar?: CalendarState
+}
+
+/**
+ * The top of the homepage: the photo with its gradient, the status line, the
+ * headline, the search box, the chips and the Glass panel for the next event,
+ * in two columns from 901 px and one column under it. Free of switches: the
+ * switches are read by HomeHero below.
+ */
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' }: HomeTopProps) {
+  // The page's clock is read once, when the section first draws; a test gives its own.
+  const [now] = useState(() => given ?? Date.now())
+  const event = pick.event ?? nextUpcoming(events, now)
+  const summary = calendarSummary(events, now)
+  const status =
+    calendar === 'ready' && summary.count > 0 && summary.nextDay
+      ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
+      : null
+  return (
+    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white">
+      <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
+      <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
+      <img
+        src={heroPhoto}
+        alt=""
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 -z-20 size-full object-cover"
+        style={{ filter: 'brightness(0.6) saturate(0.85)' }}
+      />
+      <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
+        <div className="min-w-0">
+          {status && (
+            <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
+              <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
+              {status}
+            </p>
+          )}
+          <h1 className="mt-3.5 mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]" style={HEADING_FONT}>
+            Find your next game in Louisiana.
+          </h1>
+          <p className="max-w-[46ch] text-[17px] leading-normal" style={{ color: SOFT_ON_PHOTO }}>
+            Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.
+          </p>
+          <HomeHeroSearch />
+          <nav aria-label="Find tournaments" data-slot="home-top-chips">
+            <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
+              {visibleChips().map((chip) => (
+                <li key={chip.label} className="flex-none">
+                  {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
+                  <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
+                    <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} />
+      </div>
+      {trust}
+    </section>
+  )
+}
+
+/**
+ * The hero. With homeTopV2 on, the new top section; the trust line on its photo reads `figures` when the page
+ * hands it the lists it has already loaded, and fetches its own when it does not.
+ */
+export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
+  if (FEATURES.homeTopV2) return <HomeTopV2 pick={pick} events={events} calendar={calendar} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} /> : <LiveTrustLine />) : undefined} />
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
     <section aria-label="Next at LCA" data-hero-mode={pick.mode} className={shell}>
