@@ -98,7 +98,7 @@
     "jsqr": "1.4.0",
     "lighthouse": "13.5.0",
     "shapefile": "0.6.6",
-    "sharp": "0.34.5",
+    "sharp": "0.35.6",
     "smol-toml": "1.9.1",
     "tailwindcss": "^4.3.0",
     "topojson-client": "3.1.0",
@@ -111,6 +111,9 @@
     "wrangler": "^4.114.0"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "sharp": "$sharp",
+    "undici": "7.30.5",
+    "ws@^8.0.0": "8.23.2"
   }
 }
