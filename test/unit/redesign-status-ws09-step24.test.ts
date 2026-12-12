@@ -249,7 +249,7 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the parts against the files', () => 
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     expect(pins).toContain('no file changes its count of cases but `test/unit/listing-rule.test.ts`')
-    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', SITEMAP, 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
+    expect(pageRoutes()).toEqual(['functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', SITEMAP, 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     // Moved at WS09 step 28, whose two routes are the 112th and 113th: 111 before it, a later figure now.
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.

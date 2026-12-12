@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, checkpoint W, robots.txt: the parts against the fi
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     expect(pins).toContain('no earlier step\'s test file changes its count of cases')
     expect(pins).toContain('`test/unit/listing-rule.test.ts` is not changed')
-    expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', ROBOTS, 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
+    expect(pageRoutes()).toEqual(['functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', ROBOTS, 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     const coverage = read('test/unit/contract-coverage.test.ts')
     expect(coverage).toContain("'GET /robots.txt':\n    \"Page route: serves the plain text robots.txt that names the sitemap to search engines, or passes on to the site's HTML, not JSON.\",")
     expect(coverage).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)') // moved by club photos (WS09 step 36)
