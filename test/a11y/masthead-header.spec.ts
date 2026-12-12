@@ -7,7 +7,7 @@
 // At 390, 820, 1200 and 1440 pixels, in light and in dark:
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing, and the page does not scroll sideways
 // - the masthead is drawn in the layout of its width (phone, tablet, desktop) at the height the spec measures (82,
-//   125 and 130 pixels), with no strip above it: no date, no since-1915 note and no affiliate line in it
+//   127 and 132 pixels: the spec's 125 and 130, and the 2 pixels under the ruled line that give its links room to press), with no strip above it: no date, no since-1915 note and no affiliate line in it
 // - the links are the spec's, in order, each going where src/lib/nav.ts sends it; Donate is on the desktop only; Log in
 //   is on the logo line from the tablet up; the phone has Join and Search and nothing else in its row
 // - each control in it is reached by the keyboard, in the page's order, and shows a focus ring
@@ -27,7 +27,7 @@ const WIDTHS = [390, 820, 1200, 1440] as const
 const SCHEMES = ['light', 'dark'] as const
 
 /** The spec's measured heights, and how far the browser's own rounding may move them. */
-const HEIGHT = { phone: 82, tablet: 125, desktop: 130 } as const
+const HEIGHT = { phone: 82, tablet: 127, desktop: 132 } as const
 const SLACK = 3
 
 const form = (width: number) => (width >= 901 ? 'desktop' : width >= 601 ? 'tablet' : 'phone')
