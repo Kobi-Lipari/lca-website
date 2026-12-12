@@ -195,7 +195,7 @@ describe('playwright.config.ts as Playwright loads it', () => {
       // Never a remote database or the Cloudflare account.
       expect(command).not.toMatch(/--remote|--experimental-remote|--env preview|lca-db-preview/)
       for (const line of devVars) expect(command).toContain(`-b ${line.trim()}`)
-      expect(command).toContain('-b SUPABASE_URL=http://127.0.0.1:9')
+      expect(command).toContain('-b SUPABASE_URL=http://127.0.0.1:8890')
       expect(server.env).toMatchObject({ WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' })
     }
   })
