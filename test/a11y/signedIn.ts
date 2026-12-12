@@ -1,11 +1,13 @@
 // test/a11y/signedIn.ts
 //
-// A signed-in visitor for the browser tests. The test servers' sign-in
-// address is a closed port (FAKE_SUPABASE_URL in test/a11y/global-setup.ts,
-// SUPABASE_URL in .dev.vars.a11y), so nobody can sign in there, and no check
-// on the server is loosened for a test. Instead, before the page loads, this
-// plants a session in the page's own storage, under the key the installed
-// sign-in library reads for that address, and answers in the browser the
+// A signed-in visitor for the browser tests. The browser builds' sign-in
+// address is a closed port (FAKE_SUPABASE_URL in test/a11y/global-setup.ts),
+// and the test servers check tokens with a local fake sign-in service that
+// refuses every one (SUPABASE_URL in .dev.vars.a11y, test/a11y/fake-sign-in.ts),
+// so nobody can sign in, and no check on the server is loosened for a test.
+// Instead, before the page loads, this plants a session in the page's own
+// storage, under the key the installed sign-in library reads for that
+// address, and answers in the browser the
 // calls the site makes for a signed-in person:
 //
 // - POST /api/me, which the site sends first so that the member's row exists
@@ -47,6 +49,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page, Request, Route } from '@playwright/test'
+import { SIGN_IN_OUTAGE_CLAIM } from './fake-sign-in'
 import { FAKE_SUPABASE_URL, ROOT } from './global-setup'
 import { expect } from './support'
 import type { NavPersona } from '../unit/fixtures/navPersonas'
@@ -75,8 +78,17 @@ const SESSION_LENGTH_S = 24 * 60 * 60
 /** One part of a token, in base64url. */
 const part = (value: unknown) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url')
 
+/** What a test can ask of the planted session beyond the person. */
+export interface PlantOptions {
+  /**
+   * 'unreachable' marks the token so the test servers' fake sign-in service drops the connection when asked about
+   * it, as a service that cannot be reached does (test/a11y/fake-sign-in.ts). Left out, the service refuses it.
+   */
+  signInService?: 'unreachable'
+}
+
 /** The session the library would have stored after this person signed in, ending a day after `now`. */
-export function plantedSession(person: NavPersona, now = Date.now()) {
+export function plantedSession(person: NavPersona, now = Date.now(), options: PlantOptions = {}) {
   if (!person.user || !person.aal) throw new Error(`${person.key} is signed out, so there is no session to plant`)
   const issued = Math.floor(now / 1000)
   const expires = issued + SESSION_LENGTH_S
@@ -119,6 +131,7 @@ export function plantedSession(person: NavPersona, now = Date.now()) {
     amr: secondFactor ? [{ method: 'totp', timestamp: issued }, { method: 'password', timestamp: issued }] : [{ method: 'password', timestamp: issued }],
     session_id: `fx-session-${person.key}`,
     is_anonymous: false,
+    ...(options.signInService ? { [SIGN_IN_OUTAGE_CLAIM]: options.signInService } : {}),
   }
   return {
     access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.${part('a test session, signed by nobody')}`,
@@ -172,7 +185,7 @@ function answersFor(person: NavPersona): Map<string, [number, unknown]> {
  * and refuses every request to the fake sign-in address. Call it before the
  * test's first page.goto. `baseURL` is the test build's own address.
  */
-export async function signInAs(page: Page, person: NavPersona, baseURL: string): Promise<SignedInVisit> {
+export async function signInAs(page: Page, person: NavPersona, baseURL: string, options: PlantOptions = {}): Promise<SignedInVisit> {
   const origin = new URL(baseURL).origin
   const signIn = new URL(FAKE_SUPABASE_URL).origin
   const visit: SignedInVisit = {
@@ -220,7 +233,7 @@ export async function signInAs(page: Page, person: NavPersona, baseURL: string):
           // A page whose storage cannot be written stays signed out, which the test's first check names.
         }
       },
-      { own: origin, key: SESSION_KEY, mark: PLANTED_MARK, value: JSON.stringify(plantedSession(person)) },
+      { own: origin, key: SESSION_KEY, mark: PLANTED_MARK, value: JSON.stringify(plantedSession(person, Date.now(), options)) },
     )
   }
 
