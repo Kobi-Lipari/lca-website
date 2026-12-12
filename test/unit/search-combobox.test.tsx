@@ -135,6 +135,61 @@ describe('SearchCombobox', () => {
     type(screen.getByRole('combobox'), fresh())
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Search is not available right now'))
   })
+
+  it('shows the failure in words beside the list, and asks again from Try again with the focus on the box', async () => {
+    ask.mockRejectedValueOnce(new Error('down'))
+    mount(<SearchCombobox />)
+    const box = screen.getByRole('combobox')
+    type(box, fresh())
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.getByText(/Search is not available right now\./)).toBeTruthy()
+    fireEvent.click(again)
+    expect(document.activeElement).toBe(box)
+    await screen.findByRole('option', { name: /Baton Rouge Open/ })
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+
+  it('says it is searching in words while the answer is on its way', async () => {
+    let answer: (value: SearchResponse) => void = () => undefined
+    ask.mockImplementation((q: string) => new Promise<SearchResponse>((done) => (answer = (r) => done({ ...r, q }))))
+    mount(<SearchCombobox />)
+    type(screen.getByRole('combobox'), fresh())
+    expect(screen.getByText('Searching…')).toBeTruthy()
+    await waitFor(() => expect(ask).toHaveBeenCalled())
+    answer(ANSWER)
+    await screen.findByRole('option', { name: /Baton Rouge Open/ })
+    expect(screen.queryByText('Searching…')).toBeNull()
+  })
+
+  it('keeps the chosen row when the answer arrives after the keys moved to See all results', async () => {
+    let answer: (value: SearchResponse) => void = () => undefined
+    ask.mockImplementation((q: string) => new Promise<SearchResponse>((done) => (answer = (r) => done({ ...r, q }))))
+    mount(<SearchCombobox />)
+    const box = screen.getByRole('combobox')
+    const text = fresh()
+    type(box, text)
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    const chosen = screen.getAllByRole('option')[0]
+    expect(chosen.textContent).toContain('See all results')
+    await waitFor(() => expect(ask).toHaveBeenCalled())
+    answer(ANSWER)
+    await screen.findByRole('option', { name: /Baton Rouge Open/ })
+    const now = screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')
+    expect(now?.textContent).toContain('See all results')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.getByTestId('where').textContent).toBe(`/search?q=${text}`)
+  })
+
+  it('leaves an Enter that ends a composed word to the input method', async () => {
+    mount(<SearchCombobox />)
+    const box = screen.getByRole('combobox')
+    type(box, 'plain words')
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+    expect(screen.getByTestId('where').textContent).toBe('/')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.getByTestId('where').textContent).toBe('/search?q=plain+words')
+  })
 })
 
 describe('SearchPage', () => {
@@ -152,6 +207,24 @@ describe('SearchPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clubs and regions' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Tournaments' })).toBeNull())
     expect(screen.getByTestId('where').textContent).toContain('type=clubs')
+  })
+
+  it('keeps the page out of search engines while it is drawn and puts the tag away after', () => {
+    const view = mount(<Routes><Route path="/search" element={<SearchPage />} /></Routes>, '/search')
+    expect(document.head.querySelector('meta[name="robots"][content="noindex, follow"]')).not.toBeNull()
+    view.unmount()
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
+  })
+
+  it('says what is wrong with a text that is too long, and offers Try again after a failure', async () => {
+    mount(<Routes><Route path="/search" element={<SearchPage />} /></Routes>, `/search?q=${'ab '.repeat(30)}`)
+    expect(screen.getByRole('status').textContent).toBe('Search for 2 to 64 letters or numbers.')
+    cleanup()
+    ask.mockRejectedValueOnce(new Error('down'))
+    mount(<Routes><Route path="/search" element={<SearchPage />} /></Routes>, `/search?q=${fresh()}`)
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(again)
+    await screen.findByRole('link', { name: /Baton Rouge Open/ })
   })
 
   it('shows the not-found page with siteSearch off', () => {

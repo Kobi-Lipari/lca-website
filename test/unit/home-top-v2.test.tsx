@@ -10,7 +10,7 @@ import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, parseTournamentQuery } from '@/areas/events/tournamentFilters'
 
-const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true }))
+const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -19,6 +19,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
       homeTopV2: { get: () => flags.homeTopV2, enumerable: true },
       homeTrustLine: { get: () => flags.homeTrustLine, enumerable: true },
       tournamentQuickFilters: { get: () => flags.tournamentQuickFilters, enumerable: true },
+      siteSearch: { get: () => flags.siteSearch, enumerable: true },
     }),
   }
 })
@@ -63,6 +64,7 @@ afterEach(() => {
   cleanup()
   flags.homeTopV2 = false
   flags.homeTrustLine = false
+  flags.siteSearch = false
 })
 
 describe('HomeTopV2', () => {
@@ -169,6 +171,25 @@ describe('HomeTopV2', () => {
     fireEvent.change(box, { target: { value: 'blitz night' } })
     fireEvent.submit(box.closest('form') as HTMLFormElement)
     expect(screen.getByTestId('where').textContent).toBe(`${navEntry('tournaments').href}?q=blitz+night&state=all`)
+  })
+
+  it('says "Search tournaments and clubs" and sends the words to the site search page while site search is on', () => {
+    flags.siteSearch = true
+    draw()
+    expect(screen.queryByRole('searchbox', { name: 'Search tournaments' })).toBeNull()
+    const box = screen.getByRole('searchbox', { name: 'Search tournaments and clubs' })
+    expect(box.getAttribute('placeholder')).toBe('Search tournaments and clubs')
+    fireEvent.change(box, { target: { value: 'baton rouge' } })
+    fireEvent.submit(box.closest('form') as HTMLFormElement)
+    expect(screen.getByTestId('where').textContent).toBe(`${navEntry('search').href}?q=baton%20rouge`)
+  })
+
+  it('sends an empty search to the site search page itself while site search is on', () => {
+    flags.siteSearch = true
+    draw()
+    const box = screen.getByRole('searchbox', { name: 'Search tournaments and clubs' })
+    fireEvent.submit(box.closest('form') as HTMLFormElement)
+    expect(screen.getByTestId('where').textContent).toBe(navEntry('search').href)
   })
 
   it('has the trust slot on the photo, the photo decorative, and no card, dash in a sentence or monospace', () => {

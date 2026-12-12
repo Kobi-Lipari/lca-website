@@ -48,7 +48,14 @@ export interface ResultGroup {
 /** The query as the server reads it: normalised and within its bounds, or null when it is too short or too long to ask. */
 export function askable(text: string): string | null {
   const q = normalizeSearchText(text)
-  return q.length >= SEARCH_MIN && q.length <= SEARCH_MAX ? q : null
+  // Counted in characters, as the server counts them, so a letter outside the basic plane is one.
+  const size = Array.from(q).length
+  return size >= SEARCH_MIN && size <= SEARCH_MAX ? q : null
+}
+
+/** The text is too long to ask about: more than the server reads once normalised. */
+export function tooLong(text: string): boolean {
+  return Array.from(normalizeSearchText(text)).length > SEARCH_MAX
 }
 
 /** An eight-digit US Chess ID. */
