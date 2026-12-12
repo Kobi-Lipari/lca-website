@@ -33,7 +33,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false }))
+// siteSearch is held off here: this file reads the bar's own row, and the Search link that siteSearch adds to it is read in test/unit/search-combobox.test.tsx and test/a11y/search.spec.ts.
+const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(

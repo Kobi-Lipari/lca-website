@@ -52,7 +52,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false }))
+// siteSearch is held off here: this file reads the dock's own parts, and the Search link that siteSearch adds is read in test/a11y/search.spec.ts.
+const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -225,7 +226,7 @@ function dockHeight(px: () => number) {
 }
 
 beforeEach(() => {
-  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, myLcaRail: false })
+  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false })
   Object.assign(gone, { sheet: false, donation: false })
 })
 afterEach(() => {

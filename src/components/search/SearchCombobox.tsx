@@ -16,7 +16,7 @@
 // with the text, so the keyboard reaches the page; when the text looks like
 // a name or a US Chess ID the row before it is the link out to US Chess's
 // own lookup. No name is matched here or on the server.
-import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ScrollPanel } from '@/components/ScrollPanel'
@@ -53,16 +53,11 @@ export function SearchCombobox({
   const [activeId, setActiveId] = useState<string | null>(null)
   const [closed, setClosed] = useState(false)
   const search = useSearch(text)
-  const field = useRef<HTMLInputElement | null>(null)
-  const setField = (node: HTMLInputElement | null) => {
-    field.current = node
-    if (typeof inputRef === 'function') inputRef(node)
-    else if (inputRef) inputRef.current = node
-  }
+  const fieldId = useId()
   /** Asks again, and puts the focus back on the box, since the button that was pressed goes. */
   function retry() {
     search.retry()
-    field.current?.focus({ preventScroll: true })
+    document.getElementById(fieldId)?.focus({ preventScroll: true })
   }
 
   const lookup = search.rows.filter((row) => row.lookup)
@@ -117,7 +112,8 @@ export function SearchCombobox({
       <div className="flex min-h-11 items-center gap-2 rounded-xl border border-field bg-surface px-3 text-ink">
         <SearchIcon aria-hidden="true" className="size-4 flex-none text-ink-muted" />
         <input
-          ref={setField}
+          id={fieldId}
+          ref={inputRef}
           type="text"
           role="combobox"
           aria-label={label}

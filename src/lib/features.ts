@@ -69,10 +69,12 @@ const DECLARED = {
 
   /**
    * The Search button in the header, its search panel (also opened with
-   * Ctrl K or ⌘K) and the /search page. It shows only when newNav and newLook
-   * are on as well.
+   * Ctrl K or ⌘K) and the /search page, and with them the homepage box's
+   * "Search tournaments and clubs" and the magnifier at the left of the phone
+   * masthead. It shows only when newNav and newLook are on as well. On. Site
+   * only: GET /api/search needs no switch and answers either way.
    */
-  siteSearch: false,
+  siteSearch: true,
 
   /** The search box in the band under the homepage hero. */
   homeSearch: false,
