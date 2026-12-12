@@ -24,12 +24,12 @@ const wordsOf = (body: Record<string, unknown>): string[] =>
     .filter((w): w is string => typeof w === 'string')
 
 describe('what a player is told', () => {
-  it('asks for a USCF ID, the member number by its common name, on a rated event (single and family)', async () => {
+  it('asks for a US Chess ID, the member number by its common name, on a rated event (single and family)', async () => {
     const tournamentId = await seedTournament({ isRated: true })
     const single = await invoke(registerPost, { method: 'POST', as: await seedMember(), body: { tournamentId, section: 'Open' } })
     expect(single.status).toBe(400)
     const singleWords = wordsOf(await single.json())
-    expect(singleWords.join(' ')).toMatch(/USCF ID/)
+    expect(singleWords.join(' ')).toMatch(/US Chess ID/)
     expect(singleWords.join(' ')).not.toMatch(INITIALS_BESIDES_THE_ID)
 
     const parent = await seedMember({ uscfId: '12345678' })
@@ -39,7 +39,7 @@ describe('what a player is told', () => {
     expect(family.status).toBe(400)
     const familyWords = wordsOf(await family.json()).join(' ')
     expect(familyWords).toMatch(/Kid Player/)
-    expect(familyWords).toMatch(/USCF ID/)
+    expect(familyWords).toMatch(/US Chess ID/)
     expect(familyWords).not.toMatch(INITIALS_BESIDES_THE_ID)
   })
 

@@ -124,6 +124,22 @@ export function isUsable(post: SocialPost): boolean {
   return post.text.length > 0 || post.images.length > 0 || post.linkTitle !== null || post.linkUrl !== null
 }
 
+/**
+ * The feed with the pictures that failed to load taken out: a post keeps its words and its other pictures, a post
+ * left with nothing to show (a photo with no words whose picture is gone) is dropped, and a post none of whose
+ * pictures failed is the same object, so nothing is redrawn for it.
+ */
+export function withoutBroken(posts: readonly SocialPost[], broken: ReadonlySet<string>): SocialPost[] {
+  if (broken.size === 0) return [...posts]
+  const out: SocialPost[] = []
+  for (const post of posts) {
+    const images = post.images.filter((src) => !broken.has(src))
+    const next = images.length === post.images.length ? post : { ...post, images }
+    if (isUsable(next)) out.push(next)
+  }
+  return out
+}
+
 /** Words to compare by: lower case, letters and digits only, the first 80. */
 function fingerprint(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 80)

@@ -152,8 +152,8 @@ test.describe('the new home page', () => {
     const main = await page.evaluate(() => (document.querySelector('main') as HTMLElement).innerText)
     expect(main, 'USCF in the words').not.toMatch(/\bUSCF\b/)
     // Two words the design itself writes, and nothing else: a date range in the Glass panel ("Jan 16–18", an en dash as the
-    // spec's panel has it) and the honour roll's label ("Honour roll", the spec's own words in 5.8).
-    const words = main.replace(/\b[A-Z][a-z]{2} \d{1,2}–\d{1,2}\b/g, '').replace(/\bhonour roll\b/gi, '')
+    // spec's panel has it) and the honor roll's label ("Honor roll", the spec's own words in 5.8).
+    const words = main.replace(/\b[A-Z][a-z]{2} \d{1,2}–\d{1,2}\b/g, '').replace(/\bhonor roll\b/gi, '')
     expect(words, 'a dash in a sentence').not.toMatch(/[–—]|\s-\s/)
     expect(words, 'British spelling').not.toMatch(/\b(colour|centre|organis|favour|programme|licence|honour|neighbour|theatre|defence|travelling|cancelled|catalogue|enrol\b|judgement)/i)
     expect(main, 'a broken value').not.toMatch(/\b(undefined|NaN|null|\[object)\b/)

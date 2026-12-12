@@ -1023,6 +1023,13 @@
     --tw-ring-offset-shadow: 0 0 #0000;
 }
 
+/* A page heading the router moves the focus to (tabindex="-1", set from script) is not a control: a
+ * keyboard user cannot Tab to it, so it draws no ring. The focus move stays, for screen readers; every real
+ * control keeps its ring. Longer than the rules above and below, so it wins on light and dark grounds. */
+:root[data-look="new"] h1[tabindex="-1"]:focus-visible {
+    outline: none;
+}
+
 /* Inside a navy band (today's header, footer and page heroes, until they
  * are rebuilt) the ground is dark, so the ring turns gold. The bands carry
  * bg-brand-navy; bg-lca-navy is the same navy, kept here for code that still

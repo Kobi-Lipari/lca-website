@@ -6,6 +6,7 @@
 // none showing, which is most weeks, there is no empty news box: the band is
 // the social feed itself, its cards drawn by what each post has. A failed
 // news list is taken as none.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { SocialFeed } from '@/components/SocialFeed'
@@ -58,6 +59,13 @@ function BriefTitle({ post }: { post: ApiPost }) {
     )
   }
   return <Link to={postPath(post)} className={cls}>{post.title}</Link>
+}
+
+/** The lead's photo. One that fails to load (an expired address) is taken out, frame and all, leaving the story's words. */
+function LeadPicture({ src }: { src: string }) {
+  const [broken, setBroken] = useState(false)
+  if (!src || broken) return null
+  return <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className="aspect-video w-full rounded-[10px] object-cover" />
 }
 
 function Brief({ post }: { post: ApiPost }) {
@@ -135,7 +143,7 @@ export function NewsBandV2({ posts, loading, now, instagram, instagramLive }: { 
         <div className={cn('mt-4 grid gap-8', lead && brief.length > 0 && 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-8')}>
           {lead && (
             <article>
-              <img src={lead.image_url ?? ''} alt="" loading="lazy" className="aspect-video w-full rounded-[10px] object-cover" />
+              <LeadPicture src={lead.image_url ?? ''} />
               <Meta post={lead} className="mt-3.5" />
               <h3 className={cn(DISPLAY, 'mt-1.5 text-[26px] sm:text-[30px]')}>
                 <Link to={postPath(lead)} className="-my-2.5 block py-2.5 text-ink hover:underline hover:underline-offset-4">{lead.title}</Link>
