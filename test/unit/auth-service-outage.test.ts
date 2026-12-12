@@ -7,14 +7,14 @@
 // - requireUser and optionalAuthedMember turn the unknown into the 503
 //
 // The sign-in service is stood in for; nothing here calls out. Every token and person is made up.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../../functions/types'
 
 type Answer = () => Promise<unknown>
-const state = vi.hoisted(() => ({ answer: null as (() => Promise<unknown>) | null }))
+const state = vi.hoisted(() => ({ answer: null as (() => Promise<unknown>) | null, options: null as unknown }))
 
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ auth: { getUser: () => state.answer!() } }),
+  createClient: (_url: string, _key: string, options: unknown) => { state.options = options; return { auth: { getUser: () => state.answer!() } } },
 }))
 vi.mock('../../functions/utils/admin/members', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/admin/members')>()
@@ -22,7 +22,7 @@ vi.mock('../../functions/utils/admin/members', async (importOriginal) => {
 })
 
 const auth = await import('../../functions/utils/auth')
-const { AuthUnavailableError, verifySupabaseUser, requireUser, optionalAuthedMember, AUTH_SERVICE_TIMEOUT_MS } = auth
+const { AuthUnavailableError, verifySupabaseUser, requireUser, optionalAuthedMember } = auth
 
 const env = { DB: {} as D1Database, SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'example' } as unknown as Env
 const withToken = () => new Request('https://example.org/api/me', { headers: { Authorization: 'Bearer example.token.here' } })
@@ -31,8 +31,7 @@ const noToken = () => new Request('https://example.org/api/me')
 const reply = (error: { name?: string; message?: string; status?: number } | null): Answer => async () =>
   error ? { data: { user: null }, error: { message: 'x', ...error } } : { data: { user: { id: 'player-one' } }, error: null }
 
-beforeEach(() => vi.useFakeTimers())
-afterEach(() => { vi.useRealTimers(); state.answer = null })
+afterEach(() => { vi.unstubAllGlobals(); state.answer = null })
 
 describe('a real rejection stays a 401', () => {
   it.each([
@@ -81,12 +80,17 @@ describe('an unreachable service is a 503, never a 401', () => {
     expect(optional.status).toBe(503)
   })
 
-  it('a service that never answers times out', async () => {
-    state.answer = () => new Promise(() => {})
-    const asked = requireUser(withToken(), env)
-    await vi.advanceTimersByTimeAsync(AUTH_SERVICE_TIMEOUT_MS + 1)
-    const res = (await asked) as Response
-    expect(res.status).toBe(503)
-    expect(res.headers.get('Retry-After')).toBe('5')
+  it('a service that never answers is cut off by an abort signal on its request, and the abort reads as unreachable', async () => {
+    state.answer = reply(null)
+    await verifySupabaseUser(withToken(), env)
+    const seen: Array<AbortSignal | undefined> = []
+    vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => { seen.push(init?.signal ?? undefined); return new Response('{}') })
+    const options = state.options as { global: { fetch: (url: string, init?: RequestInit) => Promise<Response> } }
+    await options.global.fetch('https://example.invalid/auth/v1/user')
+    expect(seen[0]).toBeInstanceOf(AbortSignal)
+    expect(seen[0]!.aborted).toBe(false)
+    // What the library reports for an aborted fetch.
+    state.answer = reply({ name: 'AuthRetryableFetchError', status: 0 })
+    expect(((await requireUser(withToken(), env)) as Response).status).toBe(503)
   })
 })

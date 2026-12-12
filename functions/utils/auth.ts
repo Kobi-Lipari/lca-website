@@ -100,22 +100,18 @@ export async function verifySupabaseUser(
       autoRefreshToken: false,
       persistSession: false,
     },
+    // A service that never answers is cut off by the request itself (an abort signal, not a timer of ours), and
+    // the library reports the aborted fetch as a retryable error, which reads as unreachable below.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(AUTH_SERVICE_TIMEOUT_MS) }),
+    },
   })
 
-  let timer: ReturnType<typeof setTimeout> | null = null
   let result: Awaited<ReturnType<typeof supabase.auth.getUser>>
   try {
-    result = await Promise.race([
-      supabase.auth.getUser(token),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new AuthUnavailableError('The sign-in service timed out')), AUTH_SERVICE_TIMEOUT_MS)
-      }),
-    ])
-  } catch (err) {
-    if (err instanceof AuthUnavailableError) throw err
+    result = await supabase.auth.getUser(token)
+  } catch {
     throw new AuthUnavailableError()
-  } finally {
-    if (timer !== null) clearTimeout(timer)
   }
 
   const { data, error } = result
