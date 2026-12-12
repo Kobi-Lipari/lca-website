@@ -7,6 +7,7 @@ import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { PageHero } from '@/components/PageHero'
 import { SocialFeed } from '@/components/SocialFeed'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { HoldFooter } from '@/components/layout/PageHold'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { getPosts, type ApiPost } from '@/lib/api'
@@ -154,6 +155,8 @@ export function NewsPage() {
 
         {/* ── LCA posts (written in the admin panel → News posts), each shown until its end date; with none showing
             the section is left out, with no empty box. ── */}
+        {/* The announcements come in their own request, after the feed: the footer waits for them, so it does not move when they come. */}
+        {posts === null && <HoldFooter />}
         {posts !== null && posts.length > 0 && (
         <div className="mb-12">
           <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">

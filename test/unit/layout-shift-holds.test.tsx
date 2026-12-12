@@ -49,9 +49,9 @@ describe('PageHold', () => {
     expect(hold.textContent).toBe('Loading…')
   })
 
-  it('has a rule in src/index.css that leaves the footer out while one is anywhere in the main', () => {
+  it('has a rule in src/index.css that leaves the footer out while one is anywhere in the main, or the heritage box is empty', () => {
     const css = read('src/index.css')
-    expect(css).toMatch(/:root\[data-look="new"\] main:has\(\[data-page-hold\]\) ~ footer \{\s*display: none;\s*\}/)
+    expect(css).toMatch(/:root\[data-look="new"\] main:has\(\[data-page-hold\], \[data-layout="heritage"\]:empty\) ~ footer \{\s*display: none;\s*\}/)
   })
 
   it('is what the pages that wait for their data draw', () => {

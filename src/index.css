@@ -1156,8 +1156,12 @@
  * (src/components/layout/PageHold.tsx) is as tall as the window under the
  * header and marked data-page-hold, may stand anywhere inside the main, and
  * while it shows the footer is not drawn, so the footer comes with the
- * content and does not move when a taller or a shorter list arrives. */
-:root[data-look="new"] main:has([data-page-hold]) ~ footer {
+ * content and does not move when a taller or a shorter list arrives. The
+ * heritage pages' box (src/layouts/HeritageLayout.tsx) is empty for a moment
+ * between the site's loading line and its own: React shows an inner
+ * boundary's fallback up to 300 ms late when the boundary around it was just
+ * revealed. The footer is left out for that moment too. */
+:root[data-look="new"] main:has([data-page-hold], [data-layout="heritage"]:empty) ~ footer {
     display: none;
 }
 

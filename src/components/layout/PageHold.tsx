@@ -14,6 +14,11 @@ import { cn } from '@/lib/utils'
 
 export const HOLD_HEIGHT = 'min-h-[calc(100vh-var(--header-h,64px))]'
 
+/** The mark alone, with no height of its own: the footer is left out for as long as it is on the page. For a part of a page that arrives late and is not at its end. */
+export function HoldFooter() {
+  return <span hidden data-page-hold="" />
+}
+
 export function PageHold({ children, as: Tag = 'div', className }: { children: ReactNode; as?: 'div' | 'section'; className?: string }) {
   return (
     <Tag data-page-hold="" className={cn(HOLD_HEIGHT, className)}>

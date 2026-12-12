@@ -6,9 +6,9 @@
 // docs/redesign/REDESIGN_SPEC.md section 2.4, on a phone (390 pixels, the
 // processor four times slower, Slow 4G: 1.6 Mbit/s down, 150 ms) and on a
 // desktop (1350 pixels, no throttling). Each page is read on the build that
-// draws it as visitors will see it: "/", "/news" (today's page) and
-// "/champions" on a11y-on, "/" again on a11y-home, "/clubs" on a11y-clubs and
-// the new "/news" feed on a11y-news. The pages read the local
+// draws it as visitors will see it: "/news" (today's page) and "/champions"
+// on a11y-on, "/" on a11y-home (the build with the new home page's switches),
+// "/clubs" on a11y-clubs and the new "/news" feed on a11y-news. The pages read the local
 // database and the build's own files; the support page refuses every other
 // host, so nothing leaves the machine. Set CLS_REPORT=1 to print each number.
 //
@@ -20,7 +20,7 @@ const PAGES_FOR_PROJECT: Record<string, readonly string[]> = {
   'a11y-home': ['/'],
   'a11y-clubs': ['/clubs'],
   'a11y-news': ['/news'],
-  'a11y-on': ['/', '/news', '/champions'],
+  'a11y-on': ['/news', '/champions'],
 }
 
 const PROFILES = [

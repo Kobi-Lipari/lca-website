@@ -284,11 +284,14 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
       <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
       <div className="mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
         <div className="min-w-0">
-          {status && (
+          {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
+          {status ? (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
               <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
               {status}
             </p>
+          ) : (
+            <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
           <h1 className="mt-3.5 mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]" style={HEADING_FONT}>
             Find your next game in Louisiana.

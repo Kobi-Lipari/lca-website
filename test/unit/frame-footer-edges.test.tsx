@@ -65,7 +65,7 @@ const ROOM = ':root[data-look="new"] #main-content ~ footer'
 /** The rule that keeps the footer from being drawn while the loading line shows. */
 const WHILE_LOADING = ':root[data-look="new"] main:has(> [data-loading-line]) ~ footer'
 /** The rule that keeps it from being drawn while a page holds its place for its data (PageHold). */
-const WHILE_HELD = ':root[data-look="new"] main:has([data-page-hold]) ~ footer'
+const WHILE_HELD = ':root[data-look="new"] main:has([data-page-hold], [data-layout="heritage"]:empty) ~ footer'
 
 function visitor(): AuthContextValue {
   return {
