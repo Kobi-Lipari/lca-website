@@ -75,7 +75,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const GENERAL = 'functions/api/contact.ts'
     // Moved by the membership lookup (Am I a member?): the status email calls the limit alone, counted per place.
     const STATUS = 'functions/api/membership/status-email.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS].sort())
+    // The guard on the public support and contact forms counts tickets an hour per place (or per member) and calls the limit alone.
+    const TICKET_GUARD = 'functions/utils/ticketAbuseGuard.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS, TICKET_GUARD].sort())
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB].sort())
     expect(codeOf(CONFIRM)).toContain('const counted = await limit(context.env, context.request, LINK_LIMIT_ROUTE, { perHour: LINK_CALLS_AN_HOUR })')
     // Only once the token holds: after the forged link's refusal and before the club is read.

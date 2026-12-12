@@ -8,6 +8,7 @@ import {
   parseJsonBody,
 } from '../utils/response'
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
+import { SUPPORT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
 
 interface CreateTicketBody {
   name: string
@@ -34,6 +35,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const authed = await optionalAuthedMember(context.request, context.env)
+
+  const refused = await ticketAbuseRefusal(context.env, context.request, SUPPORT_ROUTE, { memberId: authed?.member.id ?? null, email: body.email })
+  if (refused) return refused
 
   const { ticketId, seat } = await createTicket(context.env, {
     name: body.name,
