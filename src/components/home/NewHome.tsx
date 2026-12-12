@@ -75,8 +75,8 @@ export function NewHome() {
       .then((d) => setEvents(louisianaFirst(d.tournaments ?? [])))
       .catch(() => { setEvents([]); setEventsFailed(true) })
     const limit = homeNewsV2 ? POSTS_V2 : POSTS_OLD
-    if (lighter) setPosts([])
-    else getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
+    // The lighter page has no News band, so it asks for no posts.
+    if (!lighter) getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
     if (needChampions) getChampions().then((d) => setChampions(d.champions)).catch(() => setChampions(null))
     if (needClubs) getClubs().then(setClubs).catch(() => setClubs(null))
   }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar])

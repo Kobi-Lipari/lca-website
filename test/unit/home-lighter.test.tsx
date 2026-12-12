@@ -1,0 +1,291 @@
+// @vitest-environment jsdom
+//
+// The lighter homepage (homeLighter): its pieces as plain functions, and the page drawn with the switch on (five bands, the
+// next four events, one chip row, one side card, a club finder, one champions link, a compact membership band) and with it
+// off (the page as it has been). The feeds are made up.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthContext } from '@/contexts/auth-context'
+import type { AuthContextValue } from '@/contexts/AuthContext'
+
+const state = vi.hoisted(() => ({ features: {} as Record<string, boolean> }))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  state.features = { ...real.DECLARED_SWITCHES }
+  return { ...real, FEATURES: state.features }
+})
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+
+const api = vi.hoisted(() => ({ clearinghouse: vi.fn(), posts: vi.fn(), champions: vi.fn(), clubs: vi.fn() }))
+vi.mock('@/areas/events/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/areas/events/api')>()),
+  getClearinghouse: api.clearinghouse, getPosts: api.posts, getChampions: api.champions,
+}))
+vi.mock('@/areas/clubs/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/areas/clubs/api')>()), getClubs: api.clubs }))
+
+import { NewHome } from '@/components/home/NewHome'
+import { ClubFinderLine } from '@/components/home/ClubFinderLine'
+import {
+  LIGHTER_CHIPS, LIGHTER_DOOR_DROPS, LIGHTER_EVENT_COUNT, LIGHTER_SCALE, clubsNear, goNearMe, goToClubs,
+} from '@/components/home/lighterData'
+import { doorsV2 } from '@/components/home/doorsData'
+import { LIGHTER_LEAVES_OUT, itemsAtWidth, trustItems } from '@/components/home/trustFigures'
+import { DECLARED_SWITCHES, homeV2Parts, type Features } from '@/lib/features'
+
+const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false } as Features
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+const EVENT = (id: string, n: number, name = `Fixture open ${id}`) => ({ id, name, source: 'lca', start_date: day(n), end_date: day(n), city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1 })
+const CHAMPION = (year: number) => ({ id: `c${year}`, year, title: 'Louisiana State Champion', champion: `Sample Champion ${year}`, notes: null, tournament_id: null, tournament_name: null, kind: 'state', photo_url: null })
+const POST = (id: string, ago: number) => ({ id, slug: `s-${id}`, title: `Post ${id}`, summary: '', image_url: null, link_url: null, link_label: null, pinned: 0, published_at: new Date(Date.now() - ago * 86_400_000).toISOString() })
+const auth = { user: null, member: null, role: 'member', managedClubs: [] } as unknown as AuthContextValue
+
+function setSwitches(over: Partial<Record<keyof Features, boolean>>) {
+  for (const k of Object.keys(state.features)) state.features[k] = (REAL_OFF as Record<string, boolean>)[k]
+  Object.assign(state.features, homeV2Parts({ ...REAL_OFF, ...over } as Features))
+}
+
+function Where() {
+  const at = useLocation()
+  return <p data-testid="where">{at.pathname}{at.search}</p>
+}
+
+function draw(ui = <NewHome />) {
+  return render(<AuthContext.Provider value={auth}><MemoryRouter><Routes><Route path="*" element={<>{ui}<Where /></>} /></Routes></MemoryRouter></AuthContext.Provider>)
+}
+
+const headingsIn = (c: HTMLElement) => Array.from(c.querySelectorAll('h2')).map((h) => h.textContent ?? '')
+
+beforeEach(() => {
+  api.clearinghouse.mockResolvedValue({ tournaments: Array.from({ length: 8 }, (_, i) => EVENT(String(i + 1), 3 + i * 7)) })
+  api.posts.mockResolvedValue([POST('p1', 3)])
+  api.champions.mockResolvedValue({ champions: [CHAMPION(2026), CHAMPION(2025)], upcoming: [] })
+  api.clubs.mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `k${i}`, name: `Club ${i}`, city: 'Baton Rouge', meeting_schedule: '', color: null, image_url: null, region: 'Baton Rouge / East Central' })))
+})
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+
+describe('the lighter homepage as plain data', () => {
+  it('lists four events, in one chip row of three: This weekend, Scholastic, Near me', () => {
+    expect(LIGHTER_EVENT_COUNT).toBe(4)
+    expect(LIGHTER_CHIPS.map((c) => c.label)).toEqual(['This weekend', 'Scholastic', 'Near me'])
+    expect(LIGHTER_CHIPS.filter((c) => 'near' in c)).toHaveLength(1)
+  })
+
+  it('keeps its text scale to eight sizes at most, headline included', () => {
+    expect(LIGHTER_SCALE.length + 1).toBeLessThanOrEqual(8)
+    expect(new Set(LIGHTER_SCALE).size).toBe(LIGHTER_SCALE.length)
+  })
+
+  it('leaves the founding year, champions, regions and volunteers out of the trust line, and keeps the affiliate, members and clubs', () => {
+    const figures = { champions: 91, clubs: 27 }
+    expect(trustItems(figures).map((i) => i.key)).toContain('founded')
+    for (const width of [360, 601, 901, 1200, 1440]) {
+      const keys = itemsAtWidth(figures, width, 0, true).map((i) => i.key)
+      for (const gone of LIGHTER_LEAVES_OUT) expect(keys, `${gone} at ${width}`).not.toContain(gone)
+      expect(keys.slice(0, 3)).toEqual(['affiliate', 'members', 'clubs'])
+    }
+    expect(itemsAtWidth(figures, 1440).map((i) => i.key)).toContain('founded')
+  })
+
+  it('drops three Start here links that the page reaches another way, and no door is left with fewer than two', () => {
+    const doors = doorsV2()
+    for (const d of doors) {
+      const dropped = LIGHTER_DOOR_DROPS[d.id] ?? []
+      expect(dropped.length, d.id).toBe(1)
+      for (const label of dropped) expect(d.links.map((l) => l.label), d.id).toContain(label)
+      expect(d.links.filter((l) => !dropped.includes(l.label)).length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('writes the Clubs page address with a ZIP code, or without one', () => {
+    expect(clubsNear('70808')).toBe('/clubs?near=70808')
+    expect(clubsNear(null)).toBe('/clubs')
+  })
+})
+
+describe('the club finder leaving for the Clubs page', () => {
+  const to = vi.fn()
+  beforeEach(() => to.mockClear())
+
+  it('reads a ZIP code, a town, other words and nothing', async () => {
+    await goToClubs('70808', to)
+    await goToClubs(' Monroe ', to)
+    await goToClubs('no such place', to)
+    await goToClubs('   ', to)
+    expect(to.mock.calls.map((c) => c[0])).toEqual(['/clubs?near=70808', expect.stringMatching(/^\/clubs\?near=71\d{3}$/), '/clubs', '/clubs'])
+  })
+
+  it('asks the device once for Near me and passes on only the ZIP code', async () => {
+    const seen: unknown[] = []
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (ok: (p: unknown) => void) => { seen.push('asked'); ok({ coords: { latitude: 30.4515, longitude: -91.1871 } }) } } })
+    goNearMe(to)
+    await waitFor(() => expect(to).toHaveBeenCalledTimes(1))
+    expect(seen).toEqual(['asked'])
+    expect(to.mock.calls[0][0]).toMatch(/^\/clubs\?near=\d{5}$/)
+    expect(String(to.mock.calls[0][0])).not.toMatch(/30\.4|91\.1/)
+  })
+
+  it('goes to the Clubs page as it is when the device will not say, cannot be asked, or is outside Louisiana', async () => {
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (_ok: unknown, no: () => void) => no() } })
+    goNearMe(to)
+    expect(to).toHaveBeenLastCalledWith('/clubs')
+    vi.stubGlobal('navigator', {})
+    goNearMe(to)
+    expect(to).toHaveBeenLastCalledWith('/clubs')
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 47.6, longitude: -122.3 } }) } })
+    goNearMe(to)
+    await waitFor(() => expect(to).toHaveBeenCalledTimes(3))
+    expect(to).toHaveBeenLastCalledWith('/clubs')
+  })
+
+  it('draws a search named Find a club with a labelled box and two 44 pixel buttons, and submits to the Clubs page', async () => {
+    draw(<ClubFinderLine />)
+    const form = screen.getByRole('search', { name: 'Find a club' })
+    const box = within(form).getByRole('searchbox', { name: 'Find a club near you' })
+    expect((box as HTMLInputElement).placeholder).toBe('Town or ZIP')
+    for (const b of within(form).getAllByRole('button')) expect(b.className).toContain('min-h-11')
+    expect(box.className).toContain('min-h-11')
+    fireEvent.change(box, { target: { value: '70808' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Find clubs' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/clubs?near=70808'))
+  })
+})
+
+describe('the page with homeLighter on', () => {
+  async function lighter() {
+    setSwitches({ homeV2: true, homeLighter: true })
+    const view = draw()
+    await waitFor(() => expect(headingsIn(view.container)).toContain('Join the Louisiana Chess Association'))
+    await waitFor(() => expect(view.container.querySelectorAll('section[aria-labelledby="events-heading"] ul > li').length).toBeGreaterThan(0))
+    return view
+  }
+
+  it('draws five bands in order: the top, Start here, Coming up, the honour roll and membership', async () => {
+    const { container } = await lighter()
+    const root = container.firstElementChild!
+    const bands = Array.from(root.children).filter((c) => c.tagName === 'SECTION')
+    expect(bands.map((b) => b.getAttribute('aria-label') ?? b.querySelector('h2')?.textContent)).toEqual([
+      'Find your next game', 'Where do you want to start?', 'Coming up', 'Louisiana State Champions', 'Join the Louisiana Chess Association',
+    ])
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    expect(headingsIn(container)).not.toContain('News')
+  })
+
+  it('asks for no news and for each other list once', async () => {
+    await lighter()
+    expect(api.posts).not.toHaveBeenCalled()
+    expect(api.clearinghouse).toHaveBeenCalledTimes(1)
+    expect(api.champions).toHaveBeenCalledTimes(1)
+    expect(api.clubs).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists the next four events, each with Details, without Add to calendar, count lines or filter chips', async () => {
+    const { container } = await lighter()
+    const band = container.querySelector('section[aria-labelledby="events-heading"]') as HTMLElement
+    expect(band.querySelectorAll(':scope ul > li')).toBeTruthy()
+    expect(within(band).getAllByRole('heading', { level: 3 }).filter((h) => /Fixture open/.test(h.textContent ?? ''))).toHaveLength(4)
+    expect(within(band).getAllByRole('link', { name: /^Details/ })).toHaveLength(4)
+    expect(container.textContent).not.toContain('Add to calendar')
+    expect(container.textContent).not.toMatch(/\d+ events? ·/)
+    expect(container.textContent).not.toMatch(/events? on the calendar/)
+    expect(container.textContent).not.toMatch(/All \d+ events/)
+    expect(screen.queryByRole('button', { name: 'LCA events' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Partner events' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filter events' })).toBeNull()
+    const all = screen.getByRole('link', { name: /See all tournaments/ })
+    expect(all.getAttribute('href')).toBe('/tournaments')
+  })
+
+  it('draws one row of three chips and no status line, and keeps the panel as the one statement of what is next', async () => {
+    const { container } = await lighter()
+    const chips = container.querySelectorAll('[data-slot="home-top-chips"] li')
+    expect(Array.from(chips).map((c) => c.textContent)).toEqual(['This weekend', 'Scholastic', 'Near me, clubs near you'])
+    expect(container.querySelector('[data-slot="status-place"]')).toBeNull()
+    expect(container.querySelectorAll('[data-slot="glass-panel"]')).toHaveLength(1)
+    expect(container.querySelector('#home-side-events')).toBeNull()
+    expect(container.querySelector('[data-slot="home-trust-line"] a')).toBeNull()
+    expect(container.textContent).not.toContain('founded')
+  })
+
+  it('shows only the This weekend side card', async () => {
+    const { container } = await lighter()
+    const cards = container.querySelectorAll('[data-side-card]')
+    expect(cards).toHaveLength(1)
+    expect(cards[0].textContent).toContain('This weekend')
+    expect(container.textContent).not.toContain('Never miss one')
+    expect(container.textContent).not.toContain('Next scholastic')
+  })
+
+  it('has a club finder in place of the clubs map, with no map and no region list', async () => {
+    const { container } = await lighter()
+    expect(screen.getByRole('search', { name: 'Find a club' })).toBeTruthy()
+    expect(container.querySelector('svg[role="img"]')).toBeNull()
+    expect(container.textContent).not.toContain('Open the club map')
+    expect(container.querySelectorAll('[role="search"]')).toHaveLength(2)
+  })
+
+  it('keeps the honour roll to portraits and one link, with no decade links', async () => {
+    const { container } = await lighter()
+    const band = container.querySelector('section[aria-labelledby="champions-heading"]') as HTMLElement
+    expect(within(band).getAllByRole('link')).toHaveLength(1)
+    expect(within(band).getByRole('link').getAttribute('href')).toMatch(/champions/)
+    expect(band.querySelector('nav')).toBeNull()
+    expect(band.textContent).not.toContain('From 1915')
+    expect(band.querySelectorAll('li')).toHaveLength(2)
+  })
+
+  it('keeps the membership band to prices, Join and Renew and one link, with the benefits on the Membership page', async () => {
+    const { container } = await lighter()
+    const band = container.querySelector('section[aria-labelledby="membership-heading"]') as HTMLElement
+    expect(within(band).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(band).getByRole('link', { name: 'Join LCA' })).toBeTruthy()
+    expect(within(band).getByRole('link', { name: 'Renew' })).toBeTruthy()
+    expect(within(band).getByRole('link', { name: /See everything membership includes/ })).toBeTruthy()
+    expect(band.textContent).not.toContain('A vote in LCA board elections')
+  })
+
+  it('writes the founding year once in the page', async () => {
+    const { container } = await lighter()
+    expect(container.textContent?.match(/1915/g)?.length).toBe(1)
+  })
+
+  it('says the calendar could not be loaded in the list and the weekend card, never "nothing on the calendar"', async () => {
+    api.clearinghouse.mockRejectedValue(new Error('500'))
+    setSwitches({ homeV2: true, homeLighter: true })
+    const { container } = draw()
+    await waitFor(() => expect(container.textContent).toContain('The calendar could not be loaded right now.'))
+    expect(container.textContent).toContain('The calendar could not be loaded')
+    expect(container.textContent).not.toContain('Nothing on the calendar')
+  })
+
+  it('says nothing is on the calendar, with the subscribe card, when the calendar is empty', async () => {
+    api.clearinghouse.mockResolvedValue({ tournaments: [] })
+    setSwitches({ homeV2: true, homeLighter: true })
+    const { container } = draw()
+    await waitFor(() => expect(container.textContent).toContain('Nothing on the calendar right now.'))
+    expect(screen.getByRole('link', { name: 'Subscribe' })).toBeTruthy()
+  })
+})
+
+describe('the page with homeLighter off, or without homeV2', () => {
+  it('is the homeV2 page it has been: News, the whole list with Add to calendar, two chip rows, the Clubs map and the benefits', async () => {
+    setSwitches({ homeV2: true })
+    const { container } = draw()
+    await waitFor(() => expect(headingsIn(container).some((h) => /clubs, from/.test(h))).toBe(true))
+    expect(headingsIn(container)).toContain('News')
+    expect(screen.getAllByRole('button', { name: /Add to calendar/ }).length).toBeGreaterThan(4)
+    expect(screen.getByRole('button', { name: 'LCA events' })).toBeTruthy()
+    expect(container.querySelector('[data-slot="status-place"], [data-slot="home-top"] p.flex')).not.toBeNull()
+    expect(container.textContent).toContain('A vote in LCA board elections')
+    expect(container.querySelector('[data-slot="club-finder"]')).toBeNull()
+    expect(api.posts).toHaveBeenCalled()
+  })
+
+  it('does nothing without homeV2: the old page, whatever homeLighter says', async () => {
+    setSwitches({ homeLighter: true })
+    const { container } = draw()
+    await waitFor(() => expect(headingsIn(container).length).toBeGreaterThan(0))
+    expect(container.querySelector('[data-slot="home-top"]')).toBeNull()
+    expect(container.querySelector('[data-slot="club-finder"]')).toBeNull()
+  })
+})

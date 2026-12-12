@@ -9,7 +9,7 @@ import { A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.
 import { HOME_CURRENT as current, HOME_LIGHTER as lighter } from './test/home-lighter/setup.ts'
 
 const chromiumPath = process.env.PW_CHROMIUM_PATH
-const use = (v: typeof current) => ({ ...devices['Desktop Chrome'], launchOptions: chromiumPath ? { executablePath: chromiumPath } : {}, baseURL: `http://127.0.0.1:${v.port}`, trace: 'off' as const })
+const projectUse = (v: typeof current) => ({ ...devices['Desktop Chrome'], launchOptions: chromiumPath ? { executablePath: chromiumPath } : {}, baseURL: `http://127.0.0.1:${v.port}`, trace: 'off' as const })
 
 export default defineConfig({
   testDir: 'test/home-lighter',
@@ -20,8 +20,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   workers: 2,
   projects: [
-    { name: 'current', testMatch: [/measure\.spec\.ts$/, /shots\.spec\.ts$/], use: use(current) },
-    { name: 'lighter', testMatch: [/measure\.spec\.ts$/, /shots\.spec\.ts$/, /home-lighter\.spec\.ts$/], use: use(lighter) },
+    { name: 'current', testMatch: [/measure\.spec\.ts$/, /shots\.spec\.ts$/], use: projectUse(current) },
+    { name: 'lighter', testMatch: [/measure\.spec\.ts$/, /shots\.spec\.ts$/, /home-lighter\.spec\.ts$/], use: projectUse(lighter) },
   ],
   webServer: [current, lighter].map((w) => ({
     command: [
