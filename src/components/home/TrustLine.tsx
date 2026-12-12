@@ -17,9 +17,7 @@ import { getChampions } from '@/areas/events/api'
 import { getClubs } from '@/areas/clubs/api'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
-import {
-  GOLD_ON_PHOTO, LINE_ON_PHOTO, hairline,
-} from '@/components/home/topStyle'
+import { LINE_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import {
   TABLET_FROM, itemsAtWidth, separatorPx, stateChampionCount, type TrustFigures, type TrustItem,
 } from '@/components/home/trustFigures'
@@ -36,16 +34,20 @@ function useWindowWidth(): number {
   return width
 }
 
-/** The gold underline of a linked word: 1.5px, offset 4px, no arrow. */
-const LINKED_WORDS = 'underline decoration-[1.5px] underline-offset-4 decoration-[rgba(226,200,115,0.85)]'
+/** A linked word is not underlined at rest; the line appears under the pointer and on keyboard focus (the link is the `group`). */
+const LINKED_WORDS = 'decoration-[1.5px] underline-offset-4 decoration-white/80 group-hover:underline group-focus-visible:underline'
 
 function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
   const words = phone && item.phoneWords ? item.phoneWords : item.words
   if (item.key === 'affiliate') {
+    // The same treatment as the figures: the leading words in white, the rest in the line's light grey.
+    const lead = 'US Chess'
+    const rest = words.startsWith(lead) ? words.slice(lead.length) : words
     return (
-      <span className="font-semibold" style={{ color: GOLD_ON_PHOTO }}>
+      <span>
         <span aria-hidden="true">✓ </span>
-        {words}
+        {words.startsWith(lead) && <b className="font-bold text-white">{lead}</b>}
+        {rest}
       </span>
     )
   }
@@ -124,7 +126,7 @@ export function TrustLine({ figures, width }: { figures: TrustFigures; width?: n
                 }
               >
                 {href ? (
-                  <Link to={href} className={cn(ITEM_BOX, LINK_RING)}>{body}</Link>
+                  <Link to={href} className={cn(ITEM_BOX, LINK_RING, 'group')}>{body}</Link>
                 ) : (
                   <span className={ITEM_BOX}>{body}</span>
                 )}

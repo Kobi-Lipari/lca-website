@@ -13,7 +13,7 @@ export const HEADING_FONT: CSSProperties = {
   letterSpacing: '-0.01em',
 }
 
-/** Gold text on the dark photo (the panel's label, the trust line's affiliate and the All events link). */
+/** Gold text on the dark photo (the panel's label and the All events link). */
 export const GOLD_ON_PHOTO = '#E2C873'
 /** The soft white of text on the photo. */
 export const SOFT_ON_PHOTO = '#DFE4EF'
