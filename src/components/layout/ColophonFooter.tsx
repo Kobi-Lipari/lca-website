@@ -49,7 +49,7 @@ export function ColophonFooter() {
     <footer
       data-slot="site-footer"
       data-variant="colophon"
-      data-heritage=""
+      data-home-heritage=""
       data-ring-ground="light"
       className={cn('border-t-[3px] border-(--hh-ink) text-center [border-top-style:double] print:hidden', phone ? 'px-[18px] py-7' : tablet ? 'px-7 py-[34px]' : 'px-10 py-11')}
     >
