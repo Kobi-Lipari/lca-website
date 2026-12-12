@@ -217,22 +217,28 @@ test('opens nothing on the server, and a refused call is listed', async ({ page,
 
   // Straight to the server, past the helper's answers in the page: the token
   // carries aal2 and the person is an LCA admin in the list, and every call
-  // is refused all the same, since the server cannot check it.
+  // is refused all the same, since the server cannot check it: the sign-in service is a closed port, so it is
+  // unreachable, not a no, and the server answers 503 with Retry-After, never 401 (a real 401 from a service
+  // that answers is proven in test/unit/auth-service-real-client.test.ts).
   const READS = ['/api/me', '/api/board/my-seats', '/api/me/children', '/api/admin/members', '/api/admin/audit', '/api/board/tickets']
   for (const path of READS) {
     const res = await page.request.get(path, { headers })
-    expect(res.status(), path).toBe(401)
+    expect(res.status(), path).toBe(503)
+    expect(res.headers()['retry-after'], path).toBe('5')
+    expect(JSON.parse(await res.text()), path).toMatchObject({ retryable: true })
     expect(await res.text(), path).not.toMatch(/example\.org|Fixture|fx-/)
   }
   const impersonate = await page.request.post('/api/admin/impersonate/fx-m-p1', { headers, data: {} })
-  expect(impersonate.status()).toBe(401)
+  expect(impersonate.status()).toBe(503)
+  expect(impersonate.headers()['retry-after']).toBe('5')
+  expect(JSON.parse(await impersonate.text())).toMatchObject({ retryable: true })
   expect(await impersonate.text()).not.toMatch(/access_token|refresh_token|Fixture|fx-/)
 
-  // The page asking with the same token is refused too, and the refusal is listed.
+  // The page asking with the same token is refused too (the same 503), and the refusal is listed.
   expect(visit.apiErrors).toEqual([])
   const status = await page.evaluate(async (bearer) => (await fetch('/api/admin/members', { headers: { Authorization: `Bearer ${bearer}` } })).status, token)
-  expect(status).toBe(401)
-  await expect.poll(() => visit.apiErrors).toEqual(['401 GET /api/admin/members'])
+  expect(status).toBe(503)
+  await expect.poll(() => visit.apiErrors).toEqual(['503 GET /api/admin/members'])
   expect(visit.signInCalls).toEqual([])
   expect(external).toEqual([])
 })
