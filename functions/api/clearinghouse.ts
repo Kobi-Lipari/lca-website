@@ -4,6 +4,7 @@ import { getDb } from '../db/client'
 import { listedWhere } from '../utils/events/listing'
 import { sectionResponsesFor } from '../utils/events/sectionsRepo'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from '../utils/events/external'
+import { centralDay } from '../../domain/events/discovery'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -70,8 +71,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     chConditions.push('state = ?')
     chBindings.push(state)
   }
+  // An event stays upcoming until its last day is over in Louisiana: the feed gives days, not times, so a partner
+  // event shows through the whole of its end day (or its one day) in Central time, not until midnight in UTC.
+  const today = centralDay(Date.now())
   if (upcoming === 'true') {
-    chConditions.push("start_date >= date('now')")
+    chConditions.push("COALESCE(NULLIF(end_date, ''), start_date) >= ?")
+    chBindings.push(today)
   }
 
   const chSelect = (where: string[], tail: string) => `
@@ -124,7 +129,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const chTournaments = MANUAL_EVENTS_ON
     ? mergeExternal(
       feedTournaments as unknown as ExternalRow[],
-      await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true', homeRows: home ? HOME_ROWS : undefined }),
+      await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true', today, homeRows: home ? HOME_ROWS : undefined }),
       await readNotSame(context.env.DB),
     )
     : feedTournaments
