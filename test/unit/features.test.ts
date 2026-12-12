@@ -33,7 +33,7 @@
 // MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
 // (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
-import { DECLARED_SWITCHES, FEATURES, HOME_V2_PART_KEYS, applyFlagOverrides, homeV2Parts, lighterHomeOn } from '@/lib/features'
+import { DECLARED_SWITCHES, FEATURES, HOME_V2_PART_KEYS, homeV2Parts } from '@/lib/features'
 
 const PHASE_0 = [
   'themeScholastic',
@@ -194,23 +194,6 @@ describe('feature switches', () => {
     expect(FEATURES.homeV2).toBe(true)
     expect(HOME_V2_PART_KEYS as readonly string[]).not.toContain(key)
     expect(homeV2Parts({ ...DECLARED_SWITCHES, homeV2: true, newLook: true })[key]).toBe(false)
-  })
-
-  it('draws the lighter homepage only with homeLighter, homeV2 and the new look all on', () => {
-    const on = { ...DECLARED_SWITCHES, homeLighter: true, homeV2: true, newLook: true }
-    expect(lighterHomeOn(on)).toBe(true)
-    expect(lighterHomeOn({ ...on, homeLighter: false })).toBe(false)
-    expect(lighterHomeOn({ ...on, homeV2: false })).toBe(false)
-    expect(lighterHomeOn({ ...on, newLook: false })).toBe(false)
-    expect(lighterHomeOn(DECLARED_SWITCHES)).toBe(false)
-    expect(lighterHomeOn(FEATURES)).toBe(false)
-  })
-
-  it('turns homeLighter on in the browser test build when it is named, and only then', () => {
-    expect(applyFlagOverrides(FEATURES, 'a11y', 'homeLighter').homeLighter).toBe(true)
-    expect(applyFlagOverrides(FEATURES, 'a11y', 'homeV2').homeLighter).toBe(false)
-    expect(applyFlagOverrides(FEATURES, 'a11y', 'homeV2,homeLighter').homeLighter).toBe(true)
-    expect(applyFlagOverrides(FEATURES, 'production', 'homeLighter')).toBe(FEATURES)
   })
 
   it.each(HOME_V2_PARTS)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {

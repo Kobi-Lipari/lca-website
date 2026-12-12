@@ -128,8 +128,10 @@ describe('the place stays on the device', () => {
   it('no file under src/ imports the points file, and only the directory\'s field and page import the nearest ZIP code, both in its lazy chunks', () => {
     const banned = /from\s+['"][^'"]*(laPoints|nearZip)['"]|import\(\s*['"][^'"]*(laPoints|nearZip)['"]/
     // WS09 step 34: the field and the page that draws it, both fetched only with the directory.
-    const readers = ['src/areas/clubs/components/PlaceField.tsx', 'src/areas/clubs/components/ClubDirectory.tsx']
-    for (const file of filesUnder('src')) expect(banned.test(read(file).replace(/from\s+'@domain\/clubs\/nearZip'/g, readers.includes(file) ? '' : '$&')), file).toBe(false)
+    // The lighter homepage's club finder (homeLighter) reads a typed town or ZIP code, or the device's place, with a dynamic import
+    // that runs only when the finder is used, so the points never load with the homepage and the place still stays in the browser.
+    const readers = ['src/areas/clubs/components/PlaceField.tsx', 'src/areas/clubs/components/ClubDirectory.tsx', 'src/components/home/lighterData.ts']
+    for (const file of filesUnder('src')) expect(banned.test(read(file).replace(/(?:from\s+|import\(\s*)'@domain\/clubs\/nearZip'/g, readers.includes(file) ? '' : '$&')), file).toBe(false)
     for (const file of readers) expect(read(file), file).not.toMatch(/laPoints/)
   })
 })

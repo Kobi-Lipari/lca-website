@@ -65,6 +65,25 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
 
 describe('the lighter homepage as plain data', () => {
+  it('draws the lighter homepage only with homeLighter, homeV2 and the new look all on', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    const on = { ...real.DECLARED_SWITCHES, homeLighter: true, homeV2: true, newLook: true }
+    expect(real.lighterHomeOn(on)).toBe(true)
+    expect(real.lighterHomeOn({ ...on, homeLighter: false })).toBe(false)
+    expect(real.lighterHomeOn({ ...on, homeV2: false })).toBe(false)
+    expect(real.lighterHomeOn({ ...on, newLook: false })).toBe(false)
+    expect(real.lighterHomeOn(real.DECLARED_SWITCHES)).toBe(false)
+    expect(real.lighterHomeOn(real.FEATURES)).toBe(false)
+  })
+
+  it('turns homeLighter on in the browser test build when it is named, and only then', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeLighter').homeLighter).toBe(true)
+    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeV2').homeLighter).toBe(false)
+    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeV2,homeLighter').homeLighter).toBe(true)
+    expect(real.applyFlagOverrides(real.FEATURES, 'production', 'homeLighter')).toBe(real.FEATURES)
+  })
+
   it('lists four events, in one chip row of three: This weekend, Scholastic, Near me', () => {
     expect(LIGHTER_EVENT_COUNT).toBe(4)
     expect(LIGHTER_CHIPS.map((c) => c.label)).toEqual(['This weekend', 'Scholastic', 'Near me'])
