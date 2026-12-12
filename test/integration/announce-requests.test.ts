@@ -496,7 +496,7 @@ describe('(b) who may open a request', () => {
     const { admin, clubId } = await scene()
     const events: string[] = []
     for (let i = 0; i < 21; i++) events.push(await tournament(clubId, { name: `Sample Open ${i + 1}` }))
-    const unkeyed = await invoke(requestsPost, { method: 'POST', as: admin, path: eventPath(events[0]), body: DRAFT })
+    const unkeyed = await invoke(requestsPost, { method: 'POST', as: admin, path: eventPath(events[0]), body: DRAFT, env: { SIGNING_SECRET: '' } })
     expect(unkeyed.status).toBe(503)
     expect(await unkeyed.json()).toEqual({ error: ASK_CANNOT_NOW_WORDS })
     expect(await requestsOf(events[0])).toEqual([])

@@ -17,7 +17,7 @@ export function InfoNote({ rows, feedHref }: { rows: readonly EventRow[]; feedHr
       <Info className="mt-0.5 size-4 flex-none text-ink-muted" aria-hidden="true" />
       <p>
         {rows.length > 0 ? <>{rangeWords(rows)} · {lca} register on LCA · {partner} partner {partner === 1 ? 'listing' : 'listings'}. </> : 'No tournaments match these filters. '}
-        LCA events register here. Partner events come from the Gulf South Tournament Clearinghouse and register on the organizer&apos;s site, which opens in a new tab.
+        LCA events register here. Partner events come from the Gulf South tournament calendar and register on the organizer&apos;s site, which opens in a new tab.
         {feedHref && <> <a href={feedHref} className="font-medium text-ink underline underline-offset-2">Subscribe to this list</a></>}
       </p>
     </div>

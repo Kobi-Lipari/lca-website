@@ -59,8 +59,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
 
 const OLD = 'US' + 'CF'
-/** The member number's name, the one place the initials may appear. */
-const THE_ID = `${OLD} ID`
+/** The member number's name, which says US Chess; the old initials appear nowhere. */
+const THE_ID = 'US Chess ID'
 const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const PAGE = join(process.cwd(), 'src/pages/TournamentDetailPage.tsx')
 const source = () => readFileSync(PAGE, 'utf8')
@@ -232,7 +232,7 @@ describe('the six places the page names US Chess', () => {
     })
   }
 
-  it('leaves the old initials in no text of the page\'s source but the member number\'s name, while data keys and props keep their names', () => {
+  it('leaves the old initials in no text of the page\'s source, the member number being named US Chess ID, while data keys and props keep their names', () => {
     const text = source()
     expect(besidesTheId(text)).not.toContain(OLD)
     expect(text).toContain(`'This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.'`)

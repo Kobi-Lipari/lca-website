@@ -263,7 +263,7 @@ export default function UscfSearchInput({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subject: 'US Chess lookup unavailable',
-          body: 'The US Chess lookup service appears to be down. I was unable to look up my USCF ID during registration.',
+          body: 'The US Chess lookup service appears to be down. I was unable to look up my US Chess ID during registration.',
           name: 'Member',
           email: 'unknown@unknown.com',
         }),
@@ -273,7 +273,7 @@ export default function UscfSearchInput({
       // must not stop the person finishing what they were doing.
     }
     alert(
-      'The LCA support team has been notified. You can continue without a USCF ID for now.',
+      'The LCA support team has been notified. You can continue without a US Chess ID for now.',
     )
   }
 
@@ -282,13 +282,13 @@ export default function UscfSearchInput({
       <div className="flex items-center justify-between">
         {/* The words name the ID box while it is shown; the name boxes carry labels of their own. */}
         <Label htmlFor={mode === 'id' ? ids.id : undefined}>
-          USCF ID{' '}
+          US Chess ID{' '}
           <span className="text-muted-foreground text-xs font-normal">
             (optional)
           </span>
         </Label>
         {/* One segmented control (decision 119). The chosen way is pressed, filled, underlined and checked, so it shows by more than its colour. */}
-        <div role="group" aria-label="Find a USCF ID" className="inline-flex rounded-lg border border-input bg-background p-0.5 text-xs">
+        <div role="group" aria-label="Find a US Chess ID" className="inline-flex rounded-lg border border-input bg-background p-0.5 text-xs">
           {([['id', 'By ID'], ['name', 'By name']] as const).map(([value, words]) => (
             <button
               key={value}
@@ -397,7 +397,7 @@ export default function UscfSearchInput({
             Notify LCA Support
           </Button>
           <p className="text-xs text-muted-foreground">
-            You can continue without a USCF ID and add it later from your
+            You can continue without a US Chess ID and add it later from your
             profile.
           </p>
         </div>

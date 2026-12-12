@@ -91,18 +91,18 @@ export function UsChessUploadPanel({ tournamentId, report, canEdit }: {
           <Input id="us-aff" placeholder="A1234567" value={s.affiliateId} onChange={(e) => set({ affiliateId: e.target.value.toUpperCase() })} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="us-ctd" className="text-xs">Chief TD's USCF ID</Label>
+          <Label htmlFor="us-ctd" className="text-xs">Chief TD's US Chess ID</Label>
           <Input id="us-ctd" inputMode="numeric" value={s.chiefTdId} onChange={(e) => set({ chiefTdId: e.target.value.replace(/\D/g, '') })} />
           {report.upload?.suggested.chiefTdName && s.chiefTdId === report.upload.suggested.chiefTdId && (
             <p className="text-[11px] text-muted-foreground">{report.upload.suggested.chiefTdName}</p>
           )}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="us-atd" className="text-xs">Assistant TD's USCF ID (optional)</Label>
+          <Label htmlFor="us-atd" className="text-xs">Assistant TD's US Chess ID (optional)</Label>
           <Input id="us-atd" inputMode="numeric" value={s.assistantTdId} onChange={(e) => set({ assistantTdId: e.target.value.replace(/\D/g, '') })} />
         </div>
         <div className="space-y-1 sm:col-span-3">
-          <Label htmlFor="us-otd" className="text-xs">Other assistant TDs' USCF IDs (optional)</Label>
+          <Label htmlFor="us-otd" className="text-xs">Other assistant TDs' US Chess IDs (optional)</Label>
           <Input id="us-otd" inputMode="numeric" aria-describedby="us-otd-hint" value={s.otherTdIds}
             onChange={(e) => set({ otherTdIds: e.target.value.replace(/[^\d,\s]/g, '') })} />
           <p id="us-otd-hint" className="text-[11px] text-muted-foreground">8 digits each, separated by commas.</p>

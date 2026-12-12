@@ -129,7 +129,7 @@ function ScholasticPageToday() {
               <h2 className="text-xl font-bold text-ink">Scholastic tournaments</h2>
             </div>
             <p className="-mt-2 mb-4 text-xs text-muted-foreground">
-              LCA events listed first, then regional youth tournaments from the Gulf South clearinghouse.
+              LCA events listed first, then regional youth tournaments from the Gulf South tournament calendar.
             </p>
 
             {loading ? (
@@ -182,7 +182,7 @@ function ScholasticPageToday() {
               >
                 <h3 className="font-semibold text-ink">National recognition</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA promotes K-12 players to be able to qualify play in tournaments nationally. Be on the look out for our Tournament of Champions Qualifiers.
+                  LCA helps K-12 players qualify to play in tournaments nationally. Be on the lookout for our Tournament of Champions Qualifiers.
                 </p>
               </div>
 
