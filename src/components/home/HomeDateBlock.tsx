@@ -8,6 +8,7 @@
 import { zonedParts, type DateInput } from '@domain/format/date'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { lighterOn } from '@/components/home/lighterData'
 
 const PARTS = /^([A-Z][a-z]{2}), ([A-Z][a-z]{2}) (\d{1,2})$/
 const DASH = "after:content-['\\2013']"
@@ -22,12 +23,18 @@ const dayOf = (value: DateInput): string | null => {
 const frame = 'inline-flex w-16 flex-none flex-col items-center justify-center gap-1 rounded-[10px] border border-hairline bg-surface-2 px-0.5 py-2.5 text-center leading-none'
 const month = 'text-[11px] font-bold uppercase tracking-wider text-gold-ink'
 const weekday = 'text-[11px] text-ink-muted'
+// The lighter homepage keeps to its text scale: 12 for the small words, 20 for the day.
+const monthLight = 'text-xs font-bold uppercase tracking-wider text-gold-ink'
+const weekdayLight = 'text-xs text-ink-muted'
 
 function Joined({ a, b }: { a: string; b: string }) {
   return (<><span className={DASH}>{a}</span>{b}</>)
 }
 
 export function HomeDateBlock({ value, endValue, className }: { value: DateInput; endValue?: DateInput | null; className?: string }) {
+  const light = lighterOn()
+  const month_ = light ? monthLight : month
+  const weekday_ = light ? weekdayLight : weekday
   const day = dayOf(value)
   const words = formatDate(value)
   const parts = PARTS.exec(words)
@@ -41,18 +48,18 @@ export function HomeDateBlock({ value, endValue, className }: { value: DateInput
     return (
       <span data-slot="home-date-block" data-range="" className={cn(frame, className)}>
         <span className="sr-only"><time dateTime={day}>{words}</time> to <time dateTime={endDay}>{endWords}</time></span>
-        <span aria-hidden="true" className={month}>{same ? parts[2] : <Joined a={parts[2]} b={endParts[2]} />}</span>
+        <span aria-hidden="true" className={month_}>{same ? parts[2] : <Joined a={parts[2]} b={endParts[2]} />}</span>
         <span aria-hidden="true" className="text-base font-bold tabular-nums text-ink"><Joined a={parts[3]} b={endParts[3]} /></span>
-        <span aria-hidden="true" className={weekday}><Joined a={parts[1]} b={endParts[1]} /></span>
+        <span aria-hidden="true" className={weekday_}><Joined a={parts[1]} b={endParts[1]} /></span>
       </span>
     )
   }
   return (
     <time dateTime={day} data-slot="home-date-block" className={cn(frame, className)}>
       <span className="sr-only">{words}</span>
-      <span aria-hidden="true" className={month}>{parts[2]}</span>
-      <span aria-hidden="true" className="text-[22px] font-bold tabular-nums text-ink">{parts[3]}</span>
-      <span aria-hidden="true" className={weekday}>{parts[1]}</span>
+      <span aria-hidden="true" className={month_}>{parts[2]}</span>
+      <span aria-hidden="true" className={cn(light ? 'text-xl' : 'text-[22px]', 'font-bold tabular-nums text-ink')}>{parts[3]}</span>
+      <span aria-hidden="true" className={weekday_}>{parts[1]}</span>
     </time>
   )
 }
