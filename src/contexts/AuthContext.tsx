@@ -108,6 +108,39 @@ async function loadMemberProfile() {
 }
 
 /**
+ * An answer that says the server could not be asked, as opposed to one that says no: no answer at all (a network
+ * error), a 5xx, or a 408 or 429 asking to come back later. A 401 or any other 4xx is a plain no.
+ */
+function couldNotAnswer(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return true
+  return err.status >= 500 || err.status === 408 || err.status === 429
+}
+
+/** Waits before each new try when the server could not answer; the last one is the final try. */
+const RETRY_DELAYS_MS = [1500, 4000, 10000]
+
+/**
+ * Runs a load, trying again with a growing wait while the server cannot answer. A plain no from the server
+ * (401, 403, 404) is thrown at once; `onTrouble` hears each failed try so the page can say it is trying again.
+ */
+async function withRetries<T>(
+  run: () => Promise<T>,
+  onTrouble: () => void,
+  stillWanted: () => boolean,
+): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await run()
+    } catch (err) {
+      if (!couldNotAnswer(err) || attempt >= RETRY_DELAYS_MS.length || !stillWanted()) throw err
+      onTrouble()
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]))
+      if (!stillWanted()) throw err
+    }
+  }
+}
+
+/**
  * Supabase does not always put something readable in `message`. A 5xx from
  * the auth service (a mail-transport failure, say) has been seen to surface
  * as the literal string "{}", which is what the member then reads on the
@@ -163,6 +196,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // draws with its signed-out chrome at once (src/lib/authClient.ts).
   const [loading, setLoading] = useState(() => !knownSignedOut())
   const [memberLoading, setMemberLoading] = useState(false)
+  /** True while the server could not answer a profile load and the page is trying again. */
+  const [serverTrouble, setServerTrouble] = useState(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const [assuranceLevel, setAssuranceLevel] = useState<string | null>(null)
   const [impersonating, setImpersonating] = useState<ImpersonationTarget | null>(
     readStashedTarget,
@@ -226,7 +266,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMemberLoading(true)
     profileLoadStarted()
     try {
-      const data = await loadMemberProfile()
+      const data = await withRetries(loadMemberProfile, () => setServerTrouble(true), () => mounted.current)
+      setServerTrouble(false)
       setMember(data.member)
       setSeats(data.seats)
       setManagedClubs(data.managedClubs)
@@ -234,20 +275,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRegistrations(data.registrations ?? [])
       if (FEATURES.consoleOutbox && session.user) keepOfflineIdentity(session.user.id, { member: data.member, seats: data.seats, managedClubs: data.managedClubs, directedTournaments: data.directedTournaments ?? [] })
     } catch (err) {
-      setMember(null)
-      setSeats([])
-      setManagedClubs([])
-      setDirectedTournaments([])
-      setRegistrations([])
+      // The server could not answer (no answer, a 5xx, a 408 or a 429), even after trying again: who this person is
+      // stays unknown, not "signed out". The session and any member already in hand are kept, and the notice stays
+      // until a load works.
+      if (couldNotAnswer(err)) {
+        if (mounted.current) setServerTrouble(true)
+      } else {
+        setServerTrouble(false)
+        setMember(null)
+        setSeats([])
+        setManagedClubs([])
+        setDirectedTournaments([])
+        setRegistrations([])
 
-      // A 401 means the server rejected this token outright — the session is
-      // dead even though the client still holds one. Confirming an email
-      // change is one way to land here. Leaving the stale session in place
-      // strands the member on a page showing a bare "Unauthorized"; dropping
-      // it lets ProtectedRoute send them to /login, which is the only thing
-      // that actually helps.
-      if (err instanceof ApiError && err.status === 401) {
-        await (await loadAuthClient()).auth.signOut()
+        // A 401 means the server rejected this token outright — the session is
+        // dead even though the client still holds one. Confirming an email
+        // change is one way to land here. Leaving the stale session in place
+        // strands the member on a page showing a bare "Unauthorized"; dropping
+        // it lets ProtectedRoute send them to /login, which is the only thing
+        // that actually helps.
+        if (err instanceof ApiError && err.status === 401) {
+          await (await loadAuthClient()).auth.signOut()
+        }
       }
     } finally {
       setMemberLoading(false)
@@ -315,6 +364,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await apiSyncMember()
           const data = await loadMemberProfile()
+          setServerTrouble(false)
           setMember(data.member)
           setSeats(data.seats)
           setManagedClubs(data.managedClubs)
@@ -331,8 +381,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const status = err instanceof ApiError ? err.status : null
           // A plain no from the server about this person: the kept profile is not theirs to run on any more.
           if (status === 401 || status === 403) forgetOfflineIdentity()
-          const couldNotAnswer = status === null || status >= 500 || status === 408 || status === 429
-          if (couldNotAnswer && sameUser && memberInHand.current) return
+          const unanswered = couldNotAnswer(err)
+          if (unanswered && sameUser && memberInHand.current) return
           setMember(null)
           setSeats([])
           setManagedClubs([])
@@ -686,5 +736,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {serverTrouble && !!session ? (
+        <div role="status" className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4 pointer-events-none">
+          <p className="pointer-events-auto rounded-md border border-border bg-background px-4 py-2 text-sm text-foreground shadow">
+            Trouble reaching the server, trying again. You are still signed in, and nothing you typed is lost.{' '}
+            <button type="button" className="underline" onClick={() => void refreshMember()}>
+              Try now
+            </button>
+          </p>
+        </div>
+      ) : null}
+    </AuthContext.Provider>
+  )
 }
