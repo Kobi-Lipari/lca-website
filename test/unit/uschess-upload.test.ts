@@ -251,9 +251,9 @@ describe('the settings', () => {
     }
     expect(settingsProblems(bad, report)).toEqual([
       'Affiliate ID: a letter and 7 digits, like A1234567.',
-      "Chief TD's USCF ID: 8 digits.",
-      "Assistant TD's USCF ID: 8 digits, or leave it blank.",
-      "Other assistant TDs' USCF IDs: 8 digits each, separated by commas, or leave it blank.",
+      "Chief TD's US Chess ID: 8 digits.",
+      "Assistant TD's US Chess ID: 8 digits, or leave it blank.",
+      "Other assistant TDs' US Chess IDs: 8 digits each, separated by commas, or leave it blank.",
       'City: fill it in.',
       'State: two letters, like LA.',
       'ZIP: 5 digits, like 70065.',

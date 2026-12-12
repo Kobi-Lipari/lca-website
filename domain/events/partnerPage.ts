@@ -86,10 +86,10 @@ export function mainAction(listing: Pick<PartnerListing, 'link' | 'contact'>): M
   return url ? { kind: 'site', url } : { kind: 'contact', contact: text(listing.contact) }
 }
 
-/** "Listed from the Gulf South Tournament Clearinghouse · updated Tue, Oct 6", or without the day when the sync never recorded one. */
+/** "Listed from the Gulf South tournament calendar · updated Tue, Oct 6", or without the day when the sync never recorded one. */
 export function sourceLine(syncedAt: string | null, manual = false): string {
   if (manual) return 'Listed by the Louisiana Chess Association'
-  const base = 'Listed from the Gulf South Tournament Clearinghouse'
+  const base = 'Listed from the Gulf South tournament calendar'
   const day = syncedAt ? formatDate(syncedAt, { stored: 'utc' }) : ''
   return day && day !== syncedAt ? `${base} · updated ${day}` : base
 }
@@ -108,5 +108,5 @@ export function syncAgeDays(syncedAt: string | null, nowMs: number): number | nu
 export function staleNotice(syncedAt: string | null, nowMs: number): string | null {
   const age = syncAgeDays(syncedAt, nowMs)
   if (age === null || age < SYNC_STALE_DAYS) return null
-  return `The clearinghouse has not updated this listing in ${age} days. Check the organizer's site before you plan around it.`
+  return `The tournament calendar has not updated this listing in ${age} days. Check the organizer's site before you plan around it.`
 }

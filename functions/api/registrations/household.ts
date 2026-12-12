@@ -157,7 +157,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ).bind(memberId).first<MemberRow>()
     if (!member) return errorResponse('Player not found', 404)
     if (tournament.is_rated && !member.uscf_id) {
-      return errorResponse(`${member.full_name} needs a USCF ID to enter a rated tournament. Add it on your profile.`, 400)
+      return errorResponse(`${member.full_name} needs a US Chess ID to enter a rated tournament. Add it on your profile.`, 400)
     }
     const section = sections.find((s) => s.name === raw.section)
     if (!section) return errorResponse(`Choose a valid section for ${member.full_name}`, 400)

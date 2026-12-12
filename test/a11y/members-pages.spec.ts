@@ -128,7 +128,7 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/admin\/members\?page=2$/)
 
       // A search goes back to page 1, with the search in the address.
-      await main.getByPlaceholder('Search name, email, USCF ID…').fill('player 01')
+      await main.getByPlaceholder('Search name, email, US Chess ID…').fill('player 01')
       await expect(page).toHaveURL(/\/admin\/members\?q=player\+01$/)
       await expect(main.getByText('Showing 1 to 50 of 100 members')).toBeVisible()
       await expect(nav.getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page')

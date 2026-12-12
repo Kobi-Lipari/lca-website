@@ -40,7 +40,7 @@ describe('a partner listing\'s page', () => {
     expect(link.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(screen.queryByRole('link', { name: /^Register$/ })).toBeNull()
-    expect(screen.getByText(/Listed from the Gulf South Tournament Clearinghouse · updated/)).toBeTruthy()
+    expect(screen.getByText(/Listed from the Gulf South tournament calendar · updated/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Gulfport Blitz' }).getAttribute('href')).toBe('/tournaments/p/gulfport-blitz')
   })
 
@@ -76,6 +76,6 @@ describe('a partner listing\'s page', () => {
     cleanup()
     answer.error = new Error('Listing not found')
     open()
-    expect(await screen.findByText(/no longer in the Gulf South Tournament Clearinghouse/)).toBeTruthy()
+    expect(await screen.findByText(/no longer in the Gulf South tournament calendar/)).toBeTruthy()
   })
 })

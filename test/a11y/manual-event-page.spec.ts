@@ -33,7 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1, { timeout: 15_000 })
       await expect(page.getByText('Bayou Spring Open').first()).toBeVisible()
       await expect(page.getByText('Listed by the Louisiana Chess Association')).toBeVisible()
-      await expect(page.getByText(/Gulf South Tournament Clearinghouse/)).toHaveCount(0)
+      await expect(page.getByText(/Gulf South tournament calendar/)).toHaveCount(0)
       await expect(page.getByText(/has not updated this listing/)).toHaveCount(0)
       await expect(page.getByText('Not in the listing yet').first()).toBeVisible()
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
