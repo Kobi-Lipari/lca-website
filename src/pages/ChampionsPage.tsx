@@ -7,6 +7,8 @@
 // title under their name, and has a "winner of a year" lookup so nobody
 // scrolls a century to answer one question. Entered by admins (Admin → State
 // champions).
+import { ChampionPhoto } from '@/components/ChampionPhoto'
+import { PageHold } from '@/components/layout/PageHold'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Search, Trophy } from 'lucide-react'
@@ -99,7 +101,7 @@ function ChampionsHonorRollPage() {
     >
       <div className="space-y-12">
         {ornaments && <ThickThinRule />}
-        {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {loading && <PageHold><p className="text-sm text-muted-foreground">Loading…</p></PageHold>}
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <UpcomingChampionships upcoming={upcoming} />
@@ -365,7 +367,7 @@ function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook,
                 <li key={e.anchor} id={e.anchor} tabIndex={-1} className="scroll-mt-24 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <div className="flex gap-4">
                     {e.photoUrl ? (
-                      <img src={e.photoUrl} alt={e.name} loading="lazy" width={64} height={80}
+                      <ChampionPhoto url={e.photoUrl} alt={e.name} size="thumb" width={64} height={80}
                         className="h-20 w-16 shrink-0 rounded-md bg-muted object-cover" />
                     ) : (
                       <div aria-hidden="true" className="flex h-20 w-16 shrink-0 items-center justify-center rounded-md bg-muted">

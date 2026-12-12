@@ -14,6 +14,16 @@
 // source as lca-logo-56.webp and lca-logo-112.webp. Each keeps the logo's
 // own shape, which rounds to a square at both sizes.
 //
+// The champions' photographs (public/champions/photos/<name>.jpg, 32 files,
+// the full-size ones kept as they are for the detail view and for the pages'
+// own addresses) get four sized WebP copies each, cut to the box they are
+// drawn in the way object-cover cuts them, from their middle, and written
+// beside them: <name>-64x80.webp and <name>-128x160.webp for the 64 by 80
+// thumbnail of the lists (density 1 and 2), <name>-160x208.webp and
+// <name>-320x416.webp for the 160 by 208 photo of the reigning champion's
+// card. `node scripts/images.mjs champions` writes these alone; with no
+// argument the script writes the hero's files, the logo's and these.
+//
 // The files are committed, so a build never runs this or needs sharp: run it
 // by hand (npm run images) after a slide photo or the logo changes, then
 // commit what it writes. src/assets/hero.png is left out, because no page or
@@ -38,7 +48,7 @@
 // version may write files of other sizes, which the check catches.
 //
 // Usage: node scripts/images.mjs
-import { mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import sharp from 'sharp'
@@ -107,7 +117,43 @@ function qualityFor(format, source, width) {
   return table[`${source.replace(/\.jpg$/, '')}@${width}`] ?? table.all
 }
 
+/** The champions' photographs: their folder, and the boxes they are drawn in (CSS pixels) with the density-2 copy of each. */
+const CHAMPION_DIR = join(ROOT, 'public/champions/photos')
+const CHAMPION_BOXES = [
+  { width: 64, height: 80 },
+  { width: 128, height: 160 },
+  { width: 160, height: 208 },
+  { width: 320, height: 416 },
+]
+const CHAMPION_QUALITY = 78
+
+/** The name of a champion photograph's sized copy: state-2026-x.jpg at 64 by 80 is state-2026-x-64x80.webp. */
+export function championName(source, box) {
+  return `${source.replace(/\.jpg$/, '')}-${box.width}x${box.height}.webp`
+}
+
+async function championPhotos() {
+  const written = []
+  const sources = readdirSync(CHAMPION_DIR).filter((f) => /^(state|scholastic)-.+\.jpg$/.test(f)).sort()
+  for (const source of sources) {
+    for (const box of CHAMPION_BOXES) {
+      const { data, info } = await sharp(join(CHAMPION_DIR, source))
+        .rotate()
+        .resize({ width: box.width, height: box.height, fit: 'cover', position: 'centre' })
+        .webp({ quality: CHAMPION_QUALITY, effort: 5 })
+        .toBuffer({ resolveWithObject: true })
+      const name = championName(source, box)
+      writeFileSync(join(CHAMPION_DIR, name), data)
+      written.push({ name, width: info.width, height: info.height, bytes: data.length })
+    }
+  }
+  const total = written.reduce((n, f) => n + f.bytes, 0)
+  console.log(`Wrote ${written.length} sized copies of ${sources.length} champion photographs to public/champions/photos, ${total.toLocaleString('en-US')} bytes in all.`)
+  return 0
+}
+
 async function main() {
+  if (process.argv[2] === 'champions') return championPhotos()
   mkdirSync(OUT_DIR, { recursive: true })
   const written = []
   for (const source of SOURCES) {
@@ -143,7 +189,7 @@ async function main() {
     return 1
   }
   console.log(`Wrote ${written.length} files to src/assets/generated, each ${LIMIT.toLocaleString('en-US')} bytes or less, and the logo's ${logos.length} to src/assets.`)
-  return 0
+  return championPhotos()
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href

@@ -21,7 +21,11 @@ import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import heroPhoto from '@/assets/home-hall.webp'
+import { ResponsiveImage } from '@/components/ResponsiveImage'
+import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
+import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
+import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
+import heroWebp1024 from '@/assets/generated/LCA_Slide_3-1024.webp'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { navEntry } from '@/lib/nav'
@@ -116,6 +120,14 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
 
 // ── The new top section (build spec 5.2), behind homeTopV2 ──────────────────
 
+/**
+ * The least height of the Glass panel in every state (loading, error, empty and
+ * with an event), 376 pixels: the height of the panel with an event and its
+ * side events, so the heading and the search beside it do not move when the
+ * calendar arrives.
+ */
+const PANEL_MIN_HEIGHT = 'min-h-[23.5rem]'
+
 /** The side events show at most this many rows. */
 const SIDE_EVENT_ROWS = 3
 
@@ -129,13 +141,13 @@ export type CalendarState = 'loading' | 'error' | 'ready'
 function GlassPanel({ events, event, now, calendar = 'ready' }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
-  const panelClass = 'rounded-2xl p-[22px] text-white'
+  const panelClass = cn('rounded-2xl p-[22px] text-white', PANEL_MIN_HEIGHT)
   const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
   if (calendar === 'loading') {
-    // The panel holds its height while the calendar comes, so nothing below it moves.
+    // The panel holds the height of the panel with an event in it while the calendar comes, so nothing around it moves when the event arrives.
     return (
-      <div data-slot="glass-panel" data-ring-ground="navy" aria-busy="true" className={cn(panelClass, 'min-h-[18rem]')} style={glass}>
+      <div data-slot="glass-panel" data-ring-ground="navy" aria-busy="true" className={panelClass} style={glass}>
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
         <p role="status" className="mt-3 text-sm" style={{ color: LINE_ON_PHOTO }}>Loading the calendar…</p>
       </div>
@@ -256,11 +268,16 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready' 
     <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white">
       <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
       <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
-      <img
-        src={heroPhoto}
+      {/* The hall photo (slide 3, 2048 by 1536) in the 640 and 1024 pixel files, AVIF first and WebP after; it fills the section, which is never wider than the window, so the sizes are the window's width. It is the page's first picture: eager and fetched ahead of the rest. */}
+      <ResponsiveImage
+        avif={[{ src: heroAvif640, width: 640 }, { src: heroAvif1024, width: 1024 }]}
+        webp={[{ src: heroWebp640, width: 640 }, { src: heroWebp1024, width: 1024 }]}
+        fallback={heroWebp1024}
+        width={2048}
+        height={1536}
+        sizes="100vw"
         alt=""
-        fetchPriority="high"
-        decoding="async"
+        priority
         className="absolute inset-0 -z-20 size-full object-cover"
         style={{ filter: 'brightness(0.6) saturate(0.85)' }}
       />

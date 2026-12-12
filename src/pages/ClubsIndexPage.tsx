@@ -27,6 +27,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { getClubsFromOrigin, type ApiClubDirectoryItem } from '@/lib/api'
 import { directoryRowsOf } from '@/areas/clubs/directoryRows'
 import { DIRECTORY_TITLE, FAILED, LOADING, SLOW, SLOW_AFTER_MS, TRY_AGAIN } from '@/areas/clubs/directoryWords'
+import { PageHold } from '@/components/layout/PageHold'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 const Directory = lazy(() => import('@/areas/clubs/components/ClubDirectory').then((m) => ({ default: m.ClubDirectory })))
@@ -39,9 +40,10 @@ type State =
   | { kind: 'directory'; clubs: ApiClubDirectoryItem[] }
 
 /** The words while the list is not there, with the way to ask again once it is slow or has failed. */
-function Waiting({ words, onRetry }: { words: string; onRetry?: () => void }) {
-  return (
-    <section className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6">
+function Waiting({ words, onRetry, failed = false }: { words: string; onRetry?: () => void; failed?: boolean }) {
+  const frame = 'mx-auto max-w-[1480px] px-4 py-6 sm:px-6'
+  const body = (
+    <>
       {onRetry && <h1 className="text-2xl font-bold text-ink sm:text-3xl">{DIRECTORY_TITLE}</h1>}
       <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink">
         <p>{words}</p>
@@ -55,8 +57,10 @@ function Waiting({ words, onRetry }: { words: string; onRetry?: () => void }) {
           </button>
         )}
       </div>
-    </section>
+    </>
   )
+  // While the list comes, the place is held at the window's height and the footer waits (PageHold); a failure is a short page of its own.
+  return failed ? <section className={frame}>{body}</section> : <PageHold as="section" className={frame}>{body}</PageHold>
 }
 
 export function ClubsIndexPage() {
@@ -90,7 +94,7 @@ export function ClubsIndexPage() {
   }
 
   if (state.kind === 'loading') return state.slow ? <Waiting words={SLOW} onRetry={retry} /> : <Waiting words={LOADING} />
-  if (state.kind === 'failed') return <Waiting words={FAILED} onRetry={retry} />
+  if (state.kind === 'failed') return <Waiting words={FAILED} onRetry={retry} failed />
   return (
     <Suspense fallback={<Waiting words={LOADING} />}>
       {state.kind === 'today' ? <TodaysClubsPage /> : <Directory clubs={state.clubs} />}

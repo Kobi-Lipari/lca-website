@@ -1152,6 +1152,15 @@
     display: none;
 }
 
+/* The same for a page's own wait for its data: PageHold
+ * (src/components/layout/PageHold.tsx) is as tall as the window under the
+ * header and marked data-page-hold, may stand anywhere inside the main, and
+ * while it shows the footer is not drawn, so the footer comes with the
+ * content and does not move when a taller or a shorter list arrives. */
+:root[data-look="new"] main:has([data-page-hold]) ~ footer {
+    display: none;
+}
+
 /* The new chrome's bar writes its own height to --header-h on the page's
  * root while it is drawn: 64 pixels for the new header, in its desktop form
  * from 1024 pixels up and its tablet form from 768
