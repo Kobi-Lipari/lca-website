@@ -35,7 +35,7 @@ export interface PagerProps {
   className?: string
 }
 
-const LINK = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-focus'
+const LINK = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium transition-colors motion-reduce:transition-none outline-none focus-visible:ring-3 focus-visible:ring-focus'
 const IDLE = 'border-border bg-background text-foreground hover:bg-muted'
 const CURRENT = 'border-brand-navy bg-brand-navy text-white underline underline-offset-4'
 const HELD = 'border-border bg-background text-muted-foreground opacity-50'
