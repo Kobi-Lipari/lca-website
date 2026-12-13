@@ -99,7 +99,7 @@ export function MembershipBand({ renew = false }: { renew?: boolean }) {
         </ul>
         <div className="mt-7">
           <Button asChild variant="gold" size="lg" className={ACTION_SIZE}>
-            <Link to="/membership">{renew ? 'Renew' : 'Join LCA'}</Link>
+            <Link to={renew ? navTo('renew') : '/membership'}>{renew ? 'Renew' : 'Join LCA'}</Link>
           </Button>
         </div>
       </div>

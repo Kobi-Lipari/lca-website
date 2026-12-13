@@ -339,8 +339,8 @@ export interface A11yMembershipVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /**
- * The build for the new Membership page and the Give pages alone (WS12): the a11y-on build's switches and
- * newMembership, nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
+ * The build for the new Membership page and the Give pages alone (WS12): the a11y-on build's switches,
+ * newMembership and joinPath (the guided join and renew path its Join leads into), nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
  * test/a11y/give-membership-*.spec.ts runs on it. newMembership stays off in the app itself; only this build turns it
  * on. It is a build of its own, and not a switch added to a11y-on, since newMembership changes /membership, which
  * test/a11y/scopes.spec.ts and test/a11y/baseline.json read with it off.
@@ -348,7 +348,7 @@ export interface A11yMembershipVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_MEMBERSHIP_VARIANT: A11yMembershipVariant = {
   name: 'a11y-membership',
   dist: 'dist-a11y-membership',
-  flags: `${a11yOnFlags()},newMembership`,
+  flags: `${a11yOnFlags()},newMembership,joinPath`,
   port: 8814,
   inspectorPort: 9244,
   persist: `${A11Y_PERSIST}/membership`,
