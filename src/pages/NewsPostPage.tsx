@@ -10,6 +10,7 @@ import { formatPostDate } from '@/lib/posts'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { cn } from '@/lib/utils'
+import { safeHtml } from '@/lib/safeHtml'
 
 /**
  * The post's own words, from the editor's HTML: paragraphs apart, headings
@@ -115,8 +116,8 @@ export function NewsPostPage() {
           {post.body_html && (
             <div
               className={cn('text-base leading-7 text-foreground sm:text-[17px] sm:leading-8', post.summary && 'mt-6 border-t pt-6', BODY)}
-              // Sanitised server-side on save (functions/utils/posts.ts).
-              dangerouslySetInnerHTML={{ __html: post.body_html }}
+              // Sanitised server-side on save (functions/utils/posts.ts) and again here.
+              dangerouslySetInnerHTML={{ __html: safeHtml(post.body_html) }}
             />
           )}
           {post.facebook_url && (

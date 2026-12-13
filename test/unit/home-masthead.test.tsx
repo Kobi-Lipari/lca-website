@@ -93,7 +93,7 @@ describe('the plain parts', () => {
       ['News', '/news'],
       ['Champions', '/champions'],
       ['Membership', '/membership'],
-      ['About', '/governance/board'],
+      ['About', '/about'],
     ])
   })
 

@@ -217,7 +217,12 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6, t
 // short list (decision 119). Newest first.
 
 function FullFeed({ posts }: { posts: FacebookFeedPost[] }) {
-  const sorted = [...posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  // A picture that fails to load (an expired address) is taken out: its card is words alone, and a photo with no words is dropped.
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
+  const sorted = posts
+    .map((p) => (p.imageUrl && broken.has(p.imageUrl) ? { ...p, imageUrl: null } : p))
+    .filter(isUsablePost)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {sorted.map((post) => {
@@ -231,7 +236,13 @@ function FullFeed({ posts }: { posts: FacebookFeedPost[] }) {
               className="group flex w-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
             >
               {post.imageUrl ? (
-                <img src={post.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+                <img
+                  src={post.imageUrl}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setBroken((before) => new Set(before).add(post.imageUrl as string))}
+                  className="aspect-[4/3] w-full bg-muted object-cover"
+                />
               ) : (
                 <span aria-hidden="true" className="flex aspect-[4/3] w-full items-center justify-center bg-brand-navy text-white">
                   <Icon className="size-8" />

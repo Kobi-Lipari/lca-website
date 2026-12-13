@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest'
 import integrationConfig from '../../vitest.integration.config'
 import unitConfig from '../../vitest.config'
 import { A11Y_EMPTY_SECRETS, A11Y_SERVER_ENV, a11yServerArgs } from '../a11y/global-setup'
+import { FAKE_SIGN_IN_URL } from '../a11y/fake-sign-in'
 import { block, fileLines } from './helpers/workflow'
 
 const ROOT = resolve(__dirname, '../..')
@@ -260,8 +261,8 @@ describe('.dev.vars.a11y holds fake values only', () => {
     expect(new Set(entries.map(([n]) => n)).size).toBe(entries.length)
   })
 
-  it('points sign-in at a closed local port, so no sign-in can work', () => {
-    expect(values.SUPABASE_URL).toBe('http://127.0.0.1:9')
+  it('points sign-in at the local fake sign-in service, which signs nobody in', () => {
+    expect(values.SUPABASE_URL).toBe(FAKE_SIGN_IN_URL)
     expect(values.SUPABASE_SERVICE_ROLE_KEY).toMatch(/fake/)
   })
 

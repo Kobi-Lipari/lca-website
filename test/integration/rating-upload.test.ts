@@ -119,12 +119,12 @@ describe('US Chess upload details', () => {
 })
 
 describe('the rating report\'s checks for the upload', () => {
-  it('a player\'s USCF ID that is not 8 digits stops the upload', async () => {
+  it('a player\'s US Chess ID that is not 8 digits stops the upload', async () => {
     const { admin, tournamentId, one, two } = await ratedEvent()
     await env.DB.prepare(`UPDATE members SET uscf_id = '1234567' WHERE id = ?`).bind(two).run()
     await game(tournamentId, 1, 1, 'Open', one, two, '1-0')
     expect((await report(admin, tournamentId)).validationErrors).toEqual([
-      'Player Two (Open): the USCF ID 1234567 is not 8 digits. Correct it before uploading.',
+      'Player Two (Open): the US Chess ID 1234567 is not 8 digits. Correct it before uploading.',
     ])
   })
 
@@ -256,7 +256,7 @@ describe('entering a result checks the board', () => {
   })
 })
 
-describe('a walk-in\'s USCF ID', () => {
+describe('a walk-in\'s US Chess ID', () => {
   const add = (as: string, tournamentId: string, uscfId: string) =>
     invoke(walkInPost, { method: 'POST', as, params: { id: tournamentId }, body: { fullName: 'Door Player', section: 'Open', uscfId } })
 
@@ -267,7 +267,7 @@ describe('a walk-in\'s USCF ID', () => {
       for (const uscfId of ['1234567', '123456789', '1234567a']) {
         const res = await add(admin, tournamentId, uscfId)
         expect(res.status, uscfId).toBe(400)
-        expect((await res.json<{ error: string }>()).error).toBe('A USCF ID is 8 digits.')
+        expect((await res.json<{ error: string }>()).error).toBe('A US Chess ID is 8 digits.')
       }
       const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?').bind(tournamentId).first<{ n: number }>()
       expect(count?.n).toBe(0)

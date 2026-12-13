@@ -1,6 +1,6 @@
 // functions/api/support/[id].ts
 import type { Env } from '../../types'
-import { verifySupabaseUser } from '../../utils/auth'
+import { isResponse, requireUser } from '../../utils/auth'
 import {
   errorResponse,
   handleOptions,
@@ -21,8 +21,8 @@ const OWNS_TICKET =
   `id = ? AND (member_id = ? OR (member_id IS NULL AND lower(email) = lower(?)))`
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
-  if (!user) return errorResponse('Unauthorized', 401)
+  const user = await requireUser(context.request, context.env)
+  if (isResponse(user)) return user
 
   const ticketId = context.params.id as string
 
@@ -43,8 +43,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const user = await verifySupabaseUser(context.request, context.env)
-  if (!user) return errorResponse('Unauthorized', 401)
+  const user = await requireUser(context.request, context.env)
+  if (isResponse(user)) return user
 
   const ticketId = context.params.id as string
   const body = await parseJsonBody<{ body: string }>(context.request)
