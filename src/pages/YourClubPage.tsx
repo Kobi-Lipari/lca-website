@@ -41,9 +41,9 @@ import { canManageClub, toolsHomeFor, type MemberRole } from '@/areas/admin/role
 import { adminGetClub, ApiError, type ApiClubListing } from '@/lib/api'
 import { formatDate, formatTime } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { FEATURES } from '@/lib/features'
 import { ManualEventsPanel } from '@/areas/admin/components/ManualEventsPanel'
 import { ClubSuggestionsBanner } from '@/areas/clubs/components/SuggestionRows'
+import { useSiteSwitch } from '@/lib/siteSettings'
 // The one club editor, fetched only when this page draws it.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
 
@@ -115,6 +115,8 @@ function lastSaveWords(club: ApiClubListing): string {
 const LINK = 'inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-ink underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus'
 
 export function YourClubPage() {
+  // A rep's way to add an outside tournament, while Admin's Site settings let reps add events (selfServeAdmin first).
+  const repsMayAdd = useSiteSwitch('repEvents')
   const { slug = '' } = useParams<{ slug: string }>()
   const { role, member, managedClubs } = useAuth()
   const navigate = useNavigate()
@@ -245,7 +247,7 @@ export function YourClubPage() {
                 }}
               />
             </Suspense>
-            {FEATURES.selfServeAdmin && role !== 'lca_admin' && (
+            {repsMayAdd && role !== 'lca_admin' && (
               <section aria-labelledby="outside-tournaments-title" className="space-y-4 border-t pt-8">
                 <h2 id="outside-tournaments-title" className="text-xl font-bold text-ink">Outside tournaments</h2>
                 <p className="text-sm text-muted-foreground">Add a tournament in Louisiana that the US Chess feed does not carry. An LCA admin reviews it before it shows on the public lists.</p>

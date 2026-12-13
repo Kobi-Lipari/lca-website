@@ -4,6 +4,7 @@ import { getDb } from '../db/client'
 import { listedWhere } from '../utils/events/listing'
 import { sectionResponsesFor } from '../utils/events/sectionsRepo'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from '../utils/events/external'
+import { settingOn } from '../utils/siteSettings'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -121,7 +122,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }))
   // With the manualEvents switch on, the events added by hand join the feed's
   // and each event shows once (domain/events/dedupe.ts); off, nothing changes.
-  const chTournaments = MANUAL_EVENTS_ON
+  const chTournaments = MANUAL_EVENTS_ON && (await settingOn(context.env.DB, 'repEvents'))
     ? mergeExternal(
       feedTournaments as unknown as ExternalRow[],
       await readManualRows(context.env.DB, { state, upcoming: upcoming === 'true', homeRows: home ? HOME_ROWS : undefined }),

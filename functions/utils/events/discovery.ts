@@ -17,6 +17,7 @@ import { getDb } from '../../db/client'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from './external'
 import { listedWhere } from './listing'
 import { sectionResponsesFor } from './sectionsRepo'
+import { settingOn } from '../siteSettings'
 
 export interface EventsFilter {
   when: When
@@ -132,7 +133,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
 
   // With the manualEvents switch on, the approved events added by hand join the partner listings and each event
   // shows once (domain/events/dedupe.ts, unchanged): the feed's record beats a manual one. With it off, nothing is read.
-  const partnerRows: PartnerRow[] = MANUAL_EVENTS_ON
+  const partnerRows: PartnerRow[] = MANUAL_EVENTS_ON && (await settingOn(db, 'repEvents'))
     ? (mergeExternal(
       (partners.results ?? []) as unknown as ExternalRow[],
       await readManualRows(db),

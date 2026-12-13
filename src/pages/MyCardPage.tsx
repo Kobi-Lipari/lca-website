@@ -19,13 +19,16 @@ import { PageHero } from '@/components/PageHero'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
+import { useSiteEventSetting } from '@/lib/siteSettings'
 
 export function MyCardPage() {
   usePageTitle('My card')
   const { member } = useAuth()
-  const { state, refresh } = useEventDay(FEATURES.eventDayCard)
-  const qr = useMyCard(FEATURES.eventDayCard && FEATURES.memberCardQr, member?.id ?? null)
-  if (!FEATURES.eventDayCard) return <Navigate to="/dashboard" replace />
+  // eventDayCard, and Admin's Site settings: on for at least one event (the server answers only those events).
+  const cardOn = useSiteEventSetting('eventDayCard', null)
+  const { state, refresh } = useEventDay(cardOn)
+  const qr = useMyCard(cardOn && FEATURES.memberCardQr, member?.id ?? null)
+  if (!cardOn) return <Navigate to="/dashboard" replace />
   const facts = cardFacts(member)
   return (
     <div>

@@ -24,6 +24,7 @@
 
 import type { InstagramPost } from "../../domain/contracts/instagram";
 import { INSTAGRAM_ON } from "../utils/instagram";
+import { settingOn } from "../utils/siteSettings";
 
 interface Env {
   DB: D1Database
@@ -70,6 +71,7 @@ const ALBUM_PICTURES = 4;
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!INSTAGRAM_ON) return jsonError("Not found", 404);
   const { env, request } = context;
+  if (!(await settingOn(env.DB, "instagram"))) return jsonError("Not found", 404);
 
   if (!env.INSTAGRAM_ACCESS_TOKEN || !env.INSTAGRAM_ACCOUNT_ID) {
     return await servedFromCacheOrError(env, request, null);

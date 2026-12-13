@@ -12,6 +12,7 @@ import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { getPosts, type ApiPost } from '@/lib/api'
 import { formatPostDate } from '@/lib/posts'
+import { useSiteSwitch } from '@/lib/siteSettings'
 // Re-add when club news is re-enabled:
 // import { ExternalLink } from 'lucide-react'
 // import { getNews, type ApiNewsItem } from '@/lib/api'
@@ -92,6 +93,7 @@ function ClubNewsFeed({
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export function NewsPage() {
+  const instagramOn = useSiteSwitch('instagram')
   usePageTitle('News')
 
   // news/newsLoading state + the getNews() fetch removed along with
@@ -147,8 +149,8 @@ export function NewsPage() {
           <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {/* The Facebook mark, as the homepage's Facebook column has it (decision 119), and Instagram's beside it while it is on. */}
             <FacebookIcon className="size-4 text-gold-ink" />
-            {FEATURES.instagram && <InstagramIcon className="size-4 text-gold-ink" />}
-            {FEATURES.instagram ? 'Latest from Facebook and Instagram' : 'Latest from Facebook'}
+            {instagramOn && <InstagramIcon className="size-4 text-gold-ink" />}
+            {instagramOn ? 'Latest from Facebook and Instagram' : 'Latest from Facebook'}
           </h2>
           <SocialFeed variant="full" limit={9} hold />
         </div>

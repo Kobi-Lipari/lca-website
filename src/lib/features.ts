@@ -553,6 +553,15 @@ const DECLARED = {
    * this switch only keeps Admin's page as it is until the tools are shown.
    */
   selfServeAdmin: false,
+
+  /**
+   * Admin's Site settings page (/admin/settings): eight settings an LCA admin turns on and off while the site runs,
+   * each change kept in the log with who, when, the value before and after, and the reason. A setting works only
+   * where its own switch here allows it, and a setting nobody has changed runs as the switch says, so turning this on
+   * changes nothing the site does. The server reads the same setting from SITE_SETTINGS_ON in
+   * functions/utils/siteSettings.ts, and test/unit/site-settings-switch.test.ts holds the two equal.
+   */
+  siteSettings: false,
 } as const
 
 /** The name of one switch. */
