@@ -128,8 +128,8 @@ describe('the partner page', () => {
   })
 
   it('says where the listing came from and when it was last updated, and tells a stale sync in words', () => {
-    expect(sourceLine('2026-12-08 06:00:00')).toBe('Listed from the Gulf South Tournament Clearinghouse · updated Tue, Dec 8')
-    expect(sourceLine(null)).toBe('Listed from the Gulf South Tournament Clearinghouse')
+    expect(sourceLine('2026-12-08 06:00:00')).toBe('Listed from the Gulf South tournament calendar · updated Tue, Dec 8')
+    expect(sourceLine(null)).toBe('Listed from the Gulf South tournament calendar')
     const now = Date.UTC(2026, 11, 9, 12, 0, 0)
     expect(staleNotice('2026-12-08 06:00:00', now)).toBeNull()
     expect(staleNotice('2026-12-01 06:00:00', now)).toContain('8 days')

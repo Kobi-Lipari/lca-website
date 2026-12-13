@@ -309,7 +309,7 @@ describe('the membership page for a visitor who is not signed in', () => {
   it('writes K-12 with a plain hyphen and US Chess in full, with no dash anywhere on the page', () => {
     renderPage({ user: false, who: null })
     expect(screen.getByText(/^For K-12 students\./)).toBeTruthy()
-    expect(screen.getByText(/connected with USCF ID,/)).toBeTruthy()
+    expect(screen.getByText(/connected with US Chess ID,/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(DASHES)
     expect(document.body.textContent).not.toMatch(/\bUSCF\b(?! ID\b)/)
   })
@@ -1187,7 +1187,7 @@ describe('the page\'s source', () => {
     expect(page).not.toMatch(/window\.open\(/)
   })
 
-  it('has no en dash or em dash in the page or in this file, and says US Chess, not USCF, but in the member number\'s name, USCF ID', () => {
+  it('has no en dash or em dash in the page or in this file, and says US Chess, not USCF, but in the member number\'s name, US Chess ID', () => {
     for (const text of [page, read('test/unit/membership-renew.test.tsx')]) expect(text).not.toMatch(DASHES)
     expect(page).not.toMatch(/\bUSCF\b(?! ID\b)/)
   })

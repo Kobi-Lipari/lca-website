@@ -10,7 +10,7 @@
 // model words longer (Champions for State Champions, Board for Board &
 // Regions, Bylaws for Bylaws & Rules, and Join for Join LCA).
 import type { JoinSlot, NavId } from '@/lib/nav'
-import { navEntry, tileEntry } from '@/lib/nav'
+import { navEntry } from '@/lib/nav'
 
 /** One link as the masthead or the footer draws it: its words, and where it goes. */
 export interface PlacedLink {
@@ -33,7 +33,7 @@ const RULED: readonly { readonly id: NavId; readonly label: string }[] = [
 /** The ruled line's links with an address, in order: Tournaments, Clubs, Scholastic, News, Champions, Membership and About. */
 export function ruledLinks(): PlacedLink[] {
   return RULED.flatMap(({ id, label }) => {
-    const entry = id === 'about' ? tileEntry('about') : navEntry(id)
+    const entry = id === 'about' ? navEntry('aboutLca') : navEntry(id)
     return entry.href === null ? [] : [{ id, label, href: entry.href }]
   })
 }

@@ -12,13 +12,18 @@
 //   other code names someone as an event's director (D21: one place decides);
 // - the delete: requireAuthedMember first, then the constant, read inside
 //   the handler; on the admin's branch requireAdmin first, before the event
-//   is read, the entries counted only while the constant is set, and the six
-//   deletes one at a time; on the creator's branch the event, its entries
+//   is read, the entries counted only while the constant is set, and the
+//   whole delete in one batch; on the creator's branch the event, its entries
 //   over every registrations row and the person, then canDeleteDraft asked
 //   about the event's club, creator, visibility and entries, one 403 for a
 //   missing event, a refused one and one the batch finds changed or gone,
-//   and no second factor asked; the six deletes one list in today's order,
-//   the creator's in one batch led by a guard in the section repo's form;
+//   and no second factor asked; the deletes one list, ending with the six of
+//   the step in its order, run by both paths in one batch, the creator's led
+//   by a guard in the section repo's form. The step's record says the
+//   admin's six ran one at a time, as they did then; they became one batch
+//   with the round publications, scan uploads, follows and result reports
+//   covered too (test/integration/event-delete-batch.test.ts), so that
+//   sentence of the record is no longer checked against the code here;
 //   and the activity log's row only while the constant is set and only from
 //   the request that took the event's row, with the event's name and its
 //   four details;
@@ -291,7 +296,7 @@ describe('the delete: onRequestDelete in the event endpoint', () => {
     expect(remove).toContain('`requireAuthedMember`, then the constant, read inside the handler at each request')
   })
 
-  it('takes today\'s path for an LCA admin and for everyone while the constant is unset: requireAdmin first and returned when it answers, then the event, then 404 for a missing one, the entries counted only while the constant is set, the six deletes one at a time and today\'s answer', () => {
+  it('takes today\'s path for an LCA admin and for everyone while the constant is unset: requireAdmin first and returned when it answers, then the event, then 404 for a missing one, the entries counted only while the constant is set, the whole delete in one batch and today\'s answer', () => {
     expect(branch.elseStatement).toBeUndefined()
     expect(adminPath).toEqual([
       'const authResult = await requireAdmin(context.request, context.env)',
@@ -301,15 +306,14 @@ describe('the delete: onRequestDelete in the event endpoint', () => {
       'const entries = rolesOn ? await entryCount(context.env.DB, tournamentId) : 0',
       // The open checkouts of the event's unpaid entries, read before the deletes and closed after them.
       'const checkouts = await eventCheckoutSessions(context.env.DB, tournamentId)',
-      'let removed: D1Result | undefined',
-      'for (const statement of EVENT_DELETES) removed = await context.env.DB.prepare(statement).bind(tournamentId).run()',
+      'const removed = (await context.env.DB.batch(eventDeletes(context.env.DB, tournamentId))).at(-1)',
       'expireUnneededCheckoutsLater(context, context.env.DB, checkouts, [])',
       "if (rolesOn && tookEvent(removed)) await recordDelete(context.env.DB, member, existing, entries, 'admin')",
       'return jsonResponse({ success: true })',
     ])
-    expect(nodesOf(adminBlock).filter((n) => ts.isPropertyAccessExpression(n) && n.name.text === 'batch')).toEqual([])
+    expect(nodesOf(adminBlock).filter((n) => ts.isPropertyAccessExpression(n) && n.name.text === 'batch')).toHaveLength(1)
+    expect(callsOf(adminBlock, source, 'context.env.DB.prepare')).toHaveLength(1)
     expect(remove).toContain('An LCA admin, and everyone while the constant is unset, goes through `requireAdmin` before anything about the event is read')
-    expect(remove).toContain('one statement at a time, with `{ success: true }`')
   })
 
   it('on the creator\'s branch reads the event, its entries and the person, asks canDeleteDraft about the event, gives one 403 for a missing event, a refused one and one the batch finds changed or gone, and asks no second factor', () => {
@@ -341,10 +345,15 @@ describe('the delete: onRequestDelete in the event endpoint', () => {
     expect(remove).toContain('`SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?`, withdrawn ones included')
   })
 
-  it('runs the same six deletes on both paths, one list in today\'s order: the admin\'s one at a time, the creator\'s in the handler\'s one batch, led by the guard', () => {
+  it('runs the same deletes on both paths, one list ending with the step\'s six in their order, each path in one batch, the creator\'s led by the guard', () => {
     const list = constOf('EVENT_DELETES')
     const elements = (ts.isAsExpression(list) ? list.expression : list) as ts.ArrayLiteralExpression
-    expect(elements.elements.map((e) => (e as ts.StringLiteral).text)).toEqual([
+    expect(elements.elements.map((e) => flat((e as ts.StringLiteral | ts.NoSubstitutionTemplateLiteral).text))).toEqual([
+      "UPDATE scanned_games SET linked_at = NULL, linked_by = NULL, hidden_by_opponent_at = NULL, hidden_by = NULL, updated_at = datetime('now') WHERE linked_at IS NOT NULL AND game_id IN (SELECT id FROM tournament_games WHERE tournament_id = ?)",
+      'UPDATE scan_jobs SET tournament_id = NULL WHERE tournament_id = ?',
+      "DELETE FROM follows WHERE target_kind = 'event' AND target_key = ?",
+      'DELETE FROM round_publications WHERE tournament_id = ?',
+      'DELETE FROM result_reports WHERE tournament_id = ?',
       'DELETE FROM registrations WHERE tournament_id = ?',
       'DELETE FROM tournament_games WHERE tournament_id = ?',
       'DELETE FROM tournament_directors WHERE tournament_id = ?',
@@ -354,13 +363,17 @@ describe('the delete: onRequestDelete in the event endpoint', () => {
     ])
     // Nothing else in the handler deletes.
     expect(stringsOf(del).filter((s) => /DELETE/i.test(s))).toEqual([])
+    // Both paths bind the whole list to the event, in one function.
+    expect(flat(functionNamed(source, 'eventDeletes').getText(source))).toContain('return EVENT_DELETES.map((statement) => db.prepare(statement).bind(tournamentId))')
     const batches = callsOf(del, source, 'context.env.DB.batch')
-    expect(batches).toHaveLength(1)
-    expect(inside(batches[0], attempt.tryBlock)).toBe(true)
-    const batched = (batches[0].arguments[0] as ts.ArrayLiteralExpression).elements.map((e) => flat(e.getText(source)))
+    expect(batches).toHaveLength(2)
+    expect(inside(batches[0], adminBlock)).toBe(true)
+    expect(flat(batches[0].arguments[0].getText(source))).toBe('eventDeletes(context.env.DB, tournamentId)')
+    expect(inside(batches[1], attempt.tryBlock)).toBe(true)
+    const batched = (batches[1].arguments[0] as ts.ArrayLiteralExpression).elements.map((e) => flat(e.getText(source)))
     expect(batched).toEqual([
       'draftGuard(context.env.DB, tournamentId, existing.club_id)',
-      '...EVENT_DELETES.map((statement) => context.env.DB.prepare(statement).bind(tournamentId))',
+      '...eventDeletes(context.env.DB, tournamentId)',
     ])
     expect(remove).toContain('The creator\'s six deletes then run in one batch, led by `draftGuard`')
   })

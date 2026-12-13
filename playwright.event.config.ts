@@ -4,6 +4,7 @@
 // the a11y-on build's switches and newEventPage. Separate from playwright.config.ts so the shipped project list is
 // unchanged. Run test/a11y-event/setup.ts first (the npm script does).
 import { defineConfig, devices } from '@playwright/test'
+import { join } from 'node:path'
 import { A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
 import { A11Y_EVENT_OLD_VARIANT as o, A11Y_EVENT_VARIANT as v } from './test/a11y-event/setup.ts'
 
@@ -16,6 +17,8 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
+  // The fake sign-in service the servers check tokens with (test/a11y/fake-sign-in.ts).
+  globalSetup: join(ROOT, 'test/a11y/fake-sign-in.ts'),
   use: { ...devices['Desktop Chrome'], launchOptions: chromiumPath ? { executablePath: chromiumPath } : {}, baseURL: `http://127.0.0.1:${v.port}`, trace: 'off' },
   projects: [{ name: 'a11y-event' }],
   webServer: [v, o].map((w) => ({
