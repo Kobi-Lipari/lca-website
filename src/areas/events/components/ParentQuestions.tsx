@@ -11,8 +11,6 @@ import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { GOLD_BUTTON } from '@/lib/brand'
-import { cn } from '@/lib/utils'
 import { formatDate, isPastTournament, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { PARENT_QUESTIONS } from '@/areas/events/parentQuestions'
 
@@ -39,7 +37,7 @@ function placeOf(t: UnifiedTournament): string {
 function EventLink({ t }: { t: UnifiedTournament }) {
   if (t.is_lca === 1) {
     return (
-      <Button asChild className={cn('mt-4 min-h-11', GOLD_BUTTON)}>
+      <Button asChild className="mt-4 min-h-11">
         <Link to={`/tournaments/${t.id}`}>See the event</Link>
       </Button>
     )

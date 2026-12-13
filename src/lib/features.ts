@@ -283,15 +283,6 @@ const DECLARED = {
   /** The new Scholastic page, one page for parents. */
   newScholastic: false,
 
-  /**
-   * Questions parents ask on today's Scholastic page: seven short answers for a
-   * child's first tournament, the first one open, and beside them the next
-   * scholastic event. Off until the answers have been checked by the
-   * scholastic chair. Site only, with no server constant. With newScholastic
-   * on, that page's own guide is drawn instead and this switch does nothing.
-   */
-  parentGuide: false,
-
   /** The scholastic season block, Season at a glance on Tournaments and the admin season screen. */
   seasonSchedule: false,
 
@@ -562,6 +553,15 @@ const DECLARED = {
    * this switch only keeps Admin's page as it is until the tools are shown.
    */
   selfServeAdmin: false,
+
+  /**
+   * Questions parents ask on today's Scholastic page: seven short answers for a
+   * child's first tournament, the first one open, and beside them the next
+   * scholastic event. Off until the answers have been checked by the
+   * scholastic chair. Site only, with no server constant. With newScholastic
+   * on, that page's own guide is drawn instead and this switch does nothing.
+   */
+  parentGuide: false,
 } as const
 
 /** The name of one switch. */
