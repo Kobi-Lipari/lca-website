@@ -211,7 +211,7 @@ describe('Admin\'s Members tab in numbered pages', () => {
   it('goes back to page 1 on a new search, asked once the typing stops, with the search in the address', async () => {
     open('/admin/members?filter=all&page=4')
     await waitFor(() => expect(countLine()).toBe('Showing 151 to 200 of 1,203 members'))
-    fireEvent.change(screen.getByPlaceholderText('Search name, email, USCF ID…'), { target: { value: 'player-01' } })
+    fireEvent.change(screen.getByPlaceholderText('Search name, email, US Chess ID…'), { target: { value: 'player-01' } })
     expect(where()).toBe('/admin/members?filter=all&q=player-01')
     // 0100 to 0199: a hundred matches, two pages.
     await waitFor(() => expect(countLine()).toBe('Showing 1 to 50 of 100 members'))
@@ -220,7 +220,7 @@ describe('Admin\'s Members tab in numbered pages', () => {
     expect(linkWords()).toBe('Previous page | [Page 1] | Page 2 | Next page')
 
     // The page count follows the matches: one more letter leaves ten, on one page, and the links go.
-    fireEvent.change(screen.getByPlaceholderText('Search name, email, USCF ID…'), { target: { value: 'player-010' } })
+    fireEvent.change(screen.getByPlaceholderText('Search name, email, US Chess ID…'), { target: { value: 'player-010' } })
     await waitFor(() => expect(names()).toHaveLength(10))
     expect(screen.queryByRole('navigation', { name: 'Members pages' })).toBeNull()
   })

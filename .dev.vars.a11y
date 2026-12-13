@@ -7,10 +7,11 @@
 # [vars] and anything in a developer's own .dev.vars or .env.
 # test/a11y/global-setup.ts builds those arguments (a11yServerArgs).
 #
-# - SUPABASE_URL points at a closed local port, so any sign-in check fails at
-#   once and nothing reaches the real auth service. No test signs in to a
-#   service: test/a11y/signedIn.ts draws a signed-in visitor by planting a
-#   session in the page and answering the site's calls for it there.
+# - SUPABASE_URL points at the local fake sign-in service
+#   (test/a11y/fake-sign-in.ts), which answers every token with a 401 and
+#   signs nobody in, so nothing reaches the real auth service. No test signs
+#   in to a service: test/a11y/signedIn.ts draws a signed-in visitor by
+#   planting a session in the page and answering the site's calls for it there.
 # - The mail addresses are at example.org, and SITE_URL is the local server.
 # - STRIPE_SECRET_KEY, RESEND_API_KEY, FACEBOOK_PAGE_TOKEN, FACEBOOK_PAGE_ID
 #   and ANTHROPIC_API_KEY are left out on purpose and bound empty instead
@@ -20,7 +21,7 @@
 #   feed in the browser instead).
 #
 # One NAME=value per line, letters, digits and the characters ._:/@- only.
-SUPABASE_URL=http://127.0.0.1:9
+SUPABASE_URL=http://127.0.0.1:8890
 SUPABASE_SERVICE_ROLE_KEY=fake-service-role-key-for-a11y-tests
 STRIPE_WEBHOOK_SECRET=whsec_fake_a11y
 SITE_URL=http://127.0.0.1:8801

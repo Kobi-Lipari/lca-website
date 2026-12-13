@@ -72,11 +72,11 @@ describe('the Workspace\'s Member lookup, a page at a time', () => {
   it('says a search that could not be answered above the table, and keeps the box to ask again', async () => {
     await openLookup()
     failing.add('player 12')
-    const box = screen.getByPlaceholderText('Search name, email, USCF ID…')
+    const box = screen.getByPlaceholderText('Search name, email, US Chess ID…')
     box.focus()
     fireEvent.change(box, { target: { value: 'Player 12' } })
     expect((await screen.findByRole('alert')).textContent).toBe('The search could not be answered.')
-    expect(screen.getByPlaceholderText('Search name, email, USCF ID…')).toBe(box)
+    expect(screen.getByPlaceholderText('Search name, email, US Chess ID…')).toBe(box)
     expect(document.activeElement).toBe(box)
     fireEvent.change(box, { target: { value: 'Player 120' } })
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Members · 1 match of 130'))
@@ -85,7 +85,7 @@ describe('the Workspace\'s Member lookup, a page at a time', () => {
 
   it('sends at most 100 characters of a search, as the server takes', async () => {
     await openLookup()
-    const box = screen.getByPlaceholderText('Search name, email, USCF ID…')
+    const box = screen.getByPlaceholderText('Search name, email, US Chess ID…')
     await act(async () => { fireEvent.change(box, { target: { value: 'x'.repeat(130) } }) })
     await screen.findByText(`No members match "${'x'.repeat(130)}".`)
     const search = asked.filter((u) => u.includes('q='))

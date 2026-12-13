@@ -127,7 +127,7 @@ describe('the Members tab, a page at a time', () => {
   it('asks for a search a quarter of a second after the last key, over every member, and drops an older answer', async () => {
     render(<Lookup />)
     await screen.findByText(`Members · ${ACTIVE} active`)
-    const box = screen.getByPlaceholderText('Search name, email, USCF ID…')
+    const box = screen.getByPlaceholderText('Search name, email, US Chess ID…')
     // The answer to "Player 1" is held until after "Player 12" is answered.
     let answerOlder!: () => void
     const real = api.adminFindMembers.getMockImplementation()!

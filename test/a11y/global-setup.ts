@@ -82,7 +82,10 @@ export const A11Y_PERSIST = '.wrangler/a11y'
 /** Where the seed comes from. */
 export const SEED_FILE = 'scripts/seed/fixtures.sql'
 
-/** A Supabase address that refuses connections at once: nothing can sign in. */
+/**
+ * The browser builds' Supabase address, which refuses connections at once: nothing can sign in from the page. The
+ * test servers check tokens with the fake sign-in service instead (test/a11y/fake-sign-in.ts), which refuses every one.
+ */
 export const FAKE_SUPABASE_URL = 'http://127.0.0.1:9'
 
 export interface A11yVariant {
