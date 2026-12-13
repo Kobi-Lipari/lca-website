@@ -292,13 +292,8 @@ export function SiteFooter({ colophon }: SiteFooterProps = {}) {
   ]
 
   return (
-    <footer
-      ref={footerRef}
-      data-slot="site-footer"
-      data-variant={colophon ? 'family' : undefined}
-      data-ring-ground="navy"
-      className={cn(!colophon && 'border-t-[3px] border-lca-gold', 'bg-(--color-brand-navy) text-white print:hidden')}
-    >
+    // The navy family's footer (data-variant="family") starts with its cream colophon, so it draws no gold line above it.
+    <footer ref={footerRef} data-slot="site-footer" data-variant={colophon ? 'family' : undefined} data-ring-ground="navy" className="border-t-[3px] border-lca-gold bg-(--color-brand-navy) text-white print:hidden data-[variant=family]:border-t-0">
       {donate.href === null && donation.drawn && (
         <OnDemand
           notice="The donation form could not be loaded. Reload the page to try again."
@@ -374,7 +369,12 @@ export function SiteFooter({ colophon }: SiteFooterProps = {}) {
           {/* Its label and its three buttons each wrap to a line of their own where the row has no room for them, as at
               320 pixels with WCAG's text spacing and at 390 with the text at twice its size, so the page never scrolls
               sideways. */}
-          <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
+          {colophon ? (
+            // The navy family's one Appearance line, Light · Dark · Automatic, its muted words in the footer's own white.
+            <AppearanceControl labelId={appearanceLabel} line className={cn('justify-start [--hh-mute:currentColor]', folds && 'mt-3')} />
+          ) : (
+            <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
+          )}
         </div>
       </div>
     </footer>
