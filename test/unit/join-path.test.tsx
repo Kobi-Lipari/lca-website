@@ -257,7 +257,7 @@ describe('signed out, joining', () => {
     await waitFor(() => expect(heading().textContent).toBe('Make a password'))
     const password = screen.getByLabelText('Password') as HTMLInputElement
     expect(password.type).toBe('password')
-    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Show\s?password$/ }))
     expect(password.type).toBe('text')
     fireEvent.change(password, { target: { value: 'chessclub' } })
     fireEvent.click(continueButton())

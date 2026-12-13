@@ -110,7 +110,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await clean(page, 'password, with an error')
       await fits(page, 'password, with an error')
       await page.getByLabel('Password').fill('a test password')
-      await page.getByRole('button', { name: 'Show password' }).click()
+      await page.getByRole('button', { name: /^Show\s?password$/ }).click()
       await expect(page.getByLabel('Password')).toHaveAttribute('type', 'text')
       await page.getByRole('button', { name: 'Continue' }).click()
 
