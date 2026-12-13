@@ -30,8 +30,7 @@ import { Input } from '@/components/ui/input'
 import { searchMailPeople, type ApiCampaignRecipient, type ApiMailPerson } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { TWICE_ONCE, isTyped, refusalWords, sendList, whoWords } from './peopleLetter'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 
 /** How long the box waits after the last key before it asks. */
 export const SEARCH_PAUSE_MS = 250
@@ -82,7 +81,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const finalList = sendList(picked, typed)
   const finalIds = new Set(finalList.map((r) => r.id))
   const words = search.trim()
-  const typedAddresses = typedAllowed ? search.split(/[\s,;]+/).filter((e) => EMAIL_RE.test(e.trim())) : []
+  const typedAddresses = typedAllowed ? search.split(/[\s,;]+/).filter((e) => EMAIL_ADDRESS.test(e.trim())) : []
   const longEnough = [...words].length >= SEARCH_MIN && typedAddresses.length === 0
   // Words with an @ are never sent: no member is found by an address, so they find no one here.
   const atWords = longEnough && words.includes('@')
@@ -161,7 +160,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   function addExtra(raw: string) {
     if (!typedAllowed) return
     // Accepts one address or several pasted at once (commas, spaces, lines).
-    const typedNow = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e))
+    const typedNow = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_ADDRESS.test(e))
     if (typedNow.length === 0) return
     setTyped((prev) => [...new Set([...prev, ...typedNow])])
     setSearch('')
@@ -177,7 +176,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     if (!typedAllowed) return
     const text = e.clipboardData.getData('text')
-    if (/[\s,;]/.test(text.trim()) && EMAIL_RE.test(text.split(/[\s,;]+/)[0] ?? '')) {
+    if (/[\s,;]/.test(text.trim()) && EMAIL_ADDRESS.test(text.split(/[\s,;]+/)[0] ?? '')) {
       e.preventDefault()
       addExtra(text)
     }

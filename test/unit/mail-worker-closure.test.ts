@@ -114,7 +114,9 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
   it('take in the email layout from domain/, where it moved for the letter to chosen people\'s preview, through its one-line re-export', () => {
     expect([...files]).toContain('domain/mail/emailLayout.ts')
     expect(specifiersOf('functions/utils/emailLayout.ts')).toEqual(['../../domain/mail/emailLayout'])
-    expect(specifiersOf('domain/mail/emailLayout.ts')).toEqual([])
+    // The escape it offers is the one the site shares, which imports nothing.
+    expect(specifiersOf('domain/mail/emailLayout.ts')).toEqual(['../format/html'])
+    expect(specifiersOf('domain/format/html.ts')).toEqual([])
   })
 
   it('hold the seam\'s seven files and the addresses, each a file of the tree', () => {
