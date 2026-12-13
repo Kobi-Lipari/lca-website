@@ -369,12 +369,12 @@ export function SiteFooter({ colophon }: SiteFooterProps = {}) {
           {/* Its label and its three buttons each wrap to a line of their own where the row has no room for them, as at
               320 pixels with WCAG's text spacing and at 390 with the text at twice its size, so the page never scrolls
               sideways. */}
-          {/* The navy family's footer draws it as one line, Light · Dark · Automatic, its muted words in the footer's own white. */}
-          <AppearanceControl
-            labelId={appearanceLabel}
-            line={!!colophon}
-            className={cn(colophon ? 'justify-start [--hh-mute:currentColor]' : 'flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')}
-          />
+          {!colophon ? (
+            <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
+          ) : (
+            // The navy family's footer draws it as one line, Light · Dark · Automatic, its muted words in the footer's own white.
+            <AppearanceControl labelId={appearanceLabel} line className={cn('justify-start [--hh-mute:currentColor]', folds && 'mt-3')} />
+          )}
         </div>
       </div>
     </footer>

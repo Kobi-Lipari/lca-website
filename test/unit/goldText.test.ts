@@ -839,6 +839,10 @@ describe('the gold guard on the tree', () => {
     const colophon = read('src/components/layout/ColophonFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     const newFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(newFooter).toBeGreaterThan(0)
+    // The navy header and footer family (navyFamily) draws the same footer with its one Appearance line, a second call
+    // in the same file, on the same navy, its line read as the next call after the first.
+    const familyFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l, i) => i >= newFooter && l.includes('<AppearanceControl')) + 1
+    expect(familyFooter).toBeGreaterThan(newFooter)
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
     const clubEvents = read('src/areas/clubs/components/ClubEvents.tsx').split('\n').findIndex((l) => l.includes('<StatusBadge')) + 1
     expect(clubEvents).toBeGreaterThan(0)
@@ -866,6 +870,7 @@ describe('the gold guard on the tree', () => {
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
+      `src/components/layout/SiteFooter.tsx:${familyFooter} <AppearanceControl> on=navy (its default) -> navy`,
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
