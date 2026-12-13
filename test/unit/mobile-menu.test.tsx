@@ -560,6 +560,37 @@ describe('the second levels', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('gives no focus back to the button that opened it when a row opens another page, which leaves it to that page\'s heading', async () => {
+    draw('/')
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
+    openLevel('tournaments')
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }))
+    expect(where()).toBe('/scanner from nothing')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // No route focus is drawn here, so nothing takes it: the page's heading would (src/components/RouteFocus.tsx).
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('hands the focus back to the button that opened it when the row followed is the page already open', async () => {
+    draw('/tournaments')
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
+    openLevel('tournaments')
+    fireEvent.click(inSheet().getByRole('link', { name: /^All of Tournaments/ }))
+    expect(where()).toBe('/tournaments from nothing')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(opener()))
+  })
+
+  it('hands the focus back to the button that opened it when a row is pressed with a key held, which opens no page here', async () => {
+    draw('/')
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
+    openLevel('tournaments')
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }), { ctrlKey: true })
+    expect(where()).toBe('/ from nothing')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(opener()))
+  })
+
   it('opens the sheet again at its top, whatever level was left open, and closes on Esc from a level with the focus on the button that opened it', async () => {
     const { onOpenChange } = draw('/tournaments')
     openLevel('clubs')
