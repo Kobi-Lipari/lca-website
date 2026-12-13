@@ -24,7 +24,7 @@
 // empty list, so the feed shows Facebook alone. Only when both fail does the
 // feed say so, with a link to the Facebook page.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { PageHold } from '@/components/layout/PageHold'
@@ -46,6 +46,7 @@ import {
   type FacebookFeedItem,
   type InstagramFeedItem,
   type SocialPost,
+  withoutBroken,
 } from '@domain/news/socialFeed'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -145,12 +146,12 @@ function ReadMore({ post }: { post: SocialPost }) {
 }
 
 /** One, two, three or four pictures: one fills the box; two sit side by side; three put one across the top; four make a square. */
-function Pictures({ post }: { post: SocialPost }) {
+function Pictures({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const [first, ...rest] = post.images
   if (rest.length === 0) {
     return (
       <span className="relative block">
-        <img src={first} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-muted object-cover" />
+        <img src={first} alt="" loading="lazy" decoding="async" onError={() => onBroken?.(first)} className="aspect-[4/3] w-full bg-muted object-cover" />
         {post.video && (
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-brand-navy/90 text-white">
@@ -172,6 +173,7 @@ function Pictures({ post }: { post: SocialPost }) {
           alt=""
           loading="lazy"
           decoding="async"
+          onError={() => onBroken?.(src)}
           className={three && i === 0 ? 'col-span-2 aspect-[2/1] w-full object-cover' : 'aspect-square w-full object-cover'}
         />
       ))}
@@ -183,7 +185,7 @@ function Pictures({ post }: { post: SocialPost }) {
 const CARD = 'group mb-4 block break-inside-avoid overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
 
 /** One post as a card, drawn by what it has. */
-export function SocialCard({ post }: { post: SocialPost }) {
+export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const layout = cardLayout(post)
   const words = cardText(post)
   const link = { href: post.permalinkUrl, target: '_blank', rel: 'noopener noreferrer', 'data-layout': layout } as const
@@ -191,7 +193,7 @@ export function SocialCard({ post }: { post: SocialPost }) {
   if (layout === 'photo' || layout === 'gallery') {
     return (
       <a {...link} className={CARD}>
-        <Pictures post={post} />
+        <Pictures post={post} onBroken={onBroken} />
         <span className="block border-t-2 border-lca-gold p-4">
           <CardHead post={post} />
           {words.text ? (
@@ -241,13 +243,13 @@ export function SocialCard({ post }: { post: SocialPost }) {
 }
 
 /** One post as a row of the narrow column: a small picture when it has one, and its words cut to two lines. */
-function SocialRow({ post }: { post: SocialPost }) {
+function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const words = cardText(post)
   const text = words.text || post.linkTitle || (post.video ? 'Shared a video' : post.images.length > 1 ? 'Shared photos' : 'Shared a photo')
   return (
     <a href={post.permalinkUrl} target="_blank" rel="noopener noreferrer" className={`${PREVIEW_ROW} flex items-start gap-3`} data-layout={cardLayout(post)}>
       {post.images[0] && (
-        <img src={post.images[0]} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-md bg-muted object-cover" />
+        <img src={post.images[0]} alt="" loading="lazy" decoding="async" onError={() => onBroken?.(post.images[0])} className="size-14 shrink-0 rounded-md bg-muted object-cover" />
       )}
       <span className="min-w-0">
         <span className="line-clamp-2 block text-[13px] font-medium text-foreground">{text}</span>
@@ -280,7 +282,12 @@ interface SocialFeedProps {
 }
 
 export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false }: SocialFeedProps) {
-  const { posts, failed, savedAt } = useSocialFeed(limit)
+  const { posts: fetched, failed, savedAt } = useSocialFeed(limit)
+  // A picture that does not load (an old Facebook address that has expired) is taken out of its post: the card is
+  // then words alone with no empty frame, and a photo with no words is dropped from the list.
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
+  const onBroken = useCallback((src: string) => setBroken((before) => (before.has(src) ? before : new Set(before).add(src))), [])
+  const posts = useMemo(() => (fetched ? withoutBroken(fetched, broken) : null), [fetched, broken])
   const instagram = FEATURES.instagram
 
   if (variant === 'compact') {
@@ -317,7 +324,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
           ) : posts.length === 0 ? (
             <div className="px-4 py-6 text-xs text-muted-foreground">No recent posts.</div>
           ) : (
-            posts.map((post) => <SocialRow key={post.key} post={post} />)
+            posts.map((post) => <SocialRow key={post.key} post={post} onBroken={onBroken} />)
           )}
         </div>
       </>
@@ -340,7 +347,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
         <p className="text-sm text-ink-muted">No recent posts.</p>
       ) : (
         <div className="gap-4 sm:columns-2 lg:columns-3">
-          {posts.map((post) => <SocialCard key={post.key} post={post} />)}
+          {posts.map((post) => <SocialCard key={post.key} post={post} onBroken={onBroken} />)}
         </div>
       )}
 

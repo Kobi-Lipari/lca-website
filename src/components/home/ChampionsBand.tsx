@@ -24,7 +24,7 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
     <section aria-labelledby="champions-heading" className={BAND_PAD}>
       <div className={BAND_WIDTH}>
         <div className="text-center">
-          <p className={CAPS_LABEL}>Honour roll</p>
+          <p className={CAPS_LABEL}>Honor roll</p>
           <h2 id="champions-heading" style={HEADING_FONT} className="mt-2 text-[23px] text-ink min-[601px]:text-[28px] min-[901px]:text-[40px]">Louisiana State Champions</h2>
           <p className="mt-1.5 font-serif text-lg italic text-ink-muted">From 1915 to today</p>
         </div>

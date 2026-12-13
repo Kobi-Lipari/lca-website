@@ -34,7 +34,10 @@
 # its name, so a changed file has a new address and a file at an address never
 # changes: browsers may keep it for a year without asking again. Nothing unhashed
 # may be put under /assets (public/ holds no assets folder; test/unit/assets-cache.test.ts
-# reads the built files and this rule).
+# reads the built files and this rule). An address under /assets with no file is
+# not given this: Pages would answer it with the app's shell, so
+# functions/assets/[[path]].ts answers it 404 with Cache-Control: no-store
+# (test/unit/assets-missing.test.ts).
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

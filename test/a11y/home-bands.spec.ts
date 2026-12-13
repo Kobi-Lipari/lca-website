@@ -115,7 +115,7 @@ test.describe('the homepage bands', () => {
     onlyOn(testInfo)
     await open(page, 1200, 'light')
     const text = (await bands(page).innerText()).replace(/\s+/g, ' ')
-    for (const t of ['CLUBS', '25+ clubs, from Shreveport to Slidell', 'North Louisiana', 'Open the club map', 'HONOUR ROLL', 'From 1915 to today', '2026', 'Dr. Robert Forney', 'Nicholas Matta, FM', '1967', 'Jude Acers', '1923', 'Carlos Torre Repetto', 'Earlier',
+    for (const t of ['CLUBS', '25+ clubs, from Shreveport to Slidell', 'North Louisiana', 'Open the club map', 'HONOR ROLL', 'From 1915 to today', '2026', 'Dr. Robert Forney', 'Nicholas Matta, FM', '1967', 'Jude Acers', '1923', 'Carlos Torre Repetto', 'Earlier',
       'Enter LCA tournaments across Louisiana', 'A vote in LCA board elections', 'Keep scholastic chess growing', 'See everything membership includes →', 'Adult 18 and up $15 /yr', 'Senior 65 and up $10 /yr', 'Join LCA', 'Already a member? Renew']) {
       expect(text, t).toContain(t)
     }
