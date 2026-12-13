@@ -55,10 +55,10 @@ describe('the words of a child\'s page', () => {
 
   it('says the US Chess details, with the membership\'s end in words when it is known', () => {
     const today = '2026-12-02'
-    expect(usChessWords({ uscf_id: null, uscf_rating: null, uscf_expiration: null }, today)).toEqual(['No USCF ID yet'])
-    expect(usChessWords({ uscf_id: '12345678', uscf_rating: 1234, uscf_expiration: '2027-08-31' }, today)).toEqual(['USCF ID 12345678', 'Rating 1234', 'US Chess membership until Tuesday, August 31, 2027'])
-    expect(usChessWords({ uscf_id: '12345678', uscf_rating: null, uscf_expiration: '2026-11-30' }, today)).toEqual(['USCF ID 12345678', 'No rating yet', 'US Chess membership ended Monday, November 30, 2026'])
-    expect(usChessWords({ uscf_id: '12345678', uscf_rating: 900, uscf_expiration: null }, today)).toEqual(['USCF ID 12345678', 'Rating 900'])
+    expect(usChessWords({ uscf_id: null, uscf_rating: null, uscf_expiration: null }, today)).toEqual(['No US Chess ID yet'])
+    expect(usChessWords({ uscf_id: '12345678', uscf_rating: 1234, uscf_expiration: '2027-08-31' }, today)).toEqual(['US Chess ID 12345678', 'Rating 1234', 'US Chess membership until Tuesday, August 31, 2027'])
+    expect(usChessWords({ uscf_id: '12345678', uscf_rating: null, uscf_expiration: '2026-11-30' }, today)).toEqual(['US Chess ID 12345678', 'No rating yet', 'US Chess membership ended Monday, November 30, 2026'])
+    expect(usChessWords({ uscf_id: '12345678', uscf_rating: 900, uscf_expiration: null }, today)).toEqual(['US Chess ID 12345678', 'Rating 900'])
   })
 
   it('splits the entries into coming, soonest first, and past, latest first, by the day given, with an event under way still coming', () => {
@@ -146,9 +146,9 @@ describe('the words of a child\'s page', () => {
   it('checks a US Chess ID is 8 digits, and words a refused edit by its status', () => {
     expect(usChessIdProblem('')).toBeNull()
     expect(usChessIdProblem('12345678')).toBeNull()
-    expect(usChessIdProblem('1234567')).toBe('A USCF ID is 8 digits.')
-    expect(editRefusedWords(409)).toBe('That USCF ID is already on another account.')
-    expect(editRefusedWords(400)).toBe('Check the name and the USCF ID, then save again.')
+    expect(usChessIdProblem('1234567')).toBe('A US Chess ID is 8 digits.')
+    expect(editRefusedWords(409)).toBe('That US Chess ID is already on another account.')
+    expect(editRefusedWords(400)).toBe('Check the name and the US Chess ID, then save again.')
     expect(editRefusedWords(500)).toBe('The changes could not be saved. Try again.')
     expect(editRefusedWords(null)).toBe('The changes could not be saved. Try again.')
   })

@@ -418,7 +418,7 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
       <div role="status" className="text-sm text-ink">{saved}</div>
       {!open ? (
         <Button ref={opener} type="button" variant="outline" className={cn('mt-2', actionClass)} onClick={start}>
-          Edit name and USCF ID
+          Edit name and US Chess ID
         </Button>
       ) : (
         <form onSubmit={save} noValidate className="mt-2 grid max-w-xl gap-4 rounded-xl border bg-card p-6 shadow-sm">
@@ -444,7 +444,7 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="family-child-uschess">USCF ID (optional)</Label>
+            <Label htmlFor="family-child-uschess">US Chess ID (optional)</Label>
             <Input id="family-child-uschess" className="min-h-11" inputMode="numeric" autoComplete="off" value={uscfId}
               {...fieldProblem('id')} onChange={(e) => setUscfId(e.target.value.replace(/\D/g, ''))} />
           </div>

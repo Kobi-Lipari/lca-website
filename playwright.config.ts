@@ -173,6 +173,9 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
+  // The fake sign-in service the accessibility servers check tokens with (test/a11y/fake-sign-in.ts). It starts after
+  // the servers, which ask it nothing until a test sends a request, and stops when the run ends.
+  globalSetup: wants('a11y') ? join(ROOT, 'test/a11y/fake-sign-in.ts') : undefined,
   use: {
     ...devices['Desktop Chrome'],
     launchOptions,

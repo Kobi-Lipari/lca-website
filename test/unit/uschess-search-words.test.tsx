@@ -45,7 +45,7 @@ function seen(): string {
 
 /** What is seen with each "USCF ID" taken out: the initials may name the member number and nothing else. */
 function seenBesidesTheId(): string {
-  return seen().replaceAll('USCF ID', '')
+  return seen().replaceAll('US Chess ID', '')
 }
 
 function draw(initialUscfId?: string) {
@@ -61,7 +61,7 @@ describe('the words say US Chess', () => {
   it('in the name search, the matches and one chosen', async () => {
     draw()
     expect(seenBesidesTheId()).not.toMatch(/USCF/i)
-    expect(seen()).toMatch(/USCF ID/)
+    expect(seen()).toMatch(/US Chess ID/)
     answer = { players: [PLAYER_ONE, PLAYER_TWO] }
     await searchByName('One')
     expect(await screen.findByText('2 matches. Select yours:')).toBeTruthy()
@@ -84,7 +84,7 @@ describe('the words say US Chess', () => {
     answer = { upstreamUnavailable: true }
     await searchByName('One')
     expect(await screen.findByText('The US Chess lookup service is currently unavailable.')).toBeTruthy()
-    expect(screen.getByText(/continue without a USCF ID/)).toBeTruthy()
+    expect(screen.getByText(/continue without a US Chess ID/)).toBeTruthy()
     expect(seenBesidesTheId()).not.toMatch(/USCF/i)
   })
 
@@ -110,7 +110,7 @@ describe('each box is named', () => {
   it('the ID box by the words above it, with an example ID as its placeholder', () => {
     draw('')
     fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-    const box = screen.getByRole('textbox', { name: 'USCF ID (optional)' })
+    const box = screen.getByRole('textbox', { name: 'US Chess ID (optional)' })
     expect(box.getAttribute('placeholder')).toBe('12345678')
   })
 })
@@ -118,7 +118,7 @@ describe('each box is named', () => {
 describe('"By ID" and "By name" show the chosen one by more than colour', () => {
   it('are pressed or not, and the pressed one is underlined and checked', () => {
     draw()
-    const group = screen.getByRole('group', { name: 'Find a USCF ID' })
+    const group = screen.getByRole('group', { name: 'Find a US Chess ID' })
     const byName = within(group).getByRole('button', { name: 'By name', pressed: true })
     const byId = within(group).getByRole('button', { name: 'By ID', pressed: false })
     expect(byName.className).toMatch(/\bunderline\b/)

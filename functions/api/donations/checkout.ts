@@ -1,6 +1,6 @@
 // functions/api/donations/checkout.ts
 import type { Env } from '../../types'
-import { optionalAuthedMember } from '../../utils/auth'
+import { isResponse, optionalAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
@@ -37,6 +37,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // we take the member from it, never from the request — which also means a
   // signed-in donor finally gets credited, which they previously did not.
   const authed = await optionalAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
   const memberId = authed?.member.id ?? null
 
   if (!amount || typeof amount !== 'number' || amount < 1) {
