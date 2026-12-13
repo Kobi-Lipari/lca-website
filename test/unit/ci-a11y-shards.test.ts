@@ -118,9 +118,10 @@ describe('which builds the setup makes', () => {
     expect(names('all')).toEqual(ALL)
   })
 
-  it('makes the clubs server only when the clubs build is asked for', () => {
+  it('gives a database to each build it makes, and makes the clubs server only when the clubs build is asked for', () => {
     const setup = readFileSync(join(ROOT, 'test/a11y/global-setup.ts'), 'utf8')
-    expect(setup).toContain('  for (const variant of chosen) buildDatabase(variant)\n')
+    expect(setup).toContain('  const built = variantsToBuild(chosen)\n')
+    expect(setup).toContain('  for (const variant of built) buildDatabase(variant)\n')
     expect(setup).toContain('  if (chosen.includes(A11Y_CLUBS_VARIANT)) makeClubsServer()\n')
     expect(selectedVariants('a11y-clubs')).toContain(A11Y_CLUBS_VARIANT)
   })
@@ -141,9 +142,11 @@ describe('which servers a part starts', () => {
     return config.webServer.map((s) => s.url)
   }
 
-  it('starts the servers of its own builds and no other', async () => {
+  it('starts the servers of its own builds and no other, a11y-on and a11y-off together, as signed-in-edges.spec.ts visits the other', async () => {
+    const pair = ['a11y-on', 'a11y-off']
     for (const p of parts) {
-      const ports = A11Y_ALL_VARIANTS.filter((v) => p.projects.includes(v.name)).map((v) => `http://127.0.0.1:${v.port}/`)
+      const asks = (name: string) => p.projects.includes(name) || (pair.includes(name) && p.projects.some((asked) => pair.includes(asked)))
+      const ports = A11Y_ALL_VARIANTS.filter((v) => asks(v.name)).map((v) => `http://127.0.0.1:${v.port}/`)
       expect(await serversFor(p.projects.join(',')), p.part).toEqual(ports)
     }
   })

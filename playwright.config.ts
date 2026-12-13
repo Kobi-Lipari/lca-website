@@ -63,7 +63,7 @@
 // PW_CHROMIUM_PATH to its executable to use that one instead.
 import { defineConfig, devices } from '@playwright/test'
 import { join } from 'node:path'
-import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_HOME_VARIANT, A11Y_LIVE_VARIANT, A11Y_MASTHEAD_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_NEWS_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, A11Y_TOURNAMENTS_VARIANT, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
+import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_HOME_VARIANT, A11Y_LIVE_VARIANT, A11Y_MASTHEAD_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_NEWS_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, A11Y_TOURNAMENTS_VARIANT, A11Y_VARIANTS, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
 
 /** The clubs pages' own spec files, which only the a11y-clubs project runs. */
 const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
@@ -161,13 +161,17 @@ function selectedProjects(): string[] | 'all' {
 const selected = selectedProjects()
 const wants = (prefix: string) => selected === 'all' || selected.some((name) => name.startsWith(prefix) || name.includes('*'))
 
+/** a11y-on and a11y-off, whose servers start together: a spec of each visits the other's (signed-in-edges.spec.ts). */
+const PAIR: readonly string[] = A11Y_VARIANTS.map((variant) => variant.name)
+
 /**
  * Whether a run starts this build's server: when every project is asked for,
  * when a name asked for holds a *, or when this build's own project is asked
- * for by its whole name. A run that asks for some builds alone, as each of
- * CI's accessibility jobs does, starts their servers and no other.
+ * for by its whole name, a11y-on and a11y-off counting as one. A run that asks
+ * for some builds alone, as each of CI's accessibility jobs does, starts their
+ * servers and no other.
  */
-const startsServer = (name: string) => selected === 'all' || selected.some((asked) => asked === name || asked.includes('*'))
+const startsServer = (name: string) => selected === 'all' || selected.some((asked) => asked === name || asked.includes('*') || (PAIR.includes(name) && PAIR.includes(asked)))
 
 const e2eBaseURL = wants('e2e') ? checkE2EBaseUrl(process.env.E2E_BASE_URL) : undefined
 

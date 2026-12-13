@@ -713,11 +713,11 @@ export function selectedVariants(saved: string | undefined = process.env.LCA_PW_
 }
 
 /**
- * The builds made for those asked for: each of them, and both a11y-on and
- * a11y-off when either is asked for, because builds.spec.ts in each of the
- * two checks that the other's folder holds different files. A build takes a
- * couple of seconds; the database is what takes long, and only the builds
- * asked for get one.
+ * The builds made for those asked for, each with its database: each of them,
+ * and both a11y-on and a11y-off when either is asked for, because
+ * builds.spec.ts in each of the two checks that the other's folder holds
+ * different files, and signed-in-edges.spec.ts visits the other's server,
+ * which playwright.config.ts starts with it.
  */
 export function variantsToBuild(chosen: readonly AnyA11yVariant[]): AnyA11yVariant[] {
   const pair = A11Y_VARIANTS.map((variant) => variant.name as string)
@@ -731,10 +731,11 @@ export default async function globalSetup(): Promise<void> {
   }
   const chosen = selectedVariants()
   console.log(`[a11y setup] builds asked for: ${chosen.map((variant) => variant.name).join(', ')}`)
-  for (const variant of variantsToBuild(chosen)) buildVariant(variant)
+  const built = variantsToBuild(chosen)
+  for (const variant of built) buildVariant(variant)
   // Whatever an earlier run left, the old shared database included, goes first.
   rmSync(join(ROOT, A11Y_PERSIST), { recursive: true, force: true })
-  for (const variant of chosen) buildDatabase(variant)
+  for (const variant of built) buildDatabase(variant)
   if (chosen.includes(A11Y_CLUBS_VARIANT)) makeClubsServer()
 }
 
