@@ -553,6 +553,22 @@ const DECLARED = {
    * this switch only keeps Admin's page as it is until the tools are shown.
    */
   selfServeAdmin: false,
+
+  /**
+   * One navy header and one footer on every page (option 1B of the header
+   * and footer options). The header is one navy bar with the cream rook, the
+   * association's name in the serif and the same sections everywhere, in the
+   * same order (Tournaments, Clubs, Scholastic, News, Champions, Membership,
+   * About), then Search, Log in and Join. On the home page the same header is
+   * taller and folds into the bar once it has left the screen. The footer is
+   * a cream strip with the full-colour logo over the navy link columns and
+   * one Appearance line (Light, Dark, Automatic), on every page. The phone's
+   * Menu sheet wears the same lockup and lists the sections as rows. The logo
+   * plate beside page titles (decision 127) is not touched. It shows only
+   * when newNav and newLook are on as well. Site only: the server needs no
+   * switch. Off, every page draws what it drew before.
+   */
+  navyFamily: false,
 } as const
 
 /** The name of one switch. */

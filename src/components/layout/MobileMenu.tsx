@@ -101,6 +101,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaLogo } from '@/components/LcaLogo'
+import { LcaMark } from '@/components/LcaMark'
 import { ScrollPanel } from '@/components/ScrollPanel'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
@@ -408,6 +409,83 @@ function Tile({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
   )
 }
 
+/**
+ * A section as the navy family (navyFamily) lists it: a row of one card in
+ * place of a tile, its title and a chevron, opening its second level where it
+ * has one and its page otherwise, as the tile does. The row of the section the
+ * page is in is drawn on the card's second ground, in bold, and says it is
+ * current to a screen reader as the tile does.
+ */
+function SectionRow({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
+  const page = tileEntry(section.section)
+  const opens = section.rows.length > 0
+  const marked = section.current && !opens && section.section !== 'about' ? currentLink(pathname, [page]) : null
+  const look = cn(ROW, 'justify-between', section.current && 'bg-surface-2 font-semibold')
+  const inside = (
+    <>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{section.title}</span>
+      <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
+    </>
+  )
+  if (opens) {
+    return (
+      <li>
+        <button
+          type="button"
+          ref={(el) => tileRef(section.section, el)}
+          data-slot="menu-sheet-row"
+          data-section={section.section}
+          data-ring="inset"
+          aria-current={section.current ? 'true' : undefined}
+          onClick={() => onOpen(section.section)}
+          className={look}
+        >
+          {inside}
+        </button>
+      </li>
+    )
+  }
+  if (page.href === null) return null
+  return (
+    <li>
+      <Link
+        to={page.href}
+        data-slot="menu-sheet-row"
+        data-section={section.section}
+        data-ring="inset"
+        aria-current={section.current ? (marked ? 'page' : 'true') : undefined}
+        onClick={onFollow}
+        className={look}
+      >
+        {inside}
+      </Link>
+    </li>
+  )
+}
+
+/** The navy family's Champions row, after News, as the bar's row of sections has it. */
+function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: () => void }) {
+  const entry = navEntry('stateChampions')
+  if (entry.href === null) return null
+  const current = pathIsUnder(pathname, entry.href)
+  return (
+    <li>
+      <Link
+        to={entry.href}
+        data-slot="menu-sheet-row"
+        data-section="champions"
+        data-ring="inset"
+        aria-current={current ? 'page' : undefined}
+        onClick={onFollow}
+        className={cn(ROW, 'justify-between', current && 'bg-surface-2 font-semibold')}
+      >
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Champions</span>
+        <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
+      </Link>
+    </li>
+  )
+}
+
 /** The icon of a role row or a More row, for the row's chip: LCA on Facebook in Facebook's own mark and blue. */
 function RowIcon({ id }: { id: NavId }) {
   if (id === 'facebook') return <FacebookIcon className="size-[18px] text-facebook-link" />
@@ -517,9 +595,12 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const from = logInFrom(location)
   // With the tucked masthead on, Donate and Contact are the two buttons under the sections, so the More card does not repeat them.
   const tucked = FEATURES.mastheadTucked
+  // The navy family (navyFamily): the bar's lockup, the sections as rows with Champions among them, and the two buttons.
+  const family = FEATURES.navyFamily
+  const twoButtons = tucked || family
   const donateEntry = navEntry('donate')
   const contactEntry = navEntry('contact')
-  const moreRows = tucked ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
+  const moreRows = twoButtons ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
   const shown = level ? (sheet.sections.find((s) => s.section === level) ?? null) : null
 
   const close = () => onOpenChange(false)
@@ -591,11 +672,24 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
           {/* The band's top row stays while the sheet scrolls under it, with the one close control. */}
           <div data-slot="menu-sheet-bar" data-ring-ground="navy" className="flex-none bg-(--color-brand-navy) pt-[env(safe-area-inset-top)] text-white">
             <div className={cn('flex min-h-16 items-center gap-3 py-2', GUTTER, 'pr-[max(0.75rem,env(safe-area-inset-right))]')}>
-              <LcaLogo width={42} height={42} alt="" />
-              <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
-                <span className="text-[16px] font-bold">Louisiana Chess</span>{' '}
-                <span className="text-[10.5px] font-semibold tracking-[0.2em] text-lca-gold uppercase">Association</span>
-              </span>
+              {family ? (
+                <>
+                  <span className="flex flex-none text-lca-cream">
+                    <LcaMark title="" className="size-[26px]" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col font-[family-name:var(--font-fraunces,Georgia,serif)] text-[15.5px] leading-[1.08] font-semibold tracking-[-0.01em]">
+                    <span>The Louisiana</span> <span>Chess Association</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LcaLogo width={42} height={42} alt="" />
+                  <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
+                    <span className="text-[16px] font-bold">Louisiana Chess</span>{' '}
+                    <span className="text-[10.5px] font-semibold tracking-[0.2em] text-lca-gold uppercase">Association</span>
+                  </span>
+                </>
+              )}
               <DialogClose
                 ref={closeRef}
                 aria-label={CLOSE_NAME}
@@ -652,16 +746,25 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                     <h3 id={`${ids}-explore`} className={GROUP_HEADING}>
                       Explore
                     </h3>
-                    <ul data-slot="menu-sheet-sections" className="grid auto-rows-fr grid-cols-2 gap-2.5">
-                      {sheet.sections.map((section) => (
-                        <li key={section.section}>
-                          <Tile section={section} pathname={location.pathname} onOpen={openLevel} onFollow={close} tileRef={keepTile} />
-                        </li>
-                      ))}
-                    </ul>
+                    {family ? (
+                      <ul data-slot="menu-sheet-sections" className={CARD}>
+                        {sheet.sections.flatMap((section) => [
+                          <SectionRow key={section.section} section={section} pathname={location.pathname} onOpen={openLevel} onFollow={close} tileRef={keepTile} />,
+                          ...(section.section === 'news' ? [<ChampionsRow key="champions" pathname={location.pathname} onFollow={close} />] : []),
+                        ])}
+                      </ul>
+                    ) : (
+                      <ul data-slot="menu-sheet-sections" className="grid auto-rows-fr grid-cols-2 gap-2.5">
+                        {sheet.sections.map((section) => (
+                          <li key={section.section}>
+                            <Tile section={section} pathname={location.pathname} onOpen={openLevel} onFollow={close} tileRef={keepTile} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </section>
 
-                  {tucked && (
+                  {twoButtons && (
                     <div data-slot="menu-sheet-actions">
                       <div className="grid grid-cols-2 gap-2.5">
                         {donateEntry.href === null ? (
