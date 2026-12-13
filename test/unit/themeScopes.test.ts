@@ -179,8 +179,6 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/mail/people',
       '/admin/newsletter',
       '/admin/newsletter',
-      // The admin's Card payments to check page.
-      '/admin/payments',
       '/admin/tournaments/:id',
       '/admin/tournaments/:id/announce',
       '/board/inbox',

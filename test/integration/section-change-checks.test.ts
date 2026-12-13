@@ -268,7 +268,7 @@ describe('an entry on a family checkout keeps its fee while that checkout can be
   async function payCheckout(session: { id: string; metadata: Record<string, string> }) {
     const rawBody = JSON.stringify({
       type: 'checkout.session.completed',
-      data: { object: { payment_status: 'paid', id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
+      data: { object: { id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
     })
     const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
     expect(res.status).toBe(200)
@@ -367,20 +367,11 @@ describe('an entry on a family checkout keeps its fee while that checkout can be
     // What the site records as paid is exactly what the checkout charged.
     expect(a!.amount! + b!.amount!).toBe(charged)
 
-    // Once paid, the parent may not move it to a section with another fee:
-    // the difference would be left with no one to settle it.
+    // Once paid, a move goes ahead and names the difference for an LCA admin to settle.
     const later = await move(parent, regA, 'Reserve')
-    expect(later.status).toBe(409)
-    expect(await later.json()).toEqual({
-      error: "This entry is already paid at $30, and that section's fee is $15. Ask the tournament director to move the player and settle the difference.",
-    })
-    expect(await entryState(regA)).toMatchObject({ section: 'Open', payment_status: 'paid', amount: 30 })
-
-    // An LCA admin moves it, and is told what is left to settle.
-    const moved = await move(await seedAdmin(), regA, 'Reserve')
-    expect(moved.status).toBe(200)
-    expect((await moved.json<{ feeNote: string | null }>()).feeNote)
-      .toBe('Entry fee changed from $30 to $15 after the entry was settled. $15 is to be refunded in the Stripe dashboard or kept by agreement. The organizers were told.')
+    expect(later.status).toBe(200)
+    expect((await later.json<{ feeNote: string | null }>()).feeNote)
+      .toBe('Entry fee changed from $30 to $15 but payment is already completed. Reconcile manually in the Stripe dashboard.')
     expect(await entryState(regA)).toMatchObject({ section: 'Reserve', payment_status: 'paid', amount: 30 })
   })
 

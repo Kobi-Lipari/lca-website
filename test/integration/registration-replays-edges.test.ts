@@ -405,8 +405,7 @@ describe('PATCH /api/registrations/[id] on awkward entries', () => {
   it("a parent can move a child's entry; a stranger and a director of another event cannot", async () => {
     const tournamentId = await seedTournament()
     const { parent, children } = await household()
-    // Unpaid, so the move is about who may make it: a paid entry's move to a section with another fee goes to the director.
-    const reg = await seedRegistration({ tournamentId, memberId: children[0], section: 'Open', paymentStatus: 'pending' })
+    const reg = await seedRegistration({ tournamentId, memberId: children[0], section: 'Open' })
     const other = await seedTournament()
     const otherTd = await seedMember()
     await seedTournamentDirector(other, otherTd)

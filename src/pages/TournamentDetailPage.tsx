@@ -11,7 +11,6 @@ import { useAuth } from '@/contexts/auth-context'
 import { FollowStar } from '@/areas/live/components/FollowStar'
 import { isFinishProfileRefusal, useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
-  checkTournamentPayment,
   createRegistration,
   getTournament,
   optInTournamentReminder,
@@ -289,20 +288,10 @@ export function TournamentDetailPage() {
 
   usePageTitle(tournament?.name ?? 'Tournament')
 
-  // Back from Stripe's page: the site asks Stripe about this person's unpaid
-  // entries here before the event is read, so a paid entry shows as paid even
-  // when Stripe's notice to the site is late or never comes.
-  const backFromStripe = new URLSearchParams(location.search).get('payment') === 'success'
-
   useEffect(() => {
     if (!id) return
     async function load() {
       try {
-        if (backFromStripe && user) {
-          try {
-            await checkTournamentPayment(id!)
-          } catch { /* the event is read as it stands; the page still offers Complete payment */ }
-        }
         const data = await getTournament(id!)
         setTournament(data.tournament)
         setRoster(data.roster)
@@ -327,7 +316,7 @@ export function TournamentDetailPage() {
       }
     }
     load()
-  }, [id, user, refreshNow, backFromStripe])
+  }, [id, user, refreshNow])
 
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()

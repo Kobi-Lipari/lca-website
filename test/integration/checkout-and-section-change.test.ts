@@ -39,7 +39,7 @@ async function addChild(parent: string, fullName: string): Promise<string> {
 async function completeCheckout(sessionId: string, metadata: Record<string, string>, paymentIntent = `pi_example_${sessionId}`) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { payment_status: 'paid', id: sessionId, payment_intent: paymentIntent, metadata } },
+    data: { object: { id: sessionId, payment_intent: paymentIntent, metadata } },
   })
   const res = await invoke(webhookPost, {
     method: 'POST', rawBody,

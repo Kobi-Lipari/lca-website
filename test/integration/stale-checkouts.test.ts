@@ -84,7 +84,7 @@ async function patched(as: string, id: string, body: Record<string, unknown>) {
 async function paid(session: { id: string; metadata: Record<string, string> }, paymentIntent = `pi_example_${session.id}`) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { payment_status: 'paid', id: session.id, payment_intent: paymentIntent, metadata: session.metadata } },
+    data: { object: { id: session.id, payment_intent: paymentIntent, metadata: session.metadata } },
   })
   const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
   expect(res.status).toBe(200)
@@ -166,7 +166,7 @@ describe('a paid checkout is never closed', () => {
 
     const res = await patched(admin, entry, { section: 'Reserve' })
     expect(res.status).toBe(200)
-    expect((await res.json<{ feeNote: string | null }>()).feeNote).toMatch(/after the entry was settled/)
+    expect((await res.json<{ feeNote: string | null }>()).feeNote).toMatch(/already completed/)
     expect(stripeExpireCalls).toEqual([])
   })
 })

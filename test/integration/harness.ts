@@ -53,9 +53,6 @@ export const sesSignatures: string[] = []
 /** Every Stripe Checkout Session "created" during the current test file. */
 export const stripeSessions: CreatedStripeSession[] = []
 
-/** Every session id a request asked Stripe to read (GET /v1/checkout/sessions/{id}), in order. */
-export const stripeSessionReads: string[] = []
-
 /** The id of every Checkout Session the site asked Stripe to expire, in order, whatever the answer. */
 export const stripeExpireCalls: string[] = []
 
@@ -249,7 +246,6 @@ export function resetHarness(): void {
   stripeSessions.length = 0
   stripeExpireCalls.length = 0
   stripeLineItemReads.length = 0
-  stripeSessionReads.length = 0
   emailBehavior.succeed = true
   emailBehavior.status = 500
   emailBehavior.failFor = null
@@ -506,14 +502,10 @@ export function installFetchInterceptor(): void {
       const PREFIX = '/v1/checkout/sessions/'
       if (request.method === 'GET' && url.pathname.startsWith(PREFIX)) {
         const id = url.pathname.slice(PREFIX.length)
-        stripeSessionReads.push(id)
         return Response.json({
           id,
           payment_status: stripeBehavior.sessionPaymentStatus,
-          // One payment intent per checkout, as Stripe's are: two checkouts paid in one case are two charges.
-          payment_intent: `pi_from_retrieve_${id}`,
-          // The metadata the checkout was made with, as Stripe hands it back.
-          metadata: stripeSessions.find((s) => s.id === id)?.metadata ?? {},
+          payment_intent: 'pi_from_retrieve',
           amount_total: stripeBehavior.amountTotal
             ?? stripeSessions.find((s) => s.id === id)?.lineItems.reduce((n, l) => n + l.amountCents, 0),
           status: stripeBehavior.sessionStatus,

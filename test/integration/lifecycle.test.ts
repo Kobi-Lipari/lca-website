@@ -42,7 +42,7 @@ function checkoutCompletedEvent(metadata: Record<string, string>) {
   return {
     type: 'checkout.session.completed',
     // One payment intent for each payment, as Stripe's are unique.
-    data: { object: { payment_status: 'paid', payment_intent: `pi_test_${metadata.payment_id ?? 'none'}`, metadata } },
+    data: { object: { payment_intent: `pi_test_${metadata.payment_id ?? 'none'}`, metadata } },
   }
 }
 
