@@ -238,8 +238,9 @@ describe('REDESIGN_STATUS.md, WS09 step 10: the parts', () => {
       '`test/unit/monthly-check-date.test.ts`',
     ]) expect(date, piece).toContain(piece)
     const check = codeOf(CHECK)
+    // The month and weekday names come from the shared tables in format/date, so the check still reads only the date and clock helpers.
     expect(check.match(/^import .*$/gm)).toEqual([
-      'import { formatDate, zonedParts, type DateInput } from \'../format/date\'',
+      'import { formatDate, zonedParts, type DateInput, MONTHS, LONG_MONTHS } from \'../format/date\'',
       'import { formatTime } from \'../format/clock\'',
     ])
     expect(check).toContain('return at.day === firstMondayOf(at.year, at.month) && at.hour >= CHECK_HOUR')
