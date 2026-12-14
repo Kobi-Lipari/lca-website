@@ -3,7 +3,7 @@
 // The search combobox and the /search page (WS02 step 10): ARIA 1.2 combobox
 // roles, the arrow keys by aria-activedescendant, Enter, Escape, the
 // announced count, and the page's chips; the server's answer is a stand-in.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SearchResponse } from '@domain/contracts/search'
@@ -20,16 +20,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 const ask = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/searchApi', () => ({ fetchSearch: ask }))
 
-const { SearchCombobox } = await import('@/components/search/SearchCombobox')
 const { SearchPage } = await import('@/pages/SearchPage')
-
-const ANSWER: SearchResponse = {
-  q: 'baton',
-  groups: [
-    { type: 'tournaments', label: 'Tournaments', items: [{ id: 't1', title: 'Baton Rouge Open', meta: 'Sat, Jan 9, 2027', href: '/tournaments/t1', tag: { label: 'Registration open', tone: 'open' } }] },
-    { type: 'clubs', label: 'Clubs', items: [{ id: 'c1', title: 'Baton Rouge Chess Club', href: '/clubs/c1' }] },
-  ],
-}
 
 const signedOut = { user: null, session: null, member: null, role: 'member', seats: [], managedClubs: [], isBoardMember: false, directedTournamentIds: [], loading: false } as unknown as AuthContextValue
 
