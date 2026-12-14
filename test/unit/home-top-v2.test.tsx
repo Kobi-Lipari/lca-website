@@ -10,7 +10,7 @@ import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, parseTournamentQuery } from '@/areas/events/tournamentFilters'
 
-const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true, siteSearch: false }))
+const flags = vi.hoisted(() => ({ homeLighter: false, homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

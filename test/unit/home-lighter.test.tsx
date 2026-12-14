@@ -33,7 +33,7 @@ import { doorsV2 } from '@/components/home/doorsData'
 import { LIGHTER_LEAVES_OUT, itemsAtWidth, trustItems } from '@/components/home/trustFigures'
 import { DECLARED_SWITCHES, homeV2Parts, type Features } from '@/lib/features'
 
-const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false } as Features
+const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false, homeLighter: false, navyFamily: false } as Features
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 const EVENT = (id: string, n: number, name = `Fixture open ${id}`) => ({ id, name, source: 'lca', start_date: day(n), end_date: day(n), city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1 })
 const CHAMPION = (year: number) => ({ id: `c${year}`, year, title: 'Louisiana State Champion', champion: `Sample Champion ${year}`, notes: null, tournament_id: null, tournament_name: null, kind: 'state', photo_url: null })
@@ -72,15 +72,18 @@ describe('the lighter homepage as plain data', () => {
     expect(real.lighterHomeOn({ ...on, homeLighter: false })).toBe(false)
     expect(real.lighterHomeOn({ ...on, homeV2: false })).toBe(false)
     expect(real.lighterHomeOn({ ...on, newLook: false })).toBe(false)
-    expect(real.lighterHomeOn(real.DECLARED_SWITCHES)).toBe(false)
-    expect(real.lighterHomeOn(real.FEATURES)).toBe(false)
+    expect(real.lighterHomeOn({ ...real.DECLARED_SWITCHES, homeV2: false })).toBe(false)
+    // It ships on, on top of the new homepage.
+    expect(real.lighterHomeOn(real.FEATURES)).toBe(true)
   })
 
   it('turns homeLighter on in the browser test build when it is named, and only then', async () => {
     const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
-    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeLighter').homeLighter).toBe(true)
-    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeV2').homeLighter).toBe(false)
-    expect(real.applyFlagOverrides(real.FEATURES, 'a11y', 'homeV2,homeLighter').homeLighter).toBe(true)
+    // The browser test builds read it off unless they name it (A11Y_UNLESS_NAMED), as they read the switches turned on with it.
+    const base = { ...real.FEATURES, homeLighter: false, homeV2: false }
+    expect(real.applyFlagOverrides(base, 'a11y', 'homeLighter').homeLighter).toBe(true)
+    expect(real.applyFlagOverrides(base, 'a11y', 'homeV2').homeLighter).toBe(false)
+    expect(real.applyFlagOverrides(base, 'a11y', 'homeV2,homeLighter').homeLighter).toBe(true)
     expect(real.applyFlagOverrides(real.FEATURES, 'production', 'homeLighter')).toBe(real.FEATURES)
   })
 

@@ -188,18 +188,19 @@ const PARENT_GUIDE = ['parentGuide'] as const
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 
-/** The lighter homepage: not one of homeV2's parts, so homeV2 does not bring it on; off until the association chooses it. */
+/** The lighter homepage: not one of homeV2's parts, so homeV2 does not bring it on; on since the association chose it (December 14). */
 const HOME_LIGHTER = ['homeLighter'] as const
 
 describe('feature switches', () => {
-  it.each(HOME_LIGHTER)('%s exists, is a boolean and is off, declared and shipped, and homeV2 does not bring it on', (key) => {
+  it.each(HOME_LIGHTER)('%s exists, is a boolean and is on, declared and shipped, and homeV2 does not bring it on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
     expect(FEATURES.homeV2).toBe(true)
     expect(HOME_V2_PART_KEYS as readonly string[]).not.toContain(key)
-    expect(homeV2Parts({ ...DECLARED_SWITCHES, homeV2: true, newLook: true })[key]).toBe(false)
+    // homeV2 neither brings it on nor takes it off: it stays as declared.
+    expect(homeV2Parts({ ...DECLARED_SWITCHES, homeLighter: false, homeV2: true, newLook: true })[key]).toBe(false)
   })
 
   it.each(HOME_V2_PARTS)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
