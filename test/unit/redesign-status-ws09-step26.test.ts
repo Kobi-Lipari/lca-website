@@ -323,8 +323,9 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     for (const piece of ['"Message the club"', '"Contact the club"', '`#contact`', '`/contact`', 'Message the club alone']) expect(page, piece).toContain(piece)
     expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'photos\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(codeOf(COVER)).toContain('<a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm}')
-    expect(codeOf(BAR)).toContain('Message the club')
-    expect(codeOf(BAR)).not.toContain('if (!place) return null')
+    // The step's club bar was folded into the cover later, so Contact the club is the page's one link to the form from its header.
+    expect(existsSync(join(ROOT, BAR)), 'the club bar, folded into the cover').toBe(false)
+    expect(codeOf(COVER)).toContain('Contact the club')
     const mends = bullet(block, '- **The widget\'s two mends and the harness.**')
     for (const piece of ['taken off the page', '`refresh`', 'a token is good once', 'refuses at once a caller that passes no signal', 'The limiter and the spam check on the server are not changed']) {
       expect(mends, piece).toContain(piece)

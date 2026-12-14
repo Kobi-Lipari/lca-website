@@ -5,9 +5,9 @@
 // a link 44 pixels tall, which scrolls sideways inside itself while the
 // page does not, with room for the focus ring; the row's three sticking
 // states kept as WS09 step 21 set them; the cover's height; and the club
-// bar, Directions alone, as a bar of kind action in the new chrome's dock,
-// drawn only where the dock is and only for a club with a place that has a
-// point, never empty, with Directions still in When and where. The page is
+// bar, which the page no longer draws: Directions sits in the cover beside
+// Contact the club, for a club with a place that has a point, and the tab bar
+// is the phone's one sticky bar, with Directions still in When and where. The page is
 // drawn from its answer, inside the dock's provider where a case needs the
 // dock, with the switches set through the mocked FEATURES and the window
 // given through stand-ins for matchMedia, visualViewport and
@@ -163,53 +163,57 @@ describe('the section nav on a phone', () => {
   })
 })
 
-describe('the club bar', () => {
-  it('holds Directions, to the club\'s first place with a point, and Message the club (WS09 step 26), as a bar of kind action in the dock, with Directions still in When and where', async () => {
+describe('the phone\'s one sticky bar', () => {
+  it('puts no bar of the page\'s own over the tab bar: the dock\'s action place stays empty, and the tab bar is the only sticky bar at the foot', async () => {
     const page = draw()
     await act(async () => {})
-    const bar = dockAction()!.querySelector<HTMLElement>('[data-slot="club-bar"]')!
-    expect(bar).not.toBeNull()
-    const links = within(bar).getAllByRole('link')
+    expect(document.querySelector('[data-slot="bottom-dock"]')).not.toBeNull()
+    expect(dockAction()!.childElementCount).toBe(0)
+    expect(document.querySelector('[data-slot="club-bar"]')).toBeNull()
+    expect(page.querySelector('[data-slot="club-bar"]')).toBeNull()
+    expect(read('src/areas/clubs/components/ClubPage.tsx')).not.toMatch(/ClubBar|DockBar/)
+    // The room the dock keeps at the page's foot is the tab bar's alone now, and the page's scroll padding still follows it.
+    expect(document.documentElement.style.getPropertyValue('--bottom-chrome-h')).toMatch(/^\d+px$/)
+    expect(read('src/index.css')).toContain('scroll-padding-bottom: var(--bottom-chrome-h, 0px);')
+  })
+
+  it('folds Directions, to the club\'s first place with a point, into the cover beside Contact the club and Share, with Directions still in When and where', async () => {
+    const page = draw()
+    await act(async () => {})
+    const buttons = page.querySelector<HTMLElement>('[data-slot="club-page"] [role="status"]')!.parentElement!
+    const links = within(buttons).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('aria-label'), a.getAttribute('href'), a.getAttribute('target')])).toEqual([
+      ['Contact the club', null, '#contact', null],
       ['Directions', 'Directions to Example Library (opens in a new tab)', 'https://www.google.com/maps/dir/?api=1&destination=30.1,-91.2', '_blank'],
-      ['Message the club', null, '#contact', null],
     ])
-    for (const link of links) {
-      expect(link.className).toMatch(/\bmin-h-11\b/)
-      expect(link.className).toMatch(/focus-visible:ring-3 focus-visible:ring-focus/)
+    expect(within(buttons).getByRole('button', { name: 'Share' })).toBeTruthy()
+    for (const control of [...links, within(buttons).getByRole('button', { name: 'Share' })]) {
+      expect(control.className).toMatch(/\bmin-h-11\b/)
+      expect(control.className).toMatch(/focus-visible:ring-3 focus-visible:ring-focus/)
     }
-    expect(page.contains(bar)).toBe(false)
     expect(within(page.querySelector<HTMLElement>('#when-and-where')!).getByRole('link', { name: 'Directions to Example Library (opens in a new tab)' })).toBeTruthy()
   })
 
-  it('holds Message the club alone, and never an empty bar, for a club with no place that has a point', async () => {
+  it('draws no Directions in the cover for a club with no place that has a point, and never an empty control', async () => {
     const answer = restAnswer()
-    draw({ ...answer, places: answer.places.map((p) => ({ ...p, latitude: null, longitude: null })) })
+    const page = draw({ ...answer, places: answer.places.map((p) => ({ ...p, latitude: null, longitude: null })) })
     await act(async () => {})
-    const bar = dockAction()!.querySelector<HTMLElement>('[data-slot="club-bar"]')!
-    expect(within(bar).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Message the club', '#contact']])
-    expect(within(bar).queryByText('Directions')).toBeNull()
+    const buttons = page.querySelector<HTMLElement>('[data-slot="club-page"] [role="status"]')!.parentElement!
+    expect(within(buttons).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Contact the club', '#contact']])
+    expect(within(buttons).queryByText('Directions')).toBeNull()
   })
 
-  it('is not drawn where there is no dock: with the chrome off, and from 768 pixels up', async () => {
+  it('draws the same cover with no dock: with the chrome off, and from 768 pixels up', async () => {
     flags.newNav = false
     draw(restAnswer(), false)
     await act(async () => {})
     expect(document.querySelector('[data-slot="club-bar"], [data-slot="bottom-dock"]')).toBeNull()
+    expect(document.querySelector('[data-slot="club-page"]')!.textContent).toContain('Directions')
     cleanup()
     flags.newNav = true
     stubWindow({ width: 1024, height: 800 })
     draw()
     await act(async () => {})
     expect(document.querySelector('[data-slot="club-bar"], [data-slot="bottom-dock"]')).toBeNull()
-  })
-
-  it('leaves a focused control clear of the dock, by the room the dock already keeps at the page\'s foot', async () => {
-    draw()
-    await act(async () => {})
-    // The dock, bar and all, writes its height on the page's root, and the new look keeps that much room in its scroll padding.
-    expect(document.documentElement.style.getPropertyValue('--bottom-chrome-h')).toMatch(/^\d+px$/)
-    expect(document.querySelector('[data-slot="bottom-dock"]')!.contains(document.querySelector('[data-slot="club-bar"]'))).toBe(true)
-    expect(read('src/index.css')).toContain('scroll-padding-bottom: var(--bottom-chrome-h, 0px);')
   })
 })
