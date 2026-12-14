@@ -17,7 +17,8 @@ export function InfoNote({ rows, feedHref }: { rows: readonly EventRow[]; feedHr
       <Info className="mt-0.5 size-4 flex-none text-ink-muted" aria-hidden="true" />
       <p>
         {rows.length > 0 && <>{rangeWords(rows)} · {lca} run by the LCA · {partner} by outside {partner === 1 ? 'organizer' : 'organizers'}. </>}
-        LCA events register here. Events from outside organizers come from the Gulf South tournament calendar and register on the organizer&apos;s site, which opens in a new tab.
+        {/* On a phone the rows say it already; the long sentence would push the list a screen down. */}
+        <span className="hidden sm:inline">LCA events register here. Events from outside organizers come from the Gulf South tournament calendar and register on the organizer&apos;s site, which opens in a new tab.</span>
         {feedHref && <> <a href={feedHref} className="font-medium text-ink underline underline-offset-2">Subscribe to this list</a></>}
       </p>
     </div>

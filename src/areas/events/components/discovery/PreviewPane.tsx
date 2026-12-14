@@ -158,7 +158,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
               <Link to={path}>Contact the organizer</Link>
             </Button>
           ))}
-          <AddToCalendar row={row} />
+          {row.status !== 'completed' && <AddToCalendar row={row} />}
           <Share row={row} />
           <Button asChild variant="outline" className="min-h-11">
             <Link to={path}>{lca && row.status === 'completed' ? 'View results' : 'Full event page'}</Link>

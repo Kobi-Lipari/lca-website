@@ -36,7 +36,7 @@ describe('a partner listing\'s page', () => {
     expect(within(facts).getByText('Sat, Dec 5, 2099')).toBeTruthy()
     expect(within(facts).getAllByRole('term').map((t) => t.textContent)).toEqual(['When', 'Organizer', 'City and state', 'Venue', 'Rating system', 'Eligibility', 'Contact'])
     expect(within(facts).getByText('Not in the listing yet')).toBeTruthy()
-    const link = screen.getByRole('link', { name: /Registers on the organizer's site/ })
+    const link = screen.getByRole('link', { name: /Register on the organizer's site/ })
     expect(link.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(screen.queryByRole('link', { name: /^Register$/ })).toBeNull()
@@ -58,7 +58,7 @@ describe('a partner listing\'s page', () => {
     open()
     const contact = await screen.findByRole('link', { name: 'Contact the organizer' })
     expect(contact.getAttribute('href')).toBe('mailto:partner@example.org')
-    expect(screen.queryByRole('link', { name: /Registers on the organizer's site/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Register on the organizer's site/ })).toBeNull()
   })
 
   it('says in words when the sync is stale, keeps the page, and says when the city stands in for a missing venue', async () => {

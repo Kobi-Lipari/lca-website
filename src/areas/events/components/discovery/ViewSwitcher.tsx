@@ -14,8 +14,8 @@ const VIEW_WORDS: Record<View, string> = { list: 'List', calendar: 'Calendar', m
 export function TabSwitcher({ tab, onChange, upcomingCount }: { tab: EventsQuery['tab']; onChange: (tab: EventsQuery['tab']) => void; upcomingCount: number | null }) {
   return (
     <div role="group" aria-label="Which tournaments" className="flex items-center gap-2">
-      <FilterChip label="Upcoming" count={tab === 'upcoming' ? upcomingCount ?? undefined : undefined} pressed={tab === 'upcoming'} onPressedChange={() => onChange('upcoming')} />
-      <FilterChip label="Results" pressed={tab === 'results'} onPressedChange={() => onChange('results')} />
+      <FilterChip large label="Upcoming" count={tab === 'upcoming' ? upcomingCount ?? undefined : undefined} pressed={tab === 'upcoming'} onPressedChange={() => onChange('upcoming')} />
+      <FilterChip large label="Results" pressed={tab === 'results'} onPressedChange={() => onChange('results')} />
     </div>
   )
 }
@@ -24,7 +24,7 @@ export function ViewSwitcher({ view, onChange }: { view: View; onChange: (view: 
   return (
     <div role="group" aria-label="Display" className="flex items-center gap-2">
       {VIEW_VALUES.map((value) => (
-        <FilterChip key={value} label={VIEW_WORDS[value]} pressed={view === value} onPressedChange={() => onChange(value)} />
+        <FilterChip large key={value} label={VIEW_WORDS[value]} pressed={view === value} onPressedChange={() => onChange(value)} />
       ))}
     </div>
   )

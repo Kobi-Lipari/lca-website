@@ -24,14 +24,18 @@ const STATES = [
   { name: 'the calendar', route: '/tournaments?view=calendar' },
   { name: 'the map', route: '/tournaments?view=map' },
   { name: 'the list with filters in force', route: '/tournaments?when=3-months&type=classical' },
+  { name: 'the list for one town, as a homepage chip opens it', route: '/tournaments?city=Monroe', content: 'Fixture Saturday Quads' },
+  { name: 'the list for every state', route: '/tournaments?state=all' },
+  { name: 'the results tab', route: '/tournaments?when=past', content: 'Fixture Summer Championship' },
+  { name: 'the list with nothing that matches', route: '/tournaments?city=Nowhere', content: 'No tournaments match these filters.' },
 ] as const
 
 const FIXTURE_ROW = 'Fixture Fall Open'
 
 const PARTNER = { name: 'the partner page', route: '/tournaments/p/fx-partner-1' } as const
 
-async function open(page: Page, route: string) {
-  await openDrawn(page, route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Tournaments' }), page.getByRole('main').getByText(FIXTURE_ROW).first()])
+async function open(page: Page, route: string, content: string = FIXTURE_ROW) {
+  await openDrawn(page, route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Tournaments' }), page.getByRole('main').getByText(content).first()])
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -45,7 +49,7 @@ for (const scheme of SCHEMES) {
         page.on('pageerror', (e) => errors.push(e.message))
         await page.emulateMedia({ colorScheme: scheme })
         await page.setViewportSize({ width, height: 900 })
-        await open(page, state.route)
+        await open(page, state.route, 'content' in state ? state.content : FIXTURE_ROW)
         expect(await page.getByRole('main').getByRole('heading', { level: 1 }).count()).toBe(1)
         const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         expect(results.violations.map((v) => `${v.id} at ${v.nodes.map((n) => n.target.map(String).join(' ')).join('; ')}`)).toEqual([])
@@ -64,7 +68,7 @@ for (const scheme of SCHEMES) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
       await openDrawn(page, PARTNER.route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Fixture Gulf Coast Open' }), page.getByRole('region', { name: 'Facts' })])
-      const site = page.getByRole('link', { name: /Registers on the organizer's site/ })
+      const site = page.getByRole('link', { name: /Register on the organizer's site/ })
       await expect(site).toHaveAttribute('target', '_blank')
       await expect(site).toHaveAttribute('rel', /noopener/)
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
@@ -112,6 +116,11 @@ test('a filter in force shows its own remove button, and taking it off updates t
   await expect(page.getByRole('button', { name: 'Clear all' })).toBeVisible()
   await page.getByRole('button', { name: 'Remove When filter: Next 3 months' }).click()
   await expect(page).toHaveURL(/\/tournaments\?type=classical$/)
+  // The State of Louisiana counts as a filter in force, as it does on the live page, so Clear all stays with the type.
+  await page.getByRole('button', { name: 'Remove filter: Type: Classical' }).click()
+  await expect(page).toHaveURL(/\/tournaments$/)
+  await page.getByRole('button', { name: 'Remove State filter: Louisiana' }).click()
+  await expect(page).toHaveURL(/\/tournaments\?state=all$/)
   await expect(page.getByRole('button', { name: 'Clear all' })).toHaveCount(0)
 })
 
@@ -139,4 +148,106 @@ test('the table keeps Date and Event in view when it scrolls sideways, and has n
   const left = await header.evaluate((el) => el.getBoundingClientRect().left)
   expect(left).toBeLessThan(400)
   await expect(header).toBeInViewport()
+})
+
+// ── The live page's addresses, in the browser ────────────────────────────────
+
+const shownNames = (page: Page) => page.getByRole('main').locator('[data-event-row]').evaluateAll((els) => els.map((el) => el.textContent ?? ''))
+
+test('a town from a homepage chip narrows the list to that town, and the State of Louisiana is named', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments?city=Monroe', 'Fixture Saturday Quads')
+  const rows = await shownNames(page)
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toContain('Fixture Saturday Quads')
+  await expect(page.getByRole('button', { name: 'Remove filter: Town: Monroe' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeVisible()
+})
+
+test('a region narrows the list by town, and State: Mississippi and All reach the partner events outside Louisiana', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments?region=north-louisiana', 'Fixture Saturday Quads')
+  expect(await shownNames(page)).toHaveLength(1)
+  await page.goto('/tournaments?state=MS')
+  await expect(page.getByRole('main').getByText('Fixture Gulf Coast Open').first()).toBeVisible()
+  expect(await shownNames(page)).toHaveLength(1)
+  await page.goto('/tournaments')
+  await expect(page.getByRole('main').getByText(FIXTURE_ROW).first()).toBeVisible()
+  expect((await shownNames(page)).join(' ')).not.toContain('Gulf Coast')
+  await page.goto('/tournaments?state=all')
+  await expect(page.getByRole('main').getByText('Fixture Gulf Coast Open').first()).toBeVisible()
+})
+
+test('on a phone the month calendar is behind the Calendar button, not between the list and the preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, '/tournaments')
+  await expect(page.getByRole('grid')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click()
+  await expect(page).toHaveURL(/view=calendar/)
+  await expect(page.getByRole('grid')).toBeVisible()
+  await page.getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.getByRole('grid')).toHaveCount(0)
+})
+
+test('each event says who runs it in words, and a partner event\'s link leaves the site honestly', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, '/tournaments?state=all')
+  const main = page.getByRole('main')
+  await expect(main.getByText('LCA event').first()).toBeVisible()
+  await expect(main.getByText('Outside organizer').first()).toBeVisible()
+  await main.getByRole('button', { name: /Fixture Gulf Coast Open/ }).first().click()
+  const link = page.getByRole('complementary').getByRole('link', { name: /Register on the organizer's site/ })
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(link).toHaveAttribute('rel', /noopener/)
+  await expect(link).toContainText('(opens in a new tab)')
+})
+
+test('every word of the page is 14 pixels or larger, and every button is 44 pixels square or more, on a phone and on a desktop', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1280, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const route of ['/tournaments', '/tournaments?view=calendar', '/tournaments?view=table', '/tournaments?event=fx-t-open']) {
+      await open(page, route)
+      const small = await page.getByRole('main').evaluate((main) => {
+        const out: string[] = []
+        const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = (node.textContent ?? '').trim()
+          const el = node.parentElement
+          if (!text || !el || el.closest('[aria-hidden="true"], .sr-only, script, style')) continue
+          const box = el.getBoundingClientRect()
+          if (box.width === 0 || box.height === 0) continue
+          const size = parseFloat(getComputedStyle(el).fontSize)
+          if (size < 14) out.push(`${size}px "${text.slice(0, 40)}"`)
+        }
+        return out
+      })
+      expect(small, `${route} at ${width}`).toEqual([])
+      const tight = await page.getByRole('main').evaluate((main) => {
+        const out: string[] = []
+        for (const el of main.querySelectorAll<HTMLElement>('button, [role="button"], a')) {
+          if (el.closest('p, li > p')) continue // a link inside a run of words
+          const box = el.getBoundingClientRect()
+          if (box.width === 0 || box.height === 0) continue
+          if (box.width < 43.5 || box.height < 43.5) out.push(`${Math.round(box.width)}x${Math.round(box.height)} ${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}`)
+        }
+        return out
+      })
+      expect(tight, `${route} at ${width}`).toEqual([])
+    }
+  }
+})
+
+test('a list that fails to load says so in plain words, and Try again draws it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  let failed = 0
+  await page.route(/\/api\/events\?/, async (route) => {
+    if (failed < 1) { failed += 1; await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"x"}' }); return }
+    await route.continue()
+  })
+  await page.goto('/tournaments')
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('The tournaments could not be loaded.')
+  await alert.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('main').getByText(FIXTURE_ROW).first()).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
