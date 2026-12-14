@@ -1,6 +1,6 @@
 # Website status
 
-Last checked: Monday, December 14, 2026, against `main` at `102228fb`.
+Last checked: Monday, December 14, 2026, against `main` at `256c375e`.
 
 This page is the short, current picture of the site. It replaces the long redesign record, which is kept unchanged as history in [`docs/history/REDESIGN_STATUS-2026-11-18.md`](docs/history/REDESIGN_STATUS-2026-11-18.md). Numbered decisions are listed one line each in [`docs/decisions.md`](docs/decisions.md); the latest decision is 127. A unit test (`test/unit/status-page.test.ts`) holds the switch lists, the migration numbers and the decision count on this page equal to the code, so a change to any of them updates this page in the same pull request.
 
@@ -17,7 +17,7 @@ Switches live in `src/lib/features.ts`. Code behind an off switch is on `main` b
 
 **On:** `boardBios`, `boardPhotosSelf`, `clubEmailHidden`, `clubKeepers`, `clubPhotos`, `dashboardRail`, `dashboardTabs`, `familyView`, `feedStaleNote`, `groupEmailStop`, `homeV2`, `letterPictures`, `mailAsk`, `mailExtrasThousand`, `mailLater`, `mailLists`, `mailPage`, `mailPageSend`, `mailSendWiden`, `mailTools`, `mailTournaments`, `memberImport`, `nameParts`, `newClubs`, `newEventPage`, `newHome`, `newLook`, `newNav`, `pageHeaderSeal`, `regionEvents`, `siteSearch`, `themeHeritage`.
 
-**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStrip`, `eventStripLive`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `gpSeries`, `hallTvPolish`, `homeChampions`, `homeChampionsV2`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `lazyAuth`, `liveMarker`, `mailOnePage`, `mailRequestsTab`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `publishRounds`, `resultReports`, `rosterShortNames`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
+**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStrip`, `eventStripLive`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `gpSeries`, `hallTvPolish`, `homeChampions`, `homeChampionsV2`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `joinPath`, `lazyAuth`, `liveMarker`, `mailOnePage`, `mailRequestsTab`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `publishRounds`, `resultReports`, `rosterShortNames`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
 
 `newLive`, `publishRounds` and `householdCheckout` stay off until a real event has been run through them as a dry run.
 
