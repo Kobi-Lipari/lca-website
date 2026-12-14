@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The guided join and renew path at /join and /renew (src/pages/JoinPathPage.tsx
-// and its model, src/areas/membership/joinPath.ts), behind joinPath, which is off.
+// and its model, src/areas/membership/joinPath.ts), behind joinPath, which is on.
 // This file holds:
 //
 // - the model: the tier read from the address, the tier a renewal starts on, the

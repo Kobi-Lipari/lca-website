@@ -43,7 +43,9 @@ import type { ApiMember } from '@/areas/membership/api'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
+// navyFamily, the navy header and footer family, is on for the site; held off here, where today's header and footer are
+// read. The family's own header and footer are read in test/unit/navy-family.test.tsx.
+const flags = vi.hoisted(() => ({ navyFamily: false, newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -280,7 +282,8 @@ describe('the utilities', () => {
     const slot = expected[1]
     if (slot) {
       const link = bar().getByRole('link', { name: slot })
-      expect(link.getAttribute('href')).toBe('/membership')
+      // With joinPath on, Renew opens the guided renewal at /renew; Join LCA still opens the Membership page.
+      expect(link.getAttribute('href')).toBe(slot === 'Renew' ? '/renew' : '/membership')
       expect(link.getAttribute('data-variant')).toBe('gold')
     }
   })

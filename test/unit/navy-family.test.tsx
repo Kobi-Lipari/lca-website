@@ -86,8 +86,8 @@ afterEach(() => {
 })
 
 describe('the navyFamily switch', () => {
-  it('ships off', () => {
-    expect(DECLARED_SWITCHES.navyFamily).toBe(false)
+  it('ships on', () => {
+    expect(DECLARED_SWITCHES.navyFamily).toBe(true)
   })
 
   it('off, leaves the header and the footer as they are', () => {

@@ -1,6 +1,7 @@
 // test/a11y/join-path-off.spec.ts
 //
-// With joinPath off, as it ships, the site is as it was: on the a11y-on and a11y-off builds (test/a11y/global-setup.ts),
+// With joinPath off, as the a11y-on and a11y-off builds draw it (src/lib/features.ts turns it off in every accessibility
+// build that does not name it), the site is as it was: on those two builds (test/a11y/global-setup.ts),
 // signed out, the Membership page's Join and Log in to renew lead where they always have, no link leads into /join or
 // /renew, and neither address draws the path.
 import { expect, openDrawn, test } from './support'

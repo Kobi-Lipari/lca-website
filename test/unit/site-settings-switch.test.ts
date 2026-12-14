@@ -7,12 +7,35 @@
 // unset the server reads no setting, so every setting runs as its build switch says.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Since the switch-on, siteSettings and SITE_SETTINGS_ON are both on. The cases under "with the page off" turn both
+// off through getters on the mocked modules, as the server and the site read them at each call; every other case reads
+// the values as written.
+const held = vi.hoisted(() => ({ off: false }))
+vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../functions/utils/siteSettingsSwitch')>()
+  return {
+    ...real,
+    get SITE_SETTINGS_ON() {
+      return held.off ? false : real.SITE_SETTINGS_ON
+    },
+  }
+})
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  const on = real.FEATURES.siteSettings
+  return {
+    ...real,
+    FEATURES: Object.defineProperty({ ...real.FEATURES }, 'siteSettings', { get: () => (held.off ? false : on), enumerable: true }),
+  }
+})
+
 import { FEATURES } from '@/lib/features'
 import { EVENT_DAY_CARD_ON, SITE_SETTINGS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
 import { buildSwitch, readSiteSettings, settingOn, settingOnFor, settingsApply } from '../../functions/utils/siteSettings'
 import { SETTING_NAMES, defaultValue } from '../../domain/settings/siteSettings'
-import { siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
+import { isSiteSettingsAnswer, siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -43,9 +66,9 @@ describe('the server halves follow their switches', () => {
     })
   }
 
-  it('keeps the Site settings page off', () => {
-    expect(FEATURES.siteSettings).toBe(false)
-    expect(SITE_SETTINGS_ON).toBe(false)
+  it('turns the Site settings page on, in the site and on the server together', () => {
+    expect(FEATURES.siteSettings).toBe(true)
+    expect(SITE_SETTINGS_ON).toBe(true)
   })
 
   it('imports nothing in the constants file', () => {
@@ -55,6 +78,17 @@ describe('the server halves follow their switches', () => {
 
 describe('with the page off, the site runs as it does today', () => {
   const db = { prepare: vi.fn(() => { throw new Error('read the database') }) } as unknown as D1Database
+  beforeEach(() => {
+    held.off = true
+  })
+  afterEach(() => {
+    held.off = false
+  })
+
+  it('has both halves off', () => {
+    expect(FEATURES.siteSettings).toBe(false)
+    expect(SITE_SETTINGS_ON).toBe(false)
+  })
 
   it('reads nothing from the database', async () => {
     const settings = await readSiteSettings(db)
@@ -89,5 +123,29 @@ describe('with the page off, the site runs as it does today', () => {
     const off = { repEvents: false, memberImport: false, feedStaleNote: false, instagram: false, eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] } }
     expect(siteSwitchOn('memberImport', off)).toBe(FEATURES.memberImport)
     expect(siteSwitchOn('feedStaleNote', off)).toBe(FEATURES.feedStaleNote)
+  })
+})
+
+describe("the site's read of the settings", () => {
+  const answer = {
+    repEvents: true,
+    memberImport: false,
+    feedStaleNote: true,
+    instagram: false,
+    eventDayCard: { value: 'chosen', events: ['t1'] },
+    live: { value: 'off', events: [] },
+  }
+
+  it('takes an answer with the settings in it', () => {
+    expect(isSiteSettingsAnswer(answer)).toBe(true)
+  })
+
+  it('counts any other answer as none, so each build switch stands', () => {
+    expect(isSiteSettingsAnswer(null)).toBe(false)
+    expect(isSiteSettingsAnswer('<!doctype html>')).toBe(false)
+    expect(isSiteSettingsAnswer({ posts: [] })).toBe(false)
+    expect(isSiteSettingsAnswer({ ...answer, instagram: 'yes' })).toBe(false)
+    expect(isSiteSettingsAnswer({ ...answer, live: { value: 'all' } })).toBe(false)
+    expect(isSiteSettingsAnswer({ ...answer, eventDayCard: null })).toBe(false)
   })
 })

@@ -94,6 +94,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // alone and the shorter badge, and the copy of Admin as stored is from before them. With them on, the seat's reach is in
       // test/unit/admin-mail-tools.test.tsx.
       mailTools: false,
+      // Held off here as well, since the switch-on of Site settings: the copy of Admin as stored is from before its line to
+      // Admin's Site settings page, which the switch draws, and its calls are from before the page read the settings.
+      siteSettings: false,
     },
   }
 })

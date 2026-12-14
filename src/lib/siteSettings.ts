@@ -17,13 +17,30 @@ let settings: PublicSiteSettingsResponse | null = null
 let asked = false
 const listeners = new Set<() => void>()
 
+const perEvent = (part: unknown): boolean => {
+  if (typeof part !== 'object' || part === null) return false
+  const { value, events } = part as { value?: unknown; events?: unknown }
+  return typeof value === 'string' && Array.isArray(events) && events.every((id) => typeof id === 'string')
+}
+
+/**
+ * Whether an answer has the settings' shape. Anything else (a page in its place, another endpoint's answer) counts as
+ * no answer, so each build switch stands rather than a missing setting reading as off.
+ */
+export function isSiteSettingsAnswer(answer: unknown): answer is PublicSiteSettingsResponse {
+  if (typeof answer !== 'object' || answer === null) return false
+  const read = answer as Record<string, unknown>
+  const switches: DrawnSwitch[] = ['repEvents', 'memberImport', 'feedStaleNote', 'instagram']
+  return switches.every((name) => typeof read[name] === 'boolean') && perEvent(read.eventDayCard) && perEvent(read.live)
+}
+
 function ask(): void {
   if (asked || !FEATURES.siteSettings || typeof fetch !== 'function') return
   asked = true
   fetch('/api/site-settings')
-    .then((r) => (r.ok ? (r.json() as Promise<PublicSiteSettingsResponse>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<unknown>) : null))
     .then((answer) => {
-      if (!answer) return
+      if (!isSiteSettingsAnswer(answer)) return
       settings = answer
       for (const listener of listeners) listener()
     })

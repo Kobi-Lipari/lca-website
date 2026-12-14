@@ -74,7 +74,9 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { NavId } from '@/lib/nav'
 
 const OFF = { newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, newTournaments: false, newClubs: false, myLcaRail: false }
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, newTournaments: false, newClubs: false, myLcaRail: false }))
+// navyFamily, the navy header and footer family, is on for the site; held off here, where today's header and footer are
+// read. The family's own header and footer are read in test/unit/navy-family.test.tsx.
+const flags = vi.hoisted(() => ({ navyFamily: false, newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, newTournaments: false, newClubs: false, myLcaRail: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -423,7 +425,8 @@ describe('the brand block', () => {
     expect([...brand.querySelectorAll('a, button')].map((el) => el.textContent)).toEqual(expected)
     const join = within(brand as HTMLElement).queryByRole('link', { name: /^(Join LCA|Renew)$/ })
     if (join) {
-      expect(join.getAttribute('href')).toBe('/membership')
+      // With joinPath on, Renew opens the guided renewal at /renew; Join LCA still opens the Membership page.
+      expect(join.getAttribute('href')).toBe(join.textContent === 'Renew' ? '/renew' : '/membership')
       expect(join.getAttribute('data-variant')).toBe('gold')
     }
   })

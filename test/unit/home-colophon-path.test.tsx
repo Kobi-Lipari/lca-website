@@ -11,7 +11,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.DECLARED_SWITCHES, homeV2: false, newLook: true, newNav: true, footerColophon: true } }
+  return { ...real, FEATURES: { ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false, newLook: true, newNav: true, footerColophon: true } }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 

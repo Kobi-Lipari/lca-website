@@ -16,6 +16,11 @@ import { onRequestGet } from '../../functions/api/me/event-mode'
 import { seedAdmin, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
 import { invoke, resetHarness } from './harness'
 
+// These cases pin the answer's own rules (who is shown what, and the rep's own events) as they run with Site settings
+// unset, which the build switch leaves for every setting; Site settings has its own cases in site-settings*.test.ts.
+vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../functions/utils/siteSettingsSwitch')>()), SITE_SETTINGS_ON: false }))
+
+
 const ct = (wall: string) => lcaTimeToMs(wall)
 const at = (wall: string) => {
   vi.setSystemTime(new Date(ct(wall)))
