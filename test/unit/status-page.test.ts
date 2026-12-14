@@ -54,8 +54,12 @@ describe('REDESIGN_STATUS.md, the switches', () => {
   })
 
   it('names in the workstream table only switches that exist', () => {
-    const table = PAGE.slice(PAGE.indexOf('## Workstreams'), PAGE.indexOf('## Migrations'))
-    const named = [...table.matchAll(/`([a-z][A-Za-z0-9]+)`/g)].map((m) => m[1])
+    // Only the table's own rows: the line above the table names the branch `main`, which is no switch.
+    const rows = PAGE.slice(PAGE.indexOf('## Workstreams'), PAGE.indexOf('## Migrations'))
+      .split('\n')
+      .filter((line) => line.startsWith('|'))
+    expect(rows.length).toBeGreaterThan(16)
+    const named = rows.flatMap((row) => [...row.matchAll(/`([a-z][A-Za-z0-9]+)`/g)].map((m) => m[1]))
     expect(named.length).toBeGreaterThan(20)
     for (const name of named) expect(Object.keys(DECLARED_SWITCHES), name).toContain(name)
   })
