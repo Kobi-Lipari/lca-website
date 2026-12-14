@@ -11,12 +11,15 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventRow } from '@domain/contracts'
 
-const calls = vi.hoisted(() => ({ queries: [] as string[] }))
+const calls = vi.hoisted(() => ({ queries: [] as string[], fail: 0, empty: false }))
 vi.mock('@/areas/events/api', () => ({
   getEvents: vi.fn(async (query: string) => {
     calls.queries.push(query)
-    return { events: ROWS, today: '2026-10-08' }
+    if (calls.fail > 0) { calls.fail -= 1; throw new Error('Network down') }
+    return { events: calls.empty ? [] : ROWS, today: '2026-10-08' }
   }),
+  // The older feed, read only for the states the list's own answer leaves out.
+  getClearinghouse: vi.fn(async () => ({ tournaments: FEED })),
 }))
 vi.mock('@/components/auth/useFinishProfileFirst', () => ({ useFinishProfileFirst: () => ({ first: () => false, refused: () => false }) }))
 vi.mock('@/areas/registration', () => ({ RegistrationReminderButton: () => <button type="button">Remind me when it opens</button> }))
@@ -40,6 +43,12 @@ const ROWS: EventRow[] = [
   partner({ id: 'gulfport-2026-12-05', slug: 'gulfport-2026-12-05', name: 'Gulfport Open', start_date: '2026-12-05', city: 'Gulfport', state: 'MS', external_url: null }),
 ]
 
+const FEED = [
+  { id: 'pensacola-open', name: 'Pensacola Open', start_date: '2026-11-21', end_date: null, organizer: 'Example Florida Club', city: 'Pensacola', state: 'FL', venue: null, rating_system: 'USCF', eligibility: null, contact: null, link: 'https://florida.example.org/entry', is_lca: 0, source: 'clearinghouse' },
+  // Mississippi is in the list's own answer already, so the feed's copy is not drawn twice.
+  { id: 'gulfport-2026-12-05', name: 'Gulfport Open', start_date: '2026-12-05', end_date: null, organizer: null, city: 'Gulfport', state: 'MS', venue: null, rating_system: null, eligibility: null, contact: null, link: null, is_lca: 0, source: 'clearinghouse' },
+]
+
 const { EventsDiscovery } = await import('@/areas/events/components/discovery/EventsDiscovery')
 
 function Where() {
@@ -49,7 +58,7 @@ function Where() {
 const open = (entry = '/tournaments') => render(<MemoryRouter initialEntries={[entry]}><EventsDiscovery /><Where /></MemoryRouter>)
 const where = () => screen.getByTestId('where').textContent
 
-beforeEach(() => { calls.queries.length = 0 })
+beforeEach(() => { calls.queries.length = 0; calls.fail = 0; calls.empty = false })
 afterEach(cleanup)
 
 describe('the new Tournaments page', () => {
@@ -57,13 +66,14 @@ describe('the new Tournaments page', () => {
     open()
     expect(await screen.findByRole('heading', { level: 2, name: /October 2026/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: /November 2026/ })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: /December 2026/ })).toBeTruthy()
+    // Louisiana only until the State says otherwise: the Mississippi listing is not in the list.
+    expect(screen.queryByRole('heading', { level: 2, name: /December 2026/ })).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Tournaments' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Which tournaments' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'List' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 4 tournaments')
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 3 tournaments')
     // The info note says what is showing and how each source registers.
-    expect(screen.getByText(/2 register on LCA · 2 partner listings/)).toBeTruthy()
+    expect(screen.getByText(/2 run by the LCA · 1 by outside organizer\./)).toBeTruthy()
     expect(screen.getByText(/register on the organizer's site, which opens in a new tab/)).toBeTruthy()
     // No Copy link control anywhere.
     expect(screen.queryByText(/copy link/i)).toBeNull()
@@ -111,10 +121,10 @@ describe('the new Tournaments page', () => {
     expect(within(pane).getByRole('button', { name: 'Add to calendar' })).toBeTruthy()
   })
 
-  it('shows a partner event the navy "Registers on the organizer\'s site" button, never Register and never a count', async () => {
+  it('shows a partner event the navy "Register on the organizer\'s site" button, never Register and never a count', async () => {
     open('/tournaments?event=lafayette-open-2026-11-07')
     const pane = await screen.findByRole('complementary', { name: 'Lafayette Open, preview' })
-    const link = within(pane).getByRole('link', { name: /Registers on the organizer's site/ })
+    const link = within(pane).getByRole('link', { name: /Register on the organizer's site/ })
     expect(link.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
@@ -125,10 +135,10 @@ describe('the new Tournaments page', () => {
   })
 
   it('makes "Contact the organizer" the main action of a partner listing with no usable link', async () => {
-    open('/tournaments?event=gulfport-2026-12-05')
+    open('/tournaments?state=MS&event=gulfport-2026-12-05')
     const pane = await screen.findByRole('complementary', { name: 'Gulfport Open, preview' })
     expect(within(pane).getByRole('link', { name: 'Contact the organizer' })).toBeTruthy()
-    expect(within(pane).queryByRole('link', { name: /Registers on the organizer's site/ })).toBeNull()
+    expect(within(pane).queryByRole('link', { name: /Register on the organizer's site/ })).toBeNull()
   })
 
   it('puts every view and filter in the address, sends only the filters to the API, and Clear all restores the list', async () => {
@@ -137,28 +147,27 @@ describe('the new Tournaments page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Table' }))
     expect(where()).toBe('/tournaments?view=table')
     expect(calls.queries.at(-1)).toBe('') // the view is never sent
-    fireEvent.click(screen.getByRole('button', { name: 'When: Any time' }))
+    fireEvent.click(screen.getByRole('button', { name: 'When: Any date' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Next 30 days' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Type: Any type' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Quick' }))
-    await waitFor(() => expect(where()).toBe('/tournaments?view=table&when=30-days&type=quick'))
-    await waitFor(() => expect(calls.queries.at(-1)).toBe('?when=30-days&type=quick'))
-    // A remove button on each filter in force (decision 120); Clear all from two.
+    fireEvent.click(screen.getByRole('button', { name: 'Type: All types' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Scholastic' }))
+    // The Type words are the live page's, read here; only the days go to the server.
+    await waitFor(() => expect(where()).toBe('/tournaments?view=table&when=30-days&type=scholastic'))
+    await waitFor(() => expect(calls.queries.at(-1)).toBe('?when=30-days'))
+    // A remove button on each filter in force (decision 120), the State of Louisiana among them; Clear all from two.
     expect(screen.getByRole('button', { name: 'Remove When filter: Next 30 days' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Type filter: Quick' }))
+    expect(screen.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Type filter: Scholastic' }))
     await waitFor(() => expect(where()).toBe('/tournaments?view=table&when=30-days'))
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Type: Any type' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Blitz' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }))
-    await waitFor(() => expect(where()).toBe('/tournaments?view=table'))
+    await waitFor(() => expect(where()).toBe('/tournaments?view=table&state=all'))
   })
 
   it('draws the Table with Date and Event first, Entries as "23 of 60", partner rows with none, and no bell column', async () => {
     open('/tournaments?view=table')
     const table = await screen.findByRole('table')
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/, sort.*$/, ''))
-    expect(headers).toEqual(['Date', 'Event', 'City', 'Type', 'Source', 'Entries', 'Status'])
+    expect(headers).toEqual(['Date', 'Event', 'City', 'Type', 'Run by', 'Entries', 'Status'])
     const lcaRow = within(table).getByRole('rowheader', { name: 'Fall Open' }).closest('tr') as HTMLElement
     expect(within(lcaRow).getByText('23 of 60')).toBeTruthy()
     expect(within(lcaRow).getByText('Registration open')).toBeTruthy()
@@ -194,7 +203,7 @@ describe('the new Tournaments page', () => {
 
   it('draws the Map with the same events and the preview where the map draws its details', async () => {
     open('/tournaments?view=map&event=fall-open')
-    expect((await screen.findByTestId('map')).textContent).toContain('4 pins')
+    expect((await screen.findByTestId('map')).textContent).toContain('3 pins')
     expect(await screen.findByRole('complementary', { name: 'Fall Open, preview' })).toBeTruthy()
   })
 
@@ -206,10 +215,128 @@ describe('the new Tournaments page', () => {
     expect(calls.queries.at(-1)).toMatch(/^\?to=\d{4}-\d{2}-\d{2}&from=1900-01-01$/)
   })
 
-  it('searches name, city and organizer from the address', async () => {
-    open('/tournaments?q=gulfport')
+  it('searches name and town from the address, as the live page does', async () => {
+    open('/tournaments?q=gulfport&state=all')
     await screen.findByText('Gulfport Open')
     expect(screen.queryByText('Fall Open')).toBeNull()
     expect((screen.getByLabelText(/Search tournaments/) as HTMLInputElement).value).toBe('gulfport')
+  })
+})
+
+const shown = () => screen.getAllByRole('button').map((b) => b.getAttribute('data-event-row')).filter(Boolean)
+
+describe('the live page\'s addresses on the new page', () => {
+  it('a town from a homepage chip shows that town\'s events and names the filter, with a button that takes it off', async () => {
+    open('/tournaments?city=Lafayette')
+    await screen.findByText('Lafayette Open')
+    expect(shown()).toEqual(['lafayette-open-2026-11-07'])
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 1 tournament')
+    expect(screen.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Town: Lafayette' }))
+    await waitFor(() => expect(where()).toBe('/tournaments'))
+    expect(shown()).toHaveLength(3)
+    expect(calls.queries.every((q) => q === '')).toBe(true)
+  })
+
+  it('a region, a type and US Chess rated narrow the list as they do on the live page, and each is named', async () => {
+    open('/tournaments?region=new-orleans-metro')
+    await screen.findByText('Fall Open')
+    expect(shown()).toEqual(['fall-open', 'winter-quick'])
+    expect(screen.getByRole('button', { name: 'Remove Region filter: New Orleans Metro' })).toBeTruthy()
+    cleanup()
+    open('/tournaments?type=blitz-rapid')
+    await screen.findByText('Winter Quick')
+    expect(shown()).toEqual(['winter-quick'])
+    cleanup()
+    open('/tournaments?rated=1')
+    await screen.findByText('Fall Open')
+    expect(shown()).toEqual(['fall-open', 'winter-quick', 'lafayette-open-2026-11-07'])
+    // The menu switch for rated is off, yet a rated filter in the address is shown and can be taken off.
+    expect(screen.getByRole('button', { name: 'Remove filter: Type: US Chess rated' })).toBeTruthy()
+  })
+
+  it('"This weekend" asks the server for the weekend, and Partner events only keeps the outside organizers', async () => {
+    open('/tournaments?when=weekend')
+    await screen.findByText('Fall Open')
+    expect(calls.queries.at(-1)).toBe('?when=weekend')
+    expect(screen.getByRole('button', { name: 'Remove When filter: This weekend' })).toBeTruthy()
+    cleanup()
+    open('/tournaments?partner=1')
+    await screen.findByText('Lafayette Open')
+    expect(shown()).toEqual(['lafayette-open-2026-11-07'])
+    expect(screen.getByRole('button', { name: 'Remove filter: Outside organizers only' })).toBeTruthy()
+  })
+
+  it('the State choices: All and Out of State add the states the list\'s answer leaves out', async () => {
+    open('/tournaments?state=all')
+    await screen.findByText('Pensacola Open')
+    expect(shown()).toContain('pensacola-open')
+    expect(shown()).toContain('gulfport-2026-12-05')
+    cleanup()
+    open('/tournaments?state=out-of-state')
+    await screen.findByText('Pensacola Open')
+    expect(shown().sort()).toEqual(['gulfport-2026-12-05', 'pensacola-open'])
+    cleanup()
+    open('/tournaments?state=MS')
+    await screen.findByText('Gulfport Open')
+    expect(shown()).toEqual(['gulfport-2026-12-05'])
+  })
+
+  it('past tournaments from when=past open the Results tab', async () => {
+    open('/tournaments?when=past')
+    await screen.findByText('Fall Open')
+    expect(calls.queries.at(-1)).toMatch(/^\?to=\d{4}-\d{2}-\d{2}&from=1900-01-01$/)
+    expect(screen.getByRole('button', { name: 'Results' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'When: Past tournaments' })).toBeTruthy()
+  })
+})
+
+describe('what the page says when there is nothing to show', () => {
+  it('holds the place of the list while the first answer loads, then draws the list', async () => {
+    open()
+    expect(screen.getByRole('status', { name: 'Loading tournaments' })).toBeTruthy()
+    await screen.findByText('Fall Open')
+    expect(screen.queryByRole('status', { name: 'Loading tournaments' })).toBeNull()
+  })
+
+  it('says so plainly when no tournament is listed, with no filter to blame', async () => {
+    calls.empty = true
+    open()
+    expect(await screen.findByText('No upcoming tournaments are listed yet.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  })
+
+  it('says no tournament matches, and Clear filters shows every tournament', async () => {
+    open('/tournaments?city=Nowhere')
+    expect(await screen.findByText('No tournaments match these filters.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(where()).toBe('/tournaments?state=all'))
+    await screen.findByText('Fall Open')
+  })
+
+  it('says the list could not be loaded, and Try again asks once more', async () => {
+    calls.fail = 1
+    open()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The tournaments could not be loaded.')
+    expect(alert.textContent).not.toContain('Network down')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Fall Open')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('draws a many-day event with both its days in the date block', async () => {
+    open()
+    const row = (await screen.findByText('Fall Open')).closest('button') as HTMLElement
+    expect(row.textContent).toContain('Sat, Oct 24')
+    expect(row.textContent).toContain('Sun, Oct 25')
+  })
+
+  it('tags every event in words: LCA event, or Outside organizer', async () => {
+    open()
+    const lcaRow = (await screen.findByText('Fall Open')).closest('button') as HTMLElement
+    expect(within(lcaRow).getByText('LCA event')).toBeTruthy()
+    const partnerRow = screen.getByText('Lafayette Open').closest('button') as HTMLElement
+    expect(within(partnerRow).getByText('Outside organizer')).toBeTruthy()
   })
 })

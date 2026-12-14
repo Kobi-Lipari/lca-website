@@ -47,6 +47,7 @@ export function FilterDropdown<T extends string>({
   active,
   onClear,
   clearLabel,
+  large = false,
 }: {
   value: T
   options: FilterOption<T>[]
@@ -73,6 +74,8 @@ export function FilterDropdown<T extends string>({
   onClear?: () => void
   /** The x's name for a screen reader, such as "Remove State filter: Louisiana". */
   clearLabel?: string
+  /** Words of 14 pixels in the button and the menu, for a page whose filters a player must read (the new Tournaments page). */
+  large?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -121,7 +124,8 @@ export function FilterDropdown<T extends string>({
         aria-label={label ? `${label}: ${words}` : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
+          'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-medium transition-colors',
+          large ? 'px-3 text-sm' : 'text-[11px]',
           triggerClass,
           clearable && 'rounded-r-none border-r-0',
           marked && isActive && 'font-semibold ring-1 ring-inset ring-lca-gold/70',
@@ -160,7 +164,8 @@ export function FilterDropdown<T extends string>({
               aria-pressed={opt.value === value}
               onClick={() => { onChange(opt.value); setOpen(false); trigger.current?.focus() }}
               className={cn(
-                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50',
+                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50',
+                large ? 'text-sm' : 'text-xs',
                 opt.value === value ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
               )}
             >
@@ -179,7 +184,8 @@ export function FilterDropdown<T extends string>({
               aria-pressed={t.checked}
               onClick={() => t.onChange(!t.checked)}
               className={cn(
-                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50',
+                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50',
+                large ? 'text-sm' : 'text-xs',
                 t.checked ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
               )}
             >

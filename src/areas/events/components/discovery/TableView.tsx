@@ -1,7 +1,7 @@
 // src/areas/events/components/discovery/TableView.tsx
 //
 // The Table view (WS04, Tourn-Table-Final): dense rows with the columns Date,
-// Event, City, Type, Source, Entries and Status, drawn with the site's table
+// Event, City, Type, Run by, Entries and Status, drawn with the site's table
 // primitives. Date and Event stay frozen when the table scrolls sideways
 // (stickyFirst={2}), the Event cell names its row, and the box has a name and
 // a held header. Date and Event are sortable: the header's button says which
@@ -39,10 +39,10 @@ function SortHead({ label, active, direction, onClick, className }: { label: str
 
 export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableViewProps) {
   if (rows.length === 0) {
-    return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-sm text-ink-muted">No tournaments match these filters.</p>
+    return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }
   const head = 'h-11 px-3 text-sm'
-  const cell = 'px-3 py-2 text-[13px] text-ink'
+  const cell = 'px-3 py-2 text-sm text-ink'
   return (
     <Table label="Tournaments" bounded stickyFirst={2} className="min-w-[56rem]">
       <TableHeader>
@@ -51,7 +51,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
           <SortHead label="Event" active={sort === 'name'} direction="ascending" onClick={() => onSort('name')} className="min-w-64" />
           <TableHead className={head}>City</TableHead>
           <TableHead className={head}>Type</TableHead>
-          <TableHead className={head}>Source</TableHead>
+          <TableHead className={head}>Run by</TableHead>
           <TableHead className={head}>Entries</TableHead>
           <TableHead className={head}>Status</TableHead>
         </TableRow>
@@ -75,7 +75,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
               </TableRowHeader>
               <TableCell className={cell}>{placeOf(row) || 'Not listed'}</TableCell>
               <TableCell className={cell}>{typeWords(row)}</TableCell>
-              <TableCell className={cell}>{row.source === 'lca' ? 'LCA event' : 'Partner'}</TableCell>
+              <TableCell className={cell}>{row.source === 'lca' ? 'LCA event' : 'Outside organizer'}</TableCell>
               <TableCell className={cell}>
                 {row.source === 'lca' ? (
                   <>

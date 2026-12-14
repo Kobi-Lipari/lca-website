@@ -2,7 +2,7 @@
 //
 // The Calendar view (WS04, Tourn-Calendar-Final): a small Monday-first month
 // beside the week-grouped list. A day with an LCA event is filled, one with
-// only a partner listing is hollow, and today is ringed in the gold-ink token
+// only an outside organizer's event is hollow (the legend says both in words), and today is ringed in the gold-ink token
 // (brand gold on a light ground reads 2.28:1). An event of several days marks
 // each of its days. Picking a day moves the focus to that day's first event
 // in the list, so the month navigates the list and never replaces it. The
@@ -91,20 +91,20 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
       <div className="self-start rounded-xl border border-hairline bg-surface p-3">
         <div className="mb-2 flex items-center justify-between">
           <button type="button" aria-label="Previous month" onClick={() => go(addMonths(firstOfMonth, -1))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-focus">
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
-          <h2 id="calendar-month" aria-live="polite" className="text-sm font-semibold text-ink">{monthLabel(month)}</h2>
+          <h2 id="calendar-month" aria-live="polite" className="text-base font-semibold text-ink">{monthLabel(month)}</h2>
           <button type="button" aria-label="Next month" onClick={() => go(addMonths(firstOfMonth, 1))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-focus">
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         </div>
         <div ref={grid} role="grid" aria-labelledby="calendar-month">
           <div role="row" className="grid grid-cols-7">
-            {HEADS.map((h) => <div key={h} role="columnheader" className="pb-1 text-center text-xs font-medium text-ink-muted">{h}</div>)}
+            {HEADS.map((h) => <div key={h} role="columnheader" className="pb-1 text-center text-sm font-medium text-ink-muted">{h}</div>)}
           </div>
           {weeks.map((week, i) => (
             <div key={i} role="row" className="grid grid-cols-7">
@@ -113,7 +113,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
                 const events = byDay.get(day) ?? []
                 const lca = events.some((e) => e.source === 'lca')
                 const isToday = day === today
-                const label = `${formatDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}` : ''}${isToday ? ', today' : ''}`
+                const label = `${formatDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}`
                 return (
                   <div key={j} role="gridcell" className="flex justify-center">
                     <button
@@ -124,7 +124,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
                       onClick={() => { setFocusDay(day); pick(day) }}
                       onKeyDown={(e) => onKey(e, day)}
                       className={cn(
-                        'm-0.5 inline-flex size-9 items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
+                        'inline-flex size-11 items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
                         dayTone(events.length, lca),
                         isToday && 'ring-2 ring-gold-ink ring-offset-1 ring-offset-surface',
                       )}
@@ -137,14 +137,14 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
             </div>
           ))}
         </div>
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
           <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full bg-ink" /> LCA event</span>
-          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-ink" /> Partner event</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-ink" /> Outside organizer</span>
           <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full ring-2 ring-gold-ink" /> Today</span>
         </p>
       </div>
       <div>
-        <p className="mb-2 text-sm text-ink-muted">{inMonth.length} {inMonth.length === 1 ? 'tournament' : 'tournaments'} in {monthLabel(month)}. The full list follows, by week.</p>
+        <p className="mb-2 text-base text-ink-muted">{inMonth.length} {inMonth.length === 1 ? 'tournament' : 'tournaments'} in {monthLabel(month)}. The full list follows, by week.</p>
         <ListView rows={rows} selectedKey={selectedKey} onSelect={onSelect} groupBy="week" />
       </div>
     </div>
