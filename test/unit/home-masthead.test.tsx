@@ -101,7 +101,7 @@ describe('the plain parts', () => {
 
   it('gives Join, Renew or nothing by the join slot', () => {
     expect(joinLink('joinLca')).toEqual({ id: 'joinLca', label: 'Join', href: '/membership' })
-    expect(joinLink('renew')).toEqual({ id: 'renew', label: 'Renew', href: '/membership' })
+    expect(joinLink('renew')).toEqual({ id: 'renew', label: 'Renew', href: '/renew' }) // the join path's renew, since it is on
     expect(joinLink(null)).toBeNull()
     expect(joinLink(undefined)).toBeNull()
     expect(joinLink('donate')).toBeNull()
@@ -194,7 +194,7 @@ describe('the masthead', () => {
     expect(screen.getByRole('link', { name: 'Join' })).toBeTruthy()
     cleanup()
     draw(<Masthead form="desktop" />, '/', visitor('expired'))
-    expect(screen.getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/membership')
+    expect(screen.getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/renew')
     cleanup()
     draw(<Masthead form="desktop" />, '/', visitor('active'))
     expect(screen.getByRole('button', { name: 'My LCA' })).toBeTruthy()
