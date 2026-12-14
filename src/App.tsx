@@ -37,6 +37,8 @@ const ClubReplyPage = lazy(() => import('@/pages/ClubReplyPage').then(m => ({ de
 const ClubsPage = lazy(() => import('@/pages/ClubsPage').then(m => ({ default: m.ClubsPage })))
 const ClubsIndexPage = lazy(() => import('@/pages/ClubsIndexPage').then(m => ({ default: m.ClubsIndexPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const JoinPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.JoinPage })))
+const RenewPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.RenewPage })))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
 const AccountSecurityPage = lazy(() => import('@/pages/AccountSecurityPage').then(m => ({ default: m.AccountSecurityPage })))
 const GivePage = lazy(() => import('@/pages/GivePage').then(m => ({ default: m.GivePage })))
@@ -287,6 +289,9 @@ function App() {
             {FEATURES.scanner2 && <Route path="/g/:slug" element={<SharedGamePage />} />}
             <Route path="/membership" element={FEATURES.newMembership ? <NewMembershipPage /> : <MembershipPage />} />
             <Route path="/membership/success" element={<MembershipSuccessPage />} />
+            {/* With joinPath on, the guided join and renew path (src/pages/JoinPathPage.tsx). */}
+            {FEATURES.joinPath && <Route path="/join" element={<JoinPage />} />}
+            {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />

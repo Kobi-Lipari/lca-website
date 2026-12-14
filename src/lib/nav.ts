@@ -180,7 +180,7 @@ const ENTRIES = {
   donate: { label: 'Donate', kind: 'action', does: 'donate-dialog', moves: { when: 'newMembership', href: '/give' } },
   logIn: { label: 'Log in', kind: 'action', href: '/login' },
   joinLca: { label: 'Join LCA', kind: 'action', href: '/membership' },
-  renew: { label: 'Renew', kind: 'action', href: '/membership' },
+  renew: { label: 'Renew', kind: 'action', href: '/membership', moves: { when: 'joinPath', href: '/renew' } },
 
   // The My LCA menu. The card has no page of its own: it opens the Membership
   // part of My LCA, /dashboard?tab=membership (decision 126; /dashboard/you
