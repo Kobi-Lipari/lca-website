@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -97,11 +97,14 @@ import { useSiteSwitch } from '@/lib/siteSettings'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'announcements' | 'meeting' | 'support'
+  | 'news' | 'email' | 'newsletter' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 /** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
 const EMAIL_LABEL = FEATURES.mailOnePage ? 'Email' : 'Group email'
+
+/** The newsletter's own page, which has its own address (/admin/newsletter); a row of the list that opens it, with its page on. */
+const NEWSLETTER_ROW: { id: AdminSection; label: string; icon: LucideIcon }[] = FEATURES.mailPage ? [{ id: 'newsletter', label: 'Newsletter', icon: Send }] : []
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
@@ -117,6 +120,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
     { id: 'email', label: EMAIL_LABEL, icon: Mail },
+    ...NEWSLETTER_ROW,
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
     { id: 'meeting', label: 'Annual meeting', icon: Video },
     { id: 'support', label: 'Support tickets', icon: MessageSquare },
@@ -141,7 +145,7 @@ const VIEW_ONLY_BUT_MEDIA = 'View only, except the newsletter, News posts and si
 
 /** The media manager's Admin, with mailLists on: Communications, with Group email alone. */
 const MEDIA_MANAGER_GROUPS: typeof GROUPS = [
-  { label: 'Communications', items: [{ id: 'email', label: EMAIL_LABEL, icon: Mail }] },
+  { label: 'Communications', items: [{ id: 'email', label: EMAIL_LABEL, icon: Mail }, ...NEWSLETTER_ROW] },
 ]
 
 /** The same with the annual meeting's details, for a person who edits them (the President or Media manager seat's holder). */
@@ -153,6 +157,7 @@ const MEDIA_MANAGER_TOOLS_GROUPS: typeof GROUPS = [
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
     { id: 'email', label: EMAIL_LABEL, icon: Mail },
+    ...NEWSLETTER_ROW,
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
   ] },
 ]
@@ -195,7 +200,7 @@ export function AdminPage() {
     ? WITH_MEETING(writesPosts ? MEDIA_MANAGER_TOOLS_GROUPS : MEDIA_MANAGER_GROUPS)
     : mailing || viewOnlyMediaManager
       ? GROUPS
-      : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
+      : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email' && i.id !== 'newsletter') }))
   const groups = canEditMeeting ? baseGroups : baseGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'meeting') }))
   // With adminHome on, Admin is the grouped sidebar with a home, Needs attention and Site; the media manager's and the
   // President seat's one-section Admin keeps today's frame.
@@ -349,6 +354,8 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
     case 'news': return <PostsPanel viewOnly={postsViewOnly} />
     case 'email': return <AdminEmailPage embedded mediaManager={mediaManager} noSecondFactor={noSecondFactor} />
+    // The newsletter has its own address, which the list's row opens; an address typed as /admin/newsletter never reaches here.
+    case 'newsletter': return <Navigate to="/admin/newsletter" replace />
     case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
     case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingSection /></>
     case 'support': return <AdminSupportPage embedded />
