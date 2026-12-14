@@ -272,6 +272,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
       'src/components/layout/ColophonFooter.tsx',
+      // The navy header and footer family's header (navyFamily, option 1B) is a navy ground, so its ring is gold.
+      'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/Masthead.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
