@@ -635,7 +635,7 @@ describe('the status map: every class it writes gives exactly the colour it repl
     const block = noMixRules()
     const tokenForms = forms.filter((f) => parseToken(f).modifier !== '' && !/-brand-/.test(parseToken(f).utility))
     expect(tokenForms).toEqual([
-      'bg-info-banner/15', 'bg-ink/10', 'bg-ink/5', 'bg-ink/7', 'bg-ink/8', 'bg-ink/[0.03]', 'bg-ink/[0.04]', 'bg-ink/[0.06]',
+      'bg-info-banner/15', 'bg-ink/5', 'bg-ink/7', 'bg-ink/8', 'bg-ink/[0.03]', 'bg-ink/[0.04]', 'bg-ink/[0.06]',
       'border-ink/10', 'border-ink/15', 'border-ink/20', 'border-ink/40', 'focus:border-ink/50', 'hover:border-ink/30', 'hover:border-ink/40',
     ])
     for (const form of tokenForms) {
