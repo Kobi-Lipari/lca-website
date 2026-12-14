@@ -553,6 +553,20 @@ const DECLARED = {
    * this switch only keeps Admin's page as it is until the tools are shown.
    */
   selfServeAdmin: false,
+
+  /**
+   * Joining and renewing as one guided path, one question per screen (design
+   * option 2A): /join, with a start page for the membership picked on the
+   * button that was pressed, three short questions, a page to check the
+   * answers and the payment; and /renew, which goes straight to Log in and
+   * back to the renewal with the membership filled in. The membership picked
+   * is kept in the address the whole way. The payment is the Membership
+   * page's own checkout, unchanged. With it on, Join now on the Membership
+   * page opens /join for its tier, and every Renew link opens /renew. Off,
+   * neither address is routed and every link is as it was. Site only: the
+   * server needs no switch.
+   */
+  joinPath: false,
 } as const
 
 /** The name of one switch. */
