@@ -569,6 +569,16 @@ const DECLARED = {
   joinPath: true,
 
   /**
+   * The Donate dialog with amount buttons ($25, $50, $100 and Other, with a
+   * box for any whole-dollar amount from $1 to $10,000), one line on what a
+   * gift pays for and the amount on the final button. Every Donate button on
+   * the site opens this one dialog. Off, the dialog is the single number box
+   * it has been. Site only: the checkout's rules are unchanged, so the server
+   * needs no switch.
+   */
+  donatePresets: false,
+
+  /**
    * One navy header and one footer on every page (option 1B of the header
    * and footer options). The header is one navy bar with the cream rook, the
    * association's name in the serif and the same sections everywhere, in the
