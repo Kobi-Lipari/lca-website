@@ -18,6 +18,9 @@ export const HOME_CURRENT = {
   ...A11Y_HOME_VARIANT,
   name: 'current',
   dist: 'dist-home-current',
+  // The page as the app ships it: the a11y builds read the navy header and footer family, the guided join path, the parent guide and
+  // Site settings off unless a build names them, so this one does.
+  flags: `${A11Y_HOME_VARIANT.flags},navyFamily,joinPath,parentGuide,siteSettings`,
   port: 8861,
   inspectorPort: 9291,
   persist: `${A11Y_PERSIST}/home-current`,
@@ -28,7 +31,7 @@ export const HOME_LIGHTER = {
   ...HOME_CURRENT,
   name: 'lighter',
   dist: 'dist-home-lighter',
-  flags: `${A11Y_HOME_VARIANT.flags},homeLighter`,
+  flags: `${HOME_CURRENT.flags},homeLighter`,
   port: 8862,
   inspectorPort: 9292,
   persist: `${A11Y_PERSIST}/home-lighter`,

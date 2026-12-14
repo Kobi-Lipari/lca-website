@@ -95,14 +95,16 @@ describe('the lighter homepage as plain data', () => {
     expect(new Set(LIGHTER_SCALE).size).toBe(LIGHTER_SCALE.length)
   })
 
-  it('leaves the founding year, champions, regions and volunteers out of the trust line, and keeps the affiliate, members and clubs', () => {
+  it('leaves the champions, regions and volunteers out of the trust line, and keeps the affiliate, members, clubs and, from a tablet\'s width, Founded 1915', () => {
     const figures = { champions: 91, clubs: 27 }
     expect(trustItems(figures).map((i) => i.key)).toContain('founded')
     for (const width of [360, 601, 901, 1200, 1440]) {
       const keys = itemsAtWidth(figures, width, 0, true).map((i) => i.key)
       for (const gone of LIGHTER_LEAVES_OUT) expect(keys, `${gone} at ${width}`).not.toContain(gone)
       expect(keys.slice(0, 3)).toEqual(['affiliate', 'members', 'clubs'])
+      expect(keys.includes('founded'), `founded at ${width}`).toBe(width >= 601)
     }
+    expect(itemsAtWidth(figures, 1440, 0, true).map((i) => i.key)).toEqual(['affiliate', 'members', 'clubs', 'founded'])
     expect(itemsAtWidth(figures, 1440).map((i) => i.key)).toContain('founded')
   })
 
@@ -223,7 +225,7 @@ describe('the page with homeLighter on', () => {
     expect(container.querySelectorAll('[data-slot="glass-panel"]')).toHaveLength(1)
     expect(container.querySelector('#home-side-events')).toBeNull()
     expect(container.querySelector('[data-slot="home-trust-line"] a')).toBeNull()
-    expect(container.textContent).not.toContain('founded')
+    expect(container.querySelector('[data-trust="founded"]')?.textContent).toBe('1915founded')
   })
 
   it('shows only the This weekend side card', async () => {
@@ -263,9 +265,13 @@ describe('the page with homeLighter on', () => {
     expect(band.textContent).not.toContain('A vote in LCA board elections')
   })
 
-  it('writes the founding year once in the page', async () => {
+  it('writes the founding year once in the page: in the trust strip from a tablet\'s width, and in the headline\'s line only under it', async () => {
     const { container } = await lighter()
-    expect(container.textContent?.match(/1915/g)?.length).toBe(1)
+    // The jsdom window is 1024 wide, so the strip shows it, and the headline's line holds its own only for a phone (hidden from 601).
+    const line = container.querySelector('[data-slot="home-top"] p span.min-\\[601px\\]\\:hidden')
+    expect(line?.textContent).toBe(' since 1915')
+    expect(container.querySelectorAll('[data-trust="founded"]')).toHaveLength(1)
+    expect((container.textContent ?? '').replace(' since 1915', '').match(/1915/g)?.length).toBe(1)
   })
 
   it('says the calendar could not be loaded in the list and the weekend card, never "nothing on the calendar"', async () => {

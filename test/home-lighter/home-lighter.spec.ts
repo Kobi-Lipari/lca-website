@@ -74,10 +74,28 @@ test.describe('the lighter homepage', () => {
     await expect(page.getByText('This weekend', { exact: true }).first()).toBeVisible()
   })
 
-  test('names the founding year once in its content', async ({ page }) => {
-    await openHome(page, 1440, 900)
-    const text = await page.locator('main').innerText()
-    expect(text.match(/1915/g)?.length ?? 0).toBe(1)
+  test('names the founding year once in its content: in the trust strip from 601 pixels, in the headline\'s line under it', async ({ page }) => {
+    for (const width of [1440, 820, 601, 600, 390]) {
+      await openHome(page, width, heightFor(width))
+      const text = await page.locator('main').innerText()
+      expect(text.match(/1915/g)?.length ?? 0, `at ${width}`).toBe(1)
+    }
+  })
+
+  test('keeps the trust strip to US Chess affiliate, members, clubs and Founded 1915, plain text, on one line', async ({ page }) => {
+    for (const width of [360, 390, 601, 820, 901, 1024, 1200, 1400, 1440]) {
+      await openHome(page, width, heightFor(width))
+      const row = await page.evaluate(() => {
+        const ul = document.querySelector<HTMLElement>('[data-slot="home-trust-line"] ul')!
+        const items = Array.from(ul.children)
+        const tops = items.map((li) => Math.round(li.getBoundingClientRect().top))
+        return { keys: items.map((li) => li.getAttribute('data-trust')), oneLine: new Set(tops).size === 1, fits: ul.scrollWidth <= ul.clientWidth + 1, links: ul.querySelectorAll('a').length }
+      })
+      expect(row.keys, `at ${width}`).toEqual(width >= 601 ? ['affiliate', 'members', 'clubs', 'founded'] : ['affiliate', 'members', 'clubs'])
+      expect(row.oneLine, `one line at ${width}`).toBe(true)
+      expect(row.fits, `fits at ${width}`).toBe(true)
+      expect(row.links).toBe(0)
+    }
   })
 
   test('has one champions link and no decade links', async ({ page }) => {
