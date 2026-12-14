@@ -643,11 +643,11 @@ export const DECLARED_SWITCHES: Features = DECLARED
 
 /** The switches as written above, with every part of the new homepage on when homeV2 is. */
 // The accessibility test build reads the old home page unless it names homeV2 (VITE_FLAGS), so the specs of the site's chrome keep
-// reading it; the app, and every other mode, ships homeV2 as declared. The same holds for the four switches turned on together on
+// reading it; the app, and every other mode, ships homeV2 as declared. The same holds for the switches turned on together on
 // December 14 (the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
 // off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
 // builds that name one (the a11y-membership build names joinPath) read it on.
-const A11Y_UNLESS_NAMED = { homeV2: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
