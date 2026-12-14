@@ -13,7 +13,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, Users, Video,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -70,7 +70,7 @@ import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'announcements' | 'meeting' | 'support'
+  | 'news' | 'email' | 'newsletter' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
@@ -86,6 +86,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
     { id: 'email', label: 'Group email', icon: Mail },
+    ...(FEATURES.mailPage ? [{ id: 'newsletter' as const, label: 'Newsletter', icon: Send }] : []),
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
     { id: 'support', label: 'Support tickets', icon: MessageSquare },
   ] },
@@ -108,7 +109,8 @@ export function AdminPageToday() {
   const { role } = useAuth()
   // LCA Officers get everything an Observer does except the mailing tools.
   const mailing = canUseMailing(role)
-  // The one change to this copy since 5e7a23c: the list names Annual meeting, the section where the meeting's join
+  // Two changes to this copy since 5e7a23c. The list names Newsletter, a row that opens the newsletter's own page
+  // (/admin/newsletter), for everyone who sees Group email, with mailPage on. And the list names Annual meeting, the section where the meeting's join
   // details are filled in (Admin, Communications, before Support tickets), for an LCA admin and the President seat's
   // holder. The live page draws it for the Media manager seat's holder too, which this copy's cases never reach.
   const { seats } = useAuth()
@@ -118,7 +120,7 @@ export function AdminPageToday() {
     : g))
   const groups = mailing
     ? withMeeting
-    : withMeeting.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
+    : withMeeting.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email' && i.id !== 'newsletter') }))
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? 'members') as AdminSection
   const current = groups.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
@@ -215,6 +217,7 @@ function AdminSectionView({ section }: { section: AdminSection }) {
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
     case 'news': return <PostsPanel />
     case 'email': return <AdminEmailPage embedded />
+    case 'newsletter': return <Navigate to="/admin/newsletter" replace />
     case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote /><ViewOnlyFieldset><AdminAnnouncementPanel /></ViewOnlyFieldset></>
     case 'support': return <AdminSupportPage embedded />
     case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." /><AuditLogPanel /></>
