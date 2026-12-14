@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { applyMigrations, migrationFiles, openMigratedDb } from './helpers/sqlite'
 
-const STATUS = readFileSync(join(__dirname, '../../REDESIGN_STATUS.md'), 'utf8')
+const STATUS = readFileSync(join(__dirname, '../../docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const BEFORE = migrationFiles().filter((f) => f < '0052')
 const NEW_FILES = ['0052_sections_schedules.sql', '0053_sections_schedules_backfill.sql']
 

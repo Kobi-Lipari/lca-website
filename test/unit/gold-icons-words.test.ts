@@ -139,7 +139,7 @@ describe('the pins on the news pages', () => {
   it('the admin list of posts keeps its pin with its name, the decision step 25 records for WS10 to revisit', () => {
     const panel = read('src/areas/admin/components/PostsPanel.tsx')
     expect(panel).toMatch(/<Pin className="[^"]*text-gold-ink[^"]*" aria-label="Pinned" \/>/)
-    expect(read('REDESIGN_STATUS.md')).toContain('- **The pin in the admin list of posts (step 25).**')
+    expect(read('docs/history/REDESIGN_STATUS-2026-11-18.md')).toContain('- **The pin in the admin list of posts (step 25).**')
   })
 })
 
@@ -155,7 +155,7 @@ describe('the State champions link (step 25, underlined under the new look in st
     expect(page).toContain('<Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link>')
     const css = read('src/index.css')
     expect(css).toMatch(/:root\[data-look="new"\] p > a\.text-lca-gold \{\s*text-decoration-line: underline;\s*\}/)
-    const status = read('REDESIGN_STATUS.md')
+    const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
     expect(status).toContain('- **The State champions link (step 25; older than the step).**')
     expect(status).toContain('Nothing relies on colour alone')
   })

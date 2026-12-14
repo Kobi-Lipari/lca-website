@@ -23,7 +23,7 @@ import { CHESS_TITLE_SHORT, chessTitleOf } from '@/areas/events/champions'
 import { ABOUT_FOOTER_ROW, ABOUT_ROWS, aboutMenu } from '@/lib/nav'
 
 const ROOT = resolve(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const SELF = 'test/unit/redesign-status-phase0-preview-notes.test.ts'
 /** A file of the repository, read as text. */
 const code = (path: string) => readFileSync(join(ROOT, path), 'utf8')

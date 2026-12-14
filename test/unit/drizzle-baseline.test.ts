@@ -209,7 +209,7 @@ describe('the runners', () => {
 
 describe('the written record', () => {
   const readme = text('migrations/README.md')
-  const status = text('REDESIGN_STATUS.md')
+  const status = text('docs/history/REDESIGN_STATUS-2026-11-18.md')
 
   it('migrations/README.md documents the generate flow and that triggers stay hand-written', () => {
     expect(readme).toContain('npm run db:generate -- <name>')

@@ -562,7 +562,7 @@ describe('words on a ground that stays light in dark mode', () => {
       n.classes.includes('bg-ok-50') &&
       descendants(n).some((d) => d.classes.includes('text-ink')))
     expect(islands.map((n) => n.file).sort()).toEqual(['src/areas/workspace/components/ManageStandingsTab.tsx', 'src/pages/MembershipPage.tsx'])
-    const status = read('REDESIGN_STATUS.md')
+    const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
     expect(status).toMatch(/- \*\*Light islands that stay light in dark mode \(step 23\)\.\*\* .*`\/membership`.*manage page/)
   })
 

@@ -20,7 +20,7 @@ import { collectRoutes } from './routes'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
-const status = read('REDESIGN_STATUS.md')
+const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
 
 /** An en dash or an em dash, written by code so that this file holds neither. */
 const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)

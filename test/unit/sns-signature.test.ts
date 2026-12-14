@@ -377,7 +377,7 @@ describe('the topic\'s name, a secret set on the production Pages project alone'
       expect(read(file), file).not.toMatch(/SES_SNS_TOPIC_ARN/)
     }
     // No file of code, settings, tests or record holds a topic's name with any account but the twelve zeros.
-    const files = [...walk('functions'), ...walk('domain'), ...walk('src'), ...walk('workers'), ...walk('test'), ...walk('scripts'), 'vitest.integration.config.ts', 'REDESIGN_STATUS.md']
+    const files = [...walk('functions'), ...walk('domain'), ...walk('src'), ...walk('workers'), ...walk('test'), ...walk('scripts'), 'vitest.integration.config.ts', 'REDESIGN_STATUS.md', 'docs/history/REDESIGN_STATUS-2026-11-18.md']
       .filter((f) => /\.(?:ts|tsx|js|mjs|json|toml|md|sql)$/.test(f))
     const named = files.filter((f) => /arn:aws:sns:[a-z0-9-]+:\d{12}:/.test(read(f)))
     for (const file of named) expect(read(file).match(/arn:aws:sns:[a-z0-9-]+:(\d{12}):/g)!.every((arn) => arn.includes(':000000000000:')), file).toBe(true)

@@ -30,7 +30,7 @@ import { join, resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
-const status = read('REDESIGN_STATUS.md')
+const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
 
 const between = (text: string, from: string, to: string) => {
   const start = text.indexOf(from)

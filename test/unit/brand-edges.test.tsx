@@ -490,7 +490,7 @@ describe('the step\'s files lint clean', () => {
 })
 
 describe('REDESIGN_STATUS.md keeps its shape round the step', () => {
-  const status = read('REDESIGN_STATUS.md')
+  const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
   const lines = status.split('\n')
   /** The part of the file from a heading to the next heading of the same level. */
   const part = (heading: string) => {

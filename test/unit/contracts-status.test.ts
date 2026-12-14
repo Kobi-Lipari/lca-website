@@ -15,7 +15,7 @@ import { PENDING_CONTRACTS, PENDING_COUNT } from './contracts-pending'
 import { collectRouteFiles, exportedMethods } from './routes'
 
 const ROOT = join(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const functionsDir = join(ROOT, 'functions')
 
 const apiMethods = collectRouteFiles(functionsDir)
