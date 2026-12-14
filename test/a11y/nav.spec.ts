@@ -2546,7 +2546,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     })
   }
 
-  test('a11y-on at 390 by 844: a row of a second level followed closes the sheet and opens the row\'s page, the focus back on Menu; a tile that is a link does the same', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844: a row of a second level followed closes the sheet and opens the row\'s page, the focus on its heading and never on Menu; a tile that is a link does the same', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the app bar\'s sheet')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -2556,7 +2556,9 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await opened.sheet.getByRole('link', { name: 'All of Tournaments' }).click()
     await expect(page).toHaveURL(/\/tournaments$/)
     await expect(menuSheet(page)).toHaveCount(0)
-    await expect(opened.menu).toBeFocused()
+    // The new page's heading takes the focus (test/a11y/route-focus.spec.ts), and the sheet gives none back to Menu.
+    await expect(page.locator('main h1').first()).toBeFocused()
+    await expect(opened.menu).not.toBeFocused()
     // The page drawn before the sheet opens again: the address changes at once, but the router
     // draws the page once its code has arrived, and a sheet opened in between is shut as the page
     // arrives, a change of page like any other.
@@ -2570,7 +2572,9 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await opened.sheet.getByRole('link', { name: /^Scholastic/ }).click()
     await expect(page).toHaveURL(/\/scholastic$/)
     await expect(menuSheet(page)).toHaveCount(0)
-    await expect(opened.menu).toBeFocused()
+    // The new page's heading takes the focus (test/a11y/route-focus.spec.ts), and the sheet gives none back to Menu.
+    await expect(page.locator('main h1').first()).toBeFocused()
+    await expect(opened.menu).not.toBeFocused()
     expect(external).toEqual([])
   })
 
