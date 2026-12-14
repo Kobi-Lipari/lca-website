@@ -566,7 +566,7 @@ const DECLARED = {
    * neither address is routed and every link is as it was. Site only: the
    * server needs no switch.
    */
-  joinPath: false,
+  joinPath: true,
 
   /**
    * One navy header and one footer on every page (option 1B of the header
@@ -582,16 +582,16 @@ const DECLARED = {
    * when newNav and newLook are on as well. Site only: the server needs no
    * switch. Off, every page draws what it drew before.
    */
-  navyFamily: false,
+  navyFamily: true,
 
   /**
    * Questions parents ask on today's Scholastic page: seven short answers for a
    * child's first tournament, the first one open, and beside them the next
-   * scholastic event. Off until the answers have been checked by the
-   * scholastic chair. Site only, with no server constant. With newScholastic
+   * scholastic event. On since December 14. Site only, with no server
+   * constant. With newScholastic
    * on, that page's own guide is drawn instead and this switch does nothing.
    */
-  parentGuide: false,
+  parentGuide: true,
 
   /**
    * Admin's Site settings page (/admin/settings): eight settings an LCA admin turns on and off while the site runs,
@@ -600,7 +600,7 @@ const DECLARED = {
    * changes nothing the site does. The server reads the same setting from SITE_SETTINGS_ON in
    * functions/utils/siteSettings.ts, and test/unit/site-settings-switch.test.ts holds the two equal.
    */
-  siteSettings: false,
+  siteSettings: true,
 } as const
 
 /** The name of one switch. */
@@ -631,8 +631,12 @@ export const DECLARED_SWITCHES: Features = DECLARED
 
 /** The switches as written above, with every part of the new homepage on when homeV2 is. */
 // The accessibility test build reads the old home page unless it names homeV2 (VITE_FLAGS), so the specs of the site's chrome keep
-// reading it; the app, and every other mode, ships homeV2 as declared.
-const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, homeV2: false } : DECLARED)
+// reading it; the app, and every other mode, ships homeV2 as declared. The same holds for the four switches turned on together on
+// December 14 (the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
+// off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
+// builds that name one (the a11y-membership build names joinPath) read it on.
+const A11Y_UNLESS_NAMED = { homeV2: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false } as const satisfies Partial<Features>
+const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
 export const FLAG_OVERRIDE_MODE = 'a11y'

@@ -14,7 +14,7 @@
  * runs as its build switch says. Turned on with siteSettings in src/lib/features.ts, in the same change;
  * test/unit/site-settings-switch.test.ts holds the two equal.
  */
-export const SITE_SETTINGS_ON = false
+export const SITE_SETTINGS_ON = true
 
 /**
  * The server's copy of eventDayCard in src/lib/features.ts, which has no other: the event-day card's build switch.

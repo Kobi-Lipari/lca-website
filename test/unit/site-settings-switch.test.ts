@@ -43,9 +43,9 @@ describe('the server halves follow their switches', () => {
     })
   }
 
-  it('keeps the Site settings page off', () => {
-    expect(FEATURES.siteSettings).toBe(false)
-    expect(SITE_SETTINGS_ON).toBe(false)
+  it('turns the Site settings page on, in the site and on the server together', () => {
+    expect(FEATURES.siteSettings).toBe(true)
+    expect(SITE_SETTINGS_ON).toBe(true)
   })
 
   it('imports nothing in the constants file', () => {
