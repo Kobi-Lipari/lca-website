@@ -27,6 +27,8 @@
 //   LETTER_MAX_BYTES is the most a saved letter may hold once cleaned, and
 //   SUBJECT_MAX the most characters a subject keeps.
 
+import { LONG_MONTHS as MONTH_NAMES } from '../format/date'
+
 /**
  * The most a saved letter may hold: the UTF-8 bytes of its HTML once cleaned, the letter as it is stored and sent. It
  * leaves room, under the 102,000 bytes after which Gmail cuts an email and leaves the later parts unreachable, for the
@@ -208,13 +210,9 @@ export const TOURNAMENT_STARTERS: readonly StarterId[] = STARTER_IDS.filter((id)
 /** The prompts the page shows in a letter's empty parts, in this order, word for word as the approved board draws a blank start. */
 export const PART_PROMPTS = ['Write your opening here', 'Add what is coming up', 'Add results or club news'] as const
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-] as const
-
 /**
- * A month as a letter's band and subject write it, "December 2026" for (2026, 12). The names come from the table
- * above rather than from Intl, so the words are the same in browsers, Node and Workers. Throws a RangeError for a
+ * A month as a letter's band and subject write it, "December 2026" for (2026, 12). The names come from the shared table
+ * in ../format/date.ts rather than from Intl, so the words are the same in browsers, Node and Workers. Throws a RangeError for a
  * month that is not a whole number from 1 to 12 or a year that is not a whole number from 1 to 9999.
  */
 export function monthLabel(year: number, month: number): string {
