@@ -20,6 +20,12 @@ import { cn } from '@/lib/utils'
  * the meeting page and the honor roll too.
  */
 function govLinks() {
+  // With governanceTidy on, State Champions is not a Governance page: the header, the footer and the Play group link to it.
+  const links = allGovLinks()
+  return FEATURES.governanceTidy ? links.filter((link) => !/champions/.test(link.href)) : links
+}
+
+function allGovLinks() {
   // With newAbout on, the governance pages are the About page's tabs.
   if (FEATURES.newAbout) {
     return [

@@ -27,6 +27,10 @@ import { seatCardId } from '@/areas/governance/boardEntries'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 
+/** What the board does, in a paragraph before the names (governanceTidy). */
+const BOARD_DOES =
+  'The board guides the Louisiana Chess Association. It oversees LCA events and finances, supports clubs across the state, and holds the annual meeting each year in early September. Officers handle the day-to-day work, and regional representatives are the first contact for clubs and players in their part of the state.'
+
 type EditableField = 'role' | 'name'
 
 /** Fallback grouping for seats created before migration 0025, or added
@@ -484,6 +488,7 @@ export function BoardPage() {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <div className="space-y-10">
+          {FEATURES.governanceTidy && <p data-slot="board-does" className="max-w-prose text-base leading-relaxed text-ink">{BOARD_DOES}</p>}
           {isAdmin && (
             <p className="rounded-lg border border-dashed bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
               You're seeing the editable view; the public sees plain cards. Seat

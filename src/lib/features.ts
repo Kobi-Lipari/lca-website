@@ -601,6 +601,18 @@ const DECLARED = {
    * functions/utils/siteSettings.ts, and test/unit/site-settings-switch.test.ts holds the two equal.
    */
   siteSettings: true,
+
+  /**
+   * The governance pages' tidy-up (the independent design review's item 13): Bylaws opens with the current bylaws as
+   * one document with a download, amendments below as history; Minutes shows its years in order and says which years
+   * are not posted; the Annual meeting page shows the next meeting from a new "Next annual meeting" setting on Admin's
+   * Site settings page (date, time, place or link, with a Clear button), and says the meeting is held each year in
+   * early September when none is set; the Board page opens with a short paragraph on what the board does; and State
+   * Champions leaves the Governance menu (the header, the footer and the Play group still link to it). The server
+   * reads the same switch as GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
+   */
+  governanceTidy: false,
 } as const
 
 /** The name of one switch. */

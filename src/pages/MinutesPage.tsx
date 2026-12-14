@@ -4,7 +4,9 @@ import { GovernanceSections, type GovernanceSection } from '@/areas/governance/c
 import { GovernanceSearch } from '@/areas/governance/components/GovernanceSearch'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getGovernanceDocuments } from '@/areas/governance/api'
+import { missingYears, yearsWords } from '@/areas/governance/governanceYears'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -15,6 +17,21 @@ const MINUTES_SECTIONS: readonly GovernanceSection[] = [
   { category: 'minutes', title: 'Meeting minutes' },
   { category: 'treasurer', title: "Treasurer's reports" },
 ]
+
+/**
+ * With governanceTidy on: a plain line naming the years between the oldest and the newest minutes that have none, from
+ * the documents themselves. Nothing is said while the list loads or when no year is missing.
+ */
+function MissingYears() {
+  const [years, setYears] = useState<number[]>([])
+  useEffect(() => {
+    let live = true
+    getGovernanceDocuments('minutes').then((docs) => { if (live) setYears(missingYears(docs)) }, () => {})
+    return () => { live = false }
+  }, [])
+  if (years.length === 0) return null
+  return <p data-slot="missing-years" className="rounded-md border border-border bg-card p-3 text-sm text-ink">Minutes for these years are not posted here: {yearsWords(years)}.</p>
+}
 
 export function MinutesPage() {
   usePageTitle('Meeting Minutes')
@@ -30,6 +47,7 @@ export function MinutesPage() {
     <GovLayout title="Meeting minutes" subtitle="Board meeting records and treasurer's reports" updated={updatedLine(FEATURES.newAbout, stamp)}>
       {FEATURES.newAbout && <GovernanceSearch onActive={setSearching} />}
       <div className="space-y-8" hidden={searching}>
+        {FEATURES.governanceTidy && <MissingYears />}
         {/* An empty list never opens the page above a filled one (decision 119). */}
         <GovernanceSections sections={MINUTES_SECTIONS} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} />
       </div>

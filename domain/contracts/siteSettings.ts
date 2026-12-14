@@ -42,10 +42,30 @@ export const siteSettingChangeSchema = z.strictObject({
 /** An event a setting chosen per event can be turned on for: today's and those to come. */
 export const siteSettingEventSchema = z.strictObject({ id: z.string(), name: z.string(), date: z.string() })
 
+/** The next annual meeting as saved: the date, the time, the place and the link, each empty when not given. */
+export const nextMeetingSchema = z.strictObject({
+  date: z.string().max(10),
+  time: z.string().max(5),
+  place: z.string().max(120),
+  link: z.string().max(300),
+})
+
+/** The setting on the admin page: its value (null when none is set) and who last changed it. */
+export const adminNextMeetingSchema = z.strictObject({
+  value: nextMeetingSchema.nullable(),
+  changedAt: z.string().nullable(),
+  changedBy: z.string().nullable(),
+})
+
+/** One change of the next meeting: a value, or null to clear it. */
+export const adminNextMeetingRequestSchema = z.strictObject({ value: nextMeetingSchema.nullable() })
+
 export const adminSiteSettingsResponseSchema = z.strictObject({
   settings: z.array(siteSettingSchema),
   log: z.array(siteSettingChangeSchema),
   events: z.array(siteSettingEventSchema),
+  /** The next annual meeting; left out while governanceTidy is off. */
+  nextMeeting: adminNextMeetingSchema.optional(),
 })
 
 /** One change: the setting, its new value, the chosen events for 'chosen', and the reason (required to pause email). */
@@ -66,6 +86,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   instagram: z.boolean(),
   eventDayCard: perEvent,
   live: perEvent,
+  /** The next annual meeting, or null when none is set; left out while governanceTidy is off. */
+  nextMeeting: nextMeetingSchema.nullable().optional(),
 })
 
 export type SiteSettingView = z.infer<typeof siteSettingSchema>
@@ -73,3 +95,5 @@ export type SiteSettingChange = z.infer<typeof siteSettingChangeSchema>
 export type AdminSiteSettingsResponse = z.infer<typeof adminSiteSettingsResponseSchema>
 export type AdminSiteSettingRequest = z.infer<typeof adminSiteSettingRequestSchema>
 export type PublicSiteSettingsResponse = z.infer<typeof publicSiteSettingsResponseSchema>
+export type NextMeetingValue = z.infer<typeof nextMeetingSchema>
+export type AdminNextMeeting = z.infer<typeof adminNextMeetingSchema>
