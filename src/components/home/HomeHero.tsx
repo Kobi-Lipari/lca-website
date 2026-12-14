@@ -128,8 +128,8 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
  * calendar arrives.
  */
 const PANEL_MIN_HEIGHT = 'min-h-[23.5rem]'
-/** The lighter homepage's panel has no side events, so it holds less height (in every state, the same). */
-const PANEL_MIN_HEIGHT_LIGHTER = 'min-h-[17.5rem]'
+/** The lighter homepage's panel has no side events and holds 300 px in every state: the height of the left column while its fonts load (the line under the headline on two lines), so the page below does not move when they arrive. */
+const PANEL_MIN_HEIGHT_LIGHTER = 'min-h-[18.75rem]'
 
 /** The side events show at most this many rows. */
 const SIDE_EVENT_ROWS = 3
