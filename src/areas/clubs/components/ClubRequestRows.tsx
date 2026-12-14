@@ -29,7 +29,7 @@
 // anywhere, so a long word cannot push the page sideways.
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { ApiError, markClubRequestHandled } from '@/lib/api'
 import { Button } from '@/components/ui/button'

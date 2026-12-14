@@ -13,7 +13,7 @@
 // to the row's Delete button (returnTo) as it closes.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { HoldRootInert } from '@/areas/admin/newsletter/SendQuestion'
 import { AuditActionLabel } from '@/areas/admin/components/AuditLogPanel'

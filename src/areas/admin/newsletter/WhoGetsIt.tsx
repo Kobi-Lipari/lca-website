@@ -8,7 +8,7 @@
 // "Add people" as it closes.
 
 import { useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { countWords } from '@/areas/admin/newsletter/countLine'
 import { HoldRootInert, WidenControls, type SendChoice } from '@/areas/admin/newsletter/SendQuestion'
 import { useKindWords } from '@/areas/admin/newsletter/kindWords'
