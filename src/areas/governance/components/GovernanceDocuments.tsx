@@ -102,7 +102,7 @@ function DocumentCard({
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
             aria-controls={bodyId}
-            className="min-w-0 flex-1 text-left"
+            className={`min-w-0 flex-1 text-left${FEATURES.governanceTidy ? ' min-h-11' : ''}`}
           >
             <div className="flex items-center gap-2">
               <h4 className="font-semibold text-ink">{doc.title}</h4>

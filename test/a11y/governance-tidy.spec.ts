@@ -154,7 +154,7 @@ for (const scheme of ['light', 'dark'] as const) {
           page.on('pageerror', (e) => errors.push(e.message))
           await page.setViewportSize(size)
           await page.goto(route)
-          await expect(page.getByRole('heading', { name: 'Governance' })).toBeVisible({ timeout: 15_000 })
+          await expect(page.locator('#settings-meeting')).toBeVisible({ timeout: 15_000 })
           await expect(page.getByText(ready, { exact: true })).toBeVisible()
           for (const label of ['Date', 'Time (Central, optional)', 'Place (optional)', 'Link to join or read more (optional, https only)']) await expect(page.getByLabel(label)).toBeVisible()
           await expect(page.getByRole('button', { name: /^Clear/ })).toBeVisible()
