@@ -65,6 +65,13 @@ async function standIn(page: Page, origin: string): Promise<string[]> {
 
 const dialogOf = (page: Page) => page.getByRole('dialog')
 
+// A confirmed entry makes the page read the event again, and that read can still be in the stand-in's route.fetch
+// when the test ends; the route then throws "Test ended" into whichever test the worker runs next. Taking the routes
+// down at the end, with the reads in flight left to fail quietly, keeps each test's routes to itself.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 async function axeFindings(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).include('[data-slot="registration-dialog"]').withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? 'no impact given'}) at ${n.target.map(String).join(' ')}`))
