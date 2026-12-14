@@ -294,7 +294,7 @@ export function AdminSiteSettingsPage() {
         <p className="text-sm text-muted-foreground">
           Turn parts of the site on and off without a site update. A setting works only where the site has it built in, and every change is kept in the log below.
         </p>
-        <p className="text-sm"><Link to="/admin" className="font-semibold underline underline-offset-2">Back to Admin</Link></p>
+        <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
       </div>
 
       {paused && (

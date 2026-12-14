@@ -10,6 +10,7 @@ import { FilterChip } from '@/components/ui/filter-chip'
 import { Input } from '@/components/ui/input'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
 import { lastUpdatedWords } from '@/areas/governance/lastUpdated'
+import { FEATURES } from '@/lib/features'
 import { KIND_WORDS, countWords, markParts, queryWords, searchDocuments, yearCounts } from '@/areas/governance/search'
 
 const CATEGORIES = ['minutes', 'bylaws', 'rules'] as const
@@ -51,7 +52,7 @@ export function GovernanceSearch({ onActive }: { onActive?: (active: boolean) =>
       {years.length > 0 && (
         <div role="group" aria-label="Year" className="mt-3 flex flex-wrap gap-2">
           {years.map(({ year: y, count }) => (
-            <FilterChip key={y} label={String(y)} count={count} pressed={year === y} onPressedChange={(on) => setYear(on ? y : null)} />
+            <FilterChip key={y} className={FEATURES.governanceTidy ? 'min-h-11 [&_button]:min-h-11' : undefined} label={String(y)} count={count} pressed={year === y} onPressedChange={(on) => setYear(on ? y : null)} />
           ))}
         </div>
       )}
