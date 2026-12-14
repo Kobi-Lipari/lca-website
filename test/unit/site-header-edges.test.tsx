@@ -42,7 +42,7 @@ import type { ApiMember } from '@/areas/membership/api'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
+const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false, donatePresets: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -190,7 +190,7 @@ function stubWidth(px: number) {
 }
 
 beforeEach(() => {
-  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false })
+  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false, donatePresets: false })
 })
 afterEach(() => {
   cleanup()

@@ -182,7 +182,7 @@ const LAZY_AUTH = ['lazyAuth'] as const
 /** The guided join and renew path at /join and /renew: turned on by hand on December 14. Site only. */
 const JOIN_PATH = ['joinPath'] as const
 
-/** The Donate dialog with amount buttons: off until the wording of its one line is approved. Site only. */
+/** The Donate dialog with amount buttons: on since its switch-on change. Site only. */
 const DONATE_PRESETS = ['donatePresets'] as const
 
 /** Questions parents ask on today's Scholastic page: turned on by hand on December 14. Site only. */
@@ -200,10 +200,11 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
-  it.each(DONATE_PRESETS)('%s exists, is a boolean and is declared off', (key) => {
+  it.each(DONATE_PRESETS)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(JOIN_PATH)('%s exists, is a boolean and is on', (key) => {
