@@ -52,7 +52,7 @@
 
 import { useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router-dom'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Check, CircleAlert, CircleHelp, Eye, Menu } from 'lucide-react'
 import { zonedParts } from '@domain/format/date'
 import { formatTime } from '@/lib/format'

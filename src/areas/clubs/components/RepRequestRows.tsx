@@ -33,7 +33,7 @@
 // to the member did not go, the status says so and asks the keeper to tell
 // them; the decision stands.
 import { useEffect, useRef, useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { ApiError, decideRepRequest } from '@/lib/api'
 import { Button } from '@/components/ui/button'

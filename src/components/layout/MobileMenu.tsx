@@ -79,7 +79,7 @@
 // (src/index.css), and the band data-ring-ground="navy", the gold one; a row
 // inside a card draws its ring just inside its edge (data-ring="inset").
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
-import { Content as SheetContent } from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   Briefcase,
   Calendar,
@@ -131,6 +131,8 @@ import {
   type SheetSection,
 } from '@/lib/nav'
 import { cn } from '@/lib/utils'
+
+const SheetContent = DialogPrimitive.Content
 
 export interface MobileMenuProps {
   open: boolean

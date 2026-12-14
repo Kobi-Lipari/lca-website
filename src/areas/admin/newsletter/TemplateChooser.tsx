@@ -90,7 +90,7 @@
 // words are the page half's plan's.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { NEWSLETTER_STARTERS, STARTERS, TEMPLATE_NAME_MAX, TOURNAMENT_STARTERS, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
 import { getLastNewsletters, getNewsletterTemplates, removeLastNewsletter, removeNewsletterTemplate, renameNewsletterTemplate, saveNewsletterTemplate, type ApiLastNewsletter, type ApiNewsletterTemplate } from '@/lib/api'
 import { ApiError } from '@/lib/http'

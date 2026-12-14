@@ -1,6 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2, Clock, MapPin, Trophy, Users, X, ChevronRight,
