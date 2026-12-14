@@ -175,9 +175,10 @@ describe('continuous integration', () => {
   const jobs = block(lines, /^jobs:\s*$/)
   const job = (name: string) => block(jobs, new RegExp(`^ {2}${name}:\\s*$`)).join('\n')
 
-  it('has the existing check job and the new a11y job, and no other', () => {
+  it('has the existing check job, the a11y parts and the a11y job that waits for them, and no other', () => {
     const names = jobs.filter((l) => /^ {2}\w/.test(l)).map((l) => l.trim().replace(/:$/, ''))
-    expect(names).toEqual(['check', 'a11y'])
+    // The a11y parts run side by side (test/unit/ci-a11y-shards.test.ts holds their list).
+    expect(names).toEqual(['check', 'a11y-part', 'a11y'])
   })
 
   it('leaves the check job as it was: build, typecheck, test, integration, and no browser', () => {
@@ -190,16 +191,22 @@ describe('continuous integration', () => {
     expect(check).not.toMatch(/playwright|a11y|e2e|if:/)
   })
 
-  it('runs the a11y job on pull requests only, installing Chromium before the tests', () => {
-    const a11y = job('a11y')
-    expect(a11y).toMatch(/if: github\.event_name == 'pull_request'/)
-    const install = a11y.indexOf('npx playwright install --with-deps chromium')
-    const run = a11y.indexOf('npm run test:a11y')
+  it('runs the a11y parts on pull requests only, installing Chromium before the setup and the tests', () => {
+    const part = job('a11y-part')
+    expect(part).toMatch(/if: github\.event_name == 'pull_request'/)
+    const install = part.indexOf('npx playwright install --with-deps chromium')
+    const setup = part.indexOf('node --no-warnings --experimental-strip-types test/a11y/global-setup.ts')
+    const run = part.indexOf('npx playwright test')
     expect(install).toBeGreaterThan(-1)
-    expect(run).toBeGreaterThan(install)
-    expect(a11y.indexOf('npm ci')).toBeLessThan(install)
-    // Nothing in it points at a remote database or the e2e project.
-    expect(a11y).not.toMatch(/--remote|test:e2e|E2E_BASE_URL|secrets\./)
+    expect(setup).toBeGreaterThan(install)
+    expect(run).toBeGreaterThan(setup)
+    expect(part.indexOf('npm ci')).toBeLessThan(install)
+    // The a11y job runs on pull requests only too, and only after the parts.
+    const a11y = job('a11y')
+    expect(a11y).toMatch(/if: always\(\) && github\.event_name == 'pull_request'/)
+    expect(a11y).toMatch(/needs: a11y-part/)
+    // Nothing in either points at a remote database or the e2e project.
+    for (const text of [part, a11y]) expect(text).not.toMatch(/--remote|test:e2e|E2E_BASE_URL|secrets\./)
   })
 
   it('does not run on a schedule or by hand just for the browser tests (the e2e workflow does that)', () => {
