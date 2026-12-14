@@ -5,7 +5,7 @@
 // Board page's featured officer and its grid). Admins get a small "photo"
 // control to add, change or remove it, and BoardBioControl to write the
 // short bio shown beside it.
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { Camera } from 'lucide-react'
 
 import { adminRemoveOfficerPhoto, adminSetBoardBio, adminUploadOfficerPhoto } from '@/lib/api'
@@ -22,7 +22,38 @@ const initials = (name: string) =>
  * same thin gold ring a photo has, so a missing photo reads as part of the
  * page rather than an empty box (decision 119).
  */
-const PLACEHOLDER = 'flex items-center justify-center bg-brand-navy font-semibold tracking-wide text-gold-on-dark-badge ring-2 ring-lca-gold/40'
+const PLACEHOLDER = 'bg-brand-navy font-semibold tracking-wide text-gold-on-dark-badge ring-2 ring-lca-gold/40'
+
+/**
+ * The one face of a person on the board: their initials in a box of the size
+ * the caller gives, with the photo laid over it once it has loaded. Until then,
+ * and when the photo cannot be loaded, the initials show, so there is never a
+ * blank grey square, and the box is the same size either way, so the page does
+ * not move while photos arrive.
+ */
+function Face({ name, photoUrl, alt, eager = false, onLoad, boxStyle, imgStyle, imgData, className }: {
+  name: string
+  photoUrl?: string | null
+  alt: string
+  eager?: boolean
+  onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void
+  boxStyle?: CSSProperties
+  imgStyle?: CSSProperties
+  imgData?: Record<string, string | number | undefined>
+  className?: string
+}) {
+  const [failed, setFailed] = useState<string | null>(null)
+  const shown = photoUrl && failed !== photoUrl ? photoUrl : null
+  return (
+    <span style={boxStyle} className={cn(PLACEHOLDER, 'relative block overflow-hidden', className)}>
+      <span aria-hidden="true" className="flex size-full items-center justify-center">{initials(name)}</span>
+      {shown && (
+        <img src={shown} alt={alt} loading={eager ? 'eager' : 'lazy'} onLoad={onLoad} onError={() => setFailed(shown)} style={imgStyle} {...imgData}
+          className="absolute inset-0 size-full object-cover object-[50%_20%]" />
+      )}
+    </span>
+  )
+}
 
 export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
   name: string
@@ -30,19 +61,7 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
   size?: number
   className?: string
 }) {
-  const style = { width: size, height: size }
-  if (photoUrl) {
-    return (
-      <img src={photoUrl} alt={name} width={size} height={size} loading="lazy" style={style}
-        className={cn('flex-shrink-0 rounded-full object-cover ring-2 ring-lca-gold/40', className)} />
-    )
-  }
-  return (
-    <span aria-hidden style={style}
-      className={cn(PLACEHOLDER, 'flex-shrink-0 rounded-full text-sm', className)}>
-      {initials(name)}
-    </span>
-  )
+  return <Face name={name} photoUrl={photoUrl} alt={name} boxStyle={{ width: size, height: size }} className={cn('flex-shrink-0 rounded-full text-sm', className)} />
 }
 
 /**
@@ -63,26 +82,21 @@ export function OfficerPortrait({ name, photoUrl, className, eager = false, capT
    * pixels to each of the page's (most phones and laptops) has a real pixel
    * of the photo for each of its own and the picture stays sharp rather than
    * stretched. A smaller photo makes a smaller picture, never a blurred one.
+   * The box keeps its full size until then, and photos are stored at up to 720
+   * pixels, so only an original smaller than twice the box is ever drawn smaller.
    */
   capToPhoto?: boolean
 }) {
   const [photoWidth, setPhotoWidth] = useState<{ url: string; width: number } | null>(null)
-  if (photoUrl) {
-    const read = (event: SyntheticEvent<HTMLImageElement>) => {
-      const width = event.currentTarget.naturalWidth
-      if (width > 0) setPhotoWidth({ url: photoUrl, width })
-    }
-    const cap = capToPhoto && photoWidth?.url === photoUrl ? { maxWidth: `${Math.max(1, Math.floor(photoWidth.width / 2))}px` } : undefined
-    return (
-      <img src={photoUrl} alt="" loading={eager ? 'eager' : 'lazy'} onLoad={capToPhoto ? read : undefined} style={cap}
-        data-photo-width={capToPhoto && photoWidth?.url === photoUrl ? photoWidth.width : undefined}
-        className={cn('block bg-ink/10 object-cover object-[50%_20%]', className)} />
-    )
+  const read = (event: SyntheticEvent<HTMLImageElement>) => {
+    const width = event.currentTarget.naturalWidth
+    if (width > 0 && photoUrl) setPhotoWidth({ url: photoUrl, width })
   }
+  const measured = capToPhoto && photoUrl && photoWidth?.url === photoUrl ? photoWidth.width : undefined
+  const cap = measured === undefined ? undefined : { maxWidth: `${Math.max(1, Math.floor(measured / 2))}px` }
   return (
-    <span aria-hidden className={cn(PLACEHOLDER, 'text-2xl', className)}>
-      {initials(name)}
-    </span>
+    <Face name={name} photoUrl={photoUrl} alt="" eager={eager} onLoad={capToPhoto ? read : undefined} boxStyle={cap} imgStyle={cap}
+      imgData={{ 'data-photo-width': measured }} className={cn('text-2xl', className)} />
   )
 }
 
