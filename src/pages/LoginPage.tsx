@@ -136,7 +136,9 @@ export function LoginPage() {
               <CardDescription>
                 {challengeFactorId
                   ? 'Open your authenticator app and enter the six-digit code for LCA.'
-                  : 'Enter your email and password to sign in to your account.'}
+                  : FEATURES.joinPath && /^\/(renew|join)(\?|$)/.test(redirectTo)
+                    ? "Sign in to finish your membership. You'll come straight back to pay."
+                    : 'Enter your email and password to sign in to your account.'}
               </CardDescription>
             </CardHeader>
 
