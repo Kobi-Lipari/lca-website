@@ -182,6 +182,9 @@ const LAZY_AUTH = ['lazyAuth'] as const
 /** The guided join and renew path at /join and /renew: off until turned on by hand. Site only. */
 const JOIN_PATH = ['joinPath'] as const
 
+/** Questions parents ask on today's Scholastic page: off until the scholastic chair has checked the answers. Site only. */
+const PARENT_GUIDE = ['parentGuide'] as const
+
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 
@@ -196,6 +199,13 @@ describe('feature switches', () => {
 
   it.each(JOIN_PATH)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(PARENT_GUIDE)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(false)
   })
 
