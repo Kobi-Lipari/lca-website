@@ -26,8 +26,8 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 
 import { getClubsFromOrigin, type ApiClubDirectoryItem } from '@/lib/api'
 import { directoryRowsOf } from '@/areas/clubs/directoryRows'
-import { DIRECTORY_TITLE, FAILED, LOADING, SLOW, SLOW_AFTER_MS, TRY_AGAIN } from '@/areas/clubs/directoryWords'
-import { PageHold } from '@/components/layout/PageHold'
+import { FAILED, LOADING, SLOW, SLOW_AFTER_MS, TRY_AGAIN } from '@/areas/clubs/directoryWords'
+import { DirectoryLoading } from '@/areas/clubs/components/DirectoryLoading'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 const Directory = lazy(() => import('@/areas/clubs/components/ClubDirectory').then((m) => ({ default: m.ClubDirectory })))
@@ -39,28 +39,18 @@ type State =
   | { kind: 'today' }
   | { kind: 'directory'; clubs: ApiClubDirectoryItem[] }
 
-/** The words while the list is not there, with the way to ask again once it is slow or has failed. */
+/** The page while the list is not there: its header and the places for the controls, the map and the cards at once, with the words, and the way to ask again once it is slow or has failed. */
 function Waiting({ words, onRetry, failed = false }: { words: string; onRetry?: () => void; failed?: boolean }) {
-  const frame = 'mx-auto max-w-[1480px] px-4 py-6 sm:px-6'
-  const body = (
-    <>
-      {onRetry && <h1 className="text-2xl font-bold text-ink sm:text-3xl">{DIRECTORY_TITLE}</h1>}
-      <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink">
-        <p>{words}</p>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex min-h-11 items-center rounded-md border border-hairline bg-surface px-3 font-semibold text-ink outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus"
-          >
-            {TRY_AGAIN}
-          </button>
-        )}
-      </div>
-    </>
+  const button = onRetry && (
+    <button
+      type="button"
+      onClick={onRetry}
+      className="inline-flex min-h-11 items-center rounded-md border border-hairline bg-surface px-3 font-semibold text-ink outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus"
+    >
+      {TRY_AGAIN}
+    </button>
   )
-  // While the list comes, the place is held at the window's height and the footer waits (PageHold); a failure is a short page of its own.
-  return failed ? <section className={frame}>{body}</section> : <PageHold as="section" className={frame}>{body}</PageHold>
+  return <DirectoryLoading words={words} button={button} failed={failed} />
 }
 
 export function ClubsIndexPage() {

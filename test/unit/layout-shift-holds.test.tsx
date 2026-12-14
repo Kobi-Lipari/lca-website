@@ -56,7 +56,7 @@ describe('PageHold', () => {
   })
 
   it('is what the pages that wait for their data draw', () => {
-    for (const file of ['src/pages/ClubsIndexPage.tsx', 'src/pages/NewsFeedPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/layouts/HeritageLayout.tsx', 'src/components/SocialFeed.tsx']) {
+    for (const file of ['src/areas/clubs/components/DirectoryLoading.tsx', 'src/pages/NewsFeedPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/layouts/HeritageLayout.tsx', 'src/components/SocialFeed.tsx']) {
       expect(read(file), file).toContain('<PageHold')
     }
     expect(read('src/pages/NewsPage.tsx')).toContain('<SocialFeed variant="full" limit={9} hold />')
