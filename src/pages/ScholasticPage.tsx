@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { GlossaryLink } from '@/areas/glossary'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
 import { ParentQuestions } from '@/areas/events/components/ParentQuestions'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
@@ -174,9 +175,8 @@ function ScholasticPageToday() {
               >
                 <h3 className="font-semibold text-ink">K-12 rated play</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA-sanctioned scholastic tournaments are US Chess rated and open to players
-                  from kindergarten through grade 12. Sections are organized by grade level to ensure fair,
-                  age-appropriate competition.
+                  <GlossaryLink id="sanctioned">LCA-sanctioned</GlossaryLink> scholastic tournaments are <GlossaryLink id="rated">US Chess rated</GlossaryLink> and open to players
+                  from kindergarten through grade 12. <GlossaryLink id="section">Sections</GlossaryLink> are set by grade, so children play others close to their own age.
                 </p>
               </div>
 
@@ -186,7 +186,7 @@ function ScholasticPageToday() {
               >
                 <h3 className="font-semibold text-ink">National recognition</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA helps K-12 players qualify to play in tournaments nationally. Be on the lookout for our Tournament of Champions Qualifiers.
+                  LCA helps K-12 players earn a place in national tournaments. Watch for our Tournament of Champions qualifying events.
                 </p>
               </div>
 

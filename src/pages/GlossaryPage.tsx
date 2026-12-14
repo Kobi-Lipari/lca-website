@@ -4,7 +4,7 @@
 // a page can link to it.
 import { PageHero } from '@/components/PageHero'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { GLOSSARY_ENTRIES } from '@/areas/glossary/words'
+import { GLOSSARY_ENTRIES } from '@/areas/glossary'
 
 export function GlossaryPage() {
   usePageTitle('Chess words')
