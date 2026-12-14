@@ -11,6 +11,7 @@ import { eventJsonLd } from '../../../domain/events/jsonLd'
 import { dateIsConfirmed, partnerDates } from '../../../domain/events/partnerPage'
 import { MANUAL_EVENTS_ON, readManualListing } from '../../utils/events/external'
 import { pageAddress, withLinkPreview } from '../../utils/events/linkPreview'
+import { settingOn } from '../../utils/siteSettings'
 
 interface PartnerPreviewRow {
   name: string
@@ -31,7 +32,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
          FROM clearinghouse
         WHERE (slug = ? OR id = ?) AND is_lca = 0`,
     ).bind(slug, slug).first<PartnerPreviewRow>()
-    const found = p ?? (MANUAL_EVENTS_ON ? ((await readManualListing(context.env.DB, slug)) as PartnerPreviewRow | null) : null)
+    const found = p ?? (MANUAL_EVENTS_ON && (await settingOn(context.env.DB, 'repEvents')) ? ((await readManualListing(context.env.DB, slug)) as PartnerPreviewRow | null) : null)
     if (!found) return shell
 
     const where = [found.venue, [found.city, found.state].filter(Boolean).join(', ')].filter(Boolean).join(', ')

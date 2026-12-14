@@ -51,7 +51,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 68 with the household checkout (WS06): src/pages/HouseholdCheckoutPage.tsx, /tournaments/:id/register, behind householdCheckout, and the admin's src/pages/AdminHouseholdOrdersPage.tsx, /admin/household-orders.
     // 69 with the Run a tournament page: src/pages/RunTournamentPage.tsx, /run-a-tournament, a public page.
     // 71 with the guided join and renew path behind joinPath: src/pages/JoinPathPage.tsx's JoinPage (/join) and RenewPage (/renew).
-    expect(pages.length).toBe(71)
+    // 72 with Admin's Site settings page: src/pages/AdminSiteSettingsPage.tsx, /admin/site-settings, behind siteSettings.
+    expect(pages.length).toBe(72)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

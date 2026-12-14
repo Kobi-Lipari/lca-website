@@ -28,6 +28,7 @@ import { FEED_STALE_REPORT_ON } from '../utils/feedStale'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../utils/response'
 import { feedStaleReportRequestSchema, type FeedName, type FeedStaleReportResponse } from '../../domain/contracts/feedStale'
 import { savedDay } from '../../domain/feeds/savedDay'
+import { settingOn } from '../utils/siteSettings'
 
 /** support_tickets.kind of the report. */
 export const FEED_STALE_KIND = 'feed_stale'
@@ -62,6 +63,7 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!FEED_STALE_REPORT_ON) return errorResponse('Not found', 404)
   const { env, request } = context
+  if (!(await settingOn(env.DB, 'feedStaleNote'))) return errorResponse('Not found', 404)
 
   const body = await parseBody(request, feedStaleReportRequestSchema)
   if (body instanceof Response) return body

@@ -34,6 +34,7 @@ import { useLivePoll } from '@/hooks/useLivePoll'
 import { AuthContext, useAuth } from '@/contexts/auth-context'
 import { loadPrintCopy, savePrintCopy } from '@/areas/workspace/printCopy'
 import { formatTime } from '@domain/format'
+import { useSiteEventSetting } from '@/lib/siteSettings'
 
 type What = 'pairings' | 'alpha' | 'standings' | 'crosstable' | 'scoresheets' | 'blank'
 
@@ -345,5 +346,6 @@ function PrintKitPage({ offlineCopy }: { offlineCopy: boolean }) {
 
 /** `offlineCopy` turns the offline copy on for the accessibility test build's fixture route; the site's own route leaves it to consoleOutbox. */
 export function TournamentPrintPage({ offlineCopy = false }: { offlineCopy?: boolean } = {}) {
-  return FEATURES.newLive ? <PrintKitPage offlineCopy={offlineCopy} /> : <TodaysPrintPage offlineCopy={offlineCopy} />
+  const { id } = useParams()
+  return useSiteEventSetting('live', id ?? null) ? <PrintKitPage offlineCopy={offlineCopy} /> : <TodaysPrintPage offlineCopy={offlineCopy} />
 }

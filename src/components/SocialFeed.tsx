@@ -48,6 +48,7 @@ import {
   type SocialPost,
   withoutBroken,
 } from '@domain/news/socialFeed'
+import { useSiteSwitch } from '@/lib/siteSettings'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 
@@ -75,12 +76,14 @@ async function read<T>(url: string): Promise<Answer<T>> {
 
 /** Both feeds, mixed. Instagram is asked only while its switch is on. */
 function useSocialFeed(limit: number): FeedState {
+  // Admin's Site settings can take Instagram away while its switch is on.
+  const instagramOn = useSiteSwitch('instagram')
   const [state, setState] = useState<FeedState>({ posts: null, failed: false, savedAt: { facebook: null, instagram: null } })
   useEffect(() => {
     let cancelled = false
     Promise.all([
       read<FacebookFeedItem>(`/api/facebook-posts?limit=${limit}`),
-      FEATURES.instagram ? read<InstagramFeedItem>(`/api/instagram-posts?limit=${Math.min(limit, 12)}`) : Promise.resolve(null),
+      instagramOn ? read<InstagramFeedItem>(`/api/instagram-posts?limit=${Math.min(limit, 12)}`) : Promise.resolve(null),
     ]).then(([facebook, instagram]) => {
       if (cancelled) return
       const fb = (facebook?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromFacebook)
@@ -94,7 +97,7 @@ function useSocialFeed(limit: number): FeedState {
     return () => {
       cancelled = true
     }
-  }, [limit])
+  }, [limit, instagramOn])
   return state
 }
 
@@ -288,7 +291,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
   const onBroken = useCallback((src: string) => setBroken((before) => (before.has(src) ? before : new Set(before).add(src))), [])
   const posts = useMemo(() => (fetched ? withoutBroken(fetched, broken) : null), [fetched, broken])
-  const instagram = FEATURES.instagram
+  const instagram = useSiteSwitch('instagram')
 
   if (variant === 'compact') {
     return (
