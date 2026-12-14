@@ -690,15 +690,53 @@ export function makeClubsServer(): void {
   console.log(`[a11y setup] make ${A11Y_CLUBS_SERVER}: done in ${((Date.now() - started) / 1000).toFixed(1)} s`)
 }
 
+/**
+ * The builds a run asks for, by the project names in LCA_PW_PROJECTS, a
+ * comma separated list as playwright.config.ts keeps it, so CI can give each
+ * of its accessibility jobs a few builds of its own. Every build when the
+ * list is unset or "all", or when a name in it holds a *, as the config
+ * starts every server then. Names of other projects are passed over. Throws
+ * for a name that starts with a11y and names no build, and for a list that
+ * names no build at all, so a slip never builds nothing. For example:
+ *   LCA_PW_PROJECTS=a11y-clubs,a11y-tournaments node --no-warnings --experimental-strip-types test/a11y/global-setup.ts
+ */
+export function selectedVariants(saved: string | undefined = process.env.LCA_PW_PROJECTS): AnyA11yVariant[] {
+  if (saved === undefined || saved === '' || saved === 'all') return [...A11Y_ALL_VARIANTS]
+  const names = saved.split(',').map((name) => name.trim()).filter(Boolean)
+  if (names.some((name) => name.includes('*'))) return [...A11Y_ALL_VARIANTS]
+  const known = A11Y_ALL_VARIANTS.map((variant) => variant.name as string)
+  const unknown = names.filter((name) => name.startsWith('a11y') && !known.includes(name))
+  if (unknown.length > 0) throw new Error(`[a11y setup] LCA_PW_PROJECTS names ${unknown.join(', ')}, which is no accessibility build. Stopping.`)
+  const chosen = A11Y_ALL_VARIANTS.filter((variant) => names.includes(variant.name))
+  if (chosen.length === 0) throw new Error(`[a11y setup] LCA_PW_PROJECTS (${saved}) names no accessibility build. Stopping.`)
+  return chosen
+}
+
+/**
+ * The builds made for those asked for, each with its database: each of them,
+ * and both a11y-on and a11y-off when either is asked for, because
+ * builds.spec.ts in each of the two checks that the other's folder holds
+ * different files, and signed-in-edges.spec.ts visits the other's server,
+ * which playwright.config.ts starts with it.
+ */
+export function variantsToBuild(chosen: readonly AnyA11yVariant[]): AnyA11yVariant[] {
+  const pair = A11Y_VARIANTS.map((variant) => variant.name as string)
+  const wantsPair = chosen.some((variant) => pair.includes(variant.name))
+  return A11Y_ALL_VARIANTS.filter((variant) => chosen.includes(variant) || (wantsPair && pair.includes(variant.name)))
+}
+
 export default async function globalSetup(): Promise<void> {
   for (const path of [VITE, WRANGLER]) {
     if (!existsSync(path)) throw new Error(`[a11y setup] ${path} is missing. Run npm ci first.`)
   }
-  for (const variant of A11Y_ALL_VARIANTS) buildVariant(variant)
+  const chosen = selectedVariants()
+  console.log(`[a11y setup] builds asked for: ${chosen.map((variant) => variant.name).join(', ')}`)
+  const built = variantsToBuild(chosen)
+  for (const variant of built) buildVariant(variant)
   // Whatever an earlier run left, the old shared database included, goes first.
   rmSync(join(ROOT, A11Y_PERSIST), { recursive: true, force: true })
-  for (const variant of A11Y_ALL_VARIANTS) buildDatabase(variant)
-  makeClubsServer()
+  for (const variant of built) buildDatabase(variant)
+  if (chosen.includes(A11Y_CLUBS_VARIANT)) makeClubsServer()
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
