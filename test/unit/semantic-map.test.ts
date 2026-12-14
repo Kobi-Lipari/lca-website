@@ -796,9 +796,11 @@ describe('the status map: the TSX files match it', () => {
       ],
       'src/pages/TournamentDetailPage.tsx': ['bg-blue-500/20', 'bg-emerald-500/20', 'bg-emerald-500/20', 'text-blue-200', 'text-emerald-300', 'text-emerald-300'],
       'src/pages/TournamentManagePage.tsx': [
-        'bg-emerald-500/20', 'bg-green-500/20', 'bg-red-500/20', 'hover:border-emerald-600/50',
+        'bg-emerald-500/20', 'bg-green-500/20', 'bg-red-500/20',
         'text-emerald-300', 'text-green-300', 'text-red-300',
       ],
+      // The check-in toggle's hover line is on the manage page's Registration tab, in a file of its own.
+      'src/pages/tournamentManage/ManageRegistrationTab.tsx': ['hover:border-emerald-600/50'],
       // The rating and score on the pairing sheet take text-quiet-600: a printed page takes the light look.
       'src/pages/TournamentPrintPage.tsx': ['border-gray-300', 'border-gray-300'],
       'src/pages/TournamentsPage.tsx': ['bg-slate-400', 'bg-slate-400', 'bg-slate-500'],

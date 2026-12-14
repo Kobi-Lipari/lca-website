@@ -227,7 +227,8 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     for (const file of [membership, manage, family]) expect(words, file).toContain(`\`${file}\``)
     expect(read(membership)).toContain(THE_ID)
     expect(read(membership)).toContain(`Add your ${THE_ID} to your profile`)
-    expect(read(manage)).toContain('US Chess-rated events')
+    // The words are on the manage page's Details tab, which moved into a file of its own.
+    expect(read('src/pages/tournamentManage/ManageDetailsTab.tsx')).toContain('US Chess-rated events')
     expect(read(PAGE)).toContain('<FamilyRegistrationPanel')
     // The record named the panel as still printing the old initials; the change that made the US Chess search box's
     // words the default everywhere took them out of it, so it now prints US Chess.
