@@ -50,6 +50,7 @@ import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../auth'
 import { jsonResponse } from '../response'
 import { loadSchedulesFor, roundScheduleResponse } from './schedulesRepo'
+import { settingOnFor, settingsApply } from '../siteSettings'
 
 /** How the answer is kept: by nobody. */
 export const EVENT_MODE_CACHE_CONTROL = 'private, no-store'
@@ -329,12 +330,23 @@ export async function buildEventModeItems(
 }
 
 /** GET /api/me/event-mode: 401 when signed out, 204 with nothing to show, 304 when the caller's copy is current. */
+/** The items whose event the event-day card is on for in Site settings. */
+async function keepEventDayCards<T extends { tournamentId: string }>(db: D1Database, items: T[]): Promise<T[]> {
+  const kept: T[] = []
+  for (const item of items) if (await settingOnFor(db, 'eventDayCard', item.tournamentId)) kept.push(item)
+  return kept
+}
+
 export async function answerEventMode(context: Parameters<PagesFunction<Env>>[0]): Promise<Response> {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const headers = { 'Cache-Control': EVENT_MODE_CACHE_CONTROL }
 
-  const items = await buildEventModeItems(context.env, authed.member, Date.now())
+  const built = await buildEventModeItems(context.env, authed.member, Date.now())
+  // Admin's Site settings choose the events the card is on for; with them off, every event is answered as before.
+  const items = (await settingsApply(context.env.DB))
+    ? await keepEventDayCards(context.env.DB, built)
+    : built
   if (items.length === 0) return new Response(null, { status: 204, headers })
 
   const body: EventModeResponse = { items, pollSeconds: pollSecondsForAll(items.map((i) => i.phase)) }

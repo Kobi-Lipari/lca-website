@@ -1,0 +1,145 @@
+// domain/settings/siteSettings.ts
+//
+// The settings on Admin's Site settings page (siteSettings in src/lib/features.ts): their names, their words, and the
+// one rule both the server and the page use to say whether a setting is on.
+//
+// A setting is one of two kinds:
+// - a plain switch, stored 'on' or 'off';
+// - a setting chosen per event, stored 'off', 'all' or 'chosen', with the chosen events' ids.
+//
+// Each setting sits under a switch the site is built with (its "build switch"). The build switch has the last word:
+// a setting works only where its build switch allows it. A setting nobody has changed has no stored value and runs as
+// its build switch says, so the site runs exactly as it did before the page existed until someone changes one. The
+// one setting with no build switch is the pause of all newsletter and group email, which is off until someone pauses.
+
+export const SETTING_NAMES = [
+  'emailPaused',
+  'rosterShortNames',
+  'repEvents',
+  'eventDayCard',
+  'live',
+  'memberImport',
+  'feedStaleNote',
+  'instagram',
+] as const
+
+export type SettingName = (typeof SETTING_NAMES)[number]
+
+/** The settings chosen per event. */
+export const PER_EVENT_SETTINGS = ['eventDayCard', 'live'] as const satisfies readonly SettingName[]
+export type PerEventSetting = (typeof PER_EVENT_SETTINGS)[number]
+
+export const isPerEvent = (name: SettingName): name is PerEventSetting => (PER_EVENT_SETTINGS as readonly string[]).includes(name)
+
+export type SwitchValue = 'on' | 'off'
+export type PerEventValue = 'off' | 'all' | 'chosen'
+export type SettingValue = SwitchValue | PerEventValue
+
+export const SWITCH_VALUES: readonly SwitchValue[] = ['on', 'off']
+export const PER_EVENT_VALUES: readonly PerEventValue[] = ['off', 'all', 'chosen']
+
+/** The most events a setting chosen per event may name. */
+export const MAX_CHOSEN_EVENTS = 50
+
+/** The most characters a reason may have. */
+export const MAX_REASON = 300
+
+/** A stored setting: its value and, for a setting chosen per event, the events it is on for. */
+export interface StoredSetting {
+  value: SettingValue
+  events: string[]
+}
+
+export type SettingGroup = 'Email' | 'Privacy' | 'Events' | 'Members' | 'News'
+
+export interface SettingWords {
+  group: SettingGroup
+  label: string
+  /** One line on what the setting does when it is on. */
+  help: string
+}
+
+export const SETTING_WORDS: Record<SettingName, SettingWords> = {
+  emailPaused: {
+    group: 'Email',
+    label: 'Pause all newsletter and group email',
+    help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later. They wait and go out once sends are turned back on.',
+  },
+  rosterShortNames: {
+    group: 'Privacy',
+    label: 'Children on rosters as first name and last initial',
+    help: 'Public entry lists show each player as a first name and last initial. Directors and admins still see full names.',
+  },
+  repEvents: {
+    group: 'Events',
+    label: 'Club and regional reps can post events',
+    help: 'Club reps and regional representatives can add tournaments the US Chess feed does not carry, and added events show on Tournaments, the home page and the calendar.',
+  },
+  eventDayCard: {
+    group: 'Events',
+    label: 'Event-day card',
+    help: "Members entered in an event see its day card on My card: their section, round times and pairings.",
+  },
+  live: {
+    group: 'Events',
+    label: 'Live tournament pages',
+    help: 'Pairings, standings and the hall screen update live, and only rounds a director has published are public.',
+  },
+  memberImport: {
+    group: 'Members',
+    label: 'Past member import',
+    help: 'Admins can add past members from a list. Accounts already added can still finish their profile while this is off.',
+  },
+  feedStaleNote: {
+    group: 'News',
+    label: 'Note when the Facebook feed is out of date',
+    help: 'When the home page feed can only show saved posts, it says so and lets a visitor tell the webmaster.',
+  },
+  instagram: {
+    group: 'News',
+    label: 'Instagram posts in the news feed',
+    help: 'The home page and News show LCA Instagram posts beside Facebook.',
+  },
+}
+
+/** The value a setting nobody has changed runs with: its build switch's. */
+export function defaultValue(name: SettingName, build: boolean): SettingValue {
+  if (name === 'emailPaused') return 'off'
+  if (isPerEvent(name)) return build ? 'all' : 'off'
+  return build ? 'on' : 'off'
+}
+
+/** Whether a value is one this setting can hold. */
+export function validValue(name: SettingName, value: string): value is SettingValue {
+  return isPerEvent(name) ? (PER_EVENT_VALUES as readonly string[]).includes(value) : (SWITCH_VALUES as readonly string[]).includes(value)
+}
+
+/** The stored value, or the build switch's when nobody has changed the setting. */
+export function valueOf(name: SettingName, build: boolean, stored: StoredSetting | undefined): StoredSetting {
+  return stored ?? { value: defaultValue(name, build), events: [] }
+}
+
+/**
+ * Whether a plain switch is on: its build switch must allow it, and then its stored value decides. The pause of email
+ * has no build switch, so only its stored value decides.
+ */
+export function switchOn(name: Exclude<SettingName, PerEventSetting>, build: boolean, stored: StoredSetting | undefined): boolean {
+  if (name !== 'emailPaused' && !build) return false
+  return valueOf(name, build, stored).value === 'on'
+}
+
+/** Whether a setting chosen per event is on for one event: its build switch must allow it, then its value decides. */
+export function eventOn(name: PerEventSetting, build: boolean, stored: StoredSetting | undefined, tournamentId: string): boolean {
+  if (!build) return false
+  const { value, events } = valueOf(name, build, stored)
+  return value === 'all' || (value === 'chosen' && events.includes(tournamentId))
+}
+
+/** A value in words for the page and the log: "On", "Off", "All events" or "3 chosen events". */
+export function valueWords(value: string, events: readonly string[] = []): string {
+  if (value === 'on') return 'On'
+  if (value === 'off') return 'Off'
+  if (value === 'all') return 'All events'
+  if (value === 'chosen') return events.length === 1 ? '1 chosen event' : `${events.length} chosen events`
+  return value
+}

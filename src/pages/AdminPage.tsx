@@ -90,6 +90,7 @@ import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
+import { useSiteSwitch } from '@/lib/siteSettings'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -351,8 +352,19 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
     case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
     case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingSection /></>
     case 'support': return <AdminSupportPage embedded />
-    case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." /><AuditLogPanel /></>
+    case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." />{FEATURES.siteSettings && <SiteSettingsLink />}<AuditLogPanel /></>
   }
+}
+
+/** The way to Site settings (siteSettings), for an LCA admin only: the page and its routes are theirs alone. */
+function SiteSettingsLink() {
+  const { member } = useAuth()
+  if (member?.role !== 'lca_admin') return null
+  return (
+    <p className="mb-5 text-sm">
+      <Link to="/admin/site-settings" className="font-semibold underline underline-offset-2">Site settings</Link>: turn parts of the site on and off, with the log of every change.
+    </p>
+  )
 }
 
 function ErrorNote({ error }: { error: string | null }) {
@@ -414,7 +426,8 @@ function MembersSection() {
     return () => clearTimeout(timer)
   }, [deleteNote, deleting])
   // Admin's "Add past members" (memberImport): an LCA admin who is not view-only, as the server allows.
-  const canImport = FEATURES.memberImport && !viewOnly && role === 'lca_admin'
+  const importOn = useSiteSwitch('memberImport')
+  const canImport = importOn && !viewOnly && role === 'lca_admin'
   const canInvite = FEATURES.selfServeAdmin && !viewOnly && role === 'lca_admin'
   const [inviteOpen, setInviteOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)

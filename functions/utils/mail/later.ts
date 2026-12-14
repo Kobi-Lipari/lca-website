@@ -109,6 +109,7 @@ import { MailLinkKeyMissing } from './links'
 import { LIST_ALONE, createLetterCampaign, listCounts } from './lists'
 import { parseChoice, startedHashes, storedExtrasAllowed } from './schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_TOURNAMENTS_ON } from './switches'
+import { emailPaused } from '../siteSettingsRead'
 
 /** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
 export const LATER_JOB = 'five_minute:newsletter_later'
@@ -151,6 +152,8 @@ const DUE = `i.campaign_id IS NULL AND i.set_aside_at IS NULL AND i.pinned_name 
 
 /** Whether a letter of the list is due now: one indexed read, nothing written. */
 export async function letterDue(db: D1Database, listId: string = NEWSLETTER_LIST_ID): Promise<boolean> {
+  // Paused in Site settings: a letter whose time has come waits, and goes at the first run after sends are back on.
+  if (await emailPaused(db)) return false
   const row = await db.prepare(`SELECT 1 AS due FROM newsletter_issues i WHERE i.list_id = ?1 AND ${DUE} LIMIT 1`).bind(listId).first()
   return row !== null
 }
