@@ -798,7 +798,8 @@ describe('the checked check-in toggle keeps its white words at 4.5:1 (step 24)',
         expect(utilities, s.text).toContain('text-white')
       }
     }
-    expect(found).toEqual(['src/pages/TournamentManagePage.tsx'])
+    // The check-in toggle is on the manage page's Registration tab, in a file of its own.
+    expect(found).toEqual(['src/pages/tournamentManage/ManageRegistrationTab.tsx'])
   })
 })
 
