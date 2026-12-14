@@ -7,7 +7,7 @@
 // details", names no time, runs only in the summer or meets every other week
 // gives nothing, so a card never says a club meets when its words do not.
 // Plain functions, tested without a browser.
-import { zonedParts } from '../format/date'
+import { zonedParts, WEEKDAYS as WEEKDAY_SHORT } from '../format/date'
 
 /** One regular meeting: the weekday (0 for Sunday), which Sundays-of-the-month it falls on (empty for every one) and the start time. */
 export interface Meeting {
@@ -104,8 +104,6 @@ export interface ClubMeeting {
   /** "Tonight, 7:00 PM", "Today, 10:00 AM" or "Sat, 10:00 AM". */
   when: string
 }
-
-const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** The words for a meeting's time: Tonight (from 5:00 PM) or Today for today's, the weekday for another day. */
 export function meetingWords(day: string, hour: number, minute: number, today: string): string {

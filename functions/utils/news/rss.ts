@@ -5,6 +5,7 @@
 // mirrored post with no page are never in it. Built as text here so a test can
 // read it without a server.
 import { pagePostWhere } from './readers'
+import { WEEKDAYS, MONTHS } from '../../../domain/format/date'
 
 export interface FeedItem {
   slug: string
@@ -13,9 +14,6 @@ export interface FeedItem {
   published_at: string | null
   created_at: string
 }
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** Characters XML cannot carry as text, written as entities; control characters dropped. */
 export function xmlText(value: string): string {

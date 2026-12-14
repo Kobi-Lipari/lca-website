@@ -1,6 +1,6 @@
 // domain/news/months.ts — a month's heading for Latest's groups: "October 2026".
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+import { LONG_MONTHS as MONTHS } from '../format/date'
 
 /** "2026-10-01" gives "October 2026"; anything unreadable gives its own text back. */
 export function monthHeading(iso: string): string {

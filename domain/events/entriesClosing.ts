@@ -5,7 +5,7 @@
 // A close time is a Louisiana wall-clock time as the director set it, "2026-12-17 23:59",
 // or a bare day, which means the end of that day. An event that is full, that is not open
 // for entry, that is not the LCA's own or that has no close time is never picked.
-import { zonedParts } from '../format/date'
+import { zonedParts, MONTHS as SHORT_MONTHS, WEEKDAYS as SHORT_WEEKDAYS } from '../format/date'
 import { timeWords } from '../clubs/meetingTimes'
 import { addDays, centralDay, longWeekday } from './weekendCard'
 
@@ -24,9 +24,6 @@ export interface ClosingEvent {
 
 /** How far ahead a close counts as soon. */
 export const CLOSING_DAYS = 7
-
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
-const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 /** The close of an event as a day and a time, a bare day meaning the end of it; null when it has none that can be read. */
 export function closeOf(e: Pick<ClosingEvent, 'registration_closes_at' | 'registration_deadline'>): { day: string; hour: number; minute: number; endOfDay: boolean } | null {

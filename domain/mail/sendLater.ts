@@ -38,13 +38,7 @@
 //   that waits, as Sent shows it.
 
 import { lcaTimeToMs } from '../format/centralTime'
-import { zonedParts } from '../format/date'
-
-const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const LONG_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-] as const
+import { zonedParts, LONG_WEEKDAYS, LONG_MONTHS } from '../format/date'
 
 const MINUTE_MS = 60_000
 

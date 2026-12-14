@@ -21,7 +21,7 @@
 // functions/utils/email.ts. test/unit/mail-event-facts.test.ts and
 // test/unit/announce-requests.test.ts hold it.
 
-import { formatDate, zonedParts } from '../format/date'
+import { formatDate, zonedParts, LONG_WEEKDAYS as WEEKDAYS_LONG, LONG_MONTHS as MONTHS_LONG } from '../format/date'
 
 /** Asked, being written, sent, withdrawn by the representative, or declined by LCA. */
 export const ANNOUNCE_REQUEST_STATUSES = ['asked', 'being_written', 'sent', 'withdrawn', 'declined'] as const
@@ -52,9 +52,6 @@ export const DECLINED_FOOTER = 'You get this because you asked LCA to announce t
 
 /** Whether a text is one of DECLINE_REASONS exactly. */
 export const isDeclineReason = (text: unknown): text is DeclineReason => typeof text === 'string' && (DECLINE_REASONS as readonly string[]).includes(text)
-
-const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** A stored time (UTC, as datetime('now') writes it) as its Central day in full words: "Saturday, January 9, 2027"; '' for one not read. */
 export function longDay(stored: string | number | Date): string {
