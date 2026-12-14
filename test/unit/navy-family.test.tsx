@@ -206,10 +206,16 @@ describe('the Menu sheet, with navyFamily on', () => {
     expect(sheet.querySelector('[data-slot="menu-sheet-bar"]')?.textContent).toContain('Chess Association')
   })
 
-  it('keeps the tiles with the switch off', () => {
+  it('lists the same rows with the switch off, Champions after News, and the bar\'s own lockup in place of the family\'s', () => {
     draw(<MobileMenu open onOpenChange={() => {}} shape="full" id="menu-sheet" returnFocus={() => null} onDonate={() => {}} />)
     const sheet = screen.getByRole('dialog', { name: 'Menu' })
-    expect(sheet.querySelectorAll('[data-slot="menu-sheet-tile"]').length).toBeGreaterThan(0)
-    expect(sheet.querySelectorAll('[data-slot="menu-sheet-row"]')).toHaveLength(0)
+    const rows = [...sheet.querySelectorAll('[data-slot="menu-sheet-row"]')].map((row) => row.getAttribute('data-section'))
+    expect(rows.indexOf('champions')).toBe(rows.indexOf('news') + 1)
+    expect(sheet.querySelectorAll('[data-slot="menu-sheet-tile"]')).toHaveLength(0)
+    const bar = sheet.querySelector('[data-slot="menu-sheet-bar"]')!
+    expect(bar.querySelectorAll('[data-slot="lca-mark"]')).toHaveLength(1)
+    expect(bar.querySelector('img[data-slot="lca-logo"]')).toBeNull()
+    expect(bar.textContent).toContain('Louisiana Chess')
+    expect(bar.textContent).not.toContain('The Louisiana')
   })
 })

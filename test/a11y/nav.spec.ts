@@ -1983,15 +1983,8 @@ const SHEET_LIST = 'Sections and links'
 const WAITING_ROWS = ['This weekend', 'Results']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
-/** The sheet's tiles, each its title and its line, as src/lib/nav.ts gives them (decision 118). */
-const SHEET_TILES = [
-  ['Tournaments', 'Calendar, map and results'],
-  ['Clubs', 'Find a club near you'],
-  ['Scholastic', 'Kids and school chess'],
-  ['News', 'Stories and announcements'],
-  ['Membership', 'Join, renew and benefits'],
-  ['About LCA', 'Board, bylaws and minutes'],
-] as const
+/** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
+const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About LCA'] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
 const SHEET_MORE = ['Donate', 'Contact', 'Website Help', 'LCA on Facebook']
 
@@ -2124,9 +2117,8 @@ function sheetRows(sheet: Locator) {
       membership: el.querySelector('[data-slot="menu-sheet-membership"]') ? text(el.querySelector('[data-slot="menu-sheet-membership"]')) : null,
       join: [...el.querySelectorAll('[data-slot="menu-sheet-join"]')].map(text),
       next: el.querySelector('[data-slot="menu-sheet-next"]') ? { words: text(el.querySelector('[data-slot="menu-sheet-next"]')), href: el.querySelector('[data-slot="menu-sheet-next"]')!.getAttribute('href') } : null,
-      tiles: [...el.querySelectorAll('[data-slot="menu-sheet-tile"]')].map((tile) => {
-        const [title, note] = [...tile.querySelectorAll(':scope > span:not([aria-hidden]) > span')].map(text)
-        return { title, note, current: tile.getAttribute('aria-current'), opens: tile.tagName === 'BUTTON' }
+      tiles: [...el.querySelectorAll('[data-slot="menu-sheet-row"][data-section]')].map((tile) => {
+        return { title: text(tile), current: tile.getAttribute('aria-current'), opens: tile.tagName === 'BUTTON' }
       }),
       roles: [...el.querySelectorAll('[data-slot="menu-sheet-roles"] > li')].map(text),
       more: [...el.querySelectorAll('[data-slot="menu-sheet-more"] > li > a, [data-slot="menu-sheet-more"] > li > button')].map((row) => text(row).replace(/ \(opens in a new tab\)$/, '')),
@@ -2139,7 +2131,7 @@ function sheetRows(sheet: Locator) {
 
 /** Opens a tile's second level and waits until it is drawn, with the focus on its Back. */
 async function openLevel(sheet: Locator, title: string) {
-  await sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: title }).first().click()
+  await sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: title }).first().click()
   await expect(sheet.locator('[data-slot="menu-sheet-level"]')).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
 }
@@ -2273,7 +2265,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     // Nothing the header's row holds beside the drawer is in its band twice: Join LCA alone, across the band.
     await expect(sheet.locator('[data-slot="menu-sheet-buttons"] > *')).toHaveText([CHROME_NAMES.joinLca])
     await expect(sheet.getByRole('link', { name: CHROME_NAMES.logIn, exact: true })).toHaveCount(0)
-    await expect(sheet.locator('[data-slot="menu-sheet-tile"]')).toHaveCount(6)
+    await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]')).toHaveCount(7)
     const donate = sheet.locator('[data-slot="menu-sheet-more"] > li').first().locator('button')
     await expect(donate).toHaveText(NEW_NAMES.donate)
     // The second tap: Donate, the first row of the More card.
@@ -2459,8 +2451,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const { sheet } = await openSheet(page)
       const rows = await sheetRows(sheet)
       expect(rows.level, scheme).toBe('top')
-      expect(rows.tiles.map((t) => [t.title, t.note]), scheme).toEqual(SHEET_TILES.map(([title, note]) => [title, note]))
-      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false])
+      expect(rows.tiles.map((t) => t.title), scheme).toEqual([...SHEET_TILES])
+      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false, false])
       expect(rows.tiles.filter((t) => t.current).map((t) => [t.title, t.current]), `${scheme}: Clubs current`).toEqual([['Clubs', 'true']])
       expect(rows.buttons, scheme).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
       expect([rows.membership, rows.join, rows.next, rows.roles], `${scheme}: nothing of an account for someone signed out`).toEqual([null, [], null, []])
@@ -2493,7 +2485,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // Back, then the Tournaments level: no row the build's switches leave out, in either level.
       await sheet.getByRole('button', { name: 'Back', exact: true }).click()
-      await expect(sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' })).toBeFocused()
+      await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
       expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
@@ -2565,7 +2557,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(PAGES['/tournaments'](page)[0], 'the page of the row followed, drawn').toBeVisible()
     opened = await openSheet(page)
     // On the page it opened, the sheet opens at its top with the section's tile current, and its level marks the page's own row.
-    await expect(opened.sheet.locator('[data-slot="menu-sheet-tile"][aria-current]')).toHaveText([/^Tournaments/])
+    await expect(opened.sheet.locator('[data-slot="menu-sheet-row"][data-section][aria-current]')).toHaveText([/^Tournaments/])
     await openLevel(opened.sheet, 'Tournaments')
     await expect(opened.sheet.getByRole('link', { name: /^All of Tournaments/ })).toHaveAttribute('aria-current', 'page')
     await opened.sheet.getByRole('button', { name: 'Back', exact: true }).click()
@@ -2729,7 +2721,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       }
       // On the light ground and its cards, the look's own ring: navy in the light look, gold in dark mode.
       const sheetControls = [
-        sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' }),
+        sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' }),
         sheet.getByRole('link', { name: /^Scholastic/ }),
         sheet.getByRole('button', { name: NEW_NAMES.donate }),
         sheet.getByRole('link', { name: /^LCA on Facebook/ }),

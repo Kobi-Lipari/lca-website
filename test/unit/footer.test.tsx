@@ -352,7 +352,7 @@ describe('one label per destination', () => {
     const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
     const inSheet = words(sheet)
     // Since decision 125 the About tile is a link straight to Governance, so the sheet has no second level to open.
-    const aboutTile = sheet.querySelector('[data-slot="menu-sheet-tile"][data-section="about"]') as HTMLAnchorElement
+    const aboutTile = sheet.querySelector('[data-slot="menu-sheet-row"][data-section="about"]') as HTMLAnchorElement
     expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/governance/board')
     for (const id of IDS) {
       const label = navLabel(id)
@@ -360,7 +360,9 @@ describe('one label per destination', () => {
       expect(holds(inHeader, label), `header: ${label}`).toBe(true)
       expect(holds(inSheet, label), `sheet: ${label}`).toBe(true)
     }
-    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123).
+    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123);
+    // the sheet lists it as its own row, Champions, after News.
+    expect(sheet.querySelector('[data-slot="menu-sheet-row"][data-section="champions"]'), 'sheet: Champions row').not.toBeNull()
     expect(inFooter, 'footer: State Champions').toContain(navLabel('stateChampions'))
     expect(holds(inHeader, navLabel('stateChampions')), 'header: State Champions').toBe(false)
     expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(false)
