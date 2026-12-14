@@ -39,3 +39,21 @@ export function formatTimeControl(text: string | null | undefined): string {
   const words = describeTimeControl(text)
   return words ? `${text.trim()} · ${words}` : text
 }
+
+/**
+ * The time control spelled out for a page read by parents: "G/60+30" is "60 minutes each, plus 30 seconds a move",
+ * "G/90;d5" is "90 minutes each, with a 5 second delay". It reads the same shorthand as describeTimeControl and
+ * gives back text it cannot read unchanged, so a multi-period control or free text is never guessed at.
+ */
+export function spellTimeControl(text: string | null | undefined): string {
+  if (text === null || text === undefined) return ''
+  const m = SINGLE_PERIOD.exec(text.trim())
+  if (!m || Number(m[1]) === 0) return text
+  const [, minutes, plus, inc, delay] = m
+  const units = (n: string, one: string, many: string) => (Number(n) === 1 ? `1 ${one}` : `${Number(n)} ${many}`)
+  let words = `${units(minutes, 'minute', 'minutes')} each`
+  const increment = plus ?? inc
+  if (increment !== undefined) words += `, plus ${units(increment, 'second', 'seconds')} a move`
+  if (delay !== undefined) words += `, with a ${Number(delay)} second delay`
+  return words
+}
