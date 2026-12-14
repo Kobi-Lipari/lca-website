@@ -964,7 +964,7 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Format</dt>
                     <dd className="text-right font-medium">
-                      {tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess rated' : ', unrated'}
+                      {tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}
                     </dd>
                   </div>
                   {tournament.time_control && (

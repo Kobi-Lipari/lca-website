@@ -451,7 +451,7 @@ test.describe('the phone\'s sheet (WS09 step 35)', () => {
     onlyClubs(testInfo)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page, false)
-    await expect(page.getByText('The map is not shown here. Every club is in the list.', { exact: true })).toBeVisible()
+    await expect(page.getByText('There is no map on this page. Every club is in the list below.', { exact: true })).toBeVisible()
     await expect(sheet(page)).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Skip to the list' })).toHaveCount(0)
     expect(await cards(page).count()).toBe(6)

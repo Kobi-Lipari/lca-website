@@ -18,32 +18,28 @@ export function FieldError({ field, problems }: { field: string; problems: reado
 }
 
 /**
- * The summary at the head of a form. Its box is on the page before any words come, so a screen reader reads them out when
- * they arrive; empty, it takes no room. Each line is a link that moves the focus to its field.
+ * The summary at the head of a form, drawn only while something needs a change and read out as an alert when it comes. Each line is a link that moves the focus to its field.
  */
 export function ErrorSummary({ problems }: { problems: readonly FieldProblem[] }) {
+  if (problems.length === 0) return null
   return (
-    <div role="alert" data-slot="error-summary">
-      {problems.length > 0 && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <h2 className="font-semibold">
-            {problems.length === 1 ? 'There is 1 thing to change' : `There are ${problems.length} things to change`}
-          </h2>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5">
-            {problems.map((p) => (
-              <li key={p.field}>
-                <a
-                  href={`#${p.field}`}
-                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:no-underline"
-                  onClick={(e) => { e.preventDefault(); focusField(p.field) }}
-                >
-                  {p.words}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    <div role="alert" data-slot="error-summary" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+      <h2 className="font-semibold">
+        {problems.length === 1 ? 'There is 1 thing to change' : `There are ${problems.length} things to change`}
+      </h2>
+      <ul className="mt-1.5 list-disc space-y-1 pl-5">
+        {problems.map((p) => (
+          <li key={p.field}>
+            <a
+              href={`#${p.field}`}
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:no-underline"
+              onClick={(e) => { e.preventDefault(); focusField(p.field) }}
+            >
+              {p.words}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

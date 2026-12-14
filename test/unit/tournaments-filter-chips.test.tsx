@@ -58,7 +58,7 @@ describe('the filters as data', () => {
     const all = { ...DEFAULT_QUERY, state: 'all' as const }
     expect(activeFilters(all)).toEqual([])
     expect(activeFilters({ ...all, when: '30-days', type: 'scholastic', lcaOnly: true, q: ' knights ' }).map((f) => f.label)).toEqual([
-      'When: Next 30 days', 'Type: Scholastic', 'Type: LCA hosted only', 'Search: knights',
+      'When: Next 30 days', 'Type: Scholastic', 'Type: Run by LCA only', 'Search: knights',
     ])
     expect(activeFilters({ ...all, rated: true, here: true }).length).toBe(0)
     expect(activeFilters({ ...all, rated: true, here: true }, true).map((f) => f.label)).toEqual(['Type: US Chess rated', 'Type: Register on this site'])

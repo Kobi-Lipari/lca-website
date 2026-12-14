@@ -31,7 +31,7 @@ import { A11Y_CLUBS_VARIANT } from './global-setup'
 
 /** The page's words, as src/areas/clubs/directoryWords.ts writes them (test/unit/club-directory.test.tsx reads them from there). */
 const MAP_KEY = 'Solid pin: meeting times listed · Hollow pin: not listed yet · Circle: clubs close together'
-const NO_MAP = 'The map is not shown here. Every club is in the list.'
+const NO_MAP = 'There is no map on this page. Every club is in the list below.'
 const THIN_CARD = 'Schedule not listed · Know when they meet? Suggest an update'
 const WHOLE_STATE = 'All of Louisiana'
 /** The flag that asks the build for the stand-in map, as src/areas/clubs/directoryPins.ts names it. */
