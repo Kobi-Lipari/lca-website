@@ -269,7 +269,8 @@ describe('the join slot beside Donate, the same as the desktop header\'s', () =>
     ['someone signed in whose member is still loading', { user: true, memberLoading: true }, []],
     ['someone signed in whose member could not be read', { user: true }, []],
     ['a member with no membership', { user: true, status: 'none' }, [['Join LCA', '/membership']]],
-    ['a member whose membership has expired', { user: true, status: 'expired', expiry: '2026-06-30' }, [['Renew', '/membership']]],
+    // With joinPath on, Renew opens the guided renewal at /renew.
+    ['a member whose membership has expired', { user: true, status: 'expired', expiry: '2026-06-30' }, [['Renew', '/renew']]],
     ['an active member', { user: true, status: 'active', expiry: '2027-06-30' }, []],
     ['an active member within 30 days of the end', { user: true, status: 'active', expiry: '2026-11-15' }, []],
   ] as const)('for %s: the footer offers what the header offers', (_who, who, offered) => {

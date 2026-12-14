@@ -26,7 +26,9 @@ import type { ApiMember } from '@/areas/membership/api'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, siteSearch: true, mastheadTucked: true, footerColophon: true, newMembership: false }))
+// navyFamily, the navy header and footer family, is on for the site; held off here, where today's header and footer are
+// read. The family's own header and footer are read in test/unit/navy-family.test.tsx.
+const flags = vi.hoisted(() => ({ navyFamily: false, newLook: true, newNav: true, siteSearch: true, mastheadTucked: true, footerColophon: true, newMembership: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(Object.keys(flags).map((name) => [name, { get: () => flags[name as keyof typeof flags], enumerable: true }]))
