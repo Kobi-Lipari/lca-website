@@ -751,7 +751,7 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:47'])
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:48'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
@@ -839,6 +839,10 @@ describe('the gold guard on the tree', () => {
     const colophon = read('src/components/layout/ColophonFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     const newFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(newFooter).toBeGreaterThan(0)
+    // The navy header and footer family (navyFamily) draws the same footer with its one Appearance line, a second call
+    // in the same file, on the same navy, its line read as the next call after the first.
+    const familyFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l, i) => i >= newFooter && l.includes('<AppearanceControl')) + 1
+    expect(familyFooter).toBeGreaterThan(newFooter)
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
     const clubEvents = read('src/areas/clubs/components/ClubEvents.tsx').split('\n').findIndex((l) => l.includes('<StatusBadge')) + 1
     expect(clubEvents).toBeGreaterThan(0)
@@ -866,6 +870,7 @@ describe('the gold guard on the tree', () => {
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
+      `src/components/layout/SiteFooter.tsx:${familyFooter} <AppearanceControl> on=navy (its default) -> navy`,
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
@@ -1187,7 +1192,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
     // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:47'])
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:48'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {

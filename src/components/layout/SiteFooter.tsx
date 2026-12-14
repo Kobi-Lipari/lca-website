@@ -65,7 +65,7 @@
 // ring, and the boundary's notice keeps the look's own on its light ground.
 // The room the phone's dock needs under the footer's last line is the
 // footer's own bottom padding (src/index.css), so the footer sets none.
-import { lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
@@ -193,7 +193,17 @@ function FooterGroup({ column, folds, open, onToggle, onDonate, onFoldFocus, onF
   )
 }
 
-export function SiteFooter() {
+export interface SiteFooterProps {
+  /**
+   * The navy family's colophon (navyFamily), drawn above the navy columns:
+   * given, the footer drops its gold line and the brand block's mark, name and
+   * sentence, which the colophon says, and keeps the block's buttons. Left
+   * out, the footer is as it was.
+   */
+  colophon?: ReactNode
+}
+
+export function SiteFooter({ colophon }: SiteFooterProps = {}) {
   const auth = useAuth()
   const wide = useWideScreen()
   const tablet = useTabletScreen()
@@ -282,7 +292,8 @@ export function SiteFooter() {
   ]
 
   return (
-    <footer ref={footerRef} data-slot="site-footer" data-ring-ground="navy" className="border-t-[3px] border-lca-gold bg-(--color-brand-navy) text-white print:hidden">
+    // The navy family's footer (data-variant="family") starts with its cream colophon, so it draws no gold line above it.
+    <footer ref={footerRef} data-slot="site-footer" data-variant={colophon ? 'family' : undefined} data-ring-ground="navy" className="border-t-[3px] border-lca-gold bg-(--color-brand-navy) text-white print:hidden data-[variant=family]:border-t-0">
       {donate.href === null && donation.drawn && (
         <OnDemand
           notice="The donation form could not be loaded. Reload the page to try again."
@@ -293,16 +304,21 @@ export function SiteFooter() {
           <DonateDialog open={donation.open} onOpenChange={donation.setOpen} returnFocus={() => donateFrom.current} />
         </OnDemand>
       )}
+      {colophon}
       {/* The phone's layout puts each part under the one before; the tablet's sets the brand block across the top
           over the four columns in two, and the desktop's the brand block and the four columns in one row of five. */}
       <div className={cn('mx-auto max-w-6xl', folds ? undefined : wide ? 'px-8 pt-[42px]' : 'px-6 pt-[42px]')}>
         <div className={folds ? undefined : cn('grid gap-x-8 gap-y-9', wide ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2')}>
           <div data-slot="footer-brand" className={folds ? 'px-4 pt-6 pb-5' : wide ? undefined : 'col-span-2'}>
-            <div className="flex items-center gap-3">
-              <LcaMark title="" className="size-11" />
-              <span className="text-[17px] leading-tight font-bold">Louisiana Chess Association</span>
-            </div>
-            <p className={cn('mt-3.5 mb-4 text-sm leading-normal text-white/80', !folds && 'max-w-[270px]')}>{SENTENCE}</p>
+            {!colophon && (
+              <>
+                <div className="flex items-center gap-3">
+                  <LcaMark title="" className="size-11" />
+                  <span className="text-[17px] leading-tight font-bold">Louisiana Chess Association</span>
+                </div>
+                <p className={cn('mt-3.5 mb-4 text-sm leading-normal text-white/80', !folds && 'max-w-[270px]')}>{SENTENCE}</p>
+              </>
+            )}
             {/* Two columns on a phone only when a join link stands beside Donate, which otherwise takes the row. */}
             <div className={folds ? cn('grid', join?.href ? 'grid-cols-2' : 'grid-cols-1', 'gap-2.5') : 'flex flex-wrap gap-2.5'}>
               {FOOTER_BRAND_ACTIONS.map((id) => {
@@ -353,7 +369,12 @@ export function SiteFooter() {
           {/* Its label and its three buttons each wrap to a line of their own where the row has no room for them, as at
               320 pixels with WCAG's text spacing and at 390 with the text at twice its size, so the page never scrolls
               sideways. */}
-          <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
+          {!colophon ? (
+            <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
+          ) : (
+            // The navy family's footer draws it as one line, Light · Dark · Automatic, its muted words in the footer's own white.
+            <AppearanceControl labelId={appearanceLabel} line className={cn('justify-start [--hh-mute:currentColor]', folds && 'mt-3')} />
+          )}
         </div>
       </div>
     </footer>

@@ -6,6 +6,7 @@
 // member joins or renews from the checkout panel under the cards.
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { FEATURES } from '@/lib/features'
 import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { HouseholdLabel } from './HouseholdLabel'
@@ -47,10 +48,10 @@ export function TierCards({ signedIn }: { signedIn: boolean }) {
               ) : (
                 <>
                   <Button asChild className={cn('w-full bg-lca-gold text-brand-navy hover:bg-lca-gold/90', ACTION_SIZE)}>
-                    <Link to="/register" state={{ from: '/membership' }}>Join {tier.name}</Link>
+                    <Link to={FEATURES.joinPath ? `/join?tier=${tier.id}` : '/register'} state={{ from: '/membership' }}>Join {tier.name}</Link>
                   </Button>
                   <Link
-                    to="/login"
+                    to={FEATURES.joinPath ? `/renew?tier=${tier.id}` : '/login'}
                     state={{ from: '/membership' }}
                     className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-ink underline underline-offset-2"
                   >

@@ -422,7 +422,11 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/components/StatusBadge.tsx',
       // The homepage Clubs band (homeClubsV2) draws Louisiana as LcaMark itself inside its own SVG, as the seal does.
       'src/components/home/ClubsMapBand.tsx',
+      // The navy header and footer family (navyFamily, option 1B) leads its one header with the rook, in cream on the
+      // navy (FamilyHeader.tsx), and the Menu sheet's bar wears the same lockup while the switch is on (MobileMenu.tsx).
+      'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/MobileAppBar.tsx',
+      'src/components/layout/MobileMenu.tsx',
       'src/components/layout/Navbar.tsx',
       'src/components/layout/SiteFooter.tsx',
       'src/components/layout/SiteHeader.tsx',

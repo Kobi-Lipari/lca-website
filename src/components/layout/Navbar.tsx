@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Menu, UserCircle, X } from 'lucide-react'
 import { LcaMark } from '@/components/LcaMark'
+import { FamilyNavbar } from '@/components/layout/FamilyHeader'
 import { Masthead } from '@/components/layout/Masthead'
 import { MobileAppBar } from '@/components/layout/MobileAppBar'
 import { SiteHeader } from '@/components/layout/SiteHeader'
@@ -274,6 +275,8 @@ function DrawerLink({ link, onNavigate }: { link: NavLink; onNavigate: () => voi
 export function Navbar() {
   const { pathname } = useLocation()
   if (!chromeOn()) return <TodaysHeader />
+  // The navy family (navyFamily): one navy header on every page, taller on the home page, where it folds into the bar.
+  if (FEATURES.navyFamily) return <FamilyNavbar home={pathname === '/'} />
   // The home page, with the tucked masthead on, draws the masthead, which folds into the condensed bar; every other page keeps the bar.
   return FEATURES.mastheadTucked && pathname === '/' ? <HomeHeader /> : <ChromeHeader />
 }

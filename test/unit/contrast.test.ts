@@ -272,6 +272,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
       'src/components/layout/ColophonFooter.tsx',
+      // The navy header and footer family's header (navyFamily, option 1B) is a navy ground, so its ring is gold.
+      'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/Masthead.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -881,7 +883,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:937 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:979 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
