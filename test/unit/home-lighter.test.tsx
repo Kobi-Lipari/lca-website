@@ -103,7 +103,7 @@ describe('the lighter homepage as plain data', () => {
     expect(new Set(LIGHTER_SCALE).size).toBe(LIGHTER_SCALE.length)
   })
 
-  it('leaves the champions, regions and volunteers out of the trust line, and keeps the affiliate, members, clubs and, from a tablet\'s width, Founded 1915', () => {
+  it('leaves the champions and regions out of the trust line, and keeps the affiliate, members, clubs and, from a tablet\'s width, Founded 1915', () => {
     const figures = { champions: 91, clubs: 27 }
     expect(trustItems(figures).map((i) => i.key)).toContain('founded')
     for (const width of [360, 601, 901, 1200, 1440]) {

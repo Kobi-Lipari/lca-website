@@ -30,8 +30,8 @@ const TRUST_AT: Record<number, string[]> = {
   901: ['affiliate', 'members', 'clubs', 'founded', 'champions'],
   1024: ['affiliate', 'members', 'clubs', 'founded', 'champions'],
   1200: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
-  1400: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers'],
-  1440: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers'],
+  1400: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
+  1440: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
 }
 
 async function open(page: Page, width: number, scheme: 'light' | 'dark', fixture = 'home-top'): Promise<void> {
@@ -114,7 +114,7 @@ test.describe('the new top of the homepage', () => {
   test('shows the figures: 300+ members, 25+ clubs, 1915 founded, 88 state champions, 5 regions, and no upcoming events count', async ({ page }) => {
     await open(page, 1440, 'light')
     const t = (await trust(page)).text.replace(/\s+/g, ' ')
-    for (const part of ['300+ members', '25+ clubs', '1915 founded', '88 state champions on record', '5 regions', 'Run by volunteers']) expect(t).toContain(part)
+    for (const part of ['300+ members', '25+ clubs', '1915 founded', '88 state champions on record', '5 regions']) expect(t).toContain(part)
     expect(t).not.toMatch(/upcoming|coming up|events/i)
   })
 

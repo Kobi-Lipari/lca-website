@@ -106,7 +106,7 @@ const { FOOTER_BRAND_ACTIONS, TRUST_LINE_LINKS, footerColumns, navEntry, navLabe
 
 const ROOT = join(__dirname, '../..')
 const DIALOG = 'Support the Louisiana Chess Association'
-const SENTENCE = 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'
+const SENTENCE = 'Tournaments, clubs and scholastic chess across Louisiana.'
 
 /** A visitor as the footer reads one: signed out, or signed in with a member's status. */
 function visitor(signed: { status?: ApiMember['membership_status']; memberLoading?: boolean } | null = null): AuthContextValue {

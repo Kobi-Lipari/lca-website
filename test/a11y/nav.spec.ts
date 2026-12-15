@@ -3387,7 +3387,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       const drawn = await footerAsDrawn(page)
       const where = `at ${width}`
       expect([drawn.slot, drawn.ring, drawn.ground], where).toEqual(['site-footer', 'navy', NAVY])
-      expect([drawn.name, drawn.sentence], `${where}: the brand block's words`).toEqual(['Louisiana Chess Association', 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'])
+      expect([drawn.name, drawn.sentence], `${where}: the brand block's words`).toEqual(['Louisiana Chess Association', 'Tournaments, clubs and scholastic chess across Louisiana.'])
       expect(drawn.brand, `${where}: the brand block's buttons`).toEqual(FOOTER_BRAND.map(entry))
       expect(drawn.columns.map((c) => [c.tag, c.name, c.heading]), `${where}: four navs, each named by its heading`).toEqual(FOOTER_COLUMNS.map(([title]) => ['nav', title, title]))
       for (const [i, [title, links]] of FOOTER_COLUMNS.entries()) expect(drawn.columns[i].links, `${where}: ${title}`).toEqual(links.map(entry))

@@ -30,8 +30,8 @@ describe('the figures', () => {
 
 describe('the items by width', () => {
   it.each([
-    [1440, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers']],
-    [1400, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers']],
+    [1440, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions']],
+    [1400, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions']],
     [1399, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions']],
     [1200, ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions']],
     [1199, ['affiliate', 'members', 'clubs', 'founded', 'champions']],
@@ -51,11 +51,11 @@ describe('the items by width', () => {
     expect(keys(1440, 1)).toEqual(['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'])
     expect(keys(1440, 3)).toEqual(['affiliate', 'members', 'clubs', 'founded'])
     expect(keys(1440, 99)).toEqual(['affiliate'])
-    expect(keys(1440, -2)).toHaveLength(7)
+    expect(keys(1440, -2)).toHaveLength(6)
   })
 
   it('leaves out an item whose figure is not known, and keeps the others in order', () => {
-    expect(keys(1440, 0, { champions: null, clubs: null })).toEqual(['affiliate', 'members', 'founded', 'regions', 'volunteers'])
+    expect(keys(1440, 0, { champions: null, clubs: null })).toEqual(['affiliate', 'members', 'founded', 'regions'])
     expect(keys(390, 0, { champions: 88, clubs: null })).toEqual(['affiliate', 'members'])
   })
 
@@ -69,7 +69,6 @@ describe('the items by width', () => {
     expect(by.champions).toMatchObject({ figure: '88', words: 'state champions on record', link: 'stateChampions' })
     expect(by.regions).toMatchObject({ figure: '5', link: 'boardRegions' })
     expect(by.affiliate).toMatchObject({ words: 'US Chess state affiliate', phoneWords: 'US Chess affiliate' })
-    expect(by.volunteers).toMatchObject({ words: 'Run by volunteers', right: true })
   })
 
   it('does not carry the count of upcoming events', () => {
