@@ -305,7 +305,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]')} style={HEADING_FONT}>
             Find your next game in Louisiana.
           </h1>
-          <p className={cn('max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
+          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
             Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.
           </p>
           <HomeHeroSearch />
