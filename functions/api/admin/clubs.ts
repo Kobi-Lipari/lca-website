@@ -13,6 +13,7 @@ import { slugFor, uniqueSlug } from '../../../domain/clubs/slug'
 import { ADMIN_CLUB_COLUMNS } from '../../utils/clubs/adminAnswer'
 import { isMissingTableOrColumn } from '../../utils/clubs/migrationLag'
 import { recordAdminAction } from '../../utils/admin/audit'
+import { EMAIL_ADDRESS } from '../../../domain/format/emailAddress'
 
 /** The one log line for slugs the create could not read; it names no club. */
 export const CLUB_SLUGS_UNREAD_LOG = 'club create: the slugs of migration 0066 could not be read; the club is made against the ids alone, with no slug'
@@ -60,7 +61,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (name.length > 100 || city.length > 80) {
     return errorResponse('Use at most 100 characters for the name and 80 for the city', 400)
   }
-  if (body?.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail)) {
+  if (body?.contactEmail && !EMAIL_ADDRESS.test(body.contactEmail)) {
     return errorResponse('Contact email is not a valid address', 400)
   }
 

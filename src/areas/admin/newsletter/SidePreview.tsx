@@ -94,6 +94,7 @@ import { renderNewsletter } from '@domain/mail/newsletterLayout'
 import { renderTournament } from '@domain/mail/tournamentLayout'
 import { LcaMark } from '@/components/LcaMark'
 import { cn } from '@/lib/utils'
+import { escapeHtml } from '@domain/format/html'
 
 export type PreviewView = 'phone' | 'computer'
 
@@ -105,11 +106,6 @@ export interface PreviewLetter {
   bodyHtml: string
   /** The newsletter's "Add the official LCA logo": drawn at the letter's end, as the sent email does, unless false. */
   logo?: boolean
-}
-
-/** Words made safe for the footer's HTML, as the server's footer makes them. */
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
 /**

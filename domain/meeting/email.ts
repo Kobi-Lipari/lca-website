@@ -8,14 +8,12 @@
 import { LCA_TIME_ZONE, lcaTimeToMs } from '../format/centralTime'
 import { centralDayTime, toSendAt } from '../mail/sendLater'
 import { DEFAULT_MEETING_TITLE, type MeetingDetails } from './details'
+import { escapeHtmlAttribute } from '../format/html'
 
 export type MeetingEmailKind = 'invite' | 'reminder'
 
 /** How long before the start each kind is offered for sending, in hours. */
 export const SEND_LEAD_HOURS: Record<MeetingEmailKind, number> = { invite: 24, reminder: 1 }
-
-const escapeHtml = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** The weekday, date and time of the start in Central time: "Sunday, September 5, 2027 at 4:30 PM Central". */
 export function startWords(startsAt: string): string | null {
@@ -53,16 +51,16 @@ export function meetingEmail(d: Partial<MeetingDetails>, kind: MeetingEmailKind)
   const suggested = sendAt ? centralDayTime(sendAt) : null
 
   const details: string[] = []
-  if (d.meetingId) details.push(`<li>Meeting ID: ${escapeHtml(d.meetingId)}</li>`)
-  if (d.passcode) details.push(`<li>Passcode: ${escapeHtml(d.passcode)}</li>`)
-  if (d.dialIn) details.push(`<li>Join by phone: ${escapeHtml(d.dialIn)}</li>`)
+  if (d.meetingId) details.push(`<li>Meeting ID: ${escapeHtmlAttribute(d.meetingId)}</li>`)
+  if (d.passcode) details.push(`<li>Passcode: ${escapeHtmlAttribute(d.passcode)}</li>`)
+  if (d.dialIn) details.push(`<li>Join by phone: ${escapeHtmlAttribute(d.dialIn)}</li>`)
   const agenda = d.agenda
-    ? d.agenda.split('\n').filter((line) => line.trim()).map((line) => `<p>${escapeHtml(line.trim())}</p>`).join('')
+    ? d.agenda.split('\n').filter((line) => line.trim()).map((line) => `<p>${escapeHtmlAttribute(line.trim())}</p>`).join('')
     : ''
   const bodyHtml = [
-    `<h2>${escapeHtml(title)}</h2>`,
-    `<p>${lead} the ${escapeHtml(title)} on <strong>${escapeHtml(when)}</strong>. It is open to all members and anyone interested in chess in Louisiana, and you can join online from anywhere.</p>`,
-    `<p><a href="${escapeHtml(d.joinUrl!)}">Join the meeting</a></p>`,
+    `<h2>${escapeHtmlAttribute(title)}</h2>`,
+    `<p>${lead} the ${escapeHtmlAttribute(title)} on <strong>${escapeHtmlAttribute(when)}</strong>. It is open to all members and anyone interested in chess in Louisiana, and you can join online from anywhere.</p>`,
+    `<p><a href="${escapeHtmlAttribute(d.joinUrl!)}">Join the meeting</a></p>`,
     details.length ? `<p>If the link does not open, join from the meeting app with:</p><ul>${details.join('')}</ul>` : '',
     agenda ? `<h2>Agenda</h2>${agenda}` : '',
   ].join('')

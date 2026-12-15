@@ -200,7 +200,9 @@ describe('the navy email for the board\'s made-up issue', () => {
     expect(code).not.toMatch(/\bDate\b|Math\.random|\bcrypto\b|\bprocess\b|globalThis|\bfetch\b|\bIntl\b|\bwindow\b|\bdocument\b/)
     const imports = [...code.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]).sort()
     // ./letterPictures since pictures in a letter: how wide a picture is drawn, and the plain part's words.
-    expect(imports).toEqual(['./footer', './letter', './letterPictures'])
+    // ../format/html since the escape became the one the site shares, itself with no import.
+    expect(imports).toEqual(['../format/html', './footer', './letter', './letterPictures'])
+    expect(read('domain/format/html.ts')).not.toMatch(/^import /m)
   })
 })
 

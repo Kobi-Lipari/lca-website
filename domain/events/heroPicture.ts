@@ -7,6 +7,8 @@
 // build's hashes, so the build writes them into HERO_PRELOAD_FILE (vite.config.ts)
 // and the page function reads that, never a name written by hand.
 
+import { escapeHtmlAttribute } from '../format/html'
+
 /** The `sizes` of the hero's picture: drawn 696 pixels wide on a narrow screen, across the screen on a wide one. */
 export const HERO_PICTURE_SIZES = '(max-width: 695px) 696px, 100vw'
 
@@ -29,7 +31,6 @@ export interface HeroPreloadManifest {
 export function heroPreloadTag(manifest: HeroPreloadManifest): string | null {
   const files = [...manifest.avif].filter((f) => f.width > 0 && f.src.startsWith('/')).sort((a, b) => a.width - b.width)
   if (files.length === 0) return null
-  const escape = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const srcset = files.map((f) => `${escape(f.src)} ${f.width}w`).join(', ')
-  return `<link rel="preload" as="image" type="image/avif" imagesrcset="${srcset}" imagesizes="${escape(HERO_PICTURE_SIZES)}" fetchpriority="high" />`
+  const srcset = files.map((f) => `${escapeHtmlAttribute(f.src)} ${f.width}w`).join(', ')
+  return `<link rel="preload" as="image" type="image/avif" imagesrcset="${srcset}" imagesizes="${escapeHtmlAttribute(HERO_PICTURE_SIZES)}" fetchpriority="high" />`
 }

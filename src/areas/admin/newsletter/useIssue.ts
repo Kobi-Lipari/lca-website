@@ -114,6 +114,7 @@ import { ApiError, authHeaders } from '@/lib/http'
 import { holdLeaveQuestion } from '@/lib/leaveGuard'
 import { CLOSED_NOT_SAVED, closedForSaving } from './laterWords'
 import { untouchedSubject, type LetterKind } from './kindWords'
+import { escapeHtmlText } from '@domain/format/html'
 
 /**
  * The words of a letter the page holds: its month, subject, inbox preview line and body, and the newsletter's "Add the
@@ -443,8 +444,7 @@ function trimmed(draft: LetterDraft): LetterDraft {
 
 /** A starter's letter as a start writes it, each heading an h2 over an empty paragraph: the server's starterLetter. */
 function starterLetter(id: StarterId): string {
-  const text = (words: string) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return STARTERS[id].headings.map((heading) => `<h2>${text(heading)}</h2><p></p>`).join('')
+  return STARTERS[id].headings.map((heading) => `<h2>${escapeHtmlText(heading)}</h2><p></p>`).join('')
 }
 
 /**

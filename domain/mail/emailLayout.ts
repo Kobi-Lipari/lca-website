@@ -5,10 +5,12 @@
 // tells people how to reach a human.
 //
 // Everything is inline-styled tables, because mail clients strip or ignore
-// most CSS. Pure, with no import, so the server, the scheduled-jobs Worker
-// and the site can all read it. Moved here from functions/utils/emailLayout.ts,
+// most CSS. Pure, importing only the shared HTML escape (domain/format/html.ts),
+// so the server, the scheduled-jobs Worker and the site can all read it. Moved here from functions/utils/emailLayout.ts,
 // which re-exports it unchanged, so the Email page's letter to chosen people
 // previews the very email the server sends (src/areas/admin/mail/peopleEmail.ts).
+
+import { escapeHtml } from '../format/html'
 
 export interface EmailLayout {
   /** Absolute site origin, no trailing slash. Used for the logo and footer. */
@@ -39,15 +41,8 @@ const MUTED = '#6b7280'
 const SANS = 'Arial,Helvetica,sans-serif'
 const SERIF = 'Georgia,serif'
 
-/** Escape user-provided text before putting it in email HTML. */
-export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
+/** Escape user-provided text before putting it in email HTML: the shared helper, still offered from here. */
+export { escapeHtml }
 
 /**
  * "Ticket: 1042", or '' for a ticket from before numbers existed.

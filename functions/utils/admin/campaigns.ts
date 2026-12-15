@@ -37,6 +37,7 @@ import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
 import { resolveSiteUrl, type SiteEnv } from '../site'
+import { EMAIL_ADDRESS } from '../../../domain/format/emailAddress'
 import { emailPaused } from '../siteSettingsRead'
 
 /**
@@ -507,7 +508,6 @@ export const NOT_SENDING_WORDS = 'This email is not sending now, so there is not
  * own, NEWSLETTER_MAX_EXTRA_EMAILS in domain/mail/typedAddresses.ts.
  */
 export const MAX_EXTRA_EMAILS = 200
-const EXTRA_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * Addresses typed in by hand, as Group email takes them (POST /api/admin/campaigns) and the newsletter's Send since
@@ -517,7 +517,7 @@ const EXTRA_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export function typedAddresses(raw: readonly string[] | undefined, max: number = MAX_EXTRA_EMAILS): { extras: string[] } | { error: string } {
   const extras = [...new Set((raw ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))]
   if (extras.length > max) return { error: tooManyTypedWords(max) }
-  const invalid = extras.filter((e) => !EXTRA_EMAIL_RE.test(e))
+  const invalid = extras.filter((e) => !EMAIL_ADDRESS.test(e))
   if (invalid.length > 0) return { error: `Not a valid email address: ${invalid.slice(0, 3).join(', ')}` }
   return { extras }
 }
