@@ -203,7 +203,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
   })
 
   it.each([
-    ['/contact', 'Contact us'],
+    ['/contact', 'Contact'],
     ['/donate/success', 'Thank you for your donation!'],
   ])('%s, not a heritage page, is drawn with no scope at all', async (path, name) => {
     const container = await site(path)
