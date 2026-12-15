@@ -156,7 +156,7 @@ describe('the new Tournaments page', () => {
     await waitFor(() => expect(calls.queries.at(-1)).toBe('?when=30-days'))
     // A remove button on each filter in force (decision 120), the State of Louisiana among them; Clear all from two.
     expect(screen.getByRole('button', { name: 'Remove When filter: Next 30 days' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Where filter: Louisiana' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove Type filter: Scholastic' }))
     await waitFor(() => expect(where()).toBe('/tournaments?view=table&when=30-days'))
     fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }))
@@ -231,7 +231,7 @@ describe('the live page\'s addresses on the new page', () => {
     await screen.findByText('Lafayette Open')
     expect(shown()).toEqual(['lafayette-open-2026-11-07'])
     expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 1 tournament')
-    expect(screen.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Where filter: Louisiana' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Town: Lafayette' }))
     await waitFor(() => expect(where()).toBe('/tournaments'))
     expect(shown()).toHaveLength(3)
@@ -242,7 +242,7 @@ describe('the live page\'s addresses on the new page', () => {
     open('/tournaments?region=new-orleans-metro')
     await screen.findByText('Fall Open')
     expect(shown()).toEqual(['fall-open', 'winter-quick'])
-    expect(screen.getByRole('button', { name: 'Remove Region filter: New Orleans Metro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Where filter: New Orleans Metro' })).toBeTruthy()
     cleanup()
     open('/tournaments?type=blitz-rapid')
     await screen.findByText('Winter Quick')
@@ -338,5 +338,55 @@ describe('what the page says when there is nothing to show', () => {
     expect(within(lcaRow).getByText('LCA event')).toBeTruthy()
     const partnerRow = screen.getByText('Lafayette Open').closest('button') as HTMLElement
     expect(within(partnerRow).getByText('Outside organizer')).toBeTruthy()
+  })
+})
+
+describe('the search and filter row, and the header', () => {
+  it('holds the search box and the filters in one group, search first, with one Where menu for the State and the regions', async () => {
+    open()
+    await screen.findByText('Fall Open')
+    const row = screen.getByRole('group', { name: 'Search and filter' })
+    const controls = within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(within(row).getByRole('searchbox')).toBeTruthy()
+    expect(row.children[1]?.querySelector('input')).toBeTruthy()
+    expect(controls).toEqual(expect.arrayContaining(['Where: Louisiana', 'When: Any date', 'Type: All types']))
+    expect(within(row).queryByRole('button', { name: /^Region/ })).toBeNull()
+    expect(within(row).queryByRole('button', { name: /^State/ })).toBeNull()
+  })
+
+  it('Where picks a region (by town) or another state, and writes the same address words as before', async () => {
+    open()
+    await screen.findByText('Fall Open')
+    fireEvent.click(screen.getByRole('button', { name: 'Where: Louisiana' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Louisiana: New Orleans Metro' }))
+    await waitFor(() => expect(where()).toBe('/tournaments?region=new-orleans-metro'))
+    expect(screen.getByRole('button', { name: 'Where: New Orleans Metro' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Where: New Orleans Metro' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mississippi' }))
+    await waitFor(() => expect(where()).toBe('/tournaments?state=MS'))
+    await screen.findByText('Gulfport Open')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Where filter: Mississippi' }))
+    await waitFor(() => expect(where()).toBe('/tournaments?state=all'))
+  })
+
+  it('on a phone the filters are behind one Filters button that says whether it is open and how many are in force', async () => {
+    open('/tournaments?city=Kenner')
+    await screen.findByText('Fall Open')
+    const button = screen.getByRole('button', { name: /^Filters/ })
+    expect(button.textContent).toContain('Filters (2)')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('filter-menus')?.className).toContain('hidden')
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById('filter-menus')?.className).not.toMatch(/(^| )hidden/)
+  })
+
+  it('keeps one short sentence under the title and no State champions button in the header', async () => {
+    open()
+    await screen.findByText('Fall Open')
+    expect(screen.getByText('LCA events and Gulf South tournaments from outside organizers, in one list.')).toBeTruthy()
+    expect(screen.queryByText(/Register for LCA events here/)).toBeNull()
+    // The only State champions link left is the side card's, never the header's.
+    for (const link of screen.getAllByRole('link', { name: 'State champions' })) expect(link.closest('section[aria-label="Latest results"]')).not.toBeNull()
   })
 })

@@ -9,8 +9,7 @@
 // Keyboard: J and K move through the rows, Esc closes the preview and returns
 // the rail. The filters keep decision 120's x button on each filter in force.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Search, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -156,9 +155,9 @@ export function EventsDiscovery() {
       <PageHero
         title="Tournaments"
         trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
-        subtitle={<>LCA events and Gulf South tournaments from outside organizers, in one list. Register for LCA events here; other events register on their organizer&apos;s site. <Link to="/champions" className="font-medium text-white underline underline-offset-2">State champions</Link></>}
+        subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
       >
-        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} />
+        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} q={query.q} onQ={(q) => go({ ...query, q }, true)} />
       </PageHero>
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6" aria-busy={loading}>
@@ -177,28 +176,6 @@ export function EventsDiscovery() {
                 onChange={(tab) => go({ ...query, tab, when: 'any', from: null, to: null, view: tab === 'results' ? 'list' : query.view, event: null })}
               />
               {query.tab === 'upcoming' && <ViewSwitcher view={query.view} onChange={(view) => go({ ...query, view })} />}
-              <div className="relative w-full sm:ml-auto sm:w-72">
-                <label htmlFor="events-search" className="sr-only">Search tournaments by name or town</label>
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-                <input
-                  id="events-search"
-                  type="search"
-                  value={query.q}
-                  onChange={(e) => go({ ...query, q: e.target.value }, true)}
-                  placeholder="Search tournaments"
-                  className="min-h-11 w-full rounded-md border border-hairline bg-surface py-2 pr-11 pl-9 text-base text-ink placeholder:text-ink-muted focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-                />
-                {query.q && (
-                  <button
-                    type="button"
-                    onClick={() => go({ ...query, q: '' }, true)}
-                    aria-label="Clear search"
-                    className="absolute top-0 right-0 inline-flex size-11 items-center justify-center rounded-md text-ink-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
             </div>
             <InfoNote rows={rows} feedHref={query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null} />
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>

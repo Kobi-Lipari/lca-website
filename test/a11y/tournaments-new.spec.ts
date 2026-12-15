@@ -119,7 +119,7 @@ test('a filter in force shows its own remove button, and taking it off updates t
   // The State of Louisiana counts as a filter in force, as it does on the live page, so Clear all stays with the type.
   await page.getByRole('button', { name: 'Remove filter: Type: Classical' }).click()
   await expect(page).toHaveURL(/\/tournaments$/)
-  await page.getByRole('button', { name: 'Remove State filter: Louisiana' }).click()
+  await page.getByRole('button', { name: 'Remove Where filter: Louisiana' }).click()
   await expect(page).toHaveURL(/\/tournaments\?state=all$/)
   await expect(page.getByRole('button', { name: 'Clear all' })).toHaveCount(0)
 })
@@ -161,7 +161,7 @@ test('a town from a homepage chip narrows the list to that town, and the State o
   expect(rows).toHaveLength(1)
   expect(rows[0]).toContain('Fixture Saturday Quads')
   await expect(page.getByRole('button', { name: 'Remove filter: Town: Monroe' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Where filter: Louisiana' })).toBeVisible()
 })
 
 test('a region narrows the list by town, and State: Mississippi and All reach the partner events outside Louisiana', async ({ page }) => {
@@ -268,4 +268,28 @@ test('the list arrives without the page jumping: the loading blocks hold its pla
     const shift = await page.evaluate(() => (window as unknown as { __cls: number }).__cls)
     expect(shift, `layout shift at ${width}`).toBeLessThan(0.1)
   }
+})
+
+test('on a desktop the search box and the filters share one row, search first; on a phone the row is the search box and one Filters button', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments')
+  const search = page.getByRole('searchbox', { name: /Search tournaments/ })
+  const where = page.getByRole('button', { name: /^Where:/ })
+  const sBox = (await search.boundingBox())!
+  const wBox = (await where.boundingBox())!
+  expect(Math.abs(sBox.y + sBox.height / 2 - (wBox.y + wBox.height / 2))).toBeLessThan(8)
+  expect(sBox.x).toBeLessThan(wBox.x)
+  await expect(page.getByRole('button', { name: /^Filters/ })).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  await expect(filters).toBeVisible()
+  await expect(where).toBeHidden()
+  const f = (await filters.boundingBox())!
+  const s2 = (await search.boundingBox())!
+  expect(Math.abs(f.y - s2.y)).toBeLessThan(8)
+  expect(f.height).toBeGreaterThanOrEqual(43.5)
+  await filters.click()
+  await expect(filters).toHaveAttribute('aria-expanded', 'true')
+  await expect(where).toBeVisible()
+  expect((await where.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
 })

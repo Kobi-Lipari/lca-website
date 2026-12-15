@@ -1,8 +1,9 @@
 // src/areas/events/components/discovery/FilterBar.tsx
 //
-// The one filter-and-sort line (WS04, Tourn-List-Final note 2), the same on
-// every view: the live count, then State, When, Type and Region, Clear all, and
-// Sort at the far right. The filters are the live page's, so every link the
+// The one search-and-filter row (WS04, Tourn-List-Final note 2), the same on
+// every view: the search box first, then Where (one menu for the State and the
+// five regions), When and Type, Clear all, and Sort at the far right. On a phone
+// the row is the search box and one Filters button, which opens the menus under it. The filters are the live page's, so every link the
 // site already writes (the homepage's chips, the header, the search box) opens
 // the list narrowed the same way: State starts at Louisiana, and a town, "LCA
 // hosted only", "outside organizers only", US Chess rated and "register on this
@@ -12,7 +13,8 @@
 // button that stays. All words are 14 pixels or larger. The count is told to a
 // screen reader as it changes. All state is the address bar's: this draws a
 // state and hands back the next one.
-import { Calendar, MapPin, Shapes, X } from 'lucide-react'
+import { useState } from 'react'
+import { Calendar, MapPin, Search, Shapes, SlidersHorizontal, X } from 'lucide-react'
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { REGIONS, type Region } from '@domain/clubs/regions'
 import { regionFromSlug, regionSlug } from '@domain/events/eventRegions'
@@ -28,6 +30,9 @@ interface FilterBarProps {
   onChange: (next: PageQuery) => void
   /** How many events the list shows now; null while the first answer loads. */
   count: number | null
+  /** The search words, and what to do when they change. */
+  q: string
+  onQ: (q: string) => void
 }
 
 // "Closest to me" needs a place the page does not ask for yet, so it is not offered.
@@ -36,13 +41,19 @@ const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
   { value: 'name', label: SORT_LABELS.name },
 ]
 
-const ANY_REGION = 'any'
-const REGION_OPTIONS = [{ value: ANY_REGION, label: 'Any region' }, ...REGIONS.map((r) => ({ value: regionSlug(r), label: r }))]
+/** The one Where menu: Louisiana, its five regions, then the other states. A region's word is its address word. */
+const WHERE_OPTIONS = [
+  { value: 'LA', label: 'Louisiana' },
+  ...REGIONS.map((r) => ({ value: regionSlug(r), label: `Louisiana: ${r}` })),
+  ...STATE_OPTIONS.filter((o) => o.value !== 'LA').map((o, i) => ({ value: o.value as string, label: o.label, dividerBefore: i === 0 })),
+]
 
 /** Filters the dropdowns have no menu for, named on the line instead: each takes just itself off. */
 const NAMED: readonly FilterKey[] = ['city', 'partnerOnly']
 
-export function FilterBar({ page, onChange, count }: FilterBarProps) {
+
+export function FilterBar({ page, onChange, count, q, onQ }: FilterBarProps) {
+  const [open, setOpen] = useState(false)
   const { events, filters } = page
   const legacy = asTournamentQuery(page)
   const quick = FEATURES.tournamentQuickFilters
@@ -63,127 +74,142 @@ export function FilterBar({ page, onChange, count }: FilterBarProps) {
   ].filter(Boolean).join(', ')
   const set = (patch: Partial<PageQuery['filters']>) => onChange({ ...page, filters: { ...filters, ...patch } })
 
+  const whereValue = filters.region ? regionSlug(filters.region) : filters.state
+  const whereWords = filters.region ?? (STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? filters.state)
+  const stateWords = STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? filters.state
+  const filtersWord = inForce > 0 ? `Filters (${inForce})` : 'Filters'
+  const chip = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-sm font-medium text-white transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
+
   return (
-    <div role="group" aria-label="Filter and sort" className="flex flex-wrap items-center gap-2">
-      <p className="mr-1 min-w-[7.5rem] text-sm font-semibold tabular-nums text-white" aria-hidden="true">{countWords}</p>
+    <div role="group" aria-label="Search and filter" className="flex flex-wrap items-center gap-2">
       <p role="status" className="sr-only">{count === null ? '' : `Showing ${countWords}`}</p>
 
-      <FilterDropdown
-        large
-        on="navy"
-        align="left"
-        label="State"
-        value={filters.state}
-        onChange={(state: StateFilter) => set({ state })}
-        active={filters.state !== 'all'}
-        onClear={() => set({ state: 'all' })}
-        clearLabel={`Remove State filter: ${STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? filters.state}`}
-        icon={<MapPin className="hidden size-3.5 lg:block" aria-hidden="true" />}
-        options={[...STATE_OPTIONS]}
-      />
-      <FilterDropdown
-        large
-        on="navy"
-        align="left"
-        label="When"
-        value={whenValue}
-        display={datesWords ?? undefined}
-        onChange={(when: WhenFilter) => onChange(when === 'past'
-          ? { ...page, events: { ...events, tab: 'results', when: 'any', from: null, to: null, view: 'list' } }
-          : { ...page, events: { ...events, tab: 'upcoming', when, from: null, to: null } })}
-        active={has('when') || datesWords !== null}
-        onClear={() => onChange(withoutPageFilter(page, 'when'))}
-        clearLabel={`Remove When filter: ${datesWords ?? label('when')}`}
-        icon={<Calendar className="hidden size-3.5 lg:block" aria-hidden="true" />}
-        options={WHEN_OPTIONS.map((o) => ({ ...o, dividerBefore: o.value === 'past' }))}
-      />
-      <FilterDropdown
-        large
-        on="navy"
-        align="left"
-        label="Type"
-        value={filters.type}
-        onChange={(type: TypeFilter) => onChange({ events: { ...events, type: null }, filters: { ...filters, type } })}
-        active={typeActive || newType !== null}
-        display={typeWords}
-        onClear={() => onChange({ events: { ...events, type: null }, filters: { ...filters, type: 'all', lcaOnly: false, rated: false, here: false } })}
-        clearLabel={`Remove Type filter: ${typeWords || newType || ''}`}
-        icon={<Shapes className="hidden size-3.5 lg:block" aria-hidden="true" />}
-        options={[...TYPE_OPTIONS]}
-        toggles={[
-          { key: 'lca', label: 'LCA hosted only', checked: filters.lcaOnly, onChange: (lcaOnly) => set({ lcaOnly, partnerOnly: lcaOnly ? false : filters.partnerOnly }) },
-          // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
-          ...(quick
-            ? [
-                { key: 'rated', label: 'US Chess rated', checked: filters.rated, onChange: (rated: boolean) => set({ rated }) },
-                { key: 'here', label: 'Register on this site', checked: filters.here, onChange: (here: boolean) => set({ here }) },
-              ]
-            : []),
-        ]}
-      />
-      <FilterDropdown
-        large
-        on="navy"
-        align="left"
-        label="Region"
-        value={filters.region ? regionSlug(filters.region) : ANY_REGION}
-        onChange={(value) => set({ region: value === ANY_REGION ? null : (regionFromSlug(value) as Region | null) })}
-        active={filters.region !== null}
-        onClear={() => onChange(withoutPageFilter(page, 'region'))}
-        clearLabel={`Remove Region filter: ${filters.region ?? ''}`}
-        icon={<MapPin className="hidden size-3.5 lg:block" aria-hidden="true" />}
-        options={REGION_OPTIONS}
-      />
-      {/* A town, outside organizers only, and a quick filter whose menu switch is off have no menu: each is named here with a button that takes it off. */}
-      {named.map((c) => {
-        const words = c.key === 'partnerOnly' ? 'Outside organizers only' : c.label
-        return (
-        <button
-          key={c.key}
-          type="button"
-          aria-label={`Remove filter: ${words}`}
-          onClick={() => onChange(withoutPageFilter(page, c.key))}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-sm font-medium text-white transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-        >
-          {words}
-          <X aria-hidden="true" className="size-3.5" />
-        </button>
-        )
-      })}
-      {newType && (
-        <button
-          type="button"
-          aria-label={`Remove filter: Type: ${newType}`}
-          onClick={() => onChange(withoutPageFilter(page, 'newType'))}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-sm font-medium text-white transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-        >
-          Type: {newType}
-          <X aria-hidden="true" className="size-3.5" />
-        </button>
-      )}
-      {/* From two filters in force: one quiet link at the end of the same row, no row of its own. */}
-      {inForce >= 2 && (
-        <button
-          type="button"
-          onClick={() => onChange(allPageFiltersOff(page))}
-          className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-white/90 underline underline-offset-2 transition-colors hover:text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-        >
-          Clear all
-        </button>
-      )}
-      {/* Sort sits at the far right of the line. */}
-      <div className="ml-auto">
+      <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+        <label htmlFor="events-search" className="sr-only">Search tournaments by name or town</label>
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/80" aria-hidden="true" />
+        <input
+          id="events-search"
+          type="search"
+          value={q}
+          onChange={(e) => onQ(e.target.value)}
+          placeholder="Search tournaments"
+          className="min-h-11 w-full rounded-md border border-white/30 bg-transparent py-2 pr-11 pl-9 text-base text-white placeholder:text-white/80 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+        {q && (
+          <button type="button" onClick={() => onQ('')} aria-label="Clear search" className="absolute top-0 right-0 inline-flex size-11 items-center justify-center rounded-md text-white/80 hover:text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="filter-menus"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/30 bg-transparent px-3 text-sm font-medium text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none sm:hidden"
+      >
+        <SlidersHorizontal className="size-4" aria-hidden="true" /> {filtersWord}
+      </button>
+
+      <div id="filter-menus" className={`${open ? 'flex w-full flex-wrap items-center gap-2' : 'hidden'} sm:contents`}>
         <FilterDropdown
           large
           on="navy"
-          align="right"
-          label="Sort"
-          value={events.sort === 'distance' ? 'soonest' : events.sort}
-          display={`Sort: ${SORT_LABELS[events.sort === 'distance' ? 'soonest' : events.sort]}`}
-          active={false}
-          onChange={(sort) => onChange({ ...page, events: { ...events, sort } })}
-          options={SORT_OPTIONS}
+          align="left"
+          label="Where"
+          value={whereValue}
+          display={whereWords}
+          onChange={(value: string) => {
+            const region = regionFromSlug(value) as Region | null
+            set(region ? { region, state: 'LA' } : { region: null, state: value as StateFilter })
+          }}
+          active={filters.region !== null || filters.state !== 'all'}
+          onClear={() => (filters.region ? set({ region: null }) : set({ state: 'all' }))}
+          clearLabel={`Remove Where filter: ${filters.region ?? stateWords}`}
+          icon={<MapPin className="hidden size-3.5 lg:block" aria-hidden="true" />}
+          options={WHERE_OPTIONS}
         />
+        <FilterDropdown
+          large
+          on="navy"
+          align="left"
+          label="When"
+          value={whenValue}
+          display={datesWords ?? undefined}
+          onChange={(when: WhenFilter) => onChange(when === 'past'
+            ? { ...page, events: { ...events, tab: 'results', when: 'any', from: null, to: null, view: 'list' } }
+            : { ...page, events: { ...events, tab: 'upcoming', when, from: null, to: null } })}
+          active={has('when') || datesWords !== null}
+          onClear={() => onChange(withoutPageFilter(page, 'when'))}
+          clearLabel={`Remove When filter: ${datesWords ?? label('when')}`}
+          icon={<Calendar className="hidden size-3.5 lg:block" aria-hidden="true" />}
+          options={WHEN_OPTIONS.map((o) => ({ ...o, dividerBefore: o.value === 'past' }))}
+        />
+        <FilterDropdown
+          large
+          on="navy"
+          align="left"
+          label="Type"
+          value={filters.type}
+          onChange={(type: TypeFilter) => onChange({ events: { ...events, type: null }, filters: { ...filters, type } })}
+          active={typeActive || newType !== null}
+          display={typeWords}
+          onClear={() => onChange({ events: { ...events, type: null }, filters: { ...filters, type: 'all', lcaOnly: false, rated: false, here: false } })}
+          clearLabel={`Remove Type filter: ${typeWords || newType || ''}`}
+          icon={<Shapes className="hidden size-3.5 lg:block" aria-hidden="true" />}
+          options={[...TYPE_OPTIONS]}
+          toggles={[
+            { key: 'lca', label: 'LCA hosted only', checked: filters.lcaOnly, onChange: (lcaOnly) => set({ lcaOnly, partnerOnly: lcaOnly ? false : filters.partnerOnly }) },
+            // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
+            ...(quick
+              ? [
+                  { key: 'rated', label: 'US Chess rated', checked: filters.rated, onChange: (rated: boolean) => set({ rated }) },
+                  { key: 'here', label: 'Register on this site', checked: filters.here, onChange: (here: boolean) => set({ here }) },
+                ]
+              : []),
+          ]}
+        />
+        {/* A town, outside organizers only, and a quick filter whose menu switch is off have no menu: each is named here with a button that takes it off. */}
+        {named.map((c) => {
+          const words = c.key === 'partnerOnly' ? 'Outside organizers only' : c.label
+          return (
+            <button key={c.key} type="button" aria-label={`Remove filter: ${words}`} onClick={() => onChange(withoutPageFilter(page, c.key))} className={chip}>
+              {words}
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          )
+        })}
+        {newType && (
+          <button type="button" aria-label={`Remove filter: Type: ${newType}`} onClick={() => onChange(withoutPageFilter(page, 'newType'))} className={chip}>
+            Type: {newType}
+            <X aria-hidden="true" className="size-3.5" />
+          </button>
+        )}
+        {/* From two filters in force: one quiet link at the end of the same row, no row of its own. */}
+        {inForce >= 2 && (
+          <button
+            type="button"
+            onClick={() => onChange(allPageFiltersOff(page))}
+            className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-white/90 underline underline-offset-2 transition-colors hover:text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            Clear all
+          </button>
+        )}
+        {/* Sort sits at the far right of the row. */}
+        <div className="sm:ml-auto">
+          <FilterDropdown
+            large
+            on="navy"
+            align="right"
+            label="Sort"
+            value={events.sort === 'distance' ? 'soonest' : events.sort}
+            display={`Sort: ${SORT_LABELS[events.sort === 'distance' ? 'soonest' : events.sort]}`}
+            active={false}
+            onChange={(sort) => onChange({ ...page, events: { ...events, sort } })}
+            options={SORT_OPTIONS}
+          />
+        </div>
       </div>
     </div>
   )
