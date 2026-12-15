@@ -143,7 +143,7 @@ function CardHead({ post }: { post: SocialPost }) {
   if (FEATURES.newsTidy) {
     return (
       <span className="flex items-center gap-2 text-[11px] text-ink-muted">
-        <span data-slot="source-tag" className="inline-flex items-center rounded-full border border-hairline px-1.5 py-0.5 text-gold-ink">
+        <span data-slot="source-tag" className="inline-flex items-center rounded-full border border-hairline px-1.5 py-0.5 text-ink-muted">
           <SourceMark post={post} className="size-3" />
           <span className="sr-only">{sourceTag(post.source)}</span>
         </span>
