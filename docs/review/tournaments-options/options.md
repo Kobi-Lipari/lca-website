@@ -37,3 +37,32 @@ It is a link that opens the visitor's calendar app and adds the tournaments on t
 - **Changes:** search, Where, When, Type, the view buttons and Sort share the dark bar; Upcoming/Results and the note go (as in 1 and 4).
 - **Saves:** the most: the list starts about 120 px higher at 1280.
 - **Risk:** highest. The bar is crowded (Sort wraps at 1280 in the picture) and the view buttons on a dark ground need their own look.
+
+---
+
+## Addition: spare room on the right, the table view, and where the calendar feed can live
+
+### Is there spare room on the right of the list view? (`space-list-1280.png`, `space-list-1440.png`, `space-list-with-preview-1280.png`, `space-list-with-preview-1440.png`)
+
+Partly. Measured on the real page:
+- The page content is a centred column 1152 px wide, so the white margins outside it are 64 px each side at 1280 and 144 px each side at 1440.
+- Inside it, the list is 680 px wide and the right-hand column is 400 px wide (1280 and 1440 alike).
+- The right-hand column is **not empty at the top**: with nothing picked it holds three cards ("New to tournaments?", "Latest results", "For organizers"), about 450 px tall. When a row is picked, the preview takes that same 400 px column (at 1280 and wider it is a side panel there, not a sheet; the sheet only appears below 1280). So the preview does use that space.
+- The spare room is **below the cards**: the list keeps scrolling but the right column ends after the cards (or after the preview), so on a long list the right side is blank from about 450 px down.
+- There is also room inside each row: row text is left-aligned and the right 200 to 300 px of each 680 px card is blank.
+
+So K is right that there is free space on the right, but only lower down the page and inside the rows, not beside the first events.
+
+### Table view (`table-view-1280.png`, `table-view-390.png`)
+The table is squeezed to the same 680 px as the list because the side cards take the right 400 px: "LCA event" wraps onto two lines and the Entries and Status columns slide off to the right (the table scrolls sideways inside its box). On a phone it scrolls sideways too, with Date and Event kept in view. This is a strong reason to take the side cards off the table view (Option 2 above), which would give it the full 1152 px.
+
+### Keeping the calendar feed: four places (it stays only when one state is chosen, as now)
+
+| | Picture | What it looks like | Saves | Risk |
+|---|---|---|---|---|
+| A. Card in the right column (recommended) | `feed-a-right-column-card-1280.png` | A small "Calendar feed" card at the top of the right column; the long grey note loses its link. Uses the room K spotted. | the link leaves the note; no new row | low; on phones the card sits below the list, so phones should use B or C |
+| B. Calendar menu beside the view buttons | `feed-b-view-menu-1280.png`, `-390.png` | One "Calendar" button at the end of the view row, opening a one-sentence explanation and the link. | about the same as A, and it works on phones | low; one tap further away |
+| C. Link at the end of the list | `feed-c-end-of-list-1280.png`, `-390.png` | "Want these in your calendar? Subscribe to this list" under the last event. | nothing at the top | lowest effort; fewest people will find it |
+| D. Calendar view header | `feed-d-calendar-header-1280.png`, `-390.png` | A "Calendar feed" link under the month grid, shown only in the Calendar view, where people already think about calendars. | nothing in the List view | people in the List view never see it |
+
+Recommended: A on desktop plus B on phones (they can share one component). If only one is wanted, B.
