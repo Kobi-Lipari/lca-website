@@ -8,11 +8,14 @@ import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
+import { FEATURES } from '@/lib/features'
+import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
-  adminChangeSiteSetting, adminGetSiteSettings, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
+  adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
 } from '@/areas/admin/siteSettingsApi'
 
 const GROUPS = ['Email', 'Privacy', 'Events', 'Members', 'News'] as const
@@ -120,6 +123,74 @@ function PerEventControl({ setting, events, busy, onSave }: {
   )
 }
 
+/**
+ * The next annual meeting (governanceTidy): date, time and place or link, with Save and Clear. The date and time are
+ * Central time. The server checks them; the fields only ask for them in the right shape.
+ */
+function NextMeetingRow({ meeting, busy, onSave }: {
+  meeting: NonNullable<AdminSiteSettingsResponse['nextMeeting']>
+  busy: boolean
+  onSave: (value: NonNullable<AdminSiteSettingsResponse['nextMeeting']>['value']) => void
+}) {
+  const id = useId()
+  const [date, setDate] = useState(meeting.value?.date ?? '')
+  const [time, setTime] = useState(meeting.value?.time ?? '')
+  const [place, setPlace] = useState(meeting.value?.place ?? '')
+  const [link, setLink] = useState(meeting.value?.link ?? '')
+  const set = meeting.value !== null
+  return (
+    <li className="space-y-3 p-4">
+      <div className="min-w-0 space-y-1">
+        <p className="font-semibold text-ink">{NEXT_MEETING_LABEL}</p>
+        <p id={`${id}-help`} className="text-sm text-muted-foreground">
+          The date, time and place or link the Annual meeting page shows. Times are Central. Give a place, a link, or both. With nothing set, the page says the meeting is held each year in early September and the date is announced. A date that has passed is not shown.
+        </p>
+        <p className="text-sm">
+          <span className={set ? 'font-semibold text-ok' : 'font-semibold text-muted-foreground'}>{set ? 'Set' : 'Not set'}</span>
+          <span className="text-muted-foreground">
+            {meeting.changedAt ? `. Changed ${when(meeting.changedAt)} by ${meeting.changedBy ?? 'an admin'}.` : '. No date has been entered here yet.'}
+          </span>
+        </p>
+      </div>
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        aria-describedby={`${id}-help`}
+        onSubmit={(e) => { e.preventDefault(); onSave({ date, time, place, link }) }}
+      >
+        <div className="space-y-1">
+          <label htmlFor={`${id}-date`} className="text-sm font-semibold">Date</label>
+          <Input id={`${id}-date`} type="date" required className="min-h-11" value={date} disabled={busy} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-time`} className="text-sm font-semibold">Time (Central, optional)</label>
+          <Input id={`${id}-time`} type="time" className="min-h-11" value={time} disabled={busy} onChange={(e) => setTime(e.target.value)} />
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor={`${id}-place`} className="text-sm font-semibold">Place (optional)</label>
+          <Input id={`${id}-place`} type="text" className="min-h-11" maxLength={NEXT_MEETING_LIMITS.place} value={place} disabled={busy} onChange={(e) => setPlace(e.target.value)} />
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor={`${id}-link`} className="text-sm font-semibold">Link to join or read more (optional, https only)</label>
+          <Input id={`${id}-link`} type="url" inputMode="url" className="min-h-11" maxLength={NEXT_MEETING_LIMITS.link} value={link} disabled={busy} onChange={(e) => setLink(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <Button type="submit" className="min-h-11" disabled={busy}>Save {NEXT_MEETING_LABEL.toLowerCase()}</Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={busy || !set}
+            onClick={() => { setDate(''); setTime(''); setPlace(''); setLink(''); onSave(null) }}
+          >
+            Clear
+            <span className="sr-only"> {NEXT_MEETING_LABEL.toLowerCase()}</span>
+          </Button>
+        </div>
+      </form>
+    </li>
+  )
+}
+
 function SettingRow({ setting, events, busy, onSave, onPause }: {
   setting: SiteSettingView
   events: AdminSiteSettingsResponse['events']
@@ -192,6 +263,19 @@ export function AdminSiteSettingsPage() {
     }
   }
 
+  async function saveMeeting(value: Parameters<typeof adminSaveNextMeeting>[0]) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      setData(await adminSaveNextMeeting(value))
+      setMessage({ ok: true, text: value === null ? 'The next annual meeting is cleared.' : 'The next annual meeting is saved.' })
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'That did not save.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function confirmPause() {
     const pausing = pauseAsk === 'pause'
     const ok = await save(
@@ -210,7 +294,7 @@ export function AdminSiteSettingsPage() {
         <p className="text-sm text-muted-foreground">
           Turn parts of the site on and off without a site update. A setting works only where the site has it built in, and every change is kept in the log below.
         </p>
-        <p className="text-sm"><Link to="/admin" className="font-semibold underline underline-offset-2">Back to Admin</Link></p>
+        <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
       </div>
 
       {paused && (
@@ -246,6 +330,20 @@ export function AdminSiteSettingsPage() {
               </section>
             )
           })}
+
+          {FEATURES.governanceTidy && data.nextMeeting && (
+            <section aria-labelledby="settings-meeting" className="space-y-2">
+              <h2 id="settings-meeting" className="text-lg font-semibold text-ink">Governance</h2>
+              <ul className="divide-y divide-border rounded-md border border-border">
+                <NextMeetingRow
+                  key={JSON.stringify(data.nextMeeting.value)}
+                  meeting={data.nextMeeting}
+                  busy={busy}
+                  onSave={(value) => void saveMeeting(value)}
+                />
+              </ul>
+            </section>
+          )}
 
           <section aria-labelledby="settings-log" className="space-y-2">
             <h2 id="settings-log" className="text-lg font-semibold text-ink">Change log</h2>

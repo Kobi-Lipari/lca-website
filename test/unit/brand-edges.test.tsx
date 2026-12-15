@@ -423,7 +423,7 @@ describe('where the tree draws the rook and the official logo', () => {
       // The homepage Clubs band (homeClubsV2) draws Louisiana as LcaMark itself inside its own SVG, as the seal does.
       'src/components/home/ClubsMapBand.tsx',
       // The navy header and footer family (navyFamily, option 1B) leads its one header with the rook, in cream on the
-      // navy (FamilyHeader.tsx), and the Menu sheet's bar wears the same lockup while the switch is on (MobileMenu.tsx).
+      // navy (FamilyHeader.tsx), and the Menu sheet's bar wears the app bar's lockup, the rook, with the switch on or off (MobileMenu.tsx).
       'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -431,11 +431,11 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/components/layout/SiteFooter.tsx',
       'src/components/layout/SiteHeader.tsx',
     ])
-    // Decision 118's Menu sheet draws it at 42 pixels on its own white ground in the sheet's navy band; today's footer
-    // (Footer.tsx) and /about draw it too, and the new footer no longer does.
+    // Decision 118's Menu sheet drew it at 42 pixels on its own white ground in the sheet's navy band, until the sheet took the
+    // app bar's lockup; today's footer (Footer.tsx) and /about draw it too, and the new footer no longer does.
     // WS07: the print kit's hall poster and final report of an LCA event (D1 gives the kit the official logo).
     // WS15's LCA scoresheet carries it at the head of the sheet, as Scan-S draws it (Q9).
-    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/ColophonFooter.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/Masthead.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
+    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/ColophonFooter.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/Masthead.tsx', 'src/pages/AboutPage.tsx'])
     // Decision 127's page header plate (PageSeal.tsx, behind pageHeaderSeal) draws it on the heroes of the section pages.
     // D1's places that exist and are left for later draw neither yet.
     for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {

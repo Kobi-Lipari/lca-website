@@ -10,6 +10,12 @@ import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 
+// On since the governance tidy-up's switch-on; held off here, so the page is as it was. test/unit/governance-tidy.test.tsx holds it with it on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, governanceTidy: false } }
+})
+
 const scrolled: Array<{ text: string; options: unknown }> = []
 let intoView = 0
 

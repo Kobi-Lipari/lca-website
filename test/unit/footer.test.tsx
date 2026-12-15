@@ -106,7 +106,7 @@ const { FOOTER_BRAND_ACTIONS, TRUST_LINE_LINKS, footerColumns, navEntry, navLabe
 
 const ROOT = join(__dirname, '../..')
 const DIALOG = 'Support the Louisiana Chess Association'
-const SENTENCE = 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'
+const SENTENCE = 'Tournaments, clubs and scholastic chess across Louisiana.'
 
 /** A visitor as the footer reads one: signed out, or signed in with a member's status. */
 function visitor(signed: { status?: ApiMember['membership_status']; memberLoading?: boolean } | null = null): AuthContextValue {
@@ -322,7 +322,7 @@ describe('the four columns and every link an entry by id', () => {
 // ── One label per destination ──────────────────────────────────────────────
 
 describe('one label per destination', () => {
-  it('Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, State Champions is in the footer alone, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
+  it('Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, State Champions is in the footer and in a row of the sheet, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
     const auth = visitor()
     const words = (root: Element) => [...root.querySelectorAll('a, button')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     // A control's own words, then at most what follows them in a span of its own: the "You are here" a current row carries, or a section's note.
@@ -352,7 +352,7 @@ describe('one label per destination', () => {
     const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
     const inSheet = words(sheet)
     // Since decision 125 the About tile is a link straight to Governance, so the sheet has no second level to open.
-    const aboutTile = sheet.querySelector('[data-slot="menu-sheet-tile"][data-section="about"]') as HTMLAnchorElement
+    const aboutTile = sheet.querySelector('[data-slot="menu-sheet-row"][data-section="about"]') as HTMLAnchorElement
     expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/governance/board')
     for (const id of IDS) {
       const label = navLabel(id)
@@ -360,10 +360,12 @@ describe('one label per destination', () => {
       expect(holds(inHeader, label), `header: ${label}`).toBe(true)
       expect(holds(inSheet, label), `sheet: ${label}`).toBe(true)
     }
-    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123).
+    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123);
+    // the sheet lists it as its own row after News, in the words the footer uses.
+    expect(sheet.querySelector('[data-slot="menu-sheet-row"][data-section="champions"]'), 'sheet: Champions row').not.toBeNull()
     expect(inFooter, 'footer: State Champions').toContain(navLabel('stateChampions'))
     expect(holds(inHeader, navLabel('stateChampions')), 'header: State Champions').toBe(false)
-    expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(false)
+    expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(true)
     // Governance is the menus' one row; the footer's column lists the pages it opens (decisions 121 and 123).
     expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
     // The sheet's About tile opens Governance itself (decision 125), so the word Governance is not drawn there.

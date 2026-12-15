@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Mail, MessageSquare } from 'lucide-react'
+import { holderNameOf } from '@/areas/governance/seatHolder'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +16,12 @@ import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formEr
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
 import { chromeOn, navLabel, type NavId } from '@/lib/nav'
+
+/** What follows a seat's role in the "Send to" list: the person named on the Board page, or that the seat is open, by the Board page's own rule. */
+function seatLabel(seat: ApiBoardSeat): string {
+  const name = holderNameOf(seat)
+  return name === null ? ' (seat open)' : ` · ${name}`
+}
 
 const LCA_EMAIL = 'LouisianaChess@gmail.com'
 
@@ -153,7 +160,7 @@ export function ContactPage() {
                     {seats.map((seat) => (
                       <option key={seat.id} value={seat.slug}>
                         {seat.role}
-                        {seat.holder_count > 0 ? ` · ${seat.holder_name}` : ' (no one in this role now)'} 
+                        {seatLabel(seat)}
                       </option>
                     ))}
                   </select>

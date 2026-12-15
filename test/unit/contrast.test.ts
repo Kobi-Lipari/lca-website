@@ -800,7 +800,8 @@ describe('the checked check-in toggle keeps its white words at 4.5:1 (step 24)',
         expect(utilities, s.text).toContain('text-white')
       }
     }
-    expect(found).toEqual(['src/pages/TournamentManagePage.tsx'])
+    // The check-in toggle is on the manage page's Registration tab, in a file of its own.
+    expect(found).toEqual(['src/pages/tournamentManage/ManageRegistrationTab.tsx'])
   })
 })
 
@@ -883,7 +884,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:980 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:991 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
@@ -1080,9 +1081,18 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
       'src/components/home/ChampionCard.tsx',
       'src/components/home/ChampionsBand.tsx',
+      'src/components/home/ChampionsBand.tsx',
+      'src/components/home/ChampionsBand.tsx',
       'src/components/home/DoorRows.tsx',
       'src/components/home/HomeDateBlock.tsx',
       'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/MembershipBand.tsx',
+      'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',
@@ -1334,7 +1344,8 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
     // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
-    expect(kept).toHaveLength(57)
+    // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
+    expect(kept).toHaveLength(56)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
     expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)

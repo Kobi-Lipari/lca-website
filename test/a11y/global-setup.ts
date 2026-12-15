@@ -3,7 +3,7 @@
 // Prepares everything the accessibility tests run on, from a clean checkout:
 //
 //   1. builds the site twice with `vite build --mode a11y`:
-//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions
+//        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy
 //        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
@@ -114,7 +114,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 
@@ -361,7 +361,7 @@ export interface A11yMastheadVariant extends Omit<A11yVariant, 'name'> {
 
 /**
  * The build for the home page's tucked masthead, the phone Menu sheet's two buttons and the colophon footer alone: the
- * a11y-on build's switches, mastheadTucked and footerColophon, nothing else, on its own port, inspector port and
+ * a11y-on build's switches, mastheadTucked, footerColophon and donatePresets (the Donate dialog with amount buttons, read by masthead-donate.spec.ts), nothing else, on its own port, inspector port and
  * database, served from the tree's functions/. Only test/a11y/masthead-*.spec.ts runs on it. The two switches are the
  * new homepage's own: homeV2 turns them on with the rest of its parts, so every build draws them on the home page, and
  * only the home page (the masthead on /, the colophon on /; every other page keeps the bar and the new footer). This
@@ -370,7 +370,7 @@ export interface A11yMastheadVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_MASTHEAD_VARIANT: A11yMastheadVariant = {
   name: 'a11y-masthead',
   dist: 'dist-a11y-masthead',
-  flags: `${a11yOnFlags()},mastheadTucked,footerColophon`,
+  flags: `${a11yOnFlags()},mastheadTucked,footerColophon,donatePresets`,
   port: 8830,
   inspectorPort: 9260,
   persist: `${A11Y_PERSIST}/masthead`,

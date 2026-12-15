@@ -10,12 +10,13 @@ import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, parseTournamentQuery } from '@/areas/events/tournamentFilters'
 
-const flags = vi.hoisted(() => ({ homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true, siteSearch: false }))
+const flags = vi.hoisted(() => ({ homeLighter: false, homeTopV2: false, homeTrustLine: false, tournamentQuickFilters: true, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: Object.defineProperties({ ...real.FEATURES }, {
+      homeLighter: { get: () => flags.homeLighter, enumerable: true },
       homeTopV2: { get: () => flags.homeTopV2, enumerable: true },
       homeTrustLine: { get: () => flags.homeTrustLine, enumerable: true },
       tournamentQuickFilters: { get: () => flags.tournamentQuickFilters, enumerable: true },
@@ -72,7 +73,7 @@ describe('HomeTopV2', () => {
     draw()
     expect(screen.getByText('4 events on the calendar · next one Sat, Jan 16')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeTruthy()
-    expect(screen.getByText('Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.')).toBeTruthy()
+    expect(screen.getByText('Tournaments, clubs and scholastic chess across Louisiana.')).toBeTruthy()
   })
 
   it('draws the Glass panel for the next event with its countdown, days, line and side events', () => {

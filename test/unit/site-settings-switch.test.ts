@@ -32,7 +32,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 })
 
 import { FEATURES } from '@/lib/features'
-import { EVENT_DAY_CARD_ON, SITE_SETTINGS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
+import { EVENT_DAY_CARD_ON, GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
 import { buildSwitch, readSiteSettings, settingOn, settingOnFor, settingsApply } from '../../functions/utils/siteSettings'
 import { SETTING_NAMES, defaultValue } from '../../domain/settings/siteSettings'
 import { isSiteSettingsAnswer, siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
@@ -56,6 +56,7 @@ const PAIRS = [
   { feature: 'siteSettings', constant: 'SITE_SETTINGS_ON', value: SITE_SETTINGS_ON },
   { feature: 'eventDayCard', constant: 'EVENT_DAY_CARD_ON', value: EVENT_DAY_CARD_ON },
   { feature: 'tdConsole', constant: 'TD_CONSOLE_ON', value: TD_CONSOLE_ON },
+  { feature: 'governanceTidy', constant: 'GOVERNANCE_TIDY_ON', value: GOVERNANCE_TIDY_ON },
 ] as const
 
 describe('the server halves follow their switches', () => {
@@ -99,7 +100,8 @@ describe('with the page off, the site runs as it does today', () => {
 
   it('answers each switch as its build switch, and never pauses email', async () => {
     expect(await settingOn(db, 'emailPaused')).toBe(false)
-    for (const name of ['rosterShortNames', 'repEvents', 'memberImport', 'feedStaleNote', 'instagram'] as const) {
+    expect(await settingOn(db, 'rosterShortNames')).toBe(false) // starts off whatever its build switch says
+    for (const name of ['repEvents', 'memberImport', 'feedStaleNote', 'instagram'] as const) {
       expect(await settingOn(db, name), name).toBe(buildSwitch(name))
     }
     for (const name of ['eventDayCard', 'live'] as const) {

@@ -34,8 +34,8 @@ const CAPITAL_INITIALS = new RegExp(`\\b${'A' + 'I'}\\b`)
 const TOOLING = new RegExp(`\\b(?:${['sub' + 'agent', 'work' + 'flow'].join('|')})\\b`, 'i')
 
 const C = 'src/areas/clubs/components/'
-/** The files this step adds to the page. */
-const NEW_SOURCE = [`${C}ClubEvents.tsx`, `${C}ClubNews.tsx`, `${C}NearbyClubs.tsx`, `${C}ClubFootLine.tsx`, `${C}ClubBar.tsx`, 'src/areas/clubs/clubPageRows.ts']
+/** The files this step adds to the page (its club bar was folded into the cover later, so the phone has one sticky bar). */
+const NEW_SOURCE = [`${C}ClubEvents.tsx`, `${C}ClubNews.tsx`, `${C}NearbyClubs.tsx`, `${C}ClubFootLine.tsx`, 'src/areas/clubs/clubPageRows.ts']
 /** The files of the page this step changes. */
 const CHANGED_SOURCE = [`${C}ClubPage.tsx`, `${C}ClubCover.tsx`, `${C}SectionNav.tsx`, 'src/areas/clubs/clubPage.ts']
 /** The tests this step adds. */

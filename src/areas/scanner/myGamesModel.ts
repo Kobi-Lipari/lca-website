@@ -11,6 +11,7 @@ import { normalizeSearchText } from '@domain/format/searchText'
 import { formatDate } from '@/lib/format'
 import type { PgnDetails } from './gamePgn'
 import { resultFor, resultWords, sideOf } from './gameWords'
+import { LONG_MONTHS as MONTHS } from '@domain/format/date'
 
 // ── Words ────────────────────────────────────────────────────────────
 
@@ -49,8 +50,6 @@ export function eventDates(start: string, end: string | null): string {
 export function gameDay(game: Pick<ScannedGameSummary, 'playedOn' | 'createdAt'>): string {
   return game.playedOn ? formatDate(game.playedOn) : formatDate(game.createdAt, { stored: 'utc' })
 }
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** The day a row is dated by, as 'YYYY-MM-DD': the day played, or the day scanned. */
 export function sortDay(game: Pick<ScannedGameSummary, 'playedOn' | 'createdAt'>): string {

@@ -14,6 +14,8 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_MEETING_INTRO, DEFAULT_MEETING_TITLE, digitsOf, meetingWindow, type MeetingDetails } from '@domain/meeting/details'
 import { getMeetingDetails } from '@/lib/api'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
+import { NextMeetingCard } from '@/areas/governance/components/NextMeetingCard'
+import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { Button } from '@/components/ui/button'
 import { useHeritageHook } from '@/contexts/heritage-layout'
@@ -117,7 +119,9 @@ export function AnnualMeetingPage() {
     >
       {/* Room for the page held at a window's height, as the About tabs hold theirs, so the footer sits below the fold whether or not details are posted and does not rise into view as the page arrives. */}
       <div className="min-h-[40rem] max-w-3xl">
-        {/* ── Join ── */}
+        {FEATURES.governanceTidy && <NextMeetingCard />}
+        {/* ── Join ── With governanceTidy on, the card shows only once join details are posted; the next meeting card above says what is known. */}
+        {!(FEATURES.governanceTidy && details !== undefined && !hasAny) && (
         <div data-heritage={hook('card')} className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
             <Video className="size-5 text-gold-ink" />
@@ -222,6 +226,7 @@ export function AnnualMeetingPage() {
             </>
           )}
         </div>
+        )}
 
 
         {details?.agenda && (

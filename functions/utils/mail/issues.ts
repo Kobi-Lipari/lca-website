@@ -68,6 +68,7 @@ import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtW
 import { auditId } from '../admin/auditId'
 import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
+import { escapeHtmlText } from '../../../domain/format/html'
 
 /** The most UTF-8 bytes a letter sent to be saved may hold before it is cleaned: three times the cap, to bound the work. */
 export { LETTER_INPUT_MAX_BYTES }
@@ -255,8 +256,7 @@ export function holdsWords(letter: Pick<Letter, 'monthLabel' | 'subject' | 'preh
 
 /** A starter's letter: each of its headings as an h2 with an empty paragraph under it, as the editor writes a part; '' for one with none. */
 export function starterLetter(id: StarterId): string {
-  const text = (words: string) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return STARTERS[id].headings.map((heading) => `<h2>${text(heading)}</h2><p></p>`).join('')
+  return STARTERS[id].headings.map((heading) => `<h2>${escapeHtmlText(heading)}</h2><p></p>`).join('')
 }
 
 /**

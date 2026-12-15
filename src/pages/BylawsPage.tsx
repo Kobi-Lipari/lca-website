@@ -1,6 +1,7 @@
 // src/pages/BylawsPage.tsx
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
+import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
 import { BylawsReader } from '@/areas/governance/components/BylawsReader'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
@@ -10,6 +11,14 @@ import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
 import { canEditGovernance } from '@/areas/admin/roles'
+
+// With governanceTidy on the current bylaws and the amendments are drawn by CurrentBylaws; the rules documents keep their list.
+const TIDY_SECTIONS: readonly GovernanceSection[] = [{ category: 'rules', title: 'Rules & policy documents' }]
+// An editor still reaches every bylaws document, to add, edit or delete one, here.
+const TIDY_MANAGE: readonly GovernanceSection[] = [
+  { category: 'bylaws', title: 'Bylaws documents' },
+  { category: 'amendments', title: 'Proposed amendments' },
+]
 
 const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
   { category: 'amendments', title: 'Proposed amendments' },
@@ -39,12 +48,26 @@ export function BylawsPage() {
         {/* RulesPage was retired; its document category lives on here so the
             board can still publish rules/policy documents when they exist.
             An empty list never opens the page above a filled one (decision 119). */}
-        <GovernanceSections
-          sections={BYLAWS_SECTIONS}
-          isAdmin={isAdmin}
-          layout="preview"
-          between={ornaments ? <ThickThinRule /> : null}
-        />
+        {FEATURES.governanceTidy ? (
+          <>
+            <CurrentBylaws />
+            <GovernanceSections sections={TIDY_SECTIONS} isAdmin={isAdmin} layout="preview" between={ornaments ? <ThickThinRule /> : null} />
+            {isAdmin && (
+              <section aria-labelledby="manage-bylaws" className="space-y-3 rounded-xl border border-dashed p-4">
+                <h2 id="manage-bylaws" className="text-base font-bold text-ink">Manage bylaws documents</h2>
+                <p className="text-sm text-muted-foreground">To offer a PDF download, first host the PDF somewhere that gives it an https link, then edit the current bylaws document and fill in its PDF address with that link. With no PDF address there is no download button.</p>
+                <GovernanceSections sections={TIDY_MANAGE} isAdmin layout="preview" />
+              </section>
+            )}
+          </>
+        ) : (
+          <GovernanceSections
+            sections={BYLAWS_SECTIONS}
+            isAdmin={isAdmin}
+            layout="preview"
+            between={ornaments ? <ThickThinRule /> : null}
+          />
+        )}
         {ornaments && <ThickThinRule />}
 
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">

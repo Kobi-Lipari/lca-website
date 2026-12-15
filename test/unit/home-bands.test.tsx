@@ -19,6 +19,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       homeChampionsV2: { get: () => flags.homeChampionsV2, enumerable: true },
       homeMembershipV2: { get: () => flags.homeMembershipV2, enumerable: true },
       homeClubsV2: { get: () => flags.homeClubsV2, enumerable: true },
+      // These bands are read in their fuller look; the lighter homepage's are read in home-lighter.test.tsx.
+      homeLighter: { get: () => false, enumerable: true },
     }),
   }
 })
@@ -81,6 +83,19 @@ describe('Champions band', () => {
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['2020s', '1960s', '1950s', 'Earlier'])
     expect(links[0].getAttribute('href')).toBe('/champions#state-2020s')
+  })
+  it('draws the decade links alike, none underlined or bordered as a selected tab is, since none of them is the page the reader is on', () => {
+    flags.homeChampionsV2 = true
+    inRouter(<ChampionsBand rows={rows} />)
+    const links = within(screen.getByRole('navigation', { name: 'State champions by decade' })).getAllByRole('link')
+    expect(new Set(links.map((l) => l.className)).size).toBe(1)
+    for (const link of links) {
+      expect(link.className).not.toMatch(/border-b|(?<!hover:)underline|\bborder-gold\b/)
+      expect(link.hasAttribute('aria-current')).toBe(false)
+      // The one cue is the hover's underline, on every link alike.
+      expect(link.className.split(/\s+/)).toContain('hover:underline')
+      expect(link.className.split(/\s+/)).toContain('min-h-11')
+    }
   })
   it('draws nothing with no state champions', () => {
     flags.homeChampionsV2 = true

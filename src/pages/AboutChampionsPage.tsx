@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom'
 import { latestStamp, lastUpdatedWords } from '@/areas/governance/lastUpdated'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { HonorBoard, HonorBoardPlaceholder } from '@/areas/events/components/HonorBoard'
+import { ChampionsLoading } from '@/areas/events/components/ChampionsLoading'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
@@ -48,7 +49,7 @@ export function AboutChampionsPage() {
     >
       {ornaments && <ThickThinRule />}
       <div className="mt-6">
-        {loading && <HonorBoardPlaceholder>Loading…</HonorBoardPlaceholder>}
+        {loading && <ChampionsLoading />}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!loading && !error && champions.length === 0 && (
           <HonorBoardPlaceholder>

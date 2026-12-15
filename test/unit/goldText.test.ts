@@ -745,13 +745,14 @@ describe('the gold guard on the tree', () => {
     // band's navy. Decision 119 takes the gold icon out of four heroes (Membership, Log in, Create account and My LCA),
     // one in each file: 52 in 19, 50 on navy.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
-    expect(gold).toHaveLength(57)
+    // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
+    expect(gold).toHaveLength(56)
     expect(new Set(gold.map((u) => u.file)).size).toBe(20)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(55)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(54)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
-    expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
-    // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:49'])
+    expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
+    // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
@@ -761,12 +762,11 @@ describe('the gold guard on the tree', () => {
     // The homepage's event list and side cards (homeSidePanel) add nine, all words on a light ground: 95.
     // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
     // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
-    // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108.
-    expect(ink.length).toBe(108)
+    // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
+    // The Menu sheet's sections became rows with no icon chips, which takes its two tile icons away: 113.
+    expect(ink.length).toBe(113)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
-      'src/components/layout/MobileMenu.tsx',
-      'src/components/layout/MobileMenu.tsx',
       'src/components/layout/MobileMenu.tsx',
     ])
     expect(ink.filter((u) => u.ground !== 'light')).toEqual([])
@@ -810,7 +810,7 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:76'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:77'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -1191,8 +1191,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
 
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
-    // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:49'])
+    // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
@@ -1249,7 +1249,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:202 ', // 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it)
+      'src/pages/ContactPage.tsx:209 ', // 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [

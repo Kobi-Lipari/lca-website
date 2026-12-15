@@ -188,12 +188,15 @@ import {
   householdReviewActionResponseSchema,
   householdReviewListResponseSchema,
   householdOrderResponseSchema,
+  paymentsAttentionResponseSchema,
+  paymentsCheckResponseSchema,
+  tournamentPaymentCheckResponseSchema,
 } from './registration'
 import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
-import { adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
+import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
@@ -527,6 +530,10 @@ export const contracts = {
     GET: { response: adminSiteSettingsResponseSchema },
     PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
   },
+  // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
+  'admin/site-settings/next-meeting': {
+    PUT: { request: adminNextMeetingRequestSchema, response: adminSiteSettingsResponseSchema },
+  },
   'site-settings': {
     GET: { response: publicSiteSettingsResponseSchema },
   },
@@ -621,6 +628,15 @@ export const contracts = {
   },
   'admin/household-orders/[id]/release': {
     POST: { response: householdReviewActionResponseSchema },
+  },
+  'admin/payments-attention': {
+    GET: { response: paymentsAttentionResponseSchema },
+  },
+  'admin/payments-attention/check': {
+    POST: { response: paymentsCheckResponseSchema },
+  },
+  'tournaments/[id]/payment-check': {
+    POST: { response: tournamentPaymentCheckResponseSchema },
   },
   'registrations/household': {
     GET: { response: householdCheckoutInfoResponseSchema },

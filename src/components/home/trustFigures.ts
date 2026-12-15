@@ -40,11 +40,11 @@ export interface TrustFigures {
   clubs: number | null
 }
 
-export type TrustKey = 'affiliate' | 'members' | 'clubs' | 'founded' | 'champions' | 'regions' | 'volunteers'
+export type TrustKey = 'affiliate' | 'members' | 'clubs' | 'founded' | 'champions' | 'regions'
 
 export interface TrustItem {
   key: TrustKey
-  /** The big figure, in white Geist 700; none for the affiliate and volunteers words. */
+  /** The big figure, in white Geist 700; none for the affiliate word. */
   figure?: string
   /** The words after the figure (or all the words of the item). */
   words: string
@@ -78,16 +78,18 @@ export function trustItems(figures: TrustFigures): TrustItem[] {
   items.push({ key: 'founded', figure: FOUNDED_YEAR, words: 'founded', from: TABLET_FROM })
   if (figures.champions) items.push({ key: 'champions', figure: String(figures.champions), words: 'state champions on record', link: 'stateChampions', from: DESKTOP_FROM })
   items.push({ key: 'regions', figure: String(REGIONS.length), words: 'regions', link: 'boardRegions', from: 1200 })
-  items.push({ key: 'volunteers', words: 'Run by volunteers', from: 1400, right: true })
   return items
 }
+
+/** The items the lighter homepage's line leaves out (it keeps the affiliate, the members, the clubs and, from a tablet's width, the founding year): the champions (the honour roll says them), the regions and the volunteers. */
+export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['champions', 'regions']
 
 /**
  * The items shown at a width: those that show from it, in priority order,
  * less `dropped` from the end. The fallback raises `dropped` while the line
  * does not fit; the first item (the affiliate) is never dropped.
  */
-export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0): TrustItem[] {
-  const fit = trustItems(figures).filter((i) => width >= i.from)
+export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0, lighter = false): TrustItem[] {
+  const fit = trustItems(figures).filter((i) => width >= i.from && !(lighter && LIGHTER_LEAVES_OUT.includes(i.key)))
   return fit.slice(0, Math.max(1, fit.length - Math.max(0, dropped)))
 }

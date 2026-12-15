@@ -84,7 +84,7 @@
 // that letter is sent as, and a `title` of its own for the column and the
 // sheet; it is drawn in the same frames with the same copy and the same rules.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { LIST_SENDERS, SENDER_NAME } from '@domain/mail/addresses'
 import { isEventFacts } from '@domain/mail/eventFacts'
@@ -94,6 +94,7 @@ import { renderNewsletter } from '@domain/mail/newsletterLayout'
 import { renderTournament } from '@domain/mail/tournamentLayout'
 import { LcaMark } from '@/components/LcaMark'
 import { cn } from '@/lib/utils'
+import { escapeHtml } from '@domain/format/html'
 
 export type PreviewView = 'phone' | 'computer'
 
@@ -105,11 +106,6 @@ export interface PreviewLetter {
   bodyHtml: string
   /** The newsletter's "Add the official LCA logo": drawn at the letter's end, as the sent email does, unless false. */
   logo?: boolean
-}
-
-/** Words made safe for the footer's HTML, as the server's footer makes them. */
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
 /**

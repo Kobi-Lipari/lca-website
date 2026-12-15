@@ -2,7 +2,8 @@
 //
 // The Annual meeting page, with its join details answered in the browser by a stand-in (every value made up), in light
 // and in dark, at 390 and 1280 pixels, on both public builds:
-// - nothing filled in: the line "Meeting details will be posted here." and no link, number or passcode;
+// - nothing filled in: the line "Meeting details will be posted here." and no link, number or passcode (on the a11y-on build,
+//   which has governanceTidy, no join card at all and the line "Held each year in early September. ..." instead);
 // - all four filled in: the join link, the meeting ID, the passcode and the dial-in number, every link and button at
 //   least 44 pixels high and wide enough to press, and nothing for axe (WCAG 2.0, 2.1 and 2.2 A and AA);
 // - the page does not scroll sideways, and no script error is thrown.
@@ -30,8 +31,13 @@ for (const scheme of ['light', 'dark'] as const) {
           page.on('pageerror', (e) => errors.push(e.message))
           await answer(page, meeting)
           await page.setViewportSize({ width, height: 844 })
-          await openDrawn(page, '/meeting', [page.getByRole('heading', { name: 'Join the meeting' })])
-          if (name === 'empty') await expect(page.getByText('Meeting details will be posted here.')).toBeVisible()
+          // With governanceTidy on (the a11y-on build) the join card is drawn only once join details are posted.
+          const tidy = testInfo.project.name === 'a11y-on'
+          await openDrawn(page, '/meeting', [page.getByRole('heading', { name: name === 'empty' && tidy ? 'Next meeting' : 'Join the meeting' })])
+          if (name === 'empty' && tidy) {
+            await expect(page.getByText('Held each year in early September. The date is announced here and by email.')).toBeVisible()
+            await expect(page.getByRole('heading', { name: 'Join the meeting' })).toHaveCount(0)
+          } else if (name === 'empty') await expect(page.getByText('Meeting details will be posted here.')).toBeVisible()
           else await expect(page.getByRole('link', { name: /Join online/ })).toBeVisible()
           await page.evaluate(() => document.fonts.ready)
 

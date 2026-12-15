@@ -64,6 +64,7 @@
 import { FOLLOW_LINKS } from './footer'
 import { letterParts, withAnchors, type LetterPart } from './letter'
 import { drawnWidth, letterPlainText } from './letterPictures'
+import { escapeHtml as escape } from '../format/html'
 
 /**
  * The most an email's HTML may hold, in UTF-8 bytes. Gmail cuts an email past about 102,000 bytes, and what follows
@@ -232,9 +233,7 @@ export const STYLE = [
 ].join('\n')
 
 /** Plain text made safe for HTML words and for a quoted attribute: the ampersand, both angle brackets and both quote marks. */
-export function escape(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-}
+export { escape }
 
 /** The band: the rook, then the one h1, "LCA Newsletter" in ordinary letters set in capitals by a style, the month under it. */
 function band(site: string, month: string): string {

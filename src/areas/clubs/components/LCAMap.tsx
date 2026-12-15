@@ -39,6 +39,7 @@ import {
 } from '@/areas/clubs/clubMap'
 import type { DirectoryMapProps } from '@/areas/clubs/directoryPins'
 import { LCA } from '@/lib/brand'
+import { escapeHtml } from '@domain/format/html'
 
 /** The directory's map, fetched only when the directory draws it. */
 const DirectoryMap = lazy(() => import('@/areas/clubs/components/DirectoryMap'))
@@ -80,10 +81,6 @@ const USER_DOT =
 
 const safeColor = (c: string | null | undefined, fallback: string) =>
   c && /^#[0-9a-f]{6}$/i.test(c) ? c : fallback
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
-}
 
 /** What the Clubs page tells the map about each club it's showing. */
 export interface MapClub {

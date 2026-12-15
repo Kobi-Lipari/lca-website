@@ -10,6 +10,7 @@
 // untouched, which still carries the site-wide defaults from index.html.
 import { jsonLdScript } from '../../../domain/events/jsonLd'
 import { resolveSiteUrl, type SiteEnv } from '../site'
+import { escapeHtmlAttribute } from '../../../domain/format/html'
 
 export interface LinkPreview {
   title: string
@@ -30,14 +31,6 @@ export interface LinkPreview {
 }
 
 const SITE_NAME = 'Louisiana Chess Association'
-
-function escapeAttr(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-}
 
 export function clip(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -81,11 +74,11 @@ export function withLinkPreview(
   const hasCustomImage = !!preview.image
 
   const tags = [
-    `<meta property="og:url" content="${escapeAttr(pageUrl)}" />`,
-    `<link rel="canonical" href="${escapeAttr(pageUrl)}" />`,
-    `<meta name="twitter:title" content="${escapeAttr(title)}" />`,
-    `<meta name="twitter:description" content="${escapeAttr(description)}" />`,
-    `<meta name="twitter:image" content="${escapeAttr(image)}" />`,
+    `<meta property="og:url" content="${escapeHtmlAttribute(pageUrl)}" />`,
+    `<link rel="canonical" href="${escapeHtmlAttribute(pageUrl)}" />`,
+    `<meta name="twitter:title" content="${escapeHtmlAttribute(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtmlAttribute(description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtmlAttribute(image)}" />`,
     ...(preview.jsonLd ? [jsonLdScript(preview.jsonLd)] : []),
   ].join('\n    ')
 

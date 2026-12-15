@@ -27,6 +27,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ createDonationCheckout: vi.fn() }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// These cases describe the single amount box the dialog keeps while donatePresets is off; test/unit/donate-presets.test.tsx reads the dialog with amount buttons.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, donatePresets: false } }
+})
 
 const { DonateButton, DonateDialog } = await import('@/components/DonateButton')
 

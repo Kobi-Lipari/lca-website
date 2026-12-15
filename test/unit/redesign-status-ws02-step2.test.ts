@@ -314,7 +314,7 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     expect(switches).toContain('`myLcaRail` needs `/workspace/lookup`')
   })
 
-  it('holds 94 switches, and the eighteen comments WS02 step 1 wrote as it wrote them', () => {
+  it('holds 97 switches, and the eighteen comments WS02 step 1 wrote as it wrote them', () => {
     // The count follows the source: mailSendWiden made it 48, recorded in the block
     // "WS16 part two: the Send can reach members whose membership has ended, and extra addresses",
     // and mailLater, sending a letter later, made it 49, and boardPhotosSelf, a seat holder's own
@@ -327,12 +327,12 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     // and joinPath, the guided join and renew path, made it 90.
     // and navyFamily, the one navy header and footer on every page, made it 91.
     // and parentGuide, the questions parents ask on the Scholastic page, made it 92.
-    // and siteSettings, Admin's Site settings page, made it 93.
-    // and glossary, the page of chess words in plain English, made it 94.
+    // and siteSettings, Admin's Site settings page, made it 93, and donatePresets, the Donate dialog with amount buttons, made it 94, and governanceTidy, the tidied Governance pages, made it 96.
+    // and glossary, the page of chess words in plain English, made it 97 (after governanceTidy's 96).
     const file = read('src/lib/features.ts').split('\n')
     const declared = file.filter((l) => /^ {2}[a-zA-Z][a-zA-Z0-9]*: (?:true|false),$/.test(l))
-    expect(declared).toHaveLength(94) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
-    expect(Object.keys(FEATURES)).toHaveLength(94) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
+    expect(declared).toHaveLength(97) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
+    expect(Object.keys(FEATURES)).toHaveLength(97) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
     const COMMENTS: Record<string, string> = {
       clubEmailHidden: 'Today\'s club page offers "Contact this club through LCA" in place of the club\'s email.',
       rosterShortNames: 'Today\'s event page lists entrants under 18 by first name and last initial to anyone not running it.',
@@ -396,14 +396,14 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     const build = bullet(block, '- **The browser build.**')
     const said = [...between(build, 'builds `a11y-on` with ', ', in that order').matchAll(/`([a-zA-Z]+)`/g)].map((m) => m[1])
     expect(said).toHaveLength(7)
-    // WS14 turns newAbout on in this build too, and WS15 scanner2 after it, and the Champions tab's aboutChampions last, after the seven the status file names: ten in all.
-    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual([...said, 'newAbout', 'scanner2', 'aboutChampions'])
+    // WS14 turns newAbout on in this build too, and WS15 scanner2 after it, the Champions tab's aboutChampions after it, and the governance tidy-up's governanceTidy last, after the seven the status file names: eleven in all.
+    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual([...said, 'newAbout', 'scanner2', 'aboutChampions', 'governanceTidy'])
     // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again.
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav')
     const spec = read('test/a11y/builds.spec.ts')
     // A switch's name may end in a digit (scanner2).
     const listed = [...(/^const SWITCHES_ON = \[([^\]]*)\]$/m.exec(spec)?.[1] ?? '').matchAll(/'([a-zA-Z][a-zA-Z0-9]*)'/g)].map((m) => m[1])
-    expect(listed).toEqual([...said, 'newAbout', 'scanner2', 'aboutChampions'])
+    expect(listed).toEqual([...said, 'newAbout', 'scanner2', 'aboutChampions', 'governanceTidy'])
   })
 
   it('counts the twelve people of the persona list and the two signed-in specs\' tests in each project', () => {

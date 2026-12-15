@@ -83,7 +83,7 @@ import { cn } from '@/lib/utils'
 const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => ({ default: m.DonateDialog })))
 
 /** The brand block's one sentence, as the decided board words it. */
-const SENTENCE = 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'
+const SENTENCE = 'Tournaments, clubs and scholastic chess across Louisiana.'
 
 
 /** Whether a column's list is open when the footer is first drawn below 768 pixels: none is, so the phone's footer starts short. */

@@ -34,9 +34,9 @@ const specs = readdirSync(A11Y).filter((f) => /\.spec\.ts$/.test(f)).map((f) => 
 const own = specs.filter((f) => /masthead-[^/]*\.spec\.ts$/.test(f))
 
 describe('the tucked masthead build', () => {
-  it('is a build of its own, the a11y-on build\'s switches and mastheadTucked and footerColophon, nothing else', () => {
+  it('is a build of its own, the a11y-on build\'s switches and mastheadTucked, footerColophon and donatePresets, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
-    expect(A11Y_MASTHEAD_VARIANT.flags).toBe(`${on.flags},mastheadTucked,footerColophon`)
+    expect(A11Y_MASTHEAD_VARIANT.flags).toBe(`${on.flags},mastheadTucked,footerColophon,donatePresets`)
     expect(A11Y_ALL_VARIANTS.at(-1)).toBe(A11Y_MASTHEAD_VARIANT)
   })
 

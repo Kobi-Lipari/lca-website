@@ -28,7 +28,7 @@
 // last sentences, in place of the newsletter list's, with the same title, buttons and "Schedule it".
 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { X } from 'lucide-react'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'
 import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWords } from './laterWords'
@@ -36,6 +36,7 @@ import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords
 import { announcesWords, type AnnouncementAbout } from './announcement'
 import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
 import { FEATURES } from '@/lib/features'
+import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 
 /** The site's root, made inert while the question is open, as the chooser, Help and the email's sheet make it. */
 const SITE_ROOT_ID = 'root'
@@ -45,7 +46,6 @@ const MAX_EXTRA_EMAILS = 200
 
 /** The most addresses the box takes: the newsletter's own, which the server holds too, with mailExtrasThousand on; else Group email's. */
 const typedLimit = () => (FEATURES.mailExtrasThousand ? NEWSLETTER_MAX_EXTRA_EMAILS : MAX_EXTRA_EMAILS)
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Who one send goes to besides the list: both off and empty is the list alone. */
 export interface SendChoice {
@@ -240,8 +240,8 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
   const add = (text: string = typed) => {
     const found = text.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
     if (found.length === 0) return
-    const invalid = [...new Set(found)].filter((e) => !EMAIL_RE.test(e))
-    const valid = found.filter((e) => EMAIL_RE.test(e))
+    const invalid = [...new Set(found)].filter((e) => !EMAIL_ADDRESS.test(e))
+    const valid = found.filter((e) => EMAIL_ADDRESS.test(e))
     // A paste with no address at all is refused as before; else the addresses are added and the rest left out, said.
     const refuse = (words: string) => {
       // A paste that is refused stays in the box, so it can be seen and mended.

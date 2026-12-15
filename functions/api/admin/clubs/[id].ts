@@ -60,6 +60,7 @@ import {
   updateClubRequestSchemaFor,
   type UpdateClubRequest,
 } from '../../../../domain/contracts/clubs'
+import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'
 
 /** The one log line for a club's rows in migration 0066's tables that the delete could not clear; it names no club. */
 export const CLUB_ROWS_UNCLEARED_LOG = 'club delete: the club tables of migration 0066 could not be read; the delete goes on without them'
@@ -318,7 +319,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (body.city !== undefined && !body.city.trim()) {
     return errorResponse('City cannot be empty', 400)
   }
-  if (body.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail)) {
+  if (body.contactEmail && !EMAIL_ADDRESS.test(body.contactEmail)) {
     return errorResponse('Contact email is not a valid address', 400)
   }
 

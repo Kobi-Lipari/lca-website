@@ -191,13 +191,18 @@ describe('PATCH /api/admin/site-settings', () => {
     expect(await logRows()).toBe(2)
   })
 
+  it('lets short names on rosters be turned on and off, now that its build switch is on', async () => {
+    const admin = await seedAdmin()
+    expect((await change(admin, { name: 'rosterShortNames', value: 'on' })).status).toBe(200)
+    expect((await change(admin, { name: 'rosterShortNames', value: 'off' })).status).toBe(200)
+  })
+
   it('refuses to turn on a setting that is locked, and lets it be turned off', async () => {
     const admin = await seedAdmin()
     const live = await change(admin, { name: 'live', value: 'all' })
     expect(live.status).toBe(409)
     expect((await live.json<{ error: string }>()).error).toBe(lockedReason('live'))
     expect((await change(admin, { name: 'repEvents', value: 'on' })).status).toBe(409)
-    expect((await change(admin, { name: 'rosterShortNames', value: 'on' })).status).toBe(409)
     expect((await change(admin, { name: 'instagram', value: 'on' })).status).toBe(409)
     expect((await change(admin, { name: 'eventDayCard', value: 'all' })).status).toBe(409)
     expect(await logRows()).toBe(0)
@@ -226,6 +231,8 @@ describe('GET /api/site-settings', () => {
     expect(body).toEqual({
       repEvents: false, memberImport: true, feedStaleNote: true, instagram: false,
       eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] },
+      // With governanceTidy on, no next annual meeting set: null (test/integration/contracts/next-meeting.test.ts holds the rest).
+      nextMeeting: null,
     })
   })
 

@@ -5,6 +5,7 @@
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import type { ApiChampion } from '@/areas/events/api'
 import { isScholasticTournament } from '@/areas/events/scholastic'
+import { LONG_MONTHS as MONTHS } from '@domain/format/date'
 
 export const UPCOMING_COUNT = 6
 
@@ -73,8 +74,6 @@ export function filterRows(
     default: return [...rows]
   }
 }
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** "5 events", "1 event". */
 export function countWords(n: number): string {

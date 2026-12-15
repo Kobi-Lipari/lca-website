@@ -154,6 +154,14 @@ const DECLARED = {
    */
   homeV2: true,
 
+  /**
+   * The lighter homepage: homeV2's page with less on it. Five bands (top, Start here, Coming up, honour roll, membership),
+   * the next four events only, one row of three chips, one side card, a one line club finder in place of the map and a
+   * smaller type scale. Not one of homeV2's parts: homeV2 does not turn it on, and it changes nothing unless homeV2 and the
+   * new look are on as well. On since December 14, when the association chose it; turning it off draws the fuller homepage again.
+   */
+  homeLighter: true,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
@@ -233,14 +241,14 @@ const DECLARED = {
   membershipRequirementSwitch: false,
 
   // Redesign, brief 1.4. Off until each part is checked on a preview.
-  // clubEmailHidden has been checked and is on. rosterShortNames is a Phase 0
-  // switch, so test/unit/features.test.ts holds it off in PHASE_0 as well.
+  // clubEmailHidden and rosterShortNames have been checked and are on;
+  // test/unit/features.test.ts holds rosterShortNames on in ROSTER_SHORT_NAMES.
 
   /** Today's club page offers "Contact this club through LCA" in place of the club's email. */
   clubEmailHidden: true,
 
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
-  rosterShortNames: false,
+  rosterShortNames: true,
 
   // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
   // rounds that are published, so before turning newLive on, all of this must be true:
@@ -569,6 +577,16 @@ const DECLARED = {
   joinPath: true,
 
   /**
+   * The Donate dialog with amount buttons ($25, $50, $100 and Other, with a
+   * box for any whole-dollar amount from $1 to $10,000), one line on what a
+   * gift pays for and the amount on the final button. Every Donate button on
+   * the site opens this one dialog. Off, the dialog is the single number box
+   * it has been. Site only: the checkout's rules are unchanged, so the server
+   * needs no switch.
+   */
+  donatePresets: true,
+
+  /**
    * One navy header and one footer on every page (option 1B of the header
    * and footer options). The header is one navy bar with the cream rook, the
    * association's name in the serif and the same sections everywhere, in the
@@ -603,6 +621,18 @@ const DECLARED = {
   siteSettings: true,
 
   /**
+   * The governance pages' tidy-up (the independent design review's item 13): Bylaws opens with the current bylaws as
+   * one document with a download, amendments below as history; Minutes shows its years in order and says which years
+   * are not posted; the Annual meeting page shows the next meeting from a new "Next annual meeting" setting on Admin's
+   * Site settings page (date, time, place or link, with a Clear button), and says the meeting is held each year in
+   * early September when none is set; the Board page opens with a short paragraph on what the board does; and State
+   * Champions leaves the Governance menu (the header, the footer and the Play group still link to it). The server
+   * reads the same switch as GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
+   */
+  governanceTidy: true,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning. Off, none of
@@ -634,16 +664,21 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
   return out as Features
 }
 
+/** Whether the page is the lighter homepage: homeLighter on, on top of the new homepage (homeV2 with the new look). */
+export function lighterHomeOn(features: Features): boolean {
+  return features.homeLighter && features.homeV2 && features.newLook
+}
+
 /** The switches exactly as declared above, before homeV2 brings its parts with it. */
 export const DECLARED_SWITCHES: Features = DECLARED
 
 /** The switches as written above, with every part of the new homepage on when homeV2 is. */
 // The accessibility test build reads the old home page unless it names homeV2 (VITE_FLAGS), so the specs of the site's chrome keep
 // reading it; the app, and every other mode, ships homeV2 as declared. The same holds for the four switches turned on together on
-// December 14 (the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
+// December 14 (the lighter homepage, the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
 // off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
 // builds that name one (the a11y-membership build names joinPath) read it on.
-const A11Y_UNLESS_NAMED = { homeV2: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

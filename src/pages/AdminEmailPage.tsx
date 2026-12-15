@@ -43,6 +43,7 @@ import {
   type ApiAdminMember,
   type ApiNewsletter,
 } from '@/lib/api'
+import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 
 // ── The LCA newsletter list (WS16 step 5), drawn only with mailLists on ──
 // With the switch off the page has Specific people alone. With it on the page
@@ -111,8 +112,9 @@ const PHONE_TALL = 'max-sm:min-h-11'
 // Relative: the preview is served from the same origin as the logo, so this
 // is correct wherever the site is deployed — including the dev server, where
 // an absolute production URL was the one asset that had to reach the
-// internet to render.
-const LOGO_URL = '/lca-logo.jpg'
+// internet to render. The 280-pixel file real emails draw (19 KB), not the
+// 2.4 MB source picture: drawn 120 pixels wide, it is sharp up to twice that.
+const LOGO_URL = '/email-logo.jpg'
 
 // The footer shows what RECIPIENTS will see, which is the server's SITE_URL,
 // not whatever host an admin happens to be previewing from. Falls back to the
@@ -124,7 +126,6 @@ const SITE_URL_DISPLAY = (
 /** Visual mirror of functions/utils/admin/campaigns.ts → wrapBrandedEmail().
  *  Preview only — the actual email HTML is generated server-side. If you
  *  change the backend template's colors/spacing, update this one too. */
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function BrandedEmailPreview({ subject, bodyHtml, listFooter }: { subject: string; bodyHtml: string; listFooter?: ListFooterWords }) {
   return (
@@ -492,7 +493,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
   async function addExtra(raw: string) {
     // Accepts one address or several pasted at once (commas, spaces, lines).
-    const found = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e))
+    const found = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_ADDRESS.test(e))
     if (found.length === 0 || adding) return
     // Someone typed a member's address: add the member instead. The server is asked who they are; a lookup that
     // fails adds every address as typed, as when the member list could not be read. Until it answers, Confirm & send
@@ -623,14 +624,14 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0
-  const canTest = canPreview && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forMediaManager ? ownEmail : testEmail.trim())
+  const canTest = canPreview && EMAIL_ADDRESS.test(forMediaManager ? ownEmail : testEmail.trim())
 
   const addQuery = addSearch.trim().toLowerCase()
   // Everyone picked stays out of the search, a second member of a household too, though the list counts the household once.
   const finalIds = useMemo(() => [...new Set([...manuallyAdded.map((r) => r.id), ...finalList.map((r) => r.id)])], [manuallyAdded, finalList])
   // With the one Email page on, the names-only search picker (PeoplePicker.tsx) finds members and takes typed addresses
   // itself, so neither search below asks anything.
-  const typedAddresses = searchPicker ? [] : addSearch.split(/[\s,;]+/).filter((e) => EMAIL_RE.test(e.trim()))
+  const typedAddresses = searchPicker ? [] : addSearch.split(/[\s,;]+/).filter((e) => EMAIL_ADDRESS.test(e.trim()))
   // A search by name or email, of two letters or more, while no address is typed; the server finds the members,
   // leaving out those already on the list. A refusal (the President seat's holder whose role may not read the member
   // list) is said where the search answers.
@@ -982,7 +983,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                         }}
                         onPaste={(e) => {
                           const text = e.clipboardData.getData('text')
-                          if (/[\s,;]/.test(text.trim()) && EMAIL_RE.test(text.split(/[\s,;]+/)[0] ?? '')) {
+                          if (/[\s,;]/.test(text.trim()) && EMAIL_ADDRESS.test(text.split(/[\s,;]+/)[0] ?? '')) {
                             e.preventDefault()
                             void addExtra(text)
                           }
