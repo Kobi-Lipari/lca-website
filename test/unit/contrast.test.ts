@@ -1334,7 +1334,8 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
     // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
-    expect(kept).toHaveLength(57)
+    // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
+    expect(kept).toHaveLength(56)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
     expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)

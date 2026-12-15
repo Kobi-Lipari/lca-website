@@ -72,11 +72,10 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     // The mixed Facebook and Instagram feed adds five, each beside its source's name: the Instagram mark in the
     // News page's feed heading, a card's Facebook or Instagram mark over its date, and the two in the feed's own
     // heading on the homepage: 89.
-    expect(uses.filter((u) => u.icon)).toHaveLength(89)
+    // The Menu sheet's sections became rows, with no icon chips, which takes the two tile icons away: 87. Its second level's heading keeps its own.
+    expect(uses.filter((u) => u.icon)).toHaveLength(87)
     expect(uses.filter((u) => u.icon && /layout\/(MobileMenu|BottomTabs)\.tsx:/.test(u.where)).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
       'src/components/layout/BottomTabs.tsx <Icon>',
-      'src/components/layout/MobileMenu.tsx <Icon>',
-      'src/components/layout/MobileMenu.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',
     ])
     // The homepage's event list and side cards (homeSidePanel) add ten gold ink words, each a link or a date block's month
