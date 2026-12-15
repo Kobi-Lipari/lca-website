@@ -9,17 +9,14 @@
 // only when this view is first opened (decision 116).
 import { Suspense, lazy, useMemo } from 'react'
 import type { EventRow } from '@domain/contracts'
-import { LOUISIANA_REGION_KEYS } from '@domain/events/discovery'
 import { eventKey, toUnified, unifiedKey } from './eventsView'
 
 const TournamentMap = lazy(() => import('@/areas/events/components/TournamentMap'))
 
-/** The states a Region choice frames; null for the default, which frames the pins. */
-const FRAMED: Record<string, string> = { louisiana: 'LA', mississippi: 'MS', texas: 'TX', alabama: 'AL' }
-
 interface MapViewProps {
   rows: readonly EventRow[]
-  region: string
+  /** The state the map frames (the State choice), or null to frame the pins. */
+  frameState: string | null
   /** Changes whenever the filters do, so the map frames the events again. */
   fitKey: string
   selectedKey: string | null
@@ -28,13 +25,12 @@ interface MapViewProps {
   onClearFilters: () => void
 }
 
-export function MapView({ rows, region, fitKey, selectedKey, onSelect, details, onClearFilters }: MapViewProps) {
+export function MapView({ rows, frameState, fitKey, selectedKey, onSelect, details, onClearFilters }: MapViewProps) {
   const unified = useMemo(() => rows.map(toUnified), [rows])
   const byKey = useMemo(() => new Map(rows.map((r) => [unifiedKey(r), r])), [rows])
   const selected = rows.find((r) => eventKey(r) === selectedKey)
-  const frameState = FRAMED[region] ?? (LOUISIANA_REGION_KEYS.includes(region) ? 'LA' : null)
   return (
-    <Suspense fallback={<p role="status" className="py-12 text-center text-sm text-ink-muted">Loading the map…</p>}>
+    <Suspense fallback={<p role="status" className="py-12 text-center text-base text-ink-muted">Loading the map…</p>}>
       <TournamentMap
         tournaments={unified}
         frameState={frameState}

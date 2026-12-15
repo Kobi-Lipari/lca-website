@@ -32,9 +32,11 @@ interface FilterChipProps {
   /** Adds the remove button, and is called when it is pressed. */
   onRemove?: () => void
   className?: string
+  /** 44 pixels high with 14 pixel words, for a page a player must read and touch (the new Tournaments page). */
+  large?: boolean
 }
 
-function FilterChip({ label, pressed = false, onPressedChange, count, onRemove, className }: FilterChipProps) {
+function FilterChip({ label, pressed = false, onPressedChange, count, onRemove, className, large = false }: FilterChipProps) {
   const removable = onRemove !== undefined
   const words = (
     <>
@@ -43,7 +45,7 @@ function FilterChip({ label, pressed = false, onPressedChange, count, onRemove, 
       {count !== undefined && (
         <>
           {" "}
-          <span data-slot="filter-chip-count" className={cn("font-mono text-[11px] tabular-nums", !pressed && "text-ink-muted")}>
+          <span data-slot="filter-chip-count" className={cn("font-mono", large ? "text-sm" : "text-[11px]", "tabular-nums", !pressed && "text-ink-muted")}>
             {count}
           </span>
         </>
@@ -59,7 +61,8 @@ function FilterChip({ label, pressed = false, onPressedChange, count, onRemove, 
       role={removable ? "group" : undefined}
       aria-label={removable ? label : undefined}
       className={cn(
-        "inline-flex h-8 items-center rounded-sm border text-[13px] font-medium whitespace-nowrap transition-colors",
+        "inline-flex items-center rounded-sm border font-medium whitespace-nowrap transition-colors",
+        large ? "h-[2.875rem] text-sm" : "h-8 text-[13px]",
         pressed ? "border-gold-ink bg-status-soon-tint text-status-soon" : "border-hairline bg-surface text-ink hover:border-field",
         className,
       )}
