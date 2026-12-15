@@ -318,7 +318,7 @@ test('today\'s answer draws today\'s Clubs page whole, never half a directory', 
   onlyClubs(testInfo)
   await answerList(page, CLUBS.map((c) => ({ id: c.id, name: c.name, city: c.city, meeting_schedule: c.meeting_schedule, color: c.color, image_url: null, region: c.region, latitude: null, longitude: null })))
   await openDrawn(page, '/clubs', [page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }), page.getByText('Example Rooks Club').first()])
-  await expect(page.getByText('Clubs')).toHaveCount(0)
+  await expect(page.getByText('Clubs across Louisiana host weekly meetings, lessons, and local tournaments.')).toBeVisible()
   await expect(page.locator('[data-slot="club-directory"]')).toHaveCount(0)
 })
 

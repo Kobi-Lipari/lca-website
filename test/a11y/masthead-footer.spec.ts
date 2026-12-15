@@ -30,10 +30,10 @@ const LINKS: readonly [string, string | null][] = [
   ['Clubs', '/clubs'],
   ['Scholastic', '/scholastic'],
   ['News', '/news'],
-  ['Champions', '/champions'],
+  ['State champions', '/champions'],
   ['Membership', '/membership'],
-  ['Board', '/about/board'],
-  ['Bylaws', '/about/bylaws'],
+  ['Board and regions', '/about/board'],
+  ['Bylaws and rules', '/about/bylaws'],
   ['Contact', '/contact'],
   // Donate is a button that opens the donation dialog while the Give page is off.
   ['Donate', null],
