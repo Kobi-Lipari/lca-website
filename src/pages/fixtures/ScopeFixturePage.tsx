@@ -22,10 +22,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHomeFixturePage'; import { SelfServeFixture } from '@/pages/fixtures/SelfServeFixturePage'; import { HouseholdCheckoutFixture } from '@/pages/fixtures/HouseholdCheckoutFixturePage'; import { HomeEventsFixture } from '@/pages/fixtures/HomeEventsFixturePage'; import { HomeDoorsFixture } from '@/pages/fixtures/HomeDoorsFixturePage'; import { HomeBandsFixturePage } from '@/pages/fixtures/HomeBandsFixturePage'
+import { AdminHomeFixture, SeriesAdminFixture } from '@/pages/fixtures/AdminHomeFixturePage'; import { SelfServeFixture } from '@/pages/fixtures/SelfServeFixturePage'; import { HouseholdCheckoutFixture } from '@/pages/fixtures/HouseholdCheckoutFixturePage'; import { HomeEventsFixture } from '@/pages/fixtures/HomeEventsFixturePage'; import { HomeDoorsFixture } from '@/pages/fixtures/HomeDoorsFixturePage'; import { HomeBandsFixturePage } from '@/pages/fixtures/HomeBandsFixturePage'; import { AdminSiteSettingsFixture } from '@/pages/fixtures/AdminSiteSettingsFixturePage'
 import { BADGE_STATUSES } from '@/lib/badgeStatus'
 import type { ThemeScopeName } from '@/lib/themeScopes'
-import { AdminSiteSettingsFixture } from '@/pages/fixtures/AdminSiteSettingsFixturePage'
 import { ScannerFixturePage } from './ScannerFixturePage'; import { HomeTopFixture } from './HomeTopFixturePage'
 /** Fixture name to the look its container is drawn in. */
 const FIXTURE_SCOPES: Record<string, ThemeScopeName> = {

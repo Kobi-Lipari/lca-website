@@ -25,18 +25,18 @@ export function NextMeetingCard() {
       ) : upcoming ? (
         <ul className="mt-3 space-y-2 text-base text-ink">
           <li className="flex items-start gap-2">
-            <Calendar className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" aria-hidden="true" />
+            <Calendar className="mt-0.5 size-5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <span><span className="sr-only">Date: </span>{nextMeetingDateWords(upcoming.date)}</span>
           </li>
           {upcoming.time && (
             <li className="flex items-start gap-2">
-              <Clock className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" aria-hidden="true" />
+              <Clock className="mt-0.5 size-5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
               <span><span className="sr-only">Time: </span>{nextMeetingTimeWords(upcoming.time)}</span>
             </li>
           )}
           {upcoming.place && (
             <li className="flex items-start gap-2">
-              <MapPin className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" aria-hidden="true" />
+              <MapPin className="mt-0.5 size-5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
               <span><span className="sr-only">Place: </span>{upcoming.place}</span>
             </li>
           )}
