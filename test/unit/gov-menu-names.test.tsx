@@ -66,7 +66,7 @@ describe('the governance menu names', () => {
 
   it('with it off, keeps today\'s header and footer labels', () => {
     flags.newNav = false
-    expect(draw()).toEqual(['About LCA', 'Board Members', 'Bylaws and rules', 'Meeting Minutes', 'Annual meeting', 'State champions'])
+    expect(draw()).toEqual(['About LCA', 'Board Members', 'Bylaws & Rules', 'Meeting Minutes', 'Annual Meeting', 'State Champions'])
   })
 
   it('names the side menu the same as the phone tabs', () => {

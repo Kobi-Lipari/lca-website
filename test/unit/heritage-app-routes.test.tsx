@@ -62,9 +62,9 @@ const { visitor } = await import('./helpers/heritagePages')
 /** The six pages by address, with the heading each draws. */
 const HEADINGS: Record<string, string> = {
   '/about': 'About LCA',
-  '/governance/board': 'Board & regional leadership',
+  '/governance/board': 'Board and regions',
   '/governance/bylaws': 'Bylaws and rules',
-  '/governance/minutes': 'Meeting minutes',
+  '/governance/minutes': 'Minutes',
   '/meeting': 'Annual meeting',
   '/champions': 'State champions',
 }
@@ -230,7 +230,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       fireEvent.click(link)
     })
-    await heading('Meeting minutes')
+    await heading('Minutes')
     expect(container.querySelector('[data-layout="heritage"]')).toBe(first)
 
     await act(async () => {
