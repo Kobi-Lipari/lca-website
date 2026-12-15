@@ -21,7 +21,7 @@ import { seedAdmin, seedClub, seedMember } from './factories'
 import { onRequestGet as pageGet, CLUB_PAGE_NOT_FOUND } from '../../functions/api/clubs/[id]/page'
 import { onRequestGet as routeGet } from '../../functions/clubs/[id]'
 import { markStillAccurate } from '../../functions/utils/clubs/stillAccurate'
-import { monthInWords } from '../../domain/clubs/monthlyCheck'
+import { checkMonthWords } from '../../domain/clubs/monthlyCheck'
 import { clubPageResponseSchema } from '../../domain/contracts/clubPage'
 
 const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false }))
@@ -163,7 +163,7 @@ describe('Last checked', () => {
     expect(await told()).toBe('Last checked Jan 2020')
     const stamped = await markStillAccurate(env.DB, club.id, club.representative)
     expect(stamped).not.toBeNull()
-    expect(await told()).toBe(`Last checked ${monthInWords(stamped?.last_confirmed_at)}`)
+    expect(await told()).toBe(`Last checked ${checkMonthWords(stamped?.last_confirmed_at)}`)
   })
 
   it('draws no line with neither stamp, or with a stamp that is no date, and never the time of the request', async () => {
