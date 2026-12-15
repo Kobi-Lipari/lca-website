@@ -2,8 +2,12 @@
 //
 // The one search-and-filter row (WS04, Tourn-List-Final note 2), the same on
 // every view: the search box first, then Where (one menu for the State and the
-// five regions), When and Type, Clear all, and Sort at the far right. On a phone
-// the row is the search box and one Filters button, which opens the menus under it. The filters are the live page's, so every link the
+// five regions), When and Type, Clear all, and the view buttons (List, Calendar,
+// Map, Table, and Results while Site settings show it) at the far right. When
+// holds Upcoming, the days from today on, which is what the list shows by
+// default; there is no sort menu, the list is soonest first. On a phone the row
+// is the search box and one Filters button, which opens the menus under it, and
+// the view buttons wrap onto the line below. The filters are the live page's, so every link the
 // site already writes (the homepage's chips, the header, the search box) opens
 // the list narrowed the same way: State starts at Louisiana, and a town, "LCA
 // hosted only", "outside organizers only", US Chess rated and "register on this
@@ -18,12 +22,13 @@ import { Calendar, MapPin, Search, Shapes, SlidersHorizontal, X } from 'lucide-r
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { REGIONS, type Region } from '@domain/clubs/regions'
 import { regionFromSlug, regionSlug } from '@domain/events/eventRegions'
-import { SORT_LABELS, TYPE_LABELS, type Sort } from '@domain/events/discovery'
+import { TYPE_LABELS, type View } from '@domain/events/discovery'
 import {
   STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, activeFilters, type FilterKey, type StateFilter, type TypeFilter, type WhenFilter,
 } from '@/areas/events/tournamentFilters'
 import { FEATURES } from '@/lib/features'
 import { allPageFiltersOff, asTournamentQuery, withoutPageFilter, type PageQuery } from './pageQuery'
+import { ResultsButton, ViewSwitcher } from './ViewSwitcher'
 
 interface FilterBarProps {
   page: PageQuery
@@ -35,13 +40,14 @@ interface FilterBarProps {
   onQ: (q: string) => void
   /** Whether any LCA event is in the list; the "LCA hosted only" choice is left out when none is (unless it is already in force). */
   hasLca?: boolean
+  /** Picks a view; the open preview stays open. */
+  onView: (view: View) => void
+  /** Whether Site settings show the Results button (and its "Past tournaments" choice in When). */
+  resultsOn?: boolean
 }
 
-// "Closest to me" needs a place the page does not ask for yet, so it is not offered.
-const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
-  { value: 'soonest', label: SORT_LABELS.soonest },
-  { value: 'name', label: SORT_LABELS.name },
-]
+/** The When menu's words here: "Upcoming" is the days from today on, the list's own default. */
+const WHEN_WORDS: Partial<Record<WhenFilter, string>> = { any: 'Upcoming' }
 
 /** The one Where menu: Louisiana, its five regions, then the other states. A region's word is its address word. */
 const WHERE_OPTIONS = [
@@ -54,7 +60,7 @@ const WHERE_OPTIONS = [
 const NAMED: readonly FilterKey[] = ['city', 'partnerOnly']
 
 
-export function FilterBar({ page, onChange, count, q, onQ, hasLca = true }: FilterBarProps) {
+export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView, resultsOn = false }: FilterBarProps) {
   const [open, setOpen] = useState(false)
   const { events, filters } = page
   const legacy = asTournamentQuery(page)
@@ -146,7 +152,10 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true }: Filt
           onClear={() => onChange(withoutPageFilter(page, 'when'))}
           clearLabel={`Remove When filter: ${datesWords ?? label('when')}`}
           icon={<Calendar className="hidden size-3.5 lg:block" aria-hidden="true" />}
-          options={WHEN_OPTIONS.map((o) => ({ ...o, dividerBefore: o.value === 'past' }))}
+          options={WHEN_OPTIONS
+            // Past tournaments are the Results tab: no choice for them while the Results button is hidden (unless the page is on it).
+            .filter((o) => o.value !== 'past' || resultsOn || events.tab === 'results')
+            .map((o) => ({ ...o, label: WHEN_WORDS[o.value] ?? o.label, dividerBefore: o.value === 'past' }))}
         />
         <FilterDropdown
           large
@@ -200,20 +209,12 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true }: Filt
             Clear all
           </button>
         )}
-        {/* Sort sits at the far right of the row. */}
-        <div className="sm:ml-auto">
-          <FilterDropdown
-            large
-            on="navy"
-            align="right"
-            label="Sort"
-            value={events.sort === 'distance' ? 'soonest' : events.sort}
-            display={`Sort: ${SORT_LABELS[events.sort === 'distance' ? 'soonest' : events.sort]}`}
-            active={false}
-            onChange={(sort) => onChange({ ...page, events: { ...events, sort } })}
-            options={SORT_OPTIONS}
-          />
-        </div>
+      </div>
+
+      {/* The view buttons close the row at the right; on a phone they wrap onto the line below, 44 pixels high each. */}
+      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        {resultsOn && <ResultsButton tab={events.tab} onChange={(tab) => onChange({ ...page, events: { ...events, tab, when: 'any', from: null, to: null, view: tab === 'results' ? 'list' : events.view } })} />}
+        {events.tab === 'upcoming' && <ViewSwitcher view={events.view} onChange={onView} />}
       </div>
     </div>
   )

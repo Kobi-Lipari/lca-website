@@ -11,7 +11,9 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventRow } from '@domain/contracts'
 
-const calls = vi.hoisted(() => ({ queries: [] as string[], fail: 0, empty: false }))
+const calls = vi.hoisted(() => ({ queries: [] as string[], fail: 0, empty: false, results: false }))
+// Admin's Site settings word for the Results button: off until an admin turns it on.
+vi.mock('@/lib/siteSettings', () => ({ useResultsButton: () => calls.results }))
 vi.mock('@/areas/events/api', () => ({
   getEvents: vi.fn(async (query: string) => {
     calls.queries.push(query)
@@ -58,7 +60,7 @@ function Where() {
 const open = (entry = '/tournaments') => render(<MemoryRouter initialEntries={[entry]}><EventsDiscovery /><Where /></MemoryRouter>)
 const where = () => screen.getByTestId('where').textContent
 
-beforeEach(() => { calls.queries.length = 0; calls.fail = 0; calls.empty = false })
+beforeEach(() => { calls.queries.length = 0; calls.fail = 0; calls.empty = false; calls.results = false })
 afterEach(cleanup)
 
 describe('the new Tournaments page', () => {
@@ -69,7 +71,11 @@ describe('the new Tournaments page', () => {
     // Louisiana only until the State says otherwise: the Mississippi listing is not in the list.
     expect(screen.queryByRole('heading', { level: 2, name: /December 2026/ })).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Tournaments' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: 'Which tournaments' })).toBeTruthy()
+    // No Upcoming or Results buttons and no Sort menu: Upcoming is a choice in When, Results is off until Site settings turn it on.
+    expect(screen.queryByRole('group', { name: 'Which tournaments' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Upcoming' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Results' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Sort/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'List' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 3 tournaments')
     // No note under the filters: the rows and the Calendar feed block say what the note used to.
@@ -146,7 +152,7 @@ describe('the new Tournaments page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Table' }))
     expect(where()).toBe('/tournaments?view=table')
     expect(calls.queries.at(-1)).toBe('') // the view is never sent
-    fireEvent.click(screen.getByRole('button', { name: 'When: Any date' }))
+    fireEvent.click(screen.getByRole('button', { name: 'When: Upcoming' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Next 30 days' }))
     fireEvent.click(screen.getByRole('button', { name: 'Type: All types' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Scholastic' }))
@@ -286,11 +292,59 @@ describe('the live page\'s addresses on the new page', () => {
   })
 
   it('past tournaments from when=past open the Results tab', async () => {
+    calls.results = true
     open('/tournaments?when=past')
     await screen.findByText('Fall Open')
     expect(calls.queries.at(-1)).toMatch(/^\?to=\d{4}-\d{2}-\d{2}&from=1900-01-01$/)
     expect(screen.getByRole('button', { name: 'Results' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'When: Past tournaments' })).toBeTruthy()
+  })
+})
+
+describe('the view buttons, Upcoming and the Results button', () => {
+  it('puts the view buttons in the same row as the filters, after them, and the list is soonest first with no sort in the address', async () => {
+    open()
+    await screen.findByText('Fall Open')
+    const row = screen.getByRole('group', { name: 'Search and filter' })
+    const display = within(row).getByRole('group', { name: 'Display' })
+    expect(within(display).getAllByRole('button').map((b) => b.textContent)).toEqual(['List', 'Calendar', 'Map', 'Table'])
+    const when = within(row).getByRole('button', { name: 'When: Upcoming' })
+    expect(when.compareDocumentPosition(display) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(shown()).toEqual(['fall-open', 'winter-quick', 'lafayette-open-2026-11-07'])
+    expect(calls.queries.at(-1)).toBe('')
+  })
+
+  it('offers Upcoming in When as the days from today on, and no Past tournaments while Results is hidden', async () => {
+    open('/tournaments?when=30-days')
+    await screen.findByText('Fall Open')
+    fireEvent.click(screen.getByRole('button', { name: 'When: Next 30 days' }))
+    expect(await screen.findByRole('button', { name: 'Upcoming' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Past tournaments' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Upcoming' }))
+    await waitFor(() => expect(where()).toBe('/tournaments'))
+    expect(calls.queries.at(-1)).toBe('')
+  })
+
+  it('shows the Results button, and Past tournaments in When, once Site settings turn it on; pressing it again goes back', async () => {
+    calls.results = true
+    open()
+    await screen.findByText('Fall Open')
+    const results = screen.getByRole('button', { name: 'Results' })
+    expect(results.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(results)
+    await waitFor(() => expect(where()).toBe('/tournaments?tab=results'))
+    expect(screen.getByRole('button', { name: 'Results' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('group', { name: 'Display' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Results' }))
+    await waitFor(() => expect(where()).toBe('/tournaments'))
+    fireEvent.click(screen.getByRole('button', { name: 'When: Upcoming' }))
+    expect(await screen.findByRole('button', { name: 'Past tournaments' })).toBeTruthy()
+  })
+
+  it('keeps the rail pointing at State champions only, not the Results tab, while Results is hidden', async () => {
+    open()
+    expect(await screen.findByRole('region', { name: 'State champions' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'See the results' })).toBeNull()
   })
 })
 
@@ -352,7 +406,7 @@ describe('the search and filter row, and the header', () => {
     const controls = within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
     expect(within(row).getByRole('searchbox')).toBeTruthy()
     expect(row.children[1]?.querySelector('input')).toBeTruthy()
-    expect(controls).toEqual(expect.arrayContaining(['Where: Louisiana', 'When: Any date', 'Type: All types']))
+    expect(controls).toEqual(expect.arrayContaining(['Where: Louisiana', 'When: Upcoming', 'Type: All types']))
     expect(within(row).queryByRole('button', { name: /^Region/ })).toBeNull()
     expect(within(row).queryByRole('button', { name: /^State/ })).toBeNull()
   })
@@ -390,7 +444,7 @@ describe('the search and filter row, and the header', () => {
     expect(screen.getByText('LCA events and Gulf South tournaments from outside organizers, in one list.')).toBeTruthy()
     expect(screen.queryByText(/Register for LCA events here/)).toBeNull()
     // The only State champions link left is the side card's, never the header's.
-    for (const link of screen.getAllByRole('link', { name: 'State champions' })) expect(link.closest('section[aria-label="Latest results"]')).not.toBeNull()
+    for (const link of screen.getAllByRole('link', { name: 'State champions' })) expect(link.closest('section[aria-label="State champions"]')).not.toBeNull()
   })
 })
 
@@ -405,7 +459,7 @@ describe('the right-hand column and the calendar feed', () => {
     expect(blocks).toHaveLength(2)
     const column = blocks[0].parentElement?.parentElement as HTMLElement
     const order = [...column.querySelectorAll('section[aria-label]')].map((n) => n.getAttribute('aria-label'))
-    expect(order).toEqual(['New to tournaments?', 'Latest results', 'For organizers', 'Calendar feed'])
+    expect(order).toEqual(['New to tournaments?', 'State champions', 'For organizers', 'Calendar feed'])
     expect(blocks[0].parentElement?.className).toContain('hidden xl:block')
     expect(blocks[1].parentElement?.className).toContain('xl:hidden')
     const link = within(blocks[0]).getByRole('link', { name: 'Subscribe to this list' })

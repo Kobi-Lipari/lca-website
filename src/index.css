@@ -1063,10 +1063,15 @@
 /* A menu drawn inside a navy band, such as the one the state filter in the
  * /tournaments hero opens, is the look's own ground again (--popover: white
  * in the light look, navy in dark mode), so its controls take back the
- * look's own ring: navy on the white menu, gold on the navy one. */
+ * look's own ring: navy on the white menu, gold on the navy one. The view
+ * buttons that end the filter row there (FilterChip, on the surface ground)
+ * are the same. */
 :root[data-look="new"] .bg-lca-navy .bg-popover :focus-visible,
 :root[data-look="new"] .bg-brand-navy .bg-popover :focus-visible,
-:root[data-look="new"] [data-ground="dark"] .bg-popover :focus-visible {
+:root[data-look="new"] [data-ground="dark"] .bg-popover :focus-visible,
+:root[data-look="new"] .bg-lca-navy .bg-surface :focus-visible,
+:root[data-look="new"] .bg-brand-navy .bg-surface :focus-visible,
+:root[data-look="new"] [data-ground="dark"] .bg-surface :focus-visible {
     outline-color: var(--focus);
 }
 
