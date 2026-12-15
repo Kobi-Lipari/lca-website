@@ -44,20 +44,20 @@ describe('public GET /api/meeting', () => {
   it('answers an empty object while nothing is filled in', async () => {
     const res = await invoke(publicGet, {})
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ meeting: {} })
+    expect(await res.json()).toEqual({ meeting: {}, updatedAt: null })
   })
 
   it('answers only the fields that are filled in', async () => {
     const admin = await seedAdmin()
     expect((await patch(admin, { ...OTHERS, joinUrl: VALID.joinUrl, meetingId: VALID.meetingId })).status).toBe(200)
-    expect(await (await invoke(publicGet, {})).json()).toEqual({ meeting: { joinUrl: VALID.joinUrl, meetingId: VALID.meetingId } })
+    expect(await (await invoke(publicGet, {})).json()).toEqual({ meeting: { joinUrl: VALID.joinUrl, meetingId: VALID.meetingId }, updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/) })
   })
 
   it('answers an empty object again once every field is cleared, and the row is gone', async () => {
     const admin = await seedAdmin()
     await patch(admin, VALID)
     expect((await patch(admin, OTHERS)).status).toBe(200)
-    expect(await (await invoke(publicGet, {})).json()).toEqual({ meeting: {} })
+    expect(await (await invoke(publicGet, {})).json()).toEqual({ meeting: {}, updatedAt: null })
     expect(await env.DB.prepare('SELECT 1 FROM site_settings').first()).toBeNull()
   })
 })
