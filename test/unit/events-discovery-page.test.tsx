@@ -167,16 +167,20 @@ describe('the new Tournaments page', () => {
     open('/tournaments?view=table')
     const table = await screen.findByRole('table')
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/, sort.*$/, ''))
-    expect(headers).toEqual(['Date', 'Event', 'City', 'Type', 'Run by', 'Entries', 'Status'])
-    const lcaRow = within(table).getByRole('rowheader', { name: 'Fall Open' }).closest('tr') as HTMLElement
+    expect(headers).toEqual(['Date', 'Event', 'Entries', 'Status'])
+    const lcaRow = within(table).getByRole('rowheader', { name: /^Fall Open/ }).closest('tr') as HTMLElement
     expect(within(lcaRow).getByText('23 of 60')).toBeTruthy()
     expect(within(lcaRow).getByText('Registration open')).toBeTruthy()
-    const partnerRow = within(table).getByRole('rowheader', { name: 'Lafayette Open' }).closest('tr') as HTMLElement
-    expect(within(partnerRow).getByText("Organizer's site")).toBeTruthy()
+    const partnerRow = within(table).getByRole('rowheader', { name: /^Lafayette Open/ }).closest('tr') as HTMLElement
+    expect(within(partnerRow).getByText('Not counted')).toBeTruthy()
+    // Place, type and who runs it sit under the name, so four columns fit beside the right-hand column.
+    expect(within(partnerRow).getByText(/Lafayette · Classical ·/).textContent).toContain('Outside organizer')
+    expect(within(lcaRow).getByText(/Kenner · Classical ·/).textContent).toContain('LCA event')
+    expect(within(partnerRow).getByText('Registers on their site')).toBeTruthy()
     expect(within(table).queryByRole('button', { name: /remind/i })).toBeNull()
     fireEvent.click(within(table).getByRole('button', { name: 'Fall Open' }))
     expect(where()).toBe('/tournaments?view=table&event=fall-open')
-    expect(within(table).getByRole('rowheader', { name: 'Fall Open' }).closest('tr')?.getAttribute('aria-current')).toBe('true')
+    expect(within(table).getByRole('rowheader', { name: /^Fall Open/ }).closest('tr')?.getAttribute('aria-current')).toBe('true')
   })
 
   it('draws the Calendar as a Monday-first grid that moves with the arrow keys, LCA days and partner days apart, and picks a day into the list', async () => {
@@ -422,23 +426,33 @@ describe('the right-hand column and the calendar feed', () => {
     expect(within(feeds()[0]).getByRole('link', { name: 'Subscribe to this list' }).getAttribute('href')).toMatch(/\?when=30-days&state=MS$/)
   })
 
-  it('draws the column on the List view alone: the Table, the Calendar and the Map keep the feed below, with no side cards', async () => {
-    for (const view of ['table', 'calendar']) {
+  it('draws the column on the List and Table views: the cards, then the feed last; the Calendar and the Map keep the feed below, with no side cards', async () => {
+    for (const view of ['list', 'table']) {
       open(`/tournaments?view=${view}`)
       await screen.findByText('Fall Open')
-      expect(screen.queryByRole('region', { name: 'New to tournaments?' }), view).toBeNull()
-      expect(feeds(), view).toHaveLength(1)
-      expect(feeds()[0].parentElement?.className).not.toContain('hidden')
+      expect(screen.getByRole('region', { name: 'New to tournaments?' }), view).toBeTruthy()
+      expect(feeds(), view).toHaveLength(2)
+      expect(feeds()[0].parentElement?.className).toContain('hidden xl:block')
       cleanup()
     }
+    open('/tournaments?view=calendar')
+    await screen.findByText('Fall Open')
+    expect(screen.queryByRole('region', { name: 'New to tournaments?' })).toBeNull()
+    expect(feeds()).toHaveLength(1)
+    expect(feeds()[0].parentElement?.className).not.toContain('hidden')
+    cleanup()
     open('/tournaments?view=map')
     await screen.findByTestId('map')
     expect(screen.queryByRole('region', { name: 'New to tournaments?' })).toBeNull()
     expect(feeds()).toHaveLength(1)
   })
 
-  it('opens a picked event in the Table or the Calendar as a panel over the page, never as a column beside it', async () => {
+  it('opens a picked event in the Table in the right-hand column, and in the Calendar as a panel over the page', async () => {
     open('/tournaments?view=table&event=fall-open')
+    const inColumn = await screen.findByRole('complementary', { name: 'Fall Open, preview' })
+    expect(inColumn.parentElement?.className).toContain('xl:static')
+    cleanup()
+    open('/tournaments?view=calendar&event=fall-open')
     const pane = await screen.findByRole('complementary', { name: 'Fall Open, preview' })
     expect(pane.parentElement?.className).toContain('fixed inset-0')
     expect(pane.parentElement?.className).not.toContain('xl:static')
