@@ -180,14 +180,29 @@ describe('the one footer, with navyFamily on', () => {
     expect(footer.getAttribute('data-variant')).toBe('family')
     const colophon = footer.querySelector<HTMLElement>('[data-slot="footer-colophon"]')!
     expect(colophon.textContent).toContain('The Louisiana Chess Association')
-    // The full-colour logo, decorative beside the name.
-    expect(colophon.querySelector('img')?.getAttribute('alt')).toBe('')
+    // The band is the name and the line alone; the full-colour logo moved to the brand block, large, above the buttons.
+    expect(colophon.querySelector('img')).toBeNull()
+    const logo = footer.querySelector<HTMLImageElement>('[data-slot="footer-brand"] [data-slot="footer-logo"] img[data-slot="lca-logo"]')!
+    expect(logo.getAttribute('alt')).toBe('')
+    // Reserved at 180 by 180 from 768 up, so nothing shifts as it loads.
+    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['180', '180'])
+    // Above the Join and Donate buttons.
+    const brand = footer.querySelector('[data-slot="footer-brand"]')!
+    const donateButton = within(brand as HTMLElement).getByRole('button', { name: 'Donate' })
+    expect(logo.compareDocumentPosition(donateButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The navy columns are all there, and one Appearance control.
     expect(within(footer).getAllByRole('navigation').map((nav) => nav.getAttribute('aria-labelledby'))).toHaveLength(4)
     expect(within(footer).getAllByRole('group')).toHaveLength(1)
     expect(within(footer).getByRole('button', { name: 'Automatic' })).toBeTruthy()
     // The brand block keeps its buttons and leaves the name to the colophon.
     expect(footer.querySelectorAll('[data-slot="lca-mark"]')).toHaveLength(0)
+  })
+
+  it('draws the logo at 128 pixels on a phone', () => {
+    windowOf(390)
+    const { container } = draw(<Footer />, '/')
+    const logo = container.querySelector('[data-slot="footer-logo"] img')!
+    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['128', '128'])
   })
 })
 

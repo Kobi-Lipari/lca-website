@@ -14,7 +14,9 @@
 //
 // One navy footer with a 3 pixel gold line along its top, in three parts:
 //
-// - the brand block, never folded: the rook mark (LcaMark), as the header
+// - the brand block, never folded (with the navy family's colophon above, it
+//   opens with the official logo drawn large, 180 pixels from 768 up and 128
+//   below, over the buttons, and says no name or sentence of its own): the rook mark (LcaMark), as the header
 //   draws it, at 44 pixels in white on the navy with no plate, since the
 //   chrome design review that followed decision 118 (the official logo was
 //   here before), beside the association's name in words, so the mark is
@@ -69,6 +71,7 @@ import { lazy, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNo
 import { ChevronDown, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
+import { LcaLogo } from '@/components/LcaLogo'
 import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { focusIsHeld, joinSlotOf, useOnDemandPart } from '@/components/layout/headerParts'
@@ -310,6 +313,14 @@ export function SiteFooter({ colophon }: SiteFooterProps = {}) {
       <div className={cn('mx-auto max-w-6xl', folds ? undefined : wide ? 'px-8 pt-[42px]' : 'px-6 pt-[42px]')}>
         <div className={folds ? undefined : cn('grid gap-x-8 gap-y-9', wide ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2')}>
           <div data-slot="footer-brand" className={folds ? 'px-4 pt-6 pb-5' : wide ? undefined : 'col-span-2'}>
+            {/* The navy family's official logo, large, above the buttons: 128 pixels on the phone, 180 from 768 up. The
+                picture carries its own white ground, so it reads the same on navy in light and dark. Its words are empty
+                since the colophon above says the name. */}
+            {colophon && (
+              <div data-slot="footer-logo" className={folds ? 'mb-4' : 'mb-5'}>
+                <LcaLogo width={folds ? 128 : 180} height={folds ? 128 : 180} alt="" />
+              </div>
+            )}
             {!colophon && (
               <>
                 <div className="flex items-center gap-3">
