@@ -155,6 +155,21 @@ test.describe('the new top of the homepage', () => {
     })
   }
 
+  for (const width of [901, 1024, 1200, 1280, 1440]) {
+    test(`at ${width}: the chips wrap in balanced rows, never one chip alone on the last row, each row 44 pixels tall`, async ({ page }) => {
+      await open(page, width, 'light')
+      const rows = await page.evaluate(() => {
+        const tops = Array.from(document.querySelectorAll('[data-slot="home-top-chips"] a')).map((a) => Math.round(a.getBoundingClientRect().top))
+        return [...new Set(tops)].map((top) => tops.filter((t) => t === top).length)
+      })
+      expect(rows.length, 'more than one row, as six chips do not fit the column').toBeGreaterThan(1)
+      expect(rows[rows.length - 1], `rows of ${rows.join(', ')}`).toBeGreaterThanOrEqual(2)
+      expect(Math.max(...rows) - Math.min(...rows), `rows of ${rows.join(', ')}`).toBeLessThanOrEqual(1)
+      const heights = await page.evaluate(() => Array.from(document.querySelectorAll('[data-slot="home-top-chips"] a')).map((a) => Math.round(a.getBoundingClientRect().height)))
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+    })
+  }
+
   for (const width of [901, 1024, 1200, 1440]) {
     test(`at ${width}: two columns, the panel to the right of the headline`, async ({ page }) => {
       await open(page, width, 'light')

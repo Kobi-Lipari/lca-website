@@ -41,6 +41,7 @@ import { onRequestGet as tournamentsGet } from '../../functions/api/tournaments'
 import { onRequestGet as tournamentGet } from '../../functions/api/tournaments/[id]'
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
 import { seedAdmin, seedClub, seedDirector, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
 import { expectContract, invoke, resetHarness } from './harness'
 // These cases were written with CLUB_PAGES_ON unset, the answers as they were before the club pages went on, so it is held unset here.
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
@@ -54,6 +55,13 @@ vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
 })
 
 const flags = vi.hoisted(() => ({ clubEmailHidden: false, rosterShortNames: false }))
+
+/** Short names on rosters now start off until an admin turns them on, so each case that sets the build switch also turns the setting on. */
+async function shortNamesOn(): Promise<void> {
+  flags.rosterShortNames = true
+  await env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.rosterShortNames', '{\"value\":\"on\",\"events\":[]}')").run()
+  clearSiteSettingsCache()
+}
 vi.mock('../../functions/utils/clubs/publicAnswer', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/publicAnswer')>()
   return {
@@ -262,7 +270,7 @@ describe('the manage page\'s answer, which only the event\'s managers reach', ()
     const director = await seedMember()
     await seedTournamentDirector(tournamentId, director)
     flags.clubEmailHidden = true
-    flags.rosterShortNames = true
+    await shortNamesOn()
 
     for (const as of [await seedAdmin(), await seedMember({ role: 'lca_observer' }), await seedMember({ role: 'lca_officer' }), rep, director]) {
       const result = await invoke(manageGet, { as, params: { id: tournamentId } })
@@ -477,7 +485,7 @@ describe('the roster before the event, the entrants list D15 is about', () => {
   it('set: anyone who does not run the event reads each child and the marked entry as first name and last initial, a single name whole, every other field and the order as before, and the standings in full', async () => {
     const { tournamentId, strangers } = await seedUpcoming()
     const before = await answerFor(tournamentId)
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const viewer of strangers) {
       const { roster, standings } = await answerFor(tournamentId, viewer)
       expect(roster.map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.map(([, short]) => short))
@@ -492,7 +500,7 @@ describe('the roster before the event, the entrants list D15 is about', () => {
   it('set: the event\'s managers read the roster and the standings exactly as they were', async () => {
     const { tournamentId, managers } = await seedUpcoming()
     const before = await answerFor(tournamentId)
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const viewer of managers) {
       const { roster, standings } = await answerFor(tournamentId, viewer)
       expect(roster, viewer.label).toEqual(before.roster)
@@ -507,7 +515,7 @@ describe('the roster before the event, the entrants list D15 is about', () => {
     await seedRegistration({ tournamentId: scholastic, memberId: jules, section: 'K-8' })
     await seedRegistration({ tournamentId: open, memberId: jules })
     await env.DB.prepare(`UPDATE registrations SET grade = '6-8' WHERE tournament_id = ? AND member_id = ?`).bind(scholastic, jules).run()
-    flags.rosterShortNames = true
+    await shortNamesOn()
     expect((await rosterFor(scholastic)).map((r) => r.full_name)).toEqual(['Jules B.'])
     expect((await rosterFor(open)).map((r) => r.full_name)).toEqual(['Jules Broussard'])
   })
@@ -519,7 +527,7 @@ describe('the roster before the event, the entrants list D15 is about', () => {
     const child = await seedMember({ fullName: 'Owen Arceneaux' })
     await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(parent, child).run()
     await seedRegistration({ tournamentId: draft, memberId: child })
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of [await seedAdmin(), await seedMember({ role: 'club_rep', clubId })]) {
       expect((await rosterFor(draft, { label: as, as, manages: true })).map((r) => r.full_name), as).toEqual(['Owen Arceneaux'])
     }
@@ -569,7 +577,7 @@ describe('the standings and the prizes keep full names (D3)', () => {
     expect(byName(before.standings).map((s) => [s.full_name, s.score])).toEqual([['Lily Hebert', 0.5], ['Noah Hebert', 0.5]])
     expect(before.prizes.map((p) => [p.member_id, p.cash]).sort()).toEqual([[lily, 75], [noah, 75]].sort())
 
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of [undefined, parent, await seedMember(), await seedAdmin()]) {
       const body = await expectContract(await invoke(tournamentGet, { as, params: { id: tournamentId } }), detailContract.response)
       expect(body.standings, String(as)).toEqual(before.standings)
