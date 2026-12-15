@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await openDrawn(page, '/about/champions', [page.getByRole('tablist', { name: 'Champions' })])
         await page.evaluate(() => document.fonts.ready)
 
-        await expect(page.getByRole('navigation', { name: 'About' }).locator('[aria-current="page"]')).toHaveText('Champions')
+        await expect(page.getByRole('navigation', { name: 'About' }).locator('[aria-current="page"]')).toHaveText('State champions')
         await expect(page.getByText('Last updated Mon, Nov 2, 2026')).toBeVisible()
         await expect(page.locator('main')).toHaveCount(1)
         expect(await axeFindings(page), 'axe findings as drawn').toEqual([])

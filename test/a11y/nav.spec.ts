@@ -287,7 +287,7 @@ const PAGES: Record<string, (page: Page) => Locator[]> = {
   '/': (page) => [page.getByRole('heading', { level: 1 })],
   '/tournaments': (page) => [page.locator('main').getByRole('button', { name: /Fixture Fall Open/ }).first()],
   '/about': (page) => [page.getByRole('heading', { level: 1, name: 'About LCA' }), page.getByText('Who we are').first()],
-  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'LCA Membership' })],
+  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'Membership' })],
   // Where a donor comes back to from the payment page: shorter than the window at both widths.
   '/donate/success': (page) => [page.getByRole('heading', { level: 1, name: 'Thank you for your donation!' })],
 }
@@ -3657,11 +3657,11 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board and regions', '/about/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Board and regions', '/about/board', 'Board and regions'],
       [SITE.footerColumn, 'Bylaws and rules', '/about/bylaws', 'Bylaws and rules'],
-      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
+      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Minutes'],
       // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.
-      [SITE.footerColumn, 'State champions', '/about/champions', 'Champions'],
+      [SITE.footerColumn, 'State champions', '/about/champions', 'State champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')

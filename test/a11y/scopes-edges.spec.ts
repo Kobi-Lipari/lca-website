@@ -106,11 +106,11 @@ const AC1_PAGES: readonly Drawn[] = [
   DONE,
   OPEN,
   CLUBS,
-  { route: '/membership', drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
+  { route: '/membership', drawn: (page) => [heading(page, 'Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', drawn: (page) => [heading(page, 'Scholastic'), words(page, 'Fixture Fall Open')] },
   { route: '/about', drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
-  { route: '/governance/minutes', drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/champions', drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
+  { route: '/governance/minutes', drawn: (page) => [heading(page, 'Minutes'), words(page, 'Fixture board meeting minutes')] },
+  { route: '/champions', drawn: (page) => [heading(page, 'State champions'), words(page, 'Avery Fixture')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */
