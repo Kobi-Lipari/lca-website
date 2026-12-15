@@ -101,7 +101,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   const switched = Object.fromEntries(
     Object.keys(flags).map((name) => [name, { get: () => flags[name as keyof typeof flags], enumerable: true }]),
   )
-  return { ...real, FEATURES: Object.defineProperties({ ...real.DECLARED_SWITCHES, homeV2: false }, switched) }
+  return { ...real, FEATURES: Object.defineProperties({ ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false }, switched) }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
@@ -625,12 +625,12 @@ describe('the account card', () => {
     expect(sheet().querySelector('[data-slot="menu-sheet-join"]')).toBeNull()
   })
 
-  it('for a member whose membership has ended says so, with Renew beside it, to the membership page', () => {
+  it('for a member whose membership has ended says so, with Renew beside it, to the guided renewal (joinPath on)', () => {
     draw('/', authOf(navPersona('expired-member')))
     expect(words(line())).toBe('Membership ended')
     expect(line()!.getAttribute('data-state')).toBe('ended')
     const join = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-join"]')!
-    expect([words(join), join.getAttribute('href')]).toEqual(['Renew', '/membership'])
+    expect([words(join), join.getAttribute('href')]).toEqual(['Renew', '/renew'])
     expect(join.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'text-lca-gold', 'underline']))
   })
 

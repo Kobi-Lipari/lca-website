@@ -234,6 +234,8 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the block', () => 
       'src/areas/clubs/components/ClubDirectory.tsx': /laPoints|answerDirectory/,
       'src/areas/clubs/components/PlaceField.tsx': /laPoints|directoryAddress|clubs\/order|answerDirectory/,
       'src/areas/clubs/components/ClubFilters.tsx': /nearZip|laPoints|directoryAddress|answerDirectory/,
+      // The lighter homepage's club finder reads a place with the nearest ZIP code, loaded only when it is used.
+      'src/components/home/lighterData.ts': /laPoints|directoryAddress|clubs\/order|answerDirectory/,
     }
     for (const file of [...codeFiles('workers'), ...codeFiles('functions/utils/mail'), ...codeFiles('domain/mail'), ...codeFiles('src')]) expect(read(file), file).not.toMatch(reads[file] ?? (['src/areas/clubs/components/ClubDirectory.tsx', 'src/areas/clubs/directoryWords.ts'].includes(file) ? /nearZip|laPoints|answerDirectory/ : /nearZip|laPoints|directoryAddress|clubs\/order|answerDirectory/))
     expect(readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_/.test(f)).sort().at(-1)).toBe(/expect\(sql\.at\(-1\)\)\.toBe\('(\d{4}_\w+\.sql)'\)/.exec(read('test/unit/drizzle-baseline.test.ts'))?.[1])

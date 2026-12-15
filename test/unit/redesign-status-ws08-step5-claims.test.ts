@@ -487,13 +487,16 @@ describe('the delete\'s caller on the site, as the verify item on the one 403 sa
     expect(refusal && nodesOf(refusal.thenStatement).some(ts.isThrowStatement)).toBe(true)
 
     const page = parse('src/pages/TournamentManagePage.tsx')
-    const wired = nodesOf(page).filter((n): n is ts.JsxAttribute => ts.isJsxAttribute(n) && n.initializer?.getText(page) === '{handleDeleteTournament}')
+    // The danger zone is on the Details tab, which moved out of the page into a file of its own; the page wires the delete nowhere else.
+    const tab = parse('src/pages/tournamentManage/ManageDetailsTab.tsx')
+    expect(nodesOf(page).filter((n) => ts.isJsxAttribute(n) && n.initializer?.getText(page) === '{handleDeleteTournament}')).toHaveLength(0)
+    const wired = nodesOf(tab).filter((n): n is ts.JsxAttribute => ts.isJsxAttribute(n) && n.initializer?.getText(tab) === '{handleDeleteTournament}')
     expect(wired).toHaveLength(1)
     let at: ts.Node | undefined = wired[0]
     let guarded = false
     while (at) {
       // WS08 step 9 widened the guard for an event's creator: an LCA admin, or creatorMayDelete.
-      if (ts.isBinaryExpression(at) && at.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && flat(at.left.getText(page)) === "(myRole === 'lca_admin' || creatorMayDelete)") guarded = true
+      if (ts.isBinaryExpression(at) && at.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && flat(at.left.getText(tab)) === "(myRole === 'lca_admin' || creatorMayDelete)") guarded = true
       at = at.parent
     }
     expect(guarded).toBe(true)

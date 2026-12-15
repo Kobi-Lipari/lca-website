@@ -6,6 +6,7 @@
 // seat list, so both name exactly the entries the page shows. An open seat
 // needs nothing: it shows no one.
 import type { ApiBoardSeat } from '@/lib/api'
+import { holderNameOf } from '@/areas/governance/seatHolder'
 
 export interface BoardEntryGap {
   seatId: string
@@ -36,8 +37,8 @@ export function boardEntryGaps(seats: ApiBoardSeat[]): BoardEntryGap[] {
       }
       continue
     }
-    const typed = seat.holder_name ?? ''
-    if (!typed || typed === 'TBD') continue
+    const typed = holderNameOf(seat)
+    if (typed === null) continue
     const needsPhoto = !seat.photo_url
     const needsBio = !seat.bio
     if (needsPhoto || needsBio) gaps.push({ seatId: seat.id, role: seat.role, name: typed, needsPhoto, needsBio })

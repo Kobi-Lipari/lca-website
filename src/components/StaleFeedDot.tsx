@@ -11,10 +11,13 @@
 import { useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import type { FeedName } from '@domain/contracts'
 import { staleNoteWords } from '@domain/feeds/savedDay'
+import { useSiteAllows } from '@/lib/siteSettings'
 
 type Sending = 'idle' | 'sending' | 'told' | 'failed'
 
 export function StaleFeedDot({ feed, cachedAt }: { feed: FeedName; cachedAt: string }) {
+  // Admin's Site settings can take the note away while feedStaleNote is on (the server refuses the report then too).
+  const noteOn = useSiteAllows('feedStaleNote')
   const [open, setOpen] = useState(false)
   const [sending, setSending] = useState<Sending>('idle')
   const noteId = useId()
@@ -64,6 +67,7 @@ export function StaleFeedDot({ feed, cachedAt }: { feed: FeedName; cachedAt: str
     }
   }
 
+  if (!noteOn) return null
   return (
     <div
       className="relative flex"

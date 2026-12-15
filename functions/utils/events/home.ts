@@ -15,6 +15,7 @@ import { jsonResponse } from '../response'
 import { edgeCache, type SearchCache } from '../search'
 import { listedWhere } from './listing'
 import { selectHeroMode, type HomeEvents, type LcaRow, type PartnerRow } from './homeHero'
+import { settingOn } from '../siteSettings'
 
 /** Seconds the edge keeps an answer: a minute, and fifteen seconds while an event is being played. */
 export const HOME_TTL = 60
@@ -127,7 +128,7 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
     organizer: p.organizer, city: p.city, state: p.state, link: p.link,
   }))
   const newest = (syncRes.results?.[0] as { newest: string | null } | undefined)?.newest ?? null
-  if (!MANUAL_EVENTS_ON) return { lca, partners, partnersSyncedAt: newest }
+  if (!MANUAL_EVENTS_ON || !(await settingOn(db, 'repEvents'))) return { lca, partners, partnersSyncedAt: newest }
   // Events added by hand join the partner rows, one card per event.
   const manual = await readManualRows(db, { state: 'LA', upcoming: true, homeRows: 5 })
   const feedAsRows = partners as unknown as ExternalRow[]

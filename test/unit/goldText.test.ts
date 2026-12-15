@@ -761,8 +761,8 @@ describe('the gold guard on the tree', () => {
     // The homepage's event list and side cards (homeSidePanel) add nine, all words on a light ground: 95.
     // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
     // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
-    // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108.
-    expect(ink.length).toBe(108)
+    // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
+    expect(ink.length).toBe(115)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -810,7 +810,7 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:76'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:77'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -839,6 +839,10 @@ describe('the gold guard on the tree', () => {
     const colophon = read('src/components/layout/ColophonFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     const newFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l) => l.includes('<AppearanceControl')) + 1
     expect(newFooter).toBeGreaterThan(0)
+    // The navy header and footer family (navyFamily) draws the same footer with its one Appearance line, a second call
+    // in the same file, on the same navy, its line read as the next call after the first.
+    const familyFooter = read('src/components/layout/SiteFooter.tsx').split('\n').findIndex((l, i) => i >= newFooter && l.includes('<AppearanceControl')) + 1
+    expect(familyFooter).toBeGreaterThan(newFooter)
     // Since WS09 step 22 the new club page's events draw a status tag each, on the page's light ground.
     const clubEvents = read('src/areas/clubs/components/ClubEvents.tsx').split('\n').findIndex((l) => l.includes('<StatusBadge')) + 1
     expect(clubEvents).toBeGreaterThan(0)
@@ -866,10 +870,11 @@ describe('the gold guard on the tree', () => {
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
+      `src/components/layout/SiteFooter.tsx:${familyFooter} <AppearanceControl> on=navy (its default) -> navy`,
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
+      'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
       'src/pages/TournamentsPage.tsx:597 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:612 <FilterDropdown> on=navy -> navy',
@@ -1218,7 +1223,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the News page\'s megaphone put back in brand gold on the page',
       { file: 'src/pages/NewsPage.tsx', from: '<Megaphone className="size-4 text-gold-ink" />', to: `<Megaphone className="size-4 ${GOLD_TEXT}" />` },
-      'src/pages/NewsPage.tsx:163 ',
+      'src/pages/NewsPage.tsx:165 ', // 163 until Site settings' import and its Instagram switch above it
       'left to rewrite',
     ],
     [
@@ -1244,7 +1249,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:155 ', // 154 until the page's trail line above it
+      'src/pages/ContactPage.tsx:162 ', // 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [
@@ -1282,13 +1287,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:69 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports
+      'src/pages/ScholasticPage.tsx:70 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       'is drawn with on="navy" on a light ground',
     ],
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:357 ', // moved by the annual meeting's row, its filter and its detail words, then by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details, then by the News rebuild's three labels
+      'src/areas/admin/components/AuditLogPanel.tsx:362 ', // moved by the annual meeting's row, its filter and its detail words, then by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details, then by the News rebuild's three labels, then by Site settings' filter and detail
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {
@@ -1307,8 +1312,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     const entry: GoldAllowEntry = { file: change.file, class: GOLD_TEXT, count: 1, ground: 'navy', reason: 'A planted entry for a use on the page, for this test only.' }
     const problems = goldGuard(copy(change), { allowlist: [...GOLD_ALLOWLIST, entry] }).problems
     expect(problems).toHaveLength(2)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:163 ') && p.includes('left to rewrite'))).toHaveLength(1)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:163 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:165 ') && p.includes('left to rewrite'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:165 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
   }, 60_000)
 })
 

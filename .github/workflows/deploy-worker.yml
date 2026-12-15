@@ -10,6 +10,10 @@ name: Deploy scheduled-jobs worker
 # token needs "Workers Scripts: Edit" on the account; if this job fails with
 # an authentication error, add that permission to the token in the
 # Cloudflare dashboard and re-run.
+#
+# When the same push also changes migrations/, the deploy waits for that
+# push's run of migrate-db.yml and deploys only if it succeeded, so the
+# worker never runs against tables that are not there yet.
 
 on:
   push:
@@ -24,12 +28,20 @@ concurrency:
   group: deploy-worker
   cancel-in-progress: false
 
+# Reading the migration run's state needs actions: read.
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   deploy:
     name: Deploy lca-daily-emails
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The whole history, so the push's changes can be listed below.
+          fetch-depth: 0
 
       - name: Check the Cloudflare token is configured
         env:
@@ -40,9 +52,40 @@ jobs:
             exit 1
           fi
 
+      - name: Wait for this push's database migrations
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- migrations/)
+          else
+            # No earlier commit to compare with: treat the push as changing migrations.
+            changed=migrations/
+          fi
+          if [ -z "$changed" ]; then
+            echo "This push changes no migration; nothing to wait for."
+            exit 0
+          fi
+          echo "This push changes migrations; waiting for migrate-db.yml on $GITHUB_SHA."
+          for attempt in $(seq 1 90); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/migrate-db.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | if . == null then "none" else "\(.status) \(.conclusion // "")" end')
+            case "$state" in
+              "completed success") echo "The migrations were applied and checked."; exit 0 ;;
+              completed*) echo "::error::migrate-db.yml did not succeed for this push ($state), so the worker is not deployed. Fix the migration run, then run this workflow by hand."; exit 1 ;;
+            esac
+            echo "migrate-db.yml: $state"
+            sleep 20
+          done
+          echo "::error::migrate-db.yml did not finish within 30 minutes, so the worker is not deployed."
+          exit 1
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci

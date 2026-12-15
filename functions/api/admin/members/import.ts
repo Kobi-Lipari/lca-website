@@ -23,6 +23,7 @@ import { MEMBER_IMPORT_ON } from '../../../utils/admin/switches'
 import { addPastMembers, recordImportCounts } from '../../../utils/admin/pastMembers'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { memberImportRequestSchema, type MemberImportResponse } from '../../../../domain/contracts/members'
+import { settingOn } from '../../../utils/siteSettings'
 
 /** What every answer of this endpoint carries: kept by no cache. */
 const HEADERS = { 'Cache-Control': 'no-store' } as const
@@ -35,6 +36,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAdmin(request, env)
   if (isResponse(authed)) return authed
   if (!MEMBER_IMPORT_ON) return errorResponse('Not found', 404)
+  // Turned off in Site settings: the same answer as the build switch's.
+  if (!(await settingOn(env.DB, 'memberImport'))) return errorResponse('Not found', 404)
 
   const body = await parseBody(request, memberImportRequestSchema)
   if (isResponse(body)) return body

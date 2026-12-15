@@ -278,7 +278,10 @@ describe('REDESIGN_STATUS.md, WS16 part two: a seat that is not shown publicly, 
     expect(statement).toContain('photo_url = NULL')
     expect(statement).not.toContain('is_listed')
     expect(block).toContain("clears the seat's own photo")
-    expect(read(BOARD_PAGE)).toContain(`displayName === '${PLACEHOLDER}'`)
+    // The Board page and the Contact list read one rule for an open seat (src/areas/governance/seatHolder.ts).
+    expect(read('src/areas/governance/seatHolder.ts')).toContain(`=== '${PLACEHOLDER}'`)
+    expect(read(BOARD_PAGE)).toContain('seatIsOpen(seat)')
+    expect(read('src/pages/ContactPage.tsx')).toContain('holderNameOf(seat)')
     expect(block).toContain('resets its typed name to the placeholder the Board page reads as an open seat')
     expect(branch).toContain("action: 'seat_reactivate'")
     expect(branch).toContain('return jsonResponse({ success: true, seatId: body.seatId, reactivated: true })')

@@ -8,8 +8,7 @@ import type { EventRow } from '@domain/contracts'
 import { TYPE_LABELS } from '@domain/events/discovery'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { formatDate } from '@/lib/format'
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+import { LONG_MONTHS as MONTHS } from '@domain/format/date'
 
 /** "2026-10" for a row's first day, '' when it cannot be read. */
 export function monthKey(row: Pick<EventRow, 'start_date'>): string {
@@ -102,6 +101,7 @@ export function fillPercent(row: EventRow): number | null {
   return Math.min(100, Math.round((row.registered_count / row.capacity) * 100))
 }
 
+
 /**
  * A new row as the feed's row the Map, the Calendar's list and today's helpers were drawn for. Only the fields they
  * read are filled; a partner row has no sections, count or fee, as before.
@@ -157,7 +157,6 @@ export function rangeWords(rows: readonly Pick<EventRow, 'start_date'>[]): strin
   const last = days[days.length - 1]
   return first === last ? `Showing ${formatDate(first)}` : `Showing ${formatDate(first)} to ${formatDate(last)}`
 }
-
 
 /**
  * The calendar feed for the list as it is filtered, as a webcal:// address on this site: the same filters as the

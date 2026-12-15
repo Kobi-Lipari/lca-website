@@ -55,7 +55,9 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
 // siteSearch is held off here: this file reads the dock's own parts, and the Search link that siteSearch adds is read in test/a11y/search.spec.ts.
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
+// navyFamily, the navy header and footer family, is on for the site; held off here, where today's header and footer are
+// read. The family's own header and footer are read in test/unit/navy-family.test.tsx.
+const flags = vi.hoisted(() => ({ navyFamily: false, newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(

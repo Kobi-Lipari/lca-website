@@ -261,11 +261,11 @@ afterEach(() => {
 })
 
 describe('the membership page for a visitor who is not signed in', () => {
-  it('is today\'s page: four cards, each with Join now to sign-up, Most popular on Adult, and no choice to make', () => {
+  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), Most popular on Adult, and no choice to make', () => {
     renderPage({ user: false, who: null })
     const joins = screen.getAllByRole('link', { name: 'Join now' })
     expect(joins).toHaveLength(4)
-    for (const link of joins) expect(link.getAttribute('href')).toBe('/register')
+    expect(joins.map((link) => link.getAttribute('href'))).toEqual(TIERS.map((t) => `/join?tier=${t.id}`))
     expect(screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)).toEqual(TIERS.map((t) => t.name))
     for (const t of TIERS) expect(screen.getByRole('heading', { level: 3, name: t.name }).closest('li')!.textContent).toContain(`$${P[t.id]}per year`)
     expect(screen.getAllByText('Most popular')).toHaveLength(1)
@@ -1147,10 +1147,10 @@ describe('reading order and the choice line', () => {
 })
 
 describe('the line "Already a member? Log in to renew" under How membership works', () => {
-  it('is there for a visitor who is not signed in, with its link to /login', () => {
+  it('is there for a visitor who is not signed in, with its link to /renew (joinPath on), which goes through Log in', () => {
     renderPage({ user: false, who: null })
     const link = screen.getByRole('link', { name: 'Log in to renew' })
-    expect(link.getAttribute('href')).toBe('/login')
+    expect(link.getAttribute('href')).toBe('/renew')
     expect(link.closest('p')!.textContent).toBe('Already a member? Log in to renew or manage your account.')
     expect(screen.getAllByText(/^Already a member\?/)).toHaveLength(1)
   })

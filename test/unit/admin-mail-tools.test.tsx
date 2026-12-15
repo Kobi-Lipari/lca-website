@@ -136,7 +136,7 @@ describe('with mailTools off, Admin is as before', () => {
   it('gives the seat\'s holder whose role Admin does not let in Group email alone, and sends them there from News posts', async () => {
     await admin('/admin/news', person('member', [MEDIA_MANAGER]), true)
     expect(where()).toBe('/admin/email')
-    expect(sections()).toEqual(['Group email'])
+    expect(sections()).toEqual(['Group email', 'Newsletter'])
   })
 
   it('reads "View only, except the newsletter" for an LCA Observer who holds the seat, with no New post or Add banner to press', async () => {
@@ -159,7 +159,7 @@ describe('with mailTools on', () => {
     const who = person('member', [MEDIA_MANAGER])
     await admin('/admin/news', who, true)
     expect(where()).toBe('/admin/news')
-    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners', 'Annual meeting'])
+    expect(sections()).toEqual(['News posts', 'Group email', 'Newsletter', 'Site banners', 'Annual meeting'])
     expect(pressable('New post')).toBe(true)
     expect(screen.getByText('Sample post')).toBeTruthy()
     cleanup()
@@ -189,7 +189,7 @@ describe('with mailTools on', () => {
   it('gives a member who holds the President seat and the Media manager seat News posts and Site banners beside Group email', async () => {
     await admin('/admin/news', person('member', ['president', MEDIA_MANAGER]), true)
     expect(where()).toBe('/admin/news')
-    expect(sections()).toEqual(['News posts', 'Group email', 'Site banners', 'Annual meeting'])
+    expect(sections()).toEqual(['News posts', 'Group email', 'Newsletter', 'Site banners', 'Annual meeting'])
     expect(pressable('New post')).toBe(true)
   })
 

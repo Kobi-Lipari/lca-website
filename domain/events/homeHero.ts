@@ -17,7 +17,7 @@
 // never take a registration rung, and out-of-state events never take the hero.
 // The quiet and clubs rungs carry the three doors instead of an event.
 
-import { zonedParts } from '../format/date'
+import { zonedParts, LONG_WEEKDAYS as WEEKDAYS, MONTHS } from '../format/date'
 
 export const LAST_CALL_DAYS = 14
 export const REGISTER_DAYS = 30
@@ -131,8 +131,6 @@ export interface PanelEvent extends HeroCandidate {
   venue?: string | null
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 /** An en dash, written as an escape: ranges of days ("Jan 16–18") are the one place the page draws it. */
 const RANGE = '–'
 

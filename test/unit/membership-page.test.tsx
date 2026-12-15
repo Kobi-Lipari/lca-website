@@ -70,12 +70,12 @@ describe('new membership page', () => {
     ).toBeTruthy()
   })
 
-  it('gives each card a Join and a Renew link when signed out, as links to sign up and sign in', async () => {
+  it('gives each card a Join and a Renew link when signed out, into the guided join and renew path for its tier (joinPath on)', async () => {
     renderPage()
     await act(async () => {})
     const adult = document.querySelector('[data-tier="adult"]') as HTMLElement
-    expect(within(adult).getByRole('link', { name: 'Join Adult' }).getAttribute('href')).toBe('/register')
-    expect(within(adult).getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/login')
+    expect(within(adult).getByRole('link', { name: 'Join Adult' }).getAttribute('href')).toBe('/join?tier=adult')
+    expect(within(adult).getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/renew?tier=adult')
   })
 
   it('has no amount, bar or placeholder in What your dues do, and the no-report line with no report', async () => {

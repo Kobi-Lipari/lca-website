@@ -12,7 +12,7 @@
 // clock of its own and makes no query. Nothing is imported but the site's
 // own date helpers in domain/format.
 
-import { formatDate, zonedParts, type DateInput } from '../format/date'
+import { formatDate, zonedParts, type DateInput, MONTHS, LONG_MONTHS } from '../format/date'
 import { formatTime } from '../format/clock'
 
 /**
@@ -31,8 +31,6 @@ export interface CheckDay {
   month: number
   day: number
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 
 /** The weekday of a calendar day, 0 for Sunday to 6 for Saturday. */
 function weekdayOf(year: number, month: number, day: number): number {
@@ -97,10 +95,6 @@ export function nextCheckWords(now: Date | number): { day: string; date: string;
     time: formatTime(`${day}T${String(CHECK_HOUR).padStart(2, '0')}:00`),
   }
 }
-
-const LONG_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-] as const
 
 /**
  * The key of a month's check: the first Monday of the Central month `now`

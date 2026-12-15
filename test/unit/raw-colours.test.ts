@@ -215,6 +215,7 @@ describe('the raw colour ratchet on the tree', () => {
       'src/pages/TournamentManagePage.tsx',
       'src/pages/TournamentPrintPage.tsx',
       'src/pages/TournamentsPage.tsx',
+      'src/pages/tournamentManage/ManageRegistrationTab.tsx',
     ])
   })
 
@@ -393,8 +394,8 @@ describe('the ratchet on a planted tree', () => {
     ['the external-event dot', 'src/pages/Planted.tsx', c('bg-slate', '-400')],
     ['StatusBadge\'s light green', 'src/components/Planted.tsx', c('bg-emerald', '-100')],
     ['StatusBadge\'s light red words', 'src/components/Planted.tsx', c('text-red', '-700')],
-    ['the check-in toggle\'s old fill, which the status map now writes as bg-ok-fill', 'src/pages/TournamentManagePage.tsx', c('bg-emerald', '-600')],
-    ['the check-in toggle\'s hover line, in another string of its own file', 'src/pages/TournamentManagePage.tsx', c('border-emerald', '-600/50')],
+    ['the check-in toggle\'s old fill, which the status map now writes as bg-ok-fill', 'src/pages/tournamentManage/ManageRegistrationTab.tsx', c('bg-emerald', '-600')],
+    ['the check-in toggle\'s hover line, in another string of its own file', 'src/pages/tournamentManage/ManageRegistrationTab.tsx', c('border-emerald', '-600/50')],
     ['the light red word of the manage page\'s navy hero, in another string of its own file', 'src/pages/TournamentManagePage.tsx', c('text-red', '-300')],
     ['the light green word of the tournament page\'s navy hero, in another string of its own file', 'src/pages/TournamentDetailPage.tsx', c('text-emerald', '-300')],
     ['the 20 per cent green tint of StatusBadge\'s navy surface, in another string of its own file', 'src/components/StatusBadge.tsx', c('bg-emerald', '-500/20')],
@@ -414,12 +415,12 @@ describe('the ratchet on a planted tree', () => {
   it('keeps the check-in toggle\'s hover line in its own string, and fails when a second string holds the text the keep entry names', () => {
     const hover = c('hover:border-emerald', '-600/50')
     const kept = `border-border text-muted-foreground ${hover}`
-    expect(ratchet(tree({ 'src/pages/TournamentManagePage.tsx': page(kept) }), []).problems).toEqual([])
+    expect(ratchet(tree({ 'src/pages/tournamentManage/ManageRegistrationTab.tsx': page(kept) }), []).problems).toEqual([])
     // A copy of the kept string elsewhere in the file: the keep entry would
     // match both, so it allows neither and says why.
     const source = `${page(kept)}export const Copy = () => <p className="${kept}">y</p>\n`
-    expect(ratchet(tree({ 'src/pages/TournamentManagePage.tsx': source }), []).problems).toEqual([
-      'src/pages/TournamentManagePage.tsx: 2 strings contain "hover:border-emerald-600/50"; a keep entry names exactly one',
+    expect(ratchet(tree({ 'src/pages/tournamentManage/ManageRegistrationTab.tsx': source }), []).problems).toEqual([
+      'src/pages/tournamentManage/ManageRegistrationTab.tsx: 2 strings contain "hover:border-emerald-600/50"; a keep entry names exactly one',
     ])
   })
 

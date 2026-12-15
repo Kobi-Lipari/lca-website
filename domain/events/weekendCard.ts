@@ -6,7 +6,7 @@
 // it. All days are Louisiana calendar days (Central time), written
 // YYYY-MM-DD. Events are the homepage's own rows, and only the fields read
 // here are asked for.
-import { zonedParts } from '../format/date'
+import { zonedParts, WEEKDAYS as SHORT_WEEKDAYS, LONG_WEEKDAYS, MONTHS as SHORT_MONTHS } from '../format/date'
 
 /** The fields of an event this card reads. */
 export interface WeekendEvent {
@@ -25,10 +25,6 @@ export interface WeekendWindow {
   sat: string
   sun: string
 }
-
-const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
-const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 
 const two = (n: number) => String(n).padStart(2, '0')
 

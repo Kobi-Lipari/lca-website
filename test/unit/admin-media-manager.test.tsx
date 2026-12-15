@@ -94,6 +94,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // alone and the shorter badge, and the copy of Admin as stored is from before them. With them on, the seat's reach is in
       // test/unit/admin-mail-tools.test.tsx.
       mailTools: false,
+      // Held off here as well, since the switch-on of Site settings: the copy of Admin as stored is from before its line to
+      // Admin's Site settings page, which the switch draws, and its calls are from before the page read the settings.
+      siteSettings: false,
     },
   }
 })
@@ -268,12 +271,12 @@ describe('the media manager, with mailLists on', () => {
     expect(main.contains(heading)).toBe(true)
     expect(where()).toBe('/admin/email')
 
-    // Admin's sections: one group, Communications, with Group email alone, in the sidebar and in the phone's choice.
+    // Admin's sections: one group, Communications, with Group email and the Newsletter's row, in the sidebar and in the phone's choice.
     const sections = screen.getByRole('navigation', { name: 'Admin sections' })
-    expect(within(sections).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual(['Group email'])
+    expect(within(sections).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual(['Group email', 'Newsletter'])
     expect(within(sections).getByText('Communications')).toBeTruthy()
     const choice = screen.getByLabelText('Section') as HTMLSelectElement
-    expect([...choice.options].map((o) => o.textContent)).toEqual(['Group email'])
+    expect([...choice.options].map((o) => o.textContent)).toEqual(['Group email', 'Newsletter'])
     expect(screen.queryByText('Manage members, clubs, tournaments and communications across the LCA.')).toBeNull()
 
     // The page: the newsletter's tab alone, its subtitle, Help and Who gets it, and none of Specific people's parts.
@@ -944,7 +947,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     }
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
     expect(email.where).toBe('/admin/email')
-    expect(sectionLinks(email.markup)).toEqual(['/admin/email', '/admin/meeting'])
+    expect(sectionLinks(email.markup)).toEqual(['/admin/email', '/admin/newsletter', '/admin/meeting'])
     expect(email.markup).not.toContain('See everything across the LCA.')
     expect(email.markup).not.toContain('Manage members, clubs, tournaments and communications across the LCA.')
     expect(email.markup).not.toContain('View only')

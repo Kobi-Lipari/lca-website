@@ -1,6 +1,6 @@
 # Website status
 
-Last checked: Monday, December 14, 2026, against `main` at `256c375e`.
+Last checked: Monday, December 14, 2026, against `main` at `ebd156d4`.
 
 This page is the short, current picture of the site. It replaces the long redesign record, which is kept unchanged as history in [`docs/history/REDESIGN_STATUS-2026-11-18.md`](docs/history/REDESIGN_STATUS-2026-11-18.md). Numbered decisions are listed one line each in [`docs/decisions.md`](docs/decisions.md); the latest decision is 127. A unit test (`test/unit/status-page.test.ts`) holds the switch lists, the migration numbers and the decision count on this page equal to the code, so a change to any of them updates this page in the same pull request.
 
@@ -15,9 +15,9 @@ This page is the short, current picture of the site. It replaces the long redesi
 
 Switches live in `src/lib/features.ts`. Code behind an off switch is on `main` but not shown to visitors. Switches with a server half are turned on together with their server constant (a test holds each pair equal), one at a time, with a check of the live site after each.
 
-**On:** `boardBios`, `boardPhotosSelf`, `clubEmailHidden`, `clubKeepers`, `clubPhotos`, `dashboardRail`, `dashboardTabs`, `familyView`, `feedStaleNote`, `groupEmailStop`, `homeV2`, `letterPictures`, `mailAsk`, `mailExtrasThousand`, `mailLater`, `mailLists`, `mailPage`, `mailPageSend`, `mailSendWiden`, `mailTools`, `mailTournaments`, `memberImport`, `nameParts`, `newClubs`, `newEventPage`, `newHome`, `newLook`, `newNav`, `pageHeaderSeal`, `regionEvents`, `siteSearch`, `themeHeritage`.
+**On:** `boardBios`, `boardPhotosSelf`, `clubEmailHidden`, `clubKeepers`, `clubPhotos`, `dashboardRail`, `dashboardTabs`, `familyView`, `feedStaleNote`, `groupEmailStop`, `homeLighter`, `homeV2`, `joinPath`, `letterPictures`, `mailAsk`, `mailExtrasThousand`, `mailLater`, `mailLists`, `mailPage`, `mailPageSend`, `mailSendWiden`, `mailTools`, `mailTournaments`, `memberImport`, `nameParts`, `navyFamily`, `newClubs`, `newEventPage`, `newHome`, `newLook`, `newNav`, `pageHeaderSeal`, `parentGuide`, `regionEvents`, `siteSearch`, `siteSettings`, `themeHeritage`.
 
-**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStrip`, `eventStripLive`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `gpSeries`, `hallTvPolish`, `homeChampions`, `homeChampionsV2`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `joinPath`, `lazyAuth`, `liveMarker`, `mailOnePage`, `mailRequestsTab`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `publishRounds`, `resultReports`, `rosterShortNames`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
+**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStrip`, `eventStripLive`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `gpSeries`, `hallTvPolish`, `homeChampions`, `homeChampionsV2`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `lazyAuth`, `liveMarker`, `mailOnePage`, `mailRequestsTab`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `publishRounds`, `resultReports`, `rosterShortNames`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
 
 `newLive`, `publishRounds` and `householdCheckout` stay off until a real event has been run through them as a dry run.
 
@@ -27,18 +27,18 @@ Status words: **on** (live), **built** (on `main`, switch off), **partial**, **w
 
 | Workstream | Status | Switches |
 | --- | --- | --- |
-| WS01 design system and accessibility | on | `newLook`, `themeHeritage` |
+| WS01 design system and accessibility | on; the navy header and footer on | `newLook`, `themeHeritage`, `navyFamily` |
 | WS02 navigation and search | on | `newNav`, `siteSearch` |
-| WS03 home page | on; some home rows built | `newHome`, `homeV2`; the `home*` rows that are off |
+| WS03 home page | on; the lighter homepage on, some home rows built | `newHome`, `homeV2`, `homeLighter`; the `home*` rows that are off |
 | WS04 event discovery | built | `newTournaments`, `tournamentQuickFilters` |
 | WS05 event page | on; lifecycle migration waiting | `newEventPage` |
 | WS06 registration and households | built | `householdCheckout` |
 | WS07 live mode | built | `newLive`, `publishRounds`, `resultReports`, `roundAlerts`, `followerAlerts` |
-| WS08 director and admin tools | built | `tdConsole`, `consoleOutbox`, `adminHome`, `selfServeAdmin`, `manualEvents` |
+| WS08 director and admin tools | built; site settings on | `tdConsole`, `consoleOutbox`, `adminHome`, `selfServeAdmin`, `manualEvents`, `siteSettings` |
 | WS09 clubs | on | `newClubs`, `clubKeepers`, `regionEvents`, `clubPhotos` |
 | WS10 results archive and news | built | `newNews` |
-| WS11 scholastic hub | built | `newScholastic`, `themeScholastic` |
-| WS12 membership and giving | built; monthly gifts not started | `newMembership` |
+| WS11 scholastic hub | built; the parent guide on | `newScholastic`, `themeScholastic`, `parentGuide` |
+| WS12 membership and giving | built; the guided join path on, monthly gifts not started | `newMembership`, `joinPath` |
 | WS13 My LCA dashboard | on; event-day card and card QR built | `dashboardRail`, `eventDayCard`, `memberCardQr` |
 | WS14 governance and board | built | `newAbout`, `aboutChampions` |
 | WS15 scanner 2.0 | built; waiting on its storage buckets | `scanner2` |
@@ -62,4 +62,5 @@ The highest migration on `main` is 0110; the next free number is 0111. Numbers 0
 - [`docs/decisions.md`](docs/decisions.md): every numbered decision, one line each.
 - [`docs/redesign/REDESIGN_SPEC.md`](docs/redesign/REDESIGN_SPEC.md): the redesign brief.
 - [`docs/offline-console.md`](docs/offline-console.md), [`docs/member-card-qr.md`](docs/member-card-qr.md), [`docs/security-headers.md`](docs/security-headers.md).
+- [`docs/runbook.md`](docs/runbook.md): the everyday jobs, and what to do when something on the live site breaks.
 - [`migrations/README.md`](migrations/README.md): migration rules and order.

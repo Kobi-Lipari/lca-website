@@ -153,7 +153,9 @@ describe('REDESIGN_STATUS.md, Ask LCA to announce this: the figures against the 
   })
 
   it('draws the panel on the page once, under the switch, now on, and leaves the files it says are unchanged without it', () => {
-    const page = read('src/pages/TournamentManagePage.tsx')
+    // The panel is on the manage page's Details tab, which moved into a file of its own; the page itself draws none.
+    expect(read('src/pages/TournamentManagePage.tsx')).not.toContain('AnnounceAskPanel')
+    const page = read('src/pages/tournamentManage/ManageDetailsTab.tsx')
     expect(page.match(/<AnnounceAskPanel\b/g)).toHaveLength(1)
     expect(page).toContain("import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'")
     expect(page.indexOf('<AnnounceAskPanel')).toBeLessThan(page.indexOf('Danger zone: an LCA admin sees it'))

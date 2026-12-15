@@ -19,6 +19,7 @@ import { handleOptions, jsonResponse } from '../../utils/response'
 import { ownedProfiles } from '../../utils/scan/games'
 import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
 import { getDb } from '../../db/client'
+import { settingOnFor } from '../../utils/siteSettings'
 
 interface Row {
   id: string
@@ -67,11 +68,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // With the live pages on, a game of a round no director has published yet is not listed (a drafted or
   // re-paired round is not public), unless its event is over.
   let rows = results ?? []
+  // The live pages are chosen per event (Site settings), so only the events they are on for hold back a round.
   if (NEW_LIVE_ON) {
     const db2 = getDb(db)
     const published = new Map<string, Set<string>>()
-    for (const id of new Set(rows.map((r) => r.tournament_id))) published.set(id, await publishedKeys(db2, id))
-    rows = rows.filter((r) => isPublicGame(r, published.get(r.tournament_id) as Set<string>, isOver({ status: r.tournament_status, live_state: r.tournament_live_state })))
+    for (const id of new Set(rows.map((r) => r.tournament_id))) {
+      if (await settingOnFor(db, 'live', id)) published.set(id, await publishedKeys(db2, id))
+    }
+    rows = rows.filter((r) => {
+      const keys = published.get(r.tournament_id)
+      return !keys || isPublicGame(r, keys, isOver({ status: r.tournament_status, live_state: r.tournament_live_state }))
+    })
   }
 
   const answer: MyTournamentGamesResponse = {

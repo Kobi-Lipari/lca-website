@@ -7,10 +7,12 @@
 // button opens (/search?q=). With siteSearch off there is no such page, and
 // the address shows the not-found page.
 import { useEffect, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { PageHero } from '@/components/PageHero'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { ResultsLinks } from '@/components/search/SearchResults'
 import { GROUP_LABELS, GROUP_ORDER, SEARCH_MAX, SEARCH_MIN, resultsSentence, tooLong, usChessLookup, isIdLike, isNameLike, type GroupType } from '@/components/search/searchModel'
+import { startingPoints } from '@/components/search/startingPoints'
 import { useSearch } from '@/components/search/useSearch'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { searchOn } from '@/lib/nav'
@@ -61,9 +63,10 @@ function SearchScreen() {
   }
 
   return (
+    <div>
+    <PageHero title="Search" trail={[{ label: 'Home', to: '/' }, { label: 'Search' }]} subtitle="Tournaments, clubs, news and more." size="compact" />
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <h1 className="text-3xl font-bold text-ink">Search</h1>
-      <form role="search" onSubmit={submit} className="mt-4 flex gap-2">
+      <form role="search" onSubmit={submit} className="flex gap-2">
         <label htmlFor="search-page-q" className="sr-only">
           Search the site
         </label>
@@ -93,7 +96,7 @@ function SearchScreen() {
       <div role="status" aria-live="polite" className="mt-4 text-sm text-ink-muted">
         {!search.asked
           ? q.trim() === ''
-            ? 'Type at least two letters to search.'
+            ? 'Search tournaments, clubs and news, or start with one of these.'
             : tooLong(q)
               ? `Search for ${SEARCH_MIN} to ${SEARCH_MAX} letters or numbers.`
               : 'Search with at least two letters.'
@@ -115,9 +118,26 @@ function SearchScreen() {
           Try again
         </button>
       )}
+      {(!search.asked || (search.status === 'ready' && search.groups.length === 0)) && (
+        <section aria-labelledby="search-start" className="mt-4">
+          <h2 id="search-start" className="text-base font-semibold text-ink">
+            {search.asked ? 'Try one of these instead' : 'Popular places'}
+          </h2>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            {startingPoints().map((point) => (
+              <li key={point.id}>
+                <Link to={point.href} className="flex min-h-11 items-center rounded-xl border border-field bg-surface px-4 text-sm font-semibold text-ink hover:bg-raised focus-visible:ring-2 focus-visible:ring-(--focus) focus-visible:outline-none">
+                  {point.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mt-4">
         <ResultsLinks groups={shown} extra={lookup ? { id: 'lookup:uschess', title: lookup.label, href: lookup.href, external: true } : null} />
       </div>
+    </div>
     </div>
   )
 }

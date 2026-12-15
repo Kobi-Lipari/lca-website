@@ -247,7 +247,8 @@ describe('REDESIGN_STATUS.md, WS09 step 19: the parts against the files', () => 
     ].map((piece) => pages.includes(piece))).toEqual([true, true, true, true, true, false])
     expect(read(WAIT)).toContain('Submit for LCA review')
     expect(read(WAIT)).toContain('Approve and publish')
-    expect(read('src/pages/TournamentManagePage.tsx')).toContain('<p className="text-sm text-ink">Hidden (draft). {WAITING_FOR_APPROVAL}</p>')
+    // The Registration tab moved out of the manage page into a file of its own, unchanged.
+    expect(read('src/pages/tournamentManage/ManageRegistrationTab.tsx')).toContain('<p className="text-sm text-ink">Hidden (draft). {WAITING_FOR_APPROVAL}</p>')
     const region = bullet(block, '- **In My region.**')
     for (const piece of ['"Event in LCA review"', '"1 event in review"', '"2 events in review"', `\`${REGION_TEST}\``]) expect(region, piece).toContain(piece)
     expect(read('src/areas/clubs/components/RegionClubCard.tsx')).toContain('n === 1 ? \'Event in LCA review\' : `${n} events in LCA review`')
