@@ -390,3 +390,57 @@ describe('the search and filter row, and the header', () => {
     for (const link of screen.getAllByRole('link', { name: 'State champions' })) expect(link.closest('section[aria-label="Latest results"]')).not.toBeNull()
   })
 })
+
+describe('the right-hand column and the calendar feed', () => {
+  const feeds = () => screen.queryAllByRole('region', { name: 'Calendar feed' })
+
+  it('has no Subscribe line above the list; the feed is the last block of the List view\'s column, and once more below the list for phones and tablets', async () => {
+    open()
+    await screen.findByText('Fall Open')
+    expect(screen.getByText(/Showing .* run by the LCA/).textContent).not.toContain('Subscribe')
+    const blocks = feeds()
+    expect(blocks).toHaveLength(2)
+    const column = blocks[0].parentElement?.parentElement as HTMLElement
+    const order = [...column.querySelectorAll('section[aria-label]')].map((n) => n.getAttribute('aria-label'))
+    expect(order).toEqual(['New to tournaments?', 'Latest results', 'For organizers', 'Calendar feed'])
+    expect(blocks[0].parentElement?.className).toContain('hidden xl:block')
+    expect(blocks[1].parentElement?.className).toContain('xl:hidden')
+    const link = within(blocks[0]).getByRole('link', { name: 'Subscribe to this list' })
+    expect(link.getAttribute('href')).toMatch(/^webcal:\/\/.+\/api\/events\/feed\?state=LA$/)
+    expect(blocks[0].textContent).toContain('updates itself')
+  })
+
+  it('draws the feed only with one state and nothing narrower', async () => {
+    for (const address of ['/tournaments?city=Kenner', '/tournaments?state=all', '/tournaments?type=open', '/tournaments?q=open', '/tournaments?tab=results']) {
+      open(address)
+      await screen.findByText('Fall Open')
+      expect(feeds(), address).toHaveLength(0)
+      cleanup()
+    }
+    open('/tournaments?state=MS&when=30-days')
+    await screen.findByText('Gulfport Open')
+    expect(within(feeds()[0]).getByRole('link', { name: 'Subscribe to this list' }).getAttribute('href')).toMatch(/\?when=30-days&state=MS$/)
+  })
+
+  it('draws the column on the List view alone: the Table, the Calendar and the Map keep the feed below, with no side cards', async () => {
+    for (const view of ['table', 'calendar']) {
+      open(`/tournaments?view=${view}`)
+      await screen.findByText('Fall Open')
+      expect(screen.queryByRole('region', { name: 'New to tournaments?' }), view).toBeNull()
+      expect(feeds(), view).toHaveLength(1)
+      expect(feeds()[0].parentElement?.className).not.toContain('hidden')
+      cleanup()
+    }
+    open('/tournaments?view=map')
+    await screen.findByTestId('map')
+    expect(screen.queryByRole('region', { name: 'New to tournaments?' })).toBeNull()
+    expect(feeds()).toHaveLength(1)
+  })
+
+  it('opens a picked event in the Table or the Calendar as a panel over the page, never as a column beside it', async () => {
+    open('/tournaments?view=table&event=fall-open')
+    const pane = await screen.findByRole('complementary', { name: 'Fall Open, preview' })
+    expect(pane.parentElement?.className).toContain('fixed inset-0')
+    expect(pane.parentElement?.className).not.toContain('xl:static')
+  })
+})

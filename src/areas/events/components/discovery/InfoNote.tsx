@@ -9,7 +9,7 @@ import { Info } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { rangeWords } from './eventsView'
 
-export function InfoNote({ rows, feedHref }: { rows: readonly EventRow[]; feedHref?: string | null }) {
+export function InfoNote({ rows }: { rows: readonly EventRow[] }) {
   const lca = rows.filter((r) => r.source === 'lca').length
   const partner = rows.length - lca
   // Only the kinds that are there are counted ("3 run by the LCA", not "3 run by the LCA · 0 by outside organizers").
@@ -25,7 +25,6 @@ export function InfoNote({ rows, feedHref }: { rows: readonly EventRow[]; feedHr
         {rows.length > 0 && <>{rangeWords(rows)} · {counts}. </>}
         {/* On a phone the rows say it already; the long sentence would push the list a screen down. */}
         <span className="hidden sm:inline">LCA events register here. Events from outside organizers come from the Gulf South tournament calendar and register on the organizer&apos;s site, which opens in a new tab.</span>
-        {feedHref && <> <a href={feedHref} className="font-medium text-ink underline underline-offset-2">Subscribe to this list</a></>}
       </p>
     </div>
   )
