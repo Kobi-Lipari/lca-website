@@ -136,12 +136,12 @@ export function EventsDiscovery() {
   const count = loading && answer.rows.length === 0 ? null : rows.length
   const fitKey = JSON.stringify({ ...page, events: { ...query, event: null, view: null } })
   const preview = selected ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[query.view]} /> : null
-  // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List view alone, and
-  // only from 1280 pixels, where the list keeps a comfortable width. The Table needs the full width (its seven
-  // columns do not fit beside a 400 pixel column without wrapping or scrolling), the Calendar has a month beside its
-  // list, and the Map has its own list: in those the blocks stay below, and a picked event opens as a panel.
-  const sidePane = query.view === 'list' && (query.tab === 'upcoming' || selected)
-  const overlayPreview = query.view !== 'list' && query.view !== 'map' && selected
+  // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List and Table
+  // views, and only from 1280 pixels, where they keep a comfortable width (the Table is four columns, to fit the
+  // 680 pixels beside it). The Calendar has a month beside its list, and the Map has its own list: there the blocks
+  // stay below, and a picked event opens as a panel.
+  const sidePane = (query.view === 'list' || query.view === 'table') && (query.tab === 'upcoming' || selected)
+  const overlayPreview = query.view === 'calendar' && selected
   const narrowed = pageQueryString({ events: { ...query, tab: 'upcoming', view: 'list', sort: 'soonest', event: null }, filters }) !== ''
   const clearAll = () => goPage(allPageFiltersOff(page))
   const firstLoad = loading && answer.rows.length === 0
