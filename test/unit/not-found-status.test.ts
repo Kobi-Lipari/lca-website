@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isShell, notFoundShell, onRequest } from '../../functions/[[path]]'
+import { isShell, notFoundShell, onRequestGet, onRequestHead } from '../../functions/[[path]]'
 
 const ROOT = join(__dirname, '../..')
 const SHELL = '<!doctype html><title>shell</title><div id="root"></div>'
@@ -22,7 +22,8 @@ function built(path: string): Response {
 
 const ask = (path: string, method = 'GET') => {
   let nexts = 0
-  const promise = (onRequest as unknown as (c: unknown) => Promise<Response>)({
+  const handler = method === 'HEAD' ? onRequestHead : onRequestGet
+  const promise = (handler as unknown as (c: unknown) => Promise<Response>)({
     request: new Request(`https://www.louisianachess.org${path}`, { method }),
     env: {},
     next: async () => {
@@ -73,9 +74,12 @@ describe('everything else is left as the built files answer it', () => {
     expect(res.status).toBe(308)
   })
 
-  it('does not look at a request that is not GET or HEAD', async () => {
-    const { res } = await ask('/nope', 'POST')
-    expect(res.status).toBe(200)
+  it('handles GET and HEAD alone, so any other method goes on to the built files', async () => {
+    const source = readFileSync(join(ROOT, 'functions/[[path]].ts'), 'utf8')
+    expect(source).toMatch(/export const onRequestGet = answer/)
+    expect(source).toMatch(/export const onRequestHead = answer/)
+    expect(source).not.toMatch(/export const onRequest[:\s=]/)
+    expect(source).not.toMatch(/onRequestPost|onRequestPut|onRequestPatch|onRequestDelete/)
   })
 })
 

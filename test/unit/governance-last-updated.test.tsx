@@ -76,7 +76,7 @@ describe('Minutes', () => {
 
 describe('Annual meeting', () => {
   it('says when the posted details were last saved', async () => {
-    held.meeting = { meeting: { title: 'Sample meeting', joinUrl: 'https://zoom.us/j/1' }, updatedAt: '2026-10-02 15:30:00' }
+    held.meeting = { meeting: { title: 'Sample meeting' }, updatedAt: '2026-10-02 15:30:00' }
     draw('/meeting', <AnnualMeetingPage />)
     await waitFor(() => expect(line()?.textContent).toBe('Last updated Friday, October 2, 2026'))
   })

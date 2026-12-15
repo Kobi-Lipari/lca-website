@@ -27,6 +27,8 @@ const CONTRACT_TESTS_DIR = join(ROOT, 'test/integration/contracts')
 const EXCLUDED: Record<string, string> = {
   'GET /assets/[[path]]':
     "Page route: serves a built file under /assets as it is, or answers a missing one with a bodiless 404 that nothing keeps, where Cloudflare Pages would answer the site's HTML, not JSON.",
+  'GET /[[path]]':
+    "Page route: serves the site's HTML as the built files give it, with status 404 for an address the app has no page for, not JSON.",
   'GET /robots.txt':
     "Page route: serves the plain text robots.txt that names the sitemap to search engines, or passes on to the site's HTML, not JSON.",
   'GET /sitemap.xml':

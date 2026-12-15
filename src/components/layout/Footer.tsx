@@ -9,6 +9,7 @@ import { ColophonFooter, FamilyColophon } from '@/components/layout/ColophonFoot
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { chromeOn } from '@/lib/nav'
 import { FooterLegalRow } from '@/components/OrgDetails'
+import { useOrgDetails } from '@/lib/siteSettings'
 // Every link of today's footer points somewhere distinct, and a richer link waits for the page that has it.
 const footerSections = [
   {
@@ -47,6 +48,15 @@ const footerSections = [
     ],
   },
 ]
+
+/** Today's copyright line exactly as it has always been, until there is something more to say: legal links or organization details. */
+function TodaysLegal() {
+  const details = useOrgDetails()
+  if (!details && !FEATURES.legalPages) {
+    return <p className="text-sm text-white/50">© {new Date().getFullYear()} Louisiana Chess Association. All rights reserved.</p>
+  }
+  return <FooterLegalRow rights />
+}
 
 function TodaysFooter() {
   return (
@@ -107,7 +117,7 @@ function TodaysFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <FooterLegalRow rights />
+          <TodaysLegal />
           {/* The Appearance control, under the new look only, until the
               footer is rebuilt; the empty line keeps today's layout. */}
           {FEATURES.newLook ? (

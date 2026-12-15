@@ -11,7 +11,7 @@
 // An address is left exactly as the built files answer it when:
 // - the built files hold a real file for it (anything that is not the shell: a script, a picture, a PDF);
 // - it is one the app has a page for (domain/routes/knownPaths.ts, held to src/App.tsx by test/unit/known-paths.test.ts);
-// - the method is not GET or HEAD.
+// and a request that is not GET or HEAD is never handed to it.
 // Everything under /assets and /api that a function owns keeps its own function (a more specific file wins over this
 // one); /assets/<missing> is answered by functions/assets/[[path]].ts as before. Nothing is read but the built files:
 // no database, no sign-in.
@@ -30,10 +30,12 @@ export function notFoundShell(shell: Response): Response {
   return new Response(shell.body, { status: 404, statusText: 'Not Found', headers })
 }
 
-export const onRequest: PagesFunction<Env> = async (context) => {
-  const method = context.request.method
-  if (method !== 'GET' && method !== 'HEAD') return context.next()
+// GET and HEAD only: a request with any other method has no handler here and goes on to the built files as before.
+const answer: PagesFunction<Env> = async (context) => {
   const res = await context.next()
   if (!isShell(res)) return res
   return isKnownAppPath(new URL(context.request.url).pathname) ? res : notFoundShell(res)
 }
+
+export const onRequestGet = answer
+export const onRequestHead = answer

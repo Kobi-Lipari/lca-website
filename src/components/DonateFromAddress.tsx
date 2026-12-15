@@ -44,7 +44,7 @@ export function DonateFromAddress() {
 
   return (
     <OnDemand notice="The donation form could not be loaded. Reload the page to try again." onFailed={close} returnFocus={() => null} tries={tries}>
-      <DonateDialog open={asked} onOpenChange={(open) => { if (!open) close() }} returnFocus={() => document.getElementById('main-content') ?? document.querySelector('main')} />
+      <DonateDialog open={asked} onOpenChange={(open) => { if (!open) close() }} returnFocus={() => document.querySelector('main')} />
     </OnDemand>
   )
 }

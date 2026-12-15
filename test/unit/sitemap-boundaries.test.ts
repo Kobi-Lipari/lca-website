@@ -48,8 +48,9 @@ function sourcesUnder(dir: string): Array<{ path: string; text: string }> {
 }
 
 describe('the sitemap route in the tree', () => {
-  it('is one of the six handler files outside functions/api, the three link previews, the news feed, the home page\'s preload, the robots file and itself', () => {
+  it('is one of the seven handler files outside functions/api, the catch-all for unknown addresses, the three link previews, the news feed, the home page\'s preload, the robots file and itself', () => {
     expect(pageRouteFiles()).toEqual([
+      'functions/[[path]].ts',
       'functions/assets/[[path]].ts',
       'functions/clubs/[id].ts',
       'functions/index.ts',
