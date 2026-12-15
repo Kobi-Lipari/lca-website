@@ -745,11 +745,12 @@ describe('the gold guard on the tree', () => {
     // band's navy. Decision 119 takes the gold icon out of four heroes (Membership, Log in, Create account and My LCA),
     // one in each file: 52 in 19, 50 on navy.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
-    expect(gold).toHaveLength(57)
+    // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
+    expect(gold).toHaveLength(56)
     expect(new Set(gold.map((u) => u.file)).size).toBe(20)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(55)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(54)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
-    expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
+    expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
     expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:49'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
@@ -762,11 +763,10 @@ describe('the gold guard on the tree', () => {
     // The homepage's new Start here band and News section (homeDoorsV2, homeNewsV2) add four, all on light grounds: the doors' arrow, the Follow links, and the gold text links of News: 99.
     // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
     // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
-    expect(ink.length).toBe(115)
+    // The Menu sheet's sections became rows with no icon chips, which takes its two tile icons away: 113.
+    expect(ink.length).toBe(113)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
-      'src/components/layout/MobileMenu.tsx',
-      'src/components/layout/MobileMenu.tsx',
       'src/components/layout/MobileMenu.tsx',
     ])
     expect(ink.filter((u) => u.ground !== 'light')).toEqual([])

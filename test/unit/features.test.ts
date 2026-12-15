@@ -46,8 +46,14 @@ const PHASE_0 = [
   'homeLive',
   'homeWeek',
   'homeRecap',
-  'rosterShortNames',
 ] as const
+
+/**
+ * Entrants under 18 on a public roster as first name and last initial: on, taken out of PHASE_0 in the same change
+ * that sets ROSTER_SHORT_NAMES in functions/utils/events/publicAnswer.ts (test/unit/public-answer-switches.test.ts
+ * holds the two equal).
+ */
+const ROSTER_SHORT_NAMES = ['rosterShortNames'] as const
 
 /**
  * The new top of the homepage and the trust line on its photo (build spec 5.2 and 5.3): off until the whole homepage
@@ -182,6 +188,9 @@ const LAZY_AUTH = ['lazyAuth'] as const
 /** The guided join and renew path at /join and /renew: turned on by hand on December 14. Site only. */
 const JOIN_PATH = ['joinPath'] as const
 
+/** The Donate dialog with amount buttons: on since its switch-on change. Site only. */
+const DONATE_PRESETS = ['donatePresets'] as const
+
 /** Questions parents ask on today's Scholastic page: turned on by hand on December 14. Site only. */
 const PARENT_GUIDE = ['parentGuide'] as const
 
@@ -209,6 +218,13 @@ describe('feature switches', () => {
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
     expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
+  })
+
+  it.each(DONATE_PRESETS)('%s exists, is a boolean, is declared on and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(JOIN_PATH)('%s exists, is a boolean and is on', (key) => {
@@ -395,6 +411,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
+  it.each(ROSTER_SHORT_NAMES)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(SHIPPED_ON)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -409,7 +431,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
   })
 
   it('runs in node, the default test environment', () => {

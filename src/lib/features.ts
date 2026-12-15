@@ -241,14 +241,14 @@ const DECLARED = {
   membershipRequirementSwitch: false,
 
   // Redesign, brief 1.4. Off until each part is checked on a preview.
-  // clubEmailHidden has been checked and is on. rosterShortNames is a Phase 0
-  // switch, so test/unit/features.test.ts holds it off in PHASE_0 as well.
+  // clubEmailHidden and rosterShortNames have been checked and are on;
+  // test/unit/features.test.ts holds rosterShortNames on in ROSTER_SHORT_NAMES.
 
   /** Today's club page offers "Contact this club through LCA" in place of the club's email. */
   clubEmailHidden: true,
 
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
-  rosterShortNames: false,
+  rosterShortNames: true,
 
   // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
   // rounds that are published, so before turning newLive on, all of this must be true:
@@ -575,6 +575,16 @@ const DECLARED = {
    * server needs no switch.
    */
   joinPath: true,
+
+  /**
+   * The Donate dialog with amount buttons ($25, $50, $100 and Other, with a
+   * box for any whole-dollar amount from $1 to $10,000), one line on what a
+   * gift pays for and the amount on the final button. Every Donate button on
+   * the site opens this one dialog. Off, the dialog is the single number box
+   * it has been. Site only: the checkout's rules are unchanged, so the server
+   * needs no switch.
+   */
+  donatePresets: true,
 
   /**
    * One navy header and one footer on every page (option 1B of the header

@@ -28,9 +28,17 @@ import { canManageTournament } from '../../functions/utils/admin/permissions'
 import { isObserver } from '../../functions/utils/auth'
 import type { MemberRow } from '../../functions/types'
 import { seedAdmin, seedClub, seedDirector, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
 import { expectContract, invoke, resetHarness } from './harness'
 
 const flags = vi.hoisted(() => ({ clubEmailHidden: false, rosterShortNames: false, pagesOn: false }))
+
+/** Short names on rosters now start off until an admin turns them on, so each case that sets the build switch also turns the setting on. */
+async function shortNamesOn(): Promise<void> {
+  flags.rosterShortNames = true
+  await env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.rosterShortNames', '{\"value\":\"on\",\"events\":[]}')").run()
+  clearSiteSettingsCache()
+}
 // CLUB_PAGES_ON is held unset but in the cases of WS09 step 37 that set it.
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
@@ -245,7 +253,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
 
   it('set: a visitor, a signed-in stranger, a parent and another club\'s rep get the under-18 entrants as first name and last initial', async () => {
     const { tournamentId, strangers } = await seedEntrants()
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of strangers) {
       const result = await invoke(tournamentGet, { as, params: { id: tournamentId } })
       const body = await expectContract(result, detailContract.response)
@@ -257,7 +265,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
 
   it('set: the event\'s managers get every full name', async () => {
     const { tournamentId, managers } = await seedEntrants()
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of managers) {
       expect((await read(tournamentId, as)).roster.map((r) => r.full_name), as).toEqual(FULL)
     }
@@ -266,7 +274,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
   it('set: the standings, the pairings and the prizes keep full names and are the same for everyone', async () => {
     const { tournamentId, leo, strangers, managers } = await seedEntrants()
     const before = await read(tournamentId)
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of [...strangers, ...managers]) {
       const body = await read(tournamentId, as)
       expect(body.standings, label(as)).toEqual(before.standings)
@@ -300,7 +308,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
 
     // Set, no game paired: the roster shortens the child for anyone who does
     // not manage the event, and the standings are as they were for everyone.
-    flags.rosterShortNames = true
+    await shortNamesOn()
     for (const as of strangers) {
       const body = await read(tournamentId, as)
       expect(body.roster.map((r) => r.full_name), label(as)).toEqual(['Leo R.', 'Pat Grownup'])
@@ -333,7 +341,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
     const marked = await seedMember({ fullName: 'Mo Marked' })
     for (const memberId of [guardian, kid, marked]) await seedRegistration({ tournamentId, memberId })
     await env.DB.prepare(`UPDATE registrations SET grade = '9-12' WHERE tournament_id = ? AND member_id = ?`).bind(tournamentId, marked).run()
-    flags.rosterShortNames = true
+    await shortNamesOn()
     expect((await read(tournamentId)).roster.map((r) => r.full_name)).toEqual(['Gail Guardian', 'Kit K.', 'Mo M.'])
   })
 })
