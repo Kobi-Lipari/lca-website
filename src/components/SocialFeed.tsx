@@ -32,7 +32,7 @@ import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 import { FEATURES } from '@/lib/features'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { INSTAGRAM_URL } from '@/lib/nav'
 import {
   CAPTION_LIMIT,
@@ -156,7 +156,7 @@ function CardHead({ post }: { post: SocialPost }) {
       {post.source === 'facebook' ? <FacebookIcon className="size-3.5 text-gold-ink" /> : <InstagramIcon className="size-3.5 text-gold-ink" />}
       <span>{sourceName(post.source)}</span>
       <span aria-hidden="true">·</span>
-      <span>{formatDate(post.createdAt, { year: true })}</span>
+      <span>{formatEventDate(post.createdAt)}</span>
     </span>
   )
 }
@@ -325,7 +325,7 @@ function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: stri
           <SourceMark post={post} className="size-3" />
           {FEATURES.newsTidy
             ? <><span className="sr-only">{sourceTag(post.source)}</span>{plainDay(post.createdAt)}</>
-            : <>{sourceName(post.source)} · {formatDate(post.createdAt, { year: true })}</>}
+            : <>{sourceName(post.source)} · {formatEventDate(post.createdAt)}</>}
         </span>
       </span>
     </a>

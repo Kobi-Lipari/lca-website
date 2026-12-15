@@ -44,7 +44,7 @@ const visitor = {
   memberLoading: false, registrations: [], signOut: async () => {},
 } as unknown as AuthContextValue
 
-const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About']
+const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About']
 
 function draw(node: React.ReactNode, path = '/tournaments') {
   return render(
@@ -143,7 +143,7 @@ describe('the navy header, with navyFamily on', () => {
     cleanup()
     const champions = ruledLinks().find((link) => link.id === 'stateChampions')!
     draw(<Navbar />, champions.href)
-    expect(screen.getByRole('link', { name: 'Champions' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'State champions' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: 'About' }).getAttribute('aria-current')).toBeNull()
   })
 
@@ -211,8 +211,8 @@ describe('the Menu sheet, with navyFamily on', () => {
     const sheet = screen.getByRole('dialog', { name: 'Menu' })
     const rows = [...sheet.querySelectorAll('[data-slot="menu-sheet-row"]')].map((row) => row.getAttribute('data-section'))
     expect(rows.indexOf('champions')).toBe(rows.indexOf('news') + 1)
-    // With the family off the bar and the footer say State Champions, so the sheet does too: one label for one page.
-    expect(sheet.querySelector('[data-slot="menu-sheet-row"][data-section="champions"]')!.textContent).toBe('State Champions')
+    // With the family off the bar and the footer say State champions, so the sheet does too: one label for one page.
+    expect(sheet.querySelector('[data-slot="menu-sheet-row"][data-section="champions"]')!.textContent).toBe('State champions')
     expect(sheet.querySelectorAll('[data-slot="menu-sheet-tile"]')).toHaveLength(0)
     const bar = sheet.querySelector('[data-slot="menu-sheet-bar"]')!
     expect(bar.querySelectorAll('[data-slot="lca-mark"]')).toHaveLength(1)

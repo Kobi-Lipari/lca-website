@@ -8,7 +8,7 @@ import { Clock, ExternalLink, MapPin } from 'lucide-react'
 
 import type { ApiTournamentDetail } from '@/areas/events/api'
 import { describeRules, effectiveRules } from '@/lib/sectionRules'
-import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
+import { formatEventDate, formatTime, spellTimeControl } from '@/lib/format'
 import { directionsUrl } from '@domain/events/eventPage'
 
 type Section = ApiTournamentDetail['sections'][number]
@@ -104,7 +104,7 @@ function RoundsTable({ schedule, mergeRound }: { schedule: Schedule; mergeRound:
                 Round {r.round}
                 {mergeRound === r.round && <span className="ml-2 text-xs font-normal text-muted-foreground">Schedules merge</span>}
               </td>
-              <td className="px-4 py-3 text-muted-foreground">{r.date ? formatDate(r.date) : 'Not set'}</td>
+              <td className="px-4 py-3 text-muted-foreground">{r.date ? formatEventDate(r.date) : 'Not set'}</td>
               <td className="px-4 py-3 text-muted-foreground">{r.time ? formatTime(r.time) : 'Not set'}</td>
             </tr>
           ))}

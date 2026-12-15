@@ -21,11 +21,12 @@ import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
 import { ACTION_SIZE } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { TierChoice } from '@/pages/MembershipPage'
 
 export function NewMembershipPage() {
-  usePageTitle('Membership')
+  usePageMeta('membership')
   const { user, member } = useAuth()
   const [report, setReport] = useState<ApiGovernanceDocument | null>(null)
 
@@ -45,7 +46,7 @@ export function NewMembershipPage() {
     <div>
       <PageHero
         title="Join 300+ Louisiana chess players"
-        trail={[{ label: 'Home', to: '/' }, { label: 'Membership' }]}
+        trail={pageTrail('membership')}
         subtitle="From $5 a year. Every membership gets the same four things; the price depends only on who it covers."
       >
         {active && member?.membership_expiry && (

@@ -42,7 +42,7 @@ async function open(page: Page, width: number, scheme: 'light' | 'dark', query =
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 })
   await page.goto(`/__fixtures/home-bands${query}`)
   await expect(page.getByRole('heading', { level: 2, name: '25+ clubs, from Shreveport to Slidell' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: 'Louisiana State Champions' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'State champions' })).toBeVisible()
   // The portraits are black and white photographs: wait for them so the picture and its contrast are read.
   await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined)
 }
@@ -115,7 +115,7 @@ test.describe('the homepage bands', () => {
     onlyOn(testInfo)
     await open(page, 1200, 'light')
     const text = (await bands(page).innerText()).replace(/\s+/g, ' ')
-    for (const t of ['CLUBS', '25+ clubs, from Shreveport to Slidell', 'North Louisiana', 'Open the club map', 'HONOR ROLL', 'From 1915 to today', '2026', 'Dr. Robert Forney', 'Nicholas Matta, FM', '1967', 'Jude Acers', '1923', 'Carlos Torre Repetto', 'Earlier',
+    for (const t of ['CLUBS', '25+ clubs, from Shreveport to Slidell', 'North Louisiana', 'Open the club map', 'State champions', 'From 1915 to today', '2026', 'Dr. Robert Forney', 'Nicholas Matta, FM', '1967', 'Jude Acers', '1923', 'Carlos Torre Repetto', 'Earlier',
       'Enter LCA tournaments across Louisiana', 'A vote in LCA board elections', 'Keep scholastic chess growing', 'See everything membership includes →', 'Adult 18 and up $15 /yr', 'Senior 65 and up $10 /yr', 'Join LCA', 'Already a member? Renew']) {
       expect(text, t).toContain(t)
     }

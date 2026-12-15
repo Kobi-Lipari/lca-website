@@ -50,11 +50,15 @@ vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))
 const { default: App } = await import('@/App')
 
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   Object.assign(flags, { newClubs: true, newLook: true, newNav: false, clubKeepers: false })
   Element.prototype.scrollIntoView = vi.fn()
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -91,14 +95,14 @@ describe('dates on the days the clocks change, and across midnight, in Central t
 
   it('reads a news row stored as an instant on its Louisiana day, either side of midnight and of each clock change', () => {
     const rows = [
-      ['2026-11-02T05:30:00Z', 'Sun, Nov 1, 2026'], // 11:30 PM Central, after the clocks went back
-      ['2026-11-02T06:00:00Z', 'Mon, Nov 2, 2026'], // midnight Central
-      ['2026-11-01T06:30:00Z', 'Sun, Nov 1, 2026'], // 1:30 AM Central, the hour that happens twice
-      ['2026-03-09T04:59:00Z', 'Sun, Mar 8, 2026'], // 11:59 PM Central, after the clocks went forward
-      ['2026-03-09T05:00:00Z', 'Mon, Mar 9, 2026'], // midnight Central
-      ['2026-03-08T07:59:00+00:00', 'Sun, Mar 8, 2026'], // 1:59 AM Central, a minute before the gap
-      ['2026-11-14T02:00:00.000Z', 'Fri, Nov 13, 2026'], // 8:00 PM Central the evening before
-      ['2026-11-14T01:30', 'Sat, Nov 14, 2026'], // Louisiana wall-clock time, read as written
+      ['2026-11-02T05:30:00Z', 'Sun, Nov 1'], // 11:30 PM Central, after the clocks went back
+      ['2026-11-02T06:00:00Z', 'Mon, Nov 2'], // midnight Central
+      ['2026-11-01T06:30:00Z', 'Sun, Nov 1'], // 1:30 AM Central, the hour that happens twice
+      ['2026-03-09T04:59:00Z', 'Sun, Mar 8'], // 11:59 PM Central, after the clocks went forward
+      ['2026-03-09T05:00:00Z', 'Mon, Mar 9'], // midnight Central
+      ['2026-03-08T07:59:00+00:00', 'Sun, Mar 8'], // 1:59 AM Central, a minute before the gap
+      ['2026-11-14T02:00:00.000Z', 'Fri, Nov 13'], // 8:00 PM Central the evening before
+      ['2026-11-14T01:30', 'Sat, Nov 14'], // Louisiana wall-clock time, read as written
     ] as const
     const page = draw(restAnswer({ news: rows.map(([news_date], i) => ({ id: `n-edge-${i}`, title: `Example row ${i}`, excerpt: 'Made up.', news_date })) }))
     expect(newsLines(page)).toEqual(rows.map(([, words]) => words))
@@ -117,7 +121,7 @@ describe('dates on the days the clocks change, and across midnight, in Central t
         seen.push([eventLines(page)[0]!, eventDays(page)[0]!, newsLines(page)[0]!])
         cleanup()
       }
-      for (const lines of seen) expect(lines).toEqual(['Sun, Nov 1, 2026 to Mon, Nov 2, 2026', '2026-11-01', 'Sun, Nov 1, 2026'])
+      for (const lines of seen) expect(lines).toEqual(['Sun, Nov 1, 2026 to Mon, Nov 2, 2026', '2026-11-01', 'Sun, Nov 1'])
     } finally {
       vi.unstubAllEnvs()
     }

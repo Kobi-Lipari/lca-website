@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { PageHero } from '@/components/PageHero'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -24,6 +26,7 @@ import { FIELD_CLASS, errorId, PRIMARY_BUTTON, focusField, invalidProps, isEmail
 import { cn } from '@/lib/utils'
 
 export function RegisterPage() {
+  usePageMeta('register')
   const { user, loading, signUp, syncMember } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -125,7 +128,7 @@ export function RegisterPage() {
   return (
     <div>
       <PageHero
-        title="Create account"
+        title={PAGES.register.name}
         subtitle="Join the Louisiana Chess Association to register for tournaments, manage your membership, and connect with clubs statewide."
       />
 

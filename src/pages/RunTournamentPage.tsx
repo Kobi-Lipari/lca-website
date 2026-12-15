@@ -10,9 +10,11 @@
 import { Link } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ACTION_SIZE } from '@/lib/brand'
 import { navEntry } from '@/lib/nav'
+import { useContactEmail } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 
 /** The details the calendar holds for an event, in the order the listing form asks for them. */
@@ -23,24 +25,26 @@ const DETAILS = [
   'Who is organizing it',
   'A link to the event page',
   'The rating system, such as US Chess regular',
-  'Who can play, such as open to all or kindergarten to 12th grade',
+  'Who can play, such as open to all or kindergarten through grade 12',
   'A contact for players: an email address, a phone number or a name',
 ] as const
 
 const LINK = 'font-semibold text-ink underline underline-offset-4'
 
 export function RunTournamentPage() {
-  usePageTitle('Run a tournament')
+  usePageMeta('runTournament')
   const contact = navEntry('contact')
   const email = navEntry('email')
+  // The Organization details address when the owner has filled it in, else the one the site has always shown.
+  const address = useContactEmail(email.label)
   const myLca = navEntry('myLca')
   const tournaments = navEntry('tournaments')
   return (
     <div>
       <PageHero
-        title="Run a tournament"
+        title={PAGES.runTournament.name}
         subtitle="How to get your event on the LCA calendar, so players across Louisiana can find it."
-        trail={[{ label: 'Home', to: '/' }, { label: tournaments.label, to: tournaments.href ?? '/' }, { label: 'Run a tournament' }]}
+        trail={pageTrail('runTournament')}
       />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <section aria-labelledby="steps-heading">
@@ -57,7 +61,7 @@ export function RunTournamentPage() {
               <h3 className="text-base font-semibold text-ink">2. Send them to LCA</h3>
               <p className="mt-1 text-ink">
                 Use the <Link to={contact.href ?? '/'} className={LINK}>contact form</Link> or write to{' '}
-                <a href={email.href ?? ''} className={LINK}>{email.label}</a>. Say whether you are asking for the event to be sanctioned by LCA or only listed.
+                <a href={`mailto:${address}`} className={LINK}>{address}</a>. Say whether you are asking for the event to be sanctioned by LCA or only listed.
               </p>
             </li>
             <li>

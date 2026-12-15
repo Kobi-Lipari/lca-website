@@ -11,7 +11,10 @@ import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
+import { useSiteNote } from '@/lib/siteSettings'
+import { DUES_FUND_LINE } from '@/areas/membership/components/WhatYourDuesDo'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
 import { isMembershipTier, MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
 import { HouseholdLabel } from '@/areas/membership/components/HouseholdLabel'
@@ -25,7 +28,6 @@ interface MembershipTier {
   price: number
   period: string
   description: string
-  highlighted?: boolean
   /**
    * For the two tiers bound to an age, the sentence a signed-in member ticks
    * to say the tier still fits them, before its checkout. A visitor who is
@@ -40,8 +42,8 @@ interface MembershipBenefit {
   description: string
 }
 
-// Family comes last, so from lg it sits on the right, apart from the three
-// tiers for one person, in the household look (householdLook.ts).
+// One order on the whole site, the home page's: Adult, Scholastic, Senior,
+// Family. Family keeps the household look (householdLook.ts).
 const tiers: MembershipTier[] = [
   {
     id: 'adult',
@@ -50,7 +52,6 @@ const tiers: MembershipTier[] = [
     price: MEMBERSHIP_TIER_PRICES.adult,
     period: 'per year',
     description: 'For players 18 and up.',
-    highlighted: true,
   },
   {
     id: 'scholastic',
@@ -58,9 +59,9 @@ const tiers: MembershipTier[] = [
     short: 'Scholastic',
     price: MEMBERSHIP_TIER_PRICES.scholastic,
     period: 'per year',
-    description: 'For K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.',
+    description: 'For students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.',
     // Both things a Scholastic member is asked to confirm: under 18, below the
-    // Adult card's 18 and up, and still a student, kindergarten to grade 12.
+    // Adult card's 18 and up, and still a student, kindergarten through grade 12.
     confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
   },
   {
@@ -183,7 +184,7 @@ function isCoveredChild(member: ApiMember | null): boolean {
 
 /** Scholastic's and Senior's prices, as the line for a start on Adult says them. */
 const LOWER_PRICES =
-  `Scholastic ($${MEMBERSHIP_TIER_PRICES.scholastic}, for K-12 students) ` +
+  `Scholastic ($${MEMBERSHIP_TIER_PRICES.scholastic}, for students in kindergarten through grade 12) ` +
   `or Senior ($${MEMBERSHIP_TIER_PRICES.senior}, for 65 and up), so if one of those fits you, choose it below.`
 
 /** The line above a signed-in member's choice when it starts on Adult, every price read from the one price list checkout charges. */
@@ -199,7 +200,7 @@ const CHOICE_NOTE =
  */
 const PRICE_LIST_NOTE =
   `Adult is $${MEMBERSHIP_TIER_PRICES.adult} a year; ` +
-  `Scholastic is $${MEMBERSHIP_TIER_PRICES.scholastic}, for K-12 students; ` +
+  `Scholastic is $${MEMBERSHIP_TIER_PRICES.scholastic}, for students in kindergarten through grade 12; ` +
   `Senior is $${MEMBERSHIP_TIER_PRICES.senior}, for 65 and up; ` +
   `Family is $${MEMBERSHIP_TIER_PRICES.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. ` +
   'If another fits you, choose it below.'
@@ -241,13 +242,13 @@ function TierBenefitList({ items, className }: { items: string[]; className?: st
 }
 
 /**
- * Each card's way in for a visitor who is not signed in: the sign-up page,
+ * Each card's way in for a visitor who is not signed in, Adult's the one primary (gold) button and the others outlined: the sign-up page,
  * handed this page as where they came from. Sign-up does not read that
  * today; a new account goes on to the dashboard, or to the email to confirm.
  */
-function JoinNowLink({ tier }: { tier: string }) {
+function JoinNowLink({ tier, primary }: { tier: string; primary: boolean }) {
   return (
-    <Button asChild className={cn('mt-6 w-full', ACTION_SIZE, goldButtonClass)}>
+    <Button asChild variant={primary ? 'default' : 'outline'} className={cn('mt-6 w-full', ACTION_SIZE, primary && goldButtonClass)}>
       {/* With joinPath on, the guided path for this tier, which keeps it to the payment. */}
       <Link to={FEATURES.joinPath ? `/join?tier=${tier}` : '/register'} state={{ from: '/membership' }}>
         {/* With newLook off the words stay as test/a11y/baseline.json records them. */}
@@ -453,14 +454,16 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
 }
 
 export function MembershipPage() {
-  usePageTitle('Membership')
+  usePageMeta('membership')
   const { user, member } = useAuth()
   const navigate = useNavigate()
+  // The owner's refund and cancellation note (Site settings); drawn under the tiers only when filled.
+  const refundNote = useSiteNote('membershipRefundNote')
 
   return (
     <div>
       <PageHero
-        title="LCA membership" trail={[{ label: 'Home', to: '/' }, { label: 'Membership' }]}
+        title={PAGES.membership.name} trail={pageTrail('membership')}
         subtitle="Join the Louisiana Chess Association and support chess across the state."
       />
 
@@ -511,17 +514,11 @@ export function MembershipPage() {
                   key={tier.id}
                   className={cn(
                     'flex flex-col rounded-xl border bg-card p-6 shadow-sm lg:row-span-6 lg:grid lg:grid-rows-subgrid',
-                    tier.highlighted && 'border-lca-gold ring-2 ring-lca-gold/30',
                     tier.id === 'family' && HOUSEHOLD_CARD,
                   )}
                 >
-                  {/* The mark's row is on every card, empty but for Adult's and Family's, so the rows below it line up. */}
+                  {/* The mark's row is on every card, empty but for Family's, so the rows below it line up. */}
                   <div>
-                    {tier.highlighted && (
-                      <span className="mb-3 inline-block rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-medium text-ink">
-                        Most popular
-                      </span>
-                    )}
                     {tier.id === 'family' && <HouseholdLabel className="mb-3" />}
                   </div>
 
@@ -541,10 +538,16 @@ export function MembershipPage() {
 
                   <TierBenefitList items={tierBenefits[tier.id]} />
 
-                  <JoinNowLink tier={tier.id} />
+                  <JoinNowLink tier={tier.id} primary={tier.id === 'adult'} />
                 </li>
               ))}
             </ul>
+          )}
+          {refundNote && (
+            <p className="mt-6 max-w-3xl whitespace-pre-line text-sm text-ink" data-testid="refund-note">
+              <span className="font-semibold">Refunds and cancellation. </span>
+              {refundNote}
+            </p>
           )}
         </div>
       </section>
@@ -593,7 +596,7 @@ export function MembershipPage() {
                 2
               </span>
               <span>
-                Pay your annual dues securely by card. A membership lasts one year, and renewing early adds the year on top of the time you have left.
+                Pay your annual dues by card. Checkout is handled by Stripe, so your card details go to Stripe and not to LCA. A membership lasts one year, and renewing early adds the year on top of the time you have left.
               </span>
             </li>
             <li className="flex gap-3">
@@ -605,6 +608,11 @@ export function MembershipPage() {
               </span>
             </li>
           </ol>
+
+          <p className="mt-6 text-sm text-muted-foreground">
+            <span className="font-semibold text-ink">What dues fund. </span>
+            {DUES_FUND_LINE}
+          </p>
 
           {/* A signed-in member already has the choice above, so only a visitor who is signed out is asked to log in. */}
           {!user && (

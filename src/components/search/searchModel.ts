@@ -32,7 +32,7 @@ export const GROUP_LABELS: Readonly<Record<GroupType, string>> = {
   pages: 'Pages',
   news: 'News',
   results: 'Results',
-  champions: 'Champions',
+  champions: 'State champions',
   tools: 'Your tools',
 }
 

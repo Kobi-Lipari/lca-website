@@ -146,3 +146,49 @@ export function formatDate(value: DateInput | null | undefined, options: FormatD
   const text = `${weekday}, ${(options.long ? LONG_MONTHS : MONTHS)[parts.month - 1]} ${parts.day}`
   return options.year ? `${text}, ${parts.year}` : text
 }
+
+export interface FormatEventDateOptions extends FormatDateOptions {
+  /** The moment the year is compared with. Defaults to now. Tests pass one. */
+  now?: DateInput
+}
+
+/** The year of `now` in the zone, or null when it cannot be read. */
+function currentYear(options: FormatEventDateOptions): number | null {
+  const parts = zonedParts(options.now ?? new Date(), { timeZone: options.timeZone })
+  return parts ? parts.year : null
+}
+
+/**
+ * The one way the site writes an event's day for a visitor: weekday, month
+ * and day ("Sat, Oct 24"), and the year only when it is not the current year
+ * in Louisiana ("Sat, Jan 9, 2027"). Used for every date a visitor reads on
+ * the home, tournaments, scholastic, news and club pages. A value that cannot
+ * be read is returned as formatDate returns it.
+ */
+export function formatEventDate(value: DateInput | null | undefined, options: FormatEventDateOptions = {}): string {
+  if (value === null || value === undefined) return ''
+  const parts = zonedParts(value, options)
+  if (!parts) return formatDate(value, options)
+  const now = currentYear(options)
+  return formatDate(value, { ...options, year: now === null || parts.year !== now })
+}
+
+/**
+ * An event's days: "Sat, Oct 24" for one day, "Sat, Oct 24 to Sun, Oct 25"
+ * for several. The year follows the same rule as formatEventDate and is
+ * written once, after the last day, unless the event runs over New Year's,
+ * when each day carries its own.
+ */
+export function formatEventDates(start: DateInput, end?: DateInput | null, options: FormatEventDateOptions = {}): string {
+  if (end === null || end === undefined || end === '') return formatEventDate(start, options)
+  const first = zonedParts(start, options)
+  const last = zonedParts(end, options)
+  if (!first || !last) return formatEventDate(start, options)
+  const sameDay = first.year === last.year && first.month === last.month && first.day === last.day
+  const backwards = !sameDay && Date.UTC(first.year, first.month - 1, first.day) > Date.UTC(last.year, last.month - 1, last.day)
+  if (sameDay || backwards) return formatEventDate(start, options)
+  if (first.year !== last.year) {
+    return `${formatDate(start, { ...options, year: true })} to ${formatDate(end, { ...options, year: true })}`
+  }
+  return `${formatDate(start, { ...options, year: false })} to ${formatEventDate(end, options)}`
+}

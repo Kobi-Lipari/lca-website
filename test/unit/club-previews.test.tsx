@@ -108,7 +108,7 @@ describe('the search preview', () => {
     render(<SearchPreview own name="Example Chess Club" city="Example City" about={ABOUT} statement={STATEMENT} address="example-chess" />)
     const result = screen.getByRole('region', { name: 'How your page shows up in a search' })
     const title = clubPageTitle('Example Chess Club', 'Example City')
-    expect(title).toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
+    expect(title).toBe('Example Chess Club | Louisiana Chess Association')
     expect(within(result).getByText(title)).toBeTruthy()
     expect(within(result).getByText(clubPageDescription(ABOUT, STATEMENT))).toBeTruthy()
     // A screen reader reads it as a site, a title and a description.
@@ -138,7 +138,7 @@ describe('the search preview', () => {
   it('says there is no description yet when About and the meeting\'s words are both empty', () => {
     render(<SearchPreview own name="Example Chess Club" city="" about="" statement="  " address="example-chess-club" />)
     const result = screen.getByRole('region', { name: 'How your page shows up in a search' })
-    expect(within(result).getByText('Example Chess Club · Chess club in Louisiana · Louisiana Chess Association')).toBeTruthy()
+    expect(within(result).getByText('Example Chess Club | Louisiana Chess Association')).toBeTruthy()
     expect(within(result).getByText('No description yet.')).toBeTruthy()
   })
 })
@@ -151,8 +151,8 @@ describe('the share preview', () => {
     expect(tile.className).toContain('bg-brand-navy')
     expect(tile.textContent).toBe('EC')
     expect(card.querySelector('img')).toBeNull()
-    expect(within(card).getByText('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')).toBeTruthy()
-    expect(wordsOf(card)).toBe('When someone shares your page The initials EC in white on navy Site louisianachess.org Title Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association Description No description yet.')
+    expect(within(card).getByText('Example Chess Club | Louisiana Chess Association')).toBeTruthy()
+    expect(wordsOf(card)).toBe('When someone shares your page The initials EC in white on navy Site louisianachess.org Title Example Chess Club | Louisiana Chess Association Description No description yet.')
   })
 
   it('draws the club\'s own stored logo, and never one from another site, so it makes no request elsewhere', () => {
@@ -252,7 +252,7 @@ describe('the preview column in the editor', () => {
     fireEvent.change(screen.getByLabelText('Club name'), { target: { value: 'Example Town Chess Club' } })
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Example Town' } })
     // The search result and the share card both carry the new title.
-    expect(within(column).getAllByText('Example Town Chess Club · Chess club in Example Town, Louisiana · Louisiana Chess Association')).toHaveLength(2)
+    expect(within(column).getAllByText('Example Town Chess Club | Louisiana Chess Association')).toHaveLength(2)
     expect(within(column).getByText('Example Town Chess Club · Example Town')).toBeTruthy()
     // The club still has the default gold, so its colour is not yet set; a colour picked counts at once. With clubPhotos on,
     // the list has a sixth item, A photo, not yet done for a club with none.

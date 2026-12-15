@@ -109,7 +109,7 @@ function readChrome() {
 }
 
 const PAGES = [
-  { name: 'the contact page', path: '/contact', mode: 'test' as const, heading: 'Contact us', pageHeaders: 0 },
+  { name: 'the contact page', path: '/contact', mode: 'test' as const, heading: 'Contact', pageHeaders: 0 },
   { name: 'the fixture page', path: '/__fixtures/base', mode: 'a11y' as const, heading: 'Fixture: base', pageHeaders: 1 },
 ]
 

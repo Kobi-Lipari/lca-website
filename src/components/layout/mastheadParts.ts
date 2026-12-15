@@ -11,6 +11,7 @@
 // Regions, Bylaws for Bylaws & Rules, and Join for Join LCA).
 import type { JoinSlot, NavId } from '@/lib/nav'
 import { navEntry } from '@/lib/nav'
+import { PAGES } from '@/lib/pageNames'
 
 /** One link as the masthead or the footer draws it: its words, and where it goes. */
 export interface PlacedLink {
@@ -25,7 +26,7 @@ const RULED: readonly { readonly id: NavId; readonly label: string }[] = [
   { id: 'clubs', label: 'Clubs' },
   { id: 'scholastic', label: 'Scholastic' },
   { id: 'news', label: 'News' },
-  { id: 'stateChampions', label: 'Champions' },
+  { id: 'stateChampions', label: PAGES.champions.name },
   { id: 'membership', label: 'Membership' },
   { id: 'about', label: 'About' },
 ]
@@ -56,10 +57,10 @@ const COLOPHON: readonly { readonly id: NavId; readonly label: string }[] = [
   { id: 'clubs', label: 'Clubs' },
   { id: 'scholastic', label: 'Scholastic' },
   { id: 'news', label: 'News' },
-  { id: 'stateChampions', label: 'Champions' },
+  { id: 'stateChampions', label: PAGES.champions.name },
   { id: 'membership', label: 'Membership' },
-  { id: 'boardRegions', label: 'Board' },
-  { id: 'bylawsRules', label: 'Bylaws' },
+  { id: 'boardRegions', label: PAGES.board.name },
+  { id: 'bylawsRules', label: PAGES.bylaws.name },
   { id: 'contact', label: 'Contact' },
   { id: 'donate', label: 'Donate' },
 ]

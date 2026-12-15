@@ -12,6 +12,7 @@ import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSett
 import { switchOn } from '../../domain/settings/siteSettings'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { readNextMeeting } from '../utils/nextMeeting'
+import { readPageNotes } from '../utils/pageNotes'
 import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
 
@@ -42,5 +43,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       console.error('site settings: the next annual meeting could not be read', err)
     }
   }
+  // The page notes, only once the owner has filled one; with none the answer is what it was before them.
+  const { notes } = await readPageNotes(context.env.DB)
+  if (Object.values(notes).some((text) => text !== '')) answer.pageNotes = notes
   return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })
 }

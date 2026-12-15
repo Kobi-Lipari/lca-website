@@ -4,8 +4,8 @@
 // brief's "When and where"), built here on the server and answered as words
 // alone.
 //
-// The line reads "Last checked {month}", the month in words with its year,
-// as "Last checked November 2026" (decision 12, which replaced the
+// The line reads "Last checked {month}", the month with its year, written as
+// the site writes a month everywhere (the short name), as "Last checked Nov 2026" (decision 12, which replaced the
 // brief's two forms of the line and the rule that a public page shows no
 // month of a check). The month is that of the later of the listing's last
 // save, told_updated_at (functions/utils/clubs/save.ts), and its last Still
@@ -24,7 +24,7 @@
 // Who keeps a club is not on the page or in its answer (decision 12):
 // this file once built that line too, and no longer does.
 
-import { monthInWords } from '../../../domain/clubs/monthlyCheck'
+import { checkMonthWords } from '../../../domain/clubs/monthlyCheck'
 import { zonedParts } from '../../../domain/format/date'
 
 /** A stored stamp's month as one number that grows with time, read as monthInWords reads it; null for none or a value that is no date. */
@@ -44,7 +44,7 @@ export function toldWords(saved: string | null | undefined, checked: string | nu
   const checkedMonth = monthNumber(checked)
   if (savedMonth === null && checkedMonth === null) return ''
   const later = checkedMonth === null || (savedMonth !== null && savedMonth >= checkedMonth) ? saved : checked
-  const month = monthInWords(later)
+  const month = checkMonthWords(later)
   return month ? `Last checked ${month}` : ''
 }
 

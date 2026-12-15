@@ -4,7 +4,7 @@
 // while the new club pages are on (clubPagesOn) and the list's answer has
 // the directory's shape (src/pages/ClubsIndexPage.tsx chooses). A chunk of
 // its own, which today's Clubs page never fetches.
-//   - The title strip: "Chess clubs in Louisiana", and the count of clubs and
+//   - The title strip: "Clubs", and the count of clubs and
 //     of the regions with a club among them, both counted from the answer,
 //     drawn as the site's navy page hero with the Home > Clubs trail.
 //   - On first paint every club, A to Z, with no location read. The address
@@ -76,6 +76,7 @@ import {
 import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
 import { PageHero } from '@/components/PageHero'
+import { pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
 const lessMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -142,7 +143,7 @@ const NOTE_WORDS: Record<Exclude<Note['kind'], 'no_club'>, string> = {
   outside: OUTSIDE,
 }
 
-const CLUBS_TRAIL = [{ label: 'Home', to: '/' }, { label: 'Clubs' }] as const
+const CLUBS_TRAIL = pageTrail('clubs')
 
 /**
  * The title strip: the page's one heading and the line under it, in the

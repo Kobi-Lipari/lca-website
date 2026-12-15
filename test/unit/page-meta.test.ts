@@ -28,15 +28,15 @@ function wordsOfLength(n: number): string {
 
 describe('the title', () => {
   it('is the club, the line the site writes, and the association, in the brief\'s words', () => {
-    expect(clubPageTitle('Example Chess Club', 'Example City')).toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
+    expect(clubPageTitle('Example Chess Club', 'Example City')).toBe('Example Chess Club | Louisiana Chess Association')
     expect(SITE_NAME).toBe('Louisiana Chess Association')
     expect(SITE_HOST).toBe('louisianachess.org')
   })
 
   it('reads plain text, and leaves the town out of the line when there is none', () => {
-    expect(clubPageTitle('  Example <b>Chess</b>\nClub ', ' Example\tCity ')).toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
-    expect(clubPageTitle('Example Chess Club', '   ')).toBe('Example Chess Club · Chess club in Louisiana · Louisiana Chess Association')
-    expect(clubPageTitle('Example Chess Club', null)).toBe('Example Chess Club · Chess club in Louisiana · Louisiana Chess Association')
+    expect(clubPageTitle('  Example <b>Chess</b>\nClub ', ' Example\tCity ')).toBe('Example Chess Club | Louisiana Chess Association')
+    expect(clubPageTitle('Example Chess Club', '   ')).toBe('Example Chess Club | Louisiana Chess Association')
+    expect(clubPageTitle('Example Chess Club', null)).toBe('Example Chess Club | Louisiana Chess Association')
   })
 })
 

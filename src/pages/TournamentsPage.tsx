@@ -13,13 +13,15 @@ import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
 import { EventsDiscovery } from '@/areas/events/components/discovery/EventsDiscovery'
 import { getClearinghouse } from '@/areas/events/api'
-import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate, formatEventDates } from '@/lib/format'
 import {
   STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, activeFilters, allFiltersOff, centralToday, eventDays, hasActiveFilters, matchesAllButState,
   matchesState, withoutFilter, parseTournamentQuery, tournamentQueryString, type StateFilter, type TournamentQuery,
 } from '@/areas/events/tournamentFilters'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { spellTimeControl } from '@/lib/format'
@@ -77,7 +79,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
       <div className={z.rows}>
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
           <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-          {formatDate(t.start_date)}
+          {formatEventDate(t.start_date)}
         </div>
         {t.city && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -160,8 +162,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
       <div className={z.rows}>
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
           <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-          {formatDate(t.start_date)}
-          {t.end_date && t.end_date !== t.start_date ? ` to ${formatDate(t.end_date)}` : ''}
+          {formatEventDates(t.start_date, t.end_date)}
         </div>
         {(t.venue || t.city) && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -352,7 +353,7 @@ export function TournamentsPage() {
 }
 
 function TodaysTournamentsPage() {
-  usePageTitle('Tournaments')
+  usePageMeta('tournaments')
 
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [pastTournaments, setPastTournaments] = useState<UnifiedTournament[]>([])
@@ -550,7 +551,7 @@ function TodaysTournamentsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Tournaments" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
+        title={PAGES.tournaments.name} trail={pageTrail('tournaments')}
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
         <div className="flex flex-wrap items-center gap-2 py-1">
@@ -672,7 +673,7 @@ function TodaysTournamentsPage() {
             <span className="rounded-full border border-lca-gold/40 bg-lca-gold/18 px-1.5 py-px text-[10px] font-medium text-gold-ink-badge">LCA</span>
             <span className="truncate text-muted-foreground">
               <span className="font-medium text-foreground">{banner.name}</span>
-              {' · '}{formatDate(banner.start_date)}
+              {' · '}{formatEventDate(banner.start_date)}
               {banner.city ? ` · ${banner.city}` : ''}
             </span>
           </div>
@@ -715,7 +716,7 @@ function TodaysTournamentsPage() {
                   </h2>
                   <p className="text-xs text-muted-foreground" aria-live="polite">
                     {agenda.length} {agenda.length === 1 ? 'tournament' : 'tournaments'}
-                    {shown.day !== null ? ` on ${formatDate(`${shown.year}-${String(shown.month + 1).padStart(2, '0')}-${String(shown.day).padStart(2, '0')}`)}` : ''}
+                    {shown.day !== null ? ` on ${formatEventDate(`${shown.year}-${String(shown.month + 1).padStart(2, '0')}-${String(shown.day).padStart(2, '0')}`)}` : ''}
                   </p>
                 </div>
                 {shown.day !== null ? (

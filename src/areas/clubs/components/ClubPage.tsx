@@ -129,7 +129,7 @@ export function ClubPage({ address }: { address: string }) {
 
   const title = answer
     ? clubPageTitle(answer.club.name, answer.club.city)
-    : failed === 'not-found' ? `Club not found · ${SITE_NAME}` : `Club · ${SITE_NAME}`
+    : failed === 'not-found' ? `Club not found | ${SITE_NAME}` : `Club | ${SITE_NAME}`
   useEffect(() => {
     const before = document.title
     document.title = title

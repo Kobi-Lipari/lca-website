@@ -75,7 +75,7 @@ async function openDirectory(page: Page, withMap = true, clubs: ReadonlyArray<Re
   await page.route('**/api/clubs', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ clubs }) }))
   if (withMap) await page.addInitScript((flag) => { (window as unknown as Record<string, unknown>)[flag] = true }, STAND_IN_FLAG)
   await openDrawn(page, '/clubs', [
-    page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }),
     page.getByRole('link', { name: /^Example Bishops Club/ }),
   ])
   await page.evaluate(() => document.fonts.ready)
@@ -482,7 +482,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }] a
       const at = new URL(page.url())
       expect(`${at.pathname}${at.search}`).toBe(address)
       await page.goBack()
-      await expect(page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Clubs', exact: true })).toBeVisible()
     }
   })
 }

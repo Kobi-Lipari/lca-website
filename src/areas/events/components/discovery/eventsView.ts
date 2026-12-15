@@ -7,7 +7,7 @@
 import type { EventRow } from '@domain/contracts'
 import { TYPE_LABELS } from '@domain/events/discovery'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { LONG_MONTHS as MONTHS } from '@domain/format/date'
 
 /** "2026-10" for a row's first day, '' when it cannot be read. */
@@ -45,7 +45,7 @@ export function weekKey(row: Pick<EventRow, 'start_date'>): string {
 
 /** "Week of Mon, Oct 19" for a Monday's day. */
 export function weekLabel(key: string): string {
-  return key ? `Week of ${formatDate(key)}` : 'Date to be confirmed'
+  return key ? `Week of ${formatEventDate(key)}` : 'Date to be confirmed'
 }
 
 /** The rows under their weeks (Monday first), in the order given. */
@@ -92,7 +92,7 @@ export function registeredWords(row: EventRow): string | null {
 export function priceWords(row: EventRow): string | null {
   if (row.source !== 'lca' || row.price_now === null) return null
   const now = row.price_now === 0 ? 'Free' : `From ${dollars(row.price_now)}`
-  return row.price_next !== null && row.next_price_change ? `${now}, ${dollars(row.price_next)} from ${formatDate(row.next_price_change)}` : now
+  return row.price_next !== null && row.next_price_change ? `${now}, ${dollars(row.price_next)} from ${formatEventDate(row.next_price_change)}` : now
 }
 
 /** The fill of the registered bar, 0 to 100; null when there is no cap to fill against. */
@@ -155,7 +155,7 @@ export function rangeWords(rows: readonly Pick<EventRow, 'start_date'>[]): strin
   const days = rows.map((r) => r.start_date).sort()
   const first = days[0]
   const last = days[days.length - 1]
-  return first === last ? `Showing ${formatDate(first)}` : `Showing ${formatDate(first)} to ${formatDate(last)}`
+  return first === last ? `Showing ${formatEventDate(first)}` : `Showing ${formatEventDate(first)} to ${formatEventDate(last)}`
 }
 
 /**

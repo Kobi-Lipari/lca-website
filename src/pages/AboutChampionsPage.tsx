@@ -17,10 +17,11 @@ import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
 import { reigningOf, stateEntriesOf } from '@/areas/events/reigning'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 
 export function AboutChampionsPage() {
-  usePageTitle('Champions')
+  usePageMeta('champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
   const [query, setQuery] = useState('')
@@ -43,7 +44,8 @@ export function AboutChampionsPage() {
 
   return (
     <GovLayout
-      title="Champions"
+      page="champions"
+      title={PAGES.champions.name}
       subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."
       updated={updated}
     >

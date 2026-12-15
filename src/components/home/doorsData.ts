@@ -72,7 +72,7 @@ export function doorsV2(listClubTo?: string): Door[] {
     {
       id: 'child',
       title: 'My child plays',
-      note: 'Chess for students and families, kindergarten to 12th grade.',
+      note: 'Chess for students and families, kindergarten through grade 12.',
       links: [
         { label: 'Scholastic tournaments', to: scholasticTournaments },
         { label: 'Scholastic programs', to: at('scholastic') },

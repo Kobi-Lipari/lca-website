@@ -44,6 +44,9 @@ const { ClubListingPage } = await import('@/pages/ClubListingPage')
 let answer: ClubPageResponse = restAnswer()
 const asked: string[] = []
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   Object.assign(flags, { newClubs: true, newLook: true, newNav: false, clubKeepers: false })
   answer = restAnswer()
   asked.length = 0
@@ -57,6 +60,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -98,8 +102,8 @@ describe('News', () => {
     const page = await draw()
     const rows = [...page.querySelectorAll<HTMLElement>('#news [data-slot="club-news"]')]
     expect(rows.map((row) => [...row.children].map((el) => el.textContent))).toEqual([
-      ['Example results are in', 'Sat, Nov 14, 2026', NEWS[0].excerpt],
-      ['Two more clocks needed', 'Tue, Nov 3, 2026', NEWS[1].excerpt],
+      ['Example results are in', 'Sat, Nov 14', NEWS[0].excerpt],
+      ['Two more clocks needed', 'Tue, Nov 3', NEWS[1].excerpt],
     ])
     expect(rows.map((row) => row.querySelector('h3')?.tagName)).toEqual(['H3', 'H3'])
     // No line about the site's own news, no author the answer does not carry, and no link of its own.

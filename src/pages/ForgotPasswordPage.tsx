@@ -17,7 +17,8 @@ import { Label } from '@/components/ui/label'
 import { FEATURES } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -34,7 +35,7 @@ function isRateLimited(error: { status?: number; code?: string }): boolean {
 }
 
 export function ForgotPasswordPage() {
-  usePageTitle('Forgot Password')
+  usePageMeta('forgotPassword')
   const [email, setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [sent, setSent] = useState(false)
@@ -70,7 +71,7 @@ export function ForgotPasswordPage() {
             <KeyRound className="size-8 text-lca-gold sm:size-10" />
             <div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Forgot Password
+                {PAGES.forgotPassword.name}
               </h1>
               <p className="mt-2 max-w-2xl text-white/80">
                 {FEATURES.memberImport
