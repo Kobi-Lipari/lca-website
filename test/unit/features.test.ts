@@ -186,7 +186,7 @@ const JOIN_PATH = ['joinPath'] as const
 const PARENT_GUIDE = ['parentGuide'] as const
 
 /**
- * The governance pages' tidy-up (design review item 13) and the "Next annual meeting" setting: declared off, turned on in a
+ * The governance pages' tidy-up (design review item 13) and the "Next annual meeting" setting: on, turned on in a
  * change of its own with GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts; test/unit/site-settings-switch.test.ts holds the two equal.
  */
 const GOVERNANCE_TIDY = ['governanceTidy'] as const
@@ -208,10 +208,11 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(GOVERNANCE_TIDY)('%s exists, is a boolean and is declared off', (key) => {
+  it.each(GOVERNANCE_TIDY)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(PARENT_GUIDE)('%s exists, is a boolean, is declared on and is on', (key) => {

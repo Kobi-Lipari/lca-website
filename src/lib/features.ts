@@ -612,7 +612,7 @@ const DECLARED = {
    * reads the same switch as GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts, and
    * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
    */
-  governanceTidy: false,
+  governanceTidy: true,
 } as const
 
 /** The name of one switch. */

@@ -33,4 +33,4 @@ export const TD_CONSOLE_ON = false
  * settings page and the answer GET /api/site-settings gives for it. Unset, the admin route answers 404, the public
  * answer leaves the setting out and nothing reads its row. test/unit/site-settings-switch.test.ts holds the two equal.
  */
-export const GOVERNANCE_TIDY_ON = false
+export const GOVERNANCE_TIDY_ON = true
