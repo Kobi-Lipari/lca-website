@@ -101,11 +101,11 @@ export function ColophonFooter() {
 /**
  * The navy family's colophon (navyFamily, option 1B of the header and footer
  * options): the cream strip at the top of the one footer every page draws,
- * with the full-colour logo over the association's name in Fraunces and the
+ * with the association's name in Fraunces and the
  * italic line of the trust facts, the same line the colophon above reads.
  * SiteFooter.tsx draws it above its navy columns, inside its own footer, so
  * the page keeps one footer. It is written here, beside the colophon, as the
- * logo's places are (D1: the full-colour logo in the footer). Its ground is
+ * logo's places are (D1: the full-colour logo in the footer, which SiteFooter.tsx draws large above its buttons). Its ground is
  * the Heritage scope's second paper, set on the element itself, since the
  * scope's own rule paints its first.
  */
@@ -123,7 +123,6 @@ export function FamilyColophon() {
       className={cn('text-center', phone ? 'px-[18px] py-7' : 'px-8 py-9')}
     >
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-2.5">
-        <LcaLogo width={56} height={56} alt="" />
         <p className="hh-head text-[22px] leading-[1.15] tracking-[-0.01em]">The Louisiana Chess Association</p>
         <p data-slot="colophon-line" className="text-[15px] italic text-(--hh-mute)">
           {line}
