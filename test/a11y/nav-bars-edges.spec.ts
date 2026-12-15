@@ -263,7 +263,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
         await expect(sheet.getByRole('link', { name, exact: true })).toBeFocused()
       }
       await page.keyboard.press('Tab')
-      const tournaments = sheet.locator('[data-slot="menu-sheet-tile"][data-section="tournaments"]')
+      const tournaments = sheet.locator('[data-slot="menu-sheet-row"][data-section="tournaments"]')
       await expect(tournaments).toBeFocused()
       await page.keyboard.press('Enter')
       const back = sheet.getByRole('button', { name: 'Back', exact: true })
@@ -333,7 +333,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     expect(fit.list.sideways, 'the list never scrolls sideways').toBeLessThanOrEqual(0)
     expect(fit.list.room, 'the list is longer than the sheet, so it scrolls').toBeGreaterThan(0)
     // The Tournaments level, the longest now that About has none (decision 125), the same way.
-    await sheet.locator('[data-slot="menu-sheet-tile"][data-section="tournaments"]').click()
+    await sheet.locator('[data-slot="menu-sheet-row"][data-section="tournaments"]').click()
     await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
     const level = await fits()
     expect([level.outside, level.small, level.list.sideways > 0], 'the Tournaments level inside the sheet, every control 44 pixels or more').toEqual([[], [], false])

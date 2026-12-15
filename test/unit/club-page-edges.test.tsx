@@ -155,6 +155,13 @@ describe('an answer that arrives after the person has moved on', () => {
     const status = await screen.findByRole('status')
     expect(status.textContent).toBe('Loading the club…')
     expect(screen.queryByText('Example Chess Club')).toBeNull()
+    // The page stands tall while it waits, with a cover's height of colour where the cover goes and the footer below the first screen,
+    // so the club arriving moves nothing in view (the layout shift guard, test/a11y/cls-guard.spec.ts, holds the number).
+    const wait = document.querySelector<HTMLElement>('[data-slot="club-page-wait"]')!
+    expect(wait.getAttribute('aria-hidden')).toBe('true')
+    expect(wait.className).toContain('h-[200px]')
+    expect(wait.className).toContain('min-[768px]:h-[260px]')
+    expect(wait.parentElement!.className).toContain('min-h-svh')
     await act(async () => gates.get('/api/clubs/example-knights-club/page')!())
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Example Knights Club')
   })

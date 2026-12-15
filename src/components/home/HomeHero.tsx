@@ -310,9 +310,10 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           </p>
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
-            <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
+            {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
+            <ul className="m-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
               {lighter ? LIGHTER_CHIPS.map((chip) => (
-                <li key={chip.label} className="flex-none">
+                <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
                     <button type="button" onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
                       <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}<span className="sr-only">, clubs near you</span></span>
@@ -324,7 +325,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
                   )}
                 </li>
               )) : visibleChips().map((chip) => (
-                <li key={chip.label} className="flex-none">
+                <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
                   <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
                     <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
