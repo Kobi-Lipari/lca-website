@@ -28,6 +28,7 @@ export function PartnerEventPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   // Read once, so the stale notice does not change under the reader.
   const [nowMs] = useState(() => Date.now())
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -35,23 +36,28 @@ export function PartnerEventPage() {
       .then((data) => setState({ kind: 'ready', data }))
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
-        const message = err instanceof Error ? err.message : 'The listing could not be loaded.'
-        setState(/not found/i.test(message) ? { kind: 'missing' } : { kind: 'error', message })
+        const message = err instanceof Error ? err.message : ''
+        setState(/not found/i.test(message) ? { kind: 'missing' } : { kind: 'error', message: 'The listing could not be loaded. Check your connection and try again.' })
       })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, attempt])
 
-  const name = state.kind === 'ready' ? state.data.listing.name : 'Partner tournament'
+  const name = state.kind === 'ready' ? state.data.listing.name : 'Tournament'
   usePageTitle(name)
 
   if (state.kind !== 'ready') {
     return (
       <>
-        <PageHero title={state.kind === 'missing' ? 'Listing not found' : 'Partner tournament'} backTo={{ to: '/tournaments', label: 'All tournaments' }} />
+        <PageHero title={state.kind === 'missing' ? 'Listing not found' : 'Tournament'} backTo={{ to: '/tournaments', label: 'All tournaments' }} />
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-          {state.kind === 'loading' && <p role="status" className="text-sm text-ink-muted">Loading the listing…</p>}
+          {state.kind === 'loading' && <p role="status" className="min-h-48 text-base text-ink-muted">Loading the listing…</p>}
           {state.kind === 'missing' && <p className="text-sm text-ink">This listing is no longer in the Gulf South tournament calendar. <Link to="/tournaments" className="font-medium underline underline-offset-2">See all tournaments</Link>.</p>}
-          {state.kind === 'error' && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
+          {state.kind === 'error' && (
+            <div role="alert" className="space-y-3">
+              <p className="text-base text-ink">{state.message}</p>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => { setState({ kind: 'loading' }); setAttempt((n) => n + 1) }}>Try again</Button>
+            </div>
+          )}
         </div>
       </>
     )
@@ -83,7 +89,7 @@ export function PartnerEventPage() {
       <PageHero
         title={listing.name}
         backTo={{ to: '/tournaments', label: 'All tournaments' }}
-        subtitle={`Partner event · ${confirmed ? partnerDates(listing) : DATE_TO_CONFIRM}`}
+        subtitle={`Outside organizer · ${confirmed ? partnerDates(listing) : DATE_TO_CONFIRM}`}
       />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
@@ -93,7 +99,7 @@ export function PartnerEventPage() {
             {action.kind === 'site' ? (
               <Button asChild className="min-h-11">
                 <a href={action.url} target="_blank" rel="noopener noreferrer">
-                  Registers on the organizer&apos;s site <ExternalLink className="size-4" aria-hidden="true" />
+                  Register on the organizer&apos;s site <ExternalLink className="size-4" aria-hidden="true" />
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </Button>
@@ -109,13 +115,13 @@ export function PartnerEventPage() {
           <section aria-label="Facts" className="rounded-xl border border-hairline bg-surface p-5">
             <dl className="grid gap-4 sm:grid-cols-2">
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted">When</dt>
-                <dd className="mt-0.5 text-sm text-ink">{partnerDates(listing)}</dd>
+                <dt className="text-sm font-medium text-ink-muted">When</dt>
+                <dd className="mt-0.5 text-base text-ink">{partnerDates(listing)}</dd>
               </div>
               {facts.map((f) => (
                 <div key={f.term}>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted">{f.term}</dt>
-                  <dd className={cn('mt-0.5 text-sm', f.blank ? 'text-ink-muted' : 'text-ink')}>{f.value}</dd>
+                  <dt className="text-sm font-medium text-ink-muted">{f.term}</dt>
+                  <dd className={cn('mt-0.5 text-base', f.blank ? 'text-ink-muted' : 'text-ink')}>{f.value}</dd>
                 </div>
               ))}
             </dl>

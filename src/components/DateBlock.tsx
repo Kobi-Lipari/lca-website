@@ -35,6 +35,8 @@ interface DateBlockProps {
   /** 'utc' for a column SQLite fills with datetime('now'); see domain/format/date.ts. */
   stored?: StoredAs
   className?: string
+  /** 14-pixel weekday and month words in a wider tile, for a list a player reads to choose an event. */
+  large?: boolean
 }
 
 /** formatDate's words in their parts: weekday, month, day and the year when asked for. */
@@ -61,7 +63,7 @@ function joined(first: string, last: string) {
   )
 }
 
-export function DateBlock({ value, endValue, year = false, stored, className }: DateBlockProps) {
+export function DateBlock({ value, endValue, year = false, stored, className, large = false }: DateBlockProps) {
   if (value === null || value === undefined || value === '') return null
   const words = formatDate(value, { year, stored })
   const day = calendarDay(value, stored)
@@ -69,9 +71,10 @@ export function DateBlock({ value, endValue, year = false, stored, className }: 
   const parts = PARTS.exec(words)
   if (!parts) return <time dateTime={day} className={className}>{words}</time>
 
-  const small = 'text-xs font-semibold tracking-wider text-ink-muted uppercase'
+  const small = cn(large ? 'text-sm' : 'text-xs', 'font-semibold tracking-wider text-ink-muted uppercase')
   const tile = cn(
-    'inline-flex min-h-16 w-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface px-0.5 py-2 text-center leading-none text-ink',
+    'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface px-0.5 py-2 text-center leading-none text-ink',
+    large ? 'w-[4.75rem]' : 'w-16',
     className,
   )
 
@@ -88,7 +91,7 @@ export function DateBlock({ value, endValue, year = false, stored, className }: 
         <span aria-hidden="true" className={small}>{joined(parts[1], endParts[1])}</span>
         <span aria-hidden="true" className="text-xl font-bold tabular-nums">{joined(parts[3], endParts[3])}</span>
         <span aria-hidden="true" className={small}>{sameMonth ? parts[2] : joined(parts[2], endParts[2])}</span>
-        {endParts[4] && <span aria-hidden="true" className="text-xs text-ink-muted tabular-nums">{endParts[4]}</span>}
+        {endParts[4] && <span aria-hidden="true" className={cn(large ? 'text-sm' : 'text-xs', 'text-ink-muted tabular-nums')}>{endParts[4]}</span>}
       </span>
     )
   }
@@ -103,7 +106,7 @@ export function DateBlock({ value, endValue, year = false, stored, className }: 
       <span aria-hidden="true" className={small}>{parts[1]}</span>
       <span aria-hidden="true" className="text-xl font-bold tabular-nums">{parts[3]}</span>
       <span aria-hidden="true" className={small}>{parts[2]}</span>
-      {parts[4] && <span aria-hidden="true" className="text-xs text-ink-muted tabular-nums">{parts[4]}</span>}
+      {parts[4] && <span aria-hidden="true" className={cn(large ? 'text-sm' : 'text-xs', 'text-ink-muted tabular-nums')}>{parts[4]}</span>}
     </time>
   )
 }

@@ -138,7 +138,7 @@ export const unifiedKey = (row: Pick<EventRow, 'source' | 'id'>): string => `${r
 
 /** The status as plain words, for a table cell or a label a screen reader reads. */
 export function statusWords(row: Pick<EventRow, 'source' | 'status'>): string {
-  if (row.source === 'partner') return row.status === 'completed' ? 'Completed' : 'Partner event'
+  if (row.source === 'partner') return row.status === 'completed' ? 'Completed' : 'Outside organizer'
   switch (row.status) {
     case 'open': return 'Registration open'
     case 'announced': return 'Opens soon'
@@ -166,3 +166,6 @@ export function feedAddress(filterText: string, host: string): string {
   return `webcal://${host}/api/events/feed${filterText}`
 }
 
+
+/** A rating system in plain words: "USCF" is "US Chess". */
+export const ratingWords = (text: string | null | undefined): string => (text ?? '').replace(/\bUSCF\b/gi, 'US Chess')

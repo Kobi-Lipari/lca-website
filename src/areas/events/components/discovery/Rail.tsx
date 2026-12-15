@@ -22,7 +22,7 @@ export function Rail() {
   return (
     <div className="space-y-4">
       <Card title="New to tournaments?">
-        <p>An LCA event needs a current LCA membership, which is added at checkout. Partner events register on their organizer&apos;s site.</p>
+        <p>An LCA event needs a current LCA membership, which is added at checkout. Other events register on their organizer&apos;s site.</p>
         <p><Link to="/membership" className={LINK}>About LCA membership</Link>{' · '}<Link to="/contact" className={LINK}>Ask a question</Link></p>
       </Card>
       <Card title="Latest results">
