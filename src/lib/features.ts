@@ -203,7 +203,7 @@ const DECLARED = {
    * filter-and-sort line, the preview pane, the bell reminders and the
    * partner pages.
    */
-  newTournaments: false,
+  newTournaments: true,
 
   /**
    * The new event page: the sub-navigation, the registration card with the

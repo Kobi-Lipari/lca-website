@@ -32,6 +32,11 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { addDays, centralToday, whenRange } from '@/areas/events/tournamentFilters'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// The older Tournaments page stays in the code as the way back; it is the one this file reads, so the new page's switch is held off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newTournaments: false } }
+})
 
 const { TournamentsPage } = await import('@/pages/TournamentsPage')
 const { TournamentMap } = await import('@/areas/events/components/TournamentMap')

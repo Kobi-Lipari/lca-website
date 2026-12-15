@@ -1,7 +1,7 @@
 // The new Tournaments page's browser-test build, checked without a browser: test/a11y/global-setup.ts gives it its own
 // entry (the a11y-on build's switches and newTournaments, nothing else), on a port, an inspector port and a database of
 // its own; playwright.config.ts gives it a project that runs the page's own spec file and the scopes spec, and no other
-// project runs the page's own file. The app keeps the switch off.
+// project runs the page's own file. The app ships the switch on (the turn-on commit); this build still names it.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,8 +44,8 @@ describe('the tournaments build', () => {
     }
   })
 
-  it('leaves the switch off in the app itself', () => {
-    expect(readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')).toMatch(/^ {2}newTournaments: false,$/m)
+  it('has the switch on in the app itself, so every build shows the new page unless it takes it off', () => {
+    expect(readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')).toMatch(/^ {2}newTournaments: true,$/m)
   })
 
   it('runs the page\'s own spec on its project alone, and the scopes spec on it as well as on the a11y-on build', async () => {

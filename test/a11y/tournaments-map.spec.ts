@@ -1,11 +1,11 @@
 // test/a11y/tournaments-map.spec.ts
 //
-// The Tournaments page's Map view (decision 116), on both builds, from the
+// The Tournaments page's Map view (decision 116; the new page draws the same map since newTournaments shipped on), on both builds, from the
 // seeded local database (scripts/seed/fixtures.sql: three upcoming LCA
 // events in Baton Rouge, Monroe and Lafayette, and a partner event in
 // Gulfport, Mississippi):
 // - the map is drawn from the site's own files: no request leaves the local
-//   server, and the Calendar view, the default, never loads the map's code;
+//   server, and the list view, the default, never loads the map's code;
 // - the map has a heading, each town with events is a button named for its
 //   town and count, at least 44 by 44 pixels, and the same events are listed
 //   by town below it;
@@ -14,11 +14,8 @@
 //   shows a ring when the keyboard reaches it;
 // - axe finds nothing in the map's own parts (the map with its popover open,
 //   and the list by town), in the light look and, on a11y-on, in dark mode.
-//   The hero, the banner and the details are the page's, as they were
-//   before the map: in today's look they hold three findings older than the
-//   map (the banner's grey words on its gold tint, the details' green
-//   "Registration open" and the hero's State champions link), which the new
-//   look already fixes, so they are left to the page's own work;
+//   The page header, the filter line and the preview are the page's own and
+//   are read by tournaments-new.spec.ts, so only the map's parts are read here;
 // - the wheel zooms only with Ctrl held, so the page still scrolls past it.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
@@ -38,11 +35,11 @@ async function findings(page: Page): Promise<string[]> {
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.map(String).join(' ')}`))
 }
 
-test('the Calendar view loads no map code, and the Map view draws the map from the site alone', async ({ page, external }) => {
+test('the list view loads no map code, and the Map view draws the map from the site alone', async ({ page, external }) => {
   const scripts: string[] = []
   page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname) })
-  await openDrawn(page, '/tournaments', [page.getByRole('heading', { name: 'Upcoming tournaments' })])
-  expect(scripts.filter((s) => /TournamentMap/.test(s)), 'map code on the Calendar view').toEqual([])
+  await openDrawn(page, '/tournaments', [page.getByRole('main').getByText('Fixture Fall Open').first()])
+  expect(scripts.filter((s) => /TournamentMap/.test(s)), 'map code on the list view').toEqual([])
   await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Tournament map' })).toBeVisible()
   expect(page.url()).toMatch(/\/tournaments\?view=map$/)
@@ -77,7 +74,7 @@ test('the map names each town\'s pin with its count, every pin a 44 pixel target
   await expect(page.getByText('Not shown on the map')).toHaveCount(0)
 })
 
-test('a pin\'s popover opens from the keyboard, picks an event for the details, and Escape closes it with the focus back on the pin', async ({ page }) => {
+test('a pin\'s popover opens from the keyboard, picks an event for the preview, and Escape closes it with the focus back on the pin', async ({ page }) => {
   await openDrawn(page, '/tournaments?view=map', [map(page).locator('[data-pin]')])
   const monroe = pin(page, 'Monroe, LA, 1 tournament')
   await monroe.focus()
@@ -100,7 +97,8 @@ test('a pin\'s popover opens from the keyboard, picks an event for the details, 
   // The event's date says its weekday.
   await expect(first).toContainText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}/)
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Selected tournament' }).locator('..').locator('..')).toContainText('Fixture Saturday Quads')
+  // The preview opens beside the map, where the map draws its details.
+  await expect(page.getByRole('complementary', { name: 'Fixture Saturday Quads, preview' })).toBeVisible()
   await first.focus()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
