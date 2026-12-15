@@ -25,7 +25,7 @@ const TIERS = [
 /** The four prices in the order and words of spec 5.9. The prices are the checkout's own list. */
 const PRICE_LIST = [
   { name: 'Adult', who: '18 and up', price: MEMBERSHIP_TIER_PRICES.adult },
-  { name: 'Scholastic', who: 'Kindergarten to grade 12', price: MEMBERSHIP_TIER_PRICES.scholastic },
+  { name: 'Scholastic', who: 'Kindergarten through grade 12', price: MEMBERSHIP_TIER_PRICES.scholastic },
   { name: 'Senior', who: '65 and up', price: MEMBERSHIP_TIER_PRICES.senior },
   { name: 'Family', who: `You and up to ${FAMILY_MEMBERSHIP_CHILDREN} children`, price: MEMBERSHIP_TIER_PRICES.family },
 ]

@@ -11,9 +11,10 @@ import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { PageHero } from '@/components/PageHero'
 import { LOADING_BLOCK, LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
+import { pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
-const TRAIL = [{ label: 'Home', to: '/' }, { label: 'Clubs' }] as const
+const TRAIL = pageTrail('clubs')
 const SUBTITLE = 'Find the nearest club, or look around the whole state.'
 const FRAME = 'mx-auto max-w-[1480px] px-4 py-6 sm:px-6'
 

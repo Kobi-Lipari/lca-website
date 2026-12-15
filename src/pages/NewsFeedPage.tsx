@@ -19,12 +19,13 @@ import { FromTheClubs } from '@/areas/events/components/FromTheClubs'
 import { LatestList } from '@/areas/events/components/LatestList'
 import { RecentTournaments } from '@/areas/events/components/RecentTournaments'
 import { SourceFilter } from '@/areas/events/components/SourceFilter'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { getNewsFeed } from '@/lib/api'
 import { FACEBOOK_URL } from '@/lib/nav'
 
 export function NewsFeedPage() {
-  usePageTitle('News')
+  usePageMeta('news')
   const [params, setParams] = useSearchParams()
   const source = parseSource(params.get('source'))
   const category = parseCategory(params.get('category'))
@@ -78,7 +79,7 @@ export function NewsFeedPage() {
   return (
     <div>
       <PageHero
-        title="News & stories" trail={[{ label: 'Home', to: '/' }, { label: 'News' }]}
+        title={PAGES.news.name} trail={pageTrail('news')}
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_16rem]">

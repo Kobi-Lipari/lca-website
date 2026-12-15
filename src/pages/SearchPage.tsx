@@ -14,7 +14,8 @@ import { ResultsLinks } from '@/components/search/SearchResults'
 import { GROUP_LABELS, GROUP_ORDER, SEARCH_MAX, SEARCH_MIN, resultsSentence, tooLong, usChessLookup, isIdLike, isNameLike, type GroupType } from '@/components/search/searchModel'
 import { startingPoints } from '@/components/search/startingPoints'
 import { useSearch } from '@/components/search/useSearch'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { searchOn } from '@/lib/nav'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
@@ -29,7 +30,7 @@ function useNoIndex() {
 }
 
 function SearchScreen() {
-  usePageTitle('Search')
+  usePageMeta('search')
   useNoIndex()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
@@ -64,7 +65,7 @@ function SearchScreen() {
 
   return (
     <div>
-    <PageHero title="Search" trail={[{ label: 'Home', to: '/' }, { label: 'Search' }]} subtitle="Tournaments, clubs, news and more." size="compact" />
+    <PageHero title={PAGES.search.name} trail={pageTrail('search')} subtitle="Tournaments, clubs, news and more." size="compact" />
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <form role="search" onSubmit={submit} className="flex gap-2">
         <label htmlFor="search-page-q" className="sr-only">

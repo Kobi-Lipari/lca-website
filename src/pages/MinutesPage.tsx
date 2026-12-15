@@ -10,7 +10,8 @@ import { missingYears, yearsWords } from '@/areas/governance/governanceYears'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { canEditGovernance } from '@/areas/admin/roles'
 
 const MINUTES_SECTIONS: readonly GovernanceSection[] = [
@@ -34,7 +35,7 @@ function MissingYears() {
 }
 
 export function MinutesPage() {
-  usePageTitle('Meeting Minutes')
+  usePageMeta('minutes')
   const { role } = useAuth()
   // Admins, the LCA Observer and LCA Officers manage these documents.
   const canEdit = canEditGovernance(role)
@@ -44,7 +45,7 @@ export function MinutesPage() {
   // With a search or a year on, the search's rows stand in for the lists.
   const [searching, setSearching] = useState(false)
   return (
-    <GovLayout title="Meeting minutes" subtitle="Board meeting records and treasurer's reports" updated={updatedLine(FEATURES.newAbout, stamp)}>
+    <GovLayout page="minutes" title={PAGES.minutes.name} subtitle="Board meeting records and treasurer's reports" updated={updatedLine(FEATURES.newAbout, stamp)}>
       {FEATURES.newAbout && <GovernanceSearch onActive={setSearching} />}
       <div className="space-y-8" hidden={searching}>
         {FEATURES.governanceTidy && <MissingYears />}

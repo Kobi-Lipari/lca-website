@@ -15,7 +15,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import type { Sort } from '@domain/events/discovery'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { eventKey, fillPercent, placeOf, statusWords, typeWords } from './eventsView'
 
@@ -66,7 +66,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
           const place = placeOf(row) || 'Place not listed'
           return (
             <TableRow key={`${row.source}-${row.id}`} data-state={selected ? 'selected' : undefined} aria-current={selected ? 'true' : undefined} className={cn(selected && 'outline-2 -outline-offset-2 outline-gold-ink')}>
-              <TableCell className={cn(cell, 'whitespace-nowrap tabular-nums')}>{formatDate(row.start_date)}{row.end_date && <span className="block text-ink-muted">to {formatDate(row.end_date)}</span>}</TableCell>
+              <TableCell className={cn(cell, 'whitespace-nowrap tabular-nums')}>{formatEventDate(row.start_date)}{row.end_date && <span className="block text-ink-muted">to {formatEventDate(row.end_date)}</span>}</TableCell>
               <TableRowHeader className={cn(cell, 'font-semibold')}>
                 <button
                   type="button"

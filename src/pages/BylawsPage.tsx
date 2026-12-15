@@ -6,7 +6,8 @@ import { BylawsReader } from '@/areas/governance/components/BylawsReader'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
@@ -27,7 +28,7 @@ const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
 ]
 
 export function BylawsPage() {
-  usePageTitle('Bylaws & Rules')
+  usePageMeta('bylaws')
   const { role } = useAuth()
   // Admins, the LCA Observer and LCA Officers manage these documents.
   const isAdmin = canEditGovernance(role)
@@ -37,7 +38,8 @@ export function BylawsPage() {
 
   return (
     <GovLayout
-      title="Bylaws & Rules"
+      page="bylaws"
+      title={PAGES.bylaws.name}
       subtitle="The LCA constitution, amendments, and tournament rules"
       updated={updatedLine(FEATURES.newAbout, stamp)}
     >

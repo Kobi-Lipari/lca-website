@@ -34,7 +34,7 @@ describe('Clubs while the list loads', () => {
     let answer: (rows: unknown[]) => void = () => {}
     api.getClubsFromOrigin.mockReturnValue(new Promise((done) => { answer = done }))
     const { container } = render(<MemoryRouter><ClubsIndexPage /></MemoryRouter>)
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Chess clubs in Louisiana'])
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Clubs'])
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(container.querySelectorAll('[data-loading-block]').length).toBeGreaterThanOrEqual(8)
     // Nothing the blocks draw is read out or focusable.

@@ -297,7 +297,7 @@ describe('what the sheet marks as current', () => {
       // The About row is the current one at the top, and the only one, but on Champions' own page, where Champions' row is.
       const champions = navEntry('stateChampions', FEATURES).href!
       const onChampions = path === champions || path.startsWith(`${champions}/`)
-      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['State Champions page'] : ['About LCA true'])
+      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['State champions page'] : ['About LCA true'])
       const tile = tileOf('about')
       expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', navEntry('governance', FEATURES).href])
       expect(level(), `${path}, ${mix}`).toBeNull()
@@ -311,7 +311,7 @@ describe('what the sheet marks as current', () => {
     ['/clubs/fx-club-north', {}, 'clubs', 'All of Clubs'],
     ['/tournaments', { newTournaments: true }, 'tournaments', 'All of Tournaments'],
     ['/tournaments/fx-open-2026', { newTournaments: true, newNews: true }, 'tournaments', 'All of Tournaments'],
-    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet Scanner'],
+    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet scanner'],
   ] as const)('at %s with %j is, in the %s level, %s alone: the first of the rows that tie for the longest address the path sits under', (path, switches, section, expected) => {
     Object.assign(flags, A11Y_ON, switches)
     draw(path)

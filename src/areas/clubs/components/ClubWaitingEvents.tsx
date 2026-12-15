@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { adminGetClub, type ApiAdminClubTournament } from '@/lib/api'
 import { errorWords } from '@/areas/clubs/region'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { approvalState } from '@domain/events/approval'
 import type { TournamentApprovalResponse } from '@domain/contracts'
 import { ApprovalWait } from './ApprovalWait'
@@ -101,7 +101,7 @@ export function ClubWaitingEvents({ clubId, onMoved }: {
           <li key={row.id} className="min-w-0 space-y-2 rounded-xl border bg-card p-4 shadow-sm">
             <h4 className="break-words font-medium text-ink">
               {row.name}<span className="sr-only">, </span>
-              <span className="block text-sm font-normal">{formatDate(row.date, { year: true })}</span>
+              <span className="block text-sm font-normal">{formatEventDate(row.date)}</span>
             </h4>
             <ApprovalWait
               event={waitOf(row)}

@@ -22,7 +22,7 @@
 // champions (every state row) to the trust line, the side panel and the honour
 // roll.
 import { useEffect, useMemo, useState } from 'react'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
@@ -51,7 +51,7 @@ const POSTS_OLD = 3
 const POSTS_V2 = 12
 
 export function NewHome() {
-  usePageTitle('Home')
+  usePageMeta('home')
   const auth = useAuth()
   const [events, setEvents] = useState<UnifiedTournament[] | null>(null)
   const [eventsFailed, setEventsFailed] = useState(false)

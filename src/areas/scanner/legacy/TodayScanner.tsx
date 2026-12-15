@@ -40,7 +40,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/auth-context'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ApiError, scanScoresheet } from '@/lib/api'
 import { GOLD_BUTTON } from '@/lib/brand'
 import { downscaleImage } from '@/lib/resizeImage'
@@ -55,14 +56,14 @@ import { PageStrip } from '../components/PageStrip'
 // ── Page ─────────────────────────────────────────────────────────────
 
 export function TodayScanner() {
-  usePageTitle('Scoresheet Scanner')
+  usePageMeta('scanner')
   const { user, loading } = useAuth()
 
   return (
     <div>
       <PageHero
-        title="Scoresheet Scanner"
-        trail={[{ label: 'Home', to: '/' }, { label: 'Scanner' }]}
+        title={PAGES.scanner.name}
+        trail={pageTrail('scanner')}
         subtitle="Photograph a handwritten scoresheet and get the game back as moves you can replay, check, and analyze on lichess."
       />
       <section className="mx-auto max-w-6xl px-6 py-10">

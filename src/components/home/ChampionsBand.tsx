@@ -10,7 +10,7 @@ import { ThickThinRule } from '@/components/ThickThinRule'
 import { championsFresh, currentChampions } from '@/components/home/homeRows'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
+import { BAND_PAD, BAND_WIDTH, HEADING_FONT } from '@/components/home/bandsStyle'
 import { decadeLinks, honourPortraits, navTo } from '@/components/home/bandsData'
 import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
 import type { ApiChampion } from '@/areas/events/api'
@@ -25,8 +25,7 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
     <section aria-labelledby="champions-heading" className={BAND_PAD}>
       <div className={BAND_WIDTH}>
         <div className="text-center">
-          <p className={CAPS_LABEL}>Honor roll</p>
-          <h2 id="champions-heading" style={HEADING_FONT} className="mt-2 text-[23px] text-ink min-[601px]:text-[28px] min-[901px]:text-[40px]">Louisiana State Champions</h2>
+          <h2 id="champions-heading" style={HEADING_FONT} className="mt-2 text-[23px] text-ink min-[601px]:text-[28px] min-[901px]:text-[40px]">State champions</h2>
           <p className="mt-1.5 font-serif text-lg italic text-ink-muted">From 1915 to today</p>
         </div>
         <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 min-[601px]:grid-cols-4 min-[601px]:gap-x-6">
@@ -69,8 +68,7 @@ function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
     <section aria-labelledby="champions-heading" className={BAND_PAD}>
       <div className={BAND_WIDTH}>
         <div className="text-center">
-          <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Honor roll</p>
-          <h2 id="champions-heading" style={HEADING_FONT} className={cn('mt-2 text-ink', LIGHTER_H2)}>Louisiana State Champions</h2>
+          <h2 id="champions-heading" style={HEADING_FONT} className={cn('mt-2 text-ink', LIGHTER_H2)}>State champions</h2>
         </div>
         <ul className="mx-auto mt-6 grid max-w-[560px] grid-cols-2 gap-x-4 gap-y-5 min-[601px]:grid-cols-4">
           {portraits.map((p) => (

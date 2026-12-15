@@ -141,7 +141,7 @@
 //   AC8 and AC11 at both sizes: the footer's links and buttons are the
 //   entries' words and addresses in their order, Play's four, Community's
 //   five, About LCA's five and Contact's four, the brand block's two and no
-//   link in the trust line; and Board & regions, Bylaws & rules, Minutes, State
+//   link in the trust line; and Board and regions, Bylaws and rules, Minutes, State
 //   champions, Scholastic and Contact each name one page, in the same words
 //   wherever the header, the sheet, the tab bar and the footer draw a link to
 //   it. AC13 at 390 by 844 on /, /tournaments and /about from a fresh load:
@@ -287,7 +287,7 @@ const PAGES: Record<string, (page: Page) => Locator[]> = {
   '/': (page) => [page.getByRole('heading', { level: 1 })],
   '/tournaments': (page) => [page.locator('main').getByRole('button', { name: /Fixture Fall Open/ }).first()],
   '/about': (page) => [page.getByRole('heading', { level: 1, name: 'About LCA' }), page.getByText('Who we are').first()],
-  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'LCA Membership' })],
+  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'Membership' })],
   // Where a donor comes back to from the payment page: shorter than the window at both widths.
   '/donate/success': (page) => [page.getByRole('heading', { level: 1, name: 'Thank you for your donation!' })],
 }
@@ -928,9 +928,9 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  */
 const ABOUT_ROWS = [
   ['Governance', '/about/board'],
-  ['Scoresheet Scanner', '/scanner'],
+  ['Scoresheet scanner', '/scanner'],
   ['Contact', '/contact'],
-  ['Website Help', '/support'],
+  ['Website help', '/support'],
 ] as const
 /** The About menu's group headings, in order. */
 const ABOUT_GROUPS = ['Get in Touch', 'Support LCA', 'Follow LCA'] as const
@@ -1164,7 +1164,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet Scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1982,9 +1982,9 @@ const WAITING_ROWS = ['This weekend', 'Results']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
 /** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
-const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State Champions', 'Membership', 'About LCA'] as const
+const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About LCA'] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
-const SHEET_MORE = ['Donate', 'Contact', 'Website Help', 'LCA on Facebook']
+const SHEET_MORE = ['Donate', 'Contact', 'Website help', 'LCA on Facebook']
 
 /**
  * The control that opens the Menu sheet: the bordered Menu button of the
@@ -2486,7 +2486,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
-      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
       expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2990,10 +2990,10 @@ const EMAIL = 'LouisianaChess@gmail.com'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual Meeting', '/meeting']]],
-  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
+  ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
+  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
 const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
@@ -3012,7 +3012,7 @@ const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
  * words are the label, and no link with those words goes anywhere else.
  */
 const ONE_LABEL = [
-  ['State Champions', '/champions'],
+  ['State champions', '/champions'],
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
 ] as const
@@ -3358,7 +3358,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, Play\'s four, Community\'s five, About LCA\'s five and Contact\'s four, the brand block\'s two and no link in the trust line; and Board & regions, Bylaws & rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, Play\'s four, Community\'s five, About LCA\'s five and Contact\'s four, the brand block\'s two and no link in the trust line; and Board and regions, Bylaws and rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s links and buttons')
     onlyNew(testInfo, 'header', [390, 1280], 'the desktop header\'s About menu, the Menu sheet and the tab bar')
@@ -3403,7 +3403,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
-    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
+    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State champions is
     // the footer's and the sheet's, which has its own row after News, the More menu leaving it to Governance's tabs
     // (decisions 123 and 125, and the sheet's row since the phone Menu sheet took the build spec's rows).
     const drawnTo: Record<string, readonly number[]> = {
@@ -3543,7 +3543,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     // Kept across a change of page: News, followed from the open Community column.
     await siteFooter(page).getByRole('link', { name: 'News', exact: true }).click()
     await expect(page).toHaveURL(/\/news$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'News & updates' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible()
     await expect(siteFooter(page)).toBeVisible()
     expect(await opened(), 'kept across a change of page').toEqual(['false', 'true', 'false', 'false'])
     // From 768 pixels up: plain headings over every list, the brand block and the base line as below.
@@ -3646,22 +3646,22 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const drawn = await footerAsDrawn(page)
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
-    expect(to('Board & Regions')).toEqual(['/about/board'])
+    expect(to('Board and regions')).toEqual(['/about/board'])
     // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
-    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/about/bylaws'])
+    expect(to('Bylaws and rules'), 'the column\'s').toEqual(['/about/bylaws'])
     expect(to('Minutes'), 'the column\'s').toEqual(['/about/minutes'])
     expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
-    expect(to('State Champions')).toEqual(['/champions'])
+    expect(to('State champions')).toEqual(['/champions'])
     for (const words of FOOTER_WAITING) expect(to(words), `${words}, waiting for its switch`).toEqual([])
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & Regions'],
-      [SITE.footerColumn, 'Bylaws & Rules', '/about/bylaws', 'Bylaws & Rules'],
-      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
+      [SITE.footerColumn, 'Board and regions', '/about/board', 'Board and regions'],
+      [SITE.footerColumn, 'Bylaws and rules', '/about/bylaws', 'Bylaws and rules'],
+      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Minutes'],
       // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.
-      [SITE.footerColumn, 'State Champions', '/about/champions', 'Champions'],
+      [SITE.footerColumn, 'State champions', '/about/champions', 'State champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')
@@ -3731,13 +3731,13 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await openQuiet(page, '/')
         const footer = siteFooter(page)
         const brand = footer.locator(SITE.footerBrand)
-        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website Help is on the screen.
+        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website help is on the screen.
         if (width < 768) await foldButtons(page).nth(3).click()
         const controls = [
           brand.getByRole('link', { name: FOOTER_BRAND[0][0], exact: true }),
           brand.getByRole('button', { name: FOOTER_BRAND[1][0], exact: true }),
           ...(width < 768 ? [foldButtons(page).first()] : []),
-          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website Help', exact: true }),
+          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website help', exact: true }),
           appearanceControl(page).getByRole('button', { name: APPEARANCE_BUTTONS[0], exact: true }),
         ]
         for (const control of controls) {
@@ -3802,12 +3802,12 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await page.setViewportSize({ width, height })
       const addresses = [
         ['/contact?subject=club', 'List or update your club'],
-        ['/contact?subject=membership', 'Membership Help'],
+        ['/contact?subject=membership', 'Membership help'],
         ['/contact', ''],
         ['/contact?subject=news', ''],
       ] as const
       for (const [address, words] of addresses) {
-        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
         await expect(subject, `${width}, ${address}`).toHaveValue(words)
       }
       // While on /contact, each of the footer's two links fills the subject again, over what the person wrote.
@@ -3815,9 +3815,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await subject.fill('A question about my rating')
       // Below 768 pixels every column starts closed, Contact's too since the chrome design review that followed decision 118.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Contact', exact: true }).click()
-      await siteFooter(page).getByRole('link', { name: 'Membership Help', exact: true }).click()
+      await siteFooter(page).getByRole('link', { name: 'Membership help', exact: true }).click()
       await expect(page).toHaveURL(/\/contact\?subject=membership$/)
-      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership Help')
+      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership help')
       // Below 768 pixels the Community column starts closed.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Community', exact: true }).click()
       await siteFooter(page).getByRole('link', { name: 'List or update your club', exact: true }).click()
@@ -3831,7 +3831,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     only(testInfo, OFF, 'today\'s site, on a11y-off')
     const subject = page.getByLabel('Subject', { exact: true })
     for (const address of ['/contact?subject=club', '/contact?subject=membership', '/contact']) {
-      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
       await expect(subject, address).toHaveValue('')
     }
     expect(external).toEqual([])

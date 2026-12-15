@@ -127,7 +127,7 @@ describe('the club page written before any script draws no weekly claims', () =>
     club: { id: 'c-two', slug: 'example-chess-club', name: 'Example Chess Club', city: 'Example City', region: 'Bayou Region', color: '#1a2744', logo: null },
     sections: ['about', 'when_and_where', 'events', 'contact'],
     about: { text: 'A made-up club.', cost: 'Free.', welcome: 'Everyone.', facebook: null, website: null, other: null, weekend_play: true, scholastic_friendly: true },
-    statement: { text: STATEMENT, told: 'Last checked November 2026' },
+    statement: { text: STATEMENT, told: 'Last checked Nov 2026' },
     places: [{ name: 'Example Library', street: '100 Example St, Example City, LA', note: 'Come at 6:45 PM on a first visit.', latitude: null, longitude: null }],
     contact: { name: 'Player One' },
     suggestion: { goes_to: 'club_rep' },

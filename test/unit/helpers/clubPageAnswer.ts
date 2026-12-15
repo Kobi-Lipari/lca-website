@@ -12,7 +12,7 @@ export const CLUB_ID = 'c-example-club'
 export const CLUB_SLUG = 'example-chess-club'
 export const ABOUT_ONE = 'A friendly made-up club for casual and rated games, open to every level.'
 export const STATEMENT = 'First and third Tuesdays at 7:00 PM at Example Library.'
-export const TOLD = 'Last checked November 2026'
+export const TOLD = 'Last checked Nov 2026'
 
 /** A club with only the five basics, as most clubs start: one sentence, how it meets, a place, and a contact that stays private. */
 export function bareAnswer(): ClubPageResponse {
@@ -48,7 +48,7 @@ export function fullAnswer(): ClubPageResponse {
       weekend_play: true,
       scholastic_friendly: true,
     },
-    statement: { text: STATEMENT_LONG, told: 'Last checked October 2026' },
+    statement: { text: STATEMENT_LONG, told: 'Last checked Oct 2026' },
     places: [
       { name: 'Example Library', street: '1 Example Street, Example City', note: 'Meeting room past the front desk.', latitude: 30.1, longitude: -91.2 },
       { name: 'Example Cafe', street: null, note: 'Tables at the back.', latitude: null, longitude: null },

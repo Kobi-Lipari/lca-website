@@ -58,7 +58,7 @@ function hostile(): ClubPageResponse {
       text: `About ${BAD}`, cost: `Cost ${BAD}`, welcome: `Welcome ${BAD}`, facebook: `https://example.org/a?q=</style>`,
       website: `https://example.org/b"</style>`, other: null, weekend_play: true, scholastic_friendly: true,
     },
-    statement: { text: `Statement ${BAD}`, told: 'Last checked November 2026' },
+    statement: { text: `Statement ${BAD}`, told: 'Last checked Nov 2026' },
     places: [{ name: `Place ${BAD}`, street: `Street ${BAD}`, note: `Note ${BAD}`, latitude: null, longitude: null }],
     contact: { name: 'Player One' },
     events: [{ id: 'example-open</style>', name: `Event ${BAD}`, date: '2026-12-12', end_date: null }] as ClubPageResponse['events'],

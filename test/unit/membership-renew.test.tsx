@@ -103,12 +103,12 @@ const label = (verb: string, tier: Tier) => `${verb} as ${tier.short}, $${P[tier
 /** The line above the cards when the choice starts on Adult. */
 const ADULT_NOTE =
   `Adult is chosen to start, at $${P.adult} a year. ` +
-  `That is a little more than Scholastic ($${P.scholastic}, for K-12 students) ` +
+  `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
   `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
   `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`
 /** Every tier's price, as the line says them after the first sentence of any other start. */
 const EVERY_PRICE =
-  `Adult is $${P.adult} a year; Scholastic is $${P.scholastic}, for K-12 students; ` +
+  `Adult is $${P.adult} a year; Scholastic is $${P.scholastic}, for students in kindergarten through grade 12; ` +
   `Senior is $${P.senior}, for 65 and up; Family is $${P.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. ` +
   'If another fits you, choose it below.'
 /** The lines when the choice starts on the tier the member held last, once that membership has expired. */
@@ -280,10 +280,10 @@ describe('the membership page for a visitor who is not signed in', () => {
   it('draws each of the four cards with the same words as before, Adult first and Family last under its Household label', () => {
     renderPage({ user: false, who: null })
     const cards = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.closest('li')!)
-    // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
+    // Read from the page as it stood before the choice was added; the grades are written out now.
     expect(cards.map((li) => li.textContent)).toEqual([
       `LCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
-      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
+      `LCA Scholastic MembershipFor students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
       `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
       `HouseholdLCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin now`,
     ])
@@ -310,9 +310,9 @@ describe('the membership page for a visitor who is not signed in', () => {
     expect(first!.closest('li')!.textContent).toContain(ADULT.name)
   })
 
-  it('writes K-12 with a plain hyphen and US Chess in full, with no dash anywhere on the page', () => {
+  it('writes the grades as kindergarten through grade 12 and US Chess in full, with no dash anywhere on the page', () => {
     renderPage({ user: false, who: null })
-    expect(screen.getByText(/^For K-12 students\./)).toBeTruthy()
+    expect(screen.getByText(/^For students in kindergarten through grade 12\./)).toBeTruthy()
     expect(screen.getByText(/connected with US Chess ID,/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(DASHES)
     expect(document.body.textContent).not.toMatch(/\bUSCF\b(?! ID\b)/)
@@ -338,7 +338,7 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     const note = within(group()).getByText(/^Adult is chosen to start/)
     expect(note.textContent).toBe(
       `Adult is chosen to start, at $${P.adult} a year. ` +
-      `That is a little more than Scholastic ($${P.scholastic}, for K-12 students) ` +
+      `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
       `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
       `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`,
     )

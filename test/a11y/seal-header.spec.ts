@@ -32,24 +32,25 @@ interface HeaderPage {
   builds: readonly string[]
 }
 
-const GOV = { label: 'About', to: '/about' }
+const GOV = { label: 'About LCA', to: '/about' }
+const TOURNEYS = { label: 'Tournaments', to: '/tournaments' }
 const HOME = { label: 'Home', to: '/' }
 
 const PAGES: readonly HeaderPage[] = [
-  { name: 'About', route: '/about', last: 'About', parent: HOME, builds: [SEAL] },
+  { name: 'About', route: '/about', last: 'About LCA', parent: HOME, builds: [SEAL] },
   { name: 'Board', route: '/governance/board', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Bylaws', route: '/governance/bylaws', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Minutes', route: '/governance/minutes', last: 'h1', parent: GOV, builds: [SEAL] },
   { name: 'Annual meeting', route: '/meeting', last: 'h1', parent: GOV, builds: [SEAL] },
-  { name: 'Champions', route: '/champions', last: 'h1', parent: GOV, builds: [SEAL] },
+  { name: 'Champions', route: '/champions', last: 'h1', parent: HOME, builds: [SEAL] },
   { name: 'Tournaments', route: '/tournaments', last: 'Tournaments', parent: HOME, builds: [SEAL] },
   // The Clubs page is the new directory since newClubs shipped on; its hero, with the Home > Clubs trail, is read by the a11y-clubs project.
   { name: 'Membership', route: '/membership', last: 'Membership', parent: HOME, builds: [SEAL] },
   { name: 'News', route: '/news', last: 'News', parent: HOME, builds: [SEAL] },
   { name: 'Scholastic', route: '/scholastic', last: 'Scholastic', parent: HOME, builds: [SEAL] },
-  { name: 'Support', route: '/support', last: 'Support', parent: HOME, builds: [SEAL] },
+  { name: 'Support', route: '/support', last: 'Website help', parent: HOME, builds: [SEAL] },
   { name: 'Contact', route: '/contact', last: 'Contact', parent: HOME, builds: [SEAL] },
-  { name: 'Scanner', route: '/scanner', last: 'Scanner', parent: HOME, builds: [SEAL] },
+  { name: 'Scanner', route: '/scanner', last: 'Scoresheet scanner', parent: TOURNEYS, builds: [SEAL] },
   { name: 'a news post', route: '/news/fixture-summer-recap', last: 'Fixture Summer Championship recap', parent: { label: 'News', to: '/news' }, builds: [SEAL] },
   { name: 'an event page (today\'s hero)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL] },
   { name: 'an event page (the new band)', route: '/tournaments/fx-t-open', last: 'Fixture Fall Open', parent: { label: 'Tournaments', to: '/tournaments' }, builds: [SEAL_EVENT] },

@@ -57,7 +57,7 @@ async function page(path = '/about/champions') {
 
 describe('the tab row', () => {
   it('holds five tabs with the switch on and four with it off', () => {
-    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board & Regions', 'Bylaws & rules', 'Minutes', 'Champions'])
+    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
     expect(tabOf('/about/champions')?.id).toBe('champions')
     flags.aboutChampions = false
     expect(aboutTabs()).toHaveLength(4)
@@ -68,7 +68,7 @@ describe('the tab row', () => {
     await page()
     const row = screen.getByRole('navigation', { name: 'About' })
     expect(row.querySelectorAll('a')).toHaveLength(5)
-    expect(row.querySelector('[aria-current="page"]')!.textContent).toBe('Champions')
+    expect(row.querySelector('[aria-current="page"]')!.textContent).toBe('State champions')
     expect(document.querySelector('[data-slot="last-updated"]')!.textContent).toBe('Last updated Mon, Sep 7, 2026')
   })
 })
@@ -207,10 +207,10 @@ describe('the archive links, the missing years card and the old addresses', () =
 
 describe('the reigning champions and the upcoming championships on the tab', () => {
   it('draw today\'s two blocks above the honor roll', async () => {
-    answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State Championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
+    answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
     await page()
     expect(screen.getByRole('heading', { name: 'Upcoming state championships' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Fixture State Championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
+    expect(screen.getByRole('link', { name: /Fixture State championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
     expect(screen.getByRole('heading', { name: /Reigning champions?/ })).toBeTruthy()
     answer.upcoming = []
   })

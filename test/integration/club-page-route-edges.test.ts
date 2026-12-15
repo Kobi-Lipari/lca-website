@@ -405,7 +405,7 @@ describe('the head under typed markup', () => {
     const outside = head.replace(/="[^"]*"/g, '=""')
     expect(count(outside, '</title>')).toBe(1)
     expect(outside).not.toContain('<img')
-    expect(head).toContain('<title>Tom &amp; Jerry Chess "Club" · Chess club in Example City, Louisiana · Louisiana Chess Association</title>')
+    expect(head).toContain('<title>Tom &amp; Jerry Chess "Club" | Louisiana Chess Association</title>')
     const block = between(html, '<script type="application/ld+json">', '</script>')
     expect(block).not.toMatch(/[<>&]/)
     expect(html.replace(block, '').replace(/="[^"]*"/g, '=""')).not.toMatch(/<img/)

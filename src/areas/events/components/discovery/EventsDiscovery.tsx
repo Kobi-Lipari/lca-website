@@ -12,7 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
 import { CalendarView } from './CalendarView'
@@ -71,7 +72,7 @@ function EmptyBody({ narrowed, results, onClear }: { narrowed: boolean; results:
 }
 
 export function EventsDiscovery() {
-  usePageTitle('Tournaments')
+  usePageMeta('tournaments')
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => parsePageQuery(params), [params])
   const query = page.events
@@ -159,8 +160,8 @@ export function EventsDiscovery() {
   return (
     <>
       <PageHero
-        title="Tournaments"
-        trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
+        title={PAGES.tournaments.name}
+        trail={pageTrail('tournaments')}
         subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
       >
         <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} />

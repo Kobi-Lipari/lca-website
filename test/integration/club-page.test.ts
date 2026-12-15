@@ -435,13 +435,13 @@ describe('GET /api/clubs/[id]/page: the author and told lines', () => {
       return (await page(undefined, club.id)).statement
     }
     expect(await told(null, null)).toEqual({ text: 'Tuesdays at 7:00 PM', told: '' })
-    expect((await told('2026-11-02 15:00:00', null)).told).toBe('Last checked November 2026')
-    expect((await told(null, '2026-11-02 15:00:00')).told).toBe('Last checked November 2026')
-    expect((await told('2026-12-01 05:59:59', null)).told).toBe('Last checked November 2026')
-    expect((await told('2026-12-01 06:00:00', null)).told).toBe('Last checked December 2026')
-    expect((await told('2026-09-10 15:00:00', '2026-12-01 05:59:59')).told).toBe('Last checked November 2026')
-    expect((await told('2026-12-01 06:00:00', '2026-09-10 15:00:00')).told).toBe('Last checked December 2026')
-    expect((await told('2026-09-10 15:00:00', '2026-10-05 15:00:00')).told).toBe('Last checked October 2026')
+    expect((await told('2026-11-02 15:00:00', null)).told).toBe('Last checked Nov 2026')
+    expect((await told(null, '2026-11-02 15:00:00')).told).toBe('Last checked Nov 2026')
+    expect((await told('2026-12-01 05:59:59', null)).told).toBe('Last checked Nov 2026')
+    expect((await told('2026-12-01 06:00:00', null)).told).toBe('Last checked Dec 2026')
+    expect((await told('2026-09-10 15:00:00', '2026-12-01 05:59:59')).told).toBe('Last checked Nov 2026')
+    expect((await told('2026-12-01 06:00:00', '2026-09-10 15:00:00')).told).toBe('Last checked Dec 2026')
+    expect((await told('2026-09-10 15:00:00', '2026-10-05 15:00:00')).told).toBe('Last checked Oct 2026')
   })
 })
 

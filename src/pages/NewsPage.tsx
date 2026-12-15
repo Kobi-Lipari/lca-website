@@ -6,7 +6,8 @@ import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { PageHero } from '@/components/PageHero'
 import { SocialFeed } from '@/components/SocialFeed'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { HoldFooter } from '@/components/layout/PageHold'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
@@ -20,7 +21,7 @@ import { useSiteSwitch } from '@/lib/siteSettings'
 // LCA_GOLD and formatDate are only used by the disabled ClubNewsFeed below —
 // uncomment both when club news is re-enabled.
 
-// function formatDate(dateStr: string): string {
+// function formatEventDate(dateStr: string): string {
 //   const d = new Date(dateStr + 'T00:00:00')
 //   if (isNaN(d.getTime())) return dateStr
 //   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -78,7 +79,7 @@ function ClubNewsFeed({
               >
                 {item.club_name}
               </Link>
-              <span className="text-muted-foreground">· {formatDate(item.news_date)}</span>
+              <span className="text-muted-foreground">· {formatEventDate(item.news_date)}</span>
             </div>
             <p className="mt-1.5 font-semibold leading-snug text-ink">{item.title}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.excerpt}</p>
@@ -94,7 +95,7 @@ function ClubNewsFeed({
 
 export function NewsPage() {
   const instagramOn = useSiteSwitch('instagram')
-  usePageTitle('News')
+  usePageMeta('news')
 
   // news/newsLoading state + the getNews() fetch removed along with
   // ClubNewsFeed above — restore both together when re-enabling.
@@ -112,7 +113,7 @@ export function NewsPage() {
     <div>
       {/* ── Hero ── */}
       <PageHero
-        title="News & updates" trail={[{ label: 'Home', to: '/' }, { label: 'News' }]}
+        title={PAGES.news.name} trail={pageTrail('news')}
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
 

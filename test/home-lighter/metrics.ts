@@ -44,7 +44,7 @@ export async function openHome(page: Page, width: number, height: number, scheme
   await page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' }).waitFor({ state: 'visible', timeout: 30_000 })
   // The lists load after the first draw: wait for the band that comes last, then for the fonts.
   await page.getByRole('heading', { level: 2, name: 'Join the Louisiana Chess Association' }).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => undefined)
-  await page.getByRole('heading', { level: 2, name: 'Louisiana State Champions' }).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => undefined)
+  await page.getByRole('heading', { level: 2, name: 'State champions' }).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => undefined)
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(() => window.scrollTo(0, 0))

@@ -14,9 +14,13 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClubPageView } from '@/areas/clubs/components/ClubPage'
 import { restAnswer } from './helpers/clubPageRest'
+
+// The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T18:00:00Z')) })
+afterEach(() => { vi.useRealTimers() })
 
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }))
 vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))
@@ -102,7 +106,7 @@ describe('what the page says', () => {
 
   it('puts a weekday on every full date it draws', () => {
     const text = words()
-    const dates = [...text.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}\b/g)]
+    const dates = [...text.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}(?:, \d{4})?\b/g)]
     expect(dates.length).toBeGreaterThanOrEqual(6)
     for (const found of dates) expect(text.slice(Math.max(0, (found.index ?? 0) - 5), found.index), found[0]).toMatch(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), $/)
   })
