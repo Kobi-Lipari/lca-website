@@ -36,7 +36,7 @@ export function listCaption(clubs: number): string {
 export const THIN_CARD = 'Schedule not listed · Know when they meet? Suggest an update'
 
 /** The one line where there is no map, and the list stands alone. */
-export const NO_MAP = 'The map is not shown here. Every club is in the list.'
+export const NO_MAP = 'There is no map on this page. Every club is in the list below.'
 
 /** The map's one caption line: what its marks mean, in words. A circle holds clubs of one town or, since decision 18, clubs whose marks would touch. */
 export const MAP_KEY = 'Solid pin: meeting times listed · Hollow pin: not listed yet · Circle: clubs close together'

@@ -5,4 +5,4 @@
 export { formatScore } from './score'
 export { formatDate, type DateInput, type FormatDateOptions, type StoredAs } from './date'
 export { formatTime, type FormatTimeOptions } from './clock'
-export { formatTimeControl, describeTimeControl } from './timeControl'
+export { formatTimeControl, describeTimeControl, spellTimeControl } from './timeControl'

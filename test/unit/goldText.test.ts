@@ -752,7 +752,7 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:49'])
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
@@ -874,11 +874,11 @@ describe('the gold guard on the tree', () => {
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:71 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
-      'src/pages/TournamentsPage.tsx:597 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:612 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:624 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:627 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1192,7 +1192,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
     // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:49'])
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
@@ -1249,7 +1249,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:162 ', // 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
+      'src/pages/ContactPage.tsx:209 ', // 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [
@@ -1281,13 +1281,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'the tournaments filter drawn on its navy hero without on="navy"',
       // The State filter, the first of the three in the hero since decision 116.
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
-      'src/pages/TournamentsPage.tsx:597 ',
+      'src/pages/TournamentsPage.tsx:600 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:70 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:71 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       'is drawn with on="navy" on a light ground',
     ],
     [

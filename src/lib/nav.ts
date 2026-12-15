@@ -171,6 +171,8 @@ const ENTRIES = {
   email: { label: LCA_EMAIL, kind: 'email', href: `mailto:${LCA_EMAIL}` },
   membershipHelp: { label: 'Membership Help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: 'Website Help', kind: 'page', href: '/support' },
+  // A page of chess words in plain English, linked from the footer while the glossary switch is on.
+  glossary: { label: 'Glossary', kind: 'page', href: '/glossary', liveWith: 'glossary' },
 
   // The utilities and the account. Donate, which the desktop More menu's
   // Support LCA group and the Menu sheet's More card hold, never the bar
@@ -754,7 +756,7 @@ export interface FooterColumn {
  * followed decision 118 asked: no item twice in the footer.
  */
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
-  { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results'] },
+  { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results', 'glossary'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'Governance', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp'] },

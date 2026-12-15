@@ -34,8 +34,8 @@ export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
   'about admin newLook off': { length: 5955, sha256: '034e6d589fa14a88733fd1f86bdb53416bbc9894a90caa793b7c89e50e3223fc' },
   'board visitor newLook off': { length: 12151, sha256: '1aef66698c6f65ddfdd5fc548e16982a83f16a6c91f24fa282137f8af1d244a3' },
   'board admin newLook off': { length: 22690, sha256: '222bafba667e399097811705f8cfcda6105cf5ebcfa77c288e6f13a170841167' },
-  'bylaws visitor newLook off': { length: 6628, sha256: 'c04074309409a11c3f0fab2ce4094d94c77c62b83cf779948f37520820acb853' },
-  'bylaws admin newLook off': { length: 11931, sha256: 'e54993078481d908753c531f38e0184005c0cd6db4a59fd1ec3a3d27a40b9a52' },
+  'bylaws visitor newLook off': { length: 6660, sha256: '1481197095bf29231324d21d9c033640b9b1051f72f694f698881946f155f2c7' },
+  'bylaws admin newLook off': { length: 11963, sha256: 'fb97d3eeeded52b7283d9ab2282e1050355e4e97e6d5a3a4ac726ad4a0c911c5' },
   'minutes visitor newLook off': { length: 6128, sha256: '097ac31f4a4d638652cf2a630bd7f33c2da668130caf485b3b5e1e9977d84af3' },
   'minutes admin newLook off': { length: 11416, sha256: 'a00a0039ca4a7c2eef056b84443548c4fe5982d9a2f59ecd9bd337cdeb60b540' },
   'meeting visitor newLook off': { length: 5004, sha256: '85baad271003d3af37efb5a87ba6a11e0478309b1ad977010dd2f0fe4d974983' },
@@ -46,8 +46,8 @@ export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
   'about admin newLook on': { length: 6205, sha256: '25293dad8b7f090f7f4b7bbede11f6b44a9f133a3481f5a88d7df040cb73640a' },
   'board visitor newLook on': { length: 12151, sha256: '1aef66698c6f65ddfdd5fc548e16982a83f16a6c91f24fa282137f8af1d244a3' },
   'board admin newLook on': { length: 22690, sha256: '222bafba667e399097811705f8cfcda6105cf5ebcfa77c288e6f13a170841167' },
-  'bylaws visitor newLook on': { length: 6628, sha256: 'c04074309409a11c3f0fab2ce4094d94c77c62b83cf779948f37520820acb853' },
-  'bylaws admin newLook on': { length: 11931, sha256: 'e54993078481d908753c531f38e0184005c0cd6db4a59fd1ec3a3d27a40b9a52' },
+  'bylaws visitor newLook on': { length: 6660, sha256: '1481197095bf29231324d21d9c033640b9b1051f72f694f698881946f155f2c7' },
+  'bylaws admin newLook on': { length: 11963, sha256: 'fb97d3eeeded52b7283d9ab2282e1050355e4e97e6d5a3a4ac726ad4a0c911c5' },
   'minutes visitor newLook on': { length: 6128, sha256: '097ac31f4a4d638652cf2a630bd7f33c2da668130caf485b3b5e1e9977d84af3' },
   'minutes admin newLook on': { length: 11416, sha256: 'a00a0039ca4a7c2eef056b84443548c4fe5982d9a2f59ecd9bd337cdeb60b540' },
   'meeting visitor newLook on': { length: 5004, sha256: '85baad271003d3af37efb5a87ba6a11e0478309b1ad977010dd2f0fe4d974983' },
@@ -55,3 +55,7 @@ export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
   'champions visitor newLook on': { length: 14629, sha256: 'a13dff0f830d5048e7d78480a1cf70bb58b73da8d744e6c34eb7f98ddd2bee2d' },
   'champions admin newLook on': { length: 14629, sha256: 'a13dff0f830d5048e7d78480a1cf70bb58b73da8d744e6c34eb7f98ddd2bee2d' },
 }
+
+// The Bylaws page's tournament rules paragraph was reworded in plain language on Monday, December 14, 2026 (house style:
+// "US Chess", never the old letters; the time control, pairing and tiebreak words explained), which moved the Bylaws
+// records: 6628 to 6660 and 11931 to 11963 characters.

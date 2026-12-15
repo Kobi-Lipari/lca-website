@@ -22,6 +22,9 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { spellTimeControl } from '@/lib/format'
+import { GlossaryLink } from '@/areas/glossary'
+import { RatingWords } from '@/areas/events/RatingWords'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -85,7 +88,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
         {t.time_control && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
             <Clock className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-            {t.time_control}
+            {spellTimeControl(t.time_control)}
           </div>
         )}
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -108,7 +111,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
           })}
           {t.is_rated === 1 && (
             <span className={cn('rounded-full border border-info-200 bg-info-50 font-medium text-info-800', z.chip)}>
-              US Chess Rated
+              <GlossaryLink id="rated">US Chess rated</GlossaryLink>
             </span>
           )}
         </div>
@@ -175,7 +178,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
         {t.rating_system && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
             <Trophy className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-            {t.rating_system}
+            <RatingWords system={t.rating_system} />
             {t.eligibility && t.eligibility !== 'All ages' ? ` · ${t.eligibility}` : ''}
           </div>
         )}
@@ -518,7 +521,7 @@ function TodaysTournamentsPage() {
 
   const typeDisplay = [
     query.type !== 'all' || !query.lcaOnly ? TYPE_OPTIONS.find(o => o.value === query.type)?.label : null,
-    query.lcaOnly ? (query.type === 'all' ? 'LCA hosted only' : 'LCA hosted') : null,
+    query.lcaOnly ? (query.type === 'all' ? 'Run by LCA only' : 'Run by LCA') : null,
   ].filter(Boolean).join(', ')
 
   const emptyWords = past && activeSet.length === 0 ? 'No past tournaments yet.' : 'No tournaments match these filters.'
@@ -634,7 +637,7 @@ function TodaysTournamentsPage() {
               icon={<Shapes className="hidden size-3 lg:block" aria-hidden="true" />}
               options={[...TYPE_OPTIONS]}
               toggles={[
-                { key: 'lca', label: 'LCA hosted only', checked: query.lcaOnly, onChange: (lcaOnly) => update({ lcaOnly }) },
+                { key: 'lca', label: 'Run by LCA only', checked: query.lcaOnly, onChange: (lcaOnly) => update({ lcaOnly }) },
                 // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
                 ...(FEATURES.tournamentQuickFilters
                   ? [
@@ -726,10 +729,10 @@ function TodaysTournamentsPage() {
                 ) : (
                   <div className="flex items-center gap-3" aria-hidden="true">
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="size-2 rounded-full bg-lca-gold" /> LCA hosted
+                      <span className="size-2 rounded-full bg-lca-gold" /> Run by LCA
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="size-2 rounded-full bg-slate-400" /> External
+                      <span className="size-2 rounded-full bg-slate-400" /> Run by another group
                     </div>
                   </div>
                 )}

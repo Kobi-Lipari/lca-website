@@ -11,7 +11,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
+import { ACTION_SIZE } from '@/lib/brand'
+import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
+import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
 import { chromeOn, navLabel, type NavId } from '@/lib/nav'
 
@@ -71,6 +73,8 @@ export function ContactPage() {
   const [seats, setSeats] = useState<ApiBoardSeat[]>([])
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [error, setError] = useState<string | null>(null)
+  // What is wrong with the fields, in words, shown under each and in the summary; the focus goes to the first.
+  const [problems, setProblems] = useState<FieldProblem[]>([])
 
   useEffect(() => {
     // A failed seat load isn't fatal: the form still sends as a general
@@ -82,8 +86,31 @@ export function ContactPage() {
 
   const selectedSeat = seats.find((s) => s.slug === form.seatRef)
 
+  /** The values the page has always required, each with the words for when it is missing, in the order the form draws them. */
+  function findProblems(): FieldProblem[] {
+    const found: FieldProblem[] = []
+    if (form.name === '') found.push({ field: 'name', words: 'Enter your name.' })
+    if (form.email === '') found.push({ field: 'email', words: 'Enter your email address.' })
+    else if (!isEmailAddress(form.email)) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
+    if (form.subject === '') found.push({ field: 'subject', words: 'Enter a subject.' })
+    if (form.body === '') found.push({ field: 'body', words: 'Enter your message.' })
+    return found
+  }
+
+  /** A change to a field clears what was said about it. */
+  function clearProblem(field: string) {
+    setProblems((now) => (now.some((p) => p.field === field) ? now.filter((p) => p.field !== field) : now))
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    const found = findProblems()
+    setProblems(found)
+    if (found.length > 0) {
+      setError(null)
+      focusField(found[0].field)
+      return
+    }
     setStatus('sending')
     setError(null)
     try {
@@ -118,8 +145,8 @@ export function ContactPage() {
                 <Button className={cn('mt-4', ACTION_SIZE)} variant="outline" onClick={() => setStatus('idle')}>Send another message</Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {error && <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+              <form noValidate onSubmit={handleSubmit} className="space-y-4">
+                <ErrorSummary problems={problems} />
 
                 <div className="space-y-1.5">
                   <Label htmlFor="seatRef">Send to</Label>
@@ -127,7 +154,7 @@ export function ContactPage() {
                     id="seatRef"
                     value={form.seatRef}
                     onChange={(e) => setForm((f) => ({ ...f, seatRef: e.target.value }))}
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="flex min-h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
                   >
                     <option value="">General inquiry</option>
                     {seats.map((seat) => (
@@ -138,19 +165,39 @@ export function ContactPage() {
                     ))}
                   </select>
                   <p className="text-xs text-muted-foreground">
-                    Board messages reach the person holding that role, and stay on file for whoever holds it next.
+                    A message to a board role goes to the person who holds that role now. The next person in the role can read it too.
                   </p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required /></div>
-                  <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} required /></div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="name">Name</Label>
+                    <Input id="name" className={FIELD_CLASS} value={form.name} onChange={(e) => { clearProblem('name'); setForm((f) => ({ ...f, name: e.target.value })) }} {...invalidProps(problems, 'name')} />
+                    <FieldError field="name" problems={problems} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" className={FIELD_CLASS} value={form.email} onChange={(e) => { clearProblem('email'); setForm((f) => ({ ...f, email: e.target.value })) }} {...invalidProps(problems, 'email')} />
+                    <FieldError field="email" problems={problems} />
+                  </div>
                 </div>
-                <div className="space-y-1.5"><Label htmlFor="subject">Subject</Label><Input id="subject" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} required /></div>
-                <div className="space-y-1.5"><Label htmlFor="body">Message</Label><Textarea id="body" rows={6} value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} required /></div>
-                <Button type="submit" className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)} disabled={status === 'sending'}>
-                  {status === 'sending' ? 'Sending…' : 'Send message'}
-                </Button>
+                <div className="space-y-1.5">
+                  <Label htmlFor="subject">Subject</Label>
+                  <Input id="subject" className={FIELD_CLASS} value={form.subject} onChange={(e) => { clearProblem('subject'); setForm((f) => ({ ...f, subject: e.target.value })) }} {...invalidProps(problems, 'subject')} />
+                  <FieldError field="subject" problems={problems} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="body">Message</Label>
+                  <Textarea id="body" rows={6} value={form.body} onChange={(e) => { clearProblem('body'); setForm((f) => ({ ...f, body: e.target.value })) }} {...invalidProps(problems, 'body')} className="aria-invalid:border-destructive" />
+                  <FieldError field="body" problems={problems} />
+                </div>
+                <div>
+                  {/* Above the send button, so a failure is in sight wherever the button is, and read out when it comes. */}
+                  <SendFailure>{error}</SendFailure>
+                  <Button type="submit" className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)} disabled={status === 'sending'}>
+                    {status === 'sending' ? 'Sending…' : 'Send message'}
+                  </Button>
+                </div>
               </form>
             )}
           </div>
@@ -169,7 +216,7 @@ export function ContactPage() {
                 <MessageSquare className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
                   <p className="font-medium text-foreground">Technical support</p>
-                  <p className="text-muted-foreground">Site problems go to the same place: use the form above, or the <a href="/support" className="text-ink underline underline-offset-2 hover:no-underline">support ticket system</a>.</p>
+                  <p className="text-muted-foreground">Problems with the website go to the same place. Use the form above, or the <a href="/support" className="text-ink underline underline-offset-2 hover:no-underline">support page</a>.</p>
                 </div>
               </div>
             </div>

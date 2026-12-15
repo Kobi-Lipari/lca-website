@@ -631,6 +631,14 @@ const DECLARED = {
    * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
    */
   governanceTidy: true,
+
+  /**
+   * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
+   * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
+   * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning. Off, none of
+   * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
+   */
+  glossary: false,
 } as const
 
 /** The name of one switch. */
