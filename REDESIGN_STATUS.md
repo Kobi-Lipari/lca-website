@@ -2,7 +2,7 @@
 
 Last checked: Monday, December 14, 2026, against `main` at `ebd156d4`.
 
-This page is the short, current picture of the site. It replaces the long redesign record, which is kept unchanged as history in [`docs/history/REDESIGN_STATUS-2026-11-18.md`](docs/history/REDESIGN_STATUS-2026-11-18.md). Numbered decisions are listed one line each in [`docs/decisions.md`](docs/decisions.md); the latest decision is 127. A unit test (`test/unit/status-page.test.ts`) holds the switch lists, the migration numbers and the decision count on this page equal to the code, so a change to any of them updates this page in the same pull request.
+This page is the short, current picture of the site. It replaces the long redesign record, which is kept as history in [`docs/history/REDESIGN_STATUS-2026-11-18.md`](docs/history/REDESIGN_STATUS-2026-11-18.md). Numbered decisions are listed one line each in [`docs/decisions.md`](docs/decisions.md); the latest decision is 127. A unit test (`test/unit/status-page.test.ts`) holds the switch lists, the migration numbers and the decision count on this page equal to the code, so a change to any of them updates this page in the same pull request.
 
 ## How the site runs
 
