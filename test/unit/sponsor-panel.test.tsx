@@ -1,0 +1,309 @@
+// @vitest-environment jsdom
+//
+// The home page's "Next up" panel with sponsors (sponsors): the rotation's timing on fake timers, reduced motion,
+// the holds (pointer, keyboard focus, Pause, a card picked by hand), zero, one and many sponsors, the labelled
+// carousel region and its live setting, only the showing card in the tab order, and the sponsor link's attributes.
+// Every name and address is made up.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { selectHomeHero } from '@domain/events/homeHero'
+import type { PublicSponsors } from '@domain/settings/sponsors'
+import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [], upcoming: [] }) }))
+vi.mock('@/areas/clubs/api', () => ({ getClubs: () => Promise.resolve([]) }))
+const { HomeTopV2 } = await import('@/components/home/HomeHero')
+
+const NOW = Date.parse('2026-12-11T18:00:00Z')
+const EVENT: UnifiedTournament = {
+  id: 'open', name: 'Fixture Memorial Open', start_date: '2027-01-16', end_date: '2027-01-18', organizer: null, city: 'New Orleans', state: 'LA', venue: null,
+  rating_system: null, eligibility: null, contact: null, link: 'https://example.org/x', is_lca: 0, source: 'clearinghouse', sections: [],
+}
+
+const sponsor = (n: number, over: Partial<PublicSponsors['items'][number]> = {}) => ({
+  name: `Sample Sponsor ${n}`, link: `https://example.org/s${n}`, logo: `https://example.org/s${n}.png`, message: `A line from sponsor ${n}.`, label: 'Sponsor', ...over,
+})
+const answer = (count: number, over: Partial<PublicSponsors> = {}): PublicSponsors => ({ eventSeconds: 10, sponsorSeconds: 6, items: Array.from({ length: count }, (_, i) => sponsor(i + 1)), ...over })
+
+function reducedMotion(on: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: on && query.includes('prefers-reduced-motion'), media: query, onchange: null,
+    addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+/** jsdom has no :focus-visible; this says whether the browser would call a focus one from the keyboard. */
+function keyboardFocus(on: boolean) {
+  const matches = Element.prototype.matches
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+    return selector === ':focus-visible' ? on : matches.call(this, selector)
+  })
+}
+
+function draw(sponsors: PublicSponsors | null | undefined) {
+  const events = [EVENT]
+  const pick = selectHomeHero(events, NOW)
+  return render(
+    <MemoryRouter>
+      <HomeTopV2 pick={pick} events={events} now={NOW} sponsors={sponsors} />
+    </MemoryRouter>,
+  )
+}
+
+/** The card showing now: 'event' or the sponsor's name. */
+function showing(): string {
+  const card = document.querySelector<HTMLElement>('[data-slot="panel-cards"] [data-showing="true"]')!
+  return card.getAttribute('data-card') === 'event' ? 'event' : within(card).getByText(/^Sample Sponsor \d$/).textContent!
+}
+const advance = (seconds: number) => act(() => { vi.advanceTimersByTime(seconds * 1000) })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  reducedMotion(false)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('with no sponsor', () => {
+  it.each([[null], [undefined], [answer(0)]])('is exactly the panel as it was: no region, no controls, no timer (%j)', (given) => {
+    draw(given)
+    expect(screen.queryByRole('region', { name: 'Next event and sponsors' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /pause|play/i })).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(document.querySelector('[data-slot="glass-panel"]')!.hasAttribute('aria-roledescription')).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(screen.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
+  })
+})
+
+describe('the timing', () => {
+  it('with one sponsor goes event 10 seconds, sponsor 6 seconds, event again', () => {
+    draw(answer(1))
+    expect(showing()).toBe('event')
+    advance(9.9)
+    expect(showing()).toBe('event')
+    advance(0.2)
+    expect(showing()).toBe('Sample Sponsor 1')
+    advance(5.7)
+    expect(showing()).toBe('Sample Sponsor 1')
+    advance(0.3)
+    expect(showing()).toBe('event')
+    advance(10)
+    expect(showing()).toBe('Sample Sponsor 1')
+  })
+
+  it('with three sponsors visits each for 6 seconds and comes back to the event', () => {
+    draw(answer(3))
+    const seen: string[] = [showing()]
+    advance(10)
+    seen.push(showing())
+    for (let i = 0; i < 3; i++) { advance(6); seen.push(showing()) }
+    expect(seen).toEqual(['event', 'Sample Sponsor 1', 'Sample Sponsor 2', 'Sample Sponsor 3', 'event'])
+  })
+
+  it("uses the admin's seconds", () => {
+    draw(answer(1, { eventSeconds: 15, sponsorSeconds: 4 }))
+    advance(14.9)
+    expect(showing()).toBe('event')
+    advance(0.2)
+    expect(showing()).toBe('Sample Sponsor 1')
+    advance(4)
+    expect(showing()).toBe('event')
+  })
+
+  it('fades only: the cards change opacity and visibility, and nothing else', () => {
+    draw(answer(1))
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-slot="panel-cards"] > div')]
+    expect(cards).toHaveLength(2)
+    for (const card of cards) {
+      expect(card.style.transition).toMatch(/opacity 250ms/)
+      expect(card.style.transition).not.toMatch(/transform|width|height|margin/)
+    }
+  })
+})
+
+describe('the holds', () => {
+  it('stops while the pointer is over the panel and goes on when it leaves', () => {
+    draw(answer(1))
+    const panel = screen.getByRole('region', { name: 'Next event and sponsors' })
+    fireEvent.mouseEnter(panel)
+    advance(60)
+    expect(showing()).toBe('event')
+    fireEvent.mouseLeave(panel)
+    advance(10.1)
+    expect(showing()).toBe('Sample Sponsor 1')
+  })
+
+  it('stops while anything inside has keyboard focus and goes on when focus leaves', () => {
+    keyboardFocus(true)
+    draw(answer(1))
+    const pause = screen.getByRole('button', { name: 'Pause' })
+    act(() => pause.focus())
+    advance(60)
+    expect(showing()).toBe('event')
+    act(() => pause.blur())
+    advance(10.1)
+    expect(showing()).toBe('Sample Sponsor 1')
+  })
+
+  it('stops after Pause, says Play, and goes on after Play', () => {
+    draw(answer(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    advance(60)
+    expect(showing()).toBe('event')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    advance(10.1)
+    expect(showing()).toBe('Sample Sponsor 1')
+  })
+
+  it('stops for good after a card is picked by hand, until Play', () => {
+    draw(answer(2))
+    fireEvent.click(screen.getByRole('tab', { name: /^3 of 3/ }))
+    expect(showing()).toBe('Sample Sponsor 2')
+    advance(120)
+    expect(showing()).toBe('Sample Sponsor 2')
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    advance(6.1)
+    expect(showing()).toBe('event')
+  })
+})
+
+describe('a click that happens to focus a control', () => {
+  it('does not hold the rotation: only keyboard focus does', () => {
+    keyboardFocus(false)
+    draw(answer(1))
+    act(() => screen.getByRole('button', { name: 'Pause' }).focus())
+    advance(10.1)
+    expect(showing()).toBe('Sample Sponsor 1')
+  })
+})
+
+describe('reduced motion', () => {
+  beforeEach(() => reducedMotion(true))
+
+  it('never rotates, has no timer, and shows the event card with a static thanks line', () => {
+    draw(answer(2))
+    advance(120)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(screen.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /pause|play/i })).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    const line = document.querySelector('[data-slot="sponsor-thanks"]')!
+    expect(line.textContent!.replaceAll(' (opens in a new tab)', '')).toBe('With thanks to Sample Sponsor 1 and Sample Sponsor 2')
+    const links = within(line as HTMLElement).getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['https://example.org/s1', 'https://example.org/s2'])
+    for (const link of links) {
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('rel')).toBe('sponsored noopener noreferrer')
+    }
+  })
+
+  it('draws no line with no sponsor', () => {
+    draw(null)
+    expect(document.querySelector('[data-slot="sponsor-thanks"]')).toBeNull()
+  })
+
+  it('reads the line in words: "With thanks to A, B and C" for three', () => {
+    draw(answer(3))
+    const text = document.querySelector('[data-slot="sponsor-thanks"]')!.textContent!.replaceAll(' (opens in a new tab)', '')
+    expect(text).toBe('With thanks to Sample Sponsor 1, Sample Sponsor 2 and Sample Sponsor 3')
+  })
+})
+
+describe('the region, the live setting and the tab order', () => {
+  it('is a labelled carousel region whose slides are named "n of total"', () => {
+    draw(answer(2))
+    const region = screen.getByRole('region', { name: 'Next event and sponsors' })
+    expect(region.getAttribute('aria-roledescription')).toBe('carousel')
+    const slides = [...region.querySelectorAll('[aria-roledescription="slide"]')]
+    expect(slides.map((s) => s.getAttribute('aria-label'))).toEqual(['1 of 3: the next event', '2 of 3: sponsor Sample Sponsor 1', '3 of 3: sponsor Sample Sponsor 2'])
+  })
+
+  it('is aria-live off while rotating, and polite when paused, picked, or held', () => {
+    draw(answer(1))
+    const live = () => document.querySelector('[data-slot="panel-cards"]')!.getAttribute('aria-live')
+    const panel = screen.getByRole('region', { name: 'Next event and sponsors' })
+    expect(live()).toBe('off')
+    fireEvent.mouseEnter(panel)
+    expect(live()).toBe('polite')
+    fireEvent.mouseLeave(panel)
+    expect(live()).toBe('off')
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(live()).toBe('polite')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(live()).toBe('off')
+    fireEvent.click(screen.getByRole('tab', { name: /^2 of 2/ }))
+    expect(live()).toBe('polite')
+  })
+
+  it('keeps only the showing card in the tab order and out of the reading order', () => {
+    draw(answer(1))
+    const hidden = () => [...document.querySelectorAll<HTMLElement>('[data-slot="panel-cards"] > div')].filter((c) => c.getAttribute('data-showing') === 'false')
+    expect(hidden()).toHaveLength(1)
+    expect(hidden()[0].hasAttribute('inert')).toBe(true)
+    expect(hidden()[0].getAttribute('aria-hidden')).toBe('true')
+    expect(hidden()[0].style.visibility).toBe('hidden')
+    // The sponsor link is in the hidden card now, and reachable by name only once its card shows.
+    expect(screen.queryByRole('link', { name: /Visit Sample Sponsor 1/ })).toBeNull()
+    advance(10.1)
+    expect(screen.getByRole('link', { name: 'Visit Sample Sponsor 1 (opens in a new tab)' })).toBeTruthy()
+    expect(hidden()[0].querySelector('h2')).not.toBeNull() // the event card is the one hidden now
+    expect(screen.queryByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeNull()
+  })
+
+  it('has one tab for each card, the showing one the only tab stop, and arrow keys pick a card', () => {
+    draw(answer(2))
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(3)
+    expect(tabs.map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1'])
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
+    expect(showing()).toBe('Sample Sponsor 1')
+    fireEvent.keyDown(screen.getAllByRole('tab')[1], { key: 'End' })
+    expect(showing()).toBe('Sample Sponsor 2')
+    fireEvent.keyDown(screen.getAllByRole('tab')[2], { key: 'Home' })
+    expect(showing()).toBe('event')
+    advance(120)
+    expect(showing()).toBe('event')
+  })
+})
+
+describe('the sponsor card', () => {
+  it('says plainly it is a sponsor, in the admin\'s label', () => {
+    draw(answer(1, { items: [sponsor(1, { label: 'Official sponsor' })] }))
+    advance(10.1)
+    expect(document.querySelector('[data-slot="sponsor-label"]')!.textContent).toBe('Official sponsor')
+  })
+
+  it('shows the logo on a white tile, the name, the message and a link button with the right attributes', () => {
+    draw(answer(1))
+    advance(10.1)
+    const card = document.querySelector<HTMLElement>('[data-slot="sponsor-card"]')!
+    expect(card.querySelector<HTMLElement>('[data-slot="sponsor-logo"]')!.style.background).toBe('rgb(255, 255, 255)')
+    expect(card.querySelector('img')!.getAttribute('src')).toBe('https://example.org/s1.png')
+    expect(within(card).getByText('Sample Sponsor 1')).toBeTruthy()
+    expect(within(card).getByText('A line from sponsor 1.')).toBeTruthy()
+    const link = within(card).getByRole('link', { name: 'Visit Sample Sponsor 1 (opens in a new tab)' })
+    expect(link.getAttribute('href')).toBe('https://example.org/s1')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('sponsored noopener noreferrer')
+    expect(link.className).toContain('min-h-11')
+  })
+
+  it('leaves the message out when there is none', () => {
+    draw(answer(1, { items: [sponsor(1, { message: '' })] }))
+    expect(document.querySelectorAll('[data-slot="sponsor-card"] p')).toHaveLength(2) // the label and the name
+  })
+
+  it('has a Pause button and tabs that are 44 pixels by their own classes', () => {
+    draw(answer(1))
+    expect(screen.getByRole('button', { name: 'Pause' }).className).toContain('min-h-11')
+    for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('size-11')
+  })
+})

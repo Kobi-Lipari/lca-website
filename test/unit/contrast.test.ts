@@ -268,6 +268,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/ImpersonationBanner.tsx',
       // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
       'src/components/home/HomeHero.tsx',
+      // The sponsor panel (sponsors) is the same Glass panel, on the same navy photo, so its ring is gold too.
+      'src/components/home/SponsorPanel.tsx',
       'src/components/home/TrustLine.tsx',
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.

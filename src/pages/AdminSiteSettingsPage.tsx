@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
+import { SponsorsSettings } from '@/areas/admin/SponsorsSettings'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
   adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
@@ -344,6 +345,8 @@ export function AdminSiteSettingsPage() {
               </ul>
             </section>
           )}
+
+          {FEATURES.sponsors && <SponsorsSettings />}
 
           <section aria-labelledby="settings-log" className="space-y-2">
             <h2 id="settings-log" className="text-lg font-semibold text-ink">Change log</h2>

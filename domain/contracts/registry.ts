@@ -196,6 +196,7 @@ import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
+import { adminSponsorsRequestSchema, adminSponsorsSchema } from './sponsors'
 import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
@@ -533,6 +534,11 @@ export const contracts = {
   // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
   'admin/site-settings/next-meeting': {
     PUT: { request: adminNextMeetingRequestSchema, response: adminSiteSettingsResponseSchema },
+  },
+  // The Sponsors group (sponsors): the setting read, or saved whole (null clears it); the answer is the group again.
+  'admin/site-settings/sponsors': {
+    GET: { response: adminSponsorsSchema },
+    PUT: { request: adminSponsorsRequestSchema, response: adminSponsorsSchema },
   },
   'site-settings': {
     GET: { response: publicSiteSettingsResponseSchema },
