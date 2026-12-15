@@ -140,7 +140,7 @@ test('the table keeps Date and Event in view when it scrolls sideways, and has n
   await page.setViewportSize({ width: 390, height: 900 })
   await open(page, '/tournaments?view=table')
   const table = page.getByRole('main').getByRole('table')
-  await expect(table.getByRole('columnheader')).toHaveCount(7)
+  await expect(table.getByRole('columnheader')).toHaveCount(4)
   await expect(table.getByRole('button', { name: /remind/i })).toHaveCount(0)
   const box = page.getByRole('region', { name: 'Tournaments' })
   await box.evaluate((el) => { el.scrollLeft = 200 })
@@ -310,7 +310,7 @@ test('the List view\'s right column is drawn from 1280 pixels with the feed last
   expect(fBox.y).toBeGreaterThan(cBox.y + cBox.height - 1)
   expect(Math.abs(fBox.x - cBox.x)).toBeLessThan(2)
   await expect(visible.getByRole('link', { name: 'Subscribe to this list' })).toHaveAttribute('href', /^webcal:\/\//)
-  await expect(page.getByText(/Showing .* run by the LCA/)).not.toContainText('Subscribe')
+  await expect(page.getByText(/Showing .* run by the LCA/)).toHaveCount(0)
   for (const width of [1024, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByRole('region', { name: 'For organizers' })).toBeHidden()
@@ -321,17 +321,25 @@ test('the List view\'s right column is drawn from 1280 pixels with the feed last
   }
 })
 
-test('the Table and Calendar views have no right column, and the table keeps every column in view with "LCA event" on one line', async ({ page }) => {
+test('the Table has the right column from 1280 pixels and still fits: no sideways scroll, "LCA event" on one line, Status in view; the Calendar has no column', async ({ page }) => {
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await open(page, '/tournaments?view=table')
-    await expect(page.getByRole('region', { name: 'New to tournaments?' })).toHaveCount(0)
-    const box = page.getByRole('region', { name: 'Tournaments' })
+    await expect(page.getByRole('region', { name: 'New to tournaments?' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Calendar feed' }).locator('visible=true')).toHaveCount(1)
+    const box = page.getByRole('main').getByRole('table').locator('xpath=ancestor::*[@role="region"][1]')
     expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `table scrolls sideways at ${width}`).toBe(true)
-    const cell = page.getByRole('main').getByRole('table').getByRole('cell', { name: 'LCA event' }).first()
-    // One line of text: the words' own rectangles are one, whatever the row's height.
-    expect(await cell.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size }), `LCA event wraps at ${width}`).toBe(1)
-    await expect(page.getByRole('main').getByRole('table').getByRole('columnheader', { name: /Status/ })).toBeInViewport()
+    const table = page.getByRole('main').getByRole('table')
+    await expect(table.getByRole('columnheader')).toHaveCount(4)
+    for (const tag of await table.getByText('LCA event').all()) {
+      // One line of text: the words' own rectangles are one, whatever the row's height.
+      expect(await tag.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size }), `LCA event wraps at ${width}`).toBe(1)
+    }
+    await expect(table.getByRole('columnheader', { name: /Status/ })).toBeInViewport()
+    // The table sits beside the column, and the column keeps its 400 pixels.
+    const t = (await box.boundingBox())!
+    const c = (await page.getByRole('region', { name: 'New to tournaments?' }).boundingBox())!
+    expect(t.x + t.width).toBeLessThanOrEqual(c.x)
     await open(page, '/tournaments?view=calendar')
     await expect(page.getByRole('region', { name: 'New to tournaments?' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Calendar feed' })).toBeVisible()
