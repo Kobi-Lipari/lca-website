@@ -243,7 +243,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       navigate!('/contact')
     })
-    await heading('Contact us')
+    await heading('Contact')
     expect(container.querySelectorAll('[data-theme], [data-layout]')).toHaveLength(0)
 
     await act(async () => {
