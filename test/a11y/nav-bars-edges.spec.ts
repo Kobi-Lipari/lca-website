@@ -915,7 +915,9 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(want, `a viewport tag listed for ${testInfo.project.name}`).toBeDefined()
     for (const route of ['/tournaments/fx-t-open', '/clubs/fx-club-capital', '/news/fx-post-recap', '/not-a-page-of-the-site']) {
       const response = await request.get(route)
-      expect(response.status(), route).toBe(200)
+      // An address the app has no page for is answered with status 404 and the same shell (functions/[[path]].ts), so
+      // the Page not found page still draws; every other address here is a page the app has.
+      expect(response.status(), route).toBe(route === '/not-a-page-of-the-site' ? 404 : 200)
       const html = await response.text()
       expect([...html.matchAll(/<meta name="viewport" content="([^"]*)"/g)].map((m) => m[1]), route).toEqual([want])
       // No build writes a build-date meta: the shell holds the viewport tag alone.
