@@ -4,7 +4,7 @@
 // it changes, and when it must not. Card 0 is the next event; cards 1 and up are the active sponsors in order.
 //
 // - The event card shows for `eventSeconds`, each sponsor for `sponsorSeconds`, then back to the event.
-// - With no sponsor, or when the visitor has asked for less motion, nothing rotates: card 0 stays.
+// - With no sponsor, or when the visitor has asked for less motion, nothing rotates: the card it opened on stays (the event, or for less motion a sponsor picked once by the panel).
 // - Rotation stops while the pointer is over the panel, while anything inside it has keyboard focus, after the
 //   visitor presses Pause, and after the visitor picks a card by hand. Play starts it again. A card picked by hand stays
 //   up until the visitor presses Play.
@@ -38,6 +38,8 @@ function keyboardFocus(target: EventTarget): boolean {
 }
 
 export interface SponsorRotationInput {
+  /** The card to open on: 0 for the event (the default), or a sponsor's place. */
+  firstCard?: number
   /** How many active sponsors there are. */
   sponsors: number
   eventSeconds: number
@@ -66,9 +68,9 @@ export interface SponsorRotation {
   }
 }
 
-export function useSponsorRotation({ sponsors, eventSeconds, sponsorSeconds, reducedMotion }: SponsorRotationInput): SponsorRotation {
+export function useSponsorRotation({ firstCard = 0, sponsors, eventSeconds, sponsorSeconds, reducedMotion }: SponsorRotationInput): SponsorRotation {
   const cards = 1 + Math.max(0, sponsors)
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(firstCard)
   const [stopped, setStopped] = useState(false)
   const [pointer, setPointer] = useState(false)
   const [focus, setFocus] = useState(false)

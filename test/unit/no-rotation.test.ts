@@ -114,7 +114,7 @@ const ALLOWED: Allowed[] = [
     file: 'src/components/home/useSponsorRotation.ts',
     count: 1,
     reason:
-      'The home page\'s Next up panel, behind the sponsors switch (off), steps from the next event (10 seconds) to each active sponsor (6 seconds each) and back, a tick a second. With no active sponsor it runs no timer. It has a visible Pause and Play button and a picker for each card, stops while the pointer is over the panel, while anything inside has keyboard focus and after a card is picked by hand, and never runs for a visitor who asks for less motion, who sees the event card and a static "With thanks to" line instead.',
+      'The home page\'s Next up panel, behind the sponsors switch (off), steps from the next event (10 seconds) to each active sponsor (6 seconds each) and back, a tick a second. With no active sponsor it runs no timer. It has a visible Pause and Play button and a picker for each card, stops while the pointer is over the panel, while anything inside has keyboard focus and after a card is picked by hand, and never runs for a visitor who asks for less motion, who sees one sponsor card, still, with the tabs to choose another card by hand.',
   },
   {
     file: 'src/hooks/useNow.ts',

@@ -9,11 +9,11 @@
 //   everyone (no tab stop, no screen reader, no click). The change is a short fade.
 // - A Pause or Play button (44 pixels) and one small tab for each card sit under the cards. Picking a card by hand
 //   stops the rotation; Play starts it again.
-// - For a visitor who asks for less motion nothing rotates: the event card shows, with a quiet line under it, "With
-//   thanks to" and each sponsor's name as a link.
+// - For a visitor who asks for less motion nothing ever moves: the panel opens on one sponsor, picked at random once when
+//   it first draws, has no Pause or Play button, and the tabs still let the visitor choose the event card by hand.
 // - A sponsor's name and link are the sponsor's own words from Site settings; nothing is said about the sponsor beyond
 //   them, and the label says plainly that this is a sponsor.
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowUpRight, Pause, Play } from 'lucide-react'
 import type { PublicSponsor, PublicSponsors } from '@domain/settings/sponsors'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, hairline } from '@/components/home/topStyle'
@@ -50,23 +50,6 @@ export function SponsorCard({ sponsor, titleSize }: { sponsor: PublicSponsor; ti
   )
 }
 
-/** "With thanks to A, B and C", each name a link; for a visitor who asks for less motion. */
-export function ThanksLine({ sponsors }: { sponsors: readonly PublicSponsor[] }) {
-  return (
-    <p data-slot="sponsor-thanks" className="mt-3 text-sm" style={{ color: LINE_ON_PHOTO }}>
-      With thanks to{' '}
-      {sponsors.map((s, i) => (
-        <span key={`${s.name}-${i}`}>
-          <a href={s.link} target="_blank" rel={SPONSOR_LINK_REL} className="inline-flex min-h-11 items-center underline underline-offset-2" style={{ color: '#FFFFFF' }}>
-            {s.name}{NEW_TAB}
-          </a>
-          {i < sponsors.length - 2 ? ', ' : i === sponsors.length - 2 ? ' and ' : ''}
-        </span>
-      ))}
-    </p>
-  )
-}
-
 const fade = (showing: boolean): CSSProperties => ({
   opacity: showing ? 1 : 0,
   visibility: showing ? 'visible' : 'hidden',
@@ -80,23 +63,22 @@ export interface SponsorPanelProps {
   className: string
   style: CSSProperties
   titleSize: string
+  /** The random source for the sponsor a still panel opens on, 0 up to but not including 1; a test gives its own. */
+  random?: () => number
 }
 
-/** The panel with sponsors: the carousel, or for less motion the event card and the thanks line. */
-export function SponsorPanel({ sponsors, eventCard, className, style, titleSize }: SponsorPanelProps) {
+/**
+ * The panel with sponsors: the carousel. For a visitor who asks for less motion it never moves: it opens on one sponsor,
+ * picked at random once when the panel first draws (a stable pick for the page view), and has no Pause or Play button; the
+ * tabs still let the visitor choose the event card or another sponsor by hand.
+ */
+export function SponsorPanel({ sponsors, eventCard, className, style, titleSize, random = Math.random }: SponsorPanelProps) {
   const reduced = usePrefersReducedMotion()
-  const rotation = useSponsorRotation({ sponsors: sponsors.items.length, eventSeconds: sponsors.eventSeconds, sponsorSeconds: sponsors.sponsorSeconds, reducedMotion: reduced })
+  // Read once, when the panel mounts: a still panel opens on a sponsor chosen by chance; a moving one opens on the event.
+  const [firstCard] = useState(() => (reduced ? 1 + Math.min(sponsors.items.length - 1, Math.floor(random() * sponsors.items.length)) : 0))
+  const rotation = useSponsorRotation({ firstCard, sponsors: sponsors.items.length, eventSeconds: sponsors.eventSeconds, sponsorSeconds: sponsors.sponsorSeconds, reducedMotion: reduced })
   const id = useId()
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
-
-  if (reduced) {
-    return (
-      <div data-slot="glass-panel" data-ring-ground="navy" className={className} style={style}>
-        {eventCard}
-        <ThanksLine sponsors={sponsors.items} />
-      </div>
-    )
-  }
 
   const total = 1 + sponsors.items.length
   const names = ['the next event', ...sponsors.items.map((s) => `${s.label.toLowerCase()} ${s.name}`)]
@@ -144,7 +126,7 @@ export function SponsorPanel({ sponsors, eventCard, className, style, titleSize 
         })}
       </div>
       <div data-slot="panel-controls" className="mt-4 flex flex-wrap items-center justify-between gap-x-3" style={{ borderTop: hairline(0.15) }}>
-        <button
+        {!reduced && <button
           type="button"
           onClick={rotation.stopped ? rotation.play : rotation.pause}
           className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-[10px] pr-2 text-sm font-semibold"
@@ -152,7 +134,7 @@ export function SponsorPanel({ sponsors, eventCard, className, style, titleSize 
         >
           {rotation.stopped ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
           {rotation.stopped ? 'Play' : 'Pause'}
-        </button>
+        </button>}
         <div role="tablist" aria-label="Choose a card" className="flex items-center">
           {names.map((name, n) => {
             const showing = n === rotation.index

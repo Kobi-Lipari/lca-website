@@ -42,12 +42,12 @@ function keyboardFocus(on: boolean) {
   })
 }
 
-function draw(sponsors: PublicSponsors | null | undefined) {
+function draw(sponsors: PublicSponsors | null | undefined, random?: () => number) {
   const events = [EVENT]
   const pick = selectHomeHero(events, NOW)
   return render(
     <MemoryRouter>
-      <HomeTopV2 pick={pick} events={events} now={NOW} sponsors={sponsors} />
+      <HomeTopV2 pick={pick} events={events} now={NOW} sponsors={sponsors} sponsorRandom={random} />
     </MemoryRouter>,
   )
 }
@@ -187,32 +187,76 @@ describe('a click that happens to focus a control', () => {
 describe('reduced motion', () => {
   beforeEach(() => reducedMotion(true))
 
-  it('never rotates, has no timer, and shows the event card with a static thanks line', () => {
-    draw(answer(2))
+  it('opens on a sponsor, never rotates, has no timer and no Pause or Play, and keeps the tabs', () => {
+    draw(answer(2), () => 0)
     advance(120)
     expect(vi.getTimerCount()).toBe(0)
-    expect(screen.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
+    expect(showing()).toBe('Sample Sponsor 1')
     expect(screen.queryByRole('button', { name: /pause|play/i })).toBeNull()
-    expect(screen.queryByRole('tablist')).toBeNull()
-    const line = document.querySelector('[data-slot="sponsor-thanks"]')!
-    expect(line.textContent!.replaceAll(' (opens in a new tab)', '')).toBe('With thanks to Sample Sponsor 1 and Sample Sponsor 2')
-    const links = within(line as HTMLElement).getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['https://example.org/s1', 'https://example.org/s2'])
-    for (const link of links) {
-      expect(link.getAttribute('target')).toBe('_blank')
-      expect(link.getAttribute('rel')).toBe('sponsored noopener noreferrer')
-    }
-  })
-
-  it('draws no line with no sponsor', () => {
-    draw(null)
+    expect(screen.getAllByRole('tab')).toHaveLength(3)
     expect(document.querySelector('[data-slot="sponsor-thanks"]')).toBeNull()
+    expect(screen.queryByText(/with thanks to/i)).toBeNull()
   })
 
-  it('reads the line in words: "With thanks to A, B and C" for three', () => {
-    draw(answer(3))
-    const text = document.querySelector('[data-slot="sponsor-thanks"]')!.textContent!.replaceAll(' (opens in a new tab)', '')
-    expect(text).toBe('With thanks to Sample Sponsor 1, Sample Sponsor 2 and Sample Sponsor 3')
+  it('picks the sponsor from the random source, once: 0 the first, just under 1 the last', () => {
+    draw(answer(3), () => 0)
+    expect(showing()).toBe('Sample Sponsor 1')
+    cleanup()
+    draw(answer(3), () => 0.5)
+    expect(showing()).toBe('Sample Sponsor 2')
+    cleanup()
+    draw(answer(3), () => 0.999999)
+    expect(showing()).toBe('Sample Sponsor 3')
+    cleanup()
+    draw(answer(3), () => 1) // a source that breaks its range still lands on a sponsor
+    expect(showing()).toBe('Sample Sponsor 3')
+  })
+
+  it('keeps the pick when the panel draws again, asking the source once', () => {
+    const random = vi.fn(() => 0.5)
+    const view = draw(answer(3), random)
+    const first = showing()
+    const again = () => view.rerender(
+      <MemoryRouter>
+        <HomeTopV2 pick={selectHomeHero([EVENT], NOW)} events={[EVENT]} now={NOW} sponsors={answer(3)} sponsorRandom={random} />
+      </MemoryRouter>,
+    )
+    again()
+    again()
+    expect(showing()).toBe(first)
+    expect(random).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the visitor choose the event card by hand, and nothing moves on after that', () => {
+    draw(answer(2), () => 0)
+    fireEvent.click(screen.getByRole('tab', { name: /^1 of 3/ }))
+    expect(showing()).toBe('event')
+    expect(screen.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
+    advance(120)
+    expect(showing()).toBe('event')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('shows the sponsor card with its link attributes', () => {
+    draw(answer(1), () => 0)
+    const link = screen.getByRole('link', { name: 'Visit Sample Sponsor 1 (opens in a new tab)' })
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('sponsored noopener noreferrer')
+  })
+
+  it('is the event card alone with no sponsor: no region, no tabs', () => {
+    draw(null)
+    expect(screen.queryByRole('region', { name: 'Next event and sponsors' })).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
+  })
+
+  it('does not pick a sponsor to open on when motion is allowed: the event comes first', () => {
+    reducedMotion(false)
+    const random = vi.fn(() => 0.9)
+    draw(answer(3), random)
+    expect(showing()).toBe('event')
+    expect(random).not.toHaveBeenCalled()
   })
 })
 

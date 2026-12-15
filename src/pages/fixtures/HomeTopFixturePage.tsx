@@ -50,7 +50,7 @@ export function HomeTopFixture({ quiet = false, sponsors = 0 }: { quiet?: boolea
   const pick = selectHomeHero(events, FIXTURE_NOW)
   return (
     <div data-fixture={quiet ? 'home-top-quiet' : sponsors ? 'home-sponsors' : 'home-top'}>
-      <HomeTopV2 pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
+      <HomeTopV2 sponsorRandom={() => 0} pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
     </div>
   )
 }

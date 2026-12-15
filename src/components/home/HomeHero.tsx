@@ -144,7 +144,7 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
   const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT)
@@ -246,7 +246,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
   )
 
   // With at least one active sponsor the panel takes turns between the event card and each sponsor (sponsors); with none it is the event card alone, as it always was.
-  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} />
+  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} random={random} />
   return (
     <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
       {card}
@@ -268,6 +268,8 @@ export interface HomeTopProps {
   lighter?: boolean
   /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
   sponsors?: PublicSponsors | null
+  /** The random source for the sponsor a still panel opens on; a test gives its own. */
+  sponsorRandom?: () => number
 }
 
 /**
@@ -276,7 +278,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, sponsors: sponsorsGiven }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
   const read = useSponsors()
   const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
@@ -351,7 +353,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} />
       </div>
       {trust}
     </section>

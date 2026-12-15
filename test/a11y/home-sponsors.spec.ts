@@ -11,7 +11,8 @@
 // - the panel is the same height on every card and the cards change only by a fade, so nothing around it moves
 // - the keyboard reaches Pause and the tabs in order, only the showing card's controls are in the tab order, arrow keys
 //   pick a card, and focus inside the panel holds the rotation
-// - reduced motion shows the event card with a static "With thanks to" line, and nothing changes after a minute
+// - reduced motion opens on one sponsor (the fixture fixes the random pick), has no Pause or Play button, keeps the tabs so the
+//   event card can be chosen by hand, and nothing changes after a minute
 // - the sponsor card says Sponsor, shows the logo on a white tile and its link opens in a new tab with the right rel
 // Set SPONSOR_SHOTS to a folder to also write the review pictures there (see the last test).
 //
@@ -191,25 +192,29 @@ test.describe('the Next up panel with sponsors', () => {
   })
 
   for (const size of SIZES) for (const scheme of SCHEMES) {
-    test(`${size.width} wide, ${scheme}, less motion: the event card, a static thanks line, nothing moves, axe`, async ({ page }, testInfo) => {
+    test(`${size.width} wide, ${scheme}, less motion: a still sponsor card, tabs, no Pause, nothing moves, axe`, async ({ page }, testInfo) => {
       await open(page, size, scheme, { reduced: true })
-      await expect(page.getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeVisible()
-      await expect(page.getByRole('tablist')).toHaveCount(0)
+      expect(await showing(page)).toBe('sponsor')
+      await expect(page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).getByText('Sample Sponsor One', { exact: true })).toBeVisible()
+      await expect(page.getByRole('tablist')).toHaveCount(1)
       await expect(page.locator(`${PANEL} button`).filter({ hasText: /^(Pause|Play)$/ })).toHaveCount(0)
-      const line = page.locator('[data-slot="sponsor-thanks"]')
-      await expect(line).toContainText('With thanks to Sample Sponsor One (opens in a new tab) and Sample Sponsor Two')
-      for (const link of await line.getByRole('link').all()) {
-        await expect(link).toHaveAttribute('target', '_blank')
-        await expect(link).toHaveAttribute('rel', 'sponsored noopener noreferrer')
-      }
+      await expect(page.locator('[data-slot="sponsor-thanks"]')).toHaveCount(0)
+      const link = page.getByRole('link', { name: 'Visit Sample Sponsor One (opens in a new tab)' })
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', 'sponsored noopener noreferrer')
       const before = await page.locator(PANEL).innerHTML()
       await runFor(page, 60_000)
       expect(await page.locator(PANEL).innerHTML()).toBe(before)
       const found = await axe(page)
       await testInfo.attach(`axe-reduced-${size.width}-${scheme}.json`, { body: JSON.stringify(found, null, 2), contentType: 'application/json' })
       expect(found).toEqual([])
-      const small = (await targets(page)).filter((t) => t.height < 44)
+      const small = (await targets(page)).filter((t) => t.height < 44 || t.width < 44)
       expect(small, `controls under 44 pixels: ${JSON.stringify(small)}`).toEqual([])
+      // The event card can still be chosen by hand, and then nothing else moves it.
+      await page.getByRole('tab', { name: /^1 of 3/ }).click()
+      expect(await showing(page)).toBe('event')
+      await runFor(page, 60_000)
+      expect(await showing(page)).toBe('event')
     })
   }
 
