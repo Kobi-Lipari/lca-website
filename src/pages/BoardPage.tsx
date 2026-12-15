@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { seatCardId } from '@/areas/governance/boardEntries'
 import { holderNameOf, seatIsOpen } from '@/areas/governance/seatHolder'
+import { roleLabel } from '@/areas/governance/roleLabel'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -178,7 +179,7 @@ function MemberCard({
       ) : (
         <>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-ink">
-            {seat.role}
+            {roleLabel(seat.role)}
           </p>
           {isVacant ? (
             <div className="mt-1.5">
@@ -202,7 +203,7 @@ function MemberCard({
               </div>
               <Link
                 to={contactHref}
-                aria-label={`Message the ${seat.role}`}
+                aria-label={`Message the ${roleLabel(seat.role)}`}
                 className={cn(
                   'mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-lca-gold/40 bg-lca-gold/8 px-2.5 py-1 text-[11px] font-medium text-gold-ink-badge transition-colors hover:bg-lca-gold/15',
                 )}
@@ -272,7 +273,7 @@ const MESSAGE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-med
 function PersonLinks({ person }: { person: BoardPerson }) {
   const href = contactHrefOf(person.seat)
   return person.name ? (
-    <Link to={href} aria-label={`Message the ${person.seat.role}`} className={MESSAGE_LINK}>
+    <Link to={href} aria-label={`Message the ${roleLabel(person.seat.role)}`} className={MESSAGE_LINK}>
       <Mail aria-hidden className="size-4" /> Message
     </Link>
   ) : (
@@ -295,12 +296,12 @@ function FeaturedOfficer({ person }: { person: BoardPerson }) {
       className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
       <OfficerPortrait eager capToPhoto name={person.name ?? ''} photoUrl={person.photoUrl} className={portrait} />
       <div className="min-w-0">
-        <p className={ROLE}>{person.seat.role}</p>
+        <p className={ROLE}>{roleLabel(person.seat.role)}</p>
         <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
         {person.bio && <p className="mt-3 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground">{person.bio}</p>}
         <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
           <Link to={contactHrefOf(person.seat)}>
-            <Mail aria-hidden className="mr-1.5 size-4" /> Message the {person.seat.role}
+            <Mail aria-hidden className="mr-1.5 size-4" /> Message the {roleLabel(person.seat.role)}
           </Link>
         </Button>
       </div>
@@ -320,7 +321,7 @@ function OfficerTile({ person }: { person: BoardPerson }) {
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className={ROLE}>{person.seat.role}</p>
+        <p className={ROLE}>{roleLabel(person.seat.role)}</p>
         <p className={cn('mt-0.5 text-base font-medium text-ink', !person.name && 'italic text-muted-foreground')}>
           {person.name ?? 'This seat is currently open'}
         </p>

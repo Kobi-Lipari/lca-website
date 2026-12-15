@@ -292,8 +292,8 @@ describe('the new club page draws no weekly claims', () => {
       const words = drawPage()
       expect(document.querySelector('blockquote')?.textContent, at).toBe(PAGE_STATEMENT)
       expect(screen.getByText(PAGE_TOLD)).toBeTruthy()
-      // The club's own words stay as it wrote them, on the cover and in the quote, and its note too.
-      expect(screen.getAllByText(PAGE_STATEMENT)).toHaveLength(2)
+      // The club's own words stay as it wrote them, said once, in the quote, and its note too.
+      expect(screen.getAllByText(PAGE_STATEMENT)).toHaveLength(1)
       expect(screen.getByText('Come at 6:45 PM on a first visit.')).toBeTruthy()
       expect(words, at).not.toMatch(/\b(?:tonight|meets today|meeting today|meeting tonight|next meeting|meets next|this week|next week)\b/i)
       expect(words, at).not.toMatch(/\bChecked\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}\b/)

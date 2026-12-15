@@ -30,6 +30,7 @@ import { ClubAbout, SectionHeading } from '@/areas/clubs/components/ClubAbout'
 import { ClubCover } from '@/areas/clubs/components/ClubCover'
 import { ClubEvents } from '@/areas/clubs/components/ClubEvents'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
+import { WhenAndWhere } from '@/areas/clubs/components/WhenAndWhere'
 import { isFacebookAddress } from '../../domain/clubs/facebook'
 import { PAGE_SECTION_IDS, PEOPLE_SECTION_ID } from '../../domain/clubs/pageWords'
 import type { ClubPageResponse } from '../../domain/contracts/clubPage'
@@ -131,14 +132,17 @@ describe('the word Facebook, only on a link to Facebook\'s own site', () => {
 })
 
 describe('a long run with no space in it never widens the page', () => {
-  it('the cover\'s meeting words can shrink below their longest run, break anywhere, and keep the club\'s line breaks', () => {
+  it('the meeting words, said once in When and where, can shrink below their longest run, break anywhere, and keep the club\'s line breaks, and the cover does not say them again', () => {
     const statement = 'Fridays at 6:30 PM.\nChanges are posted at https://example.org/examplechessclubmeetingchangesandclosures.'
     for (const compact of [false, true]) {
-      const { container } = render(<ClubCover club={answer().club} statement={statement} compact={compact} />)
-      const words = [...container.querySelectorAll('span')].find((span) => span.textContent === statement)
-      expect(words, 'the meeting words, line break and all').toBeDefined()
-      expect(classesOf(words!)).toEqual(expect.arrayContaining(['min-w-0', '[overflow-wrap:anywhere]', 'whitespace-pre-line']))
-      expect(classesOf(words!.parentElement)).toEqual(expect.arrayContaining(['flex']))
+      const cover = render(<ClubCover club={answer().club} statement={statement} compact={compact} />)
+      expect([...cover.container.querySelectorAll('span, p')].filter((el) => el.textContent === statement)).toEqual([])
+      cleanup()
+      const { container } = render(<MemoryRouter><WhenAndWhere name="Example Chess Club" statement={statement} told={null} places={[]} compact={compact} /></MemoryRouter>)
+      const words = container.querySelector('blockquote')
+      expect(words?.textContent, 'the meeting words, line break and all').toBe(statement)
+      expect(classesOf(words!)).toEqual(expect.arrayContaining(['break-words', 'whitespace-pre-line']))
+      expect(classesOf(words!.closest('div.min-w-0'))).toEqual(expect.arrayContaining(['min-w-0']))
       cleanup()
     }
   })
@@ -212,10 +216,12 @@ describe('how the club meets keeps its line breaks, and the one-line forms stay 
       .toContain('<p>Tuesdays at 7:00 PM<br>Example Library</p><p>Saturdays &lt;b&gt;&amp;&lt;/b&gt;<br>Example Hall</p>')
   })
 
-  it('the cover draws the two lines as the club wrote them', () => {
-    const { container } = render(<ClubCover club={answer().club} statement={TWO_LINES} />)
-    const words = [...container.querySelectorAll('span')].find((span) => span.textContent === TWO_LINES)
-    expect(classesOf(words!)).toContain('whitespace-pre-line')
+  it('When and where draws the two lines as the club wrote them, and the cover does not draw them at all', () => {
+    const cover = render(<ClubCover club={answer().club} statement={TWO_LINES} />)
+    expect([...cover.container.querySelectorAll('span, p')].filter((el) => el.textContent === TWO_LINES)).toEqual([])
+    cleanup()
+    const { container } = render(<MemoryRouter><WhenAndWhere name="Example Chess Club" statement={TWO_LINES} told={null} places={[]} /></MemoryRouter>)
+    expect(classesOf(container.querySelector('blockquote')!)).toContain('whitespace-pre-line')
   })
 
   it('the title, the description, the share card and the structured data hold no line break, and the sitemap writes no meeting words', () => {

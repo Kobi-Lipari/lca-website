@@ -1,9 +1,10 @@
 // src/pages/ContactPage.tsx
 
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Mail, MessageSquare } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Mail, MapPin, MessageSquare, Users } from 'lucide-react'
 import { holderNameOf } from '@/areas/governance/seatHolder'
+import { roleLabel } from '@/areas/governance/roleLabel'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +17,7 @@ import { ACTION_SIZE } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
+import { useContactEmail, useSiteNote } from '@/lib/siteSettings'
 import { chromeOn, navLabel, type NavId } from '@/lib/nav'
 
 /** What follows a seat's role in the "Send to" list: the person named on the Board page, or that the seat is open, by the Board page's own rule. */
@@ -51,6 +53,10 @@ function subjectAsked(search: string): string | null {
 export function ContactPage() {
   usePageMeta('contact')
   const { search } = useLocation()
+  // Filled by the owner in Admin's Site settings; each is drawn only when it has words.
+  const email = useContactEmail(LCA_EMAIL)
+  const responseTime = useSiteNote('contactResponseTime')
+  const mailingAddress = useSiteNote('contactAddress')
   // With the chrome on, a subject the address names fills the subject field
   // (the footer's List or update your club and Membership help); with it off
   // the page reads no subject from the address, as today.
@@ -129,13 +135,15 @@ export function ContactPage() {
       <PageHero
         title={PAGES.contact.name}
         trail={pageTrail('contact')}
-        subtitle={selectedSeat ? `Your message will go to the ${selectedSeat.role}.` : 'Reach the board, or ask a general question.'}
+        subtitle={selectedSeat ? `Your message will go to the ${roleLabel(selectedSeat.role)}.` : 'Reach the board, or ask a general question.'}
       />
 
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="mb-6 text-xl font-bold text-ink">Send a message</h2>
+            <h2 className="mb-2 text-xl font-bold text-ink">Send a message</h2>
+            {responseTime && <p className="mb-6 text-sm text-muted-foreground" data-testid="response-time">{responseTime}</p>}
+            {!responseTime && <div className="mb-4" />}
             {status === 'success' ? (
               <div className="rounded-xl border border-ok-200 bg-ok-50 p-6 text-center">
                 <p className="font-semibold text-ok">Message sent</p>
@@ -160,7 +168,7 @@ export function ContactPage() {
                     <option value="">General inquiry</option>
                     {seats.map((seat) => (
                       <option key={seat.id} value={seat.slug}>
-                        {seat.role}
+                        {roleLabel(seat.role)}
                         {seatLabel(seat)}
                       </option>
                     ))}
@@ -210,7 +218,25 @@ export function ContactPage() {
                 <Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
                   <p className="font-medium text-foreground">Email</p>
-                  <a href={`mailto:${LCA_EMAIL}`} className="text-muted-foreground hover:underline">{LCA_EMAIL}</a>
+                  <a href={`mailto:${email}`} className="text-muted-foreground hover:underline">{email}</a>
+                </div>
+              </div>
+              {mailingAddress && (
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
+                  <div>
+                    <p className="font-medium text-foreground">Mailing address</p>
+                    <p className="whitespace-pre-line text-muted-foreground">{mailingAddress}</p>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-start gap-3">
+                <Users className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
+                <div>
+                  <p className="font-medium text-foreground">Board and regions</p>
+                  <p className="text-muted-foreground">
+                    <Link to="/governance/board" className="text-ink underline underline-offset-2 hover:no-underline">Contact a board member or regional representative</Link>
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
