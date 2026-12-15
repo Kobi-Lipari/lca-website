@@ -11,8 +11,9 @@ import type { Env } from '../types'
 import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSettings'
 import { switchOn } from '../../domain/settings/siteSettings'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
+import { readNextMeeting } from '../utils/nextMeeting'
 import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
-import { SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
+import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -32,6 +33,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     instagram: on('instagram'),
     eventDayCard: perEvent('eventDayCard'),
     live: perEvent('live'),
+  }
+  if (GOVERNANCE_TIDY_ON) {
+    try {
+      answer.nextMeeting = (await readNextMeeting(context.env.DB))?.value ?? null
+    } catch (err) {
+      console.error('site settings: the next annual meeting could not be read', err)
+    }
   }
   return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })
 }

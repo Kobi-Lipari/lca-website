@@ -48,6 +48,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since the governance tidy-up's switch-on; held off here, so the pages are as they were. test/unit/governance-tidy.test.tsx holds them with it on.
+      governanceTidy: false,
       // Both on since decision 117; held off here, so the header and the footer are today's chrome, and a page
       // drawn on its own is drawn as with themeHeritage off. The layout is drawn by itself where a test needs it.
       newNav: false,

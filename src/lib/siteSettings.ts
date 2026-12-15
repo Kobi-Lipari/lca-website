@@ -8,6 +8,7 @@
 // the pages in step with it.
 import { useSyncExternalStore } from 'react'
 import { FEATURES } from '@/lib/features'
+import type { NextMeeting } from '@domain/settings/nextMeeting'
 import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
 
 export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
@@ -15,6 +16,8 @@ export type DrawnPerEvent = 'eventDayCard' | 'live'
 
 let settings: PublicSiteSettingsResponse | null = null
 let asked = false
+/** Whether the first read has finished, by an answer or by failing. */
+let settled = false
 const listeners = new Set<() => void>()
 
 const perEvent = (part: unknown): boolean => {
@@ -35,16 +38,19 @@ export function isSiteSettingsAnswer(answer: unknown): answer is PublicSiteSetti
 }
 
 function ask(): void {
-  if (asked || !FEATURES.siteSettings || typeof fetch !== 'function') return
+  if (asked || !(FEATURES.siteSettings || FEATURES.governanceTidy) || typeof fetch !== 'function') return
   asked = true
+  const done = () => {
+    settled = true
+    for (const listener of listeners) listener()
+  }
   fetch('/api/site-settings')
     .then((r) => (r.ok ? (r.json() as Promise<unknown>) : null))
     .then((answer) => {
-      if (!isSiteSettingsAnswer(answer)) return
-      settings = answer
-      for (const listener of listeners) listener()
+      if (isSiteSettingsAnswer(answer)) settings = answer
+      done()
     })
-    .catch(() => undefined)
+    .catch(done)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -114,8 +120,22 @@ export function useSiteEventSetting(name: DrawnPerEvent, tournamentId: string | 
   return siteEventOn(name, tournamentId, useSiteSettingsRead())
 }
 
+const settledSnapshot = () => settled
+
+/**
+ * The next annual meeting (governanceTidy): 'loading' until the first read ends, then 'ready' with the meeting, or null
+ * when none is set, the answer has none, or it could not be read. Past meetings are the page's to ignore.
+ */
+export function useNextMeeting(): { state: 'loading' | 'ready'; meeting: NextMeeting | null } {
+  const read = useSiteSettingsRead()
+  const done = useSyncExternalStore(subscribe, settledSnapshot, settledSnapshot)
+  if (!FEATURES.governanceTidy) return { state: 'ready', meeting: null }
+  return { state: done ? 'ready' : 'loading', meeting: read?.nextMeeting ?? null }
+}
+
 /** For tests: forget what was read. */
 export function resetSiteSettingsForTests(): void {
   settings = null
   asked = false
+  settled = false
 }

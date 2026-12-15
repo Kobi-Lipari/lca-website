@@ -132,7 +132,8 @@ describe('a governance document list an admin edits', () => {
       fireEvent.click(add)
     })
     for (const name of ['Save', 'Cancel']) isTarget(screen.getByRole('button', { name }))
-    expect(fieldsAreTall(document)).toBe(2)
+    // Title, the document's date and, with governanceTidy on, the PDF address: three fields, each 44 pixels tall.
+    expect(fieldsAreTall(document)).toBe(3)
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['Write', 'Upload & convert'])
     for (const tab of tabs) {

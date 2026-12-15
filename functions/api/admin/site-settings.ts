@@ -30,7 +30,8 @@ import { adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type Sit
 import { auditId } from '../../utils/admin/auditId'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
-import { SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
+import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
+import { readNextMeeting } from '../../utils/nextMeeting'
 import {
   buildSwitch,
   clearSiteSettingsCache,
@@ -140,7 +141,14 @@ export async function sitePage(env: SiteEnv, settings: SiteSettings): Promise<Ad
     .bind(EVENTS_LIMIT)
     .all<{ id: string; name: string; date: string }>()
 
-  return { settings: views, log, events: (eventRows ?? []).map((e) => ({ id: e.id, name: e.name, date: e.date })) }
+  const page: AdminSiteSettingsResponse = { settings: views, log, events: (eventRows ?? []).map((e) => ({ id: e.id, name: e.name, date: e.date })) }
+  if (GOVERNANCE_TIDY_ON) {
+    const meeting = await readNextMeeting(db)
+    const byId = meeting?.changedById ?? null
+    const who = byId ? ((await namesOf(db, [byId])).get(byId) ?? 'An admin') : meeting ? 'A deleted account' : null
+    page.nextMeeting = { value: meeting?.value ?? null, changedAt: meeting?.changedAt ?? null, changedBy: who }
+  }
+  return page
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()

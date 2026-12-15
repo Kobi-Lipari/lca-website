@@ -27,3 +27,10 @@ export const EVENT_DAY_CARD_ON = false
  * which the live pages need first. test/unit/site-settings-switch.test.ts holds the two equal.
  */
 export const TD_CONSOLE_ON = false
+
+/**
+ * The server's copy of governanceTidy in src/lib/features.ts: the "Next annual meeting" setting on Admin's Site
+ * settings page and the answer GET /api/site-settings gives for it. Unset, the admin route answers 404, the public
+ * answer leaves the setting out and nothing reads its row. test/unit/site-settings-switch.test.ts holds the two equal.
+ */
+export const GOVERNANCE_TIDY_ON = true
