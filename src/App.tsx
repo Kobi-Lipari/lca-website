@@ -75,6 +75,7 @@ const RunTournamentPage = lazy(() => import('@/pages/RunTournamentPage').then(m 
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const AdminHouseholdOrdersPage = lazy(() => import('@/pages/AdminHouseholdOrdersPage').then(m => ({ default: m.AdminHouseholdOrdersPage })))
+const AdminPaymentsPage = lazy(() => import('@/pages/AdminPaymentsPage').then(m => ({ default: m.AdminPaymentsPage })))
 const AdminSiteSettingsPage = lazy(() => import('@/pages/AdminSiteSettingsPage').then(m => ({ default: m.AdminSiteSettingsPage })))
 const HouseholdCheckoutPage = lazy(() => import('@/pages/HouseholdCheckoutPage').then(m => ({ default: m.HouseholdCheckoutPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
@@ -380,6 +381,7 @@ function App() {
               </>
             )}
  <Route path="/admin/household-orders" element={<RoleProtectedRoute roles={['lca_admin']}><AdminHouseholdOrdersPage /></RoleProtectedRoute>} />
+ <Route path="/admin/payments" element={<RoleProtectedRoute roles={['lca_admin']}><AdminPaymentsPage /></RoleProtectedRoute>} />
             {FEATURES.siteSettings && <Route path="/admin/site-settings" element={<RoleProtectedRoute roles={['lca_admin']}><AdminSiteSettingsPage /></RoleProtectedRoute>} />}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />

@@ -54,7 +54,7 @@ type Session = { id: string; metadata: Record<string, string> }
 async function paid(session: Session, amountCents = 3000) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { id: session.id, payment_intent: `pi_example_${session.id}`, amount_total: amountCents, metadata: session.metadata } },
+    data: { object: { payment_status: 'paid', id: session.id, payment_intent: `pi_example_${session.id}`, amount_total: amountCents, metadata: session.metadata } },
   })
   const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
   expect(res.status).toBe(200)

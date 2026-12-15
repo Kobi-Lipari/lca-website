@@ -801,6 +801,11 @@ function TournamentsSection() {
           savingId={savingId}
         />
       )}
+      {role === 'lca_admin' && !viewOnly && (
+        <p className="mt-6 text-sm">
+          <Link to="/admin/payments" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Card payments to check</Link>
+        </p>
+      )}
     </>
   )
 }
