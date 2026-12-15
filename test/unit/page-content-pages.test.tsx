@@ -80,7 +80,7 @@ describe('Membership', () => {
     await draw('/membership', <MembershipPage />)
     expect(screen.queryByText(/Most popular/i)).toBeNull()
     const names = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)
-    expect(names).toEqual(['LCA Adult Membership', 'LCA Scholastic Membership', 'LCA Family Membership', 'LCA Senior Membership'])
+    expect(names).toEqual(['LCA Adult Membership', 'LCA Scholastic Membership', 'LCA Senior Membership', 'LCA Family Membership'])
     const joins = screen.getAllByRole('link', { name: 'Join now' })
     expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true, false, false, false])
   })

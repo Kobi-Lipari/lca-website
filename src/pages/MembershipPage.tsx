@@ -41,8 +41,8 @@ interface MembershipBenefit {
   description: string
 }
 
-// One order on the whole site, the home page's: Adult, Scholastic, Family,
-// Senior. Family keeps the household look (householdLook.ts).
+// One order on the whole site, the home page's: Adult, Scholastic, Senior,
+// Family. Family keeps the household look (householdLook.ts).
 const tiers: MembershipTier[] = [
   {
     id: 'adult',
@@ -64,14 +64,6 @@ const tiers: MembershipTier[] = [
     confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
   },
   {
-    id: 'family',
-    name: 'LCA Family Membership',
-    short: 'Family',
-    price: MEMBERSHIP_TIER_PRICES.family,
-    period: 'per year',
-    description: `Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.`,
-  },
-  {
     id: 'senior',
     name: 'LCA Senior Membership',
     short: 'Senior',
@@ -79,6 +71,14 @@ const tiers: MembershipTier[] = [
     period: 'per year',
     description: 'For members 65 and up. Full membership benefits at a reduced rate.',
     confirmation: 'I am 65 or older.',
+  },
+  {
+    id: 'family',
+    name: 'LCA Family Membership',
+    short: 'Family',
+    price: MEMBERSHIP_TIER_PRICES.family,
+    period: 'per year',
+    description: `Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.`,
   },
 ]
 
