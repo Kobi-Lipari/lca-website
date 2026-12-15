@@ -33,7 +33,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
-import type { NavId } from '@/lib/nav'
+import { navLabel, type NavId } from '@/lib/nav'
 import { PERSONA_KEYS, navPersona, type NavPersona } from './fixtures/navPersonas'
 
 /** The switches the sheet reads; each test starts from the a11y-on build's (test/a11y/global-setup.ts). */
@@ -297,7 +297,7 @@ describe('what the sheet marks as current', () => {
       // The About row is the current one at the top, and the only one, but on Champions' own page, where Champions' row is.
       const champions = navEntry('stateChampions', FEATURES).href!
       const onChampions = path === champions || path.startsWith(`${champions}/`)
-      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['Champions page'] : ['About LCA true'])
+      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['State Champions page'] : ['About LCA true'])
       const tile = tileOf('about')
       expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', navEntry('governance', FEATURES).href])
       expect(level(), `${path}, ${mix}`).toBeNull()
@@ -392,7 +392,7 @@ function modelLinks(person: NavPersona, pathname: string, next: [string, string]
   // The sections are rows, with Champions after News.
   for (const section of model.sections) {
     if (section.rows.length === 0) out.push([section.title, tileEntry(section.section, FEATURES).href])
-    if (section.section === 'news') out.push(['Champions', entry('stateChampions').href])
+    if (section.section === 'news') out.push([navLabel('stateChampions'), entry('stateChampions').href])
   }
   model.roles.forEach(link)
   model.more.forEach(link)

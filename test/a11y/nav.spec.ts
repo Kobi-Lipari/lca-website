@@ -1984,7 +1984,7 @@ const WAITING_ROWS = ['This weekend', 'Results']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
 /** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
-const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About LCA'] as const
+const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State Champions', 'Membership', 'About LCA'] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
 const SHEET_MORE = ['Donate', 'Contact', 'Website Help', 'LCA on Facebook']
 
@@ -3406,11 +3406,12 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
     // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
-    // the footer's alone, the More menu and the sheet leaving it to Governance's tabs (decisions 123 and 125).
+    // the footer's and the sheet's, which has its own row after News, the More menu leaving it to Governance's tabs
+    // (decisions 123 and 125, and the sheet's row since the phone Menu sheet took the build spec's rows).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
       'the tab bar at 390': [0, 0, 0],
-      'the sheet at 390, at its top': [0, 1, 1],
+      'the sheet at 390, at its top': [1, 1, 1],
       'the footer at 1280': [1, 1, 1],
       'the header at 1280, its About menu open': [0, 1, 1],
     }

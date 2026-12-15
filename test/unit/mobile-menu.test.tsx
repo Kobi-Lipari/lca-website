@@ -155,7 +155,7 @@ function modelTop(sheet: NavSheet): string[] {
     ...sheet.utilities.map(navLabel),
     ...sheet.join.map(navLabel),
     // The sections are rows, Champions after News, as the bar's row of sections has them.
-    ...sheet.sections.flatMap((section) => (section.section === 'news' ? [section.title, 'Champions'] : [section.title])),
+    ...sheet.sections.flatMap((section) => (section.section === 'news' ? [section.title, 'State Champions'] : [section.title])),
     ...sheet.roles.map(navLabel),
     ...sheet.more.map(plainLabel),
     ...sheet.controls.filter((id) => id === 'appearance').map(navLabel),
@@ -378,7 +378,7 @@ describe('what the sheet holds, for each of the twelve people', () => {
 // ── The section rows ───────────────────────────────────────────────────────
 
 describe('the section rows', () => {
-  it('are the six sections and Champions after News, rows of one card under Explore, each its title and a chevron, as the build spec describes', () => {
+  it('are the six sections and State Champions after News, rows of one card under Explore, each its title and a chevron, as the build spec describes', () => {
     draw('/')
     const explore = inSheet().getByRole('heading', { name: 'Explore' })
     const list = sheet().querySelector('[data-slot="menu-sheet-sections"]')!
@@ -386,7 +386,7 @@ describe('the section rows', () => {
     // One card of rows: no grid, no tiles, no icon chips.
     expect(list.className.split(/\s+/)).not.toContain('grid')
     expect(sheet().querySelectorAll('[data-slot="menu-sheet-tile"]')).toHaveLength(0)
-    expect(tiles().map(tileWords)).toEqual([['Tournaments'], ['Clubs'], ['Scholastic'], ['News'], ['Champions'], ['Membership'], ['About LCA']])
+    expect(tiles().map(tileWords)).toEqual([['Tournaments'], ['Clubs'], ['Scholastic'], ['News'], ['State Champions'], ['Membership'], ['About LCA']])
     for (const row of tiles()) {
       expect(row.querySelector('svg.lucide-chevron-right'), words(row)).not.toBeNull()
       expect(row.querySelector('span[aria-hidden="true"]:not(:has(svg))'), words(row)).toBeNull()
@@ -435,7 +435,7 @@ describe('the section rows', () => {
       expect(row.className, row.getAttribute('data-section')!).not.toMatch(/(^|\s)ring-/)
     }
     // Its words are as before: the cue is the state and the ground, not more words.
-    if (section) expect(tileWords(marked[0])[0]).toBe(section === 'about' ? 'About LCA' : section === 'champions' ? 'Champions' : navLabel(section))
+    if (section) expect(tileWords(marked[0])[0]).toBe(section === 'about' ? 'About LCA' : section === 'champions' ? 'State Champions' : navLabel(section))
   })
 
   it('closes the sheet when a tile that is a link is followed, and its page opens', async () => {

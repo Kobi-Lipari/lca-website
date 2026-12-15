@@ -385,8 +385,12 @@ function SectionRow({ section, pathname, onOpen, onFollow, tileRef }: TileProps)
   )
 }
 
-/** The navy family's Champions row, after News, as the bar's row of sections has it. */
-function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Follow }) {
+/**
+ * The Champions row, after News, as the bar's row of sections has it. The navy family's bar words it Champions, and the
+ * sheet with it; with the family off, where the bar and the footer say State Champions, so does the sheet, as every
+ * link to one page keeps the one label nav.ts gives it.
+ */
+function ChampionsRow({ pathname, onFollow, short }: { pathname: string; onFollow: Follow; short: boolean }) {
   const entry = navEntry('stateChampions')
   if (entry.href === null) return null
   const current = pathIsUnder(pathname, entry.href)
@@ -401,7 +405,7 @@ function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Foll
         onClick={onFollow}
         className={cn(ROW, 'justify-between', current && 'bg-surface-2 font-semibold')}
       >
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Champions</span>
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{short ? 'Champions' : entry.label}</span>
         <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
       </Link>
     </li>
@@ -697,7 +701,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                         const section = raw.section === 'about' && championsHref !== null && pathIsUnder(location.pathname, championsHref) ? { ...raw, current: false } : raw
                         return [
                           <SectionRow key={section.section} section={section} pathname={location.pathname} onOpen={openLevel} onFollow={follow} tileRef={keepTile} />,
-                          ...(section.section === 'news' ? [<ChampionsRow key="champions" pathname={location.pathname} onFollow={follow} />] : []),
+                          ...(section.section === 'news' ? [<ChampionsRow key="champions" pathname={location.pathname} onFollow={follow} short={family} />] : []),
                         ]
                       })}
                     </ul>
