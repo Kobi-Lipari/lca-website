@@ -180,6 +180,7 @@ describe('contract coverage', () => {
   it('excludes only the page routes outside functions/api and the three picture addresses, each with a reason', () => {
     const pageRoutes = real.endpoints.filter((e) => !e.file.startsWith('functions/api/'))
     expect(pageRoutes.map((e) => e.file).sort()).toEqual([
+      'functions/[[path]].ts',
       'functions/assets/[[path]].ts',
       'functions/clubs/[id].ts',
       'functions/news/[slug].ts',

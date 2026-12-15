@@ -42,7 +42,7 @@ describe('cleanOrgDetails', () => {
   })
 
   it('keeps one-line fields to one line', () => {
-    expect(cleanOrgDetails({ legalName: 'a\nb' }).error).toMatch(/Legal name must be plain words/)
+    expect(cleanOrgDetails({ legalName: 'a\nb' }).error).toMatch(/Legal name must be one line/)
   })
 
   it('holds each field to its limit and the address to four lines', () => {

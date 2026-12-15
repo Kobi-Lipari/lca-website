@@ -6,8 +6,7 @@
 // - /privacy, /terms and /accessibility draw their pages with legalPages on, and "Page not found" with it off;
 // - an unknown address draws "Page not found".
 // The home page and the Give page are stubs; their own tests draw them.
-import { act, cleanup, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -78,7 +77,7 @@ describe('/donate', () => {
     const dialog = await screen.findByRole('dialog', {}, { timeout: 10_000 })
     expect(within(dialog).getByText('Support the Louisiana Chess Association')).toBeTruthy()
 
-    await userEvent.keyboard('{Escape}')
+    fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' })
     await act(async () => new Promise((r) => setTimeout(r, 50)))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(where()).toBe('/')

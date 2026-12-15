@@ -74,3 +74,16 @@ export function FooterLegalRow({ rights = false, tone = 'navy', className }: { r
     </div>
   )
 }
+
+/**
+ * Today's footer's copyright line exactly as it has always been (a paragraph of 14 pixel white words with the year, the
+ * name and "All rights reserved."), until there is something more to say: legal links with legalPages on, or any
+ * organization detail filled in. Then it is the full legal row.
+ */
+export function TodaysLegalRow() {
+  const details = useOrgDetails()
+  if (!details && !FEATURES.legalPages) {
+    return <p className="text-sm text-white/50">© {new Date().getFullYear()} Louisiana Chess Association. All rights reserved.</p>
+  }
+  return <FooterLegalRow rights />
+}

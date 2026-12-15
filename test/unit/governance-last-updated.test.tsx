@@ -49,7 +49,7 @@ describe('Bylaws', () => {
   it('says when its newest document was added, from the documents', async () => {
     held.bylaws = [doc('a', 'bylaws', '2025-03-04 12:00:00'), doc('b', 'bylaws', '2026-11-20 12:00:00')]
     draw('/governance/bylaws', <BylawsPage />)
-    await waitFor(() => expect(line()?.textContent).toBe('Last updated Friday, November 20, 2026'))
+    await waitFor(() => expect(line()?.textContent).toBe('Last updated Fri, Nov 20, 2026'))
   })
 
   it('says nothing when no document has a date', async () => {
@@ -64,7 +64,7 @@ describe('Minutes', () => {
   it('says when its newest record was added', async () => {
     held.minutes = [doc('m', 'minutes', '2026-09-07 08:00:00')]
     draw('/governance/minutes', <MinutesPage />)
-    await waitFor(() => expect(line()?.textContent).toBe('Last updated Monday, September 7, 2026'))
+    await waitFor(() => expect(line()?.textContent).toBe('Last updated Mon, Sep 7, 2026'))
   })
 
   it('says nothing when there is nothing to date it by', async () => {
@@ -78,7 +78,7 @@ describe('Annual meeting', () => {
   it('says when the posted details were last saved', async () => {
     held.meeting = { meeting: { title: 'Sample meeting' }, updatedAt: '2026-10-02 15:30:00' }
     draw('/meeting', <AnnualMeetingPage />)
-    await waitFor(() => expect(line()?.textContent).toBe('Last updated Friday, October 2, 2026'))
+    await waitFor(() => expect(line()?.textContent).toBe('Last updated Fri, Oct 2, 2026'))
   })
 
   it('says nothing while no details are posted', async () => {

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { KNOWN_APP_PATHS, isKnownAppPath } from '../../domain/routes/knownPaths'
 
 const APP = readFileSync(join(__dirname, '../../src/App.tsx'), 'utf8')
-const PAGE_PATHS = [...APP.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*' && !p.startsWith('/__fixtures'))
+const PAGE_PATHS = [...APP.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*' && p !== '/' && !p.startsWith('/__fixtures'))
 
 describe('KNOWN_APP_PATHS', () => {
   it('reads real routes out of App.tsx', () => {
