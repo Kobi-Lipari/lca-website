@@ -128,11 +128,11 @@ test.describe('the new top of the homepage', () => {
 
   test('drops the lowest priority item rather than wrap when the text runs long', async ({ page }) => {
     await open(page, 1440, 'light')
-    expect((await trust(page)).keys).toHaveLength(7)
+    expect((await trust(page)).keys).toHaveLength(6)
     await page.addStyleTag({ content: '[data-slot="home-trust-line"] ul { font-size: 34px !important }  [data-slot="home-trust-line"] b { font-size: 34px !important }' })
     // A new width starts the measuring again, as a window change does.
     await page.setViewportSize({ width: 1441, height: 900 })
-    await expect.poll(async () => (await trust(page)).keys.length).toBeLessThan(7)
+    await expect.poll(async () => (await trust(page)).keys.length).toBeLessThan(6)
     const t = await trust(page)
     expect(t.keys[0]).toBe('affiliate')
     expect(sameLine(t)).toBe(true)
