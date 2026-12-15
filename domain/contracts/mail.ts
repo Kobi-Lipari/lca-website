@@ -25,6 +25,7 @@
 // named here passes through and is ignored.
 import { z } from 'zod'
 import { storedTimestampSchema } from './common'
+import { EMAIL_ADDRESS } from '../format/emailAddress'
 
 /** POST /api/mail/unsubscribe/:token: done, the list's name, and a fresh preferences token the page links on with. */
 export const unsubscribeResponseSchema = z.strictObject({
@@ -125,7 +126,7 @@ export const newsletterTestRequestSchema = z.looseObject({
   to: z
     .string({ error: 'Add the address the test goes to.' })
     .trim()
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Add the address the test goes to.'),
+    .regex(EMAIL_ADDRESS, 'Add the address the test goes to.'),
   subject: subjectSchema,
   bodyHtml: bodyHtmlSchema,
   service: z.literal('ses', { error: 'Ask for Amazon SES, or leave the service out.' }).optional(),

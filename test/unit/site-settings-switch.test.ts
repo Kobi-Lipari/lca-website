@@ -100,7 +100,8 @@ describe('with the page off, the site runs as it does today', () => {
 
   it('answers each switch as its build switch, and never pauses email', async () => {
     expect(await settingOn(db, 'emailPaused')).toBe(false)
-    for (const name of ['rosterShortNames', 'repEvents', 'memberImport', 'feedStaleNote', 'instagram'] as const) {
+    expect(await settingOn(db, 'rosterShortNames')).toBe(false) // starts off whatever its build switch says
+    for (const name of ['repEvents', 'memberImport', 'feedStaleNote', 'instagram'] as const) {
       expect(await settingOn(db, name), name).toBe(buildSwitch(name))
     }
     for (const name of ['eventDayCard', 'live'] as const) {

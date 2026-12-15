@@ -15,6 +15,7 @@
 // domain/clubs/slug.ts is pure code with no import, written for the site and
 // the server alike.
 import { SLUG_MAX_LENGTH, isReservedSlug } from '@domain/clubs/slug'
+import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 
 /** The greatest length of each field the editor draws, in characters, as the keepers' save holds them. */
 export const EDITOR_LIMITS = {
@@ -41,7 +42,7 @@ export const EDITOR_LIMITS = {
 export type EditorField = keyof typeof EDITOR_LIMITS
 
 /** The email's written form, as the save checks it: something, an @, something, a dot, something. */
-export const EMAIL_FORM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_FORM = EMAIL_ADDRESS
 
 /** A page address as the save takes one: lower case letters and digits in runs joined by single hyphens. */
 export const SLUG_FORM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/

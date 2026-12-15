@@ -55,6 +55,7 @@ import {
   lcaAdmins, regionRepresentativesOf, relayCopyEmail, type Keeper, type RelayCopyKind, type RelayedMessage, type RelayReason,
 } from './emails'
 import type { ContactGoesTo } from '../../../domain/clubs/contactMessage'
+import { EMAIL_ADDRESS } from '../../../domain/format/emailAddress'
 
 /** The one line a copy that did not go leaves in the log: fixed words, with no address and nothing the failure said. */
 export const COPY_NOT_SENT_LOG = 'Contact relay: a copy was not sent.'
@@ -62,14 +63,11 @@ export const COPY_NOT_SENT_LOG = 'Contact relay: a copy was not sent.'
 /** The pause between one keeper's copy and the next, the pace the save notice keeps. */
 const SEND_INTERVAL_MS = 400
 
-/** An address the club can be written to at: the form the club's editor saves it in. */
-const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 /** The club's own address, or null when it has none that can be written to. */
 async function clubAddressOf(db: D1Database, clubId: string): Promise<string | null> {
   const row = await db.prepare('SELECT contact_email FROM clubs WHERE id = ?').bind(clubId).first<{ contact_email: string | null }>()
   const address = row?.contact_email?.trim() ?? ''
-  return ADDRESS.test(address) ? address : null
+  return EMAIL_ADDRESS.test(address) ? address : null
 }
 
 /**

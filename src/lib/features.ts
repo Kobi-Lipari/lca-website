@@ -241,14 +241,14 @@ const DECLARED = {
   membershipRequirementSwitch: false,
 
   // Redesign, brief 1.4. Off until each part is checked on a preview.
-  // clubEmailHidden has been checked and is on. rosterShortNames is a Phase 0
-  // switch, so test/unit/features.test.ts holds it off in PHASE_0 as well.
+  // clubEmailHidden and rosterShortNames have been checked and are on;
+  // test/unit/features.test.ts holds rosterShortNames on in ROSTER_SHORT_NAMES.
 
   /** Today's club page offers "Contact this club through LCA" in place of the club's email. */
   clubEmailHidden: true,
 
   /** Today's event page lists entrants under 18 by first name and last initial to anyone not running it. */
-  rosterShortNames: false,
+  rosterShortNames: true,
 
   // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
   // rounds that are published, so before turning newLive on, all of this must be true:

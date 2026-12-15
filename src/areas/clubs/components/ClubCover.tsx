@@ -13,9 +13,11 @@
 // them, and a long run with no space in it, such as a web address, breaks
 // inside the column rather than widening the page.
 //
-// Two buttons: Contact the club, which leads to the page's own Contact form
+// Three buttons: Contact the club, which leads to the page's own Contact form
 // (WS09 step 26; it led to the site's contact page until then) with the
-// focus on the form's heading, and Share, which opens the
+// focus on the form's heading, Directions to the club's first place with a point,
+// which opens that point in the visitor's own maps app (a club with no such place has no Directions here; the phone's
+// page has no bar of its own for it, so the tab bar is the only sticky bar), and Share, which opens the
 // visitor's own share sheet where the browser has one and otherwise copies
 // the page's address, and says what happened in words in a status beside
 // it. That status is the page's one status: the page holds what it says, so
@@ -34,10 +36,11 @@
 // the name is words rather than a heading, and there are no buttons.
 import { FollowStar } from '@/areas/live'
 import type { Ref } from 'react'
-import { CalendarDays, Mail, Share2 } from 'lucide-react'
+import { CalendarDays, ExternalLink, Mail, Share2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { CONTROL, SECTION_IDS, cityLine, clubInitials, copyLink, focusContactForm, pageLink, photoSrc } from '@/areas/clubs/clubPage'
+import { directionsUrl, type PlacePoint } from '@/areas/clubs/clubMap'
 import type { ClubPageResponse, ClubPhoto } from '@domain/contracts'
 
 /** The cover's quiet pattern of squares, a lighter wash over the club's colour on its right. */
@@ -52,7 +55,7 @@ const SQUARES = {
 const PHOTO_COVER = { width: 1440, height: 340 } as const
 
 export function ClubCover({
-  club, statement, photo = null, compact = false, headingRef, said = '', say,
+  club, statement, photo = null, compact = false, headingRef, said = '', say, place = null,
 }: {
   club: ClubPageResponse['club']
   /** How the club meets, in its own words, drawn under the name while the cover has no photo. */
@@ -67,6 +70,8 @@ export function ClubCover({
   said?: string
   /** Sets what the status says; the page passes it, and the buttons are drawn with it. */
   say?: (words: string) => void
+  /** The club's first place with a point: Directions to it is drawn beside Contact the club (the phone has no bar of its own for it). */
+  place?: PlacePoint | null
 }) {
   const initials = clubInitials(club.name)
   const logo = club.logo && club.logo.startsWith('/') && !club.logo.startsWith('//') ? club.logo : null
@@ -127,7 +132,7 @@ export function ClubCover({
               </div>
             )}
           </div>
-          {!compact && say && <CoverButtons name={club.name} slug={club.slug} said={said} say={say} />}
+          {!compact && say && <CoverButtons name={club.name} slug={club.slug} said={said} say={say} place={place} />}
         </div>
       </div>
     </div>
@@ -135,7 +140,7 @@ export function ClubCover({
 }
 
 /** Contact the club and Share, with the page's one status, which says Share's outcome in words. */
-function CoverButtons({ name, slug, said, say }: { name: string; slug: string; said: string; say: (words: string) => void }) {
+function CoverButtons({ name, slug, said, say, place }: { name: string; slug: string; said: string; say: (words: string) => void; place: PlacePoint | null }) {
   async function share() {
     const address = pageLink(window.location.origin, slug)
     say('')
@@ -159,6 +164,18 @@ function CoverButtons({ name, slug, said, say }: { name: string; slug: string; s
           <Mail aria-hidden="true" className="size-4" />
           Contact the club
         </a>
+        {place && (
+          <a
+            href={directionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Directions to ${place.name} (opens in a new tab)`}
+            className={cn(CONTROL, 'border border-field bg-surface text-ink hover:bg-surface-2')}
+          >
+            Directions
+            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+          </a>
+        )}
         <button type="button" onClick={() => { void share() }} className={cn(CONTROL, 'border border-field bg-surface text-ink hover:bg-surface-2')}>
           <Share2 aria-hidden="true" className="size-4" />
           Share

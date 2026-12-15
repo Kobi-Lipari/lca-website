@@ -9,7 +9,8 @@
 // markup the same as today's page on Specific people,
 // test/unit/fixtures/admin-email-today.tsx (src/pages/AdminEmailPage.tsx at
 // 4b9d780), drawn beside it state by state, but for the Groups of members
-// tab, the subtitle and the empty list's words (peopleOnly).
+// tab, the subtitle, the empty list's words and the preview's logo, now the
+// small copy the sent email draws (peopleOnly).
 // With the switch on the page opens on the newsletter tab beside Specific
 // people, with no Groups of members and none of its controls; the count line,
 // the sender and Who gets it, closed at first; Help, open by itself on the
@@ -161,10 +162,12 @@ function normalised(html: string): string {
 
 /**
  * Today's page as this one draws it with mailLists off since decision 107, which offers no member groups: Specific
- * people is its one tab, so today's Groups of members tab goes, and the subtitle and the empty list say so.
+ * people is its one tab, so today's Groups of members tab goes, and the subtitle and the empty list say so. The
+ * preview's logo is the 280-pixel copy the sent email draws, not the 2.4 MB original, at the same 120 pixels.
  */
 function peopleOnly(html: string): string {
   return html
+    .replaceAll('src="/lca-logo.jpg"', 'src="/email-logo.jpg"')
     .replace(/<button[^>]*role="tab"[^>]*>Groups of members<\/button>/, '')
     .replace(TODAY_SUBTITLE, PEOPLE_SUBTITLE)
     .replace(TODAY_NOBODY, PEOPLE_NOBODY)

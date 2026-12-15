@@ -4,14 +4,13 @@ import { isResponse, requireListMailer } from '../../../utils/auth'
 import { SEAT_TEST_OWN_ONLY, sendsAsSeatOnly } from '../../../utils/admin/chosenPeople'
 import { sendTestEmail } from '../../../utils/admin/campaigns'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
+import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'
 
 interface TestSendBody {
   email?: string
   subject?: string
   bodyHtml?: string
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -20,7 +19,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (isResponse(authResult)) return authResult
 
   const body = await parseJsonBody<TestSendBody>(context.request)
-  if (!body?.email?.trim() || !EMAIL_RE.test(body.email.trim())) {
+  if (!body?.email?.trim() || !EMAIL_ADDRESS.test(body.email.trim())) {
     return errorResponse('A valid email address is required', 400)
   }
   if (!body.subject?.trim() || !body.bodyHtml?.trim()) {
