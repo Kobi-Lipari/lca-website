@@ -85,7 +85,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const manages = await eventsManagedBy(context.env.DB, viewer, regionClubIds)
   // An event with no real name is held back from everyone who does not manage it; its managers (an admin, its club's
   // rep, its directors) still get it, and the page tells them it needs a name.
-  const tournaments = rows.filter((t) => hasPublicName(t.name) || manages(t)).map((t) => publicTournamentAnswer(
+  const shown = rows.filter((t) => hasPublicName(t.name) || manages(t))
+  const tournaments = shown.map((t) => publicTournamentAnswer(
     toTournamentResponse(t, sections.get(t.id) ?? [], schedules.get(t.id) ?? []),
     manages(t),
   ))

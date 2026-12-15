@@ -47,16 +47,16 @@ describe('the dark look', () => {
     const form = container.querySelector('[data-slot="home-hero-search"]') as HTMLElement
     expect(form.style.background).toBe('')
     const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/\[data-slot="home-hero-search"\] \{ background: #ffffff;/)
-    expect(css).toMatch(/\.dark \[data-slot="home-hero-search"\] \{ background: var\(--color-surface\);[^}]*border-color: rgb\(255 255 255 \/ 0\.55\)/)
-    expect(css).toMatch(/\.dark \[data-slot="home-hero-search"\] input \{ color: var\(--color-ink\)/)
+    expect(css).toMatch(/:root\[data-look="new"\] \[data-slot="home-hero-search"\] \{ background: #ffffff;/)
+    expect(css).toMatch(/:root\[data-look="new"\]\.dark \[data-slot="home-hero-search"\] \{ background: var\(--color-surface\);[^}]*border-color: rgb\(255 255 255 \/ 0\.55\)/)
+    expect(css).toMatch(/:root\[data-look="new"\]\.dark \[data-slot="home-hero-search"\] input \{ color: var\(--color-ink\)/)
   })
   it('puts a club logo in a rounded white badge with room around it on a dark ground', () => {
     const club = { id: 'c', name: 'Bayou Chess Club', color: '#1A2744', logo: '/logos/bayou.png' } as never
     const { container } = render(<MemoryRouter><ClubCover club={club} statement={null} /></MemoryRouter>)
     const img = container.querySelector('img[src="/logos/bayou.png"]') as HTMLImageElement
     expect(img.className).toContain('logo-badge')
-    expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.dark \.logo-badge \{ background: #ffffff; border-radius: 0\.5rem; padding: 0\.375rem; \}/)
+    expect(readFileSync('src/index.css', 'utf8')).toMatch(/:root\[data-look="new"\]\.dark \.logo-badge \{ background: #ffffff; border-radius: 0\.5rem; padding: 0\.375rem; \}/)
   })
   it('holds the club page\'s map calm in the dark look, on its own box only', () => {
     const page = readFileSync('src/pages/ClubDetailPage.tsx', 'utf8')
