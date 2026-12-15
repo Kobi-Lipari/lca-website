@@ -124,8 +124,9 @@ export function FilterDropdown<T extends string>({
         aria-label={label ? `${label}: ${words}` : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-medium transition-colors',
+          'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5',
           large ? 'px-3 text-sm' : 'text-[11px]',
+          'font-medium transition-colors',
           triggerClass,
           clearable && 'rounded-r-none border-r-0',
           marked && isActive && 'font-semibold ring-1 ring-inset ring-lca-gold/70',
@@ -164,8 +165,9 @@ export function FilterDropdown<T extends string>({
               aria-pressed={opt.value === value}
               onClick={() => { onChange(opt.value); setOpen(false); trigger.current?.focus() }}
               className={cn(
-                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50',
+                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left',
                 large ? 'text-sm' : 'text-xs',
+                'transition-colors hover:bg-muted/50',
                 opt.value === value ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
               )}
             >
@@ -184,8 +186,9 @@ export function FilterDropdown<T extends string>({
               aria-pressed={t.checked}
               onClick={() => t.onChange(!t.checked)}
               className={cn(
-                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50',
+                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left',
                 large ? 'text-sm' : 'text-xs',
+                'transition-colors hover:bg-muted/50',
                 t.checked ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
               )}
             >

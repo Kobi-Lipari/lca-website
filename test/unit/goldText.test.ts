@@ -810,13 +810,13 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:98', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:76'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:76'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
     // The filter dropdowns: each branch on the ground its on names, wherever the component is drawn today.
     const use = (file: string, line: number) => result.badgeUses.find((b) => b.use.file === file && b.use.line === line)!
-    for (const [file, navy, light] of [['src/components/FilterDropdown.tsx', 98, 101], ['src/components/MultiSelectDropdown.tsx', 59, 62]] as const) {
+    for (const [file, navy, light] of [['src/components/FilterDropdown.tsx', 101, 104], ['src/components/MultiSelectDropdown.tsx', 59, 62]] as const) {
       expect(use(file, navy).ground, file).toBe('navy')
       expect(use(file, light).ground, file).toBe('light')
       expect(use(file, light).why, file).toContain('when its on says it sits on a light ground')
@@ -860,8 +860,8 @@ describe('the gold guard on the tree', () => {
       ...[69, 78].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
-      ...[11, 11, 13, 14, 15, 16, 17, 18].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
-      ...[45, 57, 69, 93].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
+      ...[19, 20, 26, 34, 35, 36, 37, 38, 39].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[100, 124, 176, 71, 84].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.

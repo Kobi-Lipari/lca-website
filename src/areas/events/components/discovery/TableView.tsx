@@ -28,7 +28,7 @@ function SortHead({ label, active, direction, onClick, className }: { label: str
   const Icon = direction === 'ascending' ? ArrowUp : ArrowDown
   return (
     <TableHead aria-sort={active ? direction : undefined} className={cn('h-11 px-3 text-sm', className)}>
-      <button type="button" onClick={onClick} className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
+      <button type="button" onClick={onClick} className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-sm font-medium text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
         {label}
         {active && <Icon className="size-3.5" aria-hidden="true" />}
         <span className="sr-only">, sort {label === 'Date' ? 'soonest first' : 'A to Z'}</span>
@@ -68,7 +68,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                   type="button"
                   data-event-row={eventKey(row)}
                   onClick={() => onSelect(row)}
-                  className="rounded-sm text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus"
+                  className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus"
                 >
                   {row.name}
                 </button>

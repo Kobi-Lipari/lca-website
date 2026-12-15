@@ -45,7 +45,7 @@ function FilterChip({ label, pressed = false, onPressedChange, count, onRemove, 
       {count !== undefined && (
         <>
           {" "}
-          <span data-slot="filter-chip-count" className={cn("font-mono tabular-nums", large ? "text-sm" : "text-[11px]", !pressed && "text-ink-muted")}>
+          <span data-slot="filter-chip-count" className={cn("font-mono", large ? "text-sm" : "text-[11px]", "tabular-nums", !pressed && "text-ink-muted")}>
             {count}
           </span>
         </>

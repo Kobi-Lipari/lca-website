@@ -251,3 +251,20 @@ test('a list that fails to load says so in plain words, and Try again draws it',
   await expect(page.getByRole('main').getByText(FIXTURE_ROW).first()).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test('the list arrives without the page jumping: the loading blocks hold its place', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1280, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cls: number }
+      w.__cls = 0
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>) if (!entry.hadRecentInput) w.__cls += entry.value
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await open(page, '/tournaments')
+    await page.waitForTimeout(500)
+    const shift = await page.evaluate(() => (window as unknown as { __cls: number }).__cls)
+    expect(shift, `layout shift at ${width}`).toBeLessThan(0.1)
+  }
+})

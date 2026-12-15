@@ -156,7 +156,7 @@ export function EventsDiscovery() {
       <PageHero
         title="Tournaments"
         trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
-        subtitle={<>LCA events and Gulf South tournaments from outside organizers, in one list. Register for LCA events here; other events register on their organizer&apos;s site. <Link to="/champions" className="font-medium text-lca-gold underline underline-offset-2">State champions</Link></>}
+        subtitle={<>LCA events and Gulf South tournaments from outside organizers, in one list. Register for LCA events here; other events register on their organizer&apos;s site. <Link to="/champions" className="font-medium text-white underline underline-offset-2">State champions</Link></>}
       >
         <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} />
       </PageHero>
