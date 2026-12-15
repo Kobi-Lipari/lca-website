@@ -73,7 +73,7 @@ describe('/donate', () => {
   it('opens the home page with the Donate dialog open, and closing it clears the address', async () => {
     await site('/donate')
     expect(where()).toBe('/?donate=1')
-    expect(screen.getByRole('heading', { name: 'Home stub' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Home stub', hidden: true })).toBeTruthy()
     const dialog = await screen.findByRole('dialog', {}, { timeout: 10_000 })
     expect(within(dialog).getByText('Support the Louisiana Chess Association')).toBeTruthy()
 
