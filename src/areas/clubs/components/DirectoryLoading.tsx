@@ -6,6 +6,7 @@
 // and under the header one line in words. It is drawn by src/pages/ClubsIndexPage.tsx
 // before the directory's own chunk is fetched, so it takes nothing from it.
 import { DIRECTORY_TITLE } from '@/areas/clubs/directoryWords'
+import { mapSource } from '@/areas/clubs/directoryPins'
 import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { PageHero } from '@/components/PageHero'
 import { LOADING_BLOCK, LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
@@ -19,13 +20,16 @@ const FRAME = 'mx-auto max-w-[1480px] px-4 py-6 sm:px-6'
 /** The header, then the words (and a button once it is slow or has failed), then, while it waits, the blocks. */
 export function DirectoryLoading({ words, button, failed = false }: { words: string; button?: React.ReactNode; failed?: boolean }) {
   const narrow = useNarrowScreen()
+  // The directory's own rule: the phone layout (the small header) and the map's place come only where there is a map.
+  const hasMap = mapSource() !== null
+  const phone = narrow && hasMap
   const status = (
     <div role="status" className="flex min-h-11 flex-wrap items-center gap-3 text-sm text-ink">
       <p>{words}</p>
       {button}
     </div>
   )
-  const hero = <PageHero size="compact" wide dense={narrow} title={DIRECTORY_TITLE} subtitle={SUBTITLE} trail={TRAIL} />
+  const hero = <PageHero size="compact" wide dense={phone} title={DIRECTORY_TITLE} subtitle={SUBTITLE} trail={TRAIL} />
   if (failed) {
     return (
       <div data-slot="club-directory">
@@ -50,13 +54,13 @@ export function DirectoryLoading({ words, button, failed = false }: { words: str
       {hero}
       {/* The place is held at the window's height and the footer waits (PageHold), as for any page that waits for its data. */}
       <PageHold as="section" className={FRAME}>
-        <div aria-busy="true" className={narrow ? undefined : 'grid grid-cols-1 gap-6 lg:grid-cols-[460px_minmax(0,1fr)]'}>
+        <div aria-busy="true" className={!phone && hasMap ? 'grid grid-cols-1 gap-6 lg:grid-cols-[460px_minmax(0,1fr)]' : undefined}>
           <div className="min-w-0">
             {status}
             {controls}
             <LoadingRows count={5} rowClass="h-28" className="mt-4" />
           </div>
-          {map}
+          {hasMap && map}
         </div>
       </PageHold>
     </div>
