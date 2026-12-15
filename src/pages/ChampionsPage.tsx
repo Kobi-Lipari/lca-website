@@ -8,6 +8,7 @@
 // scrolls a century to answer one question. Entered by admins (Admin → State
 // champions).
 import { ChampionPhoto } from '@/components/ChampionPhoto'
+import { ChampionsLoading } from '@/areas/events/components/ChampionsLoading'
 import { PageHold } from '@/components/layout/PageHold'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
@@ -101,7 +102,7 @@ function ChampionsHonorRollPage() {
     >
       <div className="space-y-12">
         {ornaments && <ThickThinRule />}
-        {loading && <PageHold><p className="text-sm text-muted-foreground">Loading…</p></PageHold>}
+        {loading && <PageHold><ChampionsLoading /></PageHold>}
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <UpcomingChampionships upcoming={upcoming} />
