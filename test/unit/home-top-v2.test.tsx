@@ -73,7 +73,7 @@ describe('HomeTopV2', () => {
     draw()
     expect(screen.getByText('4 events on the calendar · next one Sat, Jan 16')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeTruthy()
-    expect(screen.getByText('Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.')).toBeTruthy()
+    expect(screen.getByText('Tournaments, clubs and scholastic chess across Louisiana.')).toBeTruthy()
   })
 
   it('draws the Glass panel for the next event with its countdown, days, line and side events', () => {

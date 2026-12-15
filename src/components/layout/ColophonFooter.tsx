@@ -25,7 +25,7 @@ const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => 
  * Footer.tsx draws in the place of the footer above: centered on the page's
  * own ground under a 3 pixel double rule, the logo with the name in Fraunces,
  * the italic line made of the same trust facts the footer above shows
- * (TRUST_FACTS) and "Run by volunteers", one row of links, and the
+ * (TRUST_FACTS), one row of links, and the
  * Appearance choice as a line. The links come from src/lib/nav.ts by id
  * (mastheadParts.ts); Donate opens the donation dialog until the Give page
  * exists, as the footer's does. Its colours are the spec's Heritage tokens
@@ -41,8 +41,8 @@ export function ColophonFooter() {
   const donateFrom = useRef<HTMLElement | null>(null)
   const donate = navEntry('donate')
   const links = colophonLinks()
-  // The facts in the order the spec reads them: the community line first, then the affiliate, then the volunteers.
-  const line = [TRUST_FACTS[1], TRUST_FACTS[0], 'Run by volunteers'].join(' · ')
+  // The facts in the order the spec reads them: the community line first, then the affiliate.
+  const line = [TRUST_FACTS[1], TRUST_FACTS[0]].join(' · ')
   const linkClass = 'inline-flex min-h-11 items-center rounded-md px-1 underline-offset-4 hover:underline focus-visible:underline'
 
   return (
@@ -113,7 +113,7 @@ export function FamilyColophon() {
   const wide = useWideScreen()
   const tablet = useTabletScreen()
   const phone = !(wide || tablet)
-  const line = [TRUST_FACTS[1], TRUST_FACTS[0], 'Run by volunteers'].join(' · ')
+  const line = [TRUST_FACTS[1], TRUST_FACTS[0]].join(' · ')
   return (
     <div
       data-slot="footer-colophon"

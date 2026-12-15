@@ -6,7 +6,7 @@
 // At 390, 820, 1200 and 1440 pixels, in light and in dark, on the home page (the colophon is the home page's alone; an inner page keeps the new footer):
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing, and the page does not scroll sideways
 // - the footer is the colophon: the logo and the name, the italic line "Louisiana's chess community since 1915 · US Chess
-//   state affiliate · Run by volunteers", one row of links in the spec's order, and "Appearance: Light · Dark ·
+//   state affiliate", one row of links in the spec's order, and "Appearance: Light · Dark ·
 //   Automatic"
 // - each link goes where src/lib/nav.ts sends it; Donate opens the donation dialog while it has no page of its own
 // - the keyboard reaches every control in it, in order, each with a ring, and Light and Dark change the page's theme
@@ -58,7 +58,7 @@ for (const scheme of SCHEMES) {
         test(`the colophon footer at ${width} on ${route}: clean for axe, the spec's words and links in order, no sideways scroll`, async ({ page }, testInfo) => {
           const footer = await openFooter(page, route, width, scheme)
           if (scheme === 'dark') expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true)
-          await expect(footer.getByText("Louisiana's chess community since 1915 · US Chess state affiliate · Run by volunteers")).toBeVisible()
+          await expect(footer.getByText("Louisiana's chess community since 1915 · US Chess state affiliate")).toBeVisible()
           await expect(footer.getByText('The Louisiana Chess Association')).toBeVisible()
           const nav = footer.getByRole('navigation', { name: 'Footer' })
           const row = nav.locator('a, button')

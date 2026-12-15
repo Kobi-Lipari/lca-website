@@ -340,7 +340,7 @@ describe('the colophon footer', () => {
     expect(footer.getAttribute('data-variant')).toBe('colophon')
     expect(footer.hasAttribute('data-home-heritage')).toBe(true)
     expect(within(footer).getByText('The Louisiana Chess Association')).toBeTruthy()
-    expect(within(footer).getByText("Louisiana's chess community since 1915 · US Chess state affiliate · Run by volunteers")).toBeTruthy()
+    expect(within(footer).getByText("Louisiana's chess community since 1915 · US Chess state affiliate")).toBeTruthy()
     const nav = within(footer).getByRole('navigation', { name: 'Footer' })
     expect(Array.from(nav.querySelectorAll('a, button')).map((a) => a.textContent)).toEqual([
       'Tournaments',
