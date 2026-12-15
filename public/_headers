@@ -53,3 +53,11 @@
 # govern, so Stripe is not named. See docs/security-headers.md for the plan.
 /*
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'
+
+# Every page and answer: browsers are told to keep using https for a year, not to guess a file's type,
+# and to send only the site's address (not the full page address) when a link leaves it. No subdomains are
+# named, because the mail records live on subdomains of their own.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
