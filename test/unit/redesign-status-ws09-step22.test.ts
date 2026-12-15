@@ -92,6 +92,8 @@ const COVER = `${C}ClubCover.tsx`
 const NAV = `${C}SectionNav.tsx`
 const SELF = 'test/unit/redesign-status-ws09-step22.test.ts'
 const NEW_FILES = [EVENTS, NEWS, NEARBY, FOOT, BAR, ROWS]
+/** The files that still exist: the club bar was folded into the cover later (Directions and Contact the club sit in its header), so the phone has one sticky bar, the tab bar. */
+const KEPT_FILES = NEW_FILES.filter((file) => file !== BAR)
 const NEW_TESTS = [
   'test/unit/club-events.test.tsx', 'test/unit/club-page-rest.test.tsx', 'test/unit/club-page-phone.test.tsx', 'test/unit/club-page-mends.test.ts',
   'test/unit/club-page-rest-edges.test.tsx', 'test/unit/club-page-rest-words.test.tsx', SELF,
@@ -178,7 +180,8 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the block', () => {
   it('names every file it adds and changes, each new test with its count, and leaves the held and shared files alone', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [...NEW_FILES, ...NEW_TESTS, HELPER, ...CHANGED, 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
-    for (const file of [...NEW_FILES, ...NEW_TESTS, HELPER]) expect(existsSync(join(ROOT, file)), file).toBe(true)
+    for (const file of [...KEPT_FILES, ...NEW_TESTS, HELPER]) expect(existsSync(join(ROOT, file)), file).toBe(true)
+    expect(existsSync(join(ROOT, BAR)), 'the club bar, folded into the cover').toBe(false)
     for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file))
     expect(files).toContain('  - Grown with no change: none.')
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
@@ -229,8 +232,10 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     }
     const nav = codeOf(NAV)
     for (const piece of ['sticky top-[var(--header-h,0px)]', 'sticky top-[var(--header-h,4.0625rem)]', 'reflow ? \'static\'', '@max-3xl:min-h-8', 'overflow-x-auto']) expect(nav, piece).toContain(piece)
-    expect(codeOf(BAR)).toContain('<DockBar kind="action">')
-    expect(codeOf(BAR)).toMatch(/if \(!place\) return null|\{place && \(/)
+    // The step's club bar was folded into the cover later: the page draws no DockBar, and Directions, drawn only for a place with a point, sits beside Contact the club.
+    expect(codeOf(PAGE)).not.toContain('DockBar')
+    expect(codeOf(COVER)).toMatch(/\{place && \(/)
+    expect(codeOf(COVER)).toContain('Directions')
   })
 
   it('names the two mends and closes step 21\'s two follow-ups', () => {
@@ -249,7 +254,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     for (const piece of ['Follow this club', 'Add to calendar', 'partner events', 'Photos', 'Contact', 'Suggest an update', 'WS04', 'WS07', 'WS09 step 36', 'WS09 step 26', 'WS09 step 28']) {
       expect(left, piece).toContain(piece)
     }
-    for (const file of [...NEW_FILES, PAGE]) expect(codeOf(file), file).not.toMatch(/Follow this club|Add to calendar|Registers on the organizer|Suggest an update/)
+    for (const file of [...KEPT_FILES, PAGE]) expect(codeOf(file), file).not.toMatch(/Follow this club|Add to calendar|Registers on the organizer|Suggest an update/)
   })
 
   it('names the differences from the boards, the look, the branch, the merge, the database, a revert, what ships and what is owed', () => {
@@ -390,7 +395,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: plain language', () => {
   })
 
   it('keeps a dash, a tool\'s name, the two letters on their own and the old initials out of every file the step adds', () => {
-    for (const file of [...NEW_FILES, ...NEW_TESTS, HELPER]) {
+    for (const file of [...KEPT_FILES, ...NEW_TESTS, HELPER]) {
       const text = read(file)
       expect(text, file).not.toBe('')
       for (const rule of [DASHES, TOOLS, BARE, OLD_INITIALS]) expect(text, file).not.toMatch(rule)
