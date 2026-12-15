@@ -73,8 +73,8 @@ describe('values', () => {
     expect(valueWords('chosen', ['a', 'b'])).toBe('2 chosen events')
   })
 
-  it('has words and a group for each of the eight settings, two of them chosen per event', () => {
-    expect(SETTING_NAMES).toHaveLength(8)
+  it('has words and a group for each of the nine settings, two of them chosen per event', () => {
+    expect(SETTING_NAMES).toHaveLength(9)
     for (const name of SETTING_NAMES) expect(SETTING_WORDS[name].label.length).toBeGreaterThan(0)
     expect(SETTING_NAMES.filter(isPerEvent)).toEqual(['eventDayCard', 'live'])
   })

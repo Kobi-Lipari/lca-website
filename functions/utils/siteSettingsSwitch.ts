@@ -17,6 +17,13 @@
 export const SITE_SETTINGS_ON = true
 
 /**
+ * The build switch of the Results button setting on the new Tournaments page: set, so Admin's Site settings can turn
+ * the button on once there are results to show. The setting itself starts off. The page that draws the button is
+ * behind newTournaments in src/lib/features.ts.
+ */
+export const TOURNAMENT_RESULTS_ON = true
+
+/**
  * The server's copy of eventDayCard in src/lib/features.ts, which has no other: the event-day card's build switch.
  * test/unit/site-settings-switch.test.ts holds the two equal.
  */

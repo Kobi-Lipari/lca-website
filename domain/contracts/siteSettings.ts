@@ -84,6 +84,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   memberImport: z.boolean(),
   feedStaleNote: z.boolean(),
   instagram: z.boolean(),
+  /** The Results button on the new Tournaments page. */
+  tournamentResults: z.boolean(),
   eventDayCard: perEvent,
   live: perEvent,
   /** The next annual meeting, or null when none is set; left out while governanceTidy is off. */

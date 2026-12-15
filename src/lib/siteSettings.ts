@@ -100,6 +100,20 @@ export function siteEventOn(name: DrawnPerEvent, tournamentId: string | null, re
   return tournamentId === null ? events.length > 0 : events.includes(tournamentId)
 }
 
+/**
+ * Whether the Results button on the new Tournaments page is shown. Unlike the other switches it starts off: until
+ * the settings are read, and when they cannot be, the button stays hidden (a saved answer from before the setting
+ * existed has no word for it, which also reads as off).
+ */
+export function resultsButtonOn(read: PublicSiteSettingsResponse | null): boolean {
+  return FEATURES.siteSettings && read?.tournamentResults === true
+}
+
+/** The Results button's setting, kept in step with Admin's Site settings. */
+export function useResultsButton(): boolean {
+  return resultsButtonOn(useSiteSettingsRead())
+}
+
 /** The settings as last read, re-drawing the component when they arrive. */
 export function useSiteSettingsRead(): PublicSiteSettingsResponse | null {
   return useSyncExternalStore(subscribe, snapshot, snapshot)

@@ -108,13 +108,13 @@ describe('who may read and change the settings', () => {
 })
 
 describe('GET /api/admin/site-settings', () => {
-  it('shows all eight settings at the values the site runs with today, nobody having changed one', async () => {
+  it('shows all nine settings at the values the site runs with today, nobody having changed one', async () => {
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
     expect(body.settings.map((s) => s.name)).toEqual([...SETTING_NAMES])
     const values = Object.fromEntries(body.settings.map((s) => [s.name, s.value]))
     expect(values).toEqual({
-      emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', eventDayCard: 'off',
+      emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'off',
       live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off',
     })
     for (const s of body.settings) {
@@ -229,7 +229,7 @@ describe('GET /api/site-settings', () => {
   it('answers what the pages need, as the site runs today', async () => {
     const body = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
     expect(body).toEqual({
-      repEvents: false, memberImport: true, feedStaleNote: true, instagram: false,
+      repEvents: false, memberImport: true, feedStaleNote: true, instagram: false, tournamentResults: false,
       eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] },
       // With governanceTidy on, no next annual meeting set: null (test/integration/contracts/next-meeting.test.ts holds the rest).
       nextMeeting: null,
@@ -241,6 +241,14 @@ describe('GET /api/site-settings', () => {
     await change(admin, { name: 'feedStaleNote', value: 'off' })
     const body = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
     expect(body.feedStaleNote).toBe(false)
+  })
+
+  it('keeps the Results button off until an admin turns it on, then follows the change', async () => {
+    const admin = await seedAdmin()
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).tournamentResults).toBe(false)
+    const turned = await expectContract(await change(admin, { name: 'tournamentResults', value: 'on' }), PATCH_RESPONSE)
+    expect(turned.settings.find((s) => s.name === 'tournamentResults')).toMatchObject({ value: 'on', on: true, locked: null })
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).tournamentResults).toBe(true)
   })
 })
 
