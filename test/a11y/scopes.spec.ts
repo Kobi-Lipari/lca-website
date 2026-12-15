@@ -107,7 +107,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & regional leadership'), words(page, 'Fixture Secretary')] },
   { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
   { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual business meeting'), words(page, 'Join the meeting')] },
+  { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual business meeting'), words(page, 'Next meeting')] },
   // With aboutChampions on (the a11y-on build) /champions leads to the Champions tab, titled Champions.
   { route: '/champions', heritage: true, drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
   // The new Tournaments page (WS04, newTournaments): each view, and the preview, on the a11y-tournaments build.
