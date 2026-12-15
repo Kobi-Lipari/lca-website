@@ -584,7 +584,7 @@ const DECLARED = {
    * it has been. Site only: the checkout's rules are unchanged, so the server
    * needs no switch.
    */
-  donatePresets: false,
+  donatePresets: true,
 
   /**
    * One navy header and one footer on every page (option 1B of the header
