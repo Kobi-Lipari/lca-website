@@ -126,6 +126,20 @@ for (const scheme of SCHEMES) {
         const whole = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         expect(whole.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.map(String).join(' ')}`))).toEqual([])
       })
+
+      test(`${width} px, ${scheme}: /search with no text and with no result offers the five places, each a 44 px link, with no axe finding`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 })
+        const places = ['This weekend', 'Scholastic tournaments', 'Find a club', 'Join or renew', 'Contact']
+        for (const [url, region] of [['/search', 'Popular places'], ['/search?q=zzzzqx', 'Try one of these instead']] as const) {
+          await openDrawn(page, url, [page.getByRole('heading', { level: 1, name: 'Search' }), page.getByRole('region', { name: region })])
+          await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+          const links = page.getByRole('region', { name: region }).getByRole('link')
+          expect(await links.allTextContents()).toEqual(places)
+          for (const link of await links.all()) await expectTarget(link, 'a place')
+          await expect(page.getByText('Type at least two letters')).toHaveCount(0)
+          expect(await axe(page, 'main'), `axe on ${url}`).toEqual([])
+        }
+      })
     }
   })
 }
