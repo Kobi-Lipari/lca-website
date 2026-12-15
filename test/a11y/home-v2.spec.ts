@@ -35,8 +35,8 @@ const TRUST_AT: Record<number, string[]> = {
   901: ['affiliate', 'members', 'clubs', 'founded', 'champions'],
   1024: ['affiliate', 'members', 'clubs', 'founded', 'champions'],
   1200: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
-  1400: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers'],
-  1440: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions', 'volunteers'],
+  1400: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
+  1440: ['affiliate', 'members', 'clubs', 'founded', 'champions', 'regions'],
 }
 
 async function openHome(page: Page, width: number, scheme: 'light' | 'dark'): Promise<void> {

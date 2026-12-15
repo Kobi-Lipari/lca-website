@@ -20,7 +20,7 @@ const items = () => screen.getAllByRole('listitem').map((li) => li.getAttribute(
 afterEach(cleanup)
 
 describe('TrustLine', () => {
-  it.each([[1440, 7], [1200, 6], [1024, 5], [820, 4], [390, 3]])('shows the items for the width %i, which are %i, as the design checked', (width, count) => {
+  it.each([[1440, 6], [1200, 6], [1024, 5], [820, 4], [390, 3]])('shows the items for the width %i, which are %i, as the design checked (the volunteers words are gone)', (width, count) => {
     draw(width as number)
     expect(screen.getAllByRole('listitem')).toHaveLength(count as number)
   })
@@ -76,7 +76,7 @@ describe('TrustLine', () => {
 
   it('leaves out a figure that has not loaded, without a placeholder', () => {
     draw(1440, { champions: null, clubs: null })
-    expect(items()).toEqual(['affiliate', 'members', 'founded', 'regions', 'volunteers'])
+    expect(items()).toEqual(['affiliate', 'members', 'founded', 'regions'])
     expect(document.body.textContent).not.toMatch(/\b0\+|NaN|undefined|null/)
   })
 

@@ -884,7 +884,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:66 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:979 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:990 text-status-open',
     ])
     expect(lonely).toEqual([])
   })

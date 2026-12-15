@@ -188,6 +188,9 @@ import {
   householdReviewActionResponseSchema,
   householdReviewListResponseSchema,
   householdOrderResponseSchema,
+  paymentsAttentionResponseSchema,
+  paymentsCheckResponseSchema,
+  tournamentPaymentCheckResponseSchema,
 } from './registration'
 import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
@@ -625,6 +628,15 @@ export const contracts = {
   },
   'admin/household-orders/[id]/release': {
     POST: { response: householdReviewActionResponseSchema },
+  },
+  'admin/payments-attention': {
+    GET: { response: paymentsAttentionResponseSchema },
+  },
+  'admin/payments-attention/check': {
+    POST: { response: paymentsCheckResponseSchema },
+  },
+  'tournaments/[id]/payment-check': {
+    POST: { response: tournamentPaymentCheckResponseSchema },
   },
   'registrations/household': {
     GET: { response: householdCheckoutInfoResponseSchema },

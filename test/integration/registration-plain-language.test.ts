@@ -88,6 +88,6 @@ describe('what a player is told', () => {
       .bind(`pay-${reg}`, player, reg).run()
     const res = await invoke(registrationPatch, { method: 'PATCH', as: await seedAdmin(), params: { id: reg }, body: { section: 'U1200' } })
     const { feeNote } = await res.json<{ feeNote: string }>()
-    expect(feeNote).toBe('Entry fee changed from $25 to $0 but payment is already completed. Reconcile manually in the Stripe dashboard.')
+    expect(feeNote).toBe('Entry fee changed from $25 to $0 after the entry was settled. $25 is to be refunded in the Stripe dashboard or kept by agreement. The organizers were told.')
   })
 })
