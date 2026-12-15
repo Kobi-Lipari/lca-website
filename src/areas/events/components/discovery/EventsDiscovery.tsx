@@ -17,6 +17,7 @@ import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
 import { CalendarView } from './CalendarView'
 import { FilterBar } from './FilterBar'
+import { FeedBlock } from './FeedBlock'
 import { InfoNote } from './InfoNote'
 import { ListView } from './ListView'
 import { MapView } from './MapView'
@@ -135,7 +136,12 @@ export function EventsDiscovery() {
   const count = loading && answer.rows.length === 0 ? null : rows.length
   const fitKey = JSON.stringify({ ...page, events: { ...query, event: null, view: null } })
   const preview = selected ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[query.view]} /> : null
-  const sidePane = query.view !== 'map' && (query.tab === 'upcoming' || selected)
+  // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List view alone, and
+  // only from 1280 pixels, where the list keeps a comfortable width. The Table needs the full width (its seven
+  // columns do not fit beside a 400 pixel column without wrapping or scrolling), the Calendar has a month beside its
+  // list, and the Map has its own list: in those the blocks stay below, and a picked event opens as a panel.
+  const sidePane = query.view === 'list' && (query.tab === 'upcoming' || selected)
+  const overlayPreview = query.view !== 'list' && query.view !== 'map' && selected
   const narrowed = pageQueryString({ events: { ...query, tab: 'upcoming', view: 'list', sort: 'soonest', event: null }, filters }) !== ''
   const clearAll = () => goPage(allPageFiltersOff(page))
   const firstLoad = loading && answer.rows.length === 0
@@ -149,6 +155,7 @@ export function EventsDiscovery() {
     const joined = text.toString()
     return joined ? `?${joined}` : ''
   })()
+  const feedHref = query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null
 
   return (
     <>
@@ -177,7 +184,7 @@ export function EventsDiscovery() {
               />
               {query.tab === 'upcoming' && <ViewSwitcher view={query.view} onChange={(view) => go({ ...query, view })} />}
             </div>
-            <InfoNote rows={rows} feedHref={query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null} />
+            <InfoNote rows={rows} />
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (
@@ -203,9 +210,15 @@ export function EventsDiscovery() {
                   }
                 >
                   {preview ?? <Rail />}
+                  {feedHref && <div className="mt-4 hidden xl:block"><FeedBlock href={feedHref} /></div>}
                 </div>
               )}
             </div>
+            {/* Below the list wherever the column is not drawn: phones and tablets, the Table, the Calendar and the Map. */}
+            {feedHref && <div className={sidePane ? 'mt-6 xl:hidden' : 'mt-6'}><FeedBlock href={feedHref} /></div>}
+            {overlayPreview && (
+              <div className="fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:shadow-2xl">{preview}</div>
+            )}
           </>
         )}
       </div>

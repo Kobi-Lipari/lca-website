@@ -293,3 +293,55 @@ test('on a desktop the search box and the filters share one row, search first; o
   await expect(where).toBeVisible()
   expect((await where.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
 })
+
+// ── The right-hand column and the calendar feed ─────────────────────────────
+
+test('the List view\'s right column is drawn from 1280 pixels with the feed last; below that the feed is a block under the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments')
+  // Two copies are in the page (the column's and the one under the list); only the one that fits the width shows.
+  const feed = page.locator('section[aria-label="Calendar feed"]')
+  await expect(feed).toHaveCount(2)
+  const visible = feed.locator('visible=true')
+  await expect(visible).toHaveCount(1)
+  const cards = page.getByRole('region', { name: 'For organizers' })
+  const cBox = (await cards.boundingBox())!
+  const fBox = (await visible.boundingBox())!
+  expect(fBox.y).toBeGreaterThan(cBox.y + cBox.height - 1)
+  expect(Math.abs(fBox.x - cBox.x)).toBeLessThan(2)
+  await expect(visible.getByRole('link', { name: 'Subscribe to this list' })).toHaveAttribute('href', /^webcal:\/\//)
+  await expect(page.getByText(/Showing .* run by the LCA/)).not.toContainText('Subscribe')
+  for (const width of [1024, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.getByRole('region', { name: 'For organizers' })).toBeHidden()
+    const below = feed.locator('visible=true')
+    await expect(below).toHaveCount(1)
+    const list = (await page.locator('[data-event-row]').last().boundingBox())!
+    expect((await below.boundingBox())!.y).toBeGreaterThan(list.y)
+  }
+})
+
+test('the Table and Calendar views have no right column, and the table keeps every column in view with "LCA event" on one line', async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await open(page, '/tournaments?view=table')
+    await expect(page.getByRole('region', { name: 'New to tournaments?' })).toHaveCount(0)
+    const box = page.getByRole('region', { name: 'Tournaments' })
+    expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `table scrolls sideways at ${width}`).toBe(true)
+    const cell = page.getByRole('main').getByRole('table').getByRole('cell', { name: 'LCA event' }).first()
+    // One line of text: the words' own rectangles are one, whatever the row's height.
+    expect(await cell.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size }), `LCA event wraps at ${width}`).toBe(1)
+    await expect(page.getByRole('main').getByRole('table').getByRole('columnheader', { name: /Status/ })).toBeInViewport()
+    await open(page, '/tournaments?view=calendar')
+    await expect(page.getByRole('region', { name: 'New to tournaments?' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Calendar feed' })).toBeVisible()
+  }
+})
+
+test('the feed is left out when a town, a search or more than one state is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments?city=Monroe', 'Fixture Saturday Quads')
+  await expect(page.getByRole('region', { name: 'Calendar feed' })).toHaveCount(0)
+  await open(page, '/tournaments?state=all')
+  await expect(page.getByRole('region', { name: 'Calendar feed' })).toHaveCount(0)
+})
