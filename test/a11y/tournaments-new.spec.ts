@@ -225,7 +225,8 @@ test('every word of the page is 14 pixels or larger, and every button is 44 pixe
       const tight = await page.getByRole('main').evaluate((main) => {
         const out: string[] = []
         for (const el of main.querySelectorAll<HTMLElement>('button, [role="button"], a')) {
-          if (el.closest('p, li > p')) continue // a link inside a run of words
+          // A link inside a run of words, and the site-wide page header's trail, which the header's own specs read.
+          if (el.closest('p, li > p, [data-slot="hero-trail"]')) continue
           const box = el.getBoundingClientRect()
           if (box.width === 0 || box.height === 0) continue
           if (box.width < 43.5 || box.height < 43.5) out.push(`${Math.round(box.width)}x${Math.round(box.height)} ${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}`)
