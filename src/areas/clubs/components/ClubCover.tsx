@@ -111,7 +111,7 @@ export function ClubCover({
             {logo ? (
               // On a dark ground the logo sits in a rounded white badge with room around it, not on a bare white square.
               <span className="flex size-full items-center justify-center p-2 dark:bg-surface-2">
-                <img src={logo} alt="" className="max-h-full max-w-full object-contain dark:rounded-lg dark:bg-white dark:p-1.5" />
+                <img src={logo} alt="" className="max-h-full max-w-full object-contain logo-badge" />
               </span>
             ) : initials}
           </div>

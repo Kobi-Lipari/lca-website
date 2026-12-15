@@ -1296,3 +1296,16 @@
     @apply font-sans;
     }
 }
+/* The home hero's search box: white in the light look; in the dark look a dark field with a visible edge, a white
+ * name and a gold Search button, so it does not glare on the photo. */
+[data-slot="home-hero-search"] { background: #ffffff; color: #5a6275; border: 1px solid transparent; }
+[data-slot="home-hero-search"] input { color: #1a2744; }
+[data-slot="home-hero-search"] input::placeholder { color: #5a6275; }
+[data-slot="home-hero-search"] button { background: #1a2744; color: #ffffff; }
+.dark [data-slot="home-hero-search"] { background: var(--color-surface); color: var(--color-ink-muted); border-color: rgb(255 255 255 / 0.55); }
+.dark [data-slot="home-hero-search"] input { color: var(--color-ink); }
+.dark [data-slot="home-hero-search"] input::placeholder { color: var(--color-ink-muted); }
+.dark [data-slot="home-hero-search"] button { background: #c8a94a; color: #1a2744; }
+
+/* A club logo on a dark ground sits in a rounded white badge with room around it, not on a bare white square. */
+.dark .logo-badge { background: #ffffff; border-radius: 0.5rem; padding: 0.375rem; }

@@ -191,7 +191,7 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the parts against the files', () => 
     ]) expect(sitemap, piece).toContain(piece)
     const code = codeOf(SITEMAP)
     expect(read(SITEMAP)).not.toContain('is_visible')
-    expect(code).toContain('.prepare(`SELECT t.id FROM tournaments t WHERE ${listedWhere(\'t\')} ORDER BY t.date DESC, t.id`)')
+    expect(code).toContain('.prepare(`SELECT t.id, t.name FROM tournaments t WHERE ${listedWhere(\'t\')} ORDER BY t.date DESC, t.id`)')
     expect(code).toContain('const SITEMAP_NAMESPACE = \'http://www.sitemaps.org/schemas/sitemap/0.9\'')
     expect(code).toContain('const KEPT_AN_HOUR = \'public, max-age=3600\'')
     expect(code).toContain('headers: { \'Content-Type\': \'application/xml; charset=utf-8\', \'Cache-Control\': KEPT_AN_HOUR },')
