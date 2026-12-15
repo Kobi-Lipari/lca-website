@@ -226,6 +226,8 @@ describe('GET /api/site-settings', () => {
     expect(body).toEqual({
       repEvents: false, memberImport: true, feedStaleNote: true, instagram: false,
       eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] },
+      // With governanceTidy on, no next annual meeting set: null (test/integration/contracts/next-meeting.test.ts holds the rest).
+      nextMeeting: null,
     })
   })
 
