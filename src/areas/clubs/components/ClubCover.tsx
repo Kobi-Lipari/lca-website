@@ -108,7 +108,12 @@ export function ClubCover({
               compact ? '-mt-7 size-14 rounded-xl text-xl' : '-mt-12 size-24 rounded-[18px] text-[40px] leading-none',
             )}
           >
-            {logo ? <img src={logo} alt="" className="size-full object-contain p-2" /> : initials}
+            {logo ? (
+              // On a dark ground the logo sits in a rounded white badge with room around it, not on a bare white square.
+              <span className="flex size-full items-center justify-center p-2 dark:bg-surface-2">
+                <img src={logo} alt="" className="max-h-full max-w-full object-contain rounded-lg bg-[var(--logo-badge)] p-[var(--logo-badge-pad)]" />
+              </span>
+            ) : initials}
           </div>
           <div className={cn('min-w-0 flex-1', !compact && '@xl:pt-4')}>
             {compact ? (

@@ -9,13 +9,14 @@
 // source line. The rules are domain/events/partnerPage.ts; this draws them.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CalendarPlus, ExternalLink, MapPin } from 'lucide-react'
+import { CalendarPlus, MapPin } from 'lucide-react'
 import type { PartnerEventResponse } from '@domain/contracts'
 import { directionsUrl } from '@domain/events/eventPage'
 import { DATE_TO_CONFIRM, dateIsConfirmed, mainAction, mapTarget, partnerDates, partnerFacts, sourceLine, staleNotice } from '@domain/events/partnerPage'
 import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { getPartnerEvent } from '@/areas/events/api'
+import { OrganizerSiteButton } from '@/areas/events/components/OrganizerSiteButton'
 import { eventIcs } from '@/lib/eventCalendar'
 import { formatDate } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -97,12 +98,7 @@ export function PartnerEventPage() {
 
           <div className="flex flex-wrap gap-2">
             {action.kind === 'site' ? (
-              <Button asChild className="min-h-11">
-                <a href={action.url} target="_blank" rel="noopener noreferrer">
-                  Register on the organizer&apos;s site <ExternalLink className="size-4" aria-hidden="true" />
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </Button>
+              <OrganizerSiteButton href={action.url} />
             ) : (
               <Button asChild className="min-h-11"><a href={listing.contact?.includes('@') ? `mailto:${listing.contact}` : '/contact'}>Contact the organizer</a></Button>
             )}

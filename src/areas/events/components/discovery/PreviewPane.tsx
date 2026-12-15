@@ -10,13 +10,15 @@
 // in a new tab and says so), never Register and never a count. Everything it shows comes from the row.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarPlus, ExternalLink, Share2, X } from 'lucide-react'
+import { CalendarPlus, Share2, X } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { eventDatesText } from '@domain/events/eventPage'
 import { Button } from '@/components/ui/button'
 import { RegistrationReminderButton } from '@/areas/registration'
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { eventIcs } from '@/lib/eventCalendar'
+import { venueAndCity } from '@domain/events/publicName'
+import { OrganizerSiteButton } from '../OrganizerSiteButton'
 import { eventKey, eventPath, fillPercent, placeOf, priceWords, ratingWords, registeredWords, typeWords } from './eventsView'
 import { EventStatus } from './EventStatus'
 
@@ -47,7 +49,7 @@ function AddToCalendar({ row }: { row: EventRow }) {
   const dateKnown = /^\d{4}-\d{2}-\d{2}/.test(row.start_date)
   function save() {
     const url = `${window.location.origin}${eventPath(row)}`
-    const blob = new Blob([eventIcs({ name: row.name, date: row.start_date, endDate: row.end_date, place: [row.venue, placeOf(row)].filter(Boolean).join(', '), url })], { type: 'text/calendar;charset=utf-8' })
+    const blob = new Blob([eventIcs({ name: row.name, date: row.start_date, endDate: row.end_date, place: venueAndCity(row.venue, placeOf(row)) ?? '', url })], { type: 'text/calendar;charset=utf-8' })
     const href = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = href
@@ -122,7 +124,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
 
         <dl className="grid gap-3">
           <Fact term="When">{dates}</Fact>
-          <Fact term="Where">{[row.venue, placeOf(row)].filter(Boolean).join(', ') || 'Not listed yet'}</Fact>
+          <Fact term="Where">{venueAndCity(row.venue, placeOf(row)) || 'Not listed yet'}</Fact>
           <Fact term="Organizer">{row.organizer ?? 'Not listed yet'}</Fact>
           <Fact term="Type">{typeWords(row)}{row.rating_system ? ` · ${ratingWords(row.rating_system)}` : ''}</Fact>
           {row.eligibility && <Fact term="Open to">{row.eligibility}</Fact>}
@@ -147,12 +149,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
           )}
           {notOpen && <RegistrationReminderButton tournamentId={row.id} finishProfile={finishProfile} />}
           {!lca && (row.external_url ? (
-            <Button asChild className="min-h-11">
-              <a href={row.external_url} target="_blank" rel="noopener noreferrer">
-                Register on the organizer&apos;s site <ExternalLink className="size-4" aria-hidden="true" />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </Button>
+            <OrganizerSiteButton href={row.external_url} />
           ) : (
             <Button asChild variant="outline" className="min-h-11">
               <Link to={path}>Contact the organizer</Link>

@@ -13,7 +13,7 @@ import { DateBlock } from '@/components/DateBlock'
 import { DoorsHero as Doors } from '@/components/home/DoorsHero'
 import { eventDates, eventLink, placeLine, spotsLine } from '@/components/home/eventWords'
 import {
-  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, shortDayWords, sideEventsOf, weekdayRangeWords,
+  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, nextUpEvent, nextUpKind, shortDayWords, sideEventsOf, weekdayRangeWords,
   type HeroPick,
 } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -78,7 +78,7 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
           {pick.mode === 'eventDay' && <HeroTag gold>Today</HeroTag>}
           {!partner && pick.registration === 'full' && <HeroTag>Event full</HeroTag>}
           {!partner && pick.registration === 'closed' && pick.mode !== 'eventDay' && <HeroTag>Registration closed</HeroTag>}
-          <HeroTag gold={!partner}>{partner ? 'Partner event' : 'LCA event'}</HeroTag>
+          <HeroTag gold={!partner}>{nextUpKind(e)}</HeroTag>
         </div>
         <h1 className="mt-3 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{e.name}</h1>
         <p className="mt-2 text-base text-white/80">{eventDates(e)}{place ? ` · ${place}` : ''}</p>
@@ -188,7 +188,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
   const countdown = countdownWords(daysAwayOf(event, now))
   const sides = lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
   const place = event.city ?? ''
-  const kind = event.source === 'lca' ? 'LCA event' : 'Partner event'
+  const kind = nextUpKind(event)
   const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
   const allText = summary.count > 0 ? `All ${summary.count} events →` : 'All events →'
 
@@ -267,7 +267,8 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
-  const event = pick.event ?? nextUpcoming(events, now)
+  // LCA's own next event leads the card; an outside event stays only when it is the one to show.
+  const event = nextUpEvent(pick.event ?? nextUpcoming(events, now), events, now)
   const summary = calendarSummary(events, now)
   const status =
     !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
