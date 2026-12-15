@@ -163,7 +163,7 @@ export function EventsDiscovery() {
         trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
         subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
       >
-        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} q={query.q} onQ={(q) => go({ ...query, q }, true)} />
+        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} />
       </PageHero>
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6" aria-busy={loading}>

@@ -44,9 +44,10 @@ describe('scopes', () => {
     // Except what dark mode itself sets and live does not set for itself (decision 124): the two lines
     // strengthened to 3:1 and what follows them, the check-in fill, the line width and the white-on-navy
     // and map tokens, which every scope inherits.
+    // The home hero search box and the club logo badge follow the mode like the map's colors: they sit on the page, never inside a live scope.
     const FOLLOWS_MODE = ['--hairline', '--field', '--border', '--input', '--sidebar-border', '--ok-fill', '--border-width', '--on-navy', '--on-navy-muted', '--line-on-navy', '--gold-line']
     for (const [name, value] of light) {
-      if (FOLLOWS_MODE.includes(name) || name.startsWith('--map-')) continue
+      if (FOLLOWS_MODE.includes(name) || name.startsWith('--map-') || name.startsWith('--hero-search-') || name.startsWith('--logo-badge')) continue
       expect(dark.get(name), name).toBe(value)
     }
     expect(dark.get('--hairline')).toBe('#7686aa')

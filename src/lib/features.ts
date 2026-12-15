@@ -639,6 +639,15 @@ const DECLARED = {
    * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
    */
   glossary: false,
+
+  /**
+   * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post
+   * that is only a link, only a bare web address ("facebook.com") or has no words is left out; each card's title is its
+   * own first sentence (leading and trailing runs of "!" and all-capital shouting are softened); and the "Facebook"
+   * label on every card becomes a small source tag beside a plain date. Off, the feed is as it was. Site only: the
+   * server answers the same posts either way, so it needs no switch.
+   */
+  newsTidy: false,
 } as const
 
 /** The name of one switch. */

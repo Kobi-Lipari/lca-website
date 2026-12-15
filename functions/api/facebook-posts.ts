@@ -13,6 +13,8 @@
 // never goes visibly blank just because of a transient (or token-expiry)
 // hiccup. Only returns an actual error if there's also nothing cached yet.
 
+import { pictureExpired } from "../../domain/news/pictureExpiry";
+
 interface Env {
   DB: D1Database
   FACEBOOK_PAGE_TOKEN: string
@@ -81,6 +83,21 @@ export function albumPictures(attachments: GraphAttachment[] | undefined): strin
 /** A post Facebook calls a video: its own upload or a live video, not a shared link to one. */
 export function isVideoPost(attachments: GraphAttachment[] | undefined): boolean {
   return (attachments ?? []).some((a) => typeof a.type === "string" && /^(video|animated_image_video)/.test(a.type));
+}
+
+/**
+ * A saved post with the pictures whose addresses have stopped working taken out (Facebook's picture addresses carry
+ * the time they expire, and a saved copy can be older than that), so the page never asks for one and gets a 403.
+ */
+export function withoutExpiredPictures(post: FacebookFeedPost, now: number = Date.now()): FacebookFeedPost {
+  const live = (src: string) => !pictureExpired(src, now);
+  const next: FacebookFeedPost = { ...post, imageUrl: post.imageUrl && live(post.imageUrl) ? post.imageUrl : null };
+  if (post.images) {
+    const images = post.images.filter(live);
+    if (images.length > 1) next.images = images;
+    else delete next.images;
+  }
+  return next;
 }
 
 const GRAPH_VERSION = "v19.0";
@@ -192,7 +209,7 @@ async function servedFromCacheOrError(env: Env, failureReason: string): Promise<
     ).first<{ posts_json: string; cached_at: string | null }>();
 
     if (row && row.cached_at) {
-      const posts = JSON.parse(row.posts_json) as FacebookFeedPost[];
+      const posts = (JSON.parse(row.posts_json) as FacebookFeedPost[]).map((p) => withoutExpiredPictures(p));
       if (posts.length > 0) {
         // Short cache header here — we don't want the CDN holding onto a
         // stale-fallback response for a full 30 min if the live API
