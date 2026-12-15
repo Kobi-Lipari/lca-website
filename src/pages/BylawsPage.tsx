@@ -9,6 +9,7 @@ import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
+import { GlossaryLink } from '@/areas/glossary'
 import { canEditGovernance } from '@/areas/admin/roles'
 
 // With governanceTidy on the current bylaws and the amendments are drawn by CurrentBylaws; the rules documents keep their list.
@@ -72,7 +73,7 @@ export function BylawsPage() {
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <div>
             <h2 className="mb-2 text-base font-bold text-ink">Tournament rules</h2>
-            <p>All LCA-sanctioned tournaments are conducted under USCF Official Rules of Chess. Specific time controls, pairing systems, and tiebreak methods are listed on each tournament's detail page.</p>
+            <p>All <GlossaryLink id="sanctioned">LCA-sanctioned</GlossaryLink> tournaments are run under the US Chess Official Rules of Chess. The time control (how much time each player gets), how players are paired, and how ties are broken are listed on each tournament's page.</p>
           </div>
           <div>
             <h2 className="mb-2 text-base font-bold text-ink">Electronic devices</h2>

@@ -37,6 +37,7 @@ const ClubReplyPage = lazy(() => import('@/pages/ClubReplyPage').then(m => ({ de
 const ClubsPage = lazy(() => import('@/pages/ClubsPage').then(m => ({ default: m.ClubsPage })))
 const ClubsIndexPage = lazy(() => import('@/pages/ClubsIndexPage').then(m => ({ default: m.ClubsIndexPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const GlossaryPage = lazy(() => import('@/pages/GlossaryPage').then(m => ({ default: m.GlossaryPage })))
 const JoinPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.JoinPage })))
 const RenewPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.RenewPage })))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
@@ -294,6 +295,8 @@ function App() {
             {/* With joinPath on, the guided join and renew path (src/pages/JoinPathPage.tsx). */}
             {FEATURES.joinPath && <Route path="/join" element={<JoinPage />} />}
             {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
+            {/* With glossary on, the page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
+            {FEATURES.glossary && <Route path="/glossary" element={<GlossaryPage />} />}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />

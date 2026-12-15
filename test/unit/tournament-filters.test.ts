@@ -11,7 +11,7 @@
 //   range.
 // - Type: scholastic by the site's one rule, open as everything else, blitz
 //   and rapid by the name or by under 60 minutes on each player's clock, and
-//   "LCA hosted only" with any of them.
+//   "Run by LCA only" with any of them.
 // - The address: defaults left out, a fixed order, unknown values read as
 //   the default, and every query read back as written.
 // Every name is made up.
@@ -139,7 +139,7 @@ describe('Type', () => {
     expect(isBlitzOrRapid({ name: 'Fixture Rapides Parish Open', time_control: null })).toBe(false)
   })
 
-  it('sorts scholastic and open by the site\'s one rule, and LCA hosted only goes with any type', () => {
+  it('sorts scholastic and open by the site\'s one rule, and Run by LCA only goes with any type', () => {
     const kids = event({ name: 'Fixture Youth Quads' })
     const bySection = event({ name: 'Fixture Fall Open', sections: [{ name: 'K-8' }] as UnifiedTournament['sections'] })
     const open = event({ name: 'Fixture Fall Open', time_control: 'G/90;d5' })
@@ -243,7 +243,7 @@ describe('Where: a town or a region, and partner events only', () => {
     expect(matchesRegion({ city: 'Nowhereville' }, 'North Louisiana')).toBe(false)
   })
 
-  it('keeps partner events only, the opposite of LCA hosted only', () => {
+  it('keeps partner events only, the opposite of Run by LCA only', () => {
     expect(ids({ partnerOnly: true })).toEqual(['br', 'mo'])
     expect(ids({ lcaOnly: true })).toEqual(['no', 'sh', 'xx', 'nc'])
     expect(ids({ partnerOnly: true, region: 'North Louisiana' })).toEqual(['mo'])
@@ -284,7 +284,7 @@ describe('Where: a town or a region, and partner events only', () => {
       expect(hasActiveFilters({ ...DEFAULT_QUERY, ...over })).toBe(true)
     }
     const all = { ...DEFAULT_QUERY, state: 'all' as const, city: 'Lafayette', region: 'North Louisiana' as const, partnerOnly: true }
-    expect(activeFilters(all).map((f) => f.label)).toEqual(['Type: Partner events only', 'Town: Lafayette', 'Region: North Louisiana'])
+    expect(activeFilters(all).map((f) => f.label)).toEqual(['Type: Run by another group only', 'Town: Lafayette', 'Region: North Louisiana'])
     expect(withoutFilter(withoutFilter(withoutFilter(all, 'city'), 'region'), 'partnerOnly')).toEqual({ ...DEFAULT_QUERY, state: 'all' })
   })
 })

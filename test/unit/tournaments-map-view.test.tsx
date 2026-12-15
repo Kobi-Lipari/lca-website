@@ -4,7 +4,7 @@
 // The Tournaments page's header filters, its view switch and its Map view
 // (decision 116), drawn in a browser-like document:
 // - When and Type are menus beside search and State, each showing what is
-//   chosen ("When: This weekend"); "Past tournaments" and "LCA hosted only"
+//   chosen ("When: This weekend"); "Past tournaments" and "Run by LCA only"
 //   sit after a line; Escape closes a menu and gives the focus back to its
 //   button; "Clear filters" puts every filter back;
 // - the filters and the view live in the address, so a link opens the view
@@ -111,23 +111,23 @@ describe('the header\'s filters', () => {
     expect(screen.queryByRole('button', { name: /Fixture Youth Quads/ })).toBeNull()
   })
 
-  it('takes LCA hosted only with any type, says both on its button, and closes on Escape with the focus back on it', async () => {
+  it('takes Run by LCA only with any type, says both on its button, and closes on Escape with the focus back on it', async () => {
     const router = drawPage()
     await screen.findByRole('button', { name: /Fixture Bayou Blitz/ })
     fireEvent.click(button('Type: All types'))
     expect(['All types', 'Scholastic', 'Open / adult', 'Blitz and rapid'].map((n) => pressed(n))).toEqual(['true', 'false', 'false', 'false'])
-    expect(pressed('LCA hosted only')).toBe('false')
-    fireEvent.click(button('LCA hosted only'))
+    expect(pressed('Run by LCA only')).toBe('false')
+    fireEvent.click(button('Run by LCA only'))
     await waitFor(() => expect(router.state.location.search).toBe('?lca=1'))
-    expect(pressed('LCA hosted only')).toBe('true')
+    expect(pressed('Run by LCA only')).toBe('true')
     expect(screen.queryByRole('button', { name: /Fixture Bayou Blitz/ })).toBeNull()
     fireEvent.click(button('Scholastic'))
     await waitFor(() => expect(router.state.location.search).toBe('?type=scholastic&lca=1'))
-    expect(button('Type: Scholastic, LCA hosted')).toBeTruthy()
+    expect(button('Type: Scholastic, Run by LCA')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Fixture Youth Quads/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Fixture Weekend Open/ })).toBeNull()
     // Open it again and leave with Escape.
-    const trigger = button('Type: Scholastic, LCA hosted')
+    const trigger = button('Type: Scholastic, Run by LCA')
     fireEvent.click(trigger)
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     fireEvent.keyDown(button('Blitz and rapid'), { key: 'Escape' })

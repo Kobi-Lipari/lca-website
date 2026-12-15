@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { FollowStar } from '@/areas/live'
 import { WithSeal } from '@/components/PageSeal'
 import { FEATURES } from '@/lib/features'
+import { spellTimeControl } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { daysToStart, eventDatesText, type EventStage } from '@domain/events/eventPage'
 
@@ -95,7 +96,7 @@ export function EventBand(p: EventBandProps) {
               <div className="inline-flex items-center gap-1.5">
                 <dt className="sr-only">Format</dt>
                 <Clock className="size-4 shrink-0 text-lca-gold" aria-hidden />
-                <dd>{p.rounds} rounds{p.timeControl ? ` · ${p.timeControl}` : ''}</dd>
+                <dd>{p.rounds} rounds{p.timeControl ? ` · ${spellTimeControl(p.timeControl)}` : ''}</dd>
               </div>
               <div className="inline-flex items-center gap-1.5">
                 <dt className="sr-only">Entries</dt>

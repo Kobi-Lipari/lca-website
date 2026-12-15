@@ -5,6 +5,7 @@
 // phone a pinned bar that opens a sheet holding the contents, the change log
 // and the PDF. The tournament rules read in the same column.
 import { useEffect, useState } from 'react'
+import { GlossaryLink } from '@/areas/glossary'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
 import { FEATURES } from '@/lib/features'
@@ -37,7 +38,7 @@ const TIDY_MANAGE: readonly GovernanceSection[] = [
 ]
 
 const RULES = [
-  { title: 'Tournament rules', text: "All LCA-sanctioned tournaments are conducted under the US Chess Official Rules of Chess. Specific time controls, pairing systems, and tiebreak methods are listed on each tournament's detail page." },
+  { title: 'Tournament rules', text: <>All <GlossaryLink id="sanctioned">LCA-sanctioned</GlossaryLink> tournaments are run under the US Chess Official Rules of Chess. The time control (how much time each player gets), how players are paired, and how ties are broken are listed on each tournament's page.</> },
   { title: 'Electronic devices', text: 'Electronic devices capable of chess analysis must be turned off and stored out of reach during play. Violation may result in forfeiture of the game.' },
   { title: 'Code of conduct', text: 'All participants are expected to behave respectfully toward opponents, directors, and spectators. Unsportsmanlike conduct may result in removal from the tournament without refund.' },
   { title: 'Appeals', text: 'Rulings by the tournament director may be appealed to the appeals committee. Appeals must be submitted in writing within 30 minutes of the disputed ruling.' },
