@@ -339,7 +339,7 @@ the scholastic parent FAQ.
   standard for type, spacing and photography.
 - **Board.** The right structure: intro, officers, regions, and a "Not sure who to ask?" panel. With matching
   portraits it would be a 4.5.
-- **Membership: "How membership works".** The numbered steps are the model for any process page.
+- **Membership: "How membership works".** The numbered steps are the pattern for any process page.
 - **Page not found.** Plain copy, clear ways out, standard header. This is how every empty or error state
   (including the event not-found state) should look.
 - **Dark look overall.** Consistent and careful. Use it as the reference when fixing maps and the seal.
