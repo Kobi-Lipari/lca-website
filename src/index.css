@@ -448,6 +448,16 @@
     --gold: #c8a94a;
     --gold-ink: #866a1e;
     --gold-on-dark: #c8a94a;
+    /* The home hero's search box and a club logo's badge: white and plain in the light look, and a dark field with a visible
+     * edge, and a white badge with room around the logo, in the dark look (the dark block below). */
+    --hero-search-bg: #fff;
+    --hero-search-ink: #5a6275;
+    --hero-search-field-ink: #1a2744;
+    --hero-search-edge: transparent;
+    --hero-search-button: #1a2744;
+    --hero-search-button-ink: #fff;
+    --logo-badge: transparent;
+    --logo-badge-pad: 0;
     /* Gold words on a gold tint take the soon tag's words, which keep 4.5:1
      * on a tint up to 25 per cent; --gold-ink would read 4.42:1 on 20. */
     --gold-ink-badge: #705718;
@@ -496,6 +506,14 @@
     :root[data-look="new"].dark,
     :root[data-look="new"].dark [data-theme=""] {
         color-scheme: dark;
+        --hero-search-bg: var(--surface);
+        --hero-search-ink: var(--ink-muted);
+        --hero-search-field-ink: var(--ink);
+        --hero-search-edge: rgb(255 255 255 / 0.55);
+        --hero-search-button: #c8a94a;
+        --hero-search-button-ink: #1a2744;
+        --logo-badge: #fff;
+        --logo-badge-pad: 0.375rem;
         /* Dark, option A "navy continuity" (decision 124): the page, the card
          * and the raised surface are three steps of the brand navy's own blue,
          * the header and the heroes stay brand navy #1a2744, and the gold the
@@ -1296,16 +1314,3 @@
     @apply font-sans;
     }
 }
-/* The home hero's search box: white in the light look; in the dark look a dark field with a visible edge, a white
- * name and a gold Search button, so it does not glare on the photo. */
-:root[data-look="new"] [data-slot="home-hero-search"] { background: #ffffff; color: #5a6275; border: 1px solid transparent; }
-:root[data-look="new"] [data-slot="home-hero-search"] input { color: #1a2744; }
-:root[data-look="new"] [data-slot="home-hero-search"] input::placeholder { color: #5a6275; }
-:root[data-look="new"] [data-slot="home-hero-search"] button { background: #1a2744; color: #ffffff; }
-:root[data-look="new"].dark [data-slot="home-hero-search"] { background: var(--color-surface); color: var(--color-ink-muted); border-color: rgb(255 255 255 / 0.55); }
-:root[data-look="new"].dark [data-slot="home-hero-search"] input { color: var(--color-ink); }
-:root[data-look="new"].dark [data-slot="home-hero-search"] input::placeholder { color: var(--color-ink-muted); }
-:root[data-look="new"].dark [data-slot="home-hero-search"] button { background: #c8a94a; color: #1a2744; }
-
-/* A club logo on a dark ground sits in a rounded white badge with room around it, not on a bare white square. */
-:root[data-look="new"].dark .logo-badge { background: #ffffff; border-radius: 0.5rem; padding: 0.375rem; }

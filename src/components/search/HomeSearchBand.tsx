@@ -45,9 +45,9 @@ export function HomeHeroSearch() {
       role="search"
       onSubmit={send}
       data-slot="home-hero-search"
-      // White in the light look; in the dark look a dark field with a visible edge (src/index.css, [data-slot="home-hero-search"]).
+      // White in the light look; in the dark look a dark field with a visible edge (the --hero-search tokens in src/index.css).
       className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
-      style={{ outlineColor: '#E2C873' }}
+      style={{ background: 'var(--hero-search-bg, #FFFFFF)', color: 'var(--hero-search-ink, #5A6275)', border: '1px solid var(--hero-search-edge, transparent)', outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
       <label htmlFor={id} className="sr-only">{words}</label>
@@ -61,10 +61,12 @@ export function HomeHeroSearch() {
         autoComplete="off"
         placeholder={words}
         className={`min-h-9 min-w-0 flex-1 bg-transparent ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none`}
+        style={{ color: 'var(--hero-search-field-ink, #1A2744)' }}
       />
       <button
         type="submit"
         className="min-h-11 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
+        style={{ background: 'var(--hero-search-button, #1A2744)', color: 'var(--hero-search-button-ink, #FFFFFF)' }}
       >
         Search
       </button>

@@ -78,7 +78,7 @@ export function RegionClubCard({ club, busy, error, onConfirm, onAnswer }: {
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
         <div className="flex min-w-0 items-start gap-3">
           {club.logoUrl ? (
-            <img src={club.logoUrl} alt="" className="size-12 flex-shrink-0 rounded-md border border-hairline object-contain logo-badge" />
+            <img src={club.logoUrl} alt="" className="size-12 flex-shrink-0 rounded-md border border-hairline object-contain rounded-lg bg-[var(--logo-badge)] p-[var(--logo-badge-pad)]" />
           ) : (
             <span aria-hidden="true" className="flex size-12 flex-shrink-0 items-center justify-center rounded-md bg-brand-navy text-sm font-bold tracking-wide text-white">
               {initialsOf(club.name)}
