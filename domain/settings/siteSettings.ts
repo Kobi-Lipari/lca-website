@@ -102,9 +102,11 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
   },
 }
 
-/** The value a setting nobody has changed runs with: its build switch's. */
+/** The value a setting nobody has changed runs with: its build switch's (the pause of email and short names on rosters start off). */
 export function defaultValue(name: SettingName, build: boolean): SettingValue {
   if (name === 'emailPaused') return 'off'
+  // Children's short names on rosters stay off until an admin turns them on, whatever the build switch says.
+  if (name === 'rosterShortNames') return 'off'
   if (isPerEvent(name)) return build ? 'all' : 'off'
   return build ? 'on' : 'off'
 }
