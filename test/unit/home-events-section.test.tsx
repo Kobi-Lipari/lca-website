@@ -5,7 +5,7 @@
 // where the old list hands over (UpcomingList); the section itself always draws.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiChampion } from '@/areas/events/api'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 
@@ -17,7 +17,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
 
 const { HomeEventsSection, UpcomingList } = await import('@/components/home/UpcomingList')
 
-afterEach(cleanup)
+// The clock is held, so the year a date carries (only when it is not the current year) never depends on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-11T15:00:00Z')) })
+afterEach(() => { cleanup(); vi.useRealTimers() })
 
 const base = { organizer: null, venue: null, rating_system: null, eligibility: null, contact: null, link: null }
 const lca = (id: string, name: string, start: string, end: string | null = null, extra: Partial<UnifiedTournament> = {}): UnifiedTournament =>
@@ -54,7 +56,7 @@ describe('the list', () => {
     draw()
     const rows = screen.getAllByRole('heading', { level: 3 }).filter((h) => EVENTS.some((e) => e.name === h.textContent))
     expect(rows.map((h) => h.textContent)).toEqual(EVENTS.map((e) => e.name))
-    expect(screen.getByText('Sat, Jan 16 to Mon, Jan 18 · New Orleans')).toBeTruthy()
+    expect(screen.getByText('Sat, Jan 16 to Mon, Jan 18, 2027 · New Orleans')).toBeTruthy()
     expect(screen.getAllByText('Sun, Jan 17 · New Orleans', { selector: 'p' })).toHaveLength(2)
     const open = screen.getByRole('link', { name: 'Details for Fixture Memorial Open' })
     expect(open.getAttribute('href')).toBe('/tournaments/a')
@@ -71,7 +73,7 @@ describe('the list', () => {
     const blocks = document.querySelectorAll('[data-slot="home-date-block"]')
     expect(blocks.length).toBeGreaterThanOrEqual(5)
     const range = document.querySelector('[data-range]')!
-    expect(range.textContent).toContain('Sat, Jan 16 to Mon, Jan 18')
+    expect(range.textContent).toContain('Sat, Jan 16 to Mon, Jan 18, 2027')
     expect(range.querySelectorAll('time')).toHaveLength(2)
   })
 
@@ -167,7 +169,7 @@ describe('the cards by width', () => {
     expect(screen.getByText('Fixture Slidell Club')).toBeTruthy()
     expect(screen.getByText('Tonight, 7:00 PM')).toBeTruthy()
     expect(screen.getByText('Sat, 10:00 AM')).toBeTruthy()
-    expect(screen.getByText('Next tournament: Sat, Jan 16 in New Orleans')).toBeTruthy()
+    expect(screen.getByText('Next tournament: Sat, Jan 16, 2027 in New Orleans')).toBeTruthy()
   })
 
   it('the calendar card links the webcal feed and the organizers card goes to Run a tournament', () => {
@@ -193,7 +195,7 @@ describe('the cards by width', () => {
 
   it('the scholastic card names the next scholastic event and the one after, and the champion card the newest champion', () => {
     draw({ width: 1440, now: new Date('2026-12-12T18:00:00Z') }) // day 346: the scholastic card
-    expect(screen.getByText('Then: Fixture Youth January Meet, Sat, Jan 23')).toBeTruthy()
+    expect(screen.getByText('Then: Fixture Youth January Meet, Sat, Jan 23, 2027')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'All scholastic events →' }).getAttribute('href')).toBe('/tournaments?type=scholastic')
     cleanup()
     draw({ width: 1440, now: new Date('2026-12-11T18:00:00Z') }) // day 345: the champion card

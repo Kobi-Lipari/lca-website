@@ -172,7 +172,7 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: the head and the body', () => 
     const head = headOf(html)
     const address = `${SITE}/clubs/${club.slug}`
 
-    expect(head).toContain('<title>Example Chess Club Full · Chess club in Example City, Louisiana · Louisiana Chess Association</title>')
+    expect(head).toContain('<title>Example Chess Club Full | Louisiana Chess Association</title>')
     expect(head).toContain(`<link rel="canonical" href="${address}" />`)
     expect(head).toContain(`<meta property="og:url" content="${address}" />`)
     const description = /<meta\s+name="description"\s+content="([^"]*)"/.exec(head)?.[1] ?? ''

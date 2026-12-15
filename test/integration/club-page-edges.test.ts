@@ -219,11 +219,11 @@ describe('GET /api/clubs/[id]/page: the told line whoever saved, and with a stam
     const other = await makeClub()
     const rep = await seedMember({ role: 'club_rep', clubId: club.id, fullName: 'Rita Sample', email: `rita.${mark()}@example.org` })
     await env.DB.prepare(`UPDATE clubs SET told_by = ?, told_updated_at = '2026-11-02 15:00:00' WHERE id = ?`).bind(rep, club.id).run()
-    expect((await page(club.id)).statement.told).toBe('Last checked November 2026')
+    expect((await page(club.id)).statement.told).toBe('Last checked Nov 2026')
     await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(rep).run()
-    expect((await page(club.id)).statement.told).toBe('Last checked November 2026')
+    expect((await page(club.id)).statement.told).toBe('Last checked Nov 2026')
     await env.DB.prepare(`UPDATE members SET role = 'club_rep', club_id = ? WHERE id = ?`).bind(other.id, rep).run()
-    expect((await page(club.id)).statement.told).toBe('Last checked November 2026')
+    expect((await page(club.id)).statement.told).toBe('Last checked Nov 2026')
     expect(JSON.stringify(await page(club.id))).not.toMatch(/Rita|Sample/)
   })
 
@@ -237,7 +237,7 @@ describe('GET /api/clubs/[id]/page: the told line whoever saved, and with a stam
       expect(told, stamp).toBe('')
       expect(told, stamp).not.toMatch(/Invalid|NaN|undefined/)
       await env.DB.prepare(`UPDATE clubs SET last_confirmed_at = '2026-10-05 15:00:00' WHERE id = ?`).bind(club.id).run()
-      expect((await page(club.id)).statement.told, stamp).toBe('Last checked October 2026')
+      expect((await page(club.id)).statement.told, stamp).toBe('Last checked Oct 2026')
     }
   })
 })

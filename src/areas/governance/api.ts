@@ -9,7 +9,6 @@
 // another area owns is imported from that area's api.ts, never from
 // '@/lib/api', which re-exports this file.
 
-import { boardRoleLabel } from '@domain/members/boardRole'
 import { authHeaders, handleResponse } from '@/lib/http'
 
 // ── Contact ──────────────────────────────────────────────────────
@@ -93,8 +92,7 @@ export async function setMyBoardBio(bio: string | null): Promise<{ bio: string |
 export async function getBoardSeats(): Promise<ApiBoardSeat[]> {
   const response = await fetch('/api/board/seats')
   const data = await handleResponse<{ seats: ApiBoardSeat[] }>(response)
-  // The names read as the site writes them: US Chess, one person's seat in the singular, an en dash in Secretary–Treasurer.
-  return data.seats.map((seat) => ({ ...seat, role: boardRoleLabel(seat.role) }))
+  return data.seats
 }
 
 // ── Governance types ──────────────────────────────────────────────────────────

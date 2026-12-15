@@ -60,57 +60,57 @@ async function told(id: string): Promise<string> {
 
 describe('the month, in Louisiana\'s time', () => {
   it('reads a save at 11:59 PM on Mon, Nov 30 as November and one a minute on as December', async () => {
-    expect(await told(await clubStamped('2026-12-01 05:59:59', null))).toBe('Last checked November 2026')
-    expect(await told(await clubStamped('2026-12-01 06:00:00', null))).toBe('Last checked December 2026')
+    expect(await told(await clubStamped('2026-12-01 05:59:59', null))).toBe('Last checked Nov 2026')
+    expect(await told(await clubStamped('2026-12-01 06:00:00', null))).toBe('Last checked Dec 2026')
   })
 
   it('reads a Still accurate at a month\'s end the same way, with an older save beside it', async () => {
-    expect(await told(await clubStamped('2026-09-10 15:00:00', '2026-11-01 04:59:59'))).toBe('Last checked October 2026')
-    expect(await told(await clubStamped('2026-09-10 15:00:00', '2026-11-01 05:00:00'))).toBe('Last checked November 2026')
+    expect(await told(await clubStamped('2026-09-10 15:00:00', '2026-11-01 04:59:59'))).toBe('Last checked Oct 2026')
+    expect(await told(await clubStamped('2026-09-10 15:00:00', '2026-11-01 05:00:00'))).toBe('Last checked Nov 2026')
   })
 
   it('reads the offset in force on each side of the clock changes of 2026', async () => {
     // Daylight time began on Sun, Mar 8 and ends on Sun, Nov 1, 2026.
-    expect(await told(await clubStamped('2026-04-01 04:59:59', null))).toBe('Last checked March 2026')
-    expect(await told(await clubStamped('2026-04-01 05:00:00', null))).toBe('Last checked April 2026')
-    expect(await told(await clubStamped(null, '2026-11-01 04:59:59'))).toBe('Last checked October 2026')
-    expect(await told(await clubStamped(null, '2026-11-01 05:00:00'))).toBe('Last checked November 2026')
+    expect(await told(await clubStamped('2026-04-01 04:59:59', null))).toBe('Last checked Mar 2026')
+    expect(await told(await clubStamped('2026-04-01 05:00:00', null))).toBe('Last checked Apr 2026')
+    expect(await told(await clubStamped(null, '2026-11-01 04:59:59'))).toBe('Last checked Oct 2026')
+    expect(await told(await clubStamped(null, '2026-11-01 05:00:00'))).toBe('Last checked Nov 2026')
   })
 
   it('reads the new year in Louisiana: 11:59 PM on Thu, Dec 31, 2026 is still December 2026', async () => {
-    expect(await told(await clubStamped('2027-01-01 05:59:59', null))).toBe('Last checked December 2026')
-    expect(await told(await clubStamped('2027-01-01 06:00:00', null))).toBe('Last checked January 2027')
+    expect(await told(await clubStamped('2027-01-01 05:59:59', null))).toBe('Last checked Dec 2026')
+    expect(await told(await clubStamped('2027-01-01 06:00:00', null))).toBe('Last checked Jan 2027')
   })
 })
 
 describe('the later of the two', () => {
   it('gives the later month in each order, across a year\'s end too', async () => {
-    expect(await told(await clubStamped('2026-10-05 15:00:00', '2026-11-02 15:00:00'))).toBe('Last checked November 2026')
-    expect(await told(await clubStamped('2026-11-02 15:00:00', '2026-10-05 15:00:00'))).toBe('Last checked November 2026')
-    expect(await told(await clubStamped('2026-12-20 15:00:00', '2027-01-10 15:00:00'))).toBe('Last checked January 2027')
-    expect(await told(await clubStamped('2027-01-10 15:00:00', '2026-12-20 15:00:00'))).toBe('Last checked January 2027')
+    expect(await told(await clubStamped('2026-10-05 15:00:00', '2026-11-02 15:00:00'))).toBe('Last checked Nov 2026')
+    expect(await told(await clubStamped('2026-11-02 15:00:00', '2026-10-05 15:00:00'))).toBe('Last checked Nov 2026')
+    expect(await told(await clubStamped('2026-12-20 15:00:00', '2027-01-10 15:00:00'))).toBe('Last checked Jan 2027')
+    expect(await told(await clubStamped('2027-01-10 15:00:00', '2026-12-20 15:00:00'))).toBe('Last checked Jan 2027')
   })
 
   it('gives the one month when both fall in it, whichever stamp is later in that month', async () => {
-    expect(await told(await clubStamped('2026-11-03 15:00:00', '2026-11-28 15:00:00'))).toBe('Last checked November 2026')
-    expect(await told(await clubStamped('2026-11-28 15:00:00', '2026-11-03 15:00:00'))).toBe('Last checked November 2026')
+    expect(await told(await clubStamped('2026-11-03 15:00:00', '2026-11-28 15:00:00'))).toBe('Last checked Nov 2026')
+    expect(await told(await clubStamped('2026-11-28 15:00:00', '2026-11-03 15:00:00'))).toBe('Last checked Nov 2026')
   })
 
   it('compares months as months: an earlier year\'s later month is not later', async () => {
-    expect(await told(await clubStamped('2025-12-15 15:00:00', '2026-01-15 15:00:00'))).toBe('Last checked January 2026')
-    expect(await told(await clubStamped('2026-01-15 15:00:00', '2025-12-15 15:00:00'))).toBe('Last checked January 2026')
+    expect(await told(await clubStamped('2025-12-15 15:00:00', '2026-01-15 15:00:00'))).toBe('Last checked Jan 2026')
+    expect(await told(await clubStamped('2026-01-15 15:00:00', '2025-12-15 15:00:00'))).toBe('Last checked Jan 2026')
   })
 
   it('lets the one date stand when the other stamp is missing, empty or no date', async () => {
     for (const other of [null, '', 'not a date', '2026-13-40 10:00:00']) {
-      expect(await told(await clubStamped('2026-10-05 15:00:00', other)), `checked ${other}`).toBe('Last checked October 2026')
-      expect(await told(await clubStamped(other, '2026-10-05 15:00:00')), `saved ${other}`).toBe('Last checked October 2026')
+      expect(await told(await clubStamped('2026-10-05 15:00:00', other)), `checked ${other}`).toBe('Last checked Oct 2026')
+      expect(await told(await clubStamped(other, '2026-10-05 15:00:00')), `saved ${other}`).toBe('Last checked Oct 2026')
     }
   })
 
   it('reads a stored stamp given in the T and Z form as the same moment', async () => {
-    expect(await told(await clubStamped('2026-12-01T05:59:59Z', null))).toBe('Last checked November 2026')
-    expect(await told(await clubStamped('2026-12-01T06:00:00Z', null))).toBe('Last checked December 2026')
+    expect(await told(await clubStamped('2026-12-01T05:59:59Z', null))).toBe('Last checked Nov 2026')
+    expect(await told(await clubStamped('2026-12-01T06:00:00Z', null))).toBe('Last checked Dec 2026')
   })
 })
 
@@ -118,7 +118,7 @@ describe('a stamp no save made', () => {
   it('draws no line for migration 0067\'s stamp, with no saver and no check, and counts a save whose saver is gone', async () => {
     expect(await told(await clubStamped('2026-11-16 18:00:00', null, false))).toBe('')
     // A saver whose account is later deleted loses told_by; the save's last_confirmed_at stays.
-    expect(await told(await clubStamped('2026-11-16 18:00:00', '2026-10-05 15:00:00', false))).toBe('Last checked November 2026')
+    expect(await told(await clubStamped('2026-11-16 18:00:00', '2026-10-05 15:00:00', false))).toBe('Last checked Nov 2026')
   })
 })
 
@@ -128,7 +128,7 @@ describe('never the time of the request', () => {
     for (const now of ['2026-11-17T12:00:00Z', '2031-03-01T12:00:00Z', '2026-10-31T23:59:59-05:00']) {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date(now))
-      expect(await told(id), now).toBe('Last checked October 2026')
+      expect(await told(id), now).toBe('Last checked Oct 2026')
       vi.useRealTimers()
     }
   })

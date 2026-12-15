@@ -38,7 +38,7 @@ function bare(): ClubPageResponse {
     club: { id: 'example-chess-club', slug: 'example-chess-club', name: 'Example Chess Club', city: 'Example City', region: null, color: '#1a2744', logo: null },
     sections: ['about', 'when_and_where', 'contact'],
     about: { text: 'A made up club.', cost: null, welcome: null, facebook: null, website: null, other: null, weekend_play: false, scholastic_friendly: false },
-    statement: { text: 'Tuesdays at 7:00 PM', told: 'Last checked November 2026' },
+    statement: { text: 'Tuesdays at 7:00 PM', told: 'Last checked Nov 2026' },
     places: [{ name: 'Example Library', street: null, note: null, latitude: null, longitude: null }],
     contact: { name: 'Player One', goes_to: 'club' },
     suggestion: { goes_to: 'club_rep' },
@@ -124,7 +124,7 @@ describe('the server\'s page in strings', () => {
     expect(pageDescription(long).endsWith('Tuesdays at 7:00 PM')).toBe(true)
     const none = { ...bare(), about: { ...bare().about, text: null }, statement: { text: null, told: '' } }
     expect(pageDescription(none)).toBe('Chess club in Example City, Louisiana')
-    expect(pageTitle(bare())).toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
+    expect(pageTitle(bare())).toBe('Example Chess Club | Louisiana Chess Association')
   })
 })
 

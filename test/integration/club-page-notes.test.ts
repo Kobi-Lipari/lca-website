@@ -155,12 +155,12 @@ describe('Last checked', () => {
     const club = await clubWithPeople()
     const told = async () => (JSON.parse((await answer(undefined, club.id)).text) as { statement: { told: string } }).statement.told
     // The save in October, the last Still accurate in November.
-    expect(await told()).toBe('Last checked November 2026')
+    expect(await told()).toBe('Last checked Nov 2026')
     await env.DB.prepare(`UPDATE clubs SET told_updated_at = '2026-12-03 15:00:00' WHERE id = ?`).bind(club.id).run()
-    expect(await told()).toBe('Last checked December 2026')
+    expect(await told()).toBe('Last checked Dec 2026')
     // Still accurate stamps the club now; the line reads that stamp's month, read as the month of any stamp is read.
     await env.DB.prepare(`UPDATE clubs SET told_updated_at = '2020-01-06 15:00:00', told_by = ?, last_confirmed_at = NULL WHERE id = ?`).bind(club.representative, club.id).run()
-    expect(await told()).toBe('Last checked January 2020')
+    expect(await told()).toBe('Last checked Jan 2020')
     const stamped = await markStillAccurate(env.DB, club.id, club.representative)
     expect(stamped).not.toBeNull()
     expect(await told()).toBe(`Last checked ${monthInWords(stamped?.last_confirmed_at)}`)
