@@ -12,6 +12,7 @@
 // the Results tab.
 import { CalendarDays, List, Map as MapIcon, Table2 } from 'lucide-react'
 import { FilterChip } from '@/components/ui/filter-chip'
+import { cn } from '@/lib/utils'
 import { VIEW_VALUES, type EventsQuery, type View } from '@domain/events/discovery'
 
 const VIEW_WORDS: Record<View, string> = { list: 'List', calendar: 'Calendar', map: 'Map', table: 'Table' }
@@ -36,7 +37,11 @@ export function ViewSwitcher({ view, onChange }: { view: View; onChange: (view: 
             aria-pressed={picked}
             aria-label={VIEW_WORDS[value]}
             onClick={() => onChange(value)}
-            className={`inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1.5 px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus sm:flex-none ${i > 0 ? 'border-l border-white/30' : ''} ${picked ? 'bg-surface text-ink' : 'bg-transparent text-white/80 hover:text-white'}`}
+            className={cn(
+              'inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1.5 px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus sm:flex-none',
+              i > 0 && 'border-l border-white/30',
+              picked ? 'bg-surface text-ink' : 'bg-transparent text-white/80 hover:text-white',
+            )}
           >
             <Icon className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline">{VIEW_WORDS[value]}</span>
