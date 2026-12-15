@@ -107,13 +107,14 @@ test.describe('the Next up panel with sponsors', () => {
 
   test('times the cards: the event 10 seconds, the sponsor 6 seconds, the event again', async ({ page }) => {
     await open(page, SIZES[0], 'light', { fixture: 'home-sponsors-one' })
-    await page.clock.runFor(9_800)
+    // The page's clock also moves with the real time the page took to load, so each check keeps a margin of about a second on that side.
+    await page.clock.runFor(8_800)
     expect(await showing(page)).toBe('event')
-    await page.clock.runFor(400)
+    await page.clock.runFor(1_800)
     expect(await showing(page)).toBe('sponsor')
-    await page.clock.runFor(5_600)
+    await page.clock.runFor(4_400)
     expect(await showing(page)).toBe('sponsor')
-    await page.clock.runFor(600)
+    await page.clock.runFor(2_000)
     expect(await showing(page)).toBe('event')
   })
 
