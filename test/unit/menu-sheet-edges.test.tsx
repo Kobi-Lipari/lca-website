@@ -72,7 +72,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   const switched = Object.fromEntries(
     Object.keys(flags).map((name) => [name, { get: () => flags[name as keyof typeof flags], enumerable: true }]),
   )
-  return { ...real, FEATURES: Object.defineProperties({ ...real.DECLARED_SWITCHES, homeV2: false }, switched) }
+  return { ...real, FEATURES: Object.defineProperties({ ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false }, switched) }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
@@ -415,7 +415,7 @@ describe('every link\'s address', () => {
     }
   })
 
-  it('sends Log in to /login, Join LCA and Renew to /membership, My LCA to /dashboard, My registrations to its part of it, and the one link out of the site to the Facebook page', () => {
+  it('sends Log in to /login, Join LCA to /membership and Renew to /renew (joinPath on), My LCA to /dashboard, My registrations to its part of it, and the one link out of the site to the Facebook page', () => {
     draw('/')
     const links = new Map(drawnLinks())
     expect(links.get('Log in')).toBe('/login')
@@ -427,7 +427,7 @@ describe('every link\'s address', () => {
     const theirs = new Map(drawnLinks())
     expect(theirs.get('My LCA')).toBe('/dashboard')
     expect(theirs.get('My registrations')).toBe('/dashboard#registrations')
-    expect(theirs.get('Renew')).toBe('/membership')
+    expect(theirs.get('Renew')).toBe('/renew')
     expect(theirs.has('Log in')).toBe(false)
     expect(theirs.has('Join LCA')).toBe(false)
   })

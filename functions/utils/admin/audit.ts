@@ -203,6 +203,8 @@ export type AdminAction =
   // The annual meeting's join details saved, by an LCA admin, the president or the media manager (functions/api/admin/meeting.ts):
   // the names of the fields that changed, never their values.
   | 'meeting_details_set'
+  // A change on Admin's Site settings page (siteSettings): the setting, its value before and after in words, and the reason.
+  | 'site_setting_set'
   // The Grand Prix series list saved by an LCA admin (functions/api/admin/series.ts): how many series and events, never their names.
   | 'series_list_set'
   // A scanned member card checked a player in at the console (functions/api/admin/tournaments/[id]/checkin-card.ts): the event and the

@@ -245,10 +245,11 @@ function TierBenefitList({ items, className }: { items: string[]; className?: st
  * handed this page as where they came from. Sign-up does not read that
  * today; a new account goes on to the dashboard, or to the email to confirm.
  */
-function JoinNowLink() {
+function JoinNowLink({ tier }: { tier: string }) {
   return (
     <Button asChild className={cn('mt-6 w-full', ACTION_SIZE, goldButtonClass)}>
-      <Link to="/register" state={{ from: '/membership' }}>
+      {/* With joinPath on, the guided path for this tier, which keeps it to the payment. */}
+      <Link to={FEATURES.joinPath ? `/join?tier=${tier}` : '/register'} state={{ from: '/membership' }}>
         {/* With newLook off the words stay as test/a11y/baseline.json records them. */}
         {FEATURES.newLook ? 'Join now' : 'Join Now'}
       </Link>
@@ -540,7 +541,7 @@ export function MembershipPage() {
 
                   <TierBenefitList items={tierBenefits[tier.id]} />
 
-                  <JoinNowLink />
+                  <JoinNowLink tier={tier.id} />
                 </li>
               ))}
             </ul>
@@ -609,7 +610,7 @@ export function MembershipPage() {
           {!user && (
             <p className="mt-6 text-sm text-muted-foreground">
               Already a member?{' '}
-              <Link to="/login" className="font-medium text-ink hover:underline">
+              <Link to={FEATURES.joinPath ? '/renew' : '/login'} className="font-medium text-ink hover:underline">
                 Log in to renew
               </Link>{' '}
               or manage your account.

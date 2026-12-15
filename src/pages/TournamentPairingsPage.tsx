@@ -20,6 +20,7 @@ import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime } from '@/lib/format'
 import { LivePairingsPage } from '@/areas/live/pages/LivePairingsPage'
+import { useSiteEventSetting } from '@/lib/siteSettings'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -139,9 +140,10 @@ function RoundAccordion({
 
 // ── Main page ────────────────────────────────────────────────────────────────
 
-/** The new pairings page with newLive on; today's page otherwise, as it always was. */
+/** The new pairings page with newLive on for this event (Admin's Site settings choose the events); today's page otherwise, as it always was. */
 export function TournamentPairingsPage() {
-  return FEATURES.newLive ? <LivePairingsPage /> : <TodaysPairingsPage />
+  const { id } = useParams()
+  return useSiteEventSetting('live', id ?? null) ? <LivePairingsPage /> : <TodaysPairingsPage />
 }
 
 function TodaysPairingsPage() {

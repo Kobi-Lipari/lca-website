@@ -38,6 +38,7 @@ import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type Se
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { EMAIL_ADDRESS } from '../../../domain/format/emailAddress'
+import { emailPaused } from '../siteSettingsRead'
 
 /**
  * The bindings the campaign send path needs.
@@ -341,6 +342,16 @@ async function runCampaign(
     .first<CampaignRow>()
 
   if (!campaign) return { sent: 0, failed: 0, remaining: 0, done: true, endRun: false }
+
+  // While Site settings pause all newsletter and group email, nothing is claimed or sent: every row waits, pending,
+  // for the first run after sends are turned back on.
+  if (await emailPaused(db)) {
+    const left = await db
+      .prepare(`SELECT COUNT(*) AS n FROM email_campaign_recipients WHERE campaign_id = ? AND status = 'pending'`)
+      .bind(campaignId)
+      .first<{ n: number }>()
+    return { sent: 0, failed: 0, remaining: left?.n ?? 0, done: false, endRun: true }
+  }
 
   // The row decides: a list campaign is sent only under the rules, whatever MAIL_LISTS_ON says.
   if (campaign.list_id != null || engineRulesOn()) {
@@ -1357,6 +1368,8 @@ export async function sweepPendingCampaigns(
   env: CampaignEnv,
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
+  // Paused in Site settings: the sweep touches nothing, so no send is given up while it waits.
+  if (await emailPaused(env.DB)) return { campaignsTouched: 0, sent: 0, failed: 0 }
   if (engineRulesOn()) return sweepUnderRules(env, budget)
   const { results } = await env.DB.prepare(
     `SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT 20`,

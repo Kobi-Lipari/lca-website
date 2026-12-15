@@ -24,6 +24,9 @@ import {
 import { cn } from '@/lib/utils'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { seatCardId } from '@/areas/governance/boardEntries'
+import { holderNameOf, seatIsOpen } from '@/areas/governance/seatHolder'
+import { LoadingRows } from '@/components/layout/LoadingRows'
+import { PageHold } from '@/components/layout/PageHold'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 
@@ -71,8 +74,8 @@ function MemberCard({
   onSave: (id: string, field: EditableField, value: string) => void
   onRetire: (id: string) => void
 }) {
-  const displayName = seat.holder_name ?? ''
-  const isVacant = !displayName || displayName === 'TBD'
+  const displayName = holderNameOf(seat) ?? ''
+  const isVacant = seatIsOpen(seat)
   // A seat with no slug predates 0025 and can't be routed to yet.
   const contactHref = seat.slug ? `/contact?to=${encodeURIComponent(seat.slug)}` : '/contact'
   const isLinked = seat.holder_count > 0
@@ -239,8 +242,8 @@ function peopleOf(seat: ApiBoardSeat): BoardPerson[] {
   if (holders.length > 0) {
     return holders.map((h) => ({ key: `${seat.id}:${h.member_id}`, seat, name: h.name, photoUrl: h.photo_url, bio: h.bio ?? null }))
   }
-  const typed = seat.holder_name ?? ''
-  if (!typed || typed === 'TBD') return [{ key: seat.id, seat, name: null, photoUrl: null, bio: null }]
+  const typed = holderNameOf(seat)
+  if (typed === null) return [{ key: seat.id, seat, name: null, photoUrl: null, bio: null }]
   return [{ key: seat.id, seat, name: typed, photoUrl: seat.photo_url ?? null, bio: seat.bio ?? null }]
 }
 
@@ -481,7 +484,10 @@ export function BoardPage() {
       updated={updatedLine(FEATURES.newAbout, stamp)}
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <PageHold>
+          <p role="status" className="sr-only">Loading the board…</p>
+          <LoadingRows count={6} rowClass="h-32" />
+        </PageHold>
       ) : (
         <div className="space-y-10">
           {isAdmin && (

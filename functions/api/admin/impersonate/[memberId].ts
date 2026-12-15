@@ -33,7 +33,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Belt and braces: never mint a session for an address an admin holds,
   // whichever row it was reached through.
   const adminWithEmail = await context.env.DB.prepare(
-    `SELECT 1 FROM members WHERE email = ? AND role = 'lca_admin' LIMIT 1`,
+    `SELECT 1 FROM members WHERE lower(email) = lower(?) AND role = 'lca_admin' LIMIT 1`,
   ).bind(target.email).first()
   if (adminWithEmail) {
     return errorResponse('Cannot impersonate another admin', 403)

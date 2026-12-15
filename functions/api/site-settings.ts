@@ -1,0 +1,37 @@
+// functions/api/site-settings.ts
+//
+// GET /api/site-settings
+//
+// What the site's pages need to know of Admin's Site settings (siteSettings): each setting the browser draws, as it
+// works now, with its build switch applied. For anyone, kept by browsers and the edge for SETTINGS_TTL_MS, the time
+// the server itself keeps them. The pause of email and the roster names are left out: the server applies both and no
+// page needs them. The server enforces every setting on its own paths; this answer only keeps the pages in step.
+// Answers 404 while SITE_SETTINGS_ON is unset.
+import type { Env } from '../types'
+import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSettings'
+import { switchOn } from '../../domain/settings/siteSettings'
+import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
+import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
+import { SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
+
+export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
+  const settings = await readSiteSettings(context.env.DB)
+  const on = (name: 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram') => switchOn(name, buildSwitch(name), settings.stored[name])
+  const perEvent = (name: 'eventDayCard' | 'live') => {
+    if (!buildSwitch(name)) return { value: 'off', events: [] }
+    const { value, events } = currentValue(settings, name)
+    return { value, events: value === 'chosen' ? events : [] }
+  }
+  const answer: PublicSiteSettingsResponse = {
+    repEvents: on('repEvents'),
+    memberImport: on('memberImport'),
+    feedStaleNote: on('feedStaleNote'),
+    instagram: on('instagram'),
+    eventDayCard: perEvent('eventDayCard'),
+    live: perEvent('live'),
+  }
+  return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })
+}

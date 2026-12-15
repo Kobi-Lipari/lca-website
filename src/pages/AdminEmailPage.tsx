@@ -112,8 +112,8 @@ const PHONE_TALL = 'max-sm:min-h-11'
 // Relative: the preview is served from the same origin as the logo, so this
 // is correct wherever the site is deployed — including the dev server, where
 // an absolute production URL was the one asset that had to reach the
-// internet to render. The 280-pixel copy the sent email's header draws, not
-// the 2.4 MB original, which this 120-pixel preview never needed.
+// internet to render. The 280-pixel file real emails draw (19 KB), not the
+// 2.4 MB source picture: drawn 120 pixels wide, it is sharp up to twice that.
 const LOGO_URL = '/email-logo.jpg'
 
 // The footer shows what RECIPIENTS will see, which is the server's SITE_URL,

@@ -16,7 +16,7 @@
 //   mark of its own, with "Schedule it again" for a held one.
 
 import { useId, useRef, useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Clock } from 'lucide-react'
 import type { ApiNewsletterLater } from '@/lib/api'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'

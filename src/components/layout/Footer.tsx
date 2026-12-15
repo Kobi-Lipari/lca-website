@@ -5,7 +5,7 @@ import { LcaLogo } from '@/components/LcaLogo'
 import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
 import lcaLogo from '@/assets/lca-logo.webp'
 import { FEATURES } from '@/lib/features'
-import { ColophonFooter } from '@/components/layout/ColophonFooter'
+import { ColophonFooter, FamilyColophon } from '@/components/layout/ColophonFooter'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { chromeOn } from '@/lib/nav'
 // Every link of today's footer points somewhere distinct, and a richer link waits for the page that has it.
@@ -155,6 +155,8 @@ function TodaysInstagramButton() {
  */
 export function Footer() {
   if (!chromeOn()) return <TodaysFooter />
+  // The navy family (navyFamily): one footer on every page, the cream colophon over the navy columns.
+  if (FEATURES.navyFamily) return <SiteFooter colophon={<FamilyColophon />} />
   return FEATURES.footerColophon ? <HomeColophon /> : <SiteFooter />
 }
 

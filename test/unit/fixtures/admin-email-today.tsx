@@ -49,8 +49,9 @@ const STATUS_OPTIONS = [
 // Relative: the preview is served from the same origin as the logo, so this
 // is correct wherever the site is deployed, including the dev server, where
 // an absolute production URL was the one asset that had to reach the
-// internet to render.
-const LOGO_URL = '/lca-logo.jpg'
+// internet to render. The preview draws the small file the sent emails draw,
+// as the page now does, in place of the 2.4 MB one.
+const LOGO_URL = '/email-logo.jpg'
 
 // The footer shows what RECIPIENTS will see, which is the server's SITE_URL,
 // not whatever host an admin happens to be previewing from. Falls back to the

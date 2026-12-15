@@ -15,6 +15,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
+import { ParentQuestions } from '@/areas/events/components/ParentQuestions'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
 
@@ -117,6 +118,9 @@ function ScholasticPageToday() {
         trail={[{ label: 'Home', to: '/' }, { label: 'Scholastic' }]}
         subtitle="Tournaments, programs, and resources for K-12 players and educators across the state."
       />
+
+      {/* Questions parents ask, with the next scholastic event beside them (parentGuide). */}
+      {FEATURES.parentGuide && <ParentQuestions events={tournaments} loading={loading} />}
 
       {/* ── Two-zone body ── */}
       <section className="mx-auto max-w-6xl px-6 py-10">

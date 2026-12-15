@@ -51,6 +51,15 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
 // test/integration/member-card-qr.test.ts holds who passes.
 vi.mock('../../functions/utils/memberCard', () => ({ MEMBER_CARD_QR_ON: true }))
 
+// Admin's Site settings page answers 404 to everyone while SITE_SETTINGS_ON is unset, before it asks who is signed in;
+// set here, the sweep holds the guard behind it, an LCA admin with a second factor, so the holder is refused 403. With
+// no setting stored every other handler runs as its build switches say, as it does with the switch unset.
+// test/integration/contracts/site-settings.test.ts holds who passes.
+vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../functions/utils/siteSettingsSwitch')>()),
+  SITE_SETTINGS_ON: true,
+}))
+
 type Handler = Parameters<typeof invoke>[0]
 
 const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: true }) as Record<string, Record<string, unknown>>

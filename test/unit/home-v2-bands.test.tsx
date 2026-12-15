@@ -9,7 +9,7 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiPost } from '@/areas/events/api'
 
-const flags = vi.hoisted(() => ({ homeDoorsV2: true, homeNewsV2: true, clubKeepers: true, instagram: false }))
+const flags = vi.hoisted(() => ({ homeLighter: false, homeDoorsV2: true, homeNewsV2: true, clubKeepers: true, instagram: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

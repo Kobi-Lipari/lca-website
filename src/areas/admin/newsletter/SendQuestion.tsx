@@ -28,7 +28,7 @@
 // last sentences, in place of the newsletter list's, with the same title, buttons and "Schedule it".
 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { X } from 'lucide-react'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'
 import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWords } from './laterWords'

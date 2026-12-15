@@ -1,5 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2, Clock, MapPin, Trophy, Users, X, ChevronRight,
@@ -51,11 +52,11 @@ const statusConfig: Record<TournamentStatus, { label: string; className: string 
 
 const goldBtn = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
-// ── Registration confirmation modal ─────────────────────────────────────────
+// ── Registration confirmation dialog ────────────────────────────────────────
 
 function RegistrationModal({
   tournament, member, selectedSection, byeRounds, grade, price, waitlist,
-  onConfirm, onCancel, registering, error,
+  onConfirm, onCancel, registering, error, returnTo,
 }: {
   tournament: ApiTournamentDetail
   member: { full_name: string; email: string; uscf_id?: string | null; uscf_rating?: number | null }
@@ -68,74 +69,107 @@ function RegistrationModal({
   onCancel: () => void
   registering: boolean
   error: string | null
+  /** Where the focus goes when the dialog closes: the confirmation once sent, otherwise the button that opened it. */
+  returnTo: () => HTMLElement | null
 }) {
+  const title = waitlist ? 'Join the waitlist' : 'Confirm registration'
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'rgba(0,0,0,0.5)' }}
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
+    <DialogPrimitive.Root
+      open
+      onOpenChange={(next) => {
+        if (!next && !registering) onCancel()
+      }}
     >
-      <div className="mx-4 w-full max-w-md rounded-xl border bg-background p-6 shadow-lg">
-        <div className="mb-4 flex items-start justify-between">
-          <h3 className="text-lg font-bold text-ink">{waitlist ? 'Join the waitlist' : 'Confirm registration'}</h3>
-          <button type="button" onClick={onCancel} className="text-muted-foreground hover:text-foreground">
-            <X className="size-5" />
-          </button>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {waitlist ? 'Waitlist for' : 'Registering for'} <span className="font-medium text-foreground">{tournament.name}</span>.
-          {waitlist && ' You won\'t be charged unless the director offers you a spot.'}
-        </p>
-        <div className="mb-4 space-y-2 rounded-lg border bg-muted/30 p-4 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Name</span>
-            <span className="font-medium">{member.full_name}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Email</span>
-            <span className="font-medium">{member.email}</span>
-          </div>
-          {member.uscf_id && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">US Chess ID</span>
-              <span className="font-medium">{member.uscf_id}</span>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay
+          data-slot="registration-scrim"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 py-4"
+        >
+          <DialogPrimitive.Content
+            aria-modal="true"
+            data-slot="registration-dialog"
+            // While the entry is being sent, Escape and a press outside leave the dialog open.
+            onEscapeKeyDown={(event) => {
+              if (registering) event.preventDefault()
+            }}
+            onPointerDownOutside={(event) => {
+              if (registering) event.preventDefault()
+            }}
+            onCloseAutoFocus={(event) => {
+              const to = returnTo()
+              if (to?.isConnected) {
+                event.preventDefault()
+                to.focus()
+              }
+            }}
+            className="mx-4 my-auto w-full max-w-md rounded-xl border bg-background p-6 shadow-lg outline-none"
+          >
+            <div className="mb-4 flex items-start justify-between">
+              <DialogPrimitive.Title className="text-lg font-bold text-ink">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Close
+                disabled={registering}
+                className="-m-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                <X className="size-5" aria-hidden="true" />
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
             </div>
-          )}
-          {member.uscf_rating != null && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Rating</span>
-              <span className="font-medium">{member.uscf_rating}</span>
-            </div>
-          )}
-          <div className="flex justify-between border-t pt-2">
-            <span className="text-muted-foreground">Section</span>
-            <span className="font-medium">{selectedSection}</span>
-          </div>
-          {byeRounds.length > 0 && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Bye rounds</span>
-              <span className="font-medium">{byeRounds.map((r) => `Rd ${r}`).join(', ')}</span>
-            </div>
-          )}
-          {grade && (
-            <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">Confirmed</span>
-              <span className="text-right font-medium">{grade}</span>
-            </div>
-          )}
-          {!waitlist && <PriceLines price={price} />}
-        </div>
-        {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
-        <div className="flex gap-3">
-          <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={registering}>
-            Cancel
-          </Button>
-          <Button type="button" className={cn('flex-1', goldBtn)} onClick={onConfirm} disabled={registering}>
-            {registering ? 'Submitting…' : waitlist ? 'Join waitlist' : 'Confirm'}
-          </Button>
-        </div>
-      </div>
-    </div>
+            <DialogPrimitive.Description className="mb-4 text-sm text-muted-foreground">
+              {waitlist ? 'Waitlist for' : 'Registering for'} <span className="font-medium text-foreground">{tournament.name}</span>.
+              {waitlist && ' You won\'t be charged unless the director offers you a spot.'}
+            </DialogPrimitive.Description>
+              <div className="mb-4 space-y-2 rounded-lg border bg-muted/30 p-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Name</span>
+                  <span className="font-medium">{member.full_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Email</span>
+                  <span className="font-medium">{member.email}</span>
+                </div>
+                {member.uscf_id && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">US Chess ID</span>
+                    <span className="font-medium">{member.uscf_id}</span>
+                  </div>
+                )}
+                {member.uscf_rating != null && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Rating</span>
+                    <span className="font-medium">{member.uscf_rating}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t pt-2">
+                  <span className="text-muted-foreground">Section</span>
+                  <span className="font-medium">{selectedSection}</span>
+                </div>
+                {byeRounds.length > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Bye rounds</span>
+                    <span className="font-medium">{byeRounds.map((r) => `Rd ${r}`).join(', ')}</span>
+                  </div>
+                )}
+                {grade && (
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">Confirmed</span>
+                    <span className="text-right font-medium">{grade}</span>
+                  </div>
+                )}
+                {!waitlist && <PriceLines price={price} />}
+              </div>
+              {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
+              <div className="flex gap-3">
+                <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={registering}>
+                  Cancel
+                </Button>
+                <Button type="button" className={cn('flex-1', goldBtn)} onClick={onConfirm} disabled={registering}>
+                  {registering ? 'Submitting…' : waitlist ? 'Join waitlist' : 'Confirm'}
+                </Button>
+              </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Overlay>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   )
 }
 
@@ -271,6 +305,10 @@ export function TournamentDetailPage() {
   const [registering, setRegistering] = useState(false)
   const [registerError, setRegisterError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
+  // The button that opened the confirmation dialog, and the "Registration submitted" box that replaces the form once
+  // the entry is sent: the focus goes back to one of them when the dialog closes.
+  const modalOpener = useRef<HTMLElement | null>(null)
+  const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
   const [confirmation, setConfirmation] = useState<{
     message: string; paymentUrl: string | null; section: string
@@ -335,6 +373,9 @@ export function TournamentDetailPage() {
     if (problem) { setRegisterError(problem); return }
     setRegisterError(null)
     refreshNow()
+    const submitter = (e.nativeEvent as SubmitEvent).submitter
+    modalOpener.current = submitter instanceof HTMLElement ? submitter
+      : document.activeElement instanceof HTMLElement ? document.activeElement : null
     setShowModal(true)
   }
 
@@ -566,6 +607,7 @@ export function TournamentDetailPage() {
           waitlist={isFull}
           onConfirm={handleConfirmRegistration}
           onCancel={() => { setShowModal(false); setRegisterError(null) }}
+          returnTo={() => submittedBox.current ?? modalOpener.current}
           registering={registering}
           error={registerError}
         />
@@ -1020,7 +1062,7 @@ export function TournamentDetailPage() {
                 {/* Registration open form */}
                 {!myRegistration && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
                   confirmation ? (
-                    <div className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4">
+                    <div ref={submittedBox} tabIndex={-1} className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4 outline-none">
                       <div className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 size-5 flex-shrink-0 text-ok-700" />
                         <div>

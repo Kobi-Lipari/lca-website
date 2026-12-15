@@ -2,6 +2,7 @@ import type { Env } from '../../../types'
 import { handleOptions, jsonResponse, errorResponse } from '../../../utils/response'
 import { loadEvents, readEventsFilter } from '../../../utils/events/discovery'
 import { MANUAL_EVENTS_ON, readManualListing } from '../../../utils/events/external'
+import { settingOn } from '../../../utils/siteSettings'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -20,7 +21,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       WHERE (slug = ? OR id = ?) AND is_lca = 0`,
   ).bind(slug, slug).first<Record<string, string | null>>()
   // A hand-entered tournament has its own page address; only an approved one answers, and only with the switch on.
-  const manual = row || !MANUAL_EVENTS_ON ? null : await readManualListing(context.env.DB, slug)
+  const manual = row || !MANUAL_EVENTS_ON || !(await settingOn(context.env.DB, 'repEvents')) ? null : await readManualListing(context.env.DB, slug)
   const found = row ?? (manual ? { ...manual, synced_at: null } : null)
   if (!found) return errorResponse('Listing not found', 404)
 

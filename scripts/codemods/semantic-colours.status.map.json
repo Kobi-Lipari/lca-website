@@ -651,7 +651,7 @@
       "reason": "StatusDot's open dot with newLook off, which keeps today's markup to the letter (its span, its class and its title). Under the new look the dot takes bg-ok-500, the open words colour, and its words show beside it."
     },
     {
-      "file": "src/pages/TournamentManagePage.tsx",
+      "file": "src/pages/tournamentManage/ManageRegistrationTab.tsx",
       "contains": "hover:border-emerald-600/50",
       "class": "border-emerald-600",
       "opacity": ["50"],

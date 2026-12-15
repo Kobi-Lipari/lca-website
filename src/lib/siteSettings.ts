@@ -1,0 +1,121 @@
+// src/lib/siteSettings.ts
+//
+// What Admin's Site settings say the pages should draw (GET /api/site-settings), for the settings the browser draws.
+// While the siteSettings switch is off nothing is fetched and every answer is the build switch's, exactly as before.
+// With it on, the settings are read once when a page first asks, and each answer is the build switch and the setting
+// together: a setting can take away what its build switch allows, never add what it does not. Until the answer comes,
+// and if it never does, the build switch's value stands. The server enforces each setting on its own; this only keeps
+// the pages in step with it.
+import { useSyncExternalStore } from 'react'
+import { FEATURES } from '@/lib/features'
+import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
+
+export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
+export type DrawnPerEvent = 'eventDayCard' | 'live'
+
+let settings: PublicSiteSettingsResponse | null = null
+let asked = false
+const listeners = new Set<() => void>()
+
+const perEvent = (part: unknown): boolean => {
+  if (typeof part !== 'object' || part === null) return false
+  const { value, events } = part as { value?: unknown; events?: unknown }
+  return typeof value === 'string' && Array.isArray(events) && events.every((id) => typeof id === 'string')
+}
+
+/**
+ * Whether an answer has the settings' shape. Anything else (a page in its place, another endpoint's answer) counts as
+ * no answer, so each build switch stands rather than a missing setting reading as off.
+ */
+export function isSiteSettingsAnswer(answer: unknown): answer is PublicSiteSettingsResponse {
+  if (typeof answer !== 'object' || answer === null) return false
+  const read = answer as Record<string, unknown>
+  const switches: DrawnSwitch[] = ['repEvents', 'memberImport', 'feedStaleNote', 'instagram']
+  return switches.every((name) => typeof read[name] === 'boolean') && perEvent(read.eventDayCard) && perEvent(read.live)
+}
+
+function ask(): void {
+  if (asked || !FEATURES.siteSettings || typeof fetch !== 'function') return
+  asked = true
+  fetch('/api/site-settings')
+    .then((r) => (r.ok ? (r.json() as Promise<unknown>) : null))
+    .then((answer) => {
+      if (!isSiteSettingsAnswer(answer)) return
+      settings = answer
+      for (const listener of listeners) listener()
+    })
+    .catch(() => undefined)
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  ask()
+  return () => listeners.delete(listener)
+}
+
+const snapshot = () => settings
+
+/** Each drawn switch's build switch. For repEvents the page draws a rep's way in, which selfServeAdmin shows. */
+const BUILD: Record<DrawnSwitch, () => boolean> = {
+  repEvents: () => FEATURES.selfServeAdmin,
+  memberImport: () => FEATURES.memberImport,
+  feedStaleNote: () => FEATURES.feedStaleNote,
+  instagram: () => FEATURES.instagram,
+}
+
+const PER_EVENT_BUILD: Record<DrawnPerEvent, () => boolean> = {
+  eventDayCard: () => FEATURES.eventDayCard,
+  live: () => FEATURES.newLive,
+}
+
+/** A drawn switch as it works now. */
+export function siteSwitchOn(name: DrawnSwitch, read: PublicSiteSettingsResponse | null): boolean {
+  if (!BUILD[name]()) return false
+  if (!FEATURES.siteSettings || !read) return true
+  return read[name]
+}
+
+/**
+ * Whether Admin's Site settings leave a drawn switch on, its build switch aside: for a part a caller draws only when
+ * the build switch is on, so the part itself never asks the build switch again.
+ */
+export function siteAllows(name: DrawnSwitch, read: PublicSiteSettingsResponse | null): boolean {
+  if (!FEATURES.siteSettings || !read) return true
+  return read[name]
+}
+
+/** A setting chosen per event as it works now for one event, or for the site as a whole with no event named. */
+export function siteEventOn(name: DrawnPerEvent, tournamentId: string | null, read: PublicSiteSettingsResponse | null): boolean {
+  if (!PER_EVENT_BUILD[name]()) return false
+  if (!FEATURES.siteSettings || !read) return true
+  const { value, events } = read[name]
+  if (value === 'all') return true
+  if (value !== 'chosen') return false
+  return tournamentId === null ? events.length > 0 : events.includes(tournamentId)
+}
+
+/** The settings as last read, re-drawing the component when they arrive. */
+export function useSiteSettingsRead(): PublicSiteSettingsResponse | null {
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+/** Whether Admin's Site settings leave a drawn switch on, its build switch aside (siteAllows). */
+export function useSiteAllows(name: DrawnSwitch): boolean {
+  return siteAllows(name, useSiteSettingsRead())
+}
+
+/** A drawn switch, kept in step with Admin's Site settings. */
+export function useSiteSwitch(name: DrawnSwitch): boolean {
+  return siteSwitchOn(name, useSiteSettingsRead())
+}
+
+/** A setting chosen per event, for one event (or any event, with null). */
+export function useSiteEventSetting(name: DrawnPerEvent, tournamentId: string | null): boolean {
+  return siteEventOn(name, tournamentId, useSiteSettingsRead())
+}
+
+/** For tests: forget what was read. */
+export function resetSiteSettingsForTests(): void {
+  settings = null
+  asked = false
+}

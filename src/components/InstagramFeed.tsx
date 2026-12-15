@@ -17,14 +17,17 @@ import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { photoName } from '@/lib/instagram'
 import { INSTAGRAM_URL } from '@/lib/nav'
+import { useSiteAllows } from '@/lib/siteSettings'
 
 export function InstagramFeed({ limit = 6 }: { limit?: number }) {
+  // Admin's Site settings can take the section away; the caller draws it only while instagram is on.
+  const instagramOn = useSiteAllows('instagram')
   const { posts: loaded, savedAt } = useInstagramPosts(limit)
   // A picture that does not load (an old address Instagram no longer serves) takes its post out, and with none
   // left the section draws nothing, so the page never shows a row of broken pictures.
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
   const posts = loaded?.filter((post) => !broken.has(post.id)) ?? null
-  if (!posts || posts.length === 0) return null
+  if (!instagramOn || !posts || posts.length === 0) return null
 
   return (
     <section aria-labelledby="home-instagram" className="border-b border-border">

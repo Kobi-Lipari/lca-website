@@ -34,7 +34,9 @@
 //   bar beside the tab bar, with no Menu button and the current section's
 //   name on a page the Menu tab stands for; the Menu tab opening the sheet
 //   the app bar draws, above the dock, Esc, the close control and a press
-//   on the Menu tab each closing it with the focus back on the Menu tab; the
+//   on the Menu tab each closing it with the focus back on the Menu tab, and
+//   a row that opens another page leaving the focus for that page's heading;
+//   the
 //   sheet's Donate, and a sheet or a donation form whose code fails, giving
 //   the focus back there too; the app bar's Menu button back wherever the
 //   dock hides, the bar not sticky and writing no --header-h in the reflow
@@ -53,7 +55,9 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
 // siteSearch is held off here: this file reads the dock's own parts, and the Search link that siteSearch adds is read in test/a11y/search.spec.ts.
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
+// navyFamily, the navy header and footer family, is on for the site; held off here, where today's header and footer are
+// read. The family's own header and footer are read in test/unit/navy-family.test.tsx.
+const flags = vi.hoisted(() => ({ navyFamily: false, newLook: true, newNav: true, newMembership: false, myLcaRail: false, siteSearch: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -938,14 +942,15 @@ describe('the Menu tab and the sheet the app bar draws', () => {
     expect(sheetState()).toBe('shut')
   })
 
-  it('closes as a row is followed, the row\'s page opening, the focus back on the Menu tab', async () => {
+  it('closes as a row is followed, the row\'s page opening, the focus left for that page\'s heading and not given back to the Menu tab', async () => {
     drawBars('/')
     const tab = pressMenuTab()
     const sheet = await screen.findByRole('dialog', { name: 'Menu' })
     fireEvent.click(within(sheet).getByRole('link', { name: /^Scholastic/ }))
     expect(screen.getByTestId('where').textContent).toBe('/scholastic')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await waitFor(() => expect(document.activeElement).toBe(menuTab()))
+    await waitFor(() => expect(document.activeElement).toBe(document.body))
+    expect(document.activeElement).not.toBe(tab)
     expect(menuTab()).toBe(tab)
   })
 

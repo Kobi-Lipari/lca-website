@@ -34,9 +34,10 @@ const specs = readdirSync(A11Y).filter((f) => /\.spec\.ts$/.test(f)).map((f) => 
 const own = specs.filter((f) => /give-membership-[^/]*\.spec\.ts$/.test(f))
 
 describe('the Membership and Give build', () => {
-  it('is a build of its own, the a11y-on build\'s switches and newMembership, nothing else', () => {
+  it('is a build of its own, the a11y-on build\'s switches, newMembership and joinPath, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
-    expect(A11Y_MEMBERSHIP_VARIANT.flags).toBe(`${on.flags},newMembership`)
+    // joinPath, the guided join and renew path the Membership page's Join leads into, is read on this build too.
+    expect(A11Y_MEMBERSHIP_VARIANT.flags).toBe(`${on.flags},newMembership,joinPath`)
     expect(A11Y_ALL_VARIANTS.at(-2)).toBe(A11Y_MEMBERSHIP_VARIANT)
   })
 

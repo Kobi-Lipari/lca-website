@@ -10,9 +10,13 @@ import { errorResponse } from '../response'
 import { isResponse, requireAuthedMember, requireAdmin, type AuthedMember } from '../auth'
 import type { ManualScope } from '../../../domain/events/manual'
 import { getRegionalClubIds } from '../admin/permissions'
+import { settingOn, settingsApply } from '../siteSettings'
 
 /** The state every LCA club is in. */
 export const CLUB_STATE = 'LA'
+
+/** The answer to a rep while Site settings keep reps from adding events. */
+export const REPS_PAUSED_WORDS = 'Adding events is turned off for club and regional reps right now.'
 
 export async function manualScopeFor(db: D1Database, member: MemberRow): Promise<ManualScope | null> {
   if (member.role === 'lca_admin') return { kind: 'all' }
@@ -30,6 +34,9 @@ export async function requireManualEventEditor(request: Request, env: Env): Prom
   if (scope.kind === 'all') {
     const admin = await requireAdmin(request, env)
     if (isResponse(admin)) return admin
+  } else if ((await settingsApply(env.DB)) && !(await settingOn(env.DB, 'repEvents'))) {
+    // Admin's Site settings decide whether a rep may add events; an LCA admin always may.
+    return errorResponse(REPS_PAUSED_WORDS, 403)
   }
   return { ...authed, scope }
 }

@@ -34,7 +34,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: {
-      ...real.DECLARED_SWITCHES, homeV2: false,
+      ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false,
       get themeHeritage() {
         return flags.themeHeritage
       },

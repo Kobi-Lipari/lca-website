@@ -120,6 +120,7 @@ import { announcementRefusalWords } from '../../../../../../domain/mail/sendLate
 import { NEWSLETTER_MAX_EXTRA_EMAILS } from '../../../../../../domain/mail/typedAddresses'
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
+import { EMAIL_PAUSED_WORDS, emailPaused } from '../../../../../utils/siteSettings'
 
 /** The 403 for extra addresses from anyone but an LCA admin or the president, who may type them on Group email too. */
 const EXTRAS_ADMINS_ONLY = 'Only an LCA admin or the president may add extra addresses.'
@@ -140,6 +141,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
+  if (await emailPaused(context.env.DB)) return errorResponse(EMAIL_PAUSED_WORDS, 409)
 
   const named = await parseBody(context.request, newsletterSendRequestSchema)
   if (named instanceof Response) return named

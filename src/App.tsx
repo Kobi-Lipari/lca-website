@@ -37,6 +37,8 @@ const ClubReplyPage = lazy(() => import('@/pages/ClubReplyPage').then(m => ({ de
 const ClubsPage = lazy(() => import('@/pages/ClubsPage').then(m => ({ default: m.ClubsPage })))
 const ClubsIndexPage = lazy(() => import('@/pages/ClubsIndexPage').then(m => ({ default: m.ClubsIndexPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const JoinPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.JoinPage })))
+const RenewPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.RenewPage })))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
 const AccountSecurityPage = lazy(() => import('@/pages/AccountSecurityPage').then(m => ({ default: m.AccountSecurityPage })))
 const GivePage = lazy(() => import('@/pages/GivePage').then(m => ({ default: m.GivePage })))
@@ -73,6 +75,7 @@ const RunTournamentPage = lazy(() => import('@/pages/RunTournamentPage').then(m 
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const AdminHouseholdOrdersPage = lazy(() => import('@/pages/AdminHouseholdOrdersPage').then(m => ({ default: m.AdminHouseholdOrdersPage })))
+const AdminSiteSettingsPage = lazy(() => import('@/pages/AdminSiteSettingsPage').then(m => ({ default: m.AdminSiteSettingsPage })))
 const HouseholdCheckoutPage = lazy(() => import('@/pages/HouseholdCheckoutPage').then(m => ({ default: m.HouseholdCheckoutPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
 const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').then(m => ({ default: m.TournamentManagePage })))
@@ -287,6 +290,9 @@ function App() {
             {FEATURES.scanner2 && <Route path="/g/:slug" element={<SharedGamePage />} />}
             <Route path="/membership" element={FEATURES.newMembership ? <NewMembershipPage /> : <MembershipPage />} />
             <Route path="/membership/success" element={<MembershipSuccessPage />} />
+            {/* With joinPath on, the guided join and renew path (src/pages/JoinPathPage.tsx). */}
+            {FEATURES.joinPath && <Route path="/join" element={<JoinPage />} />}
+            {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />
@@ -374,6 +380,7 @@ function App() {
               </>
             )}
  <Route path="/admin/household-orders" element={<RoleProtectedRoute roles={['lca_admin']}><AdminHouseholdOrdersPage /></RoleProtectedRoute>} />
+            {FEATURES.siteSettings && <Route path="/admin/site-settings" element={<RoleProtectedRoute roles={['lca_admin']}><AdminSiteSettingsPage /></RoleProtectedRoute>} />}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
             <Route path="/admin/tournaments/:id" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><TournamentManagePage /></RoleProtectedRoute>} />
