@@ -69,7 +69,7 @@ function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
     <section aria-labelledby="champions-heading" className={BAND_PAD}>
       <div className={BAND_WIDTH}>
         <div className="text-center">
-          <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Honour roll</p>
+          <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Honor roll</p>
           <h2 id="champions-heading" style={HEADING_FONT} className={cn('mt-2 text-ink', LIGHTER_H2)}>Louisiana State Champions</h2>
         </div>
         <ul className="mx-auto mt-6 grid max-w-[560px] grid-cols-2 gap-x-4 gap-y-5 min-[601px]:grid-cols-4">
