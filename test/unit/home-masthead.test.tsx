@@ -312,7 +312,7 @@ describe('the Menu sheet', () => {
     const more = document.querySelector('[data-slot="menu-sheet-more"]') as HTMLElement
     expect(within(more).queryByText('Donate')).toBeNull()
     expect(within(more).queryByText('Contact')).toBeNull()
-    expect(within(more).getByText('Website Help')).toBeTruthy()
+    expect(within(more).getByText('Website help')).toBeTruthy()
   })
 
   it('makes Donate a link to /give once the Give page exists', () => {

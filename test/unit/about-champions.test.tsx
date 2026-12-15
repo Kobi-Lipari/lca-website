@@ -207,10 +207,10 @@ describe('the archive links, the missing years card and the old addresses', () =
 
 describe('the reigning champions and the upcoming championships on the tab', () => {
   it('draw today\'s two blocks above the honor roll', async () => {
-    answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State Championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
+    answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
     await page()
     expect(screen.getByRole('heading', { name: 'Upcoming state championships' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Fixture State Championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
+    expect(screen.getByRole('link', { name: /Fixture State championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
     expect(screen.getByRole('heading', { name: /Reigning champions?/ })).toBeTruthy()
     answer.upcoming = []
   })

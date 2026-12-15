@@ -194,7 +194,7 @@ describe('the page with homeLighter on', () => {
     const root = container.firstElementChild!
     const bands = Array.from(root.children).filter((c) => c.tagName === 'SECTION')
     expect(bands.map((b) => b.getAttribute('aria-label') ?? b.querySelector('h2')?.textContent)).toEqual([
-      'Find your next game', 'Where do you want to start?', 'Coming up', 'Louisiana State Champions', 'Join the Louisiana Chess Association',
+      'Find your next game', 'Where do you want to start?', 'Coming up', 'Louisiana State champions', 'Join the Louisiana Chess Association',
     ])
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     expect(headingsIn(container)).not.toContain('News')

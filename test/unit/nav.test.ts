@@ -120,14 +120,14 @@ describe('entries: one label for each destination', () => {
 
   it('uses the one label the decided board sets for each destination, and none of the words it replaces', () => {
     const ONE_LABEL: Array<[NavId, string]> = [
-      ['stateChampions', 'State Champions'],
+      ['stateChampions', 'State champions'],
       ['contact', 'Contact'],
       ['scholastic', 'Scholastic'],
       ['clubs', 'Clubs'],
       ['facebook', 'LCA on Facebook ↗'],
-      ['boardRegions', 'Board & Regions'],
-      ['websiteHelp', 'Website Help'],
-      ['bylawsRules', 'Bylaws & Rules'],
+      ['boardRegions', 'Board and regions'],
+      ['websiteHelp', 'Website help'],
+      ['bylawsRules', 'Bylaws and rules'],
       ['minutes', 'Minutes'],
     ]
     for (const [id, label] of ONE_LABEL) expect(navLabel(id), id).toBe(label)
@@ -147,7 +147,7 @@ describe('entries: one label for each destination', () => {
       '/dashboard': ['myLca', 'family', 'myRegionClubs'],
       '/membership': ['membership', 'joinLca', 'renew'],
       '/admin': ['admin', 'adminViewOnly'],
-      // The More menu's one Governance row opens Board & Regions, the first governance page (decision 121).
+      // The More menu's one Governance row opens Board and regions, the first governance page (decision 121).
       '/governance/board': ['governance', 'boardRegions'],
       '/about/board': ['governance', 'boardRegions'],
     }
@@ -310,7 +310,7 @@ describe('sections, the header and the sheet', () => {
     expect(out.join).toEqual([])
     expect(out.roles).toEqual([])
     expect(out.logOut).toEqual([])
-    expect(labels(out.more)).toEqual(['Donate', 'Contact', 'Website Help', 'LCA on Facebook ↗'])
+    expect(labels(out.more)).toEqual(['Donate', 'Contact', 'Website help', 'LCA on Facebook ↗'])
     expect(labels(out.controls)).toEqual(['Appearance'])
     // A join slot handed in for someone signed out changes nothing: they always get Join LCA in the band.
     expect(navSheet({ pathname: '/', signedIn: false, joinSlot: 'renew' }, ALL_OFF).join).toEqual([])
@@ -358,9 +358,9 @@ describe('sections, the header and the sheet', () => {
   it('opens second levels under Tournaments and Clubs, each its own page first as "All of", adding the later rows only while they are live', () => {
     const rows = (features: Features, section: string) =>
       navSheet({ pathname: '/', signedIn: false }, features).sections.find((s) => s.section === section)!.rows.map(sheetRowLabel)
-    expect(rows(ALL_OFF, 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
-    expect(rows(withOn('newTournaments'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner', 'This weekend'])
-    expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner', 'Results'])
+    expect(rows(ALL_OFF, 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+    expect(rows(withOn('newTournaments'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner', 'This weekend'])
+    expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner', 'Results'])
     expect(rows(ALL_OFF, 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club'])
     expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club'])
     // About has no level: its tile goes straight to Governance (decision 125), so it holds no rows.
@@ -453,16 +453,16 @@ describe('the footer and the trust line', () => {
   it('has four columns of entries by id, adding Calendar, Results and Suggest a club only while they are live', () => {
     const columns = (features: Features) => footerColumns(features).map((c) => [c.title, labels(c.links)])
     expect(columns(ALL_OFF)).toEqual([
-      ['Play', ['Tournaments', 'Scholastic', 'State Champions', 'Scoresheet Scanner']],
+      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
-      ['Governance', ['About LCA', 'Board & Regions', 'Bylaws & Rules', 'Minutes', 'Annual Meeting']],
+      ['Governance', ['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
-      ['Contact', [LCA_EMAIL, 'Contact', 'Membership Help', 'Website Help']],
+      ['Contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help']],
     ])
     for (const features of [ALL_OFF, ALL_ON]) expect(footerColumns(features).flatMap((c) => c.links), 'no Donate in a column').not.toContain('donate')
     const play = (features: Features) => labels(footerColumns(features)[0].links)
-    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State Champions', 'Scoresheet Scanner', 'Calendar'])
-    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State Champions', 'Scoresheet Scanner', 'Results'])
+    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Calendar'])
+    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Results'])
     expect(labels(footerColumns(withOn('newClubs'))[1].links)).toEqual(['Clubs', 'Club map', 'List or update your club', 'Suggest a club', 'News', 'LCA on Facebook ↗'])
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })
@@ -594,20 +594,20 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('groups its rows, Governance and Scoresheet Scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them under Follow LCA (decision 123)', () => {
+  it('groups its rows, Governance and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them under Follow LCA (decision 123)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
-      [null, ['Governance', 'Scoresheet Scanner']],
-      ['Get in Touch', ['Contact', 'Website Help']],
+      [null, ['Governance', 'Scoresheet scanner']],
+      ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate']],
     ])
     expect(menu.rows).toEqual(menu.groups.flatMap((g) => g.rows))
     expect(menu.rows.at(-1)).toBe('donate')
     expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
     expect(ABOUT_FOOTER_TITLE).toBe('Follow LCA')
-    // No page the governance pages' side tabs reach is a row of its own: About LCA, State Champions and Annual Meeting (decision 123).
+    // No page the governance pages' side tabs reach is a row of its own: About LCA, State champions and Annual meeting (decision 123).
     for (const id of ['aboutLca', 'stateChampions', 'annualMeeting'] as const) expect(menu.rows, id).not.toContain(id)
-    // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website Help and Donate.
+    // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website help and Donate.
     expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
     expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['scanner', 'websiteHelp', 'donate'])
     // No governance page but the one row, and the other pages are the governance page's own side navigation (decision 121).
