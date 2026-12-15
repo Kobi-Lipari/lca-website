@@ -126,18 +126,20 @@ describe('a club with only the five basics', () => {
     for (const p of document.getElementById('when-and-where')!.querySelectorAll('li p')) expect(wordsOf(p)).not.toBe('')
   })
 
-  it('the statement sits under the h1', async () => {
+  it('says how the club meets once, in When and where, and not under the h1', async () => {
     await draw()
     const h1 = screen.getByRole('heading', { level: 1 })
     const line = screen.getByText('Chess club in Example City, Louisiana · Bayou Region')
-    const meets = [...document.querySelectorAll('p')].find((p) => p.textContent === STATEMENT && !p.closest('section'))!
-    expect(meets).toBeTruthy()
     expect(h1.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(line.compareDocumentPosition(meets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // All three share the cover's block of words, before the section nav.
+    // The h1 and the city line share the cover's block of words, before the section nav.
     expect(h1.parentElement).toBe(line.parentElement)
-    expect(meets.parentElement).toBe(h1.parentElement)
-    expect(meets.compareDocumentPosition(screen.getByRole('navigation', { name: 'On this page' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line.compareDocumentPosition(screen.getByRole('navigation', { name: 'On this page' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The statement is drawn once, in the quote of When and where, and not in the cover.
+    expect([...document.querySelectorAll('p')].filter((p) => p.textContent === STATEMENT)).toEqual([])
+    const quotes = [...document.querySelectorAll('blockquote')].filter((q) => q.textContent === STATEMENT)
+    expect(quotes).toHaveLength(1)
+    expect(document.getElementById('when-and-where')!.contains(quotes[0])).toBe(true)
+    expect(screen.getAllByText(STATEMENT)).toHaveLength(1)
   })
 
   it('draws the h1 on the page\'s ground, never on the club\'s colour, which fills the cover with no words on it', async () => {

@@ -2,6 +2,7 @@
 //
 // GET   /api/admin/site-settings  the eight settings, the change log and the events a setting chosen per event can name
 // PATCH /api/admin/site-settings  { name, value, events?, reason? }  one change; the answer is the page again
+// PUT   /api/admin/site-settings  { name, value }  one page note saved, or cleared with an empty text (see onRequestPut)
 //
 // Admin's Site settings page (siteSettings). An LCA admin with the second sign-in step only, for reading and for
 // changing (requireAdmin). Both answer 404 while SITE_SETTINGS_ON is unset, before anything else.
@@ -26,12 +27,14 @@ import {
   type SettingName,
   type StoredSetting,
 } from '../../../domain/settings/siteSettings'
-import { adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
+import { adminPageNoteRequestSchema, adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
 import { auditId } from '../../utils/admin/auditId'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
 import { readNextMeeting } from '../../utils/nextMeeting'
+import { readPageNotes } from '../../utils/pageNotes'
+import { PAGE_NOTE_NAMES, PAGE_NOTE_WORDS, cleanPageNote, isPageNoteName, pageNoteKey, pageNoteWords } from '../../../domain/settings/pageNotes'
 import {
   buildSwitch,
   clearSiteSettingsCache,
@@ -148,6 +151,19 @@ export async function sitePage(env: SiteEnv, settings: SiteSettings): Promise<Ad
     const who = byId ? ((await namesOf(db, [byId])).get(byId) ?? 'An admin') : meeting ? 'A deleted account' : null
     page.nextMeeting = { value: meeting?.value ?? null, changedAt: meeting?.changedAt ?? null, changedBy: who }
   }
+  const stored = await readPageNotes(db)
+  const noteIds = [...new Set(Object.values(stored.changed).map((c) => c?.byId).filter((id): id is string => !!id))]
+  const noteNames = await namesOf(db, noteIds)
+  page.pageNotes = PAGE_NOTE_NAMES.map((name) => {
+    const changed = stored.changed[name]
+    return {
+      name,
+      ...PAGE_NOTE_WORDS[name],
+      value: stored.notes[name],
+      changedAt: changed?.at ?? null,
+      changedBy: changed ? (changed.byId ? (noteNames.get(changed.byId) ?? 'An admin') : 'A deleted account') : null,
+    }
+  })
   return page
 }
 
@@ -224,4 +240,56 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   const after = await readSiteSettings(env.DB)
   return jsonResponse(await sitePage(env, after), 200, NO_STORE)
+}
+
+/**
+ * PUT /api/admin/site-settings  { name, value }  one page note saved, or cleared with an empty text; the answer is the
+ * page again. The page notes on the Contact and Membership pages (domain/settings/pageNotes.ts): a value is refused
+ * with 400 unless it is plain text within its limit; a change to the text already kept writes nothing; any other is
+ * written with its log row in one batch, so a change is never kept without its log row. Same guard and the same 404 as
+ * the rest of this route.
+ */
+export const onRequestPut: PagesFunction<Env> = async (context) => {
+  if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
+  const env = context.env as SiteEnv
+  const authed = await requireAdmin(context.request, env)
+  if (isResponse(authed)) return authed
+
+  const body = await parseBody(context.request, adminPageNoteRequestSchema)
+  if (body instanceof Response) return body
+  if (!isPageNoteName(body.name)) return errorResponse('That note does not exist.', 400)
+  const name = body.name
+
+  const clean = cleanPageNote(name, body.value)
+  if (clean.value === null) return errorResponse(clean.error, 400)
+  const next = clean.value
+
+  const old = (await readPageNotes(env.DB)).notes[name]
+  if (old !== next) {
+    const db = env.DB
+    const log = db
+      .prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, detail) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(
+        auditId(),
+        authed.member.id,
+        authed.member.email,
+        SITE_SETTING_ACTION,
+        PAGE_NOTE_WORDS[name].label,
+        JSON.stringify({ setting: name, from: pageNoteWords(old), to: pageNoteWords(next), events: [], reason: null }),
+      )
+    await db.batch([
+      next
+        ? db
+            .prepare(
+              `INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, datetime('now'))
+               ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+            )
+            .bind(pageNoteKey(name), next, authed.member.id)
+        : db.prepare('DELETE FROM site_settings WHERE key = ?').bind(pageNoteKey(name)),
+      log,
+    ])
+    clearSiteSettingsCache()
+  }
+
+  return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, { 'Cache-Control': 'no-store' })
 }

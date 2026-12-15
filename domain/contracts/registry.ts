@@ -197,6 +197,7 @@ import {
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
 import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
+import { adminPageNoteRequestSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
@@ -529,6 +530,8 @@ export const contracts = {
   'admin/site-settings': {
     GET: { response: adminSiteSettingsResponseSchema },
     PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
+    // One page note for the Contact and Membership pages saved, or an empty text to clear it; the answer is the page again.
+    PUT: { request: adminPageNoteRequestSchema, response: adminSiteSettingsResponseSchema },
   },
   // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
   'admin/site-settings/next-meeting': {

@@ -30,7 +30,7 @@ function allGovLinks() {
   if (FEATURES.newAbout) {
     return [
       { label: 'About LCA',        href: '/about' },
-      { label: 'Board & regions',  href: '/about/board' },
+      { label: 'Board & Regions',  href: '/about/board' },
       { label: 'Bylaws & rules',   href: '/about/bylaws' },
       { label: 'Minutes',          href: '/about/minutes' },
       { label: 'Annual Meeting',   href: '/meeting' },

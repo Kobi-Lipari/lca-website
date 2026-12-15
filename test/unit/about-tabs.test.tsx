@@ -42,7 +42,7 @@ async function site(path: string) {
   return view.container
 }
 
-const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board & regions'], ['/about/bylaws', 'Bylaws & rules'], ['/about/minutes', 'Minutes']]
+const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board & Regions'], ['/about/bylaws', 'Bylaws & rules'], ['/about/minutes', 'Minutes']]
 
 describe('the tabs', () => {
   it('are four, at their own addresses, with no Champions tab yet', () => {

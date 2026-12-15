@@ -14,7 +14,7 @@ export interface AboutTab {
 
 export const ABOUT_TABS: readonly AboutTab[] = [
   { id: 'about', label: 'About', href: '/about' },
-  { id: 'board', label: 'Board & regions', href: '/about/board' },
+  { id: 'board', label: 'Board & Regions', href: '/about/board' },
   { id: 'bylaws', label: 'Bylaws & rules', href: '/about/bylaws' },
   { id: 'minutes', label: 'Minutes', href: '/about/minutes' },
 ]

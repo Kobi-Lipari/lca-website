@@ -30,3 +30,13 @@ export async function adminSaveNextMeeting(value: NextMeetingValue | null): Prom
   })
   return handleResponse(response)
 }
+
+/** Saves one page note, or clears it with an empty text. */
+export async function adminSavePageNote(name: string, value: string): Promise<AdminSiteSettingsResponse> {
+  const response = await fetch('/api/admin/site-settings', {
+    method: 'PUT',
+    headers: await authHeaders(),
+    body: JSON.stringify({ name, value }),
+  })
+  return handleResponse(response)
+}

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE } from '@/lib/brand'
 import { navEntry } from '@/lib/nav'
+import { useContactEmail } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 
 /** The details the calendar holds for an event, in the order the listing form asks for them. */
@@ -33,6 +34,8 @@ export function RunTournamentPage() {
   usePageTitle('Run a tournament')
   const contact = navEntry('contact')
   const email = navEntry('email')
+  // The Organization details address when the owner has filled it in, else the one the site has always shown.
+  const address = useContactEmail(email.label)
   const myLca = navEntry('myLca')
   const tournaments = navEntry('tournaments')
   return (
@@ -57,7 +60,7 @@ export function RunTournamentPage() {
               <h3 className="text-base font-semibold text-ink">2. Send them to LCA</h3>
               <p className="mt-1 text-ink">
                 Use the <Link to={contact.href ?? '/'} className={LINK}>contact form</Link> or write to{' '}
-                <a href={email.href ?? ''} className={LINK}>{email.label}</a>. Say whether you are asking for the event to be sanctioned by LCA or only listed.
+                <a href={`mailto:${address}`} className={LINK}>{address}</a>. Say whether you are asking for the event to be sanctioned by LCA or only listed.
               </p>
             </li>
             <li>
