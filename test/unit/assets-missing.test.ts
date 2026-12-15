@@ -81,10 +81,14 @@ describe('HEAD', () => {
 })
 
 describe('the files that make it work', () => {
-  it('keeps the year-long rule for the hashed files, and holds no _routes.json or _redirects that would route around the handler', () => {
+  it('keeps the year-long rule for the hashed files, and holds no _redirects or _routes.json that would route around the handler', () => {
     expect(readFileSync(join(ROOT, 'public/_headers'), 'utf8')).toContain('/assets/*\n  Cache-Control: public, max-age=31536000, immutable')
-    expect(existsSync(join(ROOT, 'public/_routes.json'))).toBe(false)
     expect(existsSync(join(ROOT, 'public/_redirects'))).toBe(false)
+    // A _routes.json exists for the catch-all function (functions/[[path]].ts): it sends every address to the functions and
+    // leaves out only static files, never anything under /assets, so the handler above still answers every missing file.
+    const routes = JSON.parse(readFileSync(join(ROOT, 'public/_routes.json'), 'utf8')) as { include: string[]; exclude: string[] }
+    expect(routes.include).toEqual(['/*'])
+    expect(routes.exclude.filter((rule) => rule.startsWith('/assets'))).toEqual([])
   })
 
   it('has the handler at the one path Pages routes /assets/* to', () => {

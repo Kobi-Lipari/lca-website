@@ -35,6 +35,14 @@ export function updatedLine(on: boolean, state: { ready: boolean; stamp: string 
   return state.ready ? lastUpdatedWords(state.stamp) : null
 }
 
+/**
+ * The "Last updated" words for a page that is not one of the About tabs (newAbout off): the line only once the records
+ * have loaded and one of them has a date, so a page with no date says nothing and holds no room for it.
+ */
+export function datedLine(state: { ready: boolean; stamp: string | null }): string | undefined {
+  return state.ready && state.stamp ? lastUpdatedWords(state.stamp) : undefined
+}
+
 /** The amendments, newest first, until they have loaded; null while loading. */
 export function useAmendments(): ApiGovernanceDocument[] | null {
   const [docs, setDocs] = useState<ApiGovernanceDocument[] | null>(null)

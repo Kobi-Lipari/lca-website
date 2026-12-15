@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Plus } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
+import { OrgDetailsBlock } from '@/components/OrgDetails'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -456,6 +457,7 @@ export function SupportPage() {
           </form>
         </div>
       )}
+      <OrgDetailsBlock className="mt-8 border-t border-hairline pt-6" />
       </div>
       </div>
     </div>

@@ -16,6 +16,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { FamilyViewBanner } from '@/areas/households/components/FamilyViewBanner'
 import { PasswordRecoveryRedirect } from '@/components/auth/PasswordRecoveryRedirect'
 import { RouteFocus } from '@/components/RouteFocus'
+import { DonateFromAddress } from '@/components/DonateFromAddress'
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
@@ -59,6 +60,9 @@ const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.N
 const NewsFeedPage = lazy(() => import('@/pages/NewsFeedPage').then(m => ({ default: m.NewsFeedPage })))
 const ResultsPage = lazy(() => import('@/pages/ResultsPage').then(m => ({ default: m.ResultsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('@/pages/TermsPage').then(m => ({ default: m.TermsPage })))
+const AccessibilityPage = lazy(() => import('@/pages/AccessibilityPage').then(m => ({ default: m.AccessibilityPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const GameReviewPage = lazy(() => import('@/pages/GameReviewPage').then(m => ({ default: m.GameReviewPage })))
 const MyCardPage = lazy(() => import('@/pages/MyCardPage').then(m => ({ default: m.MyCardPage })))
@@ -243,6 +247,7 @@ function App() {
     <PageFrame chrome={chrome}>
       {/* A new page starts at the top, with the focus on its heading (src/components/RouteFocus.tsx). */}
       <RouteFocus />
+      <DonateFromAddress />
       {chrome && <SkipLink />}
       <PasswordRecoveryRedirect />
       <ImpersonationBanner />
@@ -298,6 +303,10 @@ function App() {
             {/* With glossary on, the page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
             {FEATURES.glossary && <Route path="/glossary" element={<GlossaryPage />} />}
             <Route path="/contact" element={<ContactPage />} />
+            {/* The three legal pages, drafts until the board approves them; with legalPages off they are not routed. */}
+            {FEATURES.legalPages && <Route path="/privacy" element={<PrivacyPage />} />}
+            {FEATURES.legalPages && <Route path="/terms" element={<TermsPage />} />}
+            {FEATURES.legalPages && <Route path="/accessibility" element={<AccessibilityPage />} />}
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -306,7 +315,8 @@ function App() {
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             {/* With newMembership on, the Give pages replace the Donate ones (WS12): /donate and /donate/success redirect, keeping the query. */}
             <Route path="/donate/success" element={FEATURES.newMembership ? <RedirectKeepingQuery to="/give/thanks" /> : <DonationSuccessPage />} />
-            {FEATURES.newMembership && <Route path="/donate" element={<RedirectKeepingQuery to="/give" />} />}
+            {/* /donate: with newMembership off, the home page with the Donate dialog open (DonateFromAddress). */}
+            <Route path="/donate" element={FEATURES.newMembership ? <RedirectKeepingQuery to="/give" /> : <Navigate to="/?donate=1" replace />} />
             {FEATURES.newMembership && <Route path="/give" element={<GivePage />} />}
             {FEATURES.newMembership && <Route path="/give/thanks" element={<GiveThanksPage />} />}
             {/* The two pages a link in optional email opens (WS16), routed whatever the switches say, so a link in

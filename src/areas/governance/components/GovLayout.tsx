@@ -188,6 +188,7 @@ export function GovLayout({
           <div className="flex gap-8">
             <GovSidebar />
             <Column className="min-w-0 flex-1">
+              {updated && <p className="mb-4 text-sm text-muted-foreground" data-slot="last-updated">{updated}</p>}
               <GovTabs />
               {children}
             </Column>

@@ -10,6 +10,7 @@ import { lazy, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaLogo } from '@/components/LcaLogo'
+import { FooterLegalRow } from '@/components/OrgDetails'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { useOnDemandPart } from '@/components/layout/headerParts'
 import { TRUST_FACTS, colophonLinks } from '@/components/layout/mastheadParts'
@@ -93,6 +94,7 @@ export function ColophonFooter() {
           )}
         </nav>
         <AppearanceControl labelId={appearanceLabel} on="light" line className="mt-3" />
+        <FooterLegalRow tone="light" className="mt-3 items-center" />
       </div>
     </footer>
   )

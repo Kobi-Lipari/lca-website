@@ -14,8 +14,9 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
+import { EMPTY_ORG_DETAILS, ORG_DETAILS_FIELD_LABELS, ORG_DETAILS_LABEL, ORG_DETAILS_LIMITS, orgDetailsEmpty, type OrgDetails } from '@domain/settings/orgDetails'
 import {
-  adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
+  adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, adminSaveOrgDetails, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
 } from '@/areas/admin/siteSettingsApi'
 
 const GROUPS = ['Email', 'Privacy', 'Events', 'Members', 'News'] as const
@@ -191,6 +192,78 @@ function NextMeetingRow({ meeting, busy, onSave }: {
   )
 }
 
+/**
+ * The organization details: legal name, status line, mailing address, contact email and an optional phone. What is filled
+ * in shows in the footer and on Contact, Run a tournament and Support; what is left empty shows nothing. The server
+ * checks the values; the fields only ask for them in the right shape.
+ */
+function OrgDetailsRow({ details, busy, onSave }: {
+  details: NonNullable<AdminSiteSettingsResponse['orgDetails']>
+  busy: boolean
+  onSave: (value: OrgDetails | null) => void
+}) {
+  const id = useId()
+  const [form, setForm] = useState<OrgDetails>({ ...EMPTY_ORG_DETAILS, ...(details.value ?? {}) })
+  const set = !orgDetailsEmpty(details.value)
+  const change = (field: keyof OrgDetails) => (e: { target: { value: string } }) => setForm((now) => ({ ...now, [field]: e.target.value }))
+  return (
+    <li className="space-y-3 p-4">
+      <div className="min-w-0 space-y-1">
+        <p className="font-semibold text-ink">{ORG_DETAILS_LABEL}</p>
+        <p id={`${id}-help`} className="text-sm text-muted-foreground">
+          Shown in the footer, and on Contact, Run a tournament and Support, only for the parts you fill in. Leave a part empty and the public site shows nothing for it. The legal name replaces &ldquo;Louisiana Chess Association&rdquo; in the copyright line.
+        </p>
+        <p className="text-sm">
+          <span className={set ? 'font-semibold text-ok' : 'font-semibold text-muted-foreground'}>{set ? 'Set' : 'Not set'}</span>
+          <span className="text-muted-foreground">
+            {details.changedAt ? `. Changed ${when(details.changedAt)} by ${details.changedBy ?? 'an admin'}.` : '. Nothing has been entered here yet.'}
+          </span>
+        </p>
+      </div>
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        aria-describedby={`${id}-help`}
+        onSubmit={(e) => { e.preventDefault(); onSave(orgDetailsEmpty(form) ? null : form) }}
+      >
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor={`${id}-legalName`} className="text-sm font-semibold">{ORG_DETAILS_FIELD_LABELS.legalName}</label>
+          <Input id={`${id}-legalName`} type="text" className="min-h-11" maxLength={ORG_DETAILS_LIMITS.legalName} value={form.legalName} disabled={busy} onChange={change('legalName')} />
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor={`${id}-statusLine`} className="text-sm font-semibold">{ORG_DETAILS_FIELD_LABELS.statusLine}</label>
+          <Input id={`${id}-statusLine`} type="text" className="min-h-11" maxLength={ORG_DETAILS_LIMITS.statusLine} value={form.statusLine} disabled={busy} onChange={change('statusLine')} aria-describedby={`${id}-statusLine-help`} />
+          <p id={`${id}-statusLine-help`} className="text-sm text-muted-foreground">One plain line, in the board&rsquo;s own words. The site never adds one for you.</p>
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor={`${id}-mailingAddress`} className="text-sm font-semibold">{ORG_DETAILS_FIELD_LABELS.mailingAddress} (up to four lines)</label>
+          <Textarea id={`${id}-mailingAddress`} rows={4} maxLength={ORG_DETAILS_LIMITS.mailingAddress} value={form.mailingAddress} disabled={busy} onChange={change('mailingAddress')} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-contactEmail`} className="text-sm font-semibold">{ORG_DETAILS_FIELD_LABELS.contactEmail}</label>
+          <Input id={`${id}-contactEmail`} type="email" className="min-h-11" maxLength={ORG_DETAILS_LIMITS.contactEmail} value={form.contactEmail} disabled={busy} onChange={change('contactEmail')} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-phone`} className="text-sm font-semibold">{ORG_DETAILS_FIELD_LABELS.phone} (optional)</label>
+          <Input id={`${id}-phone`} type="tel" className="min-h-11" maxLength={ORG_DETAILS_LIMITS.phone} value={form.phone} disabled={busy} onChange={change('phone')} />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <Button type="submit" className="min-h-11" disabled={busy}>Save {ORG_DETAILS_LABEL.toLowerCase()}</Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={busy || !set}
+            onClick={() => { setForm({ ...EMPTY_ORG_DETAILS }); onSave(null) }}
+          >
+            Clear
+            <span className="sr-only"> {ORG_DETAILS_LABEL.toLowerCase()}</span>
+          </Button>
+        </div>
+      </form>
+    </li>
+  )
+}
+
 function SettingRow({ setting, events, busy, onSave, onPause }: {
   setting: SiteSettingView
   events: AdminSiteSettingsResponse['events']
@@ -276,6 +349,19 @@ export function AdminSiteSettingsPage() {
     }
   }
 
+  async function saveOrg(value: Parameters<typeof adminSaveOrgDetails>[0]) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      setData(await adminSaveOrgDetails(value))
+      setMessage({ ok: true, text: value === null ? 'The organization details are cleared.' : 'The organization details are saved.' })
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'That did not save.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function confirmPause() {
     const pausing = pauseAsk === 'pause'
     const ok = await save(
@@ -340,6 +426,20 @@ export function AdminSiteSettingsPage() {
                   meeting={data.nextMeeting}
                   busy={busy}
                   onSave={(value) => void saveMeeting(value)}
+                />
+              </ul>
+            </section>
+          )}
+
+          {data.orgDetails && (
+            <section aria-labelledby="settings-org" className="space-y-2">
+              <h2 id="settings-org" className="text-lg font-semibold text-ink">{ORG_DETAILS_LABEL}</h2>
+              <ul className="divide-y divide-border rounded-md border border-border">
+                <OrgDetailsRow
+                  key={JSON.stringify(data.orgDetails.value)}
+                  details={data.orgDetails}
+                  busy={busy}
+                  onSave={(value) => void saveOrg(value)}
                 />
               </ul>
             </section>

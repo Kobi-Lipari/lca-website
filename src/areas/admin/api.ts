@@ -1217,7 +1217,7 @@ export interface ApiMeetingDetails {
 }
 
 /** The public page's details: only the fields that are filled in are present. */
-export async function getMeetingDetails(): Promise<{ meeting: Partial<ApiMeetingDetails> }> {
+export async function getMeetingDetails(): Promise<{ meeting: Partial<ApiMeetingDetails>; updatedAt?: string | null }> {
   const response = await fetch('/api/meeting')
   return handleResponse(response)
 }

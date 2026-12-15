@@ -27,6 +27,12 @@ export async function readMeetingDetails(db: Env['DB']): Promise<MeetingDetails>
   }
 }
 
+/** When the saved details were last changed (UTC, "YYYY-MM-DD HH:MM:SS"), or null when none are saved. */
+export async function readMeetingUpdatedAt(db: Env['DB']): Promise<string | null> {
+  const row = await db.prepare('SELECT updated_at FROM site_settings WHERE key = ?').bind(MEETING_SETTING_KEY).first<{ updated_at: string | null }>()
+  return row?.updated_at ?? null
+}
+
 /** Saves the details, or removes the row when every field is empty. */
 export async function saveMeetingDetails(db: Env['DB'], details: MeetingDetails, memberId: string): Promise<void> {
   if (Object.keys(filledMeetingDetails(details)).length === 0) {

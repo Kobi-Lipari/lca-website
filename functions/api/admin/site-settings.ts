@@ -32,6 +32,7 @@ import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
 import { readNextMeeting } from '../../utils/nextMeeting'
+import { readOrgDetails } from '../../utils/orgDetails'
 import {
   buildSwitch,
   clearSiteSettingsCache,
@@ -148,6 +149,10 @@ export async function sitePage(env: SiteEnv, settings: SiteSettings): Promise<Ad
     const who = byId ? ((await namesOf(db, [byId])).get(byId) ?? 'An admin') : meeting ? 'A deleted account' : null
     page.nextMeeting = { value: meeting?.value ?? null, changedAt: meeting?.changedAt ?? null, changedBy: who }
   }
+  const org = await readOrgDetails(db)
+  const orgBy = org?.changedById ?? null
+  const orgWho = orgBy ? ((await namesOf(db, [orgBy])).get(orgBy) ?? 'An admin') : org ? 'A deleted account' : null
+  page.orgDetails = { value: org?.value ?? null, changedAt: org?.changedAt ?? null, changedBy: orgWho }
   return page
 }
 

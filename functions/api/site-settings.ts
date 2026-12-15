@@ -12,6 +12,7 @@ import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSett
 import { switchOn } from '../../domain/settings/siteSettings'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { readNextMeeting } from '../utils/nextMeeting'
+import { readOrgDetails } from '../utils/orgDetails'
 import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
 
@@ -40,6 +41,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     } catch (err) {
       console.error('site settings: the next annual meeting could not be read', err)
     }
+  }
+  try {
+    answer.orgDetails = (await readOrgDetails(context.env.DB))?.value ?? null
+  } catch (err) {
+    console.error('site settings: the organization details could not be read', err)
   }
   return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })
 }

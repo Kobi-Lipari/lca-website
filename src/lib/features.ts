@@ -639,6 +639,14 @@ const DECLARED = {
    * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
    */
   glossary: false,
+
+  /**
+   * The Privacy, Terms and Accessibility pages at /privacy, /terms and /accessibility, and their three links in the
+   * footer's legal row. DRAFTS: the wording describes what the site's code does, but the board must read and approve it
+   * before this is turned on. Off, the three addresses are not routed (they draw "Page not found") and the footer's legal
+   * row shows the copyright line and any organization details alone. Site only: the server needs no switch.
+   */
+  legalPages: false,
 } as const
 
 /** The name of one switch. */

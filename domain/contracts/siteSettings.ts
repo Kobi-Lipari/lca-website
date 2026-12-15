@@ -3,6 +3,7 @@
 // sign-in step only, and GET /api/site-settings, what the site's pages need to know, for anyone. The names, the words
 // and the rule for whether a setting is on are in domain/settings/siteSettings.ts.
 import { z } from 'zod'
+import { ORG_DETAILS_LIMITS } from '../settings/orgDetails'
 import { MAX_CHOSEN_EVENTS, MAX_REASON, PER_EVENT_VALUES, SETTING_NAMES, SWITCH_VALUES } from '../settings/siteSettings'
 
 const settingName = z.enum(SETTING_NAMES)
@@ -50,6 +51,25 @@ export const nextMeetingSchema = z.strictObject({
   link: z.string().max(300),
 })
 
+/** The organization details as saved: each field, empty when not given. */
+export const orgDetailsSchema = z.strictObject({
+  legalName: z.string().max(ORG_DETAILS_LIMITS.legalName),
+  statusLine: z.string().max(ORG_DETAILS_LIMITS.statusLine),
+  mailingAddress: z.string().max(ORG_DETAILS_LIMITS.mailingAddress),
+  contactEmail: z.string().max(ORG_DETAILS_LIMITS.contactEmail),
+  phone: z.string().max(ORG_DETAILS_LIMITS.phone),
+})
+
+/** The setting on the admin page: its value (null when none is set) and who last changed it. */
+export const adminOrgDetailsSchema = z.strictObject({
+  value: orgDetailsSchema.nullable(),
+  changedAt: z.string().nullable(),
+  changedBy: z.string().nullable(),
+})
+
+/** One change of the organization details: a value, or null to clear them all. */
+export const adminOrgDetailsRequestSchema = z.strictObject({ value: orgDetailsSchema.nullable() })
+
 /** The setting on the admin page: its value (null when none is set) and who last changed it. */
 export const adminNextMeetingSchema = z.strictObject({
   value: nextMeetingSchema.nullable(),
@@ -66,6 +86,8 @@ export const adminSiteSettingsResponseSchema = z.strictObject({
   events: z.array(siteSettingEventSchema),
   /** The next annual meeting; left out while governanceTidy is off. */
   nextMeeting: adminNextMeetingSchema.optional(),
+  /** The organization details. */
+  orgDetails: adminOrgDetailsSchema.optional(),
 })
 
 /** One change: the setting, its new value, the chosen events for 'chosen', and the reason (required to pause email). */
@@ -88,6 +110,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   live: perEvent,
   /** The next annual meeting, or null when none is set; left out while governanceTidy is off. */
   nextMeeting: nextMeetingSchema.nullable().optional(),
+  /** The organization details, or null when none are filled in. Every field the public site draws is in it. */
+  orgDetails: orgDetailsSchema.nullable().optional(),
 })
 
 export type SiteSettingView = z.infer<typeof siteSettingSchema>
@@ -95,5 +119,7 @@ export type SiteSettingChange = z.infer<typeof siteSettingChangeSchema>
 export type AdminSiteSettingsResponse = z.infer<typeof adminSiteSettingsResponseSchema>
 export type AdminSiteSettingRequest = z.infer<typeof adminSiteSettingRequestSchema>
 export type PublicSiteSettingsResponse = z.infer<typeof publicSiteSettingsResponseSchema>
+export type OrgDetailsValue = z.infer<typeof orgDetailsSchema>
+export type AdminOrgDetails = z.infer<typeof adminOrgDetailsSchema>
 export type NextMeetingValue = z.infer<typeof nextMeetingSchema>
 export type AdminNextMeeting = z.infer<typeof adminNextMeetingSchema>

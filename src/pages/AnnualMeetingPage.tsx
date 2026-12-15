@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_MEETING_INTRO, DEFAULT_MEETING_TITLE, digitsOf, meetingWindow, type MeetingDetails } from '@domain/meeting/details'
 import { getMeetingDetails } from '@/lib/api'
+import { lastUpdatedWords } from '@/areas/governance/lastUpdated'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
 import { NextMeetingCard } from '@/areas/governance/components/NextMeetingCard'
 import { FEATURES } from '@/lib/features'
@@ -79,10 +80,12 @@ export function AnnualMeetingPage() {
   const hook = useHeritageHook()
   // undefined while the details load; {} once they are known to hold nothing (or could not be read).
   const [details, setDetails] = useState<Partial<MeetingDetails> | undefined>(undefined)
+  // When the posted details were last saved, for the page's "Last updated" line; null while none are posted.
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
     getMeetingDetails()
-      .then(({ meeting }) => { if (!cancelled) setDetails(meeting ?? {}) })
+      .then(({ meeting, updatedAt }) => { if (!cancelled) { setDetails(meeting ?? {}); setUpdatedAt(updatedAt ?? null) } })
       .catch(() => { if (!cancelled) setDetails({}) })
     return () => { cancelled = true }
   }, [])
@@ -101,6 +104,7 @@ export function AnnualMeetingPage() {
       eyebrow="Louisiana Chess Association"
       title={title}
       subtitle={details?.intro || DEFAULT_MEETING_INTRO}
+      updated={updatedAt ? lastUpdatedWords(updatedAt) : undefined}
       meta={when && countdown ? (
           <>
             <span className="flex items-center gap-1.5">
