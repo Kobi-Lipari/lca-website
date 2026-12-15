@@ -41,6 +41,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Every page and answer also carries three plain headers (below the policy line): browsers keep to https for a year (no
+# subdomains are named, because the mail records live on subdomains of their own), do not guess a file's type, and send only
+# the site's address when a link leaves it.
+#
 # Content-Security-Policy-Report-Only: every page. REPORT ONLY: the browser
 # checks each load against this list and logs what would have been blocked in
 # its console, but blocks nothing. It is built from what the site loads today:
@@ -53,3 +57,6 @@
 # govern, so Stripe is not named. See docs/security-headers.md for the plan.
 /*
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

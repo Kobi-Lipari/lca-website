@@ -1,0 +1,4 @@
+Contact: https://www.louisianachess.org/support
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://www.louisianachess.org/.well-known/security.txt
