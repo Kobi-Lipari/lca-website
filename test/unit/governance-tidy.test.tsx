@@ -6,7 +6,7 @@
 // - the Bylaws page's top: "Current bylaws, adopted <year>" with a download, then the amendments, all read from the
 //   documents; no year in the data, no year in the heading;
 // - the Minutes page's line naming the years that have none, only when some are missing;
-// - the Governance menu without State Champions, and with it while the switch is off.
+// - the Governance menu without State champions, and with it while the switch is off.
 // Every document, date and address here is made up.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -192,12 +192,12 @@ describe('the Governance menu', () => {
     return within(screen.getByRole('navigation', { name: 'Governance' })).getAllByRole('link').map((l) => l.textContent)
   }
 
-  it('drops State Champions with the switch on, and keeps the other five tabs', () => {
-    expect(labels()).toEqual(['About LCA', 'Board Members', 'Bylaws & Rules', 'Meeting Minutes', 'Annual Meeting'])
+  it('drops State champions with the switch on, and keeps the other five tabs', () => {
+    expect(labels()).toEqual(['About LCA', 'Board Members', 'Bylaws and rules', 'Meeting Minutes', 'Annual meeting'])
   })
 
-  it('keeps State Champions with the switch off', () => {
+  it('keeps State champions with the switch off', () => {
     held.tidy = false
-    expect(labels()).toContain('State Champions')
+    expect(labels()).toContain('State champions')
   })
 })

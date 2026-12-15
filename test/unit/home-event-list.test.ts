@@ -2,12 +2,16 @@
 //
 // The event list's rules (src/components/home/homeRows.ts, eventWords.ts) and the side cards' data
 // (src/components/home/sideCardData.ts), as plain functions.
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiChampion } from '@/areas/events/api'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { EVENT_FILTERS, LIST_COUNT, countWords, filterRows, listRows, listSummary, monthsWords } from '@/components/home/homeRows'
 import { eventTags, rowDates } from '@/components/home/eventWords'
 import { newestStateChampion, nextScholastic, scholasticHref, sideData, weekendHref } from '@/components/home/sideCardData'
+
+// The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-14T18:00:00Z')) })
+afterEach(() => { vi.useRealTimers() })
 
 const t = (id: string, start: string, extra: Partial<UnifiedTournament> = {}): UnifiedTournament => ({
   id, name: id, start_date: start, end_date: null, organizer: null, city: 'New Orleans', state: 'LA', venue: null, rating_system: null,

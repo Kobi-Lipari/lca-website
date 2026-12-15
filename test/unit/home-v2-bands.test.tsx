@@ -56,7 +56,7 @@ describe('Start here, with homeDoorsV2 on', () => {
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['I want to play', 'My child plays', 'I run a club or tournament'])
     for (const line of [
       'Find a game near you, from club nights to rated weekends.',
-      'Chess for students and families, kindergarten to 12th grade.',
+      'Chess for students and families, kindergarten through grade 12.',
       'List events, update your club and reach new players.',
     ]) expect(screen.getByText(line)).toBeTruthy()
   })

@@ -116,7 +116,7 @@ test("an inner page keeps the new footer with all its links: the colophon is the
   const footer = siteFooter(page)
   await expect(footer).toBeVisible()
   await expect(footer).not.toHaveAttribute('data-variant', 'colophon')
-  for (const name of ['Scoresheet Scanner', 'Club map', 'Minutes']) await expect(footer.getByRole('link', { name }).first(), name).toBeAttached()
+  for (const name of ['Scoresheet scanner', 'Club map', 'Minutes']) await expect(footer.getByRole('link', { name }).first(), name).toBeAttached()
 })
 
 test('Donate opens the donation dialog and the focus comes back to it', async ({ page }) => {

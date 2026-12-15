@@ -10,7 +10,7 @@
 // Plain code with no zod: it imports only the date format, so the site's
 // bundle can carry it. What it returns is plain text, not text made safe for
 // HTML; whatever writes it into HTML escapes it there.
-import { formatEventDates } from '../format/date'
+import { formatDate } from '../format/date'
 
 /**
  * The one line the site writes under the club's name: "Chess club in
@@ -55,9 +55,15 @@ export const ABOUT_LABELS: Readonly<Record<'cost' | 'welcome' | 'online', string
 /** The words for the two ticks of Who is welcome. */
 export const ABOUT_TICKS: Readonly<Record<'weekendPlay' | 'scholasticFriendly', string>> = { weekendPlay: 'The club plays on weekends', scholasticFriendly: 'Scholastic friendly' }
 
-/** The event's date with its weekday, and the year when it is not this year, and its last day too for an event of more than one day. */
+/**
+ * The event's date with its weekday and year, and its last day too for an event of more than one day. The year is always
+ * written here, unlike the dates of the other public pages (formatEventDate), because the page the server writes must not
+ * change with the day it is asked for.
+ */
 export function eventDates(event: { date: string; end_date: string | null }): string {
-  return formatEventDates(event.date, event.end_date)
+  const first = formatDate(event.date, { year: true })
+  if (!event.end_date || event.end_date === event.date) return first
+  return `${first} to ${formatDate(event.end_date, { year: true })}`
 }
 
 /**

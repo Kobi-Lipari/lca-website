@@ -84,10 +84,10 @@ describe('dates on the days the clocks change, and across midnight, in Central t
       event({ id: 'e-new-year', date: '2026-12-31', end_date: '2027-01-01' }),
     ] }))
     expect(eventLines(page)).toEqual([
-      'Sun, Mar 8',
-      'Sun, Nov 1',
-      'Sat, Mar 7 to Sun, Mar 8',
-      'Sat, Oct 31 to Sun, Nov 1',
+      'Sun, Mar 8, 2026',
+      'Sun, Nov 1, 2026',
+      'Sat, Mar 7, 2026 to Sun, Mar 8, 2026',
+      'Sat, Oct 31, 2026 to Sun, Nov 1, 2026',
       'Thu, Dec 31, 2026 to Fri, Jan 1, 2027',
     ])
     expect(eventDays(page)).toEqual(['2026-03-08', '2026-11-01', '2026-03-07', '2026-10-31', '2026-12-31'])
@@ -121,7 +121,7 @@ describe('dates on the days the clocks change, and across midnight, in Central t
         seen.push([eventLines(page)[0]!, eventDays(page)[0]!, newsLines(page)[0]!])
         cleanup()
       }
-      for (const lines of seen) expect(lines).toEqual(['Sun, Nov 1 to Mon, Nov 2', '2026-11-01', 'Sun, Nov 1'])
+      for (const lines of seen) expect(lines).toEqual(['Sun, Nov 1, 2026 to Mon, Nov 2, 2026', '2026-11-01', 'Sun, Nov 1'])
     } finally {
       vi.unstubAllEnvs()
     }

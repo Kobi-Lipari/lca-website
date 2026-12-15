@@ -63,10 +63,10 @@ const { visitor } = await import('./helpers/heritagePages')
 const HEADINGS: Record<string, string> = {
   '/about': 'About LCA',
   '/governance/board': 'Board & regional leadership',
-  '/governance/bylaws': 'Bylaws & Rules',
+  '/governance/bylaws': 'Bylaws and rules',
   '/governance/minutes': 'Meeting minutes',
   '/meeting': 'Annual meeting',
-  '/champions': 'State Champions',
+  '/champions': 'State champions',
 }
 /** The old addresses that send a visitor to a heritage page. */
 const REDIRECTS: Record<string, string> = {
@@ -236,7 +236,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       navigate!('/champions')
     })
-    await heading('State Champions')
+    await heading('State champions')
     expect(container.querySelector('[data-layout="heritage"]')).toBe(first)
     expect(container.querySelectorAll('[data-layout="heritage"]')).toHaveLength(1)
 

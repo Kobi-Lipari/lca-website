@@ -67,23 +67,23 @@ afterEach(() => {
 describe('the phone\'s governance tabs', () => {
   it('bring the current tab into view on load, centered across and nearest down, only for the row\'s own current tab', () => {
     draw('/meeting')
-    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { left: 0, behavior: 'smooth' } }])
+    expect(scrolled).toEqual([{ text: 'Annual meeting', options: { left: 0, behavior: 'smooth' } }])
     expect(intoView, 'scrollIntoView is never used, so the keyboard starts at the top').toBe(0)
     const tabs = screen.getByRole('navigation', { name: 'Governance' })
-    expect(within(tabs).getByRole('link', { current: 'page' }).textContent).toBe('Annual Meeting')
+    expect(within(tabs).getByRole('link', { current: 'page' }).textContent).toBe('Annual meeting')
   })
 
   it('bring the new current tab into view when the route changes', () => {
     draw('/meeting')
     scrolled.length = 0
     fireEvent.click(screen.getByRole('button', { name: 'Go to champions' }))
-    expect(scrolled.map((s) => s.text)).toEqual(['State Champions'])
+    expect(scrolled.map((s) => s.text)).toEqual(['State champions'])
   })
 
   it('do not animate with reduced motion, and still centre the tab', () => {
     reduceMotion(true)
     draw('/meeting')
-    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { left: 0, behavior: 'instant' } }])
+    expect(scrolled).toEqual([{ text: 'Annual meeting', options: { left: 0, behavior: 'instant' } }])
   })
 
   it('scroll nothing on a page that is none of the tabs', () => {

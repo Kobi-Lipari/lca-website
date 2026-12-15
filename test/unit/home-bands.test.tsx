@@ -75,7 +75,6 @@ describe('Champions band', () => {
     flags.homeChampionsV2 = true
     inRouter(<ChampionsBand rows={rows} />)
     expect(screen.getByRole('heading', { level: 2, name: 'State champions' })).toBeTruthy()
-    expect(screen.getByText('HONOR ROLL'.toLowerCase(), { exact: false, selector: 'p' })).toBeTruthy()
     expect(screen.getByText('From 1915 to today')).toBeTruthy()
     const figures = screen.getAllByRole('figure')
     expect(figures.map((f) => f.textContent)).toEqual(['2026Dr. Robert Forney', '2025Nicholas Matta, FM', '1967Jude Acers', '1923Carlos Torre Repetto'])
@@ -115,7 +114,7 @@ describe('Membership band', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Join the Louisiana Chess Association' })).toBeTruthy()
     expect(screen.getAllByRole('listitem').filter((li) => li.textContent?.startsWith('✓'))).toHaveLength(6)
     expect(screen.getByText('A vote in LCA board elections')).toBeTruthy()
-    for (const t of ['Adult18 and up$15 /yr', 'ScholasticKindergarten to grade 12$5 /yr', 'FamilyYou and up to 3 children$25 /yr', 'Senior65 and up$10 /yr']) {
+    for (const t of ['Adult18 and up$15 /yr', 'ScholasticKindergarten through grade 12$5 /yr', 'Senior65 and up$10 /yr', 'FamilyYou and up to 3 children$25 /yr']) {
       expect(screen.getAllByRole('listitem').some((li) => li.textContent === t), t).toBe(true)
     }
     expect(screen.getByRole('link', { name: 'See everything membership includes →' }).getAttribute('href')).toBe('/membership')

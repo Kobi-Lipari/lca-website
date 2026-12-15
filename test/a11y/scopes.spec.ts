@@ -102,10 +102,10 @@ const PAGES: readonly AcPage[] = [
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },
   { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Scholastic'), words(page, 'Fixture Fall Open')] },
-  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet Scanner'), words(page, 'Log in to scan a scoresheet')] },
+  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet scanner'), words(page, 'Log in to scan a scoresheet')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & regional leadership'), words(page, 'Fixture Secretary')] },
-  { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
+  { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws and rules'), words(page, 'Fixture bylaws')] },
   { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
   { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual meeting'), words(page, 'Next meeting')] },
   // With aboutChampions on (the a11y-on build) /champions leads to the Champions tab, titled Champions.

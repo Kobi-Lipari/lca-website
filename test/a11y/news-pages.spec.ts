@@ -71,18 +71,18 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(external, 'requests to hosts other than the local server').toEqual([])
     })
 
-    test(`/results in ${scheme} at ${width}: axe after a year and the State Championship chip are used`, async ({ page, external }, testInfo) => {
+    test(`/results in ${scheme} at ${width}: axe after a year and the State championship chip are used`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== NEWS, 'the results index draws on the a11y-news build only')
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
       await openDrawn(page, '/results', [heading(page, 'Results'), page.locator('main').getByText('Fixture Summer Championship').first()])
       await clean(page, 'first draw')
-      const only = page.getByRole('button', { name: 'State Championship only' })
+      const only = page.getByRole('button', { name: 'State championship only' })
       await only.click()
       await expect(page).toHaveURL(/[?&]type=championship(?:&|$)/)
       await expect(only).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByText('No State Championship results for this year yet.').or(page.locator('main').getByText('Fixture Summer Championship').first())).toBeVisible()
-      await clean(page, 'the State Championship chip on')
+      await expect(page.getByText('No State championship results for this year yet.').or(page.locator('main').getByText('Fixture Summer Championship').first())).toBeVisible()
+      await clean(page, 'the State championship chip on')
       expect(external, 'requests to hosts other than the local server').toEqual([])
     })
   }

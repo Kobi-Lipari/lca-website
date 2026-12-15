@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The results index (WS10): a year's finished events with their winners, each
-// linking to the event's own results page; the year and State Championship
+// linking to the event's own results page; the year and State championship
 // chips written to the address; and its empty, loading and failed states in
 // words. The server's answers are made up and given here.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -16,7 +16,7 @@ const { ResultsPage } = await import('@/pages/ResultsPage')
 const ANSWER = {
   events: [
     { id: 'e2', name: 'Fall Sample Open', date: '2026-10-10', end_date: null, location: 'Kenner, LA', is_state_championship: 0, winners: [], winners_line: 'Open: Jordan Sample' },
-    { id: 'e1', name: 'Sample State Championship', date: '2026-05-02', end_date: '2026-05-03', location: 'Lafayette, LA', is_state_championship: 1, winners: [], winners_line: 'Open: Avery Sample · Under 1200: Casey Example' },
+    { id: 'e1', name: 'Sample State championship', date: '2026-05-02', end_date: '2026-05-03', location: 'Lafayette, LA', is_state_championship: 1, winners: [], winners_line: 'Open: Avery Sample · Under 1200: Casey Example' },
   ],
   years: [2026, 2025],
   year: 2026,
@@ -52,7 +52,7 @@ describe('the results index', () => {
     fireEvent.click(screen.getByRole('button', { name: '2025' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/results?year=2025'))
     await waitFor(() => expect(api.getResults).toHaveBeenLastCalledWith({ year: 2025, championshipOnly: false }))
-    fireEvent.click(screen.getByRole('button', { name: 'State Championship only' }))
+    fireEvent.click(screen.getByRole('button', { name: 'State championship only' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/results?year=2025&type=championship'))
     await waitFor(() => expect(api.getResults).toHaveBeenLastCalledWith({ year: 2025, championshipOnly: true }))
   })
@@ -61,7 +61,7 @@ describe('the results index', () => {
     open('/results?year=2025&type=championship')
     await screen.findByRole('group', { name: 'Year' })
     expect(api.getResults).toHaveBeenLastCalledWith({ year: 2025, championshipOnly: true })
-    expect(screen.getByRole('button', { name: 'State Championship only' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'State championship only' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('says so in words when there is nothing, and when it cannot load', async () => {
