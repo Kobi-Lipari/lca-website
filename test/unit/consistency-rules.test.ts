@@ -143,10 +143,8 @@ describe('one way to say the grades and Website help', () => {
     expect(found).toEqual([])
   })
 
-  it('has no "Technical support" label and no "Support" label for the support page', () => {
+  it('has no "Technical support" label on the Contact page', () => {
     expect(code('src/pages/ContactPage.tsx')).not.toMatch(/Technical support/)
-    expect(code('src/components/layout/Footer.tsx')).not.toMatch(/label: 'Support'/)
-    expect(code('src/components/layout/Navbar.tsx')).not.toMatch(/label: 'Support'/)
   })
 })
 

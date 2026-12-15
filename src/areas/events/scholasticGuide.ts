@@ -71,7 +71,7 @@ export interface GradeBand {
 export const GRADE_BANDS: readonly GradeBand[] = [
   { id: 'k-5', label: 'K-5', hue: 'coral', note: 'Kindergarten through 5th grade' },
   { id: '6-8', label: '6-8', hue: 'mint', note: '6th through 8th grade' },
-  { id: '9-12', label: '9-12', hue: 'sky', note: '9th through 12th grade' },
+  { id: '9-12', label: '9-12', hue: 'sky', note: 'Grades 9 through 12' },
   { id: 'k-12', label: 'K-12', hue: 'grape', note: 'Any grade, kindergarten through grade 12' },
 ]
 
