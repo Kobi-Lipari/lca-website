@@ -14,6 +14,9 @@ import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payme
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
 
+/** Pay now for an entry that has been withdrawn. */
+export const WITHDRAWN = 'This entry has been withdrawn, so nothing is due for it. Ask the tournament director to reinstate it first.'
+
 /** Pay now for an entry that belongs to a household order that is waiting for payment or being checked. */
 export const IN_ORDER = 'This entry is part of a household order. Pay for it with the order, or cancel the order first.'
 
@@ -33,6 +36,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     member_id: string
     section: string
     payment_status: string
+    withdrawn_at: string | null
   }>()
 
   if (!registration) return errorResponse('Registration not found', 404)
@@ -51,6 +55,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (registration.payment_status !== 'pending') {
     return errorResponse('This registration does not have a pending payment', 400)
   }
+
+  // A withdrawn entry is not playing, so nothing is due for it until it is reinstated.
+  if (registration.withdrawn_at) return errorResponse(WITHDRAWN, 409)
 
   // An entry in a household order is paid through its order, once: a second checkout would charge it twice.
   // A lagging migration (no orders table yet) means no order holds it.
