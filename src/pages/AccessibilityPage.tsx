@@ -4,7 +4,8 @@
 // tests hold it to: automated axe checks with the WCAG 2.0, 2.1 and 2.2 A and AA rules (test/a11y), controls of at
 // least 44 pixels, and use with a keyboard. It does not claim the site conforms to any standard in full.
 import { Link } from 'react-router-dom'
-import { LEGAL_LINK, LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LEGAL_LINK } from '@/areas/legal/legalWords'
 
 export function AccessibilityPage() {
   return (

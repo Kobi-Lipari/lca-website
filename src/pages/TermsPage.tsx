@@ -4,7 +4,8 @@
 // and registering through it. It states how the site works and what we ask of visitors; it makes no claim about the
 // association's legal status, and none about the law.
 import { Link } from 'react-router-dom'
-import { LEGAL_LINK, LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LEGAL_LINK } from '@/areas/legal/legalWords'
 
 export function TermsPage() {
   return (

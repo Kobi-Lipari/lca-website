@@ -11,14 +11,8 @@ import { Link } from 'react-router-dom'
 import { FEATURES } from '@/lib/features'
 import { useOrgDetails } from '@/lib/siteSettings'
 import { orgName } from '@domain/settings/orgDetails'
+import { LEGAL_LINKS } from '@/components/legalLinks'
 import { cn } from '@/lib/utils'
-
-/** The three legal pages in the order the footer links them. */
-export const LEGAL_LINKS = [
-  { label: 'Privacy', href: '/privacy' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'Accessibility', href: '/accessibility' },
-] as const
 
 const TARGET = 'inline-flex min-h-11 items-center underline underline-offset-4 hover:no-underline focus-visible:no-underline'
 

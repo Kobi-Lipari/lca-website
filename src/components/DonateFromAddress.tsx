@@ -11,10 +11,10 @@ import { OnDemand } from '@/components/layout/OnDemand'
 const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => ({ default: m.DonateDialog })))
 
 /** The query that asks for the dialog. */
-export const DONATE_QUERY = 'donate'
+const DONATE_QUERY = 'donate'
 
 /** Whether an address's query asks for the donation dialog. */
-export function asksForDonate(search: string): boolean {
+function asksForDonate(search: string): boolean {
   return new URLSearchParams(search).get(DONATE_QUERY) === '1'
 }
 

@@ -4,7 +4,8 @@
 // section by section; each statement below was checked against the code named in the comment above it. It makes no
 // claim about law, and none about anything the code does not do. If the code changes, this page must change with it.
 import { Link } from 'react-router-dom'
-import { LEGAL_LINK, LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
+import { LEGAL_LINK } from '@/areas/legal/legalWords'
 
 export function PrivacyPage() {
   return (
