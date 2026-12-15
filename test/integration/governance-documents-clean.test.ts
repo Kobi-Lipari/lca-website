@@ -151,3 +151,58 @@ describe('the save handlers', () => {
     expect(await stored(document.id)).toBe('<p>Original</p>')
   })
 })
+
+describe('the PDF address of a document (governanceTidy)', () => {
+  const base = { category: 'bylaws', title: 'Sample bylaws', content: '<p>Words</p>' }
+  type Stored = { id: string; file_url: string | null }
+  const stored = async (id: string) =>
+    (await env.DB.prepare('SELECT file_url FROM governance_documents WHERE id = ?').bind(id).first<{ file_url: string | null }>())?.file_url ?? null
+
+  it('create keeps a plain https address, trimmed', async () => {
+    const admin = await seedAdmin()
+    const res = await invoke(createDocument, { method: 'POST', as: admin, body: { ...base, file_url: '  https://example.org/bylaws.pdf ' } })
+    expect(res.status).toBe(201)
+    const { document } = await res.json<{ document: Stored }>()
+    expect(await stored(document.id)).toBe('https://example.org/bylaws.pdf')
+  })
+
+  it.each([
+    'http://example.org/a.pdf',
+    'javascript:alert(1)',
+    'data:application/pdf;base64,AAAA',
+    '/uploads/a.pdf',
+    'https://user:pw@example.org/a.pdf',
+    'https://example.org/a b.pdf',
+    'https://example.org/<b>.pdf',
+    `https://example.org/${'a'.repeat(500)}`,
+  ])('create refuses %s and stores nothing', async (file_url) => {
+    const admin = await seedAdmin()
+    const before = (await env.DB.prepare('SELECT COUNT(*) AS n FROM governance_documents').first<{ n: number }>())!.n
+    const res = await invoke(createDocument, { method: 'POST', as: admin, body: { ...base, file_url } })
+    expect(res.status).toBe(400)
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM governance_documents').first<{ n: number }>())!.n).toBe(before)
+  })
+
+  it('update sets, keeps and clears the address, and refuses a bad one', async () => {
+    const admin = await seedAdmin()
+    const made = await invoke(createDocument, { method: 'POST', as: admin, body: base })
+    const { document } = await made.json<{ document: Stored }>()
+    const put = (file_url: string | null) => invoke(updateDocument, { method: 'PUT', as: admin, params: { id: document.id }, body: { ...base, file_url } })
+    expect((await put('https://example.org/a.pdf')).status).toBe(200)
+    expect(await stored(document.id)).toBe('https://example.org/a.pdf')
+    expect((await put('http://example.org/a.pdf')).status).toBe(400)
+    expect(await stored(document.id)).toBe('https://example.org/a.pdf')
+    expect((await put(null)).status).toBe(200)
+    expect(await stored(document.id)).toBeNull()
+  })
+
+  it('update lets a document keep an address it already had, even one this rule would refuse', async () => {
+    const admin = await seedAdmin()
+    const made = await invoke(createDocument, { method: 'POST', as: admin, body: base })
+    const { document } = await made.json<{ document: Stored }>()
+    await env.DB.prepare('UPDATE governance_documents SET file_url = ? WHERE id = ?').bind('/legacy/bylaws.pdf', document.id).run()
+    const res = await invoke(updateDocument, { method: 'PUT', as: admin, params: { id: document.id }, body: { ...base, title: 'Renamed', file_url: '/legacy/bylaws.pdf' } })
+    expect(res.status).toBe(200)
+    expect(await stored(document.id)).toBe('/legacy/bylaws.pdf')
+  })
+})

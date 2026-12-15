@@ -58,6 +58,8 @@ vi.mock('../../functions/utils/memberCard', () => ({ MEMBER_CARD_QR_ON: true }))
 vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../functions/utils/siteSettingsSwitch')>()),
   SITE_SETTINGS_ON: true,
+  // The next annual meeting's route answers 404 to everyone while GOVERNANCE_TIDY_ON is unset; set here, the sweep holds the guard behind it.
+  GOVERNANCE_TIDY_ON: true,
 }))
 
 type Handler = Parameters<typeof invoke>[0]

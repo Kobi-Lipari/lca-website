@@ -619,6 +619,18 @@ const DECLARED = {
    * functions/utils/siteSettings.ts, and test/unit/site-settings-switch.test.ts holds the two equal.
    */
   siteSettings: true,
+
+  /**
+   * The governance pages' tidy-up (the independent design review's item 13): Bylaws opens with the current bylaws as
+   * one document with a download, amendments below as history; Minutes shows its years in order and says which years
+   * are not posted; the Annual meeting page shows the next meeting from a new "Next annual meeting" setting on Admin's
+   * Site settings page (date, time, place or link, with a Clear button), and says the meeting is held each year in
+   * early September when none is set; the Board page opens with a short paragraph on what the board does; and State
+   * Champions leaves the Governance menu (the header, the footer and the Play group still link to it). The server
+   * reads the same switch as GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
+   */
+  governanceTidy: true,
 } as const
 
 /** The name of one switch. */
@@ -658,7 +670,7 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // December 14 (the lighter homepage, the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
 // off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
 // builds that name one (the a11y-membership build names joinPath) read it on.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

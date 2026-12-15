@@ -63,7 +63,7 @@ function BaseLook({ children }: { children: ReactNode }) {
   return FEATURES.themeHeritage ? <ThemeScope scope="base">{children}</ThemeScope> : <>{children}</>
 }
 
-const emptyForm = { title: '', content: '', doc_date: '', year: '' }
+const emptyForm = { title: '', content: '', doc_date: '', year: '', filename: '', file_url: '' }
 
 /**
  * One document. On Minutes (the accordion) the title is the one control and
@@ -102,7 +102,7 @@ function DocumentCard({
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
             aria-controls={bodyId}
-            className="min-w-0 flex-1 text-left"
+            className={`min-w-0 flex-1 text-left${FEATURES.governanceTidy ? ' min-h-11' : ''}`}
           >
             <div className="flex items-center gap-2">
               <h4 className="font-semibold text-ink">{doc.title}</h4>
@@ -221,6 +221,9 @@ export function GovernanceDocuments({
       content: doc.content || '',
       doc_date: doc.doc_date || '',
       year: doc.year ? String(doc.year) : '',
+      // A document's file is kept when it is edited, as it always should have been.
+      filename: doc.filename || '',
+      file_url: doc.file_url || '',
     })
     setEditingId(doc.id)
     setAdding(true)
@@ -253,14 +256,18 @@ export function GovernanceDocuments({
   }
 
   async function handleSave() {
+    if (form.file_url.trim() && !/^https:\/\/\S+$/i.test(form.file_url.trim())) {
+      alert('PDF address must start with https:// and have no spaces.')
+      return
+    }
     setSaving(true)
     try {
       const payload = {
         category,
         title: form.title,
         content: form.content || null,
-        filename: null,
-        file_url: null,
+        filename: form.file_url.trim() ? form.filename || null : null,
+        file_url: form.file_url.trim() || null,
         doc_date: form.doc_date || null,
         year: form.year ? Number(form.year) : null,
       }
@@ -315,6 +322,22 @@ export function GovernanceDocuments({
               <div><Label className="text-xs">Title</Label><Input className="mt-1 h-11 text-sm" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></div>
               <div><Label className="text-xs">Document date</Label><Input type="date" className="mt-1 h-11 text-sm" value={form.doc_date} onChange={(e) => setForm((p) => ({ ...p, doc_date: e.target.value }))} /></div>
             </div>
+
+            {FEATURES.governanceTidy && (
+              <div>
+                <Label htmlFor={`${category}-pdf-address`} className="text-xs">PDF address (optional, an https link to the PDF)</Label>
+                <Input
+                  id={`${category}-pdf-address`}
+                  type="url"
+                  inputMode="url"
+                  maxLength={500}
+                  className="mt-1 h-11 text-sm"
+                  value={form.file_url}
+                  onChange={(e) => setForm((p) => ({ ...p, file_url: e.target.value }))}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">On the current bylaws, this shows a download button. Leave it empty for none.</p>
+              </div>
+            )}
 
             <Tabs defaultValue="write">
               <TabsList className="h-auto">

@@ -2,6 +2,7 @@ import type { Env } from '../../../types'
 import { jsonResponse } from '../../../utils/response'
 import { requireGovernanceEditor, isResponse } from '../../../utils/auth'
 import { recordAdminAction } from '../../../utils/admin/audit'
+import { FILE_URL_REFUSAL, validFileUrl } from '../../../utils/governanceFileUrl'
 import { CONTENT_REFUSAL, sanitizeDocumentHtml } from '../../../utils/richText'
 
 interface GovernanceDocumentBody {
@@ -28,9 +29,16 @@ export const onRequestPut: PagesFunction<Env> = async (ctx) => {
     content = await sanitizeDocumentHtml(body.content)
     if (content === null) return jsonResponse({ error: CONTENT_REFUSAL }, 400)
   }
+  // A new file address must be a plain https one; the address a document already has is kept as it is.
+  const fileUrl = typeof body.file_url === 'string' ? body.file_url.trim() : ''
+  if (body.file_url != null && body.file_url !== '' && typeof body.file_url !== 'string') return jsonResponse({ error: FILE_URL_REFUSAL }, 400)
+  if (fileUrl && !validFileUrl(fileUrl)) {
+    const kept = await ctx.env.DB.prepare('SELECT file_url FROM governance_documents WHERE id = ?').bind(id).first<{ file_url: string | null }>()
+    if (kept?.file_url !== fileUrl) return jsonResponse({ error: FILE_URL_REFUSAL }, 400)
+  }
   await ctx.env.DB.prepare(
     'UPDATE governance_documents SET category = ?, title = ?, content = ?, filename = ?, file_url = ?, doc_date = ?, year = ? WHERE id = ?'
-  ).bind(body.category, body.title, content || null, body.filename || null, body.file_url || null, body.doc_date || null, body.year || null, id).run()
+  ).bind(body.category, body.title, content || null, body.filename || null, fileUrl || null, body.doc_date || null, body.year || null, id).run()
   const doc = await ctx.env.DB.prepare('SELECT * FROM governance_documents WHERE id = ?').bind(id).first()
   if (!doc) return jsonResponse({ error: 'Not found' }, 404)
   await recordAdminAction(ctx.env.DB, auth.member, {

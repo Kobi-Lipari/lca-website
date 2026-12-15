@@ -6,6 +6,8 @@
 // and the PDF. The tournament rules read in the same column.
 import { useEffect, useState } from 'react'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
+import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
+import { FEATURES } from '@/lib/features'
 import { ChangeLog } from '@/areas/governance/components/ChangeLog'
 import { useAmendments } from '@/areas/governance/useLastUpdated'
 import { ContentsRail, type ContentsItem } from '@/areas/governance/components/ContentsRail'
@@ -13,9 +15,9 @@ import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getGovernanceDocuments } from '@/lib/api'
 
-const ITEMS: readonly ContentsItem[] = [
+const items = (): readonly ContentsItem[] => [
   { id: 'bylaws', label: 'Bylaws' },
-  { id: 'amendments', label: 'Proposed amendments' },
+  { id: 'amendments', label: FEATURES.governanceTidy ? 'Amendments' : 'Proposed amendments' },
   { id: 'rules', label: 'Rules and policies' },
   { id: 'tournament-rules', label: 'Tournament rules' },
   { id: 'change-log', label: 'Change log' },
@@ -25,6 +27,13 @@ const SECTIONS: readonly GovernanceSection[] = [
   { category: 'bylaws', title: 'Bylaws documents' },
   { category: 'amendments', title: 'Proposed amendments' },
   { category: 'rules', title: 'Rules & policy documents' },
+]
+
+// With governanceTidy on the current bylaws and the amendments are drawn by CurrentBylaws; the rules documents keep their list.
+const TIDY_SECTIONS: readonly GovernanceSection[] = [{ category: 'rules', title: 'Rules & policy documents' }]
+const TIDY_MANAGE: readonly GovernanceSection[] = [
+  { category: 'bylaws', title: 'Bylaws documents' },
+  { category: 'amendments', title: 'Proposed amendments' },
 ]
 
 const RULES = [
@@ -49,12 +58,25 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
   }, [])
   return (
     <div className="lg:flex lg:gap-8">
-      <ContentsRail items={ITEMS} pdf={pdf}>
+      <ContentsRail items={items()} pdf={pdf}>
         <ChangeLog docs={amendments} headingId="sheet-change-log" />
       </ContentsRail>
       <div data-heritage={hook('reader')} className="min-w-0 flex-1 space-y-10 pt-4 lg:pt-0">
         {/* The three lists load together under one line, so the page holds its height while they do. */}
         <div className="min-h-[48rem] space-y-8">
+          {FEATURES.governanceTidy ? (
+            <>
+              <CurrentBylaws />
+              <GovernanceSections sections={TIDY_SECTIONS} isAdmin={isAdmin} layout="preview" idOf={(category) => category} between={ornaments ? <ThickThinRule /> : null} />
+              {isAdmin && (
+                <section aria-labelledby="manage-bylaws" className="space-y-3 rounded-xl border border-dashed p-4">
+                  <h2 id="manage-bylaws" className="text-base font-bold text-ink">Manage bylaws documents</h2>
+                  <p className="text-sm text-muted-foreground">To offer a PDF download, first host the PDF somewhere that gives it an https link, then edit the current bylaws document and fill in its PDF address with that link. With no PDF address there is no download button.</p>
+                  <GovernanceSections sections={TIDY_MANAGE} isAdmin layout="preview" />
+                </section>
+              )}
+            </>
+          ) : (
           <GovernanceSections
             sections={SECTIONS}
             isAdmin={isAdmin}
@@ -62,6 +84,7 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
             idOf={(category) => category}
             between={ornaments ? <ThickThinRule /> : null}
           />
+          )}
         </div>
         {ornaments && <ThickThinRule />}
         <section id="tournament-rules" className="space-y-4 text-sm leading-relaxed text-muted-foreground">

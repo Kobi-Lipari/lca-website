@@ -3,6 +3,7 @@ import type { Env } from '../../types'
 import { errorResponse, jsonResponse, parseJsonBody } from '../../utils/response'
 import { requireGovernanceEditor, isResponse } from '../../utils/auth'
 import { recordAdminAction } from '../../utils/admin/audit'
+import { FILE_URL_REFUSAL, validFileUrl } from '../../utils/governanceFileUrl'
 import { CONTENT_REFUSAL, sanitizeDocumentHtml } from '../../utils/richText'
 
 // Mirrors the frontend ApiGovernanceDocument['category'] union. The DB column
@@ -56,6 +57,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (content === null) return errorResponse(CONTENT_REFUSAL, 400)
   }
 
+  if (body.file_url != null && body.file_url !== '' && (typeof body.file_url !== 'string' || !validFileUrl(body.file_url.trim()))) {
+    return errorResponse(FILE_URL_REFUSAL, 400)
+  }
+
   const year =
     body.year != null && Number.isFinite(Number(body.year)) ? Number(body.year) : null
 
@@ -68,7 +73,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     body.title.trim(),
     content || null,
     body.filename || null,
-    body.file_url || null,
+    body.file_url?.trim() || null,
     body.doc_date || null,
     year,
   ).run()

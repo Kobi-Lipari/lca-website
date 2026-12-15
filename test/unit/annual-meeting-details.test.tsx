@@ -13,6 +13,11 @@ const api = vi.hoisted(() => ({
   adminSaveMeetingDetails: vi.fn(),
 }))
 vi.mock('@/lib/api', () => api)
+// On since the governance tidy-up's switch-on; held off here, so the page is as it was. test/unit/governance-tidy.test.tsx holds it with it on.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, governanceTidy: false } }
+})
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }))
 
 import { EMPTY_MEETING } from '@domain/meeting/details'
