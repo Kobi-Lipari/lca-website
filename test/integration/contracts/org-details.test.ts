@@ -1,7 +1,7 @@
 // test/integration/contracts/org-details.test.ts
 //
 // The "Organization details" setting through the real handlers, on the D1 database every integration test builds from
-// the migrations: PUT /api/admin/site-settings/org-details, the page's read of it (GET /api/admin/site-settings) and the
+// the migrations: PUT /api/admin/site-settings, the page's read of it (GET /api/admin/site-settings) and the
 // public read (GET /api/site-settings). SITE_SETTINGS_ON is read through a getter on the mocked
 // functions/utils/siteSettingsSwitch. Every name and address here is made up.
 //
@@ -16,8 +16,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
-import { SITE_SETTING_ACTION, onRequestGet as adminGet } from '../../../functions/api/admin/site-settings'
-import { onRequestPut } from '../../../functions/api/admin/site-settings/org-details'
+import { SITE_SETTING_ACTION, onRequestGet as adminGet, onRequestPut } from '../../../functions/api/admin/site-settings'
 import { onRequestGet as publicGet } from '../../../functions/api/site-settings'
 import { clearSiteSettingsCache } from '../../../functions/utils/siteSettings'
 import { seedAdmin, seedMember } from '../factories'
@@ -34,7 +33,7 @@ vi.mock('../../../functions/utils/siteSettingsSwitch', async (importOriginal) =>
   }
 })
 
-const PUT_RESPONSE = contracts['admin/site-settings/org-details'].PUT.response
+const PUT_RESPONSE = contracts['admin/site-settings'].PUT.response
 const GET_RESPONSE = contracts['admin/site-settings'].GET.response
 const PUBLIC_RESPONSE = contracts['site-settings'].GET.response
 

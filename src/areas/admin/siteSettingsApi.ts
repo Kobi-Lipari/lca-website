@@ -33,7 +33,7 @@ export async function adminSaveNextMeeting(value: NextMeetingValue | null): Prom
 
 /** Saves the organization details, or clears them all with null. */
 export async function adminSaveOrgDetails(value: OrgDetailsValue | null): Promise<AdminSiteSettingsResponse> {
-  const response = await fetch('/api/admin/site-settings/org-details', {
+  const response = await fetch('/api/admin/site-settings', {
     method: 'PUT',
     headers: await authHeaders(),
     body: JSON.stringify({ value }),

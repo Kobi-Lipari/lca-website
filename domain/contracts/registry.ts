@@ -529,11 +529,10 @@ export const contracts = {
   'admin/site-settings': {
     GET: { response: adminSiteSettingsResponseSchema },
     PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
-  },
-  // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
-  'admin/site-settings/org-details': {
+    // The "Organization details" setting: one value saved, or null to clear it; the answer is the page again.
     PUT: { request: adminOrgDetailsRequestSchema, response: adminSiteSettingsResponseSchema },
   },
+  // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
   'admin/site-settings/next-meeting': {
     PUT: { request: adminNextMeetingRequestSchema, response: adminSiteSettingsResponseSchema },
   },
