@@ -43,7 +43,7 @@ test.describe('the lighter homepage', () => {
       const root = document.querySelector('main')!.firstElementChild!
       return Array.from(root.children).map((c) => c.getAttribute('aria-label') ?? c.querySelector('h2')?.textContent ?? c.tagName)
     })
-    expect(bands).toEqual(['Find your next game', 'Where do you want to start?', 'Coming up', 'Louisiana State Champions', 'Join the Louisiana Chess Association'])
+    expect(bands).toEqual(['Find your next game', 'Where do you want to start?', 'Coming up', 'State champions', 'Join the Louisiana Chess Association'])
   })
 
   test('lists the next four events with Details and no Add to calendar', async ({ page }) => {

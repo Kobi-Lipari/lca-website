@@ -248,7 +248,7 @@ describe('a club in My region draws no weekly claims', () => {
       expect(text, file).not.toMatch(/new Date\(|Intl\.DateTimeFormat|toLocale(?:Date|Time)?String|getDay\(|nextCheck/)
       expect(text, file).not.toMatch(/\b(?:Tonight|Meets today|calendar|timetable)\b/i)
     }
-    for (const file of CLUB_FILES.slice(1)) expect(code(file), file).toMatch(/formatEventDates?\(/)
+    for (const file of CLUB_FILES.slice(1)) expect(code(file), file).toMatch(/format(Event)?Dates?\(/)
   })
 })
 

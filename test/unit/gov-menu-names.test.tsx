@@ -57,7 +57,7 @@ describe('the governance menu names', () => {
     flags.newNav = true
     const { container } = render(
       <MemoryRouter initialEntries={['/meeting']}>
-        <GovLayout title="Annual business meeting" subtitle="Open to all"><p>Body</p></GovLayout>
+        <GovLayout title="Annual meeting" subtitle="Open to all"><p>Body</p></GovLayout>
       </MemoryRouter>,
     )
     const current = Array.from(container.querySelectorAll('a[aria-current="page"]'))

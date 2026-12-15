@@ -110,7 +110,7 @@ describe('the Board page an admin edits', () => {
       fireEvent.click(add)
     })
     for (const name of ['Add seat', 'Cancel']) isTarget(screen.getByRole('button', { name }))
-    isTarget(screen.getByRole('link', { name: 'Contact us' }))
+    isTarget(screen.getByRole('link', { name: 'Contact' }))
     // Each seat's role and name, and the new seat's two.
     expect(fieldsAreTall(document)).toBeGreaterThanOrEqual(SEATS.length + 2)
   })

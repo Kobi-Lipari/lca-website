@@ -13,7 +13,7 @@ import { expect, openDrawn, test } from './support'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const BANNER = {
   id: 'meeting-banner',
-  message: 'Annual business meeting: Sunday, September 5, 4:30 PM Central.',
+  message: 'Annual meeting: Sunday, September 5, 4:30 PM Central.',
   linkUrl: 'https://example.zoom.us/my/lcasample',
   linkLabel: 'Join the meeting',
   tone: 'gold',

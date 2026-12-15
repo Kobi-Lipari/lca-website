@@ -38,7 +38,7 @@ const draw = () => render(<MemoryRouter><ScholasticParents /></MemoryRouter>)
 describe('the Scholastic page for parents', () => {
   it('has the heading, the line for parents and seven jump links in page order', async () => {
     draw()
-    expect(screen.getByRole('heading', { level: 1, name: 'Scholastic chess' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Scholastic' })).toBeTruthy()
     expect(screen.getByText('For parents of K-12 players')).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'On this page' })
     const links = within(nav).getAllByRole('link')

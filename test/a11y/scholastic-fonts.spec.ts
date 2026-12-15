@@ -20,7 +20,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, openDrawn, test } from './support'
 
 const ON = 'a11y-scholastic'
-const heading = (page: import('@playwright/test').Page) => page.getByRole('heading', { level: 1, name: 'Scholastic chess' })
+const heading = (page: import('@playwright/test').Page) => page.getByRole('heading', { level: 1, name: 'Scholastic' })
 
 test.describe('the scholastic faces', () => {
   test('are not fetched by /, and are fetched by /scholastic', async ({ page }, testInfo) => {

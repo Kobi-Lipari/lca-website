@@ -39,7 +39,7 @@ for (const scheme of ['light', 'dark'] as const) {
       page.on('pageerror', (e) => errors.push(e.message))
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
-      await openDrawn(page, '/news', [heading(page, 'News & stories'), page.locator('main').getByText('Fixture notice: the annual meeting moves online').first()])
+      await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture notice: the annual meeting moves online').first()])
       await clean(page, 'first draw')
 
       // The chips: the seeded stories carry the categories board and results; a chip writes the address and says it is on.
@@ -92,7 +92,7 @@ test('/news draws no Facebook script or frame, and links to Facebook as links', 
   test.skip(testInfo.project.name !== NEWS, 'the News page draws on the a11y-news build only')
   const hosts: string[] = []
   page.on('request', (r) => hosts.push(new URL(r.url()).hostname))
-  await openDrawn(page, '/news', [heading(page, 'News & stories'), page.locator('main').getByText('Fixture Facebook post: open tonight.').first()])
+  await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture Facebook post: open tonight.').first()])
   expect(await page.locator('iframe, script[src*="facebook"], script[src*="fbcdn"]').count()).toBe(0)
   expect(hosts.filter((h) => /facebook|fbcdn|fb\.com/.test(h))).toEqual([])
   const mark = page.locator('main').getByRole('link', { name: 'From our Facebook page ↗' })

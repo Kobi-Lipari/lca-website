@@ -59,7 +59,7 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { level:
 const words = (page: Page, text: string | RegExp) => page.locator('main').getByText(text).first()
 
 const PAGES: readonly NewsPage[] = [
-  { route: '/news', drawn: (page) => [heading(page, 'News & stories'), words(page, 'Fixture notice: the annual meeting moves online'), words(page, 'Fixture Facebook post: open tonight.'), words(page, 'Fixture Summer Championship')] },
+  { route: '/news', drawn: (page) => [heading(page, 'News'), words(page, 'Fixture notice: the annual meeting moves online'), words(page, 'Fixture Facebook post: open tonight.'), words(page, 'Fixture Summer Championship')] },
   { route: '/news/fixture-summer-recap', drawn: (page) => [heading(page, 'Fixture Summer Championship recap'), words(page, 'Avery Fixture won with')] },
   { route: '/news/fixture-promoted-story', drawn: (page) => [heading(page, 'Fixture promoted story'), page.locator('main').getByRole('link', { name: /First posted on our Facebook page/ })] },
   { route: '/results', drawn: (page) => [heading(page, 'Results'), words(page, 'Fixture Summer Championship')] },

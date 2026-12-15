@@ -65,7 +65,7 @@ const HEADINGS: Record<string, string> = {
   '/governance/board': 'Board & regional leadership',
   '/governance/bylaws': 'Bylaws & Rules',
   '/governance/minutes': 'Meeting minutes',
-  '/meeting': 'Annual business meeting',
+  '/meeting': 'Annual meeting',
   '/champions': 'State Champions',
 }
 /** The old addresses that send a visitor to a heritage page. */
@@ -249,7 +249,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       navigate!('/meeting')
     })
-    const h1 = await heading('Annual business meeting')
+    const h1 = await heading('Annual meeting')
     const again = container.querySelector('[data-layout="heritage"]')
     expect(again).not.toBeNull()
     expect(again).not.toBe(first)

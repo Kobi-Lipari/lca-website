@@ -71,7 +71,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 const ID = 'c-knights'
 const CLUB_URL = `/api/admin/clubs/${ID}`
-/** A made-up club as the admin answer gives it with CLUB_KEEPERS_ON set, checked on Mon, Nov 2, 2026. */
+/** A made-up club as the admin answer gives it with CLUB_KEEPERS_ON set, checked on Mon, Nov 2. */
 const CLUB = {
   id: ID, name: 'Example Knights Club', city: 'Example City', location: 'Example Library, 1 Example Street',
   description: 'A friendly made-up club.', meeting_schedule: 'Tuesdays at 7:00 PM', contact_email: 'club@example.org',
@@ -113,6 +113,9 @@ function regionAnswer(club: Record<string, unknown> = CLUB) {
 }
 
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   window.localStorage.clear()
   asked = []
   news = NEWS
@@ -133,6 +136,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -252,7 +256,7 @@ describe('a club in My region with clubKeepers on: who may open', () => {
   it('My region\'s Open leads here by the club\'s id', async () => {
     answers['GET /api/workspace/region'] = () => json({
       clubs: [{ id: ID, name: 'Example Knights Club', city: 'Example City', region: 'Bayou Region', color: null, logoUrl: null, statement: null, lastConfirmedAt: null, lastCheckWords: 'Not checked yet', needsCheck: true, events: 2, openItems: [] }],
-      thisMonth: { nextCheck: { day: '2026-12-07', date: 'Mon, Dec 7, 2026', time: '8:00 AM' }, checked: 0, notChecked: 1 },
+      thisMonth: { nextCheck: { day: '2026-12-07', date: 'Mon, Dec 7', time: '8:00 AM' }, checked: 0, notChecked: 1 },
       regions: [{ region: 'Bayou Region', keepers: [] }],
     })
     open('representative', '/workspace/region')
@@ -375,7 +379,7 @@ describe('a club in My region with clubKeepers on: the page', () => {
     await page()
     await screen.findByRole('heading', { level: 2, name: 'Posted news · 1' }, { timeout: 5000 })
     // Its date with its weekday, and Delete named with the news it deletes.
-    expect(screen.getByText('Sat, Nov 7, 2026')).toBeTruthy()
+    expect(screen.getByText('Sat, Nov 7')).toBeTruthy()
     const remove = screen.getByRole('button', { name: 'Delete: Example club night' })
     expect(remove.closest('div[class*="min-h-11"]')).not.toBeNull()
     // Post: the same three values to the same endpoint, then the list the server answers.
@@ -426,8 +430,8 @@ describe('a club in My region with clubKeepers on: the page', () => {
     const list = screen.getByRole('heading', { level: 2, name: 'Events' }).closest('section') as HTMLElement
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
-      'Example Knights OpenSat, Dec 5, 2026 to Sun, Dec 6, 2026Upcoming · Registration openEvent page',
-      'Example Autumn SwissSat, Oct 24, 2026Finished · Registration closedEvent page',
+      'Example Knights OpenSat, Dec 5 to Sun, Dec 6Upcoming · Registration openEvent page',
+      'Example Autumn SwissSat, Oct 24Finished · Registration closedEvent page',
     ])
     // A representative a seat alone admits manages no event, so each listed event leads to its public page.
     expect(within(rows[0]).getByRole('link', { name: 'Event page: Example Knights Open' }).getAttribute('href')).toBe('/tournaments/t-open')

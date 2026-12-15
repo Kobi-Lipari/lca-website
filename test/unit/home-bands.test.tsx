@@ -74,7 +74,7 @@ describe('Champions band', () => {
   it('draws the honor roll with it on: four portraits, big years and decade links to the champions page', () => {
     flags.homeChampionsV2 = true
     inRouter(<ChampionsBand rows={rows} />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Louisiana State Champions' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'State champions' })).toBeTruthy()
     expect(screen.getByText('HONOR ROLL'.toLowerCase(), { exact: false, selector: 'p' })).toBeTruthy()
     expect(screen.getByText('From 1915 to today')).toBeTruthy()
     const figures = screen.getAllByRole('figure')

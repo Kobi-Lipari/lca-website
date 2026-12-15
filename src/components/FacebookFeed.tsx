@@ -70,10 +70,6 @@ function postText(post: FacebookFeedPost): string {
   return host ? `Shared a link from ${host}` : 'Shared a link'
 }
 
-function formatDate(iso: string): string {
-  return formatEventDate(iso)
-}
-
 function useFacebookPosts(limit: number) {
   const [posts, setPosts] = useState<FacebookFeedPost[] | null>(null)
   const [error, setError] = useState(false)
@@ -162,7 +158,7 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6, t
                   className={PREVIEW_ROW}
                 >
                   <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
-                  <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatEventDate(post.createdAt)}</p>
                 </a>
               ))
             )}
@@ -249,7 +245,7 @@ function FullFeed({ posts }: { posts: FacebookFeedPost[] }) {
                 </span>
               )}
               <span className="flex flex-1 flex-col border-t-2 border-lca-gold p-4">
-                <span className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</span>
+                <span className="text-[11px] text-muted-foreground">{formatEventDate(post.createdAt)}</span>
                 <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink group-hover:underline">{postText(post)}</span>
               </span>
             </a>

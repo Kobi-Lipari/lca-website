@@ -79,7 +79,7 @@ async function askStandIn(page: Page) {
 
 async function openDirectory(page: Page) {
   await openDrawn(page, '/clubs', [
-    page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }),
     page.getByRole('link', { name: /^Example Bishops Club/ }),
   ])
   await page.evaluate(() => document.fonts.ready)
@@ -148,7 +148,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }] a
       await answerList(page)
       await askStandIn(page)
       await openDirectory(page)
-      expect(await page.locator('h1').allTextContents()).toEqual(['Chess clubs in Louisiana'])
+      expect(await page.locator('h1').allTextContents()).toEqual(['Clubs'])
       await expect(page.getByText('6 clubs · 5 regions · Find the nearest, or look around the whole state.', { exact: true })).toBeVisible()
       await expect(page.getByText('All 6 clubs, A to Z. Meeting times are as each club states them; confirm before a first visit.', { exact: true })).toBeVisible()
       expect(await cards(page).locator('a > span > span').allTextContents()).toEqual(A_TO_Z)
@@ -317,8 +317,8 @@ test('with no map, the list stands alone with one line, and nothing is asked of 
 test('today\'s answer draws today\'s Clubs page whole, never half a directory', async ({ page }, testInfo) => {
   onlyClubs(testInfo)
   await answerList(page, CLUBS.map((c) => ({ id: c.id, name: c.name, city: c.city, meeting_schedule: c.meeting_schedule, color: c.color, image_url: null, region: c.region, latitude: null, longitude: null })))
-  await openDrawn(page, '/clubs', [page.getByRole('heading', { level: 1, name: 'Find your chess community', exact: true }), page.getByText('Example Rooks Club').first()])
-  await expect(page.getByText('Chess clubs in Louisiana')).toHaveCount(0)
+  await openDrawn(page, '/clubs', [page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }), page.getByText('Example Rooks Club').first()])
+  await expect(page.getByText('Clubs')).toHaveCount(0)
   await expect(page.locator('[data-slot="club-directory"]')).toHaveCount(0)
 })
 
@@ -329,7 +329,7 @@ test('the server\'s own answer, in the directory\'s shape, draws the directory w
   const body = (await (await answered).json()) as { clubs: Array<{ slug?: string }> }
   expect(body.clubs.length).toBeGreaterThan(0)
   expect(body.clubs.every((c) => typeof c.slug === 'string')).toBe(true)
-  await expect(page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Clubs', exact: true })).toBeVisible()
   await expect(page.getByText(`All ${body.clubs.length} clubs, A to Z.`, { exact: false })).toBeVisible()
   expect(await cards(page).count()).toBe(body.clubs.length)
 })

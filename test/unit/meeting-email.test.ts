@@ -31,7 +31,7 @@ describe('the meeting email', () => {
 
   it('leaves out what is blank, and falls back to the default title', () => {
     const e = meetingEmail({ startsAt: DETAILS.startsAt, joinUrl: DETAILS.joinUrl }, 'invite')!
-    expect(e.subject).toMatch(/^Annual business meeting: /)
+    expect(e.subject).toMatch(/^Annual meeting: /)
     expect(e.bodyHtml).not.toContain('<ul>')
     expect(e.bodyHtml).not.toContain('Agenda')
   })

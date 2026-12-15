@@ -3543,7 +3543,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     // Kept across a change of page: News, followed from the open Community column.
     await siteFooter(page).getByRole('link', { name: 'News', exact: true }).click()
     await expect(page).toHaveURL(/\/news$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'News & updates' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible()
     await expect(siteFooter(page)).toBeVisible()
     expect(await opened(), 'kept across a change of page').toEqual(['false', 'true', 'false', 'false'])
     // From 768 pixels up: plain headings over every list, the brand block and the base line as below.
@@ -3807,7 +3807,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         ['/contact?subject=news', ''],
       ] as const
       for (const [address, words] of addresses) {
-        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
         await expect(subject, `${width}, ${address}`).toHaveValue(words)
       }
       // While on /contact, each of the footer's two links fills the subject again, over what the person wrote.
@@ -3831,7 +3831,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     only(testInfo, OFF, 'today\'s site, on a11y-off')
     const subject = page.getByLabel('Subject', { exact: true })
     for (const address of ['/contact?subject=club', '/contact?subject=membership', '/contact']) {
-      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
       await expect(subject, address).toHaveValue('')
     }
     expect(external).toEqual([])

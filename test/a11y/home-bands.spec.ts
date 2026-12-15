@@ -42,7 +42,7 @@ async function open(page: Page, width: number, scheme: 'light' | 'dark', query =
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 })
   await page.goto(`/__fixtures/home-bands${query}`)
   await expect(page.getByRole('heading', { level: 2, name: '25+ clubs, from Shreveport to Slidell' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: 'Louisiana State Champions' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'State champions' })).toBeVisible()
   // The portraits are black and white photographs: wait for them so the picture and its contrast are read.
   await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined)
 }

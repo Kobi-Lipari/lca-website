@@ -56,8 +56,8 @@ describe('what /clubs draws for an answer that is not the usual one', () => {
   it('draws today\'s Clubs page whole when even one row is today\'s, never a directory with a gap in it', async () => {
     api.getClubsFromOrigin.mockResolvedValue([WIDE, TODAY])
     draw()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find your chess community' })).toBeTruthy()
-    expect(screen.queryByText('Chess clubs in Louisiana')).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
+    expect(screen.queryByText('Clubs')).toBeNull()
   })
 })
 
@@ -70,7 +70,7 @@ describe('the words while the list is on its way', () => {
     expect(status.textContent).toBe(LOADING)
     expect(screen.queryByRole('button')).toBeNull()
     await act(async () => { answer([WIDE]) })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     expect(screen.queryByText(LOADING)).toBeNull()
   })
 

@@ -8,7 +8,7 @@ import { AboutTabs } from '@/areas/governance/components/AboutTabs'
 import { onAboutTab } from '@/areas/governance/aboutTabs'
 import { FEATURES } from '@/lib/features'
 import { chromeOn, navLabel } from '@/lib/nav'
-import { PAGES, pageTrail, type PageKey } from '@/lib/pageNames'
+import { PAGES, SECTION_STEPS, pageTrail, type PageKey } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
 /**
@@ -145,8 +145,8 @@ export function GovLayout({
   updated,
   children,
 }: {
-  /** The page's entry in src/lib/pageNames.ts, which gives its breadcrumb. */
-  page: PageKey
+  /** The page's entry in src/lib/pageNames.ts, which gives its breadcrumb; a page of the About group with none is under About LCA. */
+  page?: PageKey
   title: string
   subtitle: string
   /** The hero's gold pill, for a page that shows one; left out where the hero carries the "Since 1915" mark. */
@@ -180,7 +180,7 @@ export function GovLayout({
   const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? pageTrail(page, title)} />
+      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         {tabbed ? (
           <Column className="min-h-[40rem] min-w-0">

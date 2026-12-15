@@ -22,7 +22,7 @@ let intoView = 0
 function Page() {
   const navigate = useNavigate()
   return (
-    <GovLayout title="Annual business meeting" subtitle="Open to all">
+    <GovLayout title="Annual meeting" subtitle="Open to all">
       <button type="button" onClick={() => navigate('/champions')}>Go to champions</button>
     </GovLayout>
   )

@@ -103,7 +103,7 @@ const PAGES = [
   { route: '/governance/board', heading: 'Board & regional leadership', drawn: 'Fixture Secretary' },
   { route: '/governance/bylaws', heading: 'Bylaws & Rules', drawn: 'Fixture bylaws' },
   { route: '/governance/minutes', heading: 'Meeting minutes', drawn: 'Fixture board meeting minutes' },
-  { route: '/meeting', heading: 'Annual business meeting', drawn: 'Join the meeting' },
+  { route: '/meeting', heading: 'Annual meeting', drawn: 'Join the meeting' },
   { route: '/champions', heading: 'State Champions', drawn: 'Avery Fixture' },
 ] as const
 type HeritagePage = (typeof PAGES)[number]

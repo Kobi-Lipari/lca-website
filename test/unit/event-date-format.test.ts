@@ -22,7 +22,7 @@ describe('formatEventDate', () => {
 
   it('reads the current year in Central time, so New Year\'s Eve evening is still this year', () => {
     // 2027-01-01 03:00 UTC is 21:00 on December 31, 2026 in Louisiana.
-    expect(formatEventDate('2026-12-31', { now: '2027-01-01T03:00:00Z' })).toBe('Fri, Dec 31')
+    expect(formatEventDate('2026-12-31', { now: '2027-01-01T03:00:00Z' })).toBe('Thu, Dec 31')
     expect(formatEventDate('2027-01-01', { now: '2027-01-01T03:00:00Z' })).toBe('Fri, Jan 1, 2027')
   })
 
