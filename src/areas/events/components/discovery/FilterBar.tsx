@@ -212,7 +212,7 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
       </div>
 
       {/* The view buttons close the row at the right; on a phone they wrap onto the line below, 44 pixels high each. */}
-      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         {resultsOn && <ResultsButton tab={events.tab} onChange={(tab) => onChange({ ...page, events: { ...events, tab, when: 'any', from: null, to: null, view: tab === 'results' ? 'list' : events.view } })} />}
         {events.tab === 'upcoming' && <ViewSwitcher view={events.view} onChange={onView} />}
       </div>
