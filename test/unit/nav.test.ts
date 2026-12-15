@@ -951,6 +951,7 @@ describe('src/lib/nav.ts itself', () => {
       "import { FEATURES, type FeatureName, type Features } from '@/lib/features'",
       "import { WORKSPACE_ROLES, canAccessAdmin, isViewOnlyAdmin, type MemberRole } from '@/areas/admin/roles'",
       "import type { Region } from '@/lib/regions'",
+      "import { PAGES } from '@/lib/pageNames'",
     ])
     expect(source).not.toMatch(/\bfetch\(|react|zod|domain\/contracts|className|#[0-9a-fA-F]{6}\b/)
   })

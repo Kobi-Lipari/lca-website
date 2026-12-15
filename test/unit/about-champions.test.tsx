@@ -57,7 +57,7 @@ async function page(path = '/about/champions') {
 
 describe('the tab row', () => {
   it('holds five tabs with the switch on and four with it off', () => {
-    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Champions'])
+    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
     expect(tabOf('/about/champions')?.id).toBe('champions')
     flags.aboutChampions = false
     expect(aboutTabs()).toHaveLength(4)
@@ -68,7 +68,7 @@ describe('the tab row', () => {
     await page()
     const row = screen.getByRole('navigation', { name: 'About' })
     expect(row.querySelectorAll('a')).toHaveLength(5)
-    expect(row.querySelector('[aria-current="page"]')!.textContent).toBe('Champions')
+    expect(row.querySelector('[aria-current="page"]')!.textContent).toBe('State champions')
     expect(document.querySelector('[data-slot="last-updated"]')!.textContent).toBe('Last updated Mon, Sep 7, 2026')
   })
 })

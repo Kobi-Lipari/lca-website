@@ -21,8 +21,7 @@ function Plain({ title }: { title: string }) {
 const description = () => document.head.querySelector('meta[name="description"]')?.getAttribute('content') ?? null
 
 beforeEach(() => {
-  document.title = 'Louisiana Chess Association'
-  document.head.innerHTML = '<meta name="description" content="The shell\'s own words.">'
+  document.head.innerHTML = '<title>Louisiana Chess Association</title><meta name="description" content="The shell\'s own words.">'
 })
 
 afterEach(() => {
@@ -57,7 +56,7 @@ describe('usePageMeta', () => {
   })
 
   it('makes the description tag when the head has none, and takes it away again', () => {
-    document.head.innerHTML = ''
+    document.head.innerHTML = '<title>Louisiana Chess Association</title>'
     const { unmount } = render(<Page page="contact" />)
     expect(description()).toBe(PAGES.contact.description)
     unmount()

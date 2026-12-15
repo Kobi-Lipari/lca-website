@@ -57,7 +57,7 @@ describe('the list', () => {
     const rows = screen.getAllByRole('heading', { level: 3 }).filter((h) => EVENTS.some((e) => e.name === h.textContent))
     expect(rows.map((h) => h.textContent)).toEqual(EVENTS.map((e) => e.name))
     expect(screen.getByText('Sat, Jan 16 to Mon, Jan 18, 2027 · New Orleans')).toBeTruthy()
-    expect(screen.getAllByText('Sun, Jan 17 · New Orleans', { selector: 'p' })).toHaveLength(2)
+    expect(screen.getAllByText('Sun, Jan 17, 2027 · New Orleans', { selector: 'p' })).toHaveLength(2)
     const open = screen.getByRole('link', { name: 'Details for Fixture Memorial Open' })
     expect(open.getAttribute('href')).toBe('/tournaments/a')
     const partnerLink = screen.getByRole('link', { name: /Details for Fixture Youth January Meet/ })
@@ -73,7 +73,7 @@ describe('the list', () => {
     const blocks = document.querySelectorAll('[data-slot="home-date-block"]')
     expect(blocks.length).toBeGreaterThanOrEqual(5)
     const range = document.querySelector('[data-range]')!
-    expect(range.textContent).toContain('Sat, Jan 16 to Mon, Jan 18, 2027')
+    expect(range.textContent).toContain('Sat, Jan 16 to Mon, Jan 18')
     expect(range.querySelectorAll('time')).toHaveLength(2)
   })
 

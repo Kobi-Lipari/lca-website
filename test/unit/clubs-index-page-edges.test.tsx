@@ -57,7 +57,7 @@ describe('what /clubs draws for an answer that is not the usual one', () => {
     api.getClubsFromOrigin.mockResolvedValue([WIDE, TODAY])
     draw()
     expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
-    expect(screen.queryByText('Clubs')).toBeNull()
+    expect(document.querySelector('[data-slot="club-directory"]')).not.toBeNull()
   })
 })
 

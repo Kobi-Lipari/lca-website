@@ -44,7 +44,7 @@ const visitor = {
   memberLoading: false, registrations: [], signOut: async () => {},
 } as unknown as AuthContextValue
 
-const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About']
+const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About']
 
 function draw(node: React.ReactNode, path = '/tournaments') {
   return render(
@@ -143,7 +143,7 @@ describe('the navy header, with navyFamily on', () => {
     cleanup()
     const champions = ruledLinks().find((link) => link.id === 'stateChampions')!
     draw(<Navbar />, champions.href)
-    expect(screen.getByRole('link', { name: 'Champions' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'State champions' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: 'About' }).getAttribute('aria-current')).toBeNull()
   })
 

@@ -39,7 +39,7 @@ describe('the Scholastic page for parents', () => {
   it('has the heading, the line for parents and seven jump links in page order', async () => {
     draw()
     expect(screen.getByRole('heading', { level: 1, name: 'Scholastic' })).toBeTruthy()
-    expect(screen.getByText('For parents of K-12 players')).toBeTruthy()
+    expect(screen.getByText('For parents of players in kindergarten through grade 12')).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'On this page' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual([

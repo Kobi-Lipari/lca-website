@@ -97,7 +97,7 @@ describe('the homepage with homeV2 on', () => {
     await waitFor(() => expect(headingsIn(container).some((h) => /clubs, from/.test(h))).toBe(true))
     const names = headingsIn(container)
     const at = (re: RegExp) => names.findIndex((h) => re.test(h))
-    const order = [/Coming up/, /Where do you want to start/, /^News$/, /clubs, from/, /Louisiana State champions/, /Join the Louisiana Chess Association/].map(at)
+    const order = [/Coming up/, /Where do you want to start/, /^News$/, /clubs, from/, /State champions/, /Join the Louisiana Chess Association/].map(at)
     expect(order.every((i) => i >= 0), names.join(' | ')).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(container.querySelector('[data-slot="home-top"]')).not.toBeNull()

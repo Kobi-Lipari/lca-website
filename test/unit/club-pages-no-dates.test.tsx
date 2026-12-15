@@ -219,7 +219,7 @@ describe('a club in My region draws no weekly claims', () => {
   it('shows as full dates only the event\'s and the news post\'s, each with its weekday, and as a month only the stamp of its last check', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
-    const fullDates = (words: string) => [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}, \d{4}\b/g)].map((m) => m[0])
+    const fullDates = (words: string) => [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}(?:, \d{4})?\b/g)].map((m) => m[0])
     const months = (words: string) => [...words.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}\b/g)].map((m) => m[0])
     let words = await drawClub('events')
     expect(fullDates(words)).toEqual(['Sat, Dec 5'])
@@ -227,7 +227,7 @@ describe('a club in My region draws no weekly claims', () => {
     expect(words).toContain('Example City · Bayou Region · Checked Nov 2026')
     cleanup()
     words = await drawClub('news')
-    expect(fullDates(words)).toEqual(['Sat, Nov 7'])
+    expect(fullDates(words)).toEqual(['Sat, Nov 7, 2026'])
     cleanup()
     // Years later the stamp says how long ago the check was, and no other date moves or appears.
     vi.setSystemTime(new Date('2031-03-04T15:00:00Z'))

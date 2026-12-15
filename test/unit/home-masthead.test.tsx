@@ -93,7 +93,7 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['Champions', '/champions'],
+      ['State champions', '/champions'],
       ['Membership', '/membership'],
       ['About', '/about'],
     ])
@@ -113,10 +113,10 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['Champions', '/champions'],
+      ['State champions', '/champions'],
       ['Membership', '/membership'],
-      ['Board', '/governance/board'],
-      ['Bylaws', '/governance/bylaws'],
+      ['Board and regions', '/governance/board'],
+      ['Bylaws and rules', '/governance/bylaws'],
       ['Contact', '/contact'],
       ['Donate', null],
     ])
@@ -145,7 +145,7 @@ describe('the masthead', () => {
     expect(within(header).getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login')
     expect(within(header).getByRole('button', { name: 'Donate' })).toBeTruthy()
     const nav = within(header).getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About', 'Join'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About', 'Join'])
     expect(within(nav).getByRole('link', { name: 'Join' }).className).toContain('font-bold')
     expect(within(nav).getByRole('link', { name: 'Join' }).className).toContain('text-(--hh-acct)')
   })
@@ -347,10 +347,10 @@ describe('the colophon footer', () => {
       'Clubs',
       'Scholastic',
       'News',
-      'Champions',
+      'State champions',
       'Membership',
-      'Board',
-      'Bylaws',
+      'Board and regions',
+      'Bylaws and rules',
       'Contact',
       'Donate',
     ])

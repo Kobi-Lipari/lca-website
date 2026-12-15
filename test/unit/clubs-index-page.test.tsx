@@ -61,7 +61,7 @@ describe('the page /clubs draws while the new club pages are on', () => {
     api.getClubsFromOrigin.mockResolvedValue([WIDE])
     draw()
     expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
-    expect(screen.queryByText('Clubs')).toBeNull()
+    expect(document.querySelector('[data-slot="club-directory"]')).not.toBeNull()
     expect(api.getClubsFromOrigin).toHaveBeenCalledTimes(1)
   })
 
@@ -72,7 +72,7 @@ describe('the page /clubs draws while the new club pages are on', () => {
     draw()
     expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     await screen.findByText('Example Chess Club')
-    expect(screen.queryByText('Clubs')).toBeNull()
+    expect(screen.getByText('Clubs across Louisiana host weekly meetings, lessons, and local tournaments.')).toBeTruthy()
     expect(document.querySelector('[data-slot="club-directory"]')).toBeNull()
   })
 

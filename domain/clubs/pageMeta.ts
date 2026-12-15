@@ -2,7 +2,7 @@
 //
 // A club page's title and description, as a search result and a shared link
 // show them: the title "{Club} | Louisiana Chess Association", the site's one
-// pattern for a tab title (src/lib/pageNames.ts), and the description, About's opening and then the
+// pattern for a tab title (the same as every page's), and the description, About's opening and then the
 // meeting statement, as plain text of at most 155 characters, cut at the end
 // of a word and never in the middle of one. Where About is long, About is cut
 // and the statement kept whole, so a search result still says when the club
