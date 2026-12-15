@@ -57,12 +57,17 @@ function draw(ui = <NewHome />) {
 const headingsIn = (c: HTMLElement) => Array.from(c.querySelectorAll('h2')).map((h) => h.textContent ?? '')
 
 beforeEach(() => {
+  // The events are dated from now, and the page's side card picks the ones that fall on the coming weekend, so the
+  // count of rows would change with the weekday the suite runs on. The clock is held on a Monday noon in Louisiana,
+  // when the fixtures (3, 10, 17 ... days on) all fall on Thursdays; only Date is held, the timers stay real.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
   api.clearinghouse.mockResolvedValue({ tournaments: Array.from({ length: 8 }, (_, i) => EVENT(String(i + 1), 3 + i * 7)) })
   api.posts.mockResolvedValue([POST('p1', 3)])
   api.champions.mockResolvedValue({ champions: [CHAMPION(2026), CHAMPION(2025)], upcoming: [] })
   api.clubs.mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `k${i}`, name: `Club ${i}`, city: 'Baton Rouge', meeting_schedule: '', color: null, image_url: null, region: 'Baton Rouge / East Central' })))
 })
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 describe('the lighter homepage as plain data', () => {
   it('draws the lighter homepage only with homeLighter, homeV2 and the new look all on', async () => {
