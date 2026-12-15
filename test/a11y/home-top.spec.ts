@@ -187,7 +187,7 @@ test.describe('the new top of the homepage', () => {
     await expect(panel).toContainText('Next up')
     await expect(panel).toContainText('In 5 weeks')
     await expect(panel).toContainText('Fixture Memorial Open')
-    await expect(panel).toContainText('Saturday to Monday · New Orleans · Partner event')
+    await expect(panel).toContainText('Saturday to Monday · New Orleans · Outside organizer')
     await expect(panel).toContainText('Also that weekend')
     await expect(panel.getByRole('listitem')).toHaveText(['Fixture Blitz NightSun, Jan 17', 'Fixture ScholasticSun, Jan 17'])
     await expect(panel.getByRole('link', { name: 'All 5 events →' })).toHaveAttribute('href', '/tournaments')
