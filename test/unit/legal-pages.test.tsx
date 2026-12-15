@@ -31,9 +31,7 @@ vi.mock('@/lib/siteSettings', () => ({ useOrgDetails: () => held.details }))
 
 const { FooterLegalRow, OrgDetailsBlock } = await import('@/components/OrgDetails')
 const { LEGAL_LINKS } = await import('@/components/legalLinks')
-const { PrivacyPage } = await import('@/pages/PrivacyPage')
-const { TermsPage } = await import('@/pages/TermsPage')
-const { AccessibilityPage } = await import('@/pages/AccessibilityPage')
+const { PrivacyPage, TermsPage, AccessibilityPage } = await import('@/pages/LegalPages')
 const { LEGAL_UPDATED } = await import('@/areas/legal/legalDates')
 const { DECLARED_SWITCHES } = await import('@/lib/features')
 

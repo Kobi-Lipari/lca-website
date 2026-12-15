@@ -1,8 +1,14 @@
-// src/pages/PrivacyPage.tsx
+// src/pages/LegalPages.tsx
 //
-// /privacy (legalPages, off until the board has approved the wording). A DRAFT written from what the site's code does,
-// section by section; each statement below was checked against the code named in the comment above it. It makes no
-// claim about law, and none about anything the code does not do. If the code changes, this page must change with it.
+// The Privacy, Terms and Accessibility pages (legalPages, off until the board has approved the wording), in one file so
+// the build writes one chunk for the three (scripts/check-chunks.ts counts the files). DRAFTS.
+//
+// Privacy is written from what the site's code does, section by section; each statement was checked against the code
+// named in the comment above its section, and it makes no claim about law or about anything the code does not do. If
+// the code changes, the page must change with it. Terms is short, plain terms for the website and for registering through
+// it; it makes no claim about the association's legal status and none about the law. Accessibility says only what the
+// site's own tests hold it to (axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules in test/a11y, controls of at least 44
+// pixels, use with a keyboard) and claims no full conformance.
 import { Link } from 'react-router-dom'
 import { LegalList, LegalPage, LegalSection } from '@/areas/legal/LegalPage'
 import { LEGAL_LINK } from '@/areas/legal/legalWords'
@@ -115,6 +121,98 @@ export function PrivacyPage() {
         <p>
           To see, correct or remove what we hold about you, or to ask a question about this page, write to us on the{' '}
           <Link to="/contact" className={LEGAL_LINK}>Contact page</Link>. You can unsubscribe from newsletters with the link in any of them.
+        </p>
+      </LegalSection>
+    </LegalPage>
+  )
+}
+
+export function TermsPage() {
+  return (
+    <LegalPage name="terms" title="Terms of use" subtitle="Plain-language terms for using this website and registering through it.">
+      <LegalSection id="using" title="Using the site">
+        <p>
+          This is the website of the Louisiana Chess Association (LCA). By using it you agree to these terms. Most of the site is open to everyone. Some parts need an account.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="account" title="Your account">
+        <LegalList>
+          <li>Give true details, and keep your password to yourself.</li>
+          <li>You are responsible for what is done with your account.</li>
+          <li>A parent or guardian manages a child&rsquo;s profile and registrations.</li>
+          <li>LCA may limit or close an account that is misused.</li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection id="rules" title="What we ask of you">
+        <LegalList>
+          <li>Do not use the site to send spam, to harass anyone, or to try to get into parts you are not meant to see.</li>
+          <li>Do not upload anything you do not have the right to share, or that shows another person without their say-so.</li>
+          <li>Be courteous in messages to LCA, clubs and tournament directors.</li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection id="registrations" title="Registrations and payments">
+        <LegalList>
+          <li>Entries, memberships and donations are paid through Stripe, on Stripe&rsquo;s own page.</li>
+          <li>Each event&rsquo;s page, and its director, sets that event&rsquo;s rules, sections and deadlines.</li>
+          <li>
+            The site does not give refunds by itself. If you need a refund or a change to an entry, ask through the <Link to="/contact" className={LEGAL_LINK}>Contact page</Link>; an LCA administrator looks at each request.
+          </li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection id="content" title="Content on the site">
+        <p>
+          Results, rosters, news and other pages are posted by LCA, clubs and tournament directors, and can be wrong or out of date. If you see a mistake, tell us and we will look at it. Ratings come from US Chess and are theirs.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="availability" title="Availability and changes">
+        <p>
+          The site is provided as it is, and may be unavailable from time to time. We may change the site or these terms; the date at the top shows when this page last changed.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="more" title="More">
+        <p>
+          How we handle your information is on the <Link to="/privacy" className={LEGAL_LINK}>Privacy page</Link>. How we work on accessibility is on the <Link to="/accessibility" className={LEGAL_LINK}>Accessibility page</Link>. Questions go through the <Link to="/contact" className={LEGAL_LINK}>Contact page</Link>.
+        </p>
+      </LegalSection>
+    </LegalPage>
+  )
+}
+
+export function AccessibilityPage() {
+  return (
+    <LegalPage name="accessibility" title="Accessibility" subtitle="What we aim for, how we check it, and how to tell us about a problem.">
+      <LegalSection id="aim" title="What we aim for">
+        <p>
+          We want everyone to be able to use this site, including people who use a keyboard, a screen reader, a phone or a larger text size. We build and check pages against the Web Content Accessibility Guidelines (WCAG) 2.2, level AA.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="checks" title="How we check">
+        <LegalList>
+          <li>Automated checks with the axe tool, using the WCAG 2.0, 2.1 and 2.2 A and AA rules, run on key pages at phone and desktop widths.</li>
+          <li>Buttons, links and fields are made at least 44 pixels tall, so they are easy to hit with a thumb or a mouse.</li>
+          <li>Pages are tested for use with a keyboard alone: you can reach every control with Tab, see where you are, and there is a &ldquo;Skip to content&rdquo; link at the top.</li>
+          <li>Pages are tested for sideways scrolling at narrow widths and with larger text.</li>
+          <li>You can choose Light, Dark or Automatic appearance in the footer.</li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection id="limits" title="What this does not promise">
+        <p>
+          Automated checks find only some problems, and we do not claim that every page meets WCAG 2.2 AA. Some pages, such as older documents posted as files, and content posted by clubs and tournament directors, may fall short.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="report" title="Tell us about a problem">
+        <p>
+          If something on the site is hard or impossible for you to use, please tell us on the{' '}
+          <Link to="/contact" className={LEGAL_LINK}>Contact page</Link>. Say which page, what you were trying to do and what got in the way, and the device or assistive tool you use if you can. We will read every report and work on what we can fix. If you need information from a page in another form, ask in the same way.
         </p>
       </LegalSection>
     </LegalPage>
