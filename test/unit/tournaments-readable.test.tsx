@@ -18,6 +18,7 @@ const { EventStatus } = await import('@/areas/events/components/discovery/EventS
 const { PreviewPane } = await import('@/areas/events/components/discovery/PreviewPane')
 const { CalendarView } = await import('@/areas/events/components/discovery/CalendarView')
 const { ratingWords } = await import('@/areas/events/components/discovery/eventsView')
+const { InfoNote } = await import('@/areas/events/components/discovery/InfoNote')
 
 afterEach(cleanup)
 
@@ -119,5 +120,19 @@ describe('the calendar', () => {
     expect(day('2026-10-24').getAttribute('aria-label')).toBe('Sat, Oct 24, 1 tournament, with an LCA event')
     expect(day('2026-10-30').getAttribute('aria-label')).toBe('Fri, Oct 30, 1 tournament, outside organizers only')
     expect(screen.getAllByText('Outside organizer').length).toBeGreaterThan(0)
+  })
+})
+
+describe('the note under the filters', () => {
+  it('counts only the kinds that are in the list, and is left out on a phone when there is nothing to count', () => {
+    const { container, rerender } = render(<InfoNote rows={[lca(), lca({ id: 'b', slug: 'b' })]} />)
+    expect(container.textContent).toContain('2 run by the LCA.')
+    expect(container.textContent).not.toMatch(/\d+ by outside/)
+    rerender(<InfoNote rows={[partner()]} />)
+    expect(container.textContent).toContain('1 by outside organizer.')
+    expect(container.textContent).not.toMatch(/\d+ run by the LCA/)
+    rerender(<InfoNote rows={[]} />)
+    expect(container.firstElementChild?.className).toContain('hidden sm:flex')
+    expect(container.textContent).not.toContain('Showing')
   })
 })
