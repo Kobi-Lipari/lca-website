@@ -43,12 +43,13 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
   }
   const head = 'h-11 px-3 text-sm'
   const cell = 'px-3 py-2 text-sm text-ink'
+  const tight = cn(cell, 'whitespace-nowrap')
   return (
     <Table label="Tournaments" bounded stickyFirst={2} className="min-w-[56rem]">
       <TableHeader>
         <TableRow>
-          <SortHead label="Date" active={sort === 'soonest'} direction="ascending" onClick={() => onSort('soonest')} className="w-40" />
-          <SortHead label="Event" active={sort === 'name'} direction="ascending" onClick={() => onSort('name')} className="min-w-64" />
+          <SortHead label="Date" active={sort === 'soonest'} direction="ascending" onClick={() => onSort('soonest')} className="w-32" />
+          <SortHead label="Event" active={sort === 'name'} direction="ascending" onClick={() => onSort('name')} className="min-w-56" />
           <TableHead className={head}>City</TableHead>
           <TableHead className={head}>Type</TableHead>
           <TableHead className={head}>Run by</TableHead>
@@ -73,10 +74,10 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                   {row.name}
                 </button>
               </TableRowHeader>
-              <TableCell className={cell}>{placeOf(row) || 'Not listed'}</TableCell>
-              <TableCell className={cell}>{typeWords(row)}</TableCell>
-              <TableCell className={cell}>{row.source === 'lca' ? 'LCA event' : 'Outside organizer'}</TableCell>
-              <TableCell className={cell}>
+              <TableCell className={tight}>{placeOf(row) || 'Not listed'}</TableCell>
+              <TableCell className={tight}>{typeWords(row)}</TableCell>
+              <TableCell className={tight}>{row.source === 'lca' ? 'LCA event' : 'Outside organizer'}</TableCell>
+              <TableCell className={tight}>
                 {row.source === 'lca' ? (
                   <>
                     {row.capacity ? `${row.registered_count} of ${row.capacity}` : String(row.registered_count)}
@@ -90,7 +91,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                   <span className="text-ink-muted">Organizer&apos;s site</span>
                 )}
               </TableCell>
-              <TableCell className={cell}>{statusWords(row)}</TableCell>
+              <TableCell className={tight}>{statusWords(row)}</TableCell>
             </TableRow>
           )
         })}
