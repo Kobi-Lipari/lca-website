@@ -72,9 +72,8 @@ describe('the new Tournaments page', () => {
     expect(screen.getByRole('group', { name: 'Which tournaments' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'List' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain('Showing 3 tournaments')
-    // The info note says what is showing and how each source registers.
-    expect(screen.getByText(/2 run by the LCA · 1 by outside organizer\./)).toBeTruthy()
-    expect(screen.getByText(/register on the organizer's site, which opens in a new tab/)).toBeTruthy()
+    // No note under the filters: the rows and the Calendar feed block say what the note used to.
+    expect(screen.queryByText(/run by the LCA/)).toBeNull()
     // No Copy link control anywhere.
     expect(screen.queryByText(/copy link/i)).toBeNull()
     expect(calls.queries).toEqual([''])
@@ -401,7 +400,7 @@ describe('the right-hand column and the calendar feed', () => {
   it('has no Subscribe line above the list; the feed is the last block of the List view\'s column, and once more below the list for phones and tablets', async () => {
     open()
     await screen.findByText('Fall Open')
-    expect(screen.getByText(/Showing .* run by the LCA/).textContent).not.toContain('Subscribe')
+    expect(screen.queryByText(/run by the LCA/)).toBeNull()
     const blocks = feeds()
     expect(blocks).toHaveLength(2)
     const column = blocks[0].parentElement?.parentElement as HTMLElement

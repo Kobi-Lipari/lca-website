@@ -18,7 +18,6 @@ import type { EventRow } from '@domain/contracts'
 import { CalendarView } from './CalendarView'
 import { FilterBar } from './FilterBar'
 import { FeedBlock } from './FeedBlock'
-import { InfoNote } from './InfoNote'
 import { ListView } from './ListView'
 import { MapView } from './MapView'
 import { PreviewPane } from './PreviewPane'
@@ -184,7 +183,6 @@ export function EventsDiscovery() {
               />
               {query.tab === 'upcoming' && <ViewSwitcher view={query.view} onChange={(view) => go({ ...query, view })} />}
             </div>
-            <InfoNote rows={rows} />
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (

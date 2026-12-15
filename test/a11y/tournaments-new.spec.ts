@@ -310,7 +310,7 @@ test('the List view\'s right column is drawn from 1280 pixels with the feed last
   expect(fBox.y).toBeGreaterThan(cBox.y + cBox.height - 1)
   expect(Math.abs(fBox.x - cBox.x)).toBeLessThan(2)
   await expect(visible.getByRole('link', { name: 'Subscribe to this list' })).toHaveAttribute('href', /^webcal:\/\//)
-  await expect(page.getByText(/Showing .* run by the LCA/)).not.toContainText('Subscribe')
+  await expect(page.getByText(/Showing .* run by the LCA/)).toHaveCount(0)
   for (const width of [1024, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByRole('region', { name: 'For organizers' })).toBeHidden()
