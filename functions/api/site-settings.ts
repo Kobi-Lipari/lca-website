@@ -13,7 +13,9 @@ import { switchOn } from '../../domain/settings/siteSettings'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { readNextMeeting } from '../utils/nextMeeting'
 import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
-import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
+import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON, SPONSORS_ON } from '../utils/siteSettingsSwitch'
+import { publicSponsors } from '../../domain/settings/sponsors'
+import { readSponsors } from '../utils/sponsors'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -39,6 +41,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       answer.nextMeeting = (await readNextMeeting(context.env.DB))?.value ?? null
     } catch (err) {
       console.error('site settings: the next annual meeting could not be read', err)
+    }
+  }
+  if (SPONSORS_ON) {
+    // Only while at least one sponsor is active today; with none the answer is exactly what it was.
+    try {
+      const sponsors = publicSponsors((await readSponsors(context.env.DB))?.value ?? null)
+      if (sponsors) answer.sponsors = sponsors
+    } catch (err) {
+      console.error('site settings: the sponsors could not be read', err)
     }
   }
   return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })

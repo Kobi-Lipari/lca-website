@@ -633,6 +633,17 @@ const DECLARED = {
   governanceTidy: true,
 
   /**
+   * Sponsors in the home page's "Next up" panel: the panel alternates between the next event (10 seconds) and each
+   * active sponsor (6 seconds each), with a Pause button and a card picker, still while the pointer or the keyboard is
+   * in it and never moving for a visitor who asks for less motion, who sees "With thanks to" and the sponsor's name
+   * instead. Sponsors are added on Admin's Site settings page, in the Sponsors group (up to six, each with name, https
+   * link, logo address, an optional line, a label and dates). With none active the panel is the event card alone. The
+   * server reads the same switch as SPONSORS_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
+   */
+  sponsors: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning. Off, none of
