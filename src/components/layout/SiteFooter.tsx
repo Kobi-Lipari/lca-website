@@ -73,6 +73,7 @@ import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { focusIsHeld, joinSlotOf, useOnDemandPart } from '@/components/layout/headerParts'
 import { TRUST_FACTS } from '@/components/layout/mastheadParts'
+import { FooterLegalRow } from '@/components/OrgDetails'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
@@ -376,6 +377,7 @@ export function SiteFooter({ colophon }: SiteFooterProps = {}) {
             <AppearanceControl labelId={appearanceLabel} line className={cn('justify-start [--hh-mute:currentColor]', folds && 'mt-3')} />
           )}
         </div>
+        <FooterLegalRow className={folds ? 'px-4 pb-[22px]' : 'pb-5'} />
       </div>
     </footer>
   )

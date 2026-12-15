@@ -2,6 +2,7 @@
 //
 // GET   /api/admin/site-settings  the eight settings, the change log and the events a setting chosen per event can name
 // PATCH /api/admin/site-settings  { name, value, events?, reason? }  one change; the answer is the page again
+// PUT   /api/admin/site-settings  { value: { legalName, statusLine, mailingAddress, contactEmail, phone } | null }  the Organization details
 //
 // Admin's Site settings page (siteSettings). An LCA admin with the second sign-in step only, for reading and for
 // changing (requireAdmin). Both answer 404 while SITE_SETTINGS_ON is unset, before anything else.
@@ -26,12 +27,14 @@ import {
   type SettingName,
   type StoredSetting,
 } from '../../../domain/settings/siteSettings'
-import { adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
+import { adminOrgDetailsRequestSchema, adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
 import { auditId } from '../../utils/admin/auditId'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
 import { readNextMeeting } from '../../utils/nextMeeting'
+import { ORG_DETAILS_KEY, readOrgDetails } from '../../utils/orgDetails'
+import { ORG_DETAILS_LABEL, cleanOrgDetails, orgDetailsEmpty, orgDetailsWords } from '../../../domain/settings/orgDetails'
 import {
   buildSwitch,
   clearSiteSettingsCache,
@@ -148,6 +151,10 @@ export async function sitePage(env: SiteEnv, settings: SiteSettings): Promise<Ad
     const who = byId ? ((await namesOf(db, [byId])).get(byId) ?? 'An admin') : meeting ? 'A deleted account' : null
     page.nextMeeting = { value: meeting?.value ?? null, changedAt: meeting?.changedAt ?? null, changedBy: who }
   }
+  const org = await readOrgDetails(db)
+  const orgBy = org?.changedById ?? null
+  const orgWho = orgBy ? ((await namesOf(db, [orgBy])).get(orgBy) ?? 'An admin') : org ? 'A deleted account' : null
+  page.orgDetails = { value: org?.value ?? null, changedAt: org?.changedAt ?? null, changedBy: orgWho }
   return page
 }
 
@@ -224,4 +231,60 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   const after = await readSiteSettings(env.DB)
   return jsonResponse(await sitePage(env, after), 200, NO_STORE)
+}
+
+/**
+ * PUT /api/admin/site-settings  { value: { legalName, statusLine, mailingAddress, contactEmail, phone } | null }
+ * The "Organization details" setting: one change, and the answer is the page again. An LCA admin with the second
+ * sign-in step only. A null value, or one with every field empty, clears the details, so the public site goes back to
+ * showing none of them. A value is refused with 400 unless each field is plain words within its limit, the contact email
+ * looks like an email address and the phone like a phone number (domain/settings/orgDetails.ts). A change to the value
+ * already kept writes nothing; any other is written with its log row in one batch, the log naming the fields filled and
+ * never their values.
+ */
+export const onRequestPut: PagesFunction<Env> = async (context) => {
+  if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
+  const env = context.env
+  const authed = await requireAdmin(context.request, env)
+  if (isResponse(authed)) return authed
+
+  const body = await parseBody(context.request, adminOrgDetailsRequestSchema)
+  if (body instanceof Response) return body
+
+  let next = null
+  if (body.value !== null) {
+    const clean = cleanOrgDetails(body.value)
+    if (clean.value === null) return errorResponse(clean.error, 400)
+    next = orgDetailsEmpty(clean.value) ? null : clean.value
+  }
+
+  const old = (await readOrgDetails(env.DB))?.value ?? null
+  const same = JSON.stringify(old) === JSON.stringify(next)
+  if (!same) {
+    const db = env.DB
+    const log = db
+      .prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, detail) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(
+        auditId(),
+        authed.member.id,
+        authed.member.email,
+        SITE_SETTING_ACTION,
+        ORG_DETAILS_LABEL,
+        JSON.stringify({ setting: 'orgDetails', from: orgDetailsWords(old), to: orgDetailsWords(next), events: [], reason: null }),
+      )
+    await db.batch([
+      next
+        ? db
+            .prepare(
+              `INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, datetime('now'))
+               ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+            )
+            .bind(ORG_DETAILS_KEY, JSON.stringify(next), authed.member.id)
+        : db.prepare('DELETE FROM site_settings WHERE key = ?').bind(ORG_DETAILS_KEY),
+      log,
+    ])
+    clearSiteSettingsCache()
+  }
+
+  return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, { 'Cache-Control': 'no-store' })
 }

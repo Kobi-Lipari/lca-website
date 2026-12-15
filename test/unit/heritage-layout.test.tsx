@@ -35,7 +35,7 @@
 //   apply, and the scope still asks for the file.
 // - Nothing warns in the console.
 import { createHash } from 'node:crypto'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType, ReactElement } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,11 +96,18 @@ const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 /** Lets the requests the pages make settle, and React draw what they bring. */
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 30)))
 
+/**
+ * Bylaws and Minutes say when their newest document was added once the documents have been read, so the line comes a
+ * moment after the page's own words; both drawings wait for it, so each is held at the same point.
+ */
+const stamped = (name: string) => (name === 'bylaws' || name === 'minutes' ? waitFor(() => expect(document.querySelector('[data-slot="last-updated"]')).not.toBeNull()) : Promise.resolve())
+
 /** A page drawn on its own and finished. */
 async function onItsOwn(name: string, role: (typeof ROLES)[number] = 'member') {
   const page = HERITAGE_PAGES.find((p) => p.name === name)!
   const view = drawOnItsOwn(name, role)
   await screen.findAllByText(page.drawnWhen, { exact: false })
+  await stamped(name)
   await settle()
   return view
 }
@@ -123,6 +130,7 @@ async function inLayout(name: string, role: (typeof ROLES)[number] = 'member', L
     )
   })
   if (!page) await screen.findAllByText(entry.drawnWhen, { exact: false })
+  if (!page) await stamped(name)
   await settle()
   return view!
 }

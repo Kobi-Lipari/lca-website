@@ -138,7 +138,7 @@ describe('the donation dialog with amount buttons', () => {
 })
 
 describe('every Donate entry point opens this one dialog', () => {
-  it('has no second donation form: only the dialog and the Give page post to the checkout, and the six bars and footers each load the one dialog', () => {
+  it('has no second donation form: only the dialog and the Give page post to the checkout, and the six bars and footers, with the address that asks for it (/donate), each load the one dialog', () => {
     const files: string[] = []
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -157,6 +157,7 @@ describe('every Donate entry point opens this one dialog', () => {
     ])
     const hosts = files.filter((f) => /import\('@\/components\/DonateButton'\)/.test(readFileSync(f, 'utf8'))).map(rel).sort()
     expect(hosts).toEqual([
+      'src/components/DonateFromAddress.tsx',
       'src/components/layout/ColophonFooter.tsx',
       'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/Masthead.tsx',

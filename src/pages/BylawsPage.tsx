@@ -7,7 +7,7 @@ import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
+import { datedLine, updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
 import { canEditGovernance } from '@/areas/admin/roles'
@@ -33,13 +33,13 @@ export function BylawsPage() {
   const isAdmin = canEditGovernance(role)
   // In the heritage layout, under the new look, a thick-thin rule parts each list of documents from the next, and from the rules.
   const ornaments = useHeritageOrnaments()
-  const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'amendments'] : null)
+  const stamp = useLastStamp(['bylaws', 'rules', 'amendments'])
 
   return (
     <GovLayout
       title="Bylaws & Rules"
       subtitle="The LCA constitution, amendments, and tournament rules"
-      updated={updatedLine(FEATURES.newAbout, stamp)}
+      updated={FEATURES.newAbout ? updatedLine(true, stamp) : datedLine(stamp)}
     >
       {FEATURES.newAbout ? (
         <BylawsReader isAdmin={isAdmin} />

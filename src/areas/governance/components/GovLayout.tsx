@@ -189,6 +189,7 @@ export function GovLayout({
             <GovSidebar />
             <Column className="min-w-0 flex-1">
               <GovTabs />
+              {updated && <p className="mb-4 text-sm text-muted-foreground" data-slot="last-updated">{updated}</p>}
               {children}
             </Column>
           </div>

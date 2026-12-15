@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from 'react'
 import { FEATURES } from '@/lib/features'
 import type { NextMeeting } from '@domain/settings/nextMeeting'
+import { orgDetailsEmpty, type OrgDetails } from '@domain/settings/orgDetails'
 import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
 
 export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
@@ -131,6 +132,16 @@ export function useNextMeeting(): { state: 'loading' | 'ready'; meeting: NextMee
   const done = useSyncExternalStore(subscribe, settledSnapshot, settledSnapshot)
   if (!FEATURES.governanceTidy) return { state: 'ready', meeting: null }
   return { state: done ? 'ready' : 'loading', meeting: read?.nextMeeting ?? null }
+}
+
+/**
+ * The organization details Admin's Site settings hold, or null while none are filled in, the answer has none or it
+ * could not be read. Pages draw only the fields that are filled; with none, they draw nothing at all.
+ */
+export function useOrgDetails(): OrgDetails | null {
+  const read = useSiteSettingsRead()
+  const details = read?.orgDetails ?? null
+  return orgDetailsEmpty(details) ? null : details
 }
 
 /** For tests: forget what was read. */

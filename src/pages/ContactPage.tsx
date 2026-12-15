@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { Mail, MessageSquare } from 'lucide-react'
 import { holderNameOf } from '@/areas/governance/seatHolder'
 import { PageHero } from '@/components/PageHero'
+import { OrgDetailsBlock } from '@/components/OrgDetails'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -220,6 +221,7 @@ export function ContactPage() {
                 </div>
               </div>
             </div>
+            <OrgDetailsBlock className="border-t border-hairline pt-5" />
           </div>
         </div>
       </section>

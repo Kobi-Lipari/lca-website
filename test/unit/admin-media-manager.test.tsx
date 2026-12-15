@@ -300,7 +300,8 @@ describe('the media manager, with mailLists on', () => {
     expect(screen.getByText('Completed')).toBeTruthy()
 
     // The one question and the newsletter's own answer, and nothing of today's history, members, clubs or any other section.
-    expect([...new Set(urls())].sort()).toEqual([ASK_URL, NEWSLETTER_URL].sort())
+    // The footer's one read of the site's settings (its organization details) is on every page, so it is here too.
+    expect([...new Set(urls())].sort()).toEqual([ASK_URL, NEWSLETTER_URL, '/api/site-settings'].sort())
     expect(asks()).toHaveLength(1)
   }, 30_000)
 

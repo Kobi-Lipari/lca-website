@@ -9,6 +9,7 @@
 // the navigation model.
 import { Link } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
+import { OrgDetailsBlock } from '@/components/OrgDetails'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE } from '@/lib/brand'
@@ -88,6 +89,7 @@ export function RunTournamentPage() {
           <p className="mt-2 text-ink">
             <Link to={contact.href ?? '/'} className={LINK}>Contact LCA</Link> and tell us about the event you have in mind.
           </p>
+          <OrgDetailsBlock className="mt-4" />
         </section>
       </div>
     </div>

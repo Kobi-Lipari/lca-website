@@ -8,6 +8,7 @@ import { FEATURES } from '@/lib/features'
 import { ColophonFooter, FamilyColophon } from '@/components/layout/ColophonFooter'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { chromeOn } from '@/lib/nav'
+import { TodaysLegalRow } from '@/components/OrgDetails'
 // Every link of today's footer points somewhere distinct, and a richer link waits for the page that has it.
 const footerSections = [
   {
@@ -48,7 +49,6 @@ const footerSections = [
 ]
 
 function TodaysFooter() {
-  const year = new Date().getFullYear()
   return (
     <footer className="border-t-[3px] border-lca-gold bg-brand-navy text-white print:hidden">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
@@ -107,9 +107,9 @@ function TodaysFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-white/50">
-            © {year} Louisiana Chess Association. All rights reserved.
-          </p>
+          {/* Today's copyright line, in today's words until there is more to
+              say (OrgDetails.tsx). */}
+          <TodaysLegalRow />
           {/* The Appearance control, under the new look only, until the
               footer is rebuilt; the empty line keeps today's layout. */}
           {FEATURES.newLook ? (

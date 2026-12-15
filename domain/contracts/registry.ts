@@ -196,7 +196,7 @@ import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
-import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
+import { adminNextMeetingRequestSchema, adminOrgDetailsRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
@@ -529,6 +529,8 @@ export const contracts = {
   'admin/site-settings': {
     GET: { response: adminSiteSettingsResponseSchema },
     PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
+    // The "Organization details" setting: one value saved, or null to clear it; the answer is the page again.
+    PUT: { request: adminOrgDetailsRequestSchema, response: adminSiteSettingsResponseSchema },
   },
   // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
   'admin/site-settings/next-meeting': {

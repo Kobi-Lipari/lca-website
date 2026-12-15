@@ -10,6 +10,8 @@ const field = z.string()
 /** What the public page receives: each field present only when it is filled in. */
 export const publicMeetingResponseSchema = z.strictObject({
   meeting: z.strictObject({ ...Object.fromEntries(MEETING_FIELDS.map((f) => [f, field.optional()])) } as Record<MeetingField, z.ZodOptional<z.ZodString>>),
+  /** When the details were last saved ("YYYY-MM-DD HH:MM:SS", UTC), or null while none are saved. */
+  updatedAt: z.string().nullable().optional(),
 })
 
 const allFields = z.strictObject(Object.fromEntries(MEETING_FIELDS.map((f) => [f, field])) as Record<MeetingField, z.ZodString>)

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/favicon.svg",
+    "/icons.svg",
+    "/lca-logo.jpg",
+    "/og-default.jpg",
+    "/email-logo.jpg",
+    "/email-rook.png",
+    "/console-sw.js",
+    "/champions/*",
+    "/kit/*"
+  ]
+}
