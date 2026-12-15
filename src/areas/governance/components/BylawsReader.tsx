@@ -71,6 +71,7 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
               {isAdmin && (
                 <section aria-labelledby="manage-bylaws" className="space-y-3 rounded-xl border border-dashed p-4">
                   <h2 id="manage-bylaws" className="text-base font-bold text-ink">Manage bylaws documents</h2>
+                  <p className="text-sm text-muted-foreground">To offer a PDF download, edit the current bylaws document and fill in its PDF address (an https link to the PDF). With no PDF address there is no download button.</p>
                   <GovernanceSections sections={TIDY_MANAGE} isAdmin layout="preview" />
                 </section>
               )}

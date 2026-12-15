@@ -120,10 +120,9 @@ describe('the Bylaws page top', () => {
     const heading = await screen.findByRole('heading', { name: 'Current bylaws, adopted 2016' })
     expect(heading.tagName).toBe('H2')
     expect(screen.getByText(/Amended through 2018/)).toBeTruthy()
-    const download = screen.getByRole('link', { name: /Download the current bylaws/ })
-    expect(download.getAttribute('href')).toMatch(/^data:text\/html/)
-    expect(download.getAttribute('download')).toMatch(/\.html$/)
-    expect(download.className).toContain('min-h-11')
+    // These sample bylaws carry no file, so there is no download button and no placeholder words.
+    expect(screen.queryByRole('link', { name: /Download/ })).toBeNull()
+    expect(screen.queryByText(/web page file|PDF/)).toBeNull()
     expect(screen.getByText('Sample article.')).toBeTruthy()
     const history = screen.getByRole('heading', { name: 'Amendments, newest first' })
     const items = within(history.closest('section')!).getAllByRole('listitem').map((li) => li.textContent)
@@ -132,12 +131,24 @@ describe('the Bylaws page top', () => {
     expect(heading.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('uses the document\'s own file for the download when it has one', async () => {
+  it('offers the document\'s own PDF as a download when it has one at an https address', async () => {
     held.bylaws = [doc('b', 'bylaws', 'Sample bylaws', '2016-09-01', null, 'https://example.org/bylaws.pdf')]
     render(<CurrentBylaws />)
-    const download = await screen.findByRole('link', { name: /Download the current bylaws/ })
+    const download = await screen.findByRole('link', { name: /Download the bylaws \(PDF\)/ })
     expect(download.getAttribute('href')).toBe('https://example.org/bylaws.pdf')
     expect(download.getAttribute('target')).toBe('_blank')
+    expect(download.getAttribute('rel')).toContain('noopener')
+    expect(download.className).toContain('min-h-11')
+  })
+
+  it('draws no download for a file address that is not https', async () => {
+    for (const bad of ['http://example.org/b.pdf', 'javascript:alert(1)', '/files/b.pdf']) {
+      held.bylaws = [doc('b', 'bylaws', 'Sample bylaws', '2016-09-01', '<p>Text.</p>', bad)]
+      render(<CurrentBylaws />)
+      await screen.findByRole('heading', { name: 'Current bylaws, adopted 2016' })
+      expect(screen.queryByRole('link', { name: /Download/ })).toBeNull()
+      cleanup()
+    }
   })
 
   it('names no year when the data has none', async () => {

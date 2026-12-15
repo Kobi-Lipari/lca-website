@@ -19,17 +19,17 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 390, height: 844 }, { width: 1280, height: 800 }]
 const NEXT = { date: '2099-09-05', time: '14:30', place: 'A made-up hall', link: 'https://example.org/join' }
 
-const doc = (id: string, category: string, title: string, doc_date: string, content = '<p>Made-up text.</p>') =>
-  ({ id, category, title, filename: null, file_url: null, doc_date, year: null, created_at: '2026-01-01 00:00:00', content })
+const doc = (id: string, category: string, title: string, doc_date: string, content = '<p>Made-up text.</p>', file_url: string | null = null) =>
+  ({ id, category, title, filename: null, file_url, doc_date, year: null, created_at: '2026-01-01 00:00:00', content })
 
 const BYLAWS = [
   doc('b3', 'bylaws', '2018 Amendments', '2018-09-01'),
-  doc('b2', 'bylaws', 'By-Laws of a Made-up Association (est. 2016)', '2016-09-01', '<h2>Article 1</h2><p>A made-up article.</p>'),
+  doc('b2', 'bylaws', 'By-Laws of a Made-up Association (est. 2016)', '2016-09-01', '<h2>Article 1</h2><p>A made-up article.</p>', 'https://example.org/made-up-bylaws.pdf'),
   doc('b1', 'bylaws', '2016 Amendments', '2016-09-01'),
 ]
 const MINUTES = [2025, 2024, 2023, 2018, 2017].map((y) => doc(`m${y}`, 'minutes', `Made-up minutes ${y}`, `${y}-09-01`))
 
-async function answer(page: Page, options: { next?: typeof NEXT | null } = {}) {
+async function answer(page: Page, options: { next?: typeof NEXT | null; noFile?: boolean } = {}) {
   await page.route('**/api/site-settings', (route) =>
     route.fulfill({
       status: 200,
@@ -44,7 +44,7 @@ async function answer(page: Page, options: { next?: typeof NEXT | null } = {}) {
   await page.route('**/api/meeting', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meeting: {} }) }))
   await page.route('**/api/governance/documents**', (route) => {
     const category = new URL(route.request().url()).searchParams.get('category')
-    const documents = category === 'bylaws' ? BYLAWS : category === 'minutes' ? MINUTES : []
+    const documents = category === 'bylaws' ? (options.noFile ? BYLAWS.map((d) => ({ ...d, file_url: null })) : BYLAWS) : category === 'minutes' ? MINUTES : []
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ documents }) })
   })
 }
@@ -124,11 +124,23 @@ for (const scheme of ['light', 'dark'] as const) {
         page.on('pageerror', (e) => errors.push(e.message))
         await answer(page)
         await open(page, '/about/bylaws', [page.getByRole('heading', { name: 'Current bylaws, adopted 2016' })])
-        await expect(page.getByRole('link', { name: /Download the current bylaws/ })).toBeVisible()
+        const download = page.getByRole('link', { name: /Download the bylaws \(PDF\)/ })
+        await expect(download).toBeVisible()
+        await expect(download).toHaveAttribute('href', 'https://example.org/made-up-bylaws.pdf')
         const headings = await page.locator('main h2').allTextContents()
         expect(headings.indexOf('Current bylaws, adopted 2016')).toBeGreaterThanOrEqual(0)
         expect(headings.indexOf('Amendments, newest first')).toBeGreaterThan(headings.indexOf('Current bylaws, adopted 2016'))
         await page.locator('summary', { hasText: '2018 Amendments' }).click()
+        await checks(page, external, errors)
+      })
+
+      test(`Bylaws with no PDF show no download ${at}`, async ({ page, external }) => {
+        const errors: string[] = []
+        page.on('pageerror', (e) => errors.push(e.message))
+        await answer(page, { noFile: true })
+        await open(page, '/about/bylaws', [page.getByRole('heading', { name: 'Current bylaws, adopted 2016' })])
+        await expect(page.getByRole('link', { name: /Download/ })).toHaveCount(0)
+        await expect(page.getByText(/web page file/)).toHaveCount(0)
         await checks(page, external, errors)
       })
 

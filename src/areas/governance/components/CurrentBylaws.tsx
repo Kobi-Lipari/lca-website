@@ -2,7 +2,8 @@
 //
 // The top of the Bylaws page (governanceTidy): "Current bylaws, adopted <year>" as one document with a download, then
 // the amendments as history. Which document is current, and its year, come from the documents themselves
-// (governanceYears.ts); with no year in the data the heading says only "Current bylaws".
+// (governanceYears.ts); with no year in the data the heading says only "Current bylaws". The download is the
+// document's own PDF and shows only when it has one.
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink } from 'lucide-react'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
@@ -10,13 +11,9 @@ import { splitBylaws, yearOf } from '@/areas/governance/governanceYears'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { safeHtml } from '@/lib/safeHtml'
 
-/** The bylaws as a file to keep: the document's own file when it has one, else a page of its text saved from here. */
-function downloadHref(doc: ApiGovernanceDocument): { href: string; name: string; own: boolean } | null {
-  if (doc.file_url) return { href: doc.file_url, name: doc.filename ?? '', own: true }
-  if (!doc.content) return null
-  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${doc.title.replace(/[<>&]/g, '')}</title></head><body><h1>${doc.title.replace(/[<>&]/g, '')}</h1>${safeHtml(doc.content)}</body></html>`
-  const name = `${doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bylaws'}.html`
-  return { href: `data:text/html;charset=utf-8,${encodeURIComponent(page)}`, name, own: false }
+/** The current bylaws' PDF: the document's own file, when it has one at a plain https address. No file, no download. */
+function pdfOf(doc: ApiGovernanceDocument): string | null {
+  return doc.file_url && /^https:\/\/\S+$/i.test(doc.file_url) ? doc.file_url : null
 }
 
 export function CurrentBylaws() {
@@ -34,7 +31,7 @@ export function CurrentBylaws() {
   if (state === null) return <p role="status" className="min-h-6 text-sm text-muted-foreground">Loading…</p>
   const { current, history } = state
   const year = current ? yearOf(current) : null
-  const download = current ? downloadHref(current) : null
+  const pdf = current ? pdfOf(current) : null
   const latest = history.length > 0 ? yearOf(history[0]) : null
 
   return (
@@ -46,16 +43,17 @@ export function CurrentBylaws() {
             {current.title}
             {latest && latest > (year ?? 0) ? `. Amended through ${latest}.` : '.'}
           </p>
-          {download && (
+          {pdf && (
             <a
-              href={download.href}
-              {...(download.own ? { target: '_blank', rel: 'noopener noreferrer' } : { download: download.name })}
+              href={pdf}
+              target="_blank"
+              rel="noopener noreferrer"
               className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-ink hover:bg-muted/30"
             >
               <Download className="size-4" aria-hidden="true" />
-              {download.own ? 'Download the current bylaws' : 'Download the current bylaws (web page file)'}
-              {download.own && <ExternalLink className="size-3.5" aria-hidden="true" />}
-              {download.own && <span className="sr-only"> (opens in a new tab)</span>}
+              Download the bylaws (PDF)
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
           {current.content && <div className="prose prose-sm mt-4 max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(current.content) }} />}
