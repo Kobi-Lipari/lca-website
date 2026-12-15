@@ -17,7 +17,8 @@
 // - the Menu sheet: its code fetched on the first press of Menu, over the
 //   whole window, the button expanded and naming it while it is open, and
 //   closed on Esc, by a row followed or by any change of page, the focus
-//   back on Menu;
+//   back on Menu, except after a row that opens another page, whose heading
+//   takes it;
 // - the sheet's Donate: the donation dialog the bar draws for it, with the
 //   focus back on Menu once it closes, put there without scrolling the page,
 //   or a link to /give with newMembership on.
@@ -316,7 +317,8 @@ describe('the Menu sheet, from the app bar', () => {
     expect(where()).toBe('/scholastic')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(menu.getAttribute('aria-expanded')).toBe('false')
-    await waitFor(() => expect(document.activeElement).toBe(menu))
+    // The new page's heading takes the focus (src/components/RouteFocus.tsx, not drawn here); the sheet gives none back to Menu.
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('closes when the page changes by any other way while it is open', async () => {

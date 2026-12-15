@@ -59,6 +59,7 @@ import {
   parseJsonBody,
 } from '../../utils/response'
 import { recordAdminAction } from '../../utils/admin/audit'
+import { EMAIL_PAUSED_WORDS, emailPaused } from '../../utils/siteSettings'
 
 interface CreateCampaignBody {
   subject?: string
@@ -137,6 +138,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // The newsletter's senders (decision 110): the Media manager seat's holder too, while MAIL_LISTS_ON is set.
   const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
+  if (await emailPaused(context.env.DB)) return errorResponse(EMAIL_PAUSED_WORDS, 409)
 
   const body = await parseJsonBody<CreateCampaignBody>(context.request)
   if (!body?.subject?.trim() || !body.bodyHtml?.trim()) {

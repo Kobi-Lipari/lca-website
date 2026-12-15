@@ -49,6 +49,8 @@ interface AboutMenuProps {
   buttonClassName: string
   /** Opens the donation dialog, handed the control the focus goes back to when it closes. */
   onDonate: (from: HTMLElement | null) => void
+  /** The button's word: More, unless a header names the section About (the navy family does). */
+  label?: string
 }
 
 /** The current row: the one whose address the path is at or under, the longest when several are. */
@@ -63,7 +65,7 @@ function currentRow(pathname: string, rows: readonly NavEntry[]): NavId | null {
   return best?.id ?? null
 }
 
-export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps) {
+export function AboutMenu({ current, buttonClassName, onDonate, label = MORE_LABEL }: AboutMenuProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -86,7 +88,7 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
         onKeyDown={menu.onButtonKeyDown}
         className={buttonClassName}
       >
-        {MORE_LABEL}
+        {label}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', menu.open && 'rotate-180')} />
       </button>
       {menu.open && (

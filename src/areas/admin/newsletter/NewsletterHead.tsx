@@ -52,9 +52,9 @@
 
 import { useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router-dom'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Check, CircleAlert, CircleHelp, Eye, Menu } from 'lucide-react'
-import { zonedParts } from '@domain/format/date'
+import { zonedParts, LONG_WEEKDAYS as WEEKDAYS, LONG_MONTHS as MONTHS } from '@domain/format/date'
 import { formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { QUIET_BUTTON } from './SidePreview'
@@ -64,11 +64,6 @@ import type { SaveLine } from './useIssue'
 
 /** The letter's element, which the editor marks with itself, so the saved line can give the focus back through it. */
 type LetterElement = HTMLElement & { editor?: { isDestroyed: boolean; view: { focus: () => void } } }
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-] as const
 
 /**
  * When a stored time was, in words: "at 2:15 PM" for a time today in Central time, else "on Thursday, November 12,

@@ -156,7 +156,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'Donate', off: null, moves: ['newMembership', '/give'] },
     { label: 'Log in', off: '/login' },
     { label: 'Join LCA', off: '/membership' },
-    { label: 'Renew', off: '/membership' },
+    { label: 'Renew', off: '/membership', moves: ['joinPath', '/renew'] },
     { label: 'My LCA', off: '/dashboard' },
     { label: 'Family', off: '/dashboard', moves: ['dashboardTabs', '/dashboard?tab=profile#family'] },
     { label: 'Membership card', off: '/dashboard?tab=membership', opens: 'newMembership' },

@@ -7,6 +7,7 @@
 // exists, so with the switch off, or before migration 0102, the answer is
 // exactly the feed's.
 import { dedupeEvents, groupEvents, pairKey, possibleDuplicates, type DedupeEvent, type DedupeGroup } from '../../../domain/events/dedupe'
+import { centralDay } from '../../../domain/events/discovery'
 
 export type ExternalRow = Record<string, unknown> & {
   id: string
@@ -41,6 +42,8 @@ const PRIVATE_KEYS = ['origin', 'created_by', 'created_at', 'reviewed_at', 'revi
 export interface ManualReadOptions {
   state?: string | null
   upcoming?: boolean
+  /** Louisiana's calendar day, YYYY-MM-DD, that `upcoming` keeps events to: those whose last day is this day or later. Today in Central time when not given. */
+  today?: string
   /** Every row, reviewed or not: for the admin's views alone. The public read leaves this off and gets approved rows only. */
   includeUnreviewed?: boolean
   /** The home read: at most this many Louisiana rows and this many elsewhere, each by date, as the feed's home read gives. */
@@ -53,7 +56,7 @@ export async function readManualRows(db: D1Database, filters: ManualReadOptions 
   const binds: string[] = []
   if (!filters.includeUnreviewed) where.push('reviewed_at IS NOT NULL')
   if (filters.state && filters.state !== 'all') { where.push('state = ?'); binds.push(filters.state) }
-  if (filters.upcoming) where.push("COALESCE(end_date, start_date) >= date('now')")
+  if (filters.upcoming) { where.push("COALESCE(NULLIF(end_date, ''), start_date) >= ?"); binds.push(filters.today ?? centralDay(Date.now())) }
   const tail = 'ORDER BY start_date ASC, id ASC'
   const base = (extra: string[], limit: string) => {
     const all = [...where, ...extra]

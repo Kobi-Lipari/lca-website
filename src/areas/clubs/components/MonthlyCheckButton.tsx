@@ -21,7 +21,7 @@
 // part way through the sends, and the words say so, since pressing again
 // sends to everyone again (sendFailedWords in src/areas/clubs/region.ts).
 import { useState } from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from '@/components/ui/dialog'

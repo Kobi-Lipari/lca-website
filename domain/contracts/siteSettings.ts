@@ -1,0 +1,75 @@
+// domain/contracts/siteSettings.ts
+// Admin's Site settings page (siteSettings): GET and PATCH /api/admin/site-settings, an LCA admin with the second
+// sign-in step only, and GET /api/site-settings, what the site's pages need to know, for anyone. The names, the words
+// and the rule for whether a setting is on are in domain/settings/siteSettings.ts.
+import { z } from 'zod'
+import { MAX_CHOSEN_EVENTS, MAX_REASON, PER_EVENT_VALUES, SETTING_NAMES, SWITCH_VALUES } from '../settings/siteSettings'
+
+const settingName = z.enum(SETTING_NAMES)
+const anyValue = z.enum([...new Set([...SWITCH_VALUES, ...PER_EVENT_VALUES])] as [string, ...string[]])
+
+/** One setting as the page draws it. */
+export const siteSettingSchema = z.strictObject({
+  name: settingName,
+  group: z.enum(['Email', 'Privacy', 'Events', 'Members', 'News']),
+  label: z.string(),
+  help: z.string(),
+  kind: z.enum(['switch', 'perEvent']),
+  /** The stored value, or the build switch's when nobody has changed it. */
+  value: anyValue,
+  /** For a setting chosen per event: the chosen events' ids. */
+  events: z.array(z.string()),
+  /** Whether it works now: for a plain switch, on; for a setting chosen per event, on for at least one event. */
+  on: z.boolean(),
+  /** Why it cannot be turned on yet, or null. */
+  locked: z.string().nullable(),
+  /** When and by whom it was last changed, or null while it runs as its build switch says. */
+  changedAt: z.string().nullable(),
+  changedBy: z.string().nullable(),
+})
+
+/** One line of the change log, newest first. */
+export const siteSettingChangeSchema = z.strictObject({
+  at: z.string(),
+  by: z.string(),
+  name: z.string(),
+  label: z.string(),
+  from: z.string(),
+  to: z.string(),
+  reason: z.string().nullable(),
+})
+
+/** An event a setting chosen per event can be turned on for: today's and those to come. */
+export const siteSettingEventSchema = z.strictObject({ id: z.string(), name: z.string(), date: z.string() })
+
+export const adminSiteSettingsResponseSchema = z.strictObject({
+  settings: z.array(siteSettingSchema),
+  log: z.array(siteSettingChangeSchema),
+  events: z.array(siteSettingEventSchema),
+})
+
+/** One change: the setting, its new value, the chosen events for 'chosen', and the reason (required to pause email). */
+export const adminSiteSettingRequestSchema = z.strictObject({
+  name: settingName,
+  value: anyValue,
+  events: z.array(z.string().min(1).max(100)).max(MAX_CHOSEN_EVENTS).optional(),
+  reason: z.string().max(MAX_REASON).optional(),
+})
+
+const perEvent = z.strictObject({ value: z.enum(PER_EVENT_VALUES as [string, ...string[]]), events: z.array(z.string()) })
+
+/** What the site's pages need: each setting as it works now, with its build switch applied. */
+export const publicSiteSettingsResponseSchema = z.strictObject({
+  repEvents: z.boolean(),
+  memberImport: z.boolean(),
+  feedStaleNote: z.boolean(),
+  instagram: z.boolean(),
+  eventDayCard: perEvent,
+  live: perEvent,
+})
+
+export type SiteSettingView = z.infer<typeof siteSettingSchema>
+export type SiteSettingChange = z.infer<typeof siteSettingChangeSchema>
+export type AdminSiteSettingsResponse = z.infer<typeof adminSiteSettingsResponseSchema>
+export type AdminSiteSettingRequest = z.infer<typeof adminSiteSettingRequestSchema>
+export type PublicSiteSettingsResponse = z.infer<typeof publicSiteSettingsResponseSchema>

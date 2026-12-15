@@ -96,6 +96,7 @@ import {
   recipientRowId,
   type CampaignEnv,
 } from './campaigns'
+import { emailPaused } from '../siteSettingsRead'
 
 /** The phase's job in automation_runs, by the five-minute run's own naming. */
 export const CAMPAIGN_LATER_JOB = 'five_minute:group_email_later'
@@ -341,6 +342,8 @@ export async function stopCampaign(db: D1Database, args: { id: string; actor: Ac
 
 /** Whether a letter to chosen people waits for a time that has come: one indexed read, nothing written. */
 export async function campaignDue(db: D1Database): Promise<boolean> {
+  // Paused in Site settings: a letter whose time has come waits, and goes at the first run after sends are back on.
+  if (await emailPaused(db)) return false
   const row = await db.prepare(`SELECT 1 AS due FROM email_campaign_schedules WHERE status = 'waiting' AND send_at <= datetime('now') LIMIT 1`).first()
   return row !== null
 }

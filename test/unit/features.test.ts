@@ -33,7 +33,7 @@
 // MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
 // (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
-import { DECLARED_SWITCHES, FEATURES } from '@/lib/features'
+import { DECLARED_SWITCHES, FEATURES, HOME_V2_PART_KEYS, homeV2Parts } from '@/lib/features'
 
 const PHASE_0 = [
   'themeScholastic',
@@ -179,16 +179,48 @@ const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 /** The sign-in library loaded after the first paint: off until it has been checked on a preview. Site only. */
 const LAZY_AUTH = ['lazyAuth'] as const
 
+/** The guided join and renew path at /join and /renew: turned on by hand on December 14. Site only. */
+const JOIN_PATH = ['joinPath'] as const
+
+/** Questions parents ask on today's Scholastic page: turned on by hand on December 14. Site only. */
+const PARENT_GUIDE = ['parentGuide'] as const
+
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 
+/** The lighter homepage: not one of homeV2's parts, so homeV2 does not bring it on; on since the association chose it (December 14). */
+const HOME_LIGHTER = ['homeLighter'] as const
+
 describe('feature switches', () => {
+  it.each(HOME_LIGHTER)('%s exists, is a boolean and is on, declared and shipped, and homeV2 does not bring it on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
+    expect(FEATURES.homeV2).toBe(true)
+    expect(HOME_V2_PART_KEYS as readonly string[]).not.toContain(key)
+    // homeV2 neither brings it on nor takes it off: it stays as declared.
+    expect(homeV2Parts({ ...DECLARED_SWITCHES, homeLighter: false, homeV2: true, newLook: true })[key]).toBe(false)
+  })
+
   it.each(HOME_V2_PARTS)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     // Declared off; homeV2, which ships on, brings each part on with it (homeV2Parts).
     expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
+  })
+
+  it.each(JOIN_PATH)('%s exists, is a boolean and is on', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(PARENT_GUIDE)('%s exists, is a boolean, is declared on and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
@@ -377,7 +409,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
   })
 
   it('runs in node, the default test environment', () => {

@@ -20,7 +20,9 @@
 // on its one close control, "Close menu", first in it, so a screen reader
 // hears that a dialog named Menu opened and how to leave it; when it closes
 // the focus goes back to the button that opened it. Following a row closes
-// it, and so does a change of page, which the bar that holds it sees. Its
+// it, and so does a change of page, which the bar that holds it sees; a row
+// that opens another page of the site leaves the focus to that page, whose
+// heading takes it (src/components/RouteFocus.tsx), as on any new page. Its
 // Donate hands the focus on to the bar's donation dialog, which takes it
 // once it is drawn; until then, or when the dialog's code cannot be had,
 // nothing holds the focus, so it goes back to that button as well.
@@ -76,8 +78,8 @@
 // data-ring-ground="light" gives its controls the look's own focus ring
 // (src/index.css), and the band data-ring-ground="navy", the gold one; a row
 // inside a card draws its ring just inside its edge (data-ring="inset").
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Content as SheetContent } from '@radix-ui/react-dialog'
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   Briefcase,
   Calendar,
@@ -101,6 +103,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaLogo } from '@/components/LcaLogo'
+import { LcaMark } from '@/components/LcaMark'
 import { ScrollPanel } from '@/components/ScrollPanel'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
@@ -130,6 +133,8 @@ import {
 } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
+const SheetContent = DialogPrimitive.Content
+
 export interface MobileMenuProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -156,6 +161,9 @@ const SHAPES = {
   drawer:
     'inset-y-0 right-0 w-[400px] max-w-full border-l border-hairline shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right',
 } as const
+
+/** What a row does when it is followed: the sheet closes, and a page of the site it opens takes the focus. */
+type Follow = (event: ReactMouseEvent<HTMLElement>) => void
 
 /** The close control's name: what it does and what it closes. */
 const CLOSE_NAME = 'Close menu'
@@ -238,7 +246,7 @@ function RowInside({ icon, children, end }: { icon?: ReactNode; children: ReactN
 }
 
 /** One of the band's two buttons: Join LCA in gold, the others outlined in white, each with its icon. */
-function BandButton({ id, from, onFollow }: { id: NavId; from: string | undefined; onFollow: () => void }) {
+function BandButton({ id, from, onFollow }: { id: NavId; from: string | undefined; onFollow: Follow }) {
   const entry = navEntry(id)
   if (entry.href === null) return null
   if (id === 'joinLca') {
@@ -270,7 +278,7 @@ interface AccountCardProps {
   membership: MembershipLine | null
   initials: string | null
   from: string | undefined
-  onFollow: () => void
+  onFollow: Follow
 }
 
 /**
@@ -332,7 +340,7 @@ interface TileProps {
   pathname: string
   /** Opens the tile's second level. */
   onOpen: (section: SectionId) => void
-  onFollow: () => void
+  onFollow: Follow
   /** Keeps the button of a tile that opens a level, for the focus to come back to from Back. */
   tileRef: (section: SectionId, el: HTMLButtonElement | null) => void
 }
@@ -408,6 +416,83 @@ function Tile({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
   )
 }
 
+/**
+ * A section as the navy family (navyFamily) lists it: a row of one card in
+ * place of a tile, its title and a chevron, opening its second level where it
+ * has one and its page otherwise, as the tile does. The row of the section the
+ * page is in is drawn on the card's second ground, in bold, and says it is
+ * current to a screen reader as the tile does.
+ */
+function SectionRow({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
+  const page = tileEntry(section.section)
+  const opens = section.rows.length > 0
+  const marked = section.current && !opens && section.section !== 'about' ? currentLink(pathname, [page]) : null
+  const look = cn(ROW, 'justify-between', section.current && 'bg-surface-2 font-semibold')
+  const inside = (
+    <>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{section.title}</span>
+      <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
+    </>
+  )
+  if (opens) {
+    return (
+      <li>
+        <button
+          type="button"
+          ref={(el) => tileRef(section.section, el)}
+          data-slot="menu-sheet-row"
+          data-section={section.section}
+          data-ring="inset"
+          aria-current={section.current ? 'true' : undefined}
+          onClick={() => onOpen(section.section)}
+          className={look}
+        >
+          {inside}
+        </button>
+      </li>
+    )
+  }
+  if (page.href === null) return null
+  return (
+    <li>
+      <Link
+        to={page.href}
+        data-slot="menu-sheet-row"
+        data-section={section.section}
+        data-ring="inset"
+        aria-current={section.current ? (marked ? 'page' : 'true') : undefined}
+        onClick={onFollow}
+        className={look}
+      >
+        {inside}
+      </Link>
+    </li>
+  )
+}
+
+/** The navy family's Champions row, after News, as the bar's row of sections has it. */
+function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Follow }) {
+  const entry = navEntry('stateChampions')
+  if (entry.href === null) return null
+  const current = pathIsUnder(pathname, entry.href)
+  return (
+    <li>
+      <Link
+        to={entry.href}
+        data-slot="menu-sheet-row"
+        data-section="champions"
+        data-ring="inset"
+        aria-current={current ? 'page' : undefined}
+        onClick={onFollow}
+        className={cn(ROW, 'justify-between', current && 'bg-surface-2 font-semibold')}
+      >
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Champions</span>
+        <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
+      </Link>
+    </li>
+  )
+}
+
 /** The icon of a role row or a More row, for the row's chip: LCA on Facebook in Facebook's own mark and blue. */
 function RowIcon({ id }: { id: NavId }) {
   if (id === 'facebook') return <FacebookIcon className="size-[18px] text-facebook-link" />
@@ -421,7 +506,7 @@ function RowIcon({ id }: { id: NavId }) {
  * dialog while it has no page of its own; a page of the site; or a page
  * that leaves it, in a new tab, with the external link icon at its end.
  */
-function EntryRow({ id, onFollow, onDonate }: { id: NavId; onFollow: () => void; onDonate: () => void }) {
+function EntryRow({ id, onFollow, onDonate }: { id: NavId; onFollow: Follow; onDonate: () => void }) {
   const entry = navEntry(id)
   const icon = <RowIcon id={id} />
   if (entry.href === null) {
@@ -471,6 +556,8 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const focusTo = useRef<'back' | SectionId | null>(null)
   /** Set when the sheet closes for the bar's donation dialog, which takes the focus once it is drawn. */
   const handedOn = useRef(false)
+  /** Set when a followed row opens another page of the site, whose heading takes the focus. */
+  const toNewPage = useRef(false)
   const ids = useId()
   const appearanceLabel = useId()
 
@@ -517,12 +604,26 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const from = logInFrom(location)
   // With the tucked masthead on, Donate and Contact are the two buttons under the sections, so the More card does not repeat them.
   const tucked = FEATURES.mastheadTucked
+  // The navy family (navyFamily): the bar's lockup, the sections as rows with Champions among them, and the two buttons.
+  const family = FEATURES.navyFamily
+  const twoButtons = tucked || family
   const donateEntry = navEntry('donate')
   const contactEntry = navEntry('contact')
-  const moreRows = tucked ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
+  const moreRows = twoButtons ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
   const shown = level ? (sheet.sections.find((s) => s.section === level) ?? null) : null
 
   const close = () => onOpenChange(false)
+  // A row followed with a plain press or Enter that opens another path of the
+  // site: the new page's heading takes the focus as it is drawn, so the sheet
+  // gives none back to Menu as it goes, whichever comes first. A row that
+  // stays on this path, goes to a hash, leaves the site or opens in a new tab
+  // keeps this page, and the focus comes back to Menu as on Esc.
+  const follow: Follow = (event) => {
+    const link = event.currentTarget instanceof HTMLAnchorElement ? event.currentTarget : null
+    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+    toNewPage.current = !!link && plain && !link.target && !link.hash && link.origin === window.location.origin && link.pathname !== location.pathname
+    close()
+  }
   const openLevel = (section: SectionId) => {
     focusTo.current = 'back'
     setLevel(section)
@@ -573,6 +674,12 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
           onCloseAutoFocus={(event) => {
             const handed = handedOn.current
             handedOn.current = false
+            // A row that opened another page leaves the focus to that page's heading.
+            if (toNewPage.current) {
+              toNewPage.current = false
+              event.preventDefault()
+              return
+            }
             // Handed on, the sheet leaves the focus where the donation dialog
             // has put it. A dialog still on its way, or one whose code cannot
             // be had, holds nothing, so the focus comes back to the button.
@@ -591,11 +698,24 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
           {/* The band's top row stays while the sheet scrolls under it, with the one close control. */}
           <div data-slot="menu-sheet-bar" data-ring-ground="navy" className="flex-none bg-(--color-brand-navy) pt-[env(safe-area-inset-top)] text-white">
             <div className={cn('flex min-h-16 items-center gap-3 py-2', GUTTER, 'pr-[max(0.75rem,env(safe-area-inset-right))]')}>
-              <LcaLogo width={42} height={42} alt="" />
-              <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
-                <span className="text-[16px] font-bold">Louisiana Chess</span>{' '}
-                <span className="text-[10.5px] font-semibold tracking-[0.2em] text-lca-gold uppercase">Association</span>
-              </span>
+              {family ? (
+                <>
+                  <span className="flex flex-none text-lca-cream">
+                    <LcaMark title="" className="size-[26px]" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col font-[family-name:var(--font-fraunces,Georgia,serif)] text-[15.5px] leading-[1.08] font-semibold tracking-[-0.01em]">
+                    <span>The Louisiana</span> <span>Chess Association</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LcaLogo width={42} height={42} alt="" />
+                  <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
+                    <span className="text-[16px] font-bold">Louisiana Chess</span>{' '}
+                    <span className="text-[10.5px] font-semibold tracking-[0.2em] text-lca-gold uppercase">Association</span>
+                  </span>
+                </>
+              )}
               <DialogClose
                 ref={closeRef}
                 aria-label={CLOSE_NAME}
@@ -614,11 +734,11 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
               <div key="top" data-slot="menu-sheet-top" className={cn('animate-in fade-in duration-200', returned && 'slide-in-from-left-6')}>
                 <div data-slot="menu-sheet-band" data-ring-ground="navy" className={cn('border-b-[3px] border-lca-gold bg-(--color-brand-navy) pt-1 pb-4 text-white', GUTTER)}>
                   {signedIn ? (
-                    <AccountCard sheet={sheet} membership={membership} initials={initials} from={from} onFollow={close} />
+                    <AccountCard sheet={sheet} membership={membership} initials={initials} from={from} onFollow={follow} />
                   ) : (
                     <div data-slot="menu-sheet-buttons" className={cn('grid gap-2.5', sheet.utilities.length > 1 && 'grid-cols-2')}>
                       {sheet.utilities.map((id) => (
-                        <BandButton key={id} id={id} from={from} onFollow={close} />
+                        <BandButton key={id} id={id} from={from} onFollow={follow} />
                       ))}
                     </div>
                   )}
@@ -633,7 +753,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                       <Link
                         to={`/tournaments/${next.tournamentId}`}
                         data-slot="menu-sheet-next"
-                        onClick={close}
+                        onClick={follow}
                         className="flex min-h-16 items-center gap-3 rounded-[14px] border border-l-[3px] border-hairline border-l-lca-gold bg-surface py-3 pr-3 pl-3.5 shadow-xs hover:bg-surface-2"
                       >
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -652,16 +772,25 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                     <h3 id={`${ids}-explore`} className={GROUP_HEADING}>
                       Explore
                     </h3>
-                    <ul data-slot="menu-sheet-sections" className="grid auto-rows-fr grid-cols-2 gap-2.5">
-                      {sheet.sections.map((section) => (
-                        <li key={section.section}>
-                          <Tile section={section} pathname={location.pathname} onOpen={openLevel} onFollow={close} tileRef={keepTile} />
-                        </li>
-                      ))}
-                    </ul>
+                    {family ? (
+                      <ul data-slot="menu-sheet-sections" className={CARD}>
+                        {sheet.sections.flatMap((section) => [
+                          <SectionRow key={section.section} section={section} pathname={location.pathname} onOpen={openLevel} onFollow={follow} tileRef={keepTile} />,
+                          ...(section.section === 'news' ? [<ChampionsRow key="champions" pathname={location.pathname} onFollow={follow} />] : []),
+                        ])}
+                      </ul>
+                    ) : (
+                      <ul data-slot="menu-sheet-sections" className="grid auto-rows-fr grid-cols-2 gap-2.5">
+                        {sheet.sections.map((section) => (
+                          <li key={section.section}>
+                            <Tile section={section} pathname={location.pathname} onOpen={openLevel} onFollow={follow} tileRef={keepTile} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </section>
 
-                  {tucked && (
+                  {twoButtons && (
                     <div data-slot="menu-sheet-actions">
                       <div className="grid grid-cols-2 gap-2.5">
                         {donateEntry.href === null ? (
@@ -670,14 +799,14 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                           </Button>
                         ) : (
                           <Button asChild variant="gold" className="h-12 rounded-[10px] text-[15px] font-semibold">
-                            <Link to={donateEntry.href} onClick={close}>
+                            <Link to={donateEntry.href} onClick={follow}>
                               {donateEntry.label}
                             </Link>
                           </Button>
                         )}
                         {contactEntry.href !== null && (
                           <Button asChild variant="outline" className="h-12 rounded-[10px] border-[1px] border-ink bg-transparent text-[15px] font-semibold hover:bg-transparent dark:border-ink dark:bg-transparent dark:hover:bg-transparent">
-                            <Link to={contactEntry.href} onClick={close}>
+                            <Link to={contactEntry.href} onClick={follow}>
                               {contactEntry.label}
                             </Link>
                           </Button>
@@ -694,7 +823,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                       </h3>
                       <ul data-slot="menu-sheet-roles" className={CARD}>
                         {sheet.roles.map((id) => (
-                          <EntryRow key={id} id={id} onFollow={close} onDonate={donate} />
+                          <EntryRow key={id} id={id} onFollow={follow} onDonate={donate} />
                         ))}
                       </ul>
                     </section>
@@ -706,7 +835,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                     </h3>
                     <ul data-slot="menu-sheet-more" className={CARD}>
                       {moreRows.map((id) => (
-                        <EntryRow key={id} id={id} onFollow={close} onDonate={donate} />
+                        <EntryRow key={id} id={id} onFollow={follow} onDonate={donate} />
                       ))}
                       {sheet.controls.includes('appearance') && (
                         <li className="px-3.5 py-2">
@@ -732,7 +861,7 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                 backRef={backRef}
                 headingId={`${ids}-level`}
                 onBack={backToTop}
-                onFollow={close}
+                onFollow={follow}
               />
             )}
           </ScrollPanel>
@@ -748,7 +877,7 @@ interface LevelProps {
   backRef: RefObject<HTMLButtonElement | null>
   headingId: string
   onBack: () => void
-  onFollow: () => void
+  onFollow: Follow
 }
 
 /**

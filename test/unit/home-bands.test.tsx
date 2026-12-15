@@ -19,6 +19,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       homeChampionsV2: { get: () => flags.homeChampionsV2, enumerable: true },
       homeMembershipV2: { get: () => flags.homeMembershipV2, enumerable: true },
       homeClubsV2: { get: () => flags.homeClubsV2, enumerable: true },
+      // These bands are read in their fuller look; the lighter homepage's are read in home-lighter.test.tsx.
+      homeLighter: { get: () => false, enumerable: true },
     }),
   }
 })
@@ -106,7 +108,8 @@ describe('Membership band', () => {
     expect(screen.getByRole('link', { name: 'See everything membership includes →' }).getAttribute('href')).toBe('/membership')
     expect(screen.getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/membership')
     expect(screen.getByText(/Already a member\?/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/membership')
+    // With joinPath on, Renew opens the guided renewal.
+    expect(screen.getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/renew')
     expect(container.textContent).not.toMatch(/\bcards?\b|print|mailed|discount/i)
   })
   it('is hidden for a signed-in member whose membership is active, and shown signed out or after it lapses', () => {

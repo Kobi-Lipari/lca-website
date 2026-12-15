@@ -63,6 +63,7 @@ import { senderNow } from '../../../utils/mail/rules'
 import { tabWhileScheduled } from '../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
+import { EMAIL_PAUSED_WORDS, emailPaused } from '../../../utils/siteSettings'
 
 /** A list's From line, its display name and its address, as LIST_SENDERS holds them; empty for a list with none yet. */
 function fromLine(listId: string): string {
@@ -95,6 +96,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
+  if (await emailPaused(context.env.DB)) return errorResponse(EMAIL_PAUSED_WORDS, 409)
   if (!MAIL_LISTS_ON) return newsletterNotFound()
   const listId = letterListOf(context.request)
   if (listId instanceof Response) return listId

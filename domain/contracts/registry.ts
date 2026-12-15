@@ -196,6 +196,7 @@ import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
+import { adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
@@ -523,6 +524,14 @@ export const contracts = {
   'admin/series': {
     GET: { response: adminSeriesResponseSchema },
     PUT: { request: adminSeriesSaveRequestSchema, response: adminSeriesSaveResponseSchema },
+  },
+  // Admin's Site settings page (siteSettings): the eight settings, the change log, and what the pages need.
+  'admin/site-settings': {
+    GET: { response: adminSiteSettingsResponseSchema },
+    PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
+  },
+  'site-settings': {
+    GET: { response: publicSiteSettingsResponseSchema },
   },
   // Grand Prix series standings (Phase 5, gpSeries).
   'series/[id]/standings': {

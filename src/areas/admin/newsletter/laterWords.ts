@@ -10,14 +10,9 @@
 // Pure: the caller gives "now", and nothing here reads the clock or a row.
 
 import { CLOSE_MINUTES, GIVE_UP_HOURS, NOT_SENT_YET_MINUTES, centralDayTime, fromSendAt, sendAtWords, suggestNext, type SuggestedTime } from '@domain/mail/sendLater'
-import { zonedParts } from '@domain/format/date'
+import { zonedParts, LONG_WEEKDAYS, WEEKDAYS as SHORT_WEEKDAYS, LONG_MONTHS, MONTHS as SHORT_MONTHS } from '@domain/format/date'
 import type { ApiNewsletterLater } from '@/lib/api'
 import { NEWSLETTER_KIND_WORDS, type KindWords } from './kindWords'
-
-const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
-const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 
 const MINUTE_MS = 60_000
 const DAY_FORM = /^(\d{4})-(\d{2})-(\d{2})$/

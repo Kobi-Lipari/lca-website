@@ -10,6 +10,7 @@ import { loadSections, toTournamentResponse } from '../../utils/events/sectionsR
 import { loadSchedules } from '../../utils/events/schedulesRepo'
 import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
 import { ROSTER_SHORT_NAMES, publicRoster, publicTournamentAnswer, type RosterRead } from '../../utils/events/publicAnswer'
+import { settingOn, settingOnFor } from '../../utils/siteSettings'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -114,7 +115,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   // With the live pages on, a visitor who does not manage the event sees only the rounds a director has
   // published, and the standings are worked out from those games alone (managers see every game).
-  if (NEW_LIVE_ON && !manages) {
+  if (NEW_LIVE_ON && !manages && (await settingOnFor(context.env.DB, 'live', tournamentId))) {
     const published = await publishedKeys(db, tournamentId)
     const over = isOver(tournament)
     pairings.results = (pairings.results ?? []).filter((g) => isPublicGame(g as unknown as { round: number; section_id: string | null }, published, over))
@@ -140,7 +141,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       is_rated: tournament.is_rated ?? 1,
       waitlist_count: waitlist?.n ?? 0,
     },
-    roster: publicRoster(roster.results ?? [], ROSTER_SHORT_NAMES && !manages),
+    roster: publicRoster(roster.results ?? [], ROSTER_SHORT_NAMES && !manages && (await settingOn(context.env.DB, 'rosterShortNames'))),
     pairings: pairings.results ?? [],
     standings,
     prizes,

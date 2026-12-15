@@ -43,6 +43,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       },
       // Held off: this file reads which bar is drawn and where, and the Search control in them is read in test/a11y/search.spec.ts.
       siteSearch: false,
+      // Held off as well: this file reads today's bars; the navy header and footer family, on for the site, is read in
+      // test/unit/navy-family.test.tsx.
+      navyFamily: false,
     },
   }
 })

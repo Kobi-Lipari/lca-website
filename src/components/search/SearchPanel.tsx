@@ -13,11 +13,13 @@
 // Loaded on demand: the header draws the Search button, and the panel's
 // code (this file, the combobox and the results) arrives the first time the
 // button or the shortcut asks for it.
-import { Content as PanelContent } from '@radix-ui/react-dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { X } from 'lucide-react'
 import { useRef } from 'react'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
+
+const PanelContent = DialogPrimitive.Content
 
 export interface SearchPanelProps {
   readonly open: boolean

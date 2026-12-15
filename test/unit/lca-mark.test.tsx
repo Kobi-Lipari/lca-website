@@ -139,7 +139,9 @@ describe('LcaMark: the favicon\'s rook, in the colour of its words', () => {
     // white on its navy, a size alone too.
     // And since WS07 the centre of an LCA event's QR code (src/areas/live/components/QrCode.tsx), a size alone on its white square.
     // And since the homepage's Clubs band (homeClubsV2) the map of Louisiana (src/components/home/ClubsMapBand.tsx), a size alone inside its own SVG as the seal does, coloured by the group around it.
-    expect(calls).toHaveLength(10)
+    // And with the navy header and footer family (navyFamily) its one header's brand link (src/components/layout/FamilyHeader.tsx)
+    // and the Menu sheet's bar (src/components/layout/MobileMenu.tsx), a size alone each, cream from the span around it.
+    expect(calls).toHaveLength(12)
     expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
     expect(calls.filter((c) => c.startsWith('src/components/Seal.tsx: '))).toHaveLength(1)
     for (const call of calls) {

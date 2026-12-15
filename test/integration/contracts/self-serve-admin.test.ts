@@ -4,7 +4,7 @@
 // inviting a member. The sign-in service's two admin calls are answered here and the mail goes to the harness's catch
 // point, so no outside service is called. Every name and address is made up.
 import { env } from 'cloudflare:test'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema, fieldErrorsBodySchema } from '../../../domain/contracts'
 import { onRequestGet as mergesGet, onRequestPost as mergesPost, onRequestDelete as mergesDelete } from '../../../functions/api/admin/event-merges'
 import { onRequestGet as eventsGet, onRequestPost as eventsPost } from '../../../functions/api/admin/manual-events'
@@ -15,6 +15,11 @@ import { onRequestPost as approvePost } from '../../../functions/api/admin/manua
 import { MANUAL_EVENT_CAP } from '../../../functions/api/admin/manual-events'
 import { seedAdmin, seedClub, seedMember } from '../factories'
 import { emailOutbox, expectContract, invoke, resetHarness } from '../harness'
+
+// These cases pin the answer's own rules (who is shown what, and the rep's own events) as they run with Site settings
+// unset, which the build switch leaves for every setting; Site settings has its own cases in site-settings*.test.ts.
+vi.mock('../../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../functions/utils/siteSettingsSwitch')>()), SITE_SETTINGS_ON: false }))
+
 
 const KEYED = { SIGNING_SECRET: 'example-made-up-signing-key-for-self-serve-admin' }
 const list = { GET: contracts['admin/manual-events'].GET, POST: contracts['admin/manual-events'].POST }

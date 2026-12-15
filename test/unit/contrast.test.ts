@@ -272,6 +272,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
       'src/components/layout/ColophonFooter.tsx',
+      // The navy header and footer family's header (navyFamily, option 1B) is a navy ground, so its ring is gold.
+      'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/Masthead.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -798,7 +800,8 @@ describe('the checked check-in toggle keeps its white words at 4.5:1 (step 24)',
         expect(utilities, s.text).toContain('text-white')
       }
     }
-    expect(found).toEqual(['src/pages/TournamentManagePage.tsx'])
+    // The check-in toggle is on the manage page's Registration tab, in a file of its own.
+    expect(found).toEqual(['src/pages/tournamentManage/ManageRegistrationTab.tsx'])
   })
 })
 
@@ -881,7 +884,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:948 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:990 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
@@ -1078,9 +1081,18 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
       'src/components/home/ChampionCard.tsx',
       'src/components/home/ChampionsBand.tsx',
+      'src/components/home/ChampionsBand.tsx',
+      'src/components/home/ChampionsBand.tsx',
       'src/components/home/DoorRows.tsx',
       'src/components/home/HomeDateBlock.tsx',
       'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/HomeDateBlock.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/LighterEvents.tsx',
+      'src/components/home/MembershipBand.tsx',
+      'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',

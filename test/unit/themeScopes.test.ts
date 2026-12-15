@@ -181,6 +181,8 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/newsletter',
       // The admin's Card payments to check page.
       '/admin/payments',
+      // Admin's Site settings page, behind siteSettings.
+      '/admin/site-settings',
       '/admin/tournaments/:id',
       '/admin/tournaments/:id/announce',
       '/board/inbox',
