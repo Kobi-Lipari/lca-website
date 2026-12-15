@@ -137,7 +137,7 @@ async function eventEntries(env: Env, request: Request): Promise<Entry[]> {
   const entries: Entry[] = []
   for (const event of results ?? []) {
     // An event with no real name is held back from the public pages, so it is held back here too.
-    if (!hasPublicName(event.name)) continue
+    if (typeof event.name === 'string' && !hasPublicName(event.name)) continue
     const path = `/tournaments/${encodeURIComponent(event.id)}`
     // As for a club: an id of "." or ".." would name another page, so it is left out.
     if (new URL(path, request.url).pathname !== path) continue
