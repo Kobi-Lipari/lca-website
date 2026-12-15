@@ -4,6 +4,7 @@
 // draws it at /__fixtures/admin-site-settings and /__fixtures/admin-site-settings-set. Admin's Site settings page from
 // made-up data, with the page's own requests answered here and nothing sent to the server, so axe can read it in every
 // look until the test servers can sign in. The second draws it with a next annual meeting already saved.
+/* eslint-disable no-restricted-properties, react-hooks/set-state-in-effect -- a test page for the accessibility build only: it stands in for the page's own requests (so it names window.fetch) and draws the page once the stand-in is in place. */
 import { useEffect, useState } from 'react'
 import { AdminSiteSettingsPage } from '@/pages/AdminSiteSettingsPage'
 import type { AdminSiteSettingsResponse } from '@domain/contracts/siteSettings'

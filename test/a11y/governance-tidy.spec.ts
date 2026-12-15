@@ -83,6 +83,7 @@ async function checks(page: Page, external: string[], errors: string[], inConten
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} mode`, () => {
     test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+    // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a hook asks for from this first argument
     test.beforeEach(({}, testInfo) => {
       test.skip(testInfo.project.name !== 'a11y-on', 'only the a11y-on build names governanceTidy')
     })
