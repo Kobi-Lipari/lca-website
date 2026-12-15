@@ -49,7 +49,7 @@ describe('the items by width', () => {
 
   it('drops from the bottom of the list, and never the affiliate', () => {
     expect(keys(1440, 1)).toEqual(['affiliate', 'members', 'clubs', 'founded', 'champions'])
-    expect(keys(1440, 3)).toEqual(['affiliate', 'members', 'clubs', 'founded'])
+    expect(keys(1440, 3)).toEqual(['affiliate', 'members', 'clubs'])
     expect(keys(1440, 99)).toEqual(['affiliate'])
     expect(keys(1440, -2)).toHaveLength(6)
   })
