@@ -86,3 +86,18 @@ test('/champions reads Home, State champions, and is not under About', async ({ 
   const steps = (await page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li').allInnerTexts()).map((s) => s.trim())
   expect(steps).toEqual(['Home', 'State champions'])
 })
+
+for (const width of [1280, 390]) {
+  for (const route of ['/', '/tournaments', '/clubs']) {
+    test(`${route} at ${width}: every link, to /membership and /contact included, has an accessible name`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await openDrawn(page, route, [page.locator('h1')])
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Accessibility.enable')
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+      const unnamed = nodes.filter((n) => n.role?.value === 'link' && !n.ignored && !String(n.name?.value ?? '').trim())
+      expect(unnamed.map((n) => n.backendDOMNodeId)).toEqual([])
+      await cdp.detach()
+    })
+  }
+}
