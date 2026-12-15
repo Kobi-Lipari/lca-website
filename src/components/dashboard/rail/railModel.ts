@@ -58,7 +58,7 @@ export const RAIL_ITEM_LABELS: Record<RailItemId, string> = {
   mail: 'Mail tools',
   profile: 'Profile',
   security: 'Security',
-  support: 'Support',
+  support: 'Website help',
 }
 
 /** What the rail needs to know about the person, beyond the tabs' holder. */

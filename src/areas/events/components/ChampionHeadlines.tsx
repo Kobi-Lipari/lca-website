@@ -11,10 +11,11 @@ import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import type { ApiChampionshipEvent } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { formatEventDate } from '@/lib/format'
 import { CHESS_TITLE_SHORT, chessTitleOf, type ChampionEntry, type ChessTitle } from '../champions'
 import type { Reigning } from '../reigning'
 
-const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+const fmtDate = (d: string) => formatEventDate(d.slice(0, 10))
 
 export function UpcomingChampionships({ upcoming }: { upcoming: readonly ApiChampionshipEvent[] }) {
   const hook = useHeritageHook()

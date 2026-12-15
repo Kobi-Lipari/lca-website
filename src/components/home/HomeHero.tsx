@@ -315,8 +315,8 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
               {lighter ? LIGHTER_CHIPS.map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
-                    <button type="button" onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
-                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}<span className="sr-only">, clubs near you</span></span>
+                    <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </button>
                   ) : (
                     <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>

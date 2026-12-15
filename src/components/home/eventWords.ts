@@ -3,16 +3,15 @@
 // An event as the homepage says it: its days with their weekdays, where its
 // page is, and how full it is. Every date comes from formatDate, so each has
 // its weekday.
-import { formatDate } from '@/lib/format'
+import { formatEventDates } from '@/lib/format'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 
-/** "Sat, Oct 24, 2026", or "Sat, Oct 24 to Sun, Oct 25, 2026" for an event of more than one day. */
+/** "Sat, Oct 24", or "Sat, Oct 24 to Sun, Oct 25" for an event of more than one day; the year follows only when it is not this year. */
 export function eventDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>): string {
   const start = e.start_date.slice(0, 10)
   const end = e.end_date?.slice(0, 10)
-  if (!end || end <= start) return formatDate(start, { year: true })
-  return `${formatDate(start)} to ${formatDate(end, { year: true })}`
+  return formatEventDates(start, end)
 }
 
 /** Where an event opens: its page on this site, or a partner's own page in a new tab. */
@@ -32,12 +31,11 @@ export function placeLine(e: UnifiedTournament): string {
   return e.state && e.state !== 'LA' ? `${e.city}, ${e.state}` : e.city
 }
 
-/** "Sun, Jan 17", or "Sat, Jan 16 to Mon, Jan 18" for an event of more than one day: the row's dates, with no year. */
+/** The row's dates, written as eventDates writes them. */
 export function rowDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>): string {
   const start = e.start_date.slice(0, 10)
   const end = e.end_date?.slice(0, 10)
-  if (!end || end <= start) return formatDate(start)
-  return `${formatDate(start)} to ${formatDate(end)}`
+  return formatEventDates(start, end)
 }
 
 /** The tags a row shows on a desktop, in this order: Blitz, Rapid and Scholastic, from the event's name and sections. */

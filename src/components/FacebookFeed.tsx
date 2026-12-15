@@ -15,7 +15,7 @@ import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
-import { formatDate as formatSiteDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -71,7 +71,7 @@ function postText(post: FacebookFeedPost): string {
 }
 
 function formatDate(iso: string): string {
-  return formatSiteDate(iso, { year: true })
+  return formatEventDate(iso)
 }
 
 function useFacebookPosts(limit: number) {

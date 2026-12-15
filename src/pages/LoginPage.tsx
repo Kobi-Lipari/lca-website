@@ -21,10 +21,11 @@ import { ACTION_SIZE } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 
 export function LoginPage() {
-  usePageTitle('Log in')
+  usePageMeta('login')
   const { user, loading, signIn, syncMember, refreshAssurance } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -146,7 +147,7 @@ export function LoginPage() {
   return (
     <div>
       <PageHero
-        title="Log in"
+        title={PAGES.login.name}
         subtitle="Access your LCA member account to register for tournaments, manage your membership, and view your history."
       />
 

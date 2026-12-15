@@ -72,7 +72,7 @@ export const GRADE_BANDS: readonly GradeBand[] = [
   { id: 'k-5', label: 'K-5', hue: 'coral', note: 'Kindergarten through 5th grade' },
   { id: '6-8', label: '6-8', hue: 'mint', note: '6th through 8th grade' },
   { id: '9-12', label: '9-12', hue: 'sky', note: '9th through 12th grade' },
-  { id: 'k-12', label: 'K-12', hue: 'grape', note: 'Any grade, kindergarten through 12th' },
+  { id: 'k-12', label: 'K-12', hue: 'grape', note: 'Any grade, kindergarten through grade 12' },
 ]
 
 /** The grade band a section or title names ("K-5", "K-12", "6-8"), or null when it names none. */

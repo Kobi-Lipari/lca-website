@@ -7,7 +7,7 @@
 import { Link } from 'react-router-dom'
 import type { ClubNewsRow } from '@domain/contracts'
 import { dotColour } from '@domain/news/clubDot'
-import { formatDate } from '@domain/format'
+import { formatEventDate } from '@domain/format'
 
 export function FromTheClubs({ clubs }: { clubs: readonly ClubNewsRow[] }) {
   if (clubs.length === 0) return null
@@ -21,7 +21,7 @@ export function FromTheClubs({ clubs }: { clubs: readonly ClubNewsRow[] }) {
               <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ backgroundColor: dotColour(c.club_color) }} />
               <Link to={`/clubs/${c.club_id}`} className="font-medium text-ink hover:underline">{c.club_name}</Link>
               <span aria-hidden="true">·</span>
-              <time dateTime={c.news_date}>{formatDate(c.news_date, { year: true })}</time>
+              <time dateTime={c.news_date}>{formatEventDate(c.news_date)}</time>
             </p>
             <p className="mt-1 font-semibold leading-snug text-ink">{c.title}</p>
             {c.excerpt && <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">{c.excerpt}</p>}

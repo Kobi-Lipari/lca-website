@@ -12,7 +12,7 @@ import { Pin } from 'lucide-react'
 import type { LatestRow, PinnedRow } from '@domain/contracts'
 import { CATEGORY_LABELS } from '@domain/news/categories'
 import { monthHeading } from '@domain/news/months'
-import { formatDate } from '@domain/format'
+import { formatEventDate } from '@domain/format'
 import { Button } from '@/components/ui/button'
 
 /** The LCA Facebook page, for a mirrored post whose own address is missing. */
@@ -41,11 +41,11 @@ function Row({ row, index, pinned }: { row: LatestRow; index: number; pinned?: P
         {pinned && (
           <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-ink">
             <Pin className="size-4" aria-hidden="true" />
-            {pinned.pinned_until ? `Pinned until ${formatDate(pinned.pinned_until, { year: true })}` : 'Pinned'}
+            {pinned.pinned_until ? `Pinned until ${formatEventDate(pinned.pinned_until)}` : 'Pinned'}
           </p>
         )}
         <p className="mb-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-          <time dateTime={row.published_at}>{formatDate(row.published_at, { year: true })}</time>
+          <time dateTime={row.published_at}>{formatEventDate(row.published_at)}</time>
           {row.category && <><span aria-hidden="true">·</span><span>{CATEGORY_LABELS[row.category]}</span></>}
           <span aria-hidden="true">·</span>
           <Mark row={row} />

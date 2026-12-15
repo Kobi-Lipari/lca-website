@@ -3,7 +3,7 @@
 // THIS WEEKEND (build spec 5.4). With a tournament that Friday to Sunday: the event, "Sat to Mon · New Orleans",
 // the other events that weekend and "See the weekend". With none: "No tournaments on Dec 12 and 13, but clubs
 // meet", up to three clubs that meet that Friday to Sunday with their times, then the next tournament.
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { placeLine } from '@/components/home/eventWords'
 import { Link } from 'react-router-dom'
 import { SideCard, SideCardTitle } from '@/components/home/SideCard'
@@ -23,7 +23,7 @@ export function WeekendCard({ data }: { data: WeekendData }) {
             {others.slice(0, 3).map((e) => (
               <li key={e.id} className="flex items-baseline justify-between gap-3 py-1.5">
                 <span className="min-w-0 text-ink">{e.name}</span>
-                <span className="flex-none whitespace-nowrap text-ink-muted tabular-nums">{formatDate(eventSpan(e).first)}</span>
+                <span className="flex-none whitespace-nowrap text-ink-muted tabular-nums">{formatEventDate(eventSpan(e).first)}</span>
               </li>
             ))}
           </ul>
@@ -46,7 +46,7 @@ export function WeekendCard({ data }: { data: WeekendData }) {
           ))}
         </ul>
       )}
-      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
     </SideCard>
   )
 }

@@ -1,8 +1,8 @@
 // domain/clubs/pageMeta.ts
 //
 // A club page's title and description, as a search result and a shared link
-// show them: the title "{Club} · Chess club in {city}, Louisiana · Louisiana
-// Chess Association", and the description, About's opening and then the
+// show them: the title "{Club} | Louisiana Chess Association", the site's one
+// pattern for a tab title (src/lib/pageNames.ts), and the description, About's opening and then the
 // meeting statement, as plain text of at most 155 characters, cut at the end
 // of a word and never in the middle of one. Where About is long, About is cut
 // and the statement kept whole, so a search result still says when the club
@@ -49,11 +49,16 @@ export function plainText(text: string | null | undefined): string {
     .trim()
 }
 
-/** The page's title: the club's name, the line the site writes under it, and the association's name. */
+/**
+ * The page's title: the club's name and the association's name, as every page
+ * of the site writes its title. A club with no name is called "Chess club in
+ * {city}, Louisiana", so the title is never only the association's name.
+ */
 export function clubPageTitle(name: string | null | undefined, city: string | null | undefined): string {
+  const club = plainText(name)
+  if (club) return `${club} | ${SITE_NAME}`
   const town = plainText(city)
-  const line = town ? `Chess club in ${town}, Louisiana` : 'Chess club in Louisiana'
-  return [plainText(name), line, SITE_NAME].filter(Boolean).join(' · ')
+  return `${town ? `Chess club in ${town}, Louisiana` : 'Chess club in Louisiana'} | ${SITE_NAME}`
 }
 
 /** The fewest characters of About a description keeps before the meeting statement, when About must be cut to make room for it. */

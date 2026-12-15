@@ -20,7 +20,7 @@ import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { Button } from '@/components/ui/button'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { GOLD_BUTTON } from '@/lib/brand'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 
 /**
  * One-tap: dials, then keys in the meeting ID and passcode as DTMF tones, or
@@ -87,7 +87,7 @@ export function AnnualMeetingPage() {
     return () => { cancelled = true }
   }, [])
   const title = details?.title || DEFAULT_MEETING_TITLE
-  usePageTitle(title)
+  usePageMeta('annualMeeting', title)
   const slot = details ? meetingWindow(details) : null
   const countdown = useCountdown(slot)
   const when = slot ? whenIn(slot.startMs) : null
@@ -98,6 +98,7 @@ export function AnnualMeetingPage() {
 
   return (
     <GovLayout
+      page="annualMeeting"
       eyebrow="Louisiana Chess Association"
       title={title}
       subtitle={details?.intro || DEFAULT_MEETING_INTRO}
