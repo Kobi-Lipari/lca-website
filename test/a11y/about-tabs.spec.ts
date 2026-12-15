@@ -10,7 +10,7 @@ import { expect, openDrawn, test } from './support'
 const ON = 'a11y-on'
 const TABS = [
   { route: '/about', name: 'About' },
-  { route: '/about/board', name: 'Board & regions' },
+  { route: '/about/board', name: 'Board & Regions' },
   { route: '/about/bylaws', name: 'Bylaws & rules' },
   { route: '/about/minutes', name: 'Minutes' },
   { route: '/about/champions', name: 'Champions' },

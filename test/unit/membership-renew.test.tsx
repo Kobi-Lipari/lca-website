@@ -8,8 +8,10 @@
 // on Adult asked for on Tuesday, November 3, 2026. This file holds:
 //
 // - signed out, the page is today's: four tier cards, each with Join now to
-//   sign-up, Most popular on Adult, and no choice to make; its first Button
-//   is still the Adult card's Join now, the one test/a11y/baseline.json reads;
+//   sign-up, no Most popular badge, Adult's the one gold button and the rest
+//   outlined, in the home page's order (Adult, Scholastic, Family, Senior), and
+//   no choice to make; its first Button is still the Adult card's Join now,
+//   the one test/a11y/baseline.json reads;
 // - signed in, the four cards are one choice, "Choose your membership", with
 //   one gold button under them that names the choice and its price ("Renew
 //   as" the tier, with its price a year), "Join as" for a member with no
@@ -82,15 +84,15 @@ const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 const P = MEMBERSHIP_TIER_PRICES
-/** The four tiers in the order the page draws them. */
+/** The four tiers in the order the page draws them: the home page's order. */
 const TIERS = [
   { id: 'adult', name: 'LCA Adult Membership', short: 'Adult' },
   { id: 'scholastic', name: 'LCA Scholastic Membership', short: 'Scholastic' },
-  { id: 'senior', name: 'LCA Senior Membership', short: 'Senior' },
   { id: 'family', name: 'LCA Family Membership', short: 'Family' },
+  { id: 'senior', name: 'LCA Senior Membership', short: 'Senior' },
 ] as const
 type Tier = (typeof TIERS)[number]
-const [ADULT, SCHOLASTIC, SENIOR, FAMILY] = TIERS
+const [ADULT, SCHOLASTIC, FAMILY, SENIOR] = TIERS
 
 const GROUP = 'Choose your membership'
 const KEY = 'lca_pending_payment_id'
@@ -261,15 +263,14 @@ afterEach(() => {
 })
 
 describe('the membership page for a visitor who is not signed in', () => {
-  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), Most popular on Adult, and no choice to make', () => {
+  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), no Most popular badge, and no choice to make', () => {
     renderPage({ user: false, who: null })
     const joins = screen.getAllByRole('link', { name: 'Join now' })
     expect(joins).toHaveLength(4)
     expect(joins.map((link) => link.getAttribute('href'))).toEqual(TIERS.map((t) => `/join?tier=${t.id}`))
     expect(screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)).toEqual(TIERS.map((t) => t.name))
     for (const t of TIERS) expect(screen.getByRole('heading', { level: 3, name: t.name }).closest('li')!.textContent).toContain(`$${P[t.id]}per year`)
-    expect(screen.getAllByText('Most popular')).toHaveLength(1)
-    expect(screen.getByText('Most popular').closest('li')!.textContent).toContain(ADULT.name)
+    expect(screen.queryByText('Most popular')).toBeNull()
     expect(screen.queryAllByRole('radio')).toEqual([])
     expect(screen.queryByRole('group', { name: GROUP })).toBeNull()
     expect(screen.queryAllByRole('button')).toEqual([])
@@ -281,10 +282,10 @@ describe('the membership page for a visitor who is not signed in', () => {
     const cards = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.closest('li')!)
     // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
     expect(cards.map((li) => li.textContent)).toEqual([
-      `Most popularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
+      `LCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
       `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
-      `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
       `HouseholdLCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin now`,
+      `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
     ])
     // The cards are a plain list of four, not a form: no radio, no fieldset, no choice line, no checkout button.
     expect(cards[0].parentElement!.tagName).toBe('UL')
@@ -293,10 +294,13 @@ describe('the membership page for a visitor who is not signed in', () => {
     expect(document.querySelector('input')).toBeNull()
     expect(document.body.textContent).not.toMatch(/Adult is chosen to start|Choose your membership|Selected/)
     expect(document.body.textContent).not.toMatch(/(Join|Renew|Join or renew) as /)
-    // Only Adult is marked, and only with the gold ring, as before.
-    expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([true, false, false, false])
+    // No card is marked with a gold ring: the page recommends none.
+    expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([false, false, false, false])
     // Family alone takes the household look: its navy edge, apart from the tiers for one person.
-    expect(cards.map((li) => li.className.includes('border-brand-navy/30'))).toEqual([false, false, false, true])
+    expect(cards.map((li) => li.className.includes('border-brand-navy/30'))).toEqual([false, false, true, false])
+    // One primary button: Adult's Join now is gold, the other three are outlined.
+    const joins = cards.map((li) => li.querySelector('a[data-slot="button"]') as HTMLElement)
+    expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true, false, false, false])
   })
 
   it('keeps the Adult card\'s Join now as the page\'s first Button, the one the accessibility baseline reads', () => {
@@ -384,16 +388,16 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     expectChosen(SCHOLASTIC)
     expect(checkoutButton().textContent).toBe(`Renew as Scholastic, $${P.scholastic} a year`)
     pressArrow(radio(SCHOLASTIC), 'ArrowDown')
-    expectChosen(SENIOR)
-    pressArrow(radio(SENIOR), 'ArrowDown')
     expectChosen(FAMILY)
-    pressArrow(radio(FAMILY), 'ArrowRight')
+    pressArrow(radio(FAMILY), 'ArrowDown')
+    expectChosen(SENIOR)
+    pressArrow(radio(SENIOR), 'ArrowRight')
     expectChosen(ADULT)
     pressArrow(radio(ADULT), 'ArrowUp')
-    expectChosen(FAMILY)
-    pressArrow(radio(FAMILY), 'ArrowLeft')
-    expect(document.activeElement).toBe(radio(SENIOR))
     expectChosen(SENIOR)
+    pressArrow(radio(SENIOR), 'ArrowLeft')
+    expect(document.activeElement).toBe(radio(FAMILY))
+    expectChosen(FAMILY)
   })
 
   it('starts the checkout for the chosen tier once its box is ticked, keeps the payment for the success page and moves this tab to the payment page', async () => {
@@ -897,11 +901,11 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expectChosen(SENIOR)
     expect(box().checked).toBe(false)
     expect(checkoutButton().disabled).toBe(true)
-    // The arrow keys move the choice as a click does, and clear the tick as a click does: Senior back to Scholastic and on again.
+    // The arrow keys move the choice as a click does, and clear the tick as a click does: Senior back to Family and on again.
     fireEvent.click(box())
     pressArrow(radio(SENIOR), 'ArrowLeft')
-    expectChosen(SCHOLASTIC)
-    pressArrow(radio(SCHOLASTIC), 'ArrowRight')
+    expectChosen(FAMILY)
+    pressArrow(radio(FAMILY), 'ArrowRight')
     expectChosen(SENIOR)
     expect(box().checked).toBe(false)
     // A click on the card already chosen changes no tier, so a tick stays.
@@ -999,7 +1003,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
   it('draws the panel for Scholastic and Senior only, on a phone straight under the chosen card and from lg in a row of its own under the four, without taking the focus (decision 115)', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'adult') })
     const orderOf = (el: Element) => el.className.split(' ').filter((c) => /^order-\d$/.test(c))
-    for (const [tier, i] of [[ADULT, 0], [SCHOLASTIC, 1], [SENIOR, 2], [FAMILY, 3]] as const) {
+    for (const [tier, i] of [[ADULT, 0], [SCHOLASTIC, 1], [FAMILY, 2], [SENIOR, 3]] as const) {
       fireEvent.click(radio(tier))
       expect(orderOf(cardOf(tier)), tier.id).toEqual([`order-${i * 2 + 1}`])
       expect(cardOf(tier).className.split(' ')).toContain('lg:order-none')
@@ -1110,12 +1114,12 @@ describe('the checkout in flight and after a failure, for the tier chosen', () =
 })
 
 describe('reading order and the choice line', () => {
-  it('puts Adult first, then Scholastic, Senior and Family, in the order the radios are reached', () => {
+  it('puts Adult first, then Scholastic, Family and Senior, in the order the radios are reached', () => {
     renderPage({ user: true, who: member('expired', '2026-10-24') })
     const radios = [...group().querySelectorAll<HTMLInputElement>('input[type="radio"]')]
-    expect(radios.map((r) => r.value)).toEqual(['adult', 'scholastic', 'senior', 'family'])
+    expect(radios.map((r) => r.value)).toEqual(['adult', 'scholastic', 'family', 'senior'])
     const names = [...group().querySelectorAll('label')].map((l) => TIERS.find((t) => l.textContent!.includes(t.name))!.id)
-    expect(names).toEqual(['adult', 'scholastic', 'senior', 'family'])
+    expect(names).toEqual(['adult', 'scholastic', 'family', 'senior'])
     // The line comes before the first card, the button after the last, so the page reads in the order it is heard.
     const note = within(group()).getByText(/^Adult is chosen to start/)
     const everything = [...document.querySelectorAll('*')]

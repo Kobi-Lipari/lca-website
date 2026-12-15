@@ -181,7 +181,9 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the fixes against the file
     expect(helper).toContain('export function isFacebookAddress(')
     expect(read('src/areas/clubs/components/ClubAbout.tsx')).toContain('words: isFacebookAddress(facebook) ? \'Facebook\' : siteOf(facebook)')
     expect(read('functions/utils/clubs/pageHtml.ts')).toContain('words: isFacebookAddress(facebook) ? \'Facebook\' : siteOf(facebook)')
-    expect(read('src/areas/clubs/components/ClubCover.tsx')).toContain('className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{meets}</span>')
+    // How the club meets is said once, in When and where (it left the cover when the page stopped saying it three times).
+    expect(read('src/areas/clubs/components/ClubCover.tsx')).not.toContain('{meets}')
+    expect(read('src/areas/clubs/components/WhenAndWhere.tsx')).toContain('whitespace-pre-line break-words text-ink')
     expect(read('src/areas/clubs/components/ClubAbout.tsx')).toContain('<span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>')
     for (const file of ['src/areas/clubs/components/ClubEvents.tsx', 'src/areas/clubs/components/NearbyClubs.tsx']) expect(read(file), file).toContain('[overflow-wrap:anywhere]')
     expect(read('domain/clubs/pageWords.ts')).toContain('export const PAGE_SECTION_IDS')
