@@ -3,7 +3,7 @@
 // A partner listing's page (WS04, /tournaments/p/:slug), drawn from the real page with the listing call stubbed: the
 // facts card that never hides a row, the date to be confirmed, the main action by the link's state, the stale notice, the
 // source line and "Also near". No request leaves the test. Every name here is made up.
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PartnerEventResponse } from '@domain/contracts'
@@ -77,5 +77,18 @@ describe('a partner listing\'s page', () => {
     answer.error = new Error('Listing not found')
     open()
     expect(await screen.findByText(/no longer in the Gulf South tournament calendar/)).toBeTruthy()
+  })
+
+  it('says the listing could not be loaded in plain words, and Try again asks once more', async () => {
+    answer.error = new Error('HTTP 500 at /api/events/partner/x')
+    open()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The listing could not be loaded.')
+    expect(alert.textContent).not.toContain('500')
+    answer.error = null
+    answer.value = listing()
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gulfport Open' })).toBeTruthy()
+    expect(screen.getByText(/Outside organizer ·/)).toBeTruthy()
   })
 })

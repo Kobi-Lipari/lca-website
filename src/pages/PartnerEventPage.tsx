@@ -32,7 +32,6 @@ export function PartnerEventPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ kind: 'loading' })
     getPartnerEvent(slug, controller.signal)
       .then((data) => setState({ kind: 'ready', data }))
       .catch((err: unknown) => {
@@ -56,7 +55,7 @@ export function PartnerEventPage() {
           {state.kind === 'error' && (
             <div role="alert" className="space-y-3">
               <p className="text-base text-ink">{state.message}</p>
-              <Button type="button" variant="outline" className="min-h-11" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => { setState({ kind: 'loading' }); setAttempt((n) => n + 1) }}>Try again</Button>
             </div>
           )}
         </div>
