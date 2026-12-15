@@ -10,9 +10,10 @@ import { ResponsiveImage } from '@/components/ResponsiveImage'
 import { FEATURES } from '@/lib/features'
 import { getClubs, type ApiClubListItem } from '@/lib/api'
 import { getClearinghouse } from '@/areas/events/api'
-import { formatDate, louisianaFirst, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { louisianaFirst, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
 import { HomeSearchBand } from '@/components/search/HomeSearchBand'
@@ -143,7 +144,7 @@ export function HomePage() {
 }
 
 function TodaysHomePage() {
-  usePageTitle('Home')
+  usePageMeta('home')
   const auth = useAuth()
   const { user } = auth
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
@@ -179,7 +180,7 @@ function TodaysHomePage() {
             <Calendar className="size-3.5 shrink-0 text-gold-ink" />
             <span className="text-muted-foreground">
               <span className="font-medium text-foreground">{nextTournament.name}</span>
-              {' · '}{formatDate(nextTournament.start_date)}
+              {' · '}{formatEventDate(nextTournament.start_date)}
               {' · '}{nextTournament.city ?? ''}
             </span>
           </div>
@@ -220,7 +221,7 @@ function TodaysHomePage() {
                   <>
                     <p className="line-clamp-2 text-[13px] font-medium text-foreground">{t.name}</p>
                     <p className="text-[11px] text-muted-foreground">
-                      {formatDate(t.start_date)}{t.city ? ` · ${t.city}` : ''}
+                      {formatEventDate(t.start_date)}{t.city ? ` · ${t.city}` : ''}
                       {t.state && t.state !== 'LA' ? `, ${t.state}` : ''}
                       {registrationSummary(t) ? ` · ${registrationSummary(t)}` : t.registration_status === 'open' ? ' · Registration open' : ''}
                     </p>

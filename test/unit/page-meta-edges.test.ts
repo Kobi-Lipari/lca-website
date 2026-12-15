@@ -153,11 +153,11 @@ describe('the description from text that is not plain', () => {
 describe('the title from text that is not plain', () => {
   it('takes markup and breaks out of the name and the town, and writes the name and town only once each', () => {
     expect(clubPageTitle('<b>Example</b>\nChess   Club', '<i>Example</i>\tCity'))
-      .toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
+      .toBe('Example Chess Club | Louisiana Chess Association')
   })
 
   it('leaves out an empty name rather than starting with a separator', () => {
-    expect(clubPageTitle('', 'Example City')).toBe('Chess club in Example City, Louisiana · Louisiana Chess Association')
-    expect(clubPageTitle(null, undefined)).toBe('Chess club in Louisiana · Louisiana Chess Association')
+    expect(clubPageTitle('', 'Example City')).toBe('Chess club in Example City, Louisiana | Louisiana Chess Association')
+    expect(clubPageTitle(null, undefined)).toBe('Chess club in Louisiana | Louisiana Chess Association')
   })
 })

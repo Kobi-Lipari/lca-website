@@ -161,7 +161,7 @@ describe('Last checked', () => {
   it('draws the month the answer gives straight under the meeting words', async () => {
     const page = await draw()
     const where = within(page).getByRole('heading', { level: 2, name: 'When and where Example Chess Club meets' }).closest('section')!
-    const line = within(where).getByText('Last checked October 2026')
+    const line = within(where).getByText('Last checked Oct 2026')
     expect(line.previousElementSibling?.tagName).toBe('FIGURE')
     expect(page.textContent).not.toMatch(/As told/)
   })

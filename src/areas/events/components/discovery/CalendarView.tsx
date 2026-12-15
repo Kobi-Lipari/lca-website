@@ -14,7 +14,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { addDays, addMonths, weekdayOf } from '@domain/events/discovery'
 import { cn } from '@/lib/utils'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { ListView } from './ListView'
 import { eventKey, monthLabel } from './eventsView'
 
@@ -113,7 +113,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
                 const events = byDay.get(day) ?? []
                 const lca = events.some((e) => e.source === 'lca')
                 const isToday = day === today
-                const label = `${formatDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}`
+                const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}`
                 return (
                   <div key={j} role="gridcell" className="flex justify-center">
                     <button

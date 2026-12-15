@@ -44,7 +44,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MapPinOff, Scan, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate } from '@/lib/format'
 import { STATE_FRAMES } from '@/components/map/gulfMapData'
 import { MapPopover } from '@/components/map/MapPopover'
 import { MapSurface } from '@/components/map/MapSurface'
@@ -98,7 +99,7 @@ function EventRow({ t, selected, onSelect }: { t: UnifiedTournament; selected: b
         selected && 'bg-lca-gold/12 shadow-[inset_2px_0_0_var(--color-lca-gold)]',
       )}
     >
-      <span className={cn('w-[6.25rem] flex-shrink-0 pt-px text-xs font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatDate(t.start_date).replace(/, \d{4}$/, '')}</span>
+      <span className={cn('w-[6.25rem] flex-shrink-0 pt-px text-xs font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatEventDate(t.start_date)}</span>
       <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{t.name}</span>
       {/* LCA hosted: the map's own gold mark, the same as in its legend. */}
       {t.is_lca === 1 && (

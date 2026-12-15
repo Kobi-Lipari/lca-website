@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 export function DonationSuccessPage() {
-  usePageTitle('Thank You')
+  usePageTitle('Thank you')
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
       <Heart className="mx-auto size-10 text-gold-ink" />

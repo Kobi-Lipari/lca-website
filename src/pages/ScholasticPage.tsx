@@ -8,10 +8,12 @@ import { PageHero } from '@/components/PageHero'
 import { StatusBadge } from '@/components/StatusBadge'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
 import { getClearinghouse } from '@/areas/events/api'
-import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate } from '@/lib/format'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
@@ -35,7 +37,7 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
             <span className="flex items-start gap-1">
               <Calendar className="mt-[3px] size-3.5 shrink-0 text-gold-ink" />
-              {formatDate(t.start_date)}
+              {formatEventDate(t.start_date)}
             </span>
             {(t.city || t.venue) && (
               <span className="flex items-start gap-1">
@@ -90,7 +92,7 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
 }
 
 function ScholasticPageToday() {
-  usePageTitle('Scholastic chess')
+  usePageMeta('scholastic')
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -115,9 +117,9 @@ function ScholasticPageToday() {
     <div>
       {/* ── Hero ── */}
       <PageHero
-        title="Chess in Louisiana schools"
-        trail={[{ label: 'Home', to: '/' }, { label: 'Scholastic' }]}
-        subtitle="Tournaments, programs, and resources for K-12 players and educators across the state."
+        title={PAGES.scholastic.name}
+        trail={pageTrail('scholastic')}
+        subtitle="Tournaments, programs, and resources for players in kindergarten through grade 12, and the educators who support them."
       />
 
       {/* Questions parents ask, with the next scholastic event beside them (parentGuide). */}
@@ -173,7 +175,7 @@ function ScholasticPageToday() {
                 className="rounded-xl border bg-card p-5 shadow-sm"
                 style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
               >
-                <h3 className="font-semibold text-ink">K-12 rated play</h3>
+                <h3 className="font-semibold text-ink">Rated play, kindergarten through grade 12</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   <GlossaryLink id="sanctioned">LCA-sanctioned</GlossaryLink> scholastic tournaments are <GlossaryLink id="rated">US Chess rated</GlossaryLink> and open to players
                   from kindergarten through grade 12. <GlossaryLink id="section">Sections</GlossaryLink> are set by grade, so children play others close to their own age.
@@ -186,7 +188,7 @@ function ScholasticPageToday() {
               >
                 <h3 className="font-semibold text-ink">National recognition</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA helps K-12 players earn a place in national tournaments. Watch for our Tournament of Champions qualifying events.
+                  LCA helps players in kindergarten through grade 12 earn a place in national tournaments. Watch for our Tournament of Champions qualifying events.
                 </p>
               </div>
 

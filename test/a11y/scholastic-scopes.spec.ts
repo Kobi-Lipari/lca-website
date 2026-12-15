@@ -39,7 +39,7 @@ for (const look of LOOKS) {
     const found: string[] = []
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 })
-      await openDrawn(page, '/scholastic', [page.getByRole('heading', { level: 1, name: 'Scholastic chess' }), page.locator('main').getByText('Fixture Fall Open').first()])
+      await openDrawn(page, '/scholastic', [page.getByRole('heading', { level: 1, name: 'Scholastic' }), page.locator('main').getByText('Fixture Fall Open').first()])
       await page.evaluate(() => document.fonts.ready)
       const worn = await page.evaluate((theme) => {
         const scope = document.querySelector('main [data-layout="scholastic"]')

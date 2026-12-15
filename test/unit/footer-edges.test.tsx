@@ -175,12 +175,12 @@ describe('every switch the footer reads, on at once', () => {
       ...TRUST_LINE_LINKS.map(asEntry),
     ])
     const byWords = (words: string) => controls().filter((c) => c.words === words).map((c) => c.href)
-    expect(byWords('Board & Regions')).toEqual(['/about/board'])
+    expect(byWords('Board and regions')).toEqual(['/about/board'])
     // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line holds no link since the chrome design review that followed decision 118.
-    expect(byWords('Bylaws & Rules')).toEqual(['/about/bylaws'])
+    expect(byWords('Bylaws and rules')).toEqual(['/about/bylaws'])
     expect(byWords('Minutes')).toEqual(['/about/minutes'])
     expect(byWords('Governance')).toEqual([])
-    expect(byWords('State Champions')).toEqual(['/about/champions'])
+    expect(byWords('State champions')).toEqual(['/about/champions'])
     expect(byWords('Calendar')).toEqual(['/tournaments?view=calendar'])
     expect(byWords('Results')).toEqual(['/results'])
     expect(byWords('Suggest a club')).toEqual(['/clubs/suggest'])
@@ -241,7 +241,7 @@ describe('one label per destination inside the footer', () => {
     }
     for (const [href, words] of wordsFor) expect([...words], href).toHaveLength(1)
     for (const [words, hrefs] of hrefsFor) expect([...hrefs], words).toHaveLength(1)
-    // No label twice: the trust line no longer repeats Bylaws & Rules and Minutes from the Governance column, nor the
+    // No label twice: the trust line no longer repeats Bylaws and rules and Minutes from the Governance column, nor the
     // Contact column Donate from the brand block (the chrome design review that followed decision 118), so each page is
     // reached from one link, and each control's words are its own.
     for (const [href, count] of [...new Set(links.map((l) => l.href!))].map((href) => [href, links.filter((l) => l.href === href).length] as const)) {
@@ -250,7 +250,7 @@ describe('one label per destination inside the footer', () => {
     const words = controls().map((c) => c.words)
     expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([])
     expect(words.filter((w) => w === navEntry('donate').label)).toHaveLength(1)
-    expect(links.filter((l) => l.words === 'Bylaws & Rules').map((l) => l.href)).toEqual([navEntry('bylawsRules').href])
+    expect(links.filter((l) => l.words === 'Bylaws and rules').map((l) => l.href)).toEqual([navEntry('bylawsRules').href])
     expect(links.filter((l) => l.words === 'Minutes').map((l) => l.href)).toEqual([navEntry('minutes').href])
     expect(links.filter((l) => l.words === 'Governance')).toEqual([])
   })
@@ -497,7 +497,7 @@ describe('the fold across a change of page', () => {
     expect(folds()).toEqual(['true', 'false', 'false', 'false'])
     fireEvent.click(columns()[3].querySelector('h2 > button')!)
     expect(folds()).toEqual(['true', 'false', 'false', 'true'])
-    fireEvent.click(within(columns()[3]).getByRole('link', { name: 'Membership Help' }))
+    fireEvent.click(within(columns()[3]).getByRole('link', { name: 'Membership help' }))
     expect(screen.getByTestId('page').textContent).toBe('/contact?subject=membership')
     expect(folds()).toEqual(['true', 'false', 'false', 'true'])
     expect(footer()).toBe(drawn)

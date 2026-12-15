@@ -21,6 +21,7 @@
 import { FEATURES, type FeatureName, type Features } from '@/lib/features'
 import { WORKSPACE_ROLES, canAccessAdmin, isViewOnlyAdmin, type MemberRole } from '@/areas/admin/roles'
 import type { Region } from '@/lib/regions'
+import { PAGES } from '@/lib/pageNames'
 
 // The chrome's one condition
 
@@ -128,19 +129,19 @@ export const LCA_EMAIL = 'LouisianaChess@gmail.com'
 
 const ENTRIES = {
   // The six sections. About is a menu with no page of its own.
-  tournaments: { label: 'Tournaments', kind: 'page', href: '/tournaments' },
-  clubs: { label: 'Clubs', kind: 'page', href: '/clubs' },
-  scholastic: { label: 'Scholastic', kind: 'page', href: '/scholastic' },
-  news: { label: 'News', kind: 'page', href: '/news' },
-  membership: { label: 'Membership', kind: 'page', href: '/membership' },
+  tournaments: { label: PAGES.tournaments.name, kind: 'page', href: '/tournaments' },
+  clubs: { label: PAGES.clubs.name, kind: 'page', href: '/clubs' },
+  scholastic: { label: PAGES.scholastic.name, kind: 'page', href: '/scholastic' },
+  news: { label: PAGES.news.name, kind: 'page', href: '/news' },
+  membership: { label: PAGES.membership.name, kind: 'page', href: '/membership' },
   about: { label: 'About', kind: 'menu' },
 
   // Under Tournaments. This weekend and Calendar wait for the new Tournaments
   // page, and Results for the results index.
-  scanner: { label: 'Scoresheet Scanner', kind: 'page', href: '/scanner' },
+  scanner: { label: PAGES.scanner.name, kind: 'page', href: '/scanner' },
   thisWeekend: { label: 'This weekend', kind: 'page', href: '/tournaments?when=weekend', liveWith: 'newTournaments' },
   // The public page on how to get an event listed. Linked from the new homepage's doors and side card only.
-  runTournament: { label: 'Run a tournament', kind: 'page', href: '/run-a-tournament' },
+  runTournament: { label: PAGES.runTournament.name, kind: 'page', href: '/run-a-tournament' },
   calendar: { label: 'Calendar', kind: 'page', href: '/tournaments?view=calendar', liveWith: 'newTournaments' },
   results: { label: 'Results', kind: 'page', href: '/results', liveWith: 'newNews' },
 
@@ -151,26 +152,26 @@ const ENTRIES = {
   suggestClub: { label: 'Suggest a club', kind: 'page', href: '/clubs/suggest', liveWith: 'newClubs' },
 
   // The More menu's rows (decision 121). Governance is the one row for the
-  // governance pages: it opens Board & Regions, and the governance page's own
-  // side navigation holds the rest. Board & Regions, Bylaws & Rules and
+  // governance pages: it opens Board and regions, and the governance page's own
+  // side navigation holds the rest. Board and regions, Bylaws and rules and
   // Minutes open the About page's tabs once newAbout is on, and State
-  // Champions its champions tab once newNews is on; until then each opens
+  // champions its champions tab once newNews is on; until then each opens
   // today's page.
-  aboutLca: { label: 'About LCA', kind: 'page', href: '/about' },
+  aboutLca: { label: PAGES.about.name, kind: 'page', href: '/about' },
   governance: { label: 'Governance', kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
-  boardRegions: { label: 'Board & Regions', kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
-  bylawsRules: { label: 'Bylaws & Rules', kind: 'page', href: '/governance/bylaws', moves: { when: 'newAbout', href: '/about/bylaws' } },
-  minutes: { label: 'Minutes', kind: 'page', href: '/governance/minutes', moves: { when: 'newAbout', href: '/about/minutes' } },
-  annualMeeting: { label: 'Annual Meeting', kind: 'page', href: '/meeting' },
-  stateChampions: { label: 'State Champions', kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions' } },
-  contact: { label: 'Contact', kind: 'page', href: '/contact' },
+  boardRegions: { label: PAGES.board.name, kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
+  bylawsRules: { label: PAGES.bylaws.name, kind: 'page', href: '/governance/bylaws', moves: { when: 'newAbout', href: '/about/bylaws' } },
+  minutes: { label: PAGES.minutes.name, kind: 'page', href: '/governance/minutes', moves: { when: 'newAbout', href: '/about/minutes' } },
+  annualMeeting: { label: PAGES.annualMeeting.name, kind: 'page', href: '/meeting' },
+  stateChampions: { label: PAGES.champions.name, kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions' } },
+  contact: { label: PAGES.contact.name, kind: 'page', href: '/contact' },
   facebook: { label: 'LCA on Facebook ↗', kind: 'facebook', href: FACEBOOK_URL },
   instagram: { label: 'LCA on Instagram ↗', kind: 'instagram', href: INSTAGRAM_URL, liveWith: 'instagram' },
 
   // The footer's Contact column, beside Contact and Donate.
   email: { label: LCA_EMAIL, kind: 'email', href: `mailto:${LCA_EMAIL}` },
-  membershipHelp: { label: 'Membership Help', kind: 'page', href: '/contact?subject=membership' },
-  websiteHelp: { label: 'Website Help', kind: 'page', href: '/support' },
+  membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
+  websiteHelp: { label: PAGES.support.name, kind: 'page', href: '/support' },
   // A page of chess words in plain English, linked from the footer while the glossary switch is on.
   glossary: { label: 'Glossary', kind: 'page', href: '/glossary', liveWith: 'glossary' },
 
@@ -178,7 +179,7 @@ const ENTRIES = {
   // Support LCA group and the Menu sheet's More card hold, never the bar
   // (decision 68), opens today's donation dialog until the Give page exists
   // behind newMembership, then /give.
-  search: { label: 'Search', kind: 'action', href: '/search', liveWith: 'siteSearch' },
+  search: { label: PAGES.search.name, kind: 'action', href: '/search', liveWith: 'siteSearch' },
   donate: { label: 'Donate', kind: 'action', does: 'donate-dialog', moves: { when: 'newMembership', href: '/give' } },
   logIn: { label: 'Log in', kind: 'action', href: '/login' },
   joinLca: { label: 'Join LCA', kind: 'action', href: '/membership' },
@@ -801,7 +802,7 @@ export function hidesTabBar(pathname: string): boolean {
 
 // Search
 
-/** The pages search matches on the device: every live entry that is a page anyone can open, but Governance, which is the way in to Board & Regions and has no page of its own to find. */
+/** The pages search matches on the device: every live entry that is a page anyone can open, but Governance, which is the way in to Board and regions and has no page of its own to find. */
 export function searchPages(features: Features = FEATURES): NavId[] {
   return NAV_IDS.filter((id) => ENTRIES[id].kind === 'page' && id !== 'governance' && isLive(id, features))
 }

@@ -19,7 +19,7 @@ export interface ApiBoardSeat {
   role: string
   category: 'officer' | 'regional_rep'
   sort_order: number
-  /** 1 = may be held by several people at once (e.g. USCF Delegate). */
+  /** 1 = may be held by several people at once (e.g. US Chess Delegate). */
   is_shared: number
   /** Holders joined with ' & ', or the seat's fallback name when vacant. */
   holder_name: string

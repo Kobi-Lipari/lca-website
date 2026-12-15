@@ -105,7 +105,7 @@ describe('posts with nothing to show', () => {
 })
 
 describe('the same post on both feeds', () => {
-  const words = 'Registration is open for the Louisiana State Championship, March 6 to 8 in Baton Rouge.'
+  const words = 'Registration is open for the State championship, March 6 to 8 in Baton Rouge.'
 
   it('is one post when its words start the same and it went up within two days', () => {
     const a = fromFacebook(fb('1', { message: words, createdAt: day(1) }))
@@ -167,7 +167,7 @@ describe('mixing the two feeds', () => {
   })
 
   it('drops unusable posts and twins before mixing', () => {
-    const words = 'Registration is open for the Louisiana State Championship, March 6 to 8 in Baton Rouge.'
+    const words = 'Registration is open for the State championship, March 6 to 8 in Baton Rouge.'
     const mixed = mixFeeds(
       [fromFacebook(fb('t', { message: words, createdAt: day(10) })), fromFacebook(fb('bad', { message: '' }))],
       [fromInstagram(ig('t', { caption: words, createdAt: day(10) }))],

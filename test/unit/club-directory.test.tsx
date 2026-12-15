@@ -103,7 +103,7 @@ describe('the directory on first paint', () => {
 
   it('the caption counts: the strip and the caption count the clubs and the regions with a club, from the answer', () => {
     draw()
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Chess clubs in Louisiana'])
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Clubs'])
     expect(screen.getByText('5 clubs · 3 regions · Find the nearest, or look around the whole state.')).toBeTruthy()
     expect(screen.getByText(`All 5 clubs, A to Z. ${CONFIRM_FIRST}`)).toBeTruthy()
     cleanup()
@@ -114,7 +114,7 @@ describe('the directory on first paint', () => {
 
   it('shows one sentence for an empty answer', () => {
     draw([])
-    expect(screen.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     expect(screen.getByText(NO_CLUBS)).toBeTruthy()
     // No list but the hero's breadcrumbs (Home > Clubs).
     expect(screen.queryAllByRole('list').filter((l) => !l.closest('nav[aria-label="Breadcrumb"]'))).toHaveLength(0)

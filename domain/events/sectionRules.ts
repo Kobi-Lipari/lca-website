@@ -108,7 +108,7 @@ export function gradeRangeText(min: number | null | undefined, max: number | nul
   const lo = min ?? 0
   const hi = max ?? 12
   if (lo === hi) return `in ${gradeName(lo)}`
-  if (lo === 0 && hi === 12) return 'in kindergarten through 12th grade'
+  if (lo === 0 && hi === 12) return 'in kindergarten through grade 12'
   if (lo === 0) return `in ${gradeName(hi)} or below`
   if (hi === 12) return `in ${gradeName(lo)} or above`
   return `in ${gradeName(lo).replace(' grade', '')} through ${gradeName(hi)}`

@@ -7,7 +7,8 @@ import { getClubs, type ApiClubListItem } from '@/lib/api'
 import { PageHero } from '@/components/PageHero'
 import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/clubColors'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { clubLocation, directionsUrl } from '@/areas/clubs/clubMap'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
@@ -258,7 +259,7 @@ function ClubCard({
 const isWide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
 
 export function ClubsPage() {
-  usePageTitle('Clubs')
+  usePageMeta('clubs')
   const [allClubs, setAllClubs] = useState<ApiClubListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -375,7 +376,7 @@ export function ClubsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Find your chess community" trail={[{ label: 'Home', to: '/' }, { label: 'Clubs' }]}
+        title={PAGES.clubs.name} trail={pageTrail('clubs')}
         subtitle="Clubs across Louisiana host weekly meetings, lessons, and local tournaments."
         asideAlign="end"
         aside={

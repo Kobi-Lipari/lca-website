@@ -97,7 +97,7 @@ const TOURNAMENTS: Drawn = { route: '/tournaments', drawn: (page) => [heading(pa
 const DONE: Drawn = { route: '/tournaments/fx-t-done', drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] }
 const OPEN: Drawn = { route: '/tournaments/fx-t-open', drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] }
 // The new directory's heading where the club pages are on (a11y-on), today's where they are not (a11y-off).
-const CLUBS: Drawn = { route: '/clubs', drawn: (page) => [heading(page, 'Chess clubs in Louisiana').or(heading(page, 'Find your chess community')), words(page, 'Fixture Capital Chess Club')] }
+const CLUBS: Drawn = { route: '/clubs', drawn: (page) => [heading(page, 'Clubs').or(heading(page, 'Clubs')), words(page, 'Fixture Capital Chess Club')] }
 
 /** The pages AC1 names, the tournament page on both seeded events, drawn as the matrix waits for them. */
 const AC1_PAGES: readonly Drawn[] = [
@@ -106,11 +106,11 @@ const AC1_PAGES: readonly Drawn[] = [
   DONE,
   OPEN,
   CLUBS,
-  { route: '/membership', drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
-  { route: '/scholastic', drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
+  { route: '/membership', drawn: (page) => [heading(page, 'Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
+  { route: '/scholastic', drawn: (page) => [heading(page, 'Scholastic'), words(page, 'Fixture Fall Open')] },
   { route: '/about', drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
-  { route: '/governance/minutes', drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/champions', drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
+  { route: '/governance/minutes', drawn: (page) => [heading(page, 'Minutes'), words(page, 'Fixture board meeting minutes')] },
+  { route: '/champions', drawn: (page) => [heading(page, 'State champions'), words(page, 'Avery Fixture')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */

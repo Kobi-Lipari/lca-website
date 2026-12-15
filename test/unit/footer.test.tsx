@@ -12,17 +12,17 @@
 //   address the entry's, in four mixes of the switches: every switch off;
 //   newAbout on; newNews on; and newTournaments, newNews and newClubs on.
 //   Calendar, Results and Suggest a club are drawn only with their
-//   switches; Board & Regions, Bylaws & Rules and Minutes open the About
+//   switches; Board and regions, Bylaws and rules and Minutes open the About
 //   page's tabs with newAbout, each once, in the About LCA column; and
-//   State Champions moves with newNews. Donate is a link to /give with
+//   State champions moves with newNews. Donate is a link to /give with
 //   newMembership on;
 // - no label twice in the footer: since the chrome design review that
 //   followed decision 118 the trust line repeats no link of the columns and
 //   the Contact column no longer holds Donate, so no link or button of the
 //   footer shares its words with another, and Donate is drawn once, as the
 //   brand block's button, in no column;
-// - one label per destination: Board & Regions, Bylaws & Rules, Minutes,
-//   State Champions, Scholastic and Contact read the same in the footer as
+// - one label per destination: Board and regions, Bylaws and rules, Minutes,
+//   State champions, Scholastic and Contact read the same in the footer as
 //   in the new header and its About menu, and in the Menu sheet;
 // - the brand block, never folded: the rook mark (LcaMark), as the header
 //   draws it, at 44 pixels, hidden from screen readers and in the footer's
@@ -33,7 +33,7 @@
 //   Join LCA for a member with no membership, Renew once one has expired,
 //   and nothing for an active member or while the member loads;
 // - the trust line, a list named About this site: its facts, no link since
-//   the chrome design review that followed decision 118 (Bylaws & Rules and
+//   the chrome design review that followed decision 118 (Bylaws and rules and
 //   Minutes are the About LCA column's), no date and no time element, since
 //   the owner's decision to leave "Site last updated" out; the dot between
 //   the two facts drawn from 1024 pixels up, hidden from screen readers,
@@ -229,38 +229,38 @@ describe('the four columns and every link an entry by id', () => {
     draw()
     const byWords = new Map(controls().map((c) => [c.words, c.href]))
     expect(byWords.get('Tournaments')).toBe('/tournaments')
-    expect(byWords.get('State Champions')).toBe('/champions')
+    expect(byWords.get('State champions')).toBe('/champions')
     expect(byWords.get('Club map')).toBe('/clubs#map')
     expect(byWords.get('List or update your club')).toBe('/contact?subject=club')
-    expect(byWords.get('Board & Regions')).toBe('/governance/board')
-    expect(byWords.get('Bylaws & Rules')).toBe('/governance/bylaws')
+    expect(byWords.get('Board and regions')).toBe('/governance/board')
+    expect(byWords.get('Bylaws and rules')).toBe('/governance/bylaws')
     expect(byWords.get('Minutes')).toBe('/governance/minutes')
     // No Governance link under the column's own title (decision 121).
     expect(byWords.has('Governance')).toBe(false)
     expect(byWords.get('LouisianaChess@gmail.com')).toBe('mailto:LouisianaChess@gmail.com')
-    expect(byWords.get('Membership Help')).toBe('/contact?subject=membership')
-    expect(byWords.get('Website Help')).toBe('/support')
+    expect(byWords.get('Membership help')).toBe('/contact?subject=membership')
+    expect(byWords.get('Website help')).toBe('/support')
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
   })
 
-  it('with newAbout on: Board & Regions, Bylaws & Rules and Minutes open the About page\'s tabs, each once, in the Governance column, and the trust line holds no link', () => {
+  it('with newAbout on: Board and regions, Bylaws and rules and Minutes open the About page\'s tabs, each once, in the Governance column, and the trust line holds no link', () => {
     flags.newAbout = true
     draw()
     const about = columns()[2]
     const trust = within(footer()).getByRole('list', { name: 'About this site' })
-    for (const [words, href] of [['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
+    for (const [words, href] of [['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
       expect(within(about).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
       expect(within(footer()).getAllByRole('link', { name: words }), words).toHaveLength(1)
     }
     expect(within(trust).queryAllByRole('link')).toEqual([])
-    expect(within(footer()).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/champions')
+    expect(within(footer()).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/champions')
   })
 
-  it('with newNews on: State Champions opens /about/champions and Results joins Play; the governance links stay at today\'s addresses', () => {
+  it('with newNews on: State champions opens /about/champions and Results joins Play; the governance links stay at today\'s addresses', () => {
     flags.newNews = true
     draw()
     const play = columns()[0]
-    expect(within(play).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/about/champions')
+    expect(within(play).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/about/champions')
     expect(within(play).getByRole('link', { name: 'Results' }).getAttribute('href')).toBe('/results')
     expect(within(play).queryByRole('link', { name: 'Calendar' })).toBeNull()
     expect(within(footer()).getAllByRole('link', { name: 'Minutes' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/minutes'])
@@ -313,7 +313,7 @@ describe('the four columns and every link an entry by id', () => {
 
   it('names no label, address or column of its own in its source: every one comes from src/lib/nav.ts', () => {
     const source = readFileSync(join(ROOT, 'src/components/layout/SiteFooter.tsx'), 'utf8')
-    for (const words of ['Board & Regions', 'Bylaws & Rules', 'State Champions', 'Membership Help', 'Website Help', 'LouisianaChess@gmail.com', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
+    for (const words of ['Board and regions', 'Bylaws and rules', 'State champions', 'Membership help', 'Website help', 'LouisianaChess@gmail.com', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
       expect(source, words).not.toContain(words)
     }
   })
@@ -322,7 +322,7 @@ describe('the four columns and every link an entry by id', () => {
 // ── One label per destination ──────────────────────────────────────────────
 
 describe('one label per destination', () => {
-  it('Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, State Champions is in the footer and in a row of the sheet, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
+  it('Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, State champions is in the footer and in a row of the sheet, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
     const auth = visitor()
     const words = (root: Element) => [...root.querySelectorAll('a, button')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     // A control's own words, then at most what follows them in a span of its own: the "You are here" a current row carries, or a section's note.
@@ -360,12 +360,12 @@ describe('one label per destination', () => {
       expect(holds(inHeader, label), `header: ${label}`).toBe(true)
       expect(holds(inSheet, label), `sheet: ${label}`).toBe(true)
     }
-    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123);
+    // State champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123);
     // the sheet lists it as its own row after News, in the words the footer uses.
     expect(sheet.querySelector('[data-slot="menu-sheet-row"][data-section="champions"]'), 'sheet: Champions row').not.toBeNull()
-    expect(inFooter, 'footer: State Champions').toContain(navLabel('stateChampions'))
-    expect(holds(inHeader, navLabel('stateChampions')), 'header: State Champions').toBe(false)
-    expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(true)
+    expect(inFooter, 'footer: State champions').toContain(navLabel('stateChampions'))
+    expect(holds(inHeader, navLabel('stateChampions')), 'header: State champions').toBe(false)
+    expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State champions').toBe(true)
     // Governance is the menus' one row; the footer's column lists the pages it opens (decisions 121 and 123).
     expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
     // The sheet's About tile opens Governance itself (decision 125), so the word Governance is not drawn there.
@@ -442,7 +442,7 @@ describe('the trust line', () => {
   const items = () => [...trust().children].map((li) => [...li.childNodes].filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join(''))
 
   it('is a list named About this site: its two facts, no date, no time element and no link, at every width', () => {
-    // No link since the chrome design review that followed decision 118: Bylaws & Rules and Minutes are the About LCA column's.
+    // No link since the chrome design review that followed decision 118: Bylaws and rules and Minutes are the About LCA column's.
     expect(TRUST_LINE_LINKS).toEqual([])
     for (const width of [1280, 768, 390, null]) {
       stubWidth(width)

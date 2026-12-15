@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { SocialFeed } from '@/components/SocialFeed'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
 import { isLive, navEntry } from '@/lib/nav'
 import { DISPLAY } from '@/components/home/homeType'
@@ -34,7 +34,7 @@ const CAPS = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute
 const GOLD_LINK = 'inline-flex min-h-11 items-center text-[13px] font-semibold text-gold-ink hover:underline hover:underline-offset-4'
 
 /** "Sat, Dec 5" for a post, or nothing for one with no date. */
-const dayOf = (p: ApiPost) => (p.published_at ? formatDate(p.published_at) : '')
+const dayOf = (p: ApiPost) => (p.published_at ? formatEventDate(p.published_at) : '')
 
 /** The line above a post: where it was posted, then the day. Shown in capitals by the style, never typed that way. */
 function Meta({ post, className }: { post: ApiPost; className?: string }) {
@@ -196,7 +196,7 @@ function NewsBandOld({ posts, loading }: { posts: ApiPost[]; loading: boolean })
             ) : (
               posts.map((p) => (
                 <Link key={p.id} to={`/news/${p.slug}`} className="block px-5 py-4 transition-colors hover:bg-muted/40">
-                  {p.published_at && <span className="block text-sm text-ink-muted">{formatDate(p.published_at, { year: true })}</span>}
+                  {p.published_at && <span className="block text-sm text-ink-muted">{formatEventDate(p.published_at)}</span>}
                   <span className="mt-0.5 block text-base font-semibold text-ink">{p.title}</span>
                   {p.summary && <span className="mt-1 line-clamp-2 block text-sm text-ink-muted">{p.summary}</span>}
                 </Link>

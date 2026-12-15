@@ -4,10 +4,13 @@
 // Deliberately does NOT select any email address: the whole point of routing
 // through seats is that a visitor never sees one. Each holder's short bio
 // (members.board_bio) and an unlinked seat's own (board_members.bio) come
-// with the photos, for the Board page.
+// with the photos, for the Board page. A seat's name is written as the site
+// writes it (boardRoleLabel): US Chess, in the singular, with an en dash in
+// Secretary–Treasurer.
 
 import type { Env } from '../../types'
 import { handleOptions, jsonResponse } from '../../utils/response'
+import { boardRoleLabel } from '../../../domain/members/boardRole'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -49,5 +52,5 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     bySeat.set(h.seat_id, [...(bySeat.get(h.seat_id) ?? []), { member_id: h.member_id, name: h.name, photo_url: h.photo_url, bio: h.bio }])
   }
 
-  return jsonResponse({ seats: (results ?? []).map((s) => ({ ...s, holders: bySeat.get(s.id as string) ?? [] })) })
+  return jsonResponse({ seats: (results ?? []).map((s) => ({ ...s, role: boardRoleLabel(String(s.role ?? '')), holders: bySeat.get(s.id as string) ?? [] })) })
 }

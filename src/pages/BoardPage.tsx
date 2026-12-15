@@ -27,7 +27,8 @@ import { seatCardId } from '@/areas/governance/boardEntries'
 import { holderNameOf, seatIsOpen } from '@/areas/governance/seatHolder'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 
 /** What the board does, in a paragraph before the names (governanceTidy). */
@@ -357,7 +358,7 @@ function VisitorReps({ reps }: { reps: ApiBoardSeat[] }) {
 }
 
 export function BoardPage() {
-  usePageTitle('Board Members')
+  usePageMeta('board')
   const { role } = useAuth()
   const isAdmin = role === 'lca_admin'
   const stamp = useLastStamp(FEATURES.newAbout ? 'board' : null)
@@ -483,7 +484,8 @@ export function BoardPage() {
 
   return (
     <GovLayout
-      title="Board & regional leadership"
+      page="board"
+      title={PAGES.board.name}
       subtitle="The volunteer officers and regional representatives who lead chess in Louisiana. Reach out any time; that's what they're here for."
       updated={updatedLine(FEATURES.newAbout, stamp)}
     >

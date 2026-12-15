@@ -113,6 +113,9 @@ function regionAnswer(club: Record<string, unknown> = CLUB) {
 }
 
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   window.localStorage.clear()
   asked = []
   news = NEWS
@@ -133,6 +136,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -426,8 +430,8 @@ describe('a club in My region with clubKeepers on: the page', () => {
     const list = screen.getByRole('heading', { level: 2, name: 'Events' }).closest('section') as HTMLElement
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
-      'Example Knights OpenSat, Dec 5, 2026 to Sun, Dec 6, 2026Upcoming · Registration openEvent page',
-      'Example Autumn SwissSat, Oct 24, 2026Finished · Registration closedEvent page',
+      'Example Knights OpenSat, Dec 5 to Sun, Dec 6Upcoming · Registration openEvent page',
+      'Example Autumn SwissSat, Oct 24Finished · Registration closedEvent page',
     ])
     // A representative a seat alone admits manages no event, so each listed event leads to its public page.
     expect(within(rows[0]).getByRole('link', { name: 'Event page: Example Knights Open' }).getAttribute('href')).toBe('/tournaments/t-open')

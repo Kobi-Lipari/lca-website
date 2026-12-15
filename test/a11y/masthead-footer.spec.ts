@@ -30,10 +30,10 @@ const LINKS: readonly [string, string | null][] = [
   ['Clubs', '/clubs'],
   ['Scholastic', '/scholastic'],
   ['News', '/news'],
-  ['Champions', '/champions'],
+  ['State champions', '/champions'],
   ['Membership', '/membership'],
-  ['Board', '/about/board'],
-  ['Bylaws', '/about/bylaws'],
+  ['Board and regions', '/about/board'],
+  ['Bylaws and rules', '/about/bylaws'],
   ['Contact', '/contact'],
   // Donate is a button that opens the donation dialog while the Give page is off.
   ['Donate', null],
@@ -116,7 +116,7 @@ test("an inner page keeps the new footer with all its links: the colophon is the
   const footer = siteFooter(page)
   await expect(footer).toBeVisible()
   await expect(footer).not.toHaveAttribute('data-variant', 'colophon')
-  for (const name of ['Scoresheet Scanner', 'Club map', 'Minutes']) await expect(footer.getByRole('link', { name }).first(), name).toBeAttached()
+  for (const name of ['Scoresheet scanner', 'Club map', 'Minutes']) await expect(footer.getByRole('link', { name }).first(), name).toBeAttached()
 })
 
 test('Donate opens the donation dialog and the focus comes back to it', async ({ page }) => {

@@ -6,6 +6,7 @@
 // from when a photo is kept for 30 days beside its game, and they say so.
 
 import { MAX_PAGES, PHOTO_DAYS, SCANS_PER_DAY, WORDS } from '@domain/scanner/words'
+import { PAGES } from '@/lib/pageNames'
 
 /** The photo line, on the page and in the How it works rail (WS15, "The words, with scanner2 on"). */
 export const PHOTO_LINE = `Nothing leaves your phone until you tap Scan this sheet. Your game is saved where only you can see it, and the photo is kept for ${PHOTO_DAYS} days beside it, then deleted.`
@@ -14,7 +15,7 @@ export const PHOTO_LINE = `Nothing leaves your phone until you tap Scan this she
 export const NOTHING_LEAVES = 'Nothing leaves your phone until you tap Scan this sheet.'
 
 export const CAPTURE_WORDS = {
-  title: 'Scoresheet Scanner',
+  title: PAGES.scanner.name,
   subtitle: 'Photograph a handwritten scoresheet. We read it in the background and save the game in My games, where only you can see it, ready to check.',
 
   // Signed out: today's explainer, with the rules before login.

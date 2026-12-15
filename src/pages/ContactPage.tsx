@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ACTION_SIZE } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
@@ -48,7 +49,7 @@ function subjectAsked(search: string): string | null {
 }
 
 export function ContactPage() {
-  usePageTitle('Contact')
+  usePageMeta('contact')
   const { search } = useLocation()
   // With the chrome on, a subject the address names fills the subject field
   // (the footer's List or update your club and Membership help); with it off
@@ -126,8 +127,8 @@ export function ContactPage() {
   return (
     <div>
       <PageHero
-        title="Contact us"
-        trail={[{ label: 'Home', to: '/' }, { label: 'Contact' }]}
+        title={PAGES.contact.name}
+        trail={pageTrail('contact')}
         subtitle={selectedSeat ? `Your message will go to the ${selectedSeat.role}.` : 'Reach the board, or ask a general question.'}
       />
 
@@ -215,8 +216,8 @@ export function ContactPage() {
               <div className="flex items-start gap-3">
                 <MessageSquare className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
-                  <p className="font-medium text-foreground">Technical support</p>
-                  <p className="text-muted-foreground">Problems with the website go to the same place. Use the form above, or the <a href="/support" className="text-ink underline underline-offset-2 hover:no-underline">support page</a>.</p>
+                  <p className="font-medium text-foreground">Website help</p>
+                  <p className="text-muted-foreground">Problems with the website go to the same place. Use the form above, or the <a href="/support" className="text-ink underline underline-offset-2 hover:no-underline">Website help page</a>.</p>
                 </div>
               </div>
             </div>

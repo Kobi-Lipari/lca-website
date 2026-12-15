@@ -4,12 +4,13 @@
 // and its tests read one wording. Every count is counted from the clubs
 // given, never typed in: the regions are those of REGIONS (five, by
 // decision 14) that have a club in the answer.
+import { PAGES } from '@/lib/pageNames'
 import { CLUB_REQUEST_TITLES } from '@domain/clubs/newClub'
 import { regionChoices } from '@domain/clubs/order'
 import { SUGGEST_LINK } from '@domain/clubs/suggestion'
 
 /** The page's one heading. */
-export const DIRECTORY_TITLE = 'Chess clubs in Louisiana'
+export const DIRECTORY_TITLE = PAGES.clubs.name
 
 /** "1 club" or "{N} clubs". */
 const clubsWord = (count: number) => (count === 1 ? '1 club' : `${count} clubs`)

@@ -15,7 +15,7 @@ import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
-import { formatDate as formatSiteDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -68,10 +68,6 @@ function postText(post: FacebookFeedPost): string {
   const host = hostOf(post.linkUrl) ?? hostOf(post.message.match(URL_RE)?.[0])
   if (host === 'youtube.com' || host === 'youtu.be') return 'Shared a video on YouTube'
   return host ? `Shared a link from ${host}` : 'Shared a link'
-}
-
-function formatDate(iso: string): string {
-  return formatSiteDate(iso, { year: true })
 }
 
 function useFacebookPosts(limit: number) {
@@ -162,7 +158,7 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6, t
                   className={PREVIEW_ROW}
                 >
                   <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
-                  <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatEventDate(post.createdAt)}</p>
                 </a>
               ))
             )}
@@ -249,7 +245,7 @@ function FullFeed({ posts }: { posts: FacebookFeedPost[] }) {
                 </span>
               )}
               <span className="flex flex-1 flex-col border-t-2 border-lca-gold p-4">
-                <span className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</span>
+                <span className="text-[11px] text-muted-foreground">{formatEventDate(post.createdAt)}</span>
                 <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink group-hover:underline">{postText(post)}</span>
               </span>
             </a>

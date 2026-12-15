@@ -25,7 +25,7 @@
 // Every name is made up.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -40,9 +40,12 @@ beforeAll(() => {
   window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
   Element.prototype.scrollIntoView = () => {}
 })
+// The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T15:00:00Z')) })
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 const none = { end_date: null, organizer: null, venue: null, rating_system: null, eligibility: null, contact: null, link: null }
@@ -259,7 +262,7 @@ describe('the map\'s pins', () => {
     const dialog = screen.getByRole('dialog', { name: 'Tournaments in New Orleans, LA' })
     expect(pin.getAttribute('aria-expanded')).toBe('true')
     const rows = within(dialog).getAllByRole('listitem').map((li) => li.textContent)
-    expect(rows).toEqual(['Sat, Dec 12Fixture Riverfront OpenLCA hosted', 'Sat, Jan 9Fixture Quarter Blitz'])
+    expect(rows).toEqual(['Sat, Dec 12Fixture Riverfront OpenLCA hosted', 'Sat, Jan 9, 2027Fixture Quarter Blitz'])
     await waitFor(() => expect(document.activeElement?.textContent).toContain('Fixture Riverfront Open'))
     fireEvent.click(within(dialog).getByRole('button', { name: /Fixture Quarter Blitz/ }))
     expect(onSelect).toHaveBeenCalledWith(EVENTS[1])

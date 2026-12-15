@@ -10,7 +10,8 @@
 import { Link } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ACTION_SIZE } from '@/lib/brand'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -23,14 +24,14 @@ const DETAILS = [
   'Who is organizing it',
   'A link to the event page',
   'The rating system, such as US Chess regular',
-  'Who can play, such as open to all or kindergarten to 12th grade',
+  'Who can play, such as open to all or kindergarten through grade 12',
   'A contact for players: an email address, a phone number or a name',
 ] as const
 
 const LINK = 'font-semibold text-ink underline underline-offset-4'
 
 export function RunTournamentPage() {
-  usePageTitle('Run a tournament')
+  usePageMeta('runTournament')
   const contact = navEntry('contact')
   const email = navEntry('email')
   const myLca = navEntry('myLca')
@@ -38,9 +39,9 @@ export function RunTournamentPage() {
   return (
     <div>
       <PageHero
-        title="Run a tournament"
+        title={PAGES.runTournament.name}
         subtitle="How to get your event on the LCA calendar, so players across Louisiana can find it."
-        trail={[{ label: 'Home', to: '/' }, { label: tournaments.label, to: tournaments.href ?? '/' }, { label: 'Run a tournament' }]}
+        trail={pageTrail('runTournament')}
       />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <section aria-labelledby="steps-heading">

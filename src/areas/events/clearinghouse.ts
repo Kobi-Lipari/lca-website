@@ -4,7 +4,6 @@
 // (GET /api/clearinghouse — LCA events merged with Gulf South external
 // events). Used by TournamentsPage and ScholasticPage.
 import type { ApiTournamentSection } from '@/lib/api'
-import { formatDate as formatSiteDate } from '@/lib/format'
 
 export interface UnifiedTournament {
   id: string
@@ -41,11 +40,6 @@ export interface UnifiedTournament {
   /** LCA events only: player cap, and how many are registered (withdrawals excluded). */
   max_players?: number | null
   registered_count?: number | null
-}
-
-/** An event's day with its weekday: "Sat, Oct 24, 2026". A value that cannot be read is returned as given. */
-export function formatDate(dateStr: string): string {
-  return formatSiteDate(dateStr, { year: true })
 }
 
 export function isPastTournament(t: UnifiedTournament): boolean {

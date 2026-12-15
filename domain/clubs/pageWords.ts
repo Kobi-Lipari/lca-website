@@ -55,7 +55,11 @@ export const ABOUT_LABELS: Readonly<Record<'cost' | 'welcome' | 'online', string
 /** The words for the two ticks of Who is welcome. */
 export const ABOUT_TICKS: Readonly<Record<'weekendPlay' | 'scholasticFriendly', string>> = { weekendPlay: 'The club plays on weekends', scholasticFriendly: 'Scholastic friendly' }
 
-/** The event's date with its weekday and year, and its last day too for an event of more than one day. */
+/**
+ * The event's date with its weekday and year, and its last day too for an event of more than one day. The year is always
+ * written here, unlike the dates of the other public pages (formatEventDate), because the page the server writes must not
+ * change with the day it is asked for.
+ */
 export function eventDates(event: { date: string; end_date: string | null }): string {
   const first = formatDate(event.date, { year: true })
   if (!event.end_date || event.end_date === event.date) return first

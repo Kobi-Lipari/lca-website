@@ -50,7 +50,7 @@ function answer(): ClubPageResponse {
     club: { id: 'example-chess-club', slug: 'example-chess-club', name: 'Example Chess Club', city: 'Example City', region: null, color: '#1a2744', logo: null },
     sections: ['about', 'when_and_where', 'events', 'contact'],
     about: { text: 'A made up club.', cost: null, welcome: null, facebook: null, website: null, other: null, weekend_play: false, scholastic_friendly: false },
-    statement: { text: 'Tuesdays at 7:00 PM', told: 'Last checked November 2026' },
+    statement: { text: 'Tuesdays at 7:00 PM', told: 'Last checked Nov 2026' },
     places: [{ name: 'Example Library', street: null, note: null, latitude: null, longitude: null }],
     contact: { name: 'Player One' },
     events: [{ id: 'example-open', name: 'Example Open', date: '2026-12-12', end_date: null, status: 'upcoming', registration_status: 'open', max_players: null, registered_count: 0 }],
@@ -220,7 +220,7 @@ describe('how the club meets keeps its line breaks, and the one-line forms stay 
 
   it('the title, the description, the share card and the structured data hold no line break, and the sitemap writes no meeting words', () => {
     const two = { ...answer(), club: { ...answer().club, name: 'Example\nChess Club', city: 'Example\nCity' }, about: { ...answer().about, text: 'A made up\nclub.' }, statement: { text: TWO_LINES, told: '' } }
-    expect(pageTitle(two)).toBe('Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association')
+    expect(pageTitle(two)).toBe('Example Chess Club | Louisiana Chess Association')
     const description = pageDescription(two)
     expect(description).not.toMatch(/[\r\n]/)
     expect(description).toContain('Tuesdays at 7:00 PM, Example Library Saturdays at 10:00 AM, Example Hall')
