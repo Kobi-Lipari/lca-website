@@ -156,6 +156,16 @@ describe('the navy header, with navyFamily on', () => {
     expect(within(header).getByRole('button', { name: 'Menu' })).toBeTruthy()
   })
 
+  it.each([1280, 900])('puts the rook beside the name on one line in the tall home header at %i pixels, never over it', (width) => {
+    windowOf(width)
+    const { container } = draw(<Navbar />, '/')
+    const brand = container.querySelector<HTMLElement>('[data-slot="family-header"][data-size="tall"] [data-slot="family-brand"]')!
+    expect(brand.className).not.toContain('flex-col')
+    expect(brand.querySelector('[data-slot="lca-mark"]')).not.toBeNull()
+    expect(brand.firstElementChild?.querySelector('[data-slot="lca-mark"]')).not.toBeNull()
+    expect(brand.querySelector('[data-slot="family-name"]')?.textContent).toBe('The Louisiana Chess Association')
+  })
+
   it('is the phone bar below 768 pixels: the lockup in two lines, Join, and Menu with no tab bar', () => {
     const { container } = draw(<Navbar />)
     const header = container.querySelector<HTMLElement>('[data-slot="family-header"]')!
