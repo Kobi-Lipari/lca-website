@@ -5,7 +5,7 @@
 // (governanceYears.ts); with no year in the data the heading says only "Current bylaws".
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink } from 'lucide-react'
-import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/areas/governance/api'
+import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
 import { splitBylaws, yearOf } from '@/areas/governance/governanceYears'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { safeHtml } from '@/lib/safeHtml'

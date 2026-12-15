@@ -5,7 +5,7 @@ import { GovernanceSearch } from '@/areas/governance/components/GovernanceSearch
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { useEffect, useState } from 'react'
-import { getGovernanceDocuments } from '@/areas/governance/api'
+import { getGovernanceDocuments } from '@/lib/api'
 import { missingYears, yearsWords } from '@/areas/governance/governanceYears'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'

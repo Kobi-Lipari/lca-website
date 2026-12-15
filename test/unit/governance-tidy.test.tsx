@@ -37,7 +37,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 })
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ role: null }) }))
 vi.mock('@/lib/siteSettings', () => ({ useNextMeeting: () => held.next }))
-vi.mock('@/areas/governance/api', async (importOriginal) => {
+vi.mock('@/lib/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/areas/governance/api')>()
   return {
     ...real,
