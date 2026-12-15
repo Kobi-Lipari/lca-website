@@ -26,8 +26,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      // newTournaments is held off: this file reads the older Tournaments page, which stays in the code as the way back.
-      get: (target, key) => (key === 'memberImport' ? flags.memberImport : key === 'newTournaments' ? false : Reflect.get(target, key)),
+      get: (target, key) => (key === 'memberImport' ? flags.memberImport : Reflect.get(target, key)),
     }),
   }
 })

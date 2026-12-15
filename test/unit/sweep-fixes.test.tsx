@@ -58,8 +58,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: {
       ...real.FEATURES,
       newEventPage: false,
-      // The older Tournaments page, which stays in the code as the way back, is the one these cases read.
-      newTournaments: false,
       get newLook() {
         return flags.newLook
       },
