@@ -3657,7 +3657,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & Regions'],
       [SITE.footerColumn, 'Bylaws & Rules', '/about/bylaws', 'Bylaws & Rules'],
       [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
       // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.

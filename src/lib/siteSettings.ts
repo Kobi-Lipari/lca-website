@@ -11,6 +11,7 @@ import { FEATURES } from '@/lib/features'
 import type { NextMeeting } from '@domain/settings/nextMeeting'
 import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
 import type { PublicSponsors } from '@domain/settings/sponsors'
+import type { PageNoteName } from '@domain/settings/pageNotes'
 
 export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
 export type DrawnPerEvent = 'eventDayCard' | 'live'
@@ -142,6 +143,32 @@ export function useSponsors(): PublicSponsors | null {
   const read = useSiteSettingsRead()
   if (!FEATURES.sponsors) return null
   return read?.sponsors ?? null
+}
+
+/**
+ * A page note Admin's Site settings holds for a page (domain/settings/pageNotes.ts), trimmed, or '' while it is not
+ * filled, while the answer has not come, and while the settings are off. A page draws a note only when this is not empty.
+ */
+export function useSiteNote(name: PageNoteName): string {
+  const read = useSiteSettingsRead()
+  const value = read?.pageNotes?.[name]
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * The association's contact email when the owner has filled it in on Admin's Site settings (the Organization details
+ * group), else null, so a page keeps the address it has always shown. Read from the public answer's organization
+ * block as that setting writes it: { organization: { contactEmail } }.
+ */
+export function organizationContactEmail(read: PublicSiteSettingsResponse | null): string | null {
+  const org = (read as { organization?: { contactEmail?: unknown } } | null)?.organization
+  const email = typeof org?.contactEmail === 'string' ? org.contactEmail.trim() : ''
+  return email !== '' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ? email : null
+}
+
+/** The contact email to show: the filled Organization details address, else the one the page has always used. */
+export function useContactEmail(fallback: string): string {
+  return organizationContactEmail(useSiteSettingsRead()) ?? fallback
 }
 
 /** For tests: forget what was read. */

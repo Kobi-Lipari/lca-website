@@ -57,7 +57,7 @@ async function page(path = '/about/champions') {
 
 describe('the tab row', () => {
   it('holds five tabs with the switch on and four with it off', () => {
-    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Champions'])
+    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Board & Regions', 'Bylaws & rules', 'Minutes', 'Champions'])
     expect(tabOf('/about/champions')?.id).toBe('champions')
     flags.aboutChampions = false
     expect(aboutTabs()).toHaveLength(4)

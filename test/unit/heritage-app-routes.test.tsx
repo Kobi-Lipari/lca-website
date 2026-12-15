@@ -62,7 +62,7 @@ const { visitor } = await import('./helpers/heritagePages')
 /** The six pages by address, with the heading each draws. */
 const HEADINGS: Record<string, string> = {
   '/about': 'About LCA',
-  '/governance/board': 'Board & regional leadership',
+  '/governance/board': 'Board & Regions',
   '/governance/bylaws': 'Bylaws & Rules',
   '/governance/minutes': 'Meeting minutes',
   '/meeting': 'Annual business meeting',

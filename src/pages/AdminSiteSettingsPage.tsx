@@ -14,9 +14,10 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
 import { SponsorsSettings } from '@/areas/admin/SponsorsSettings'
+import { PageNotesPanel } from '@/areas/admin/components/PageNotesPanel'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
-  adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
+  adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, adminSavePageNote, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
 } from '@/areas/admin/siteSettingsApi'
 
 const GROUPS = ['Email', 'Privacy', 'Events', 'Members', 'News'] as const
@@ -277,6 +278,19 @@ export function AdminSiteSettingsPage() {
     }
   }
 
+  async function saveNote(name: string, value: string) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      setData(await adminSavePageNote(name, value))
+      setMessage({ ok: true, text: value.trim() === '' ? 'The note is cleared. The page no longer shows it.' : 'The note is saved.' })
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'That did not save.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function confirmPause() {
     const pausing = pauseAsk === 'pause'
     const ok = await save(
@@ -347,6 +361,7 @@ export function AdminSiteSettingsPage() {
           )}
 
           {FEATURES.sponsors && <SponsorsSettings />}
+          {data.pageNotes && <PageNotesPanel notes={data.pageNotes} busy={busy} when={when} onSave={(name, value) => void saveNote(name, value)} />}
 
           <section aria-labelledby="settings-log" className="space-y-2">
             <h2 id="settings-log" className="text-lg font-semibold text-ink">Change log</h2>
