@@ -15,11 +15,10 @@ export interface TierCardCopy {
 
 const P = MEMBERSHIP_TIER_PRICES
 
-// Family last, so from lg it sits on the right, apart from the tiers for one person.
+// The home page's order on the whole site: Adult, Scholastic, Family, Senior.
 export const TIER_CARDS: readonly TierCardCopy[] = [
   { id: 'adult', name: 'Adult', price: P.adult, who: '18 and up' },
   { id: 'scholastic', name: 'Scholastic', price: P.scholastic, who: 'Kindergarten through grade 12' },
-  { id: 'senior', name: 'Senior', price: P.senior, who: '65 and up' },
   {
     id: 'family',
     name: 'Family',
@@ -27,6 +26,7 @@ export const TIER_CARDS: readonly TierCardCopy[] = [
     who: `You and up to ${FAMILY_COVERED_CHILDREN} children`,
     tag: `Best value with ${FAMILY_COVERED_CHILDREN} children`,
   },
+  { id: 'senior', name: 'Senior', price: P.senior, who: '65 and up' },
 ]
 
 /** The honest math under the cards, worked out from the price list. */

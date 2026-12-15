@@ -764,7 +764,8 @@ describe('the gold guard on the tree', () => {
     // The homepage's honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four on light grounds: the honour roll's big years, and the membership band's ticks, its "See everything" link and its Renew link: 103.
     // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
     // The Menu sheet's sections became rows with no icon chips, which takes its two tile icons away: 113.
-    expect(ink.length).toBe(113)
+    // The contact page's mailing address and Board and regions rows add two icons on light grounds: 115.
+    expect(ink.length).toBe(115)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -1249,7 +1250,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:209 ', // 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
+      'src/pages/ContactPage.tsx:217 ', // 209 until the page's three notes and links (mailing address, Board and regions) went above it; 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [

@@ -14,6 +14,10 @@ const STORIES = [
   { icon: Globe, title: 'This website', body: 'Registration, results, club pages and the tools volunteers use.' },
 ] as const
 
+/** The same four things in one sentence, for the Membership page's "How membership works". */
+export const DUES_FUND_LINE =
+  'Dues and entry fees pay for the tournaments LCA runs, the scholastic program, the State Championship and this website.'
+
 export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | null }) {
   return (
     <section aria-labelledby="dues-do" className="bg-muted/30">
