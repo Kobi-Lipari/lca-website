@@ -33,6 +33,8 @@ interface FilterBarProps {
   /** The search words, and what to do when they change. */
   q: string
   onQ: (q: string) => void
+  /** Whether any LCA event is in the list; the "LCA hosted only" choice is left out when none is (unless it is already in force). */
+  hasLca?: boolean
 }
 
 // "Closest to me" needs a place the page does not ask for yet, so it is not offered.
@@ -52,7 +54,7 @@ const WHERE_OPTIONS = [
 const NAMED: readonly FilterKey[] = ['city', 'partnerOnly']
 
 
-export function FilterBar({ page, onChange, count, q, onQ }: FilterBarProps) {
+export function FilterBar({ page, onChange, count, q, onQ, hasLca = true }: FilterBarProps) {
   const [open, setOpen] = useState(false)
   const { events, filters } = page
   const legacy = asTournamentQuery(page)
@@ -160,7 +162,9 @@ export function FilterBar({ page, onChange, count, q, onQ }: FilterBarProps) {
           icon={<Shapes className="hidden size-3.5 lg:block" aria-hidden="true" />}
           options={[...TYPE_OPTIONS]}
           toggles={[
-            { key: 'lca', label: 'LCA hosted only', checked: filters.lcaOnly, onChange: (lcaOnly) => set({ lcaOnly, partnerOnly: lcaOnly ? false : filters.partnerOnly }) },
+            ...(hasLca || filters.lcaOnly
+              ? [{ key: 'lca', label: 'LCA hosted only', checked: filters.lcaOnly, onChange: (lcaOnly: boolean) => set({ lcaOnly, partnerOnly: lcaOnly ? false : filters.partnerOnly }) }]
+              : []),
             // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
             ...(quick
               ? [

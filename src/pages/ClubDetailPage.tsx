@@ -379,7 +379,7 @@ export function ClubDetailPage() {
                 )}
                 {/* Map goes LAST: the -mx-5/-mb-5 bleed means anything after it
                     renders on top of the map (the overlap bug in the screenshots). */}
-                <div className="mt-5 -mx-5 -mb-5 overflow-hidden">
+                <div data-slot="club-map" className="mt-5 -mx-5 -mb-5 overflow-hidden dark:[filter:invert(0.92)_hue-rotate(180deg)_brightness(0.92)_contrast(0.9)_saturate(0.7)]">
                   <LCAMap
                     mode="single"
                     clubName={club.name}

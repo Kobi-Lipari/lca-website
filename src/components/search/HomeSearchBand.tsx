@@ -45,8 +45,9 @@ export function HomeHeroSearch() {
       role="search"
       onSubmit={send}
       data-slot="home-hero-search"
-      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
-      style={{ background: '#FFFFFF', color: '#5A6275', outlineColor: '#E2C873' }}
+      // White in the light look. In the dark look it is a dark field with a visible edge, so it does not glare on the photo.
+      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] border border-transparent bg-white py-1 pr-1 pl-4 text-[#5A6275] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4 dark:border-white/55 dark:bg-[#111a30] dark:text-[#B4BFD6]"
+      style={{ outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
       <label htmlFor={id} className="sr-only">{words}</label>
@@ -59,13 +60,11 @@ export function HomeHeroSearch() {
         enterKeyHint="search"
         autoComplete="off"
         placeholder={words}
-        className={`min-h-9 min-w-0 flex-1 bg-transparent ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none`}
-        style={{ color: '#1A2744' }}
+        className={`min-h-9 min-w-0 flex-1 bg-transparent text-[#1A2744] placeholder:text-[#5A6275] dark:text-white dark:placeholder:text-[#B4BFD6] ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none`}
       />
       <button
         type="submit"
-        className="min-h-11 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
-        style={{ background: '#1A2744', color: '#FFFFFF' }}
+        className="min-h-11 flex-none rounded-md bg-[#1A2744] px-3.5 text-sm font-semibold text-white max-[900px]:hidden dark:bg-[#C8A94A] dark:text-[#1A2744]"
       >
         Search
       </button>

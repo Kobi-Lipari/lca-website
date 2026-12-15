@@ -8,6 +8,7 @@ import { loadSectionsFor, toTournamentResponse } from '../utils/events/sectionsR
 import { loadSchedulesFor } from '../utils/events/schedulesRepo'
 import { eventsManagedBy, publicTournamentAnswer } from '../utils/events/publicAnswer'
 import { regionClubIdsOf } from '../utils/events/creation'
+import { hasPublicName } from '../../domain/events/publicName'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -82,7 +83,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // manage each event, decided row by row with one read of the viewer's
   // director assignments, never one query an event.
   const manages = await eventsManagedBy(context.env.DB, viewer, regionClubIds)
-  const tournaments = rows.map((t) => publicTournamentAnswer(
+  // An event with no real name is held back from everyone who does not manage it; its managers (an admin, its club's
+  // rep, its directors) still get it, and the page tells them it needs a name.
+  const tournaments = rows.filter((t) => hasPublicName(t.name) || manages(t)).map((t) => publicTournamentAnswer(
     toTournamentResponse(t, sections.get(t.id) ?? [], schedules.get(t.id) ?? []),
     manages(t),
   ))
@@ -97,7 +100,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
      WHERE (${where}) AND t.status = 'completed'
      ORDER BY t.date DESC, t.rowid DESC`,
   ).bind(...binds).all<{ id: string; name: string; date: string; is_visible: number; club_id: string | null; created_by: string | null }>()
-  const completed = (done ?? []).map((t) => {
+  const completed = (done ?? []).filter((t) => hasPublicName(t.name) || manages(t)).map((t) => {
     const { created_by: createdBy, ...line } = t
     return manages(t) ? { ...line, created_by: createdBy } : line
   })

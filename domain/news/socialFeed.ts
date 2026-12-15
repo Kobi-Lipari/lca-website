@@ -14,6 +14,8 @@
 // Pure: nothing here fetches or draws, so every case is held by
 // test/unit/social-feed.test.ts.
 
+import { pictureExpired } from './pictureExpiry'
+
 export type SocialSource = 'facebook' | 'instagram'
 
 /** One post, from either feed. */
@@ -33,6 +35,8 @@ export interface SocialPost {
   /** A shared link's title and address, when the post shares one (Facebook only). */
   linkTitle: string | null
   linkUrl: string | null
+  /** The post had a picture whose address has stopped working: the card says so with a neutral tile, not a broken frame. */
+  pictureGone?: boolean
 }
 
 /** The Facebook feed's post, as GET /api/facebook-posts sends it. */
@@ -84,8 +88,14 @@ export function cleanText(raw: string | null | undefined): string {
 }
 
 function pictures(first: string | null | undefined, more: readonly string[] | null | undefined): string[] {
-  const all = [first, ...(more ?? [])].filter(isHttps)
+  // An address past the time it stops working (oe=) is never asked for: it would only answer 403.
+  const all = [first, ...(more ?? [])].filter(isHttps).filter((src) => !pictureExpired(src))
   return [...new Set(all)].slice(0, MAX_CARD_IMAGES)
+}
+
+/** Whether the post was sent with a picture, working or not. */
+function sentPicture(first: string | null | undefined, more: readonly string[] | null | undefined): boolean {
+  return [first, ...(more ?? [])].some(isHttps)
 }
 
 export function fromFacebook(post: FacebookFeedItem): SocialPost {
@@ -100,6 +110,7 @@ export function fromFacebook(post: FacebookFeedItem): SocialPost {
     video: post.video === true,
     linkTitle: title,
     linkUrl: isHttps(post.linkUrl) ? post.linkUrl : null,
+    ...(sentPicture(post.imageUrl, post.images) && pictures(post.imageUrl, post.images).length === 0 ? { pictureGone: true } : {}),
   }
 }
 
@@ -114,6 +125,7 @@ export function fromInstagram(post: InstagramFeedItem): SocialPost {
     video: post.kind === 'video',
     linkTitle: null,
     linkUrl: null,
+    ...(sentPicture(post.imageUrl, post.images) && pictures(post.imageUrl, post.images).length === 0 ? { pictureGone: true } : {}),
   }
 }
 
@@ -134,7 +146,7 @@ export function withoutBroken(posts: readonly SocialPost[], broken: ReadonlySet<
   const out: SocialPost[] = []
   for (const post of posts) {
     const images = post.images.filter((src) => !broken.has(src))
-    const next = images.length === post.images.length ? post : { ...post, images }
+    const next = images.length === post.images.length ? post : { ...post, images, ...(images.length === 0 ? { pictureGone: true } : {}) }
     if (isUsable(next)) out.push(next)
   }
   return out

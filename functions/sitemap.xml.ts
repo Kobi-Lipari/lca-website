@@ -27,6 +27,7 @@
 import type { Env } from './types'
 import { pageAddress } from './utils/events/linkPreview'
 import { listedWhere } from './utils/events/listing'
+import { hasPublicName } from '../domain/events/publicName'
 import { CLUB_PAGES_ON } from './utils/clubs/pages'
 import { ADDRESS_MAX, asSlug, clubAddress, clubNamedBy } from './utils/clubs/pageAnswer'
 import { clubPagePath } from './utils/clubs/pageHtml'
@@ -130,11 +131,13 @@ async function clubEntries(env: Env, request: Request): Promise<Entry[]> {
 /** Every listed event's page, newest first. An event has no column for its last change, so it carries none. */
 async function eventEntries(env: Env, request: Request): Promise<Entry[]> {
   const { results } = await env.DB
-    .prepare(`SELECT t.id FROM tournaments t WHERE ${listedWhere('t')} ORDER BY t.date DESC, t.id`)
-    .all<{ id: string }>()
+    .prepare(`SELECT t.id, t.name FROM tournaments t WHERE ${listedWhere('t')} ORDER BY t.date DESC, t.id`)
+    .all<{ id: string; name: string | null }>()
   const seen = new Set<string>()
   const entries: Entry[] = []
   for (const event of results ?? []) {
+    // An event with no real name is held back from the public pages, so it is held back here too.
+    if (!hasPublicName(event.name)) continue
     const path = `/tournaments/${encodeURIComponent(event.id)}`
     // As for a club: an id of "." or ".." would name another page, so it is left out.
     if (new URL(path, request.url).pathname !== path) continue

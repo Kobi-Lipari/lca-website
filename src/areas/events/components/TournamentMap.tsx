@@ -372,7 +372,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
 
             {/* What the pins mean. */}
             <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col gap-1.5 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm" aria-hidden="true">
-              <span className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
+              {tournaments.some((t) => t.is_lca === 1) && (
+                <span data-slot="legend-lca" className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
+              )}
               <span className="flex items-center gap-2"><PinFace lca={false} count={null} stack={false} small /> Other organizers</span>
               <span className="text-[10.5px]">Press a pin to zoom in</span>
             </div>

@@ -13,6 +13,7 @@ import {
   type EventType, type Sort, type When,
 } from '../../../domain/events/discovery'
 import { slugFor } from '../../../domain/clubs/slug'
+import { hasPublicName, knownPlace } from '../../../domain/events/publicName'
 import { getDb } from '../../db/client'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from './external'
 import { listedWhere } from './listing'
@@ -146,7 +147,10 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
 
   const rows: Array<{ row: EventRow; region: string | null }> = []
   for (const t of lcaKept) {
-    const { city, state } = splitLocation(t.location)
+    // An event with no real name is held back from the public answer; its organizer and the admins see it in their own lists.
+    if (!hasPublicName(t.name)) continue
+    const { city: rawCity, state } = splitLocation(t.location)
+    const city = knownPlace(rawCity)
     const own = sections.get(t.id) ?? []
     const prices = eventPrices({ fees: own.map((s) => s.fees), earlyDeadline: t.early_deadline, lateAfter: t.late_after }, today)
     rows.push({
@@ -160,7 +164,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
         end_date: t.end_date && t.end_date !== t.date ? t.end_date : null,
         city,
         state,
-        venue: t.venue,
+        venue: knownPlace(t.venue),
         type: eventType({ name: t.name, timeControl: t.time_control, ratingSystem: t.is_rated ? 'US Chess' : null, sectionNames: own.map((s) => s.name) }),
         rating_system: t.is_rated ? 'US Chess' : null,
         eligibility: t.eligibility,
@@ -178,6 +182,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
   }
   for (const p of partnerRows) {
     if (!touchesRange(p.start_date, p.end_date, range)) continue
+    if (!hasPublicName(p.name)) continue
     rows.push({
       region: null,
       row: {
@@ -187,9 +192,9 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
         name: p.name,
         start_date: p.start_date,
         end_date: p.end_date && p.end_date !== p.start_date ? p.end_date : null,
-        city: p.city,
+        city: knownPlace(p.city),
         state: p.state,
-        venue: p.venue,
+        venue: knownPlace(p.venue),
         type: eventType({ name: p.name, ratingSystem: p.rating_system }),
         rating_system: p.rating_system,
         eligibility: p.eligibility,

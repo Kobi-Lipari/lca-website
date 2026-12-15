@@ -35,8 +35,11 @@ import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 import { INSTAGRAM_URL } from '@/lib/nav'
 import {
+  CAPTION_LIMIT,
   cardLayout,
   cardText,
+  TEXT_CARD_LIMIT,
+  trimText,
   fromFacebook,
   fromInstagram,
   isShortText,
@@ -48,6 +51,7 @@ import {
   type SocialPost,
   withoutBroken,
 } from '@domain/news/socialFeed'
+import { cardTitle, plainDay, sourceTag, tidyFeed } from '@domain/news/newsTidy'
 import { useSiteSwitch } from '@/lib/siteSettings'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -88,8 +92,11 @@ function useSocialFeed(limit: number): FeedState {
       if (cancelled) return
       const fb = (facebook?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromFacebook)
       const ig = (instagram?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromInstagram)
+      // With newsTidy on, posts with no words of their own are left out before the places are shared out, and LCA's own
+      // posts come first.
+      const tidy = FEATURES.newsTidy
       setState({
-        posts: mixFeeds(fb, ig, limit),
+        posts: tidy ? tidyFeed(mixFeeds(tidyFeed(fb), tidyFeed(ig), limit)) : mixFeeds(fb, ig, limit),
         failed: facebook === null && (instagram === null || ig.length === 0),
         savedAt: { facebook: facebook?.savedAt ?? null, instagram: instagram?.savedAt ?? null },
       })
@@ -128,8 +135,22 @@ function SourceMark({ post, className }: { post: SocialPost; className?: string 
   return post.source === 'facebook' ? <FacebookIcon className={className} /> : <InstagramIcon className={className} />
 }
 
-/** The line over a card's words: where it was posted and when. */
+/**
+ * The line over a card's words. With newsTidy on it is a small source tag (the source's mark, named to a screen reader
+ * and not written out on every card) and a plain date; otherwise where it was posted, in words, and the date.
+ */
 function CardHead({ post }: { post: SocialPost }) {
+  if (FEATURES.newsTidy) {
+    return (
+      <span className="flex items-center gap-2 text-[11px] text-ink-muted">
+        <span data-slot="source-tag" className="inline-flex items-center rounded-full border border-hairline px-1.5 py-0.5 text-gold-ink">
+          <SourceMark post={post} className="size-3" />
+          <span className="sr-only">{sourceTag(post.source)}</span>
+        </span>
+        <span>{plainDay(post.createdAt)}</span>
+      </span>
+    )
+  }
   return (
     <span className="flex items-center gap-1.5 text-[11px] text-ink-muted">
       {post.source === 'facebook' ? <FacebookIcon className="size-3.5 text-gold-ink" /> : <InstagramIcon className="size-3.5 text-gold-ink" />}
@@ -185,13 +206,37 @@ function Pictures({ post, onBroken }: { post: SocialPost; onBroken?: (src: strin
   )
 }
 
+/** A neutral tile where a picture has stopped loading (newsTidy): no broken frame, and the post still opens. */
+function PictureTile({ post }: { post: SocialPost }) {
+  return (
+    <span data-slot="picture-tile" className="flex h-20 items-center justify-center bg-surface-2 text-ink-muted">
+      <SourceMark post={post} className="size-6" />
+      <span className="sr-only">{post.video ? 'A video' : 'A photo'} on {sourceTag(post.source)}</span>
+    </span>
+  )
+}
+
+/** The words of a card with newsTidy on: its own first sentence as the title, and what follows it, cut to fit the card. */
+function tidyWords(post: SocialPost): { title: string; text: string; cut: boolean } {
+  const layout = cardLayout(post)
+  const { title, rest } = cardTitle(post.text)
+  const limit = layout === 'photo' || layout === 'gallery' || layout === 'link' ? CAPTION_LIMIT : TEXT_CARD_LIMIT
+  return { title, ...trimText(rest, limit) }
+}
+
 const CARD = 'group mb-4 block break-inside-avoid overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
 
 /** One post as a card, drawn by what it has. */
 export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const layout = cardLayout(post)
-  const words = cardText(post)
+  const tidy = FEATURES.newsTidy
+  const words = tidy ? tidyWords(post) : { title: '', ...cardText(post) }
   const link = { href: post.permalinkUrl, target: '_blank', rel: 'noopener noreferrer', 'data-layout': layout } as const
+  // With newsTidy on, the card's own first sentence is its title and the rest follows in the body style.
+  const title = (cls: string) => (words.title ? <span data-slot="card-title" className={cls}>{words.title}</span> : null)
+  const body = (cls: string) => (words.text ? <span className={cls}>{words.text}</span> : null)
+  // A post whose picture has stopped loading shows a neutral tile with newsTidy on, never a broken frame.
+  const tile = tidy && post.pictureGone && post.images.length === 0 ? <PictureTile post={post} /> : null
 
   if (layout === 'photo' || layout === 'gallery') {
     return (
@@ -199,7 +244,12 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
         <Pictures post={post} onBroken={onBroken} />
         <span className="block border-t-2 border-lca-gold p-4">
           <CardHead post={post} />
-          {words.text ? (
+          {tidy ? (
+            <>
+              {title('mt-1.5 block text-base font-semibold leading-snug text-ink')}
+              {body('mt-1 block text-sm leading-relaxed text-ink')}
+            </>
+          ) : words.text ? (
             <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>
           ) : (
             <span className="sr-only">{post.video ? 'A video' : layout === 'gallery' ? 'Photos' : 'A photo'}</span>
@@ -216,7 +266,14 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
       <a {...link} className={CARD}>
         <span className="block p-4">
           <CardHead post={post} />
-          {words.text && <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>}
+          {tidy ? (
+            <>
+              {title('mt-1.5 block text-base font-semibold leading-snug text-ink')}
+              {body('mt-1 block text-sm leading-relaxed text-ink')}
+            </>
+          ) : (
+            words.text && <span className="mt-1.5 block text-sm leading-relaxed text-ink">{words.text}</span>
+          )}
           <span className="mt-3 flex items-start gap-3 rounded-lg bg-brand-navy p-3 text-white">
             <LinkMark />
             <span className="min-w-0">
@@ -234,11 +291,19 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
   const short = isShortText(post)
   return (
     <a {...link} className={`${CARD} border-l-[3px] border-l-lca-gold`}>
+      {tile}
       <span className="block p-4">
         <CardHead post={post} />
-        <span className={short ? 'mt-1.5 block text-lg font-semibold leading-snug text-ink' : 'mt-1.5 block text-sm leading-relaxed text-ink'}>
-          {words.text}
-        </span>
+        {tidy ? (
+          <>
+            {title(short ? 'mt-1.5 block text-lg font-semibold leading-snug text-ink' : 'mt-1.5 block text-base font-semibold leading-snug text-ink')}
+            {body('mt-1 block text-sm leading-relaxed text-ink')}
+          </>
+        ) : (
+          <span className={short ? 'mt-1.5 block text-lg font-semibold leading-snug text-ink' : 'mt-1.5 block text-sm leading-relaxed text-ink'}>
+            {words.text}
+          </span>
+        )}
         {words.cut && <ReadMore post={post} />}
       </span>
     </a>
@@ -248,7 +313,7 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
 /** One post as a row of the narrow column: a small picture when it has one, and its words cut to two lines. */
 function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const words = cardText(post)
-  const text = words.text || post.linkTitle || (post.video ? 'Shared a video' : post.images.length > 1 ? 'Shared photos' : 'Shared a photo')
+  const text = (FEATURES.newsTidy && cardTitle(post.text).title) || words.text || post.linkTitle || (post.video ? 'Shared a video' : post.images.length > 1 ? 'Shared photos' : 'Shared a photo')
   return (
     <a href={post.permalinkUrl} target="_blank" rel="noopener noreferrer" className={`${PREVIEW_ROW} flex items-start gap-3`} data-layout={cardLayout(post)}>
       {post.images[0] && (
@@ -258,7 +323,9 @@ function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: stri
         <span className="line-clamp-2 block text-[13px] font-medium text-foreground">{text}</span>
         <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
           <SourceMark post={post} className="size-3" />
-          {sourceName(post.source)} · {formatDate(post.createdAt, { year: true })}
+          {FEATURES.newsTidy
+            ? <><span className="sr-only">{sourceTag(post.source)}</span>{plainDay(post.createdAt)}</>
+            : <>{sourceName(post.source)} · {formatDate(post.createdAt, { year: true })}</>}
         </span>
       </span>
     </a>

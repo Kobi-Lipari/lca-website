@@ -19,6 +19,7 @@ import { COMPLETED_PAGE, type CompletedPages } from '@/areas/admin/useCompletedP
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
+import { hasPublicName, NEEDS_A_NAME } from '@domain/events/publicName'
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/15 text-gold-ink-badge border border-lca-gold/40' },
@@ -121,6 +122,12 @@ export function TournamentList({
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="truncate font-semibold text-ink">{t.name}</p>
+            {/* An event with no real name is held back from the public pages; here its managers are told. */}
+            {!hasPublicName(t.name) && (
+              <p data-slot="needs-a-name" className="mt-0.5 text-sm font-medium text-warn-800">
+                {NEEDS_A_NAME}: visitors cannot see this event until it has a real name.
+              </p>
+            )}
             <p className="mt-0.5 text-sm text-muted-foreground">
               {formatDate(t.date, { year: true })} · {t.location}{t.rounds ? ` · ${t.rounds} rounds` : ''}
               {!clubs && t.club_name ? ` · ${t.club_name}` : ''}
