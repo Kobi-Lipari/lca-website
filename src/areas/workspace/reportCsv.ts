@@ -1,0 +1,33 @@
+// src/areas/workspace/reportCsv.ts
+//
+// The rating report as one CSV for a director's own spreadsheet. Moved from
+// src/pages/TournamentManagePage.tsx; it writes each total as the plain number
+// US Chess reads, never with a half sign.
+import type { ApiRatingReport } from '@/lib/api'
+
+export function buildReportCsv(report: ApiRatingReport): string {
+  const rounds = report.tournament.rounds
+  const header = ['Section', 'Pairing#', 'Name', 'USCF ID', 'Pre-Rating', 'Total']
+  for (let r = 1; r <= rounds; r++) {
+    header.push(`Rd${r}`, `Rd${r} Opp`, `Rd${r} Color`)
+  }
+  const esc = (v: string | number | null) => {
+    const s = v == null ? '' : String(v)
+    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const lines = [header.join(',')]
+  for (const section of report.sections) {
+    for (const p of section.players) {
+      const row = [
+        esc(section.name), p.pairingNum, esc(p.name), esc(p.uscfId),
+        p.preRating ?? '', p.score,
+      ]
+      for (let r = 1; r <= rounds; r++) {
+        const entry = p.rounds.find((x) => x.round === r)
+        row.push(entry?.code ?? 'U', entry?.opponentPairingNum ?? '', entry?.color ?? '')
+      }
+      lines.push(row.join(','))
+    }
+  }
+  return lines.join('\n')
+}

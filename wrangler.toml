@@ -1,0 +1,104 @@
+name = "lca-website"
+compatibility_date = "2024-08-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lca-db"
+database_id = "e891b93f-e7fe-48d0-9afc-8570d805ef08"
+
+[vars]
+# Canonical public origin. Every link in outgoing mail is built from this, so
+# moving the site is this line plus the matching one in the Worker config —
+# not a search for hardcoded hostnames. Must match the Supabase Site URL, or
+# auth emails and app emails will disagree about where the site lives.
+#
+# The www form, not the apex: a Cloudflare redirect rule sends
+# louisianachess.org/* to www permanently, so the apex never serves content.
+# Pointing mail at the apex worked, but every link took a redirect hop, and
+# Supabase returns its tokens in the URL fragment — which survives a redirect
+# by browser convention rather than by anything guaranteed.
+SITE_URL = "https://www.louisianachess.org"
+SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
+FROM_EMAIL = "noreply@louisianachess.org"
+CONTACT_EMAIL = "louisianachess@gmail.com"
+SUPPORT_EMAIL = "louisianachess@gmail.com"
+REPLY_TO_EMAIL = "louisianachess@gmail.com"
+VITE_SITE_URL = "https://www.louisianachess.org"  # build-time twin of SITE_URL, for the email preview
+VITE_SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
+VITE_SUPABASE_ANON_KEY = "sb_publishable_f19vYEFtISf2_oBdOWSHLA_h3AY2sT3"
+VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
+# SUPABASE_SERVICE_ROLE_KEY is a secret - managed via Cloudflare dashboard only
+
+[[r2_buckets]]
+binding = "CLUB_LOGOS"
+bucket_name = "lca-club-logos"
+
+# Scoresheet photos (WS15): scans/<jobId>/<page> for 30 days after the scan,
+# kept/<gameId>/<page> while a member keeps the photo with the game. The
+# daily-emails worker binds the same bucket for its retention phase. A
+# lifecycle rule on the bucket deletes anything under scans/ 31 days after
+# upload, as a backstop; it is set when the bucket is created.
+#
+# Held until the buckets exist: Cloudflare refuses to deploy a binding to a
+# bucket that has not been created, and lca-scans and lca-scans-preview are
+# not created yet. With no binding the scanner answers 503 and nothing else
+# changes. To restore, create both buckets, uncomment the two bindings (this
+# one and the preview's below) and set test/unit/wrangler-config.test.ts back
+# to the bound lists.
+# [[r2_buckets]]
+# binding = "SCANS"
+# bucket_name = "lca-scans"
+
+# ---------------------------------------------------------------------------
+# Preview deployments (every branch except main)
+#
+# Branch previews get their own database. lca-db-preview was created on
+# October 8, 2026 (region ENAM). Previews must never bind lca-db: a preview
+# bound to production writes real registrations, payments and accounts.
+# The binding name stays DB so the same code reads env.DB in both places.
+#
+# Pages does not carry vars, d1_databases or r2_buckets over from the top
+# level into an environment, so everything below repeats the production
+# values on purpose. Keep the two lists in step; test/unit/wrangler-config.test.ts
+# fails if a key is missing here. SITE_URL stays the production origin, so a
+# link in any mail sent from a preview points at the live site.
+#
+# Migrate it with `npm run db:migrate:preview`, which runs
+# scripts/db/preview-guard.ts first. Secrets for previews (Stripe test keys;
+# no Resend key until test mail is wanted) are set separately in the Pages
+# dashboard under the Preview environment.
+# ---------------------------------------------------------------------------
+[env.preview]
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "lca-db-preview"
+database_id = "28e13174-3a06-47a7-ab0f-b4ac7f24af6f"
+
+[env.preview.vars]
+SITE_URL = "https://www.louisianachess.org"
+SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
+FROM_EMAIL = "noreply@louisianachess.org"
+CONTACT_EMAIL = "louisianachess@gmail.com"
+SUPPORT_EMAIL = "louisianachess@gmail.com"
+REPLY_TO_EMAIL = "louisianachess@gmail.com"
+VITE_SITE_URL = "https://www.louisianachess.org"
+VITE_SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
+VITE_SUPABASE_ANON_KEY = "sb_publishable_f19vYEFtISf2_oBdOWSHLA_h3AY2sT3"
+VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
+
+# The preview's own bucket (WS09 step 36), so a logo, a club photo or a
+# Board page photo uploaded on a preview never reaches the live site. Nothing
+# is copied into it first (decision 23): a preview shows a club's initials,
+# and no logo or photo, until one is uploaded there.
+[[env.preview.r2_buckets]]
+binding = "CLUB_LOGOS"
+bucket_name = "lca-club-logos-preview"
+
+# The preview's own scoresheet photos (WS15), so a preview never stores a
+# member's photo in production's bucket.
+# Held with the production binding above, until lca-scans-preview exists.
+# [[env.preview.r2_buckets]]
+# binding = "SCANS"
+# bucket_name = "lca-scans-preview"
