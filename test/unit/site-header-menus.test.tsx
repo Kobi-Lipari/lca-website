@@ -39,7 +39,8 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { FACEBOOK_URL, YOU_ARE_HERE, myLcaRows, type MyLcaPerson } from '@/lib/nav'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
+// mailOnePage ships on and is held off here, so the menus are read with the role rows they have with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
