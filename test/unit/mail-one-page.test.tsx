@@ -24,6 +24,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       mailLists: true,
       mailOnePage: true,
+      // Shipped on; this file reads the Requests tab as the pointer it is with the tab's own switch off (test/unit/mail-requests-tab.test.tsx reads it on).
+      mailRequestsTab: false,
       get mailTools() { return flags.mailTools },
       get mailTournaments() { return flags.mailTournaments },
     },

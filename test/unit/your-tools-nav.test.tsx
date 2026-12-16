@@ -146,11 +146,30 @@ describe('the new header\'s My LCA menu and the Menu sheet with mailOnePage on',
     }
   })
 
-  it('are as today with the switch off', () => {
+  /** The rows the My LCA menu had before the one Email page was switched on, by person: the role rows sat between My LCA and Log out. */
+  const ROWS_WITH_SWITCH_OFF: Record<string, readonly string[]> = {
+    director: ['My LCA', 'Workspace', 'Log out'],
+    'club-rep': ['My LCA', 'Workspace', 'Log out'],
+    'regional-rep': ['My LCA', 'Board inbox', 'My region\u2019s clubs', 'Log out'],
+    officer: ['My LCA', 'Board inbox', 'Admin (view only)', 'Log out'],
+    president: ['My LCA', 'Board inbox', 'Admin (view only)', 'Log out'],
+    admin: ['My LCA', 'Board inbox', 'Admin', 'Log out'],
+    everything: ['My LCA', 'Board inbox', 'Admin', 'Log out'],
+  }
+
+  it('are as the persona fixtures say with the switch on, which the app now ships', () => {
+    const on = { ...FEATURES, mailOnePage: true, myLcaRail: false, newMembership: false }
+    for (const person of SIGNED_IN) {
+      const labels = myLcaRows(person.holds!, on).map((r) => r.label).filter((l) => l !== 'Family')
+      expect(labels, person.key).toEqual([...person.myLcaMenuRows])
+    }
+  })
+
+  it('are as they were with the switch off: the role rows and the Admin row between My LCA and Log out', () => {
     const off = { ...FEATURES, mailOnePage: false, myLcaRail: false, newMembership: false }
     for (const person of SIGNED_IN) {
       const labels = myLcaRows(person.holds!, off).map((r) => r.label).filter((l) => l !== 'Family')
-      expect(labels, person.key).toEqual([...person.myLcaMenuRows])
+      expect(labels, person.key).toEqual([...(ROWS_WITH_SWITCH_OFF[person.key] ?? ['My LCA', 'Log out'])])
     }
   })
 })
