@@ -14,6 +14,8 @@
 // - "Remove picture" asks for the stored picture to be deleted, and a replaced picture is deleted too
 // - the pasted https address still works beside the picture
 // - the keyboard reaches the control and Space opens the file chooser
+// - "Show sponsors in random order": a 44 pixel target with its one line of help, a checkbox the keyboard sets with Space, the help
+//   saying the order numbers do not rank while it is on, axe clean off and on, and the choice saved with the rest
 // Set SPONSOR_LOGO_SHOTS to a folder to also write the review pictures there (the last test).
 //
 // Reads only.
@@ -114,7 +116,7 @@ async function axe(page: Page): Promise<unknown[]> {
 
 /** Controls in the group under 44 pixels high; the file input itself is hidden, and the label around it is the target. */
 async function small(page: Page) {
-  return page.evaluate((group) => Array.from(document.querySelector(group)!.querySelectorAll<HTMLElement>('button, a[href], input:not([type="file"]), label:has(input[type="file"])'))
+  return page.evaluate((group) => Array.from(document.querySelector(group)!.querySelectorAll<HTMLElement>('button, a[href], input:not([type="file"]):not([type="checkbox"]), label:has(input[type="file"]), label:has(input[type="checkbox"])'))
     .map((el) => ({ text: (el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40), height: Math.round(el.getBoundingClientRect().height) }))
     .filter((t) => t.height < 44), GROUP)
 }
@@ -231,6 +233,49 @@ test.describe('the logo control in the Sponsors group', () => {
     expect(state.posted).toHaveLength(1)
   })
 
+  for (const size of SIZES) for (const scheme of SCHEMES) {
+    test(`${size.width} wide, ${scheme}: the random order toggle, off and on: axe, 44 pixels, help`, async ({ page }, testInfo) => {
+      await open(page, size, scheme)
+      await page.getByRole('button', { name: 'Add a sponsor' }).click()
+      const box = page.getByRole('checkbox', { name: 'Show sponsors in random order' })
+      await expect(box).not.toBeChecked()
+      const help = page.getByText('Off: sponsors show in the order numbers you set. On: each visitor sees them in a different order.')
+      await expect(help).toBeVisible()
+      await expect(page.getByText(/do not rank the sponsors/)).toHaveCount(0)
+      const off = await axe(page)
+      await testInfo.attach(`axe-random-off-${size.width}-${scheme}.json`, { body: JSON.stringify(off, null, 2), contentType: 'application/json' })
+      expect(off).toEqual([])
+      expect(await small(page)).toEqual([])
+      await box.check()
+      await expect(page.getByText('The order numbers below are kept, but they do not rank the sponsors while this is on.')).toBeVisible()
+      const on = await axe(page)
+      await testInfo.attach(`axe-random-on-${size.width}-${scheme}.json`, { body: JSON.stringify(on, null, 2), contentType: 'application/json' })
+      expect(on).toEqual([])
+      expect(await small(page)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    })
+  }
+
+  test('the random order toggle: the keyboard sets it, the help is tied to it, and it is saved with the rest and read back', async ({ page }) => {
+    const state = await open(page, SIZES[0], 'light')
+    const box = page.getByRole('checkbox', { name: 'Show sponsors in random order' })
+    await box.focus()
+    await expect(box).toBeFocused()
+    expect(await page.locator('label:has(input[type="checkbox"])').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    expect(await box.getAttribute('aria-describedby')).toBeTruthy()
+    await page.keyboard.press('Space')
+    await expect(box).toBeChecked()
+    await page.getByRole('button', { name: 'Add a sponsor' }).click()
+    await page.getByLabel('Name', { exact: true }).fill('Sample Sponsor One')
+    await page.getByLabel('Link (https only)').fill('https://example.org/one')
+    await page.getByLabel('Or paste the address of a logo kept elsewhere (https only)').fill('https://example.org/one.png')
+    await page.getByRole('button', { name: 'Save sponsors' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'The sponsors are saved.' })).toBeVisible()
+    expect((state.saved as { randomOrder: boolean }).randomOrder).toBe(true)
+    await page.reload()
+    await expect(page.getByRole('checkbox', { name: 'Show sponsors in random order' })).toBeChecked()
+  })
+
   test('pictures for review (only when SPONSOR_LOGO_SHOTS names a folder)', async ({ page }) => {
     const dir = process.env.SPONSOR_LOGO_SHOTS
     test.skip(!dir, 'set SPONSOR_LOGO_SHOTS to a folder to write the pictures')
@@ -250,6 +295,24 @@ test.describe('the logo control in the Sponsors group', () => {
       await page.getByLabel('Choose another picture').setInputFiles(file('tiny.png', 'image/png', makePng(100, 100, [1, 2, 3], false)))
       await expect(page.getByRole('alert')).toBeVisible()
       await shot('4-error')
+    }
+  })
+
+  test('pictures of the random order toggle (only when SPONSOR_RANDOM_SHOTS names a folder)', async ({ page }) => {
+    const dir = process.env.SPONSOR_RANDOM_SHOTS
+    test.skip(!dir, 'set SPONSOR_RANDOM_SHOTS to a folder to write the pictures')
+    // A window as tall as the group, so the page's fixed header and bottom bar sit outside it and cover none of it.
+    for (const size of SIZES.map((s) => ({ width: s.width, height: 2600 }))) {
+      const shot = (name: string) => page.locator(GROUP).screenshot({ path: `${dir}/admin-sponsors-${size.width}-light-${name}.png` })
+      await open(page, size, 'light')
+      await page.getByRole('button', { name: 'Add a sponsor' }).click()
+      await page.getByLabel('Name', { exact: true }).fill('Sample Sponsor One')
+      await page.getByLabel('Link (https only)').fill('https://example.org/one')
+      await page.getByLabel('Choose a picture').setInputFiles(file('wide.png', 'image/png', makePng(800, 200, [43, 91, 168], true)))
+      await expect(page.getByRole('status').filter({ hasText: 'Picture added' })).toBeVisible()
+      await shot('random-1-off')
+      await page.getByRole('checkbox', { name: 'Show sponsors in random order' }).check()
+      await shot('random-2-on')
     }
   })
 })

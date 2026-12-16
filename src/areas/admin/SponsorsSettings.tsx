@@ -35,8 +35,9 @@ function when(stored: string): string {
 }
 
 /** What the server will be sent: the drafts as the setting's own shape (an empty order takes the sponsor's place in the list). */
-function toValue(eventSeconds: string, sponsorSeconds: string, drafts: Draft[]) {
+function toValue(eventSeconds: string, sponsorSeconds: string, randomOrder: boolean, drafts: Draft[]) {
   return {
+    randomOrder,
     eventSeconds: Number(eventSeconds),
     sponsorSeconds: Number(sponsorSeconds),
     sponsors: drafts.map((d, i) => ({ ...d, order: d.order.trim() === '' ? i + 1 : Number(d.order) })),
@@ -57,6 +58,7 @@ export function SponsorsSettings() {
   const [data, setData] = useState<AdminSponsors | null>(null)
   const [eventSeconds, setEventSeconds] = useState(String(EVENT_SECONDS.fallback))
   const [sponsorSeconds, setSponsorSeconds] = useState(String(SPONSOR_SECONDS.fallback))
+  const [randomOrder, setRandomOrder] = useState(false)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -70,6 +72,7 @@ export function SponsorsSettings() {
     setData(next)
     setEventSeconds(String(next.value?.eventSeconds ?? EVENT_SECONDS.fallback))
     setSponsorSeconds(String(next.value?.sponsorSeconds ?? SPONSOR_SECONDS.fallback))
+    setRandomOrder(next.value?.randomOrder === true)
     setDrafts((next.value?.sponsors ?? []).map((s) => ({ ...s, order: String(s.order) })))
   }
 
@@ -82,12 +85,12 @@ export function SponsorsSettings() {
   async function save(clear: boolean) {
     setMessage(null)
     if (!clear) {
-      const check = cleanSponsorSettings(toValue(eventSeconds, sponsorSeconds, drafts))
+      const check = cleanSponsorSettings(toValue(eventSeconds, sponsorSeconds, randomOrder, drafts))
       if (check.value === null) { setMessage({ ok: false, text: check.error }); return }
     }
     setBusy(true)
     try {
-      const next = await adminSaveSponsors(clear ? null : toValue(eventSeconds, sponsorSeconds, drafts))
+      const next = await adminSaveSponsors(clear ? null : toValue(eventSeconds, sponsorSeconds, randomOrder, drafts))
       load(next)
       setMessage({ ok: true, text: clear ? 'The sponsors are cleared. The home page shows the event card alone.' : 'The sponsors are saved.' })
     } catch (e) {
@@ -169,6 +172,16 @@ export function SponsorsSettings() {
                 {(id) => <Input id={id} type="number" inputMode="numeric" min={SPONSOR_SECONDS.min} max={SPONSOR_SECONDS.max} step={1} className="min-h-11" value={sponsorSeconds} disabled={busy} onChange={(e) => setSponsorSeconds(e.target.value)} />}
               </Field>
             </div>
+            <div className="flex items-start gap-3" data-slot="random-order">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                <input type="checkbox" className="size-6 flex-none" style={{ accentColor: '#1A2744' }} checked={randomOrder} disabled={busy} aria-describedby={`${headingId}-random-help`} onChange={(e) => setRandomOrder(e.target.checked)} />
+                Show sponsors in random order
+              </label>
+            </div>
+            <p id={`${headingId}-random-help`} className="-mt-2 text-sm text-muted-foreground">
+              Off: sponsors show in the order numbers you set. On: each visitor sees them in a different order.
+              {randomOrder ? ' The order numbers below are kept, but they do not rank the sponsors while this is on.' : ''}
+            </p>
             <ul className="space-y-4">
               {drafts.map((d, i) => (
                 <li key={i} className="space-y-3 rounded-md border border-border p-3" aria-label={`Sponsor ${i + 1}`}>

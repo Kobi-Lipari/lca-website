@@ -20,6 +20,8 @@ export const sponsorSchema = z.strictObject({
 export const sponsorSettingsSchema = z.strictObject({
   eventSeconds: z.number().int(),
   sponsorSeconds: z.number().int(),
+  /** Left out by an older form, which means off. */
+  randomOrder: z.boolean().optional(),
   sponsors: z.array(sponsorSchema).max(MAX_SPONSORS),
 })
 
@@ -46,6 +48,7 @@ export const publicSponsorSchema = z.strictObject({
 export const publicSponsorsSchema = z.strictObject({
   eventSeconds: z.number().int(),
   sponsorSeconds: z.number().int(),
+  randomOrder: z.boolean(),
   items: z.array(publicSponsorSchema).min(1).max(MAX_SPONSORS),
 })
 

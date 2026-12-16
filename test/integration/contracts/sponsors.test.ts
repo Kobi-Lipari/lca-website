@@ -54,7 +54,7 @@ const ONE = {
   order: 1,
 }
 const TWO = { ...ONE, name: 'Sample Sponsor Two', link: 'https://example.org/two', logo: 'https://example.org/two.png', message: '', label: '', order: 2 }
-const SETTING = { eventSeconds: 10, sponsorSeconds: 6, sponsors: [ONE, TWO] }
+const SETTING = { eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, sponsors: [ONE, TWO] }
 
 const rows = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_settings WHERE key = 'setting.sponsors'").first<{ n: number }>())!.n
 const logRows = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = ?').bind(SITE_SETTING_ACTION).first<{ n: number }>())!.n
@@ -135,6 +135,8 @@ describe('what may be saved', () => {
     ['seconds for a sponsor of 3', { ...SETTING, sponsorSeconds: 3 }],
     ['seconds for a sponsor of 13', { ...SETTING, sponsorSeconds: 13 }],
     ['seconds that are not whole', { ...SETTING, sponsorSeconds: 6.5 }],
+    ['random order that is not on or off', { ...SETTING, randomOrder: 'yes' }],
+    ['random order as a number', { ...SETTING, randomOrder: 1 }],
     ['seven sponsors', { ...SETTING, sponsors: Array.from({ length: 7 }, (_, i) => ({ ...ONE, name: `Sample ${i}` })) }],
   ])('refuses %s with 400 and keeps nothing', async (_what, value) => {
     const admin = await seedAdmin()
@@ -203,6 +205,60 @@ describe('saving and clearing', () => {
   })
 })
 
+describe('random order', () => {
+  it('is off when a save leaves it out, and the page and the public answer say so', async () => {
+    const admin = await seedAdmin()
+    const { randomOrder: _off, ...without } = SETTING
+    void _off
+    const page = await expectContract(await save(admin, without), ADMIN_RESPONSE)
+    expect(page.value?.randomOrder).toBe(false)
+    clearSiteSettingsCache()
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).sponsors?.randomOrder).toBe(false)
+  })
+
+  it('is saved with the rest, kept with the order numbers, logged, and carried by the public answer', async () => {
+    const admin = await seedAdmin()
+    const page = await expectContract(await save(admin, { ...SETTING, randomOrder: true }), ADMIN_RESPONSE)
+    expect(page.value?.randomOrder).toBe(true)
+    expect(page.value?.sponsors.map((s) => s.order)).toEqual([1, 2]) // the numbers stay, they only stop ranking
+    expect((await expectContract(await invoke(adminGet, { as: admin }), ADMIN_GET_RESPONSE)).value?.randomOrder).toBe(true)
+    const log = await env.DB.prepare('SELECT detail FROM admin_audit_log WHERE action = ?').bind(SITE_SETTING_ACTION).first<{ detail: string }>()
+    expect(JSON.parse(log!.detail).to).toContain('random order')
+    clearSiteSettingsCache()
+    const answer = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
+    expect(answer.sponsors?.randomOrder).toBe(true)
+    // The answer still lists the sponsors in order number order; the visitor's browser does the shuffling.
+    expect(answer.sponsors?.items.map((i) => i.name)).toEqual(['Sample Sponsor One', 'Sample Sponsor Two'])
+  })
+
+  it('turning it on or off alone is a change with its own log row, and the same value again is none', async () => {
+    const admin = await seedAdmin()
+    await save(admin, SETTING)
+    expect(await logRows()).toBe(1)
+    await save(admin, { ...SETTING, randomOrder: true })
+    expect(await logRows()).toBe(2)
+    await save(admin, { ...SETTING, randomOrder: true })
+    expect(await logRows()).toBe(2)
+    await save(admin, SETTING)
+    expect(await logRows()).toBe(3)
+  })
+
+  it('is only in the public answer while a sponsor is active, so nothing is said of it with none', async () => {
+    const admin = await seedAdmin()
+    await save(admin, { ...SETTING, randomOrder: true, sponsors: [{ ...ONE, activeUntil: shift(-1) }] })
+    clearSiteSettingsCache()
+    expect(await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).not.toHaveProperty('sponsors')
+  })
+
+  it('is read as off from a row saved before the setting existed', async () => {
+    await env.DB.prepare("INSERT INTO site_settings (key, value) VALUES ('setting.sponsors', ?)").bind(JSON.stringify({ eventSeconds: 10, sponsorSeconds: 6, sponsors: [ONE] })).run()
+    clearSiteSettingsCache()
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).sponsors?.randomOrder).toBe(false)
+    const admin = await seedAdmin()
+    expect((await expectContract(await invoke(adminGet, { as: admin }), ADMIN_GET_RESPONSE)).value?.randomOrder).toBe(false)
+  })
+})
+
 describe('the public read', () => {
   it('leaves sponsors out with none saved, and carries only the active ones, in order, with a label', async () => {
     const admin = await seedAdmin()
@@ -211,6 +267,7 @@ describe('the public read', () => {
     await save(admin, {
       eventSeconds: 12,
       sponsorSeconds: 5,
+      randomOrder: true,
       sponsors: [
         { ...ONE, name: 'Sample Ended', activeUntil: shift(-1), order: 1 },
         { ...ONE, name: 'Sample Later', activeFrom: shift(1), order: 2 },
@@ -223,6 +280,7 @@ describe('the public read', () => {
     expect(answer.sponsors).toEqual({
       eventSeconds: 12,
       sponsorSeconds: 5,
+      randomOrder: true,
       items: [
         { name: 'Sample Open', link: TWO.link, logo: TWO.logo, message: '', label: 'Sponsor' },
         { name: 'Sample Today', link: ONE.link, logo: ONE.logo, message: ONE.message, label: 'Official sponsor' },
