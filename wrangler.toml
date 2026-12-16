@@ -29,10 +29,10 @@ VITE_SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
 VITE_SUPABASE_ANON_KEY = "sb_publishable_f19vYEFtISf2_oBdOWSHLA_h3AY2sT3"
 VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
 # SUPABASE_SERVICE_ROLE_KEY is a secret - managed via Cloudflare dashboard only
-# The spam check (Cloudflare Turnstile) on the Contact and Website help forms is off until this is set. The site key
-# is public. Set it as a plain variable in the Cloudflare dashboard (Production, and Preview if wanted), then redeploy.
+# The spam check (Cloudflare Turnstile) on the Contact and Website help forms is on while this is set, and needs the
+# secret TURNSTILE_SECRET_KEY (dashboard only) beside it; with the key removed it is off. The site key is public.
 # Its secret, TURNSTILE_SECRET_KEY, is a dashboard secret and never goes in this file. Steps: docs/runbook.md.
-# VITE_TURNSTILE_SITE_KEY = ""
+VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGywAYZ_MFto6xKa"
 
 [[r2_buckets]]
 binding = "CLUB_LOGOS"
@@ -91,6 +91,7 @@ VITE_SITE_URL = "https://www.louisianachess.org"
 VITE_SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
 VITE_SUPABASE_ANON_KEY = "sb_publishable_f19vYEFtISf2_oBdOWSHLA_h3AY2sT3"
 VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
+VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGywAYZ_MFto6xKa"
 
 # The preview's own bucket (WS09 step 36), so a logo, a club photo or a
 # Board page photo uploaded on a preview never reaches the live site. Nothing
