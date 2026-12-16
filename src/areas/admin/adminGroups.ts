@@ -5,18 +5,21 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Award, Building2, ClipboardList, Crown, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { Award, Building2, FileText, ClipboardList, Crown, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'activity'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'activity'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
 export interface HomeGroup { label: string; items: HomeItem[] }
 
-/** The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). */
-export function homeGroups(emailLabel: string, mailing: boolean): HomeGroup[] {
+/**
+ * The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). `archive` adds the Mail archive row to
+ * the Email group (mailArchive on, for an LCA admin or a holder of the President or Treasurer seat), which has an address of its own.
+ */
+export function homeGroups(emailLabel: string, mailing: boolean, archive = false): HomeGroup[] {
   const groups: HomeGroup[] = [
     { label: 'Overview', items: [
       { id: 'home', label: 'Home', icon: Home },
@@ -38,7 +41,11 @@ export function homeGroups(emailLabel: string, mailing: boolean): HomeGroup[] {
       { id: 'support', label: 'Support tickets', icon: MessageSquare },
     ] },
   ]
-  if (mailing) groups.push({ label: 'Email', items: [{ id: 'email', label: emailLabel, icon: Mail }] })
+  const emailItems: HomeItem[] = [
+    ...(mailing ? [{ id: 'email' as const, label: emailLabel, icon: Mail }] : []),
+    ...(archive ? [{ id: 'mail-archive' as const, label: 'Mail archive', icon: FileText }] : []),
+  ]
+  if (emailItems.length > 0) groups.push({ label: 'Email', items: emailItems })
   groups.push(
     { label: 'Site', items: [{ id: 'site', label: 'Automations & health', icon: Settings }] },
     { label: 'Audit', items: [{ id: 'activity', label: 'Audit log', icon: History }] },

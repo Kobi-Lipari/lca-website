@@ -43,6 +43,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
     // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
     MAIL_TOOLS_ON: false,
+    // The mail archive's three routes answer 404 to everyone while MAIL_ARCHIVE_ON is unset, before they ask who is signed in;
+    // set here, the sweep holds the guard behind it: the holder is no admin, president or treasurer, so 403.
+    // test/integration/mail-archive.test.ts holds who passes.
+    MAIL_ARCHIVE_ON: true,
   }
 })
 

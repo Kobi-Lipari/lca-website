@@ -92,6 +92,15 @@ export function holdsPresidentSeat(seats: ReadonlyArray<{ slug: string }>): bool
   return seats.some((s) => s.slug === 'president')
 }
 
+/**
+ * Whether the session's seats include the President seat or the Treasurer seat, by their slugs, as the server's guard for
+ * the mail archive reads them (functions/utils/admin/mailArchiveSeats.ts): with an LCA admin, they are the people who may read
+ * it, whatever their role. The server reads the seats again at each request, so this only draws the page and its links.
+ */
+export function holdsMailArchiveSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'president' || s.slug === 'treasurer')
+}
+
 /** Whether the President seat's holder may call the mail endpoints in this session: always while PRESIDENT_NEEDS_SECOND_FACTOR is unset, as it ships; with a second factor while it is set. */
 export function presidentMayCall(assuranceLevel: string | null): boolean {
   return !PRESIDENT_NEEDS_SECOND_FACTOR || assuranceLevel === 'aal2'

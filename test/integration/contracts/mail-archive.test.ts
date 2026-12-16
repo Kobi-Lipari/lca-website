@@ -1,0 +1,69 @@
+// test/integration/contracts/mail-archive.test.ts
+// GET /api/admin/mail-archive and GET /api/admin/mail-archive/[id] keep their contracts (domain/contracts/mailArchive.ts),
+// through the real handlers, with the mail archive's switch set through a getter on the mocked switches module, and their
+// refusals keep the error body's. The download answers with the file, so it has no contract. Every name and address is made up;
+// who may read, the filters, the log rows and the files are in test/integration/mail-archive.test.ts.
+import { env } from 'cloudflare:test'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { contracts, errorBodySchema } from '../../../domain/contracts'
+import { onRequestGet as listGet } from '../../../functions/api/admin/mail-archive'
+import { onRequestGet as messageGet } from '../../../functions/api/admin/mail-archive/[id]'
+import { PLAIN } from '../../unit/fixtures/mail/emails'
+import { seedAdmin, seedMember } from '../factories'
+import { expectContract, invoke, resetHarness } from '../harness'
+
+const flags = vi.hoisted(() => ({ on: true }))
+vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
+  return {
+    ...real,
+    get MAIL_ARCHIVE_ON() {
+      return flags.on
+    },
+  }
+})
+
+const ID = 'c0ffee00c0ffee00c0ffee00c0ffee00'
+const KEY = `mail/2026/12/${ID}.eml`
+
+beforeEach(async () => {
+  resetHarness()
+  flags.on = true
+  await env.DB.prepare('DELETE FROM mail_archive').run()
+  await env.DB.prepare('DELETE FROM mail_archive_routes').run()
+  await (env as unknown as { MAIL_ARCHIVE: R2Bucket }).MAIL_ARCHIVE.put(KEY, PLAIN)
+  await env.DB.prepare(
+    `INSERT INTO mail_archive (id, received_at, envelope_from, envelope_to, header_from, header_to, subject, size, snippet, r2_key, forward_status)
+     VALUES (?, '2026-12-10 15:00:00', 'bounce@sample.test.lca', 'president@louisianachess.org', 'Pat Example <pat@sample.test.lca>', 'President <president@louisianachess.org>', 'Questions about the spring open', ?, 'Hello, is there still room?', ?, 'forwarded')`,
+  ).bind(ID, PLAIN.length, KEY).run()
+})
+
+describe('the mail archive keeps its contracts', () => {
+  it('answers the list and one message', async () => {
+    const admin = await seedAdmin()
+    const list = await expectContract(await invoke(listGet as never, { as: admin, path: '/api/admin/mail-archive' }), contracts['admin/mail-archive'].GET.response)
+    expect(list.messages.map((m) => m.id)).toEqual([ID])
+    const one = await expectContract(await invoke(messageGet as never, { as: admin, params: { id: ID }, path: `/api/admin/mail-archive/${ID}` }), contracts['admin/mail-archive/[id]'].GET.response)
+    expect(one.message.text).toContain('Is there still room')
+  })
+
+  it('answers a refusal, an unknown message and the switch unset with an error body', async () => {
+    const admin = await seedAdmin()
+    await expectContract(await invoke(listGet as never, { as: await seedMember(), path: '/api/admin/mail-archive' }), errorBodySchema)
+    await expectContract(await invoke(messageGet as never, { as: admin, params: { id: 'f'.repeat(32) }, path: '/api/admin/mail-archive/x' }), errorBodySchema)
+    flags.on = false
+    await expectContract(await invoke(listGet as never, { as: admin, path: '/api/admin/mail-archive' }), errorBodySchema)
+  })
+
+  it('the contract is strict: a key it does not name, a status it does not know and an id of the wrong shape are refused', () => {
+    const item = { id: ID, receivedAt: '2026-12-10 15:00:00', from: 'a', to: 'b', subject: null, snippet: '', size: 1, hasAttachments: false, forward: 'forwarded', hasFile: true }
+    const answer = contracts['admin/mail-archive'].GET.response
+    const body = { page: 1, pageSize: 25, total: 1, pages: 1, messages: [item], addresses: [], routes: [] }
+    expect(answer.safeParse(body).success).toBe(true)
+    expect(answer.safeParse({ ...body, messages: [{ ...item, htmlBody: '<p>x</p>' }] }).success).toBe(false)
+    expect(answer.safeParse({ ...body, messages: [{ ...item, forward: 'lost' }] }).success).toBe(false)
+    expect(answer.safeParse({ ...body, messages: [{ ...item, id: 'not-an-id' }] }).success).toBe(false)
+    expect(answer.safeParse({ ...body, messages: [{ ...item, snippet: 'x'.repeat(301) }] }).success).toBe(false)
+    expect(answer.safeParse({ ...body, pageSize: 50 }).success).toBe(false)
+  })
+})

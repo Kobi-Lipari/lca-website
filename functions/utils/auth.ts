@@ -10,6 +10,7 @@ import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
 import { OBSERVER_ROLES } from './admin/observerRoles'
+import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
@@ -404,6 +405,29 @@ export async function requireListMailer(
     case 'forbidden':
       return errorResponse('Forbidden', 403)
   }
+}
+
+/** The 403 a reader of the mail archive gets, with mfaRequired, when the session carries no second factor. */
+export const MAIL_ARCHIVE_SECOND_FACTOR = 'Two-factor sign-in is required to read the mail archive. Set it up in your account security settings.'
+
+/**
+ * The people who may read the mail archive (the routes under /api/admin/mail-archive): an LCA admin, the holder of the
+ * President seat and the holder of the Treasurer seat, whatever their roles, the seats read at each request, and each
+ * with a second factor for this session. The archive holds everything sent to the association's own addresses, so unlike
+ * the mail guards above the seat holders are asked for the second step as an admin is. Anyone else, an observer or officer
+ * without the seat included, gets 'Forbidden'; an admin reads no seat. Read only: no route behind this guard changes
+ * anything but the Admin activity log.
+ */
+export async function requireMailArchiveReader(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  const admin = authed.member.role === 'lca_admin'
+  if (!admin && !(await holdsMailArchiveSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  if (hasSecondFactor(request)) return authed
+  return admin ? secondFactorMissing(request)! : jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */

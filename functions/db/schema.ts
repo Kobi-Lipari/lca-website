@@ -1462,3 +1462,50 @@ export const stripeEvents = sqliteTable('stripe_events', {
   type: text().notNull(),
   receivedAt: text('received_at').default(sql`(datetime('now'))`).notNull(),
 })
+
+/**
+ * The mail archive (migration 0111): one row for each message that reached an @louisianachess.org address, written by
+ * the lca-mail-archive Worker (workers/mail-archive). The message itself is the .eml file at r2_key in the archive's
+ * bucket; this row is what the Mail archive page lists and filters. `direction` is 'in' for now (a later change may
+ * archive what the site sends). forward_status is 'pending' until the Worker has passed the message on, then 'forwarded',
+ * 'partial' (some destinations refused it) or 'failed' (all did, and the Worker handed the message back to be bounced).
+ * r2_key is empty when the file could not be stored. Rows are never changed by the site: the page only reads.
+ */
+export const mailArchive = sqliteTable('mail_archive', {
+  /** 32 lowercase hex digits, also the file's name in the bucket. */
+  id: text().primaryKey(),
+  receivedAt: text('received_at').default(sql`(datetime('now'))`).notNull(),
+  direction: text().default('in').notNull(),
+  /** The envelope sender and recipient, as Email Routing gave them, lowercased. */
+  envelopeFrom: text('envelope_from').default('').notNull(),
+  envelopeTo: text('envelope_to').default('').notNull(),
+  /** The From, To and Cc headers as the message wrote them, decoded and cut to 1,000 characters. */
+  headerFrom: text('header_from'),
+  headerTo: text('header_to'),
+  headerCc: text('header_cc'),
+  subject: text(),
+  /** The message's size in bytes. */
+  size: integer().default(0).notNull(),
+  hasAttachments: integer('has_attachments').default(0).notNull(),
+  /** The first 300 characters of the plain text, on one line. */
+  snippet: text().default('').notNull(),
+  r2Key: text('r2_key'),
+  forwardStatus: text('forward_status').default('pending').notNull(),
+},
+(table) => [
+  index('idx_mail_archive_received').on(table.receivedAt),
+  index('idx_mail_archive_to').on(table.envelopeTo, table.receivedAt),
+  index('idx_mail_archive_from').on(table.envelopeFrom, table.receivedAt),
+])
+
+/**
+ * Where the archive Worker passes a message on to, for each address it arrives at (migration 0111): the address,
+ * trimmed and lowercased, and its destinations as a JSON list of addresses. The shared inbox always gets a copy and
+ * is the whole answer for an address with no row, so a row names only the people beside it. The Mail archive page shows
+ * the list; it is changed in the Cloudflare dashboard's database console, never by the site.
+ */
+export const mailArchiveRoutes = sqliteTable('mail_archive_routes', {
+  address: text().primaryKey(),
+  destinations: text().default('[]').notNull(),
+  updatedAt: text('updated_at').default(sql`(datetime('now'))`).notNull(),
+})

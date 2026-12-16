@@ -37,6 +37,7 @@ import {
   createCampaignResponseSchema,
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
+import { mailArchiveListResponseSchema, mailArchiveMessageResponseSchema } from './mailArchive'
 import {
   adminNewsPostResponseSchema,
   adminNewsResponseSchema,
@@ -380,6 +381,13 @@ export const contracts = {
   },
   'admin/summary': {
     GET: { response: adminSummaryResponseSchema },
+  },
+  // The mail archive (mailArchive switch): the list and one message. The download answers with the file, so it has no contract.
+  'admin/mail-archive': {
+    GET: { response: mailArchiveListResponseSchema },
+  },
+  'admin/mail-archive/[id]': {
+    GET: { response: mailArchiveMessageResponseSchema },
   },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {

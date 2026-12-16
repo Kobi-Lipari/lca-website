@@ -11,6 +11,7 @@ repository. Secret values never go in this file, a commit, an issue or a chat.
 | The site and its `/api` | Cloudflare Pages | Every push. `main` is the live site; every other branch gets a preview. |
 | Database | Cloudflare D1: `lca-db` (live), `lca-db-preview` (all previews) | `migrate-db.yml` applies new files in `migrations/` to `lca-db` when they land on `main`. Previews are migrated by hand (README, "Safe previews"). |
 | Daily emails and the newsletter sweep | Worker `lca-daily-emails` (`workers/daily-emails`), daily at 12:00 UTC and every 5 minutes | `deploy-worker.yml`, on a push to `main` that touches `workers/`, `functions/utils/` or `domain/`. |
+| Mail archive | Worker `lca-mail-archive` (`workers/mail-archive`), run by Cloudflare Email Routing for each message sent to an `@louisianachess.org` address; R2 bucket `lca-mail-archive`; tables `mail_archive` and `mail_archive_routes` | No workflow. The owner deploys it by hand: "Starting the mail archive" below. |
 | Clearinghouse sync | Worker `lca-clearinghouse-sync` (`workers/clearinghouse-sync`), daily at 06:00 UTC | No workflow. Deploy it by hand: `npx wrangler deploy --config workers/clearinghouse-sync/wrangler.toml`. |
 | Sign-in | Supabase (shared by the live site and previews) | `supabase-ping.yml` calls it on Mondays and Thursdays so the project is not paused. |
 | Pictures | R2: `lca-club-logos` (live), `lca-club-logos-preview` | Uploads from the site. |
@@ -141,6 +142,70 @@ and are not covered here.)
    Never set the site key without the secret: with the key alone every message is
    refused, and the server log says why (search the Pages logs for "Spam check is
    switched on").
+
+## Starting the mail archive
+
+The mail archive keeps a copy of every message sent to an `@louisianachess.org` address, so the volunteers who take over each
+year can read the history. Today Cloudflare Email Routing forwards each address to a person's inbox and keeps nothing. The
+archive is a Worker, `lca-mail-archive`, that Email Routing hands each message to. For each one it stores the original file
+(`.eml`) in a private bucket, files a row about it in the database, and then forwards the message to the same people as before.
+It also always sends a copy to the shared inbox, so no message is ever only in one person's box. Nothing changes for the people
+who get mail.
+
+The Worker is safe to deploy before anything points at it: until an Email Routing rule sends mail to it, it does nothing. Do the
+steps in this order.
+
+**What you need:** the Cloudflare account that holds the site, and a copy of this repository on your computer with `npm ci` run
+once. Sign in with `npx wrangler login`.
+
+1. **Check the database is ready.** The change that adds the archive includes a migration (`0111_mail_archive.sql`). It is applied
+   when the change merges to `main`. Check with `npm run db:migrate:status:remote`: `0111_mail_archive.sql` must not be listed as
+   waiting. If it is, run `npm run db:migrate:remote`.
+2. **Create the bucket.** Run `npx wrangler r2 bucket create lca-mail-archive`. Leave it private: do not turn on public access and
+   do not add a custom domain to it. Everything in it is private mail.
+3. **Check the shared inbox.** In the Cloudflare dashboard, open **Email**, then **Email Routing**, then **Destination addresses**.
+   The shared inbox must show as **Verified**. It is the address in `SHARED_INBOX` in `workers/mail-archive/wrangler.toml`
+   (`louisianachess@gmail.com` as the file is written); change it there if the shared inbox is a different address. Every person
+   an address goes to today must show as Verified too.
+4. **Write down where each address goes today.** Under **Routing rules**, list every custom address and what it forwards to, and
+   the catch-all's destination. Take a screenshot as well. This is also the way back.
+5. **Tell the Worker where each address goes.** For each custom address that forwards to a person, add a line to the database so
+   the Worker passes the message to the same person. Replace the two example values and run it once for each address:
+   `npx wrangler d1 execute lca-db --remote --command "INSERT INTO mail_archive_routes (address, destinations) VALUES ('president@louisianachess.org', '[\"person@example.org\"]') ON CONFLICT(address) DO UPDATE SET destinations = excluded.destinations, updated_at = datetime('now')"`.
+   Put several people in the brackets, separated by commas, each in double quotes. An address with no line goes to the shared inbox
+   alone. The shared inbox is always added, so leave it out of the lists. The Mail archive page shows this list under "Where each
+   address is passed on to".
+6. **Deploy the Worker.** First a trial: `npx wrangler deploy --dry-run --outdir /tmp/lca-mail-archive-dry --config workers/mail-archive/wrangler.toml`.
+   It should end with a "Total Upload" under 400 KiB. Then deploy: `npx wrangler deploy --config workers/mail-archive/wrangler.toml`.
+7. **Try it on one new address first.** In **Email Routing**, **Routing rules**, choose **Create address**. Use `archive-test` as
+   the name, choose the action **Send to a Worker**, choose `lca-mail-archive`, and save. Send a message to
+   `archive-test@louisianachess.org` from any outside account. Within a minute: the shared inbox should have it, a new row should be
+   in the database
+   (`npx wrangler d1 execute lca-db --remote --command "SELECT id, received_at, envelope_to, subject, forward_status FROM mail_archive ORDER BY received_at DESC LIMIT 5"`,
+   with `forward_status` of `forwarded`), and the bucket should hold a file under `mail/` (dashboard, **R2**, `lca-mail-archive`).
+8. **Point the real rules at the Worker.** For the catch-all, and for each custom address rule that forwards to a person, edit the
+   rule: change the action to **Send to a Worker**, choose `lca-mail-archive`, and save. A rule for a specific address wins over the
+   catch-all, so a custom address you leave alone is not archived. Do one rule, send a test message to it, check it as in step 7,
+   then do the rest.
+9. **To stop the archive at any time, change the rule back.** Edit the same rule, set the action to **Send to an email**, choose
+   the address you wrote down in step 4, and save. It takes effect in seconds, mail goes straight to that address as before, and
+   nothing is lost: what the archive already kept stays kept.
+
+If the Worker cannot pass a message to any address, it hands the message back and Cloudflare sends the sender a bounce notice, so
+mail is never silently dropped. If only the archive's storage fails, the message is still passed on and the problem is in the
+Worker's logs (dashboard, **Workers and Pages**, `lca-mail-archive`, **Logs**; the logs name no address and no subject). A message
+sent to many people arrives once per address, so it is archived once per address.
+
+**Showing the page.** Do this only after step 8 has worked for a day or two. In one pull request: create the binding again in
+`wrangler.toml` (remove the `#` marks from the `MAIL_ARCHIVE` lines), change `mailArchive` in `src/lib/features.ts` and
+`MAIL_ARCHIVE_ON` in `functions/utils/mail/switches.ts` to `true`, take `mailArchive` out of the list of switches that start off
+in `test/unit/features.test.ts`, and set the two pins in `test/unit/wrangler-config.test.ts` and `test/unit/mail-switches.test.ts`
+back to the new values. Merge when the checks are green. The page is at `/admin/mail-archive`, in Admin and in Your tools, for LCA
+admins and the holders of the President and Treasurer seats, each with two-factor sign-in. Every list, message and download
+someone opens is written to the Admin activity log. Nothing can be changed or deleted from the page.
+
+**Keeping and removing mail.** Messages are kept forever. To remove one for a legal or privacy reason, delete its row from
+`mail_archive` and its file from the bucket in the Cloudflare dashboard; the site has no delete.
 
 ## Turning a switch on
 

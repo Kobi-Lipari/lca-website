@@ -1,0 +1,160 @@
+// functions/utils/mail/archiveReads.ts
+//
+// What the mail archive's routes share: the switch and the bucket checks, the filters of the list read from the address,
+// the row as the page's contract names it, and the one place a read is written to the Admin activity log. Reads only: nothing
+// here changes a message or a file.
+import { ARCHIVE_PAGE_SIZE, isArchiveKey, isForwardStatus, oneLine, type ForwardStatus } from '../../../domain/mail/archive'
+import { lcaTimeToMs } from '../time'
+import type { Env, MemberRow } from '../../types'
+import type { AdminAction } from '../admin/audit'
+import { auditId } from '../admin/auditId'
+import { errorResponse } from '../response'
+import { MAIL_ARCHIVE_ON } from './switches'
+
+/** The columns a list or a message reads from mail_archive. */
+export const ARCHIVE_COLUMNS =
+  'id, received_at, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status'
+
+export interface ArchiveRow {
+  id: string
+  received_at: string
+  envelope_from: string
+  envelope_to: string
+  header_from: string | null
+  header_to: string | null
+  header_cc: string | null
+  subject: string | null
+  size: number
+  has_attachments: number
+  snippet: string
+  r2_key: string | null
+  forward_status: string
+}
+
+/** The row as the list shows it. */
+export function itemOf(row: ArchiveRow) {
+  const status: ForwardStatus = isForwardStatus(row.forward_status) ? row.forward_status : 'pending'
+  return {
+    id: row.id,
+    receivedAt: row.received_at,
+    from: row.header_from || row.envelope_from,
+    to: row.envelope_to,
+    subject: row.subject,
+    snippet: row.snippet,
+    size: row.size,
+    hasAttachments: row.has_attachments === 1,
+    forward: status,
+    hasFile: isArchiveKey(row.r2_key),
+  }
+}
+
+/** The 404 every route gives while the switch is unset, before it reads anything. */
+export const switchedOff = (): Response | null => (MAIL_ARCHIVE_ON ? null : errorResponse('Not found', 404))
+
+/** The 503 for a site with no bucket bound (the binding is held until the bucket exists). */
+export const noBucket = (env: Env): Response | null => (env.MAIL_ARCHIVE ? null : errorResponse('The mail archive is not set up yet.', 503))
+
+/** Escapes the characters LIKE reads as its own, for use with ESCAPE '\'. */
+export const likeOf = (text: string): string => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+
+export interface ArchiveFilters {
+  address: string
+  from: string
+  q: string
+  /** "YYYY-MM-DD", Central time, or ''. */
+  start: string
+  end: string
+  page: number
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** Whether a text is a real calendar day, "2026-12-01": "2026-13-45" and "2026-02-30" are not. */
+const isDay = (value: string): boolean => {
+  if (!DAY.test(value)) return false
+  const at = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(at.getTime()) && at.toISOString().slice(0, 10) === value
+}
+
+/** The filters a request names. A day that is not a day is ignored, and a page below 1 is page 1. */
+export function filtersOf(url: URL): ArchiveFilters {
+  const text = (name: string, max: number) => oneLine(url.searchParams.get(name) ?? '', max)
+  const day = (name: string) => {
+    const value = (url.searchParams.get(name) ?? '').trim()
+    return isDay(value) ? value : ''
+  }
+  const page = Number(url.searchParams.get('page') ?? 1)
+  return {
+    address: text('address', 200).toLowerCase(),
+    from: text('from', 200).toLowerCase(),
+    q: text('q', 200).toLowerCase(),
+    start: day('start'),
+    end: day('end'),
+    page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1,
+  }
+}
+
+/** The names of the filters in use, for the activity log; never what was typed. */
+export function filterNames(f: ArchiveFilters): string[] {
+  return (['address', 'from', 'q', 'start', 'end'] as const).filter((name) => f[name] !== '')
+}
+
+/** The stored time a Central day starts at, "2026-12-01 06:00:00" in UTC, and the one after it ends at. */
+function storedAt(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
+}
+
+/** The WHERE of the list and its binds, from the filters. Text matches are case-insensitive substrings. */
+export function whereOf(f: ArchiveFilters): { where: string; binds: string[] } {
+  const clauses: string[] = []
+  const binds: string[] = []
+  if (f.address) {
+    clauses.push(`(lower(envelope_to) LIKE ? ESCAPE '\\' OR lower(coalesce(header_to, '')) LIKE ? ESCAPE '\\' OR lower(coalesce(header_cc, '')) LIKE ? ESCAPE '\\')`)
+    binds.push(likeOf(f.address), likeOf(f.address), likeOf(f.address))
+  }
+  if (f.from) {
+    clauses.push(`(lower(envelope_from) LIKE ? ESCAPE '\\' OR lower(coalesce(header_from, '')) LIKE ? ESCAPE '\\')`)
+    binds.push(likeOf(f.from), likeOf(f.from))
+  }
+  if (f.q) {
+    clauses.push(`(lower(coalesce(subject, '')) LIKE ? ESCAPE '\\' OR lower(snippet) LIKE ? ESCAPE '\\')`)
+    binds.push(likeOf(f.q), likeOf(f.q))
+  }
+  if (f.start) {
+    clauses.push('received_at >= ?')
+    binds.push(storedAt(lcaTimeToMs(`${f.start} 00:00:00`)))
+  }
+  if (f.end) {
+    // The end day is included: the list stops at the start of the day after it, Central time.
+    const next = new Date(Date.parse(`${f.end}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+    clauses.push('received_at < ?')
+    binds.push(storedAt(lcaTimeToMs(`${next} 00:00:00`)))
+  }
+  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', binds }
+}
+
+export const pageCount = (total: number): number => Math.max(1, Math.ceil(total / ARCHIVE_PAGE_SIZE))
+
+/**
+ * Writes a read to the Admin activity log: the reader, the action and a detail that names the message by its id or the
+ * list by the filters used (never what was typed) and the page. Unlike recordAdminAction, which swallows a failed write so
+ * a role change is never undone by it, this one fails closed: it returns false when the row could not be written, and the
+ * routes then show nothing, so no read of the archive goes unrecorded.
+ */
+export async function recordRead(env: Env, reader: MemberRow, action: AdminAction, detail: Record<string, unknown>): Promise<boolean> {
+  try {
+    await env.DB.prepare(
+      `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+       VALUES (?, ?, ?, ?, NULL, NULL, ?)`,
+    )
+      .bind(auditId(), reader.id, reader.email, action, JSON.stringify(detail))
+      .run()
+    return true
+  } catch (err) {
+    console.warn(`mail archive: read not recorded (${action}):`, err instanceof Error ? err.name : typeof err)
+    return false
+  }
+}
+
+/** The 503 a route answers with when its read could not be recorded. */
+export const notRecorded = (): Response => errorResponse('This read could not be recorded, so nothing was shown. Try again.', 503)

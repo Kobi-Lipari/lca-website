@@ -302,7 +302,8 @@ describe('.dev.vars.a11y holds fake values only', () => {
     expect(used.size).toBeGreaterThan(5)
     // ASSETS is Pages' binding to the built site, which the page function of `/` reads the hero picture's file list from.
     // SCANS is the R2 bucket that keeps a scan's photo for 30 days (WS15).
-    const resources = ['DB', 'CLUB_LOGOS', 'ASSETS', 'SCANS']
+    // MAIL_ARCHIVE is the R2 bucket of the mail archive's original messages, bound only once the bucket exists (wrangler.toml).
+    const resources = ['DB', 'CLUB_LOGOS', 'ASSETS', 'SCANS', 'MAIL_ARCHIVE']
     for (const name of used) {
       const covered = name in values || (A11Y_EMPTY_SECRETS as readonly string[]).includes(name) || resources.includes(name)
       expect(covered, `functions read env.${name}; add it to .dev.vars.a11y (fake) or A11Y_EMPTY_SECRETS`).toBe(true)

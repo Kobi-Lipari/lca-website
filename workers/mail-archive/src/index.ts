@@ -1,0 +1,143 @@
+// workers/mail-archive/src/index.ts
+//
+// The mail archive Worker (lca-mail-archive). Cloudflare Email Routing hands it each message that arrives at an
+// @louisianachess.org address. For each one it
+//
+//   1. stores the original, byte for byte, as mail/YYYY/MM/<id>.eml in the archive's private bucket,
+//   2. passes the message on to the people its address went to before this Worker existed (mail_archive_routes), and
+//      always to the shared inbox as well, so nothing changes in anyone's inbox and no message is only ever in one
+//      person's box. An address with no route goes to the shared inbox alone, and
+//   3. files one row about it in the site's database (mail_archive: who, when, subject, size, a short snippet, and how the
+//      passing on ended). The message is passed on before the slow work of reading it, so a message is never held up, or
+//      lost, by the archive.
+//
+// Mail is never lost to the archive's own trouble:
+//   - If the bucket or the database fails, or the message cannot be read, the failure is logged and the message is still passed on.
+//   - If the message cannot be passed on to any address, this Worker throws, and Cloudflare sends the message back to
+//     its sender as a bounce instead of dropping it. If some addresses took it and others did not, the message is in
+//     those inboxes and in the archive, so the Worker does not throw; the row says 'partial'.
+//   - If the shared inbox is not set and the address has no route, there is nobody to pass it to: it throws.
+//
+// The Worker logs ids and error names only, never an address, a subject or any of a message's words.
+import {
+  archiveKey,
+  forwardPlan,
+  forwardStatusOf,
+  newArchiveId,
+  normalizeAddress,
+  readDestinations,
+  storedTime,
+  withoutPlusTag,
+  type ForwardStatus,
+} from '../../../domain/mail/archive'
+import { parseForArchive, type ArchiveFacts } from '../../../functions/utils/mail/archiveParse'
+
+export interface Env {
+  DB: D1Database
+  MAIL_ARCHIVE: R2Bucket
+  /** The shared inbox every message is also passed on to. */
+  SHARED_INBOX?: string
+}
+
+/** The part of Cloudflare's message this Worker uses, so a test can hand it a plain object. */
+export type MailMessage = Pick<ForwardableEmailMessage, 'from' | 'to' | 'raw' | 'rawSize' | 'headers' | 'forward'>
+
+const EMPTY_FACTS: ArchiveFacts = { headerFrom: null, headerTo: null, headerCc: null, subject: null, hasAttachments: false, snippet: '' }
+
+function problem(what: string, id: string, err: unknown): void {
+  console.warn(`mail archive: ${what} (${id}): ${err instanceof Error ? err.name : typeof err}`)
+}
+
+/** The people a message to `address` was passed on to before: its own route, or its route without a "+tag". */
+export async function routeFor(db: D1Database, address: string): Promise<string[]> {
+  const candidates = [...new Set([address, withoutPlusTag(address)])]
+  for (const candidate of candidates) {
+    const row = await db.prepare('SELECT destinations FROM mail_archive_routes WHERE address = ?').bind(candidate).first<{ destinations: string }>()
+    if (row) return readDestinations(row.destinations)
+  }
+  return []
+}
+
+/** The facts of a message when its file could not be read: only what Cloudflare itself gives. */
+function factsFromHeaders(headers: Headers | undefined): ArchiveFacts {
+  if (!headers) return EMPTY_FACTS
+  const get = (name: string) => {
+    try {
+      return headers.get(name)
+    } catch {
+      return null
+    }
+  }
+  return { ...EMPTY_FACTS, headerFrom: get('from'), headerTo: get('to'), headerCc: get('cc'), subject: get('subject') }
+}
+
+/** One message in, handled as the header above says. Throws only when the message could not be passed on to anyone. */
+export async function handleEmail(message: MailMessage, env: Env, now: Date = new Date()): Promise<void> {
+  const id = newArchiveId()
+  const key = archiveKey(id, now)
+  const to = normalizeAddress(message.to ?? '')
+  const from = normalizeAddress(message.from ?? '')
+
+  // 1. Read and keep the original. The stream can be read once, so it is read first, whole.
+  let raw: ArrayBuffer | null = null
+  try {
+    raw = await new Response(message.raw).arrayBuffer()
+  } catch (err) {
+    problem('could not read the message', id, err)
+  }
+  let storedKey: string | null = null
+  if (raw) {
+    try {
+      await env.MAIL_ARCHIVE.put(key, raw, { httpMetadata: { contentType: 'message/rfc822' } })
+      storedKey = key
+    } catch (err) {
+      problem('could not store the file', id, err)
+    }
+  }
+
+  // 2. Pass it on, before anything slow is done with it, so the message is on its way whatever happens to the archive after.
+  // A route that cannot be read leaves the shared inbox alone, which is still a place the message goes.
+  let routed: string[] = []
+  try {
+    routed = await routeFor(env.DB, to)
+  } catch (err) {
+    problem('could not read the route', id, err)
+  }
+  const plan = forwardPlan(routed, env.SHARED_INBOX ?? '')
+  let accepted = 0
+  for (const destination of plan) {
+    try {
+      await message.forward(destination)
+      accepted += 1
+    } catch (err) {
+      problem('a destination refused the message', id, err)
+    }
+  }
+  const status: ForwardStatus = forwardStatusOf(accepted, plan.length)
+
+  // 3. File the row, with how the forwarding ended. A message the parser cannot read still gets a row, from the top of its file.
+  try {
+    const facts = raw ? await parseForArchive(raw) : factsFromHeaders(message.headers)
+    const size = raw ? raw.byteLength : (message.rawSize ?? 0)
+    await env.DB.prepare(
+      `INSERT INTO mail_archive
+         (id, received_at, direction, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status)
+       VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(id, storedTime(now), from, to, facts.headerFrom, facts.headerTo, facts.headerCc, facts.subject, size, facts.hasAttachments ? 1 : 0, facts.snippet, storedKey, status)
+      .run()
+  } catch (err) {
+    problem('could not file the row', id, err)
+  }
+
+  if (accepted === 0) {
+    // Giving the message back is what makes Cloudflare bounce it to the sender instead of dropping it.
+    throw new Error(plan.length === 0 ? 'The message has nowhere to go: no route and no shared inbox' : `The message could not be passed on to any of ${plan.length} addresses`)
+  }
+}
+
+export default {
+  async email(message, env) {
+    await handleEmail(message, env)
+  },
+} satisfies ExportedHandler<Env>

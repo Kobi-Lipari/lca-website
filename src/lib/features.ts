@@ -373,6 +373,17 @@ const DECLARED = {
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. On, turned on in a change of its own with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, and turned off the same way, the two together. */
   mailTools: true,
 
+  /**
+   * The mail archive in Admin: a "Mail archive" page at /admin/mail-archive listing every message that reached an
+   * @louisianachess.org address (kept by the lca-mail-archive Worker, workers/mail-archive), with filters, each message's
+   * headers and plain text, and a download of the original .eml file; a row for it in Your tools and in Admin's Email group;
+   * and its reads in Admin activity. For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with
+   * the second sign-in step. Read only. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
+   * and test/unit/mail-switches.test.ts holds the two equal. The Worker follows no switch: it is deployed by hand and keeps
+   * mail whether or not the page is on. Off until the Worker is running and a first message has been checked.
+   */
+  mailArchive: false,
+
   /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in, and it turns on the one Email page at /admin/mail. On, together with mailRequestsTab: the Email row links to /admin/mail. */
   mailOnePage: true,
 
