@@ -20,8 +20,6 @@ import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, hairline } from '@/componen
 import { usePrefersReducedMotion, useSponsorRotation } from '@/components/home/useSponsorRotation'
 import { cn } from '@/lib/utils'
 
-const BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-[10px] px-[17px] py-[11px] text-sm font-semibold'
-const SPONSOR_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 const FADE_MS = 250
 
 /** The sponsor's link, as every one on the site is written: a new tab, and told to search engines that it is a sponsor's. */
@@ -30,19 +28,41 @@ export const SPONSOR_LINK_REL = 'sponsored noopener noreferrer'
 // The space is written outside the span, so it stays in the link's name whichever way the name is worked out.
 const NEW_TAB = <>{' '}<span className="sr-only">(opens in a new tab)</span></>
 
-/** One sponsor's card. */
+/**
+ * One sponsor's card: a quiet label, the logo on a white tile, the name, an optional line, and "Visit <name>". The whole
+ * card is one link target (the link's own area is stretched over the card), so its name is just "Visit <name> (opens in a
+ * new tab)". The tile has a fixed height, so a slow picture moves nothing downwards, and it hugs the logo's own width up
+ * to a cap (220 px on a phone, 280 px from 640), so a wide shallow logo never makes a long empty white strip and a square
+ * logo gets a squarish tile. The logo is contained, never stretched or cropped.
+ */
 export function SponsorCard({ sponsor, titleSize }: { sponsor: PublicSponsor; titleSize: string }) {
   return (
-    <div data-slot="sponsor-card" className="flex h-full flex-col">
-      <p data-slot="sponsor-label" className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>{sponsor.label}</p>
-      {/* A white tile, so any logo reads in light and dark. The tile is a fixed size, so a slow picture moves nothing. */}
-      <span data-slot="sponsor-logo" className="mt-3.5 flex h-[88px] w-[200px] max-w-full flex-none items-center justify-center rounded-lg p-3" style={{ background: '#FFFFFF' }}>
-        <img src={sponsor.logo} alt="" decoding="async" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" />
+    <div
+      data-slot="sponsor-card"
+      className="relative flex h-full flex-col items-center rounded-xl text-center has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2"
+      style={{ outlineColor: '#E2C873' }}
+    >
+      <p data-slot="sponsor-label" className="text-xs font-medium tracking-[0.04em]" style={{ color: LINE_ON_PHOTO }}>{sponsor.label}</p>
+      {/* A white tile, so any logo reads in light and dark. 132 px tall; its width follows the logo, from 132 px up to the caps (the logo's own caps plus 20 px of padding on each side). */}
+      <span data-slot="sponsor-logo" className="mt-3 flex h-[132px] min-w-[132px] flex-none items-center justify-center rounded-xl p-5" style={{ background: '#FFFFFF' }}>
+        <img
+          src={sponsor.logo}
+          alt=""
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="h-auto max-h-[92px] w-auto max-w-[180px] object-contain min-[640px]:max-w-[240px]"
+        />
       </span>
-      <p className={cn('mt-3.5', titleSize)} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{sponsor.name}</p>
+      <p className={cn('mt-4', titleSize)} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{sponsor.name}</p>
       {sponsor.message && <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{sponsor.message}</p>}
-      <div className="mt-auto pt-5">
-        <a href={sponsor.link} target="_blank" rel={SPONSOR_LINK_REL} className={BUTTON} style={SPONSOR_BUTTON_STYLE}>
+      <div className="mt-auto pt-3">
+        <a
+          href={sponsor.link}
+          target="_blank"
+          rel={SPONSOR_LINK_REL}
+          className="inline-flex min-h-11 items-center text-sm font-semibold outline-none after:absolute after:inset-0 after:content-['']"
+          style={{ color: GOLD_ON_PHOTO }}
+        >
           Visit {sponsor.name}<ArrowUpRight aria-hidden="true" className="ml-1 size-4" />{NEW_TAB}
         </a>
       </div>

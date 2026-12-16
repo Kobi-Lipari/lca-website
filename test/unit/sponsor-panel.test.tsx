@@ -318,6 +318,35 @@ describe('the region, the live setting and the tab order', () => {
   })
 })
 
+describe('the sponsor card is one link target with a capped logo tile', () => {
+  it('has one link, stretched over the whole card, named "Visit <name> (opens in a new tab)"', () => {
+    draw(answer(1))
+    advance(10.1)
+    const card = document.querySelector<HTMLElement>('[data-slot="sponsor-card"]')!
+    const links = within(card).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0].className).toContain('after:absolute')
+    expect(links[0].className).toContain('after:inset-0')
+    expect(card.className).toContain('relative')
+    expect(links[0].textContent).toBe('Visit Sample Sponsor 1 (opens in a new tab)')
+    expect(card.textContent).not.toMatch(/visit the sponsor/i)
+  })
+
+  it('draws the tile at a fixed height with a minimum width, and caps the logo so the tile never becomes a strip', () => {
+    draw(answer(1))
+    advance(10.1)
+    const tile = document.querySelector<HTMLElement>('[data-slot="sponsor-logo"]')!
+    expect(tile.className).toContain('h-[132px]')
+    expect(tile.className).toContain('min-w-[132px]')
+    expect(tile.className).not.toMatch(/\bw-full\b|\bflex-1\b/)
+    const img = tile.querySelector('img')!
+    // The logo is contained, never stretched: its own shape, up to 180 px wide on a phone and 240 from 640, and 92 tall.
+    for (const cls of ['object-contain', 'w-auto', 'h-auto', 'max-h-[92px]', 'max-w-[180px]', 'min-[640px]:max-w-[240px]']) expect(img.className, cls).toContain(cls)
+    // With the tile's 20 px of padding either side, the widest tile is 220 px on a phone and 280 px from 640.
+    expect(tile.className).toContain('p-5')
+  })
+})
+
 describe('the sponsor card', () => {
   it('says plainly it is a sponsor, in the admin\'s label', () => {
     draw(answer(1, { items: [sponsor(1, { label: 'Official sponsor' })] }))

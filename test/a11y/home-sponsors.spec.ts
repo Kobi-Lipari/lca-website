@@ -134,6 +134,45 @@ test.describe('the Next up panel with sponsors', () => {
     await expect(link).toHaveAttribute('rel', 'sponsored noopener noreferrer')
   })
 
+  for (const size of SIZES) test(`${size.width} wide: the logo tile hugs the logo up to a cap, so it is never an empty white strip`, async ({ page }) => {
+    await open(page, size, 'light')
+    const cap = size.width >= 640 ? 280 : 220
+    const read = async () => page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('[data-slot="panel-cards"] [data-showing="true"] [data-slot="sponsor-card"]')!
+      const tile = card.querySelector<HTMLElement>('[data-slot="sponsor-logo"]')!
+      const img = tile.querySelector('img')!
+      const t = tile.getBoundingClientRect()
+      const i = img.getBoundingClientRect()
+      const panel = card.getBoundingClientRect()
+      return { tileW: t.width, tileH: t.height, imgW: i.width, imgH: i.height, natW: img.naturalWidth, natH: img.naturalHeight, inside: i.left >= t.left + 15 && i.right <= t.right - 15 && i.top >= t.top + 15 && i.bottom <= t.bottom - 15, cardW: panel.width }
+    })
+    await runFor(page, 10_100)
+    const wide = await read()
+    expect(wide.natW / wide.natH).toBeCloseTo(4, 1)
+    expect(wide.tileW).toBeLessThanOrEqual(cap + 1)
+    expect(wide.tileW).toBeGreaterThan(wide.tileH) // a wide logo gets a wide tile ...
+    expect(wide.tileW).toBeLessThan(wide.cardW) // ... that is not the width of the card
+    expect(wide.inside).toBe(true)
+    expect(wide.imgW / wide.imgH).toBeCloseTo(4, 1) // contained: the logo's own shape
+    await runFor(page, 6_100)
+    const square = await read()
+    expect(square.tileW).toBeLessThanOrEqual(cap + 1)
+    expect(Math.abs(square.tileW - square.tileH)).toBeLessThanOrEqual(4) // a square logo gets a squarish tile
+    expect(square.inside).toBe(true)
+    expect(square.imgW / square.imgH).toBeCloseTo(1, 1)
+    expect(square.tileH).toBe(wide.tileH) // the same height for both: nothing moves between cards
+  })
+
+  test('the whole sponsor card is one link: a click anywhere on it opens the sponsor', async ({ page, context }) => {
+    await open(page, SIZES[0], 'light')
+    await runFor(page, 10_100)
+    const box = (await page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).boundingBox())!
+    // The page refuses every outside address, so the new tab's request is read, not its page.
+    const asked = context.waitForEvent('request', (r) => r.url().includes('example.org/sponsor-one'))
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 - 20)
+    expect((await asked).url()).toBe('https://example.org/sponsor-one')
+  })
+
   test('the keyboard: Pause and the tabs in order, arrow keys pick a card, focus holds the rotation, only the showing card is reachable', async ({ page }) => {
     await open(page, SIZES[0], 'light')
     const region = page.getByRole('region', { name: 'Next event and sponsors' })
@@ -229,13 +268,16 @@ test.describe('the Next up panel with sponsors', () => {
     const dir = process.env.SPONSOR_SHOTS
     test.skip(!dir, 'set SPONSOR_SHOTS to a folder to write the pictures')
     // A taller window than the usual 844, so the phone's fixed bottom bar sits below the section and covers none of it.
-    for (const size of SIZES.map((s) => ({ width: s.width, height: 1100 }))) for (const scheme of SCHEMES) {
-      await open(page, size, scheme)
-      await page.locator('[data-slot="home-top"]').screenshot({ path: `${dir}/home-top-${size.width}-${scheme}-1-event.png` })
+    for (const size of SIZES.map((s) => ({ width: s.width, height: 1100 }))) {
+      const shot = (name: string) => page.locator('[data-slot="home-top"]').screenshot({ path: `${dir}/home-top-${size.width}-light-${name}.png` })
+      await open(page, size, 'light')
+      await shot('1-event')
       await runFor(page, 10_100)
-      await page.locator('[data-slot="home-top"]').screenshot({ path: `${dir}/home-top-${size.width}-${scheme}-2-sponsor.png` })
-      await open(page, size, scheme, { reduced: true })
-      await page.locator('[data-slot="home-top"]').screenshot({ path: `${dir}/home-top-${size.width}-${scheme}-3-reduced-motion.png` })
+      await shot('2-sponsor-wide-logo')
+      await runFor(page, 6_100)
+      await shot('3-sponsor-square-logo')
+      await open(page, size, 'light', { reduced: true })
+      await shot('4-reduced-motion')
     }
   })
 })
