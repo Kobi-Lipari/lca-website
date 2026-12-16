@@ -17,6 +17,7 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type R
 import { ArrowUpRight, Pause, Play } from 'lucide-react'
 import type { PublicSponsor, PublicSponsors } from '@domain/settings/sponsors'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, hairline } from '@/components/home/topStyle'
+import { orderSponsors } from '@/components/home/orderSponsors'
 import { usePrefersReducedMotion, useSponsorRotation } from '@/components/home/useSponsorRotation'
 import { cn } from '@/lib/utils'
 
@@ -92,8 +93,12 @@ export interface SponsorPanelProps {
  * picked at random once when the panel first draws (a stable pick for the page view), and has no Pause or Play button; the
  * tabs still let the visitor choose the event card or another sponsor by hand.
  */
-export function SponsorPanel({ sponsors, eventCard, className, style, titleSize, random = Math.random }: SponsorPanelProps) {
+export function SponsorPanel({ sponsors: given, eventCard, className, style, titleSize, random = Math.random }: SponsorPanelProps) {
   const reduced = usePrefersReducedMotion()
+  // The order is chosen once, when the panel first draws: a re-render, the timer and a new copy of the same answer never
+  // shuffle again, so a visitor sees one order for the page view.
+  const [items] = useState(() => orderSponsors(given.items, given.randomOrder === true, random))
+  const sponsors = { ...given, items }
   // Read once, when the panel mounts: a still panel opens on a sponsor chosen by chance; a moving one opens on the event.
   const [firstCard] = useState(() => (reduced ? 1 + Math.min(sponsors.items.length - 1, Math.floor(random() * sponsors.items.length)) : 0))
   const rotation = useSponsorRotation({ firstCard, sponsors: sponsors.items.length, eventSeconds: sponsors.eventSeconds, sponsorSeconds: sponsors.sponsorSeconds, reducedMotion: reduced })

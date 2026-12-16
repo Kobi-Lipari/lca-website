@@ -43,6 +43,7 @@ const placeholderLogo = (fill: string, shape: 'wide' | 'square') =>
 const SPONSORS: PublicSponsors = {
   eventSeconds: 10,
   sponsorSeconds: 6,
+  randomOrder: false,
   items: [
     { name: 'Sample Sponsor One', link: 'https://example.org/sponsor-one', logo: placeholderLogo('#2B5BA8', 'wide'), message: 'A sample line of up to ninety characters about the sponsor.', label: 'Official sponsor' },
     { name: 'Sample Sponsor Two', link: 'https://example.org/sponsor-two', logo: placeholderLogo('#B0452F', 'square'), message: '', label: 'Sponsor' },
@@ -54,7 +55,7 @@ export function HomeTopFixture({ quiet = false, sponsors = 0 }: { quiet?: boolea
   const pick = selectHomeHero(events, FIXTURE_NOW)
   return (
     <div data-fixture={quiet ? 'home-top-quiet' : sponsors ? 'home-sponsors' : 'home-top'}>
-      <HomeTopV2 sponsorRandom={() => 0} pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
+      <HomeTopV2 sponsorRandom={() => 0} pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, randomOrder: new URLSearchParams(window.location.search).get('order') === 'random', items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
     </div>
   )
 }

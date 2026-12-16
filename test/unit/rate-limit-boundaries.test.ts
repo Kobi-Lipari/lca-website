@@ -79,7 +79,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const STATUS = 'functions/api/membership/status-email.ts'
     // The guard on the public support and contact forms counts tickets an hour per place (or per member) and calls the limit alone.
     const TICKET_GUARD = 'functions/utils/ticketAbuseGuard.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS, TICKET_GUARD].sort())
+    // Moved by the sponsor logo upload: an admin's uploads and removals call the limit alone, counted by the admin.
+    const SPONSOR_LOGO = 'functions/api/admin/site-settings/sponsors/logo.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS, TICKET_GUARD, SPONSOR_LOGO].sort())
     // Moved by the spam check on the public ticket forms: the general contact endpoint and the support endpoint call it too, through verifyFormSpamCheck.
     const SUPPORT = 'functions/api/support.ts'
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB, GENERAL, SUPPORT].sort())

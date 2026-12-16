@@ -26,11 +26,11 @@ const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }] as con
 const SCHEMES = ['light', 'dark'] as const
 const PANEL = '[data-slot="glass-panel"]'
 
-async function open(page: Page, size: { width: number; height: number }, scheme: 'light' | 'dark', options: { reduced?: boolean; fixture?: string } = {}): Promise<void> {
+async function open(page: Page, size: { width: number; height: number }, scheme: 'light' | 'dark', options: { reduced?: boolean; fixture?: string; random?: boolean } = {}): Promise<void> {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: options.reduced ? 'reduce' : 'no-preference' })
   await page.setViewportSize(size)
   await page.clock.install({ time: new Date('2026-12-11T18:00:00Z') })
-  await page.goto(`/__fixtures/${options.fixture ?? 'home-sponsors'}`)
+  await page.goto(`/__fixtures/${options.fixture ?? 'home-sponsors'}${options.random ? '?order=random' : ''}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
@@ -256,6 +256,36 @@ test.describe('the Next up panel with sponsors', () => {
       expect(await showing(page)).toBe('event')
     })
   }
+
+  test('random order on: the visitor sees the shuffled order (the fixture draws with 0, which turns [One, Two] into [Two, One]), each sponsor once, event first', async ({ page }) => {
+    await open(page, SIZES[0], 'light', { random: true })
+    const names = async () => page.getByRole('tab').evaluateAll((tabs) => tabs.map((t) => t.getAttribute('aria-label')))
+    expect(await names()).toEqual(['1 of 3: the next event', '2 of 3: sponsor Sample Sponsor Two', '3 of 3: official sponsor Sample Sponsor One'])
+    expect(await showing(page)).toBe('event')
+    await runFor(page, 10_100)
+    await expect(page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).getByText('Sample Sponsor Two', { exact: true })).toBeVisible()
+    await runFor(page, 6_100)
+    await expect(page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).getByText('Sample Sponsor One', { exact: true })).toBeVisible()
+    await runFor(page, 6_100)
+    expect(await showing(page)).toBe('event')
+    // A re-draw (a resize) does not shuffle again.
+    await page.setViewportSize(SIZES[1])
+    expect(await names()).toEqual(['1 of 3: the next event', '2 of 3: sponsor Sample Sponsor Two', '3 of 3: official sponsor Sample Sponsor One'])
+  })
+
+  test('random order off: the ranked order', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    expect(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((t) => t.getAttribute('aria-label')))).toEqual(['1 of 3: the next event', '2 of 3: official sponsor Sample Sponsor One', '3 of 3: sponsor Sample Sponsor Two'])
+  })
+
+  test('random order on with less motion: still, one sponsor of the shuffled list, the tabs in the shuffled order, axe', async ({ page }) => {
+    await open(page, SIZES[0], 'light', { reduced: true, random: true })
+    expect(await showing(page)).toBe('sponsor')
+    await expect(page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).getByText('Sample Sponsor Two', { exact: true })).toBeVisible()
+    await runFor(page, 60_000)
+    await expect(page.locator(`${PANEL} [data-slot="sponsor-card"]:visible`).getByText('Sample Sponsor Two', { exact: true })).toBeVisible()
+    expect(await axe(page)).toEqual([])
+  })
 
   test('the panel with no sponsor is the panel as it was: no region, no controls', async ({ page }) => {
     await open(page, SIZES[0], 'light', { fixture: 'home-top' })

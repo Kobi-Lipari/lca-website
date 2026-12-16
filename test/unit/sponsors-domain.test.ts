@@ -50,7 +50,7 @@ describe('one sponsor', () => {
 
 describe('the whole setting', () => {
   it('uses the default seconds when none are given, and an empty list', () => {
-    expect(cleanSponsorSettings({}).value).toEqual({ eventSeconds: 10, sponsorSeconds: 6, sponsors: [] })
+    expect(cleanSponsorSettings({}).value).toEqual({ eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, sponsors: [] })
   })
   it('refuses seconds out of range and more than six', () => {
     expect(cleanSponsorSettings({ eventSeconds: 7 }).error).toBe('Seconds for the event card must be a whole number from 8 to 20.')
@@ -66,6 +66,32 @@ describe('the whole setting', () => {
     expect(parseSponsorSettings(stored)?.eventSeconds).toBe(9)
     expect(parseSponsorSettings('not json')).toBeNull()
     expect(parseSponsorSettings('{"sponsors":[{"name":"x"}]}')).toBeNull()
+  })
+})
+
+describe('random order', () => {
+  it('is off when it is not given, and on only when it is true', () => {
+    expect(cleanSponsorSettings({}).value?.randomOrder).toBe(false)
+    expect(cleanSponsorSettings({ randomOrder: null }).value?.randomOrder).toBe(false)
+    expect(cleanSponsorSettings({ randomOrder: false }).value?.randomOrder).toBe(false)
+    expect(cleanSponsorSettings({ randomOrder: true }).value?.randomOrder).toBe(true)
+  })
+  it('refuses anything that is not on or off, in words', () => {
+    for (const bad of ['yes', 1, 0, 'true', [], {}]) expect(cleanSponsorSettings({ randomOrder: bad }).error).toBe('Random order must be on or off.')
+  })
+  it('keeps the order numbers whether it is on or off, and sorts the saved list by them either way', () => {
+    const sponsors = [{ ...ONE, name: 'B', order: 2 }, { ...ONE, name: 'A', order: 1 }]
+    for (const randomOrder of [false, true]) expect(cleanSponsorSettings({ randomOrder, sponsors }).value?.sponsors.map((s) => `${s.name}${s.order}`)).toEqual(['A1', 'B2'])
+  })
+  it('reaches the public answer, which carries it with the active sponsors', () => {
+    const settings = cleanSponsorSettings({ randomOrder: true, sponsors: [ONE] }).value
+    expect(publicSponsors(settings)?.randomOrder).toBe(true)
+    expect(publicSponsors(cleanSponsorSettings({ sponsors: [ONE] }).value)?.randomOrder).toBe(false)
+    expect(publicSponsors(cleanSponsorSettings({ randomOrder: true, sponsors: [{ ...ONE, activeUntil: '2020-01-01' }] }).value)).toBeNull()
+  })
+  it('says it in the log line, and nothing extra when it is off', () => {
+    expect(sponsorsWords(cleanSponsorSettings({ randomOrder: true, sponsors: [ONE] }).value)).toBe('1 sponsor: Sample Sponsor; event 10 seconds, each sponsor 6 seconds, random order')
+    expect(sponsorsWords(cleanSponsorSettings({ sponsors: [ONE] }).value)).not.toContain('random')
   })
 })
 

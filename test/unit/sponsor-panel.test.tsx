@@ -15,6 +15,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [], upcoming: [] }) }))
 vi.mock('@/areas/clubs/api', () => ({ getClubs: () => Promise.resolve([]) }))
 const { HomeTopV2 } = await import('@/components/home/HomeHero')
+const { orderSponsors } = await import('@/components/home/orderSponsors')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
 const EVENT: UnifiedTournament = {
@@ -25,7 +26,7 @@ const EVENT: UnifiedTournament = {
 const sponsor = (n: number, over: Partial<PublicSponsors['items'][number]> = {}) => ({
   name: `Sample Sponsor ${n}`, link: `https://example.org/s${n}`, logo: `https://example.org/s${n}.png`, message: `A line from sponsor ${n}.`, label: 'Sponsor', ...over,
 })
-const answer = (count: number, over: Partial<PublicSponsors> = {}): PublicSponsors => ({ eventSeconds: 10, sponsorSeconds: 6, items: Array.from({ length: count }, (_, i) => sponsor(i + 1)), ...over })
+const answer = (count: number, over: Partial<PublicSponsors> = {}): PublicSponsors => ({ eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, items: Array.from({ length: count }, (_, i) => sponsor(i + 1)), ...over })
 
 function reducedMotion(on: boolean) {
   window.matchMedia = ((query: string) => ({
@@ -378,5 +379,119 @@ describe('the sponsor card', () => {
     draw(answer(1))
     expect(screen.getByRole('button', { name: 'Pause' }).className).toContain('min-h-11')
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('size-11')
+  })
+})
+
+/** The sponsors' names in the order the tabs list them: after the event's tab. */
+const tabOrder = () => screen.getAllByRole('tab').slice(1).map((t) => /sponsor (Sample Sponsor \d)/.exec(t.getAttribute('aria-label') ?? '')?.[1])
+
+/** A source that gives these numbers in turn, then keeps giving the last. */
+const sequence = (...values: number[]) => {
+  let i = 0
+  return () => values[Math.min(i++, values.length - 1)]
+}
+
+describe('random order', () => {
+  it('off: the ranked order, as the server sent it, and the random source is never asked', () => {
+    const random = vi.fn(() => 0)
+    draw(answer(4, { randomOrder: false }), random)
+    expect(tabOrder()).toEqual(['Sample Sponsor 1', 'Sample Sponsor 2', 'Sample Sponsor 3', 'Sample Sponsor 4'])
+    expect(random).not.toHaveBeenCalled()
+  })
+
+  it('on: every sponsor is there once, in the order the injected source gives (0 each time turns [1 2 3 4] into [2 3 4 1])', () => {
+    draw(answer(4, { randomOrder: true }), () => 0)
+    expect(tabOrder()).toEqual(['Sample Sponsor 2', 'Sample Sponsor 3', 'Sample Sponsor 4', 'Sample Sponsor 1'])
+    expect([...tabOrder()].sort()).toEqual(['Sample Sponsor 1', 'Sample Sponsor 2', 'Sample Sponsor 3', 'Sample Sponsor 4'])
+  })
+
+  it('on: the same source gives the same order, and a different source can give another', () => {
+    draw(answer(5, { randomOrder: true }), sequence(0.9, 0.1, 0.5, 0.3))
+    const first = tabOrder()
+    cleanup()
+    draw(answer(5, { randomOrder: true }), sequence(0.9, 0.1, 0.5, 0.3))
+    expect(tabOrder()).toEqual(first)
+    cleanup()
+    draw(answer(5, { randomOrder: true }), sequence(0, 0, 0, 0))
+    expect(tabOrder()).not.toEqual(first)
+  })
+
+  it('on: shows the sponsors in the shuffled order as the cards take turns, each getting its turn once, event first', () => {
+    draw(answer(3, { randomOrder: true }), () => 0)
+    const order = tabOrder()
+    expect(showing()).toBe('event')
+    advance(10.1)
+    const seen: string[] = []
+    for (let i = 0; i < 3; i++) { seen.push(showing()); advance(6) }
+    expect(seen).toEqual(order.map((n) => n!))
+    expect(showing()).toBe('event')
+  })
+
+  it('on: draws again without shuffling again, whatever copy of the answer the page hands in, and the timer never shuffles', () => {
+    const random = vi.fn(sequence(0.7, 0.2, 0.4))
+    const view = draw(answer(4, { randomOrder: true }), random)
+    const first = tabOrder()
+    const calls = random.mock.calls.length
+    for (let i = 0; i < 3; i++) {
+      view.rerender(
+        <MemoryRouter>
+          <HomeTopV2 pick={selectHomeHero([EVENT], NOW)} events={[EVENT]} now={NOW} sponsors={answer(4, { randomOrder: true })} sponsorRandom={random} />
+        </MemoryRouter>,
+      )
+    }
+    advance(60)
+    expect(tabOrder()).toEqual(first)
+    expect(random.mock.calls.length).toBe(calls)
+  })
+
+  it('on with less motion: opens on one sponsor of the shuffled list, still, with no timer', () => {
+    reducedMotion(true)
+    draw(answer(3, { randomOrder: true }), sequence(0, 0, 0))
+    const order = tabOrder()
+    expect(order).toHaveLength(3)
+    expect(order).toEqual(['Sample Sponsor 2', 'Sample Sponsor 3', 'Sample Sponsor 1'])
+    // The still pick draws from the shuffled list: the source's next number (0) is its first card.
+    expect(showing()).toBe(order[0])
+    advance(120)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps the labelled region, the slide names and the live setting as they were', () => {
+    draw(answer(2, { randomOrder: true }), () => 0.5)
+    const region = screen.getByRole('region', { name: 'Next event and sponsors' })
+    expect(region.getAttribute('aria-roledescription')).toBe('carousel')
+    expect([...region.querySelectorAll('[aria-roledescription="slide"]')].map((s) => s.getAttribute('aria-label')?.slice(0, 7))).toEqual(['1 of 3:', '2 of 3:', '3 of 3:'])
+    expect(document.querySelector('[data-slot="panel-cards"]')!.getAttribute('aria-live')).toBe('off')
+  })
+})
+
+describe('orderSponsors', () => {
+  const list = ['a', 'b', 'c', 'd', 'e']
+  it('off: a copy in the given order', () => {
+    const out = orderSponsors(list, false, () => 0.3)
+    expect(out).toEqual(list)
+    expect(out).not.toBe(list)
+  })
+  it('on: a permutation, with each sponsor once, for any source, including its edges', () => {
+    for (const r of [() => 0, () => 0.999999, () => 1, () => 0.5, sequence(0.1, 0.9, 0.4, 0.6)]) expect([...orderSponsors(list, true, r)].sort()).toEqual(list)
+  })
+  it('on: deterministic from the source, and the input is never changed', () => {
+    const copy = [...list]
+    expect(orderSponsors(copy, true, () => 0)).toEqual(['b', 'c', 'd', 'e', 'a'])
+    expect(copy).toEqual(list)
+    expect(orderSponsors(list, true, sequence(0.5, 0.5, 0.5, 0.5))).toEqual(orderSponsors(list, true, sequence(0.5, 0.5, 0.5, 0.5)))
+  })
+  it('on: one sponsor, or none, asks the source for nothing', () => {
+    const random = vi.fn(() => 0.5)
+    expect(orderSponsors(['x'], true, random)).toEqual(['x'])
+    expect(orderSponsors([], true, random)).toEqual([])
+    expect(random).not.toHaveBeenCalled()
+  })
+  it('on: over many draws every position is reached by every sponsor (no sponsor stuck in one place)', () => {
+    let seed = 7
+    const random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296)
+    const seen = list.map(() => new Set<string>())
+    for (let i = 0; i < 400; i++) orderSponsors(list, true, random).forEach((v, at) => seen[at].add(v))
+    for (const places of seen) expect(places.size).toBe(list.length)
   })
 })

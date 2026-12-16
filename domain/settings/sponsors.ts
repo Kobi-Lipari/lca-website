@@ -9,6 +9,7 @@
 // Dates are Louisiana days (Central), as everywhere else on the site; a sponsor shows from its first day through its
 // last day.
 import { LCA_TIME_ZONE } from '../format/centralTime'
+import { OWN_LOGO_PATH } from './sponsorLogo'
 
 export const MAX_SPONSORS = 6
 
@@ -49,6 +50,8 @@ export interface Sponsor {
 export interface SponsorSettings {
   eventSeconds: number
   sponsorSeconds: number
+  /** On: each visitor sees the sponsors in a different order and the order numbers do not rank. Off (the default): by order number. */
+  randomOrder: boolean
   sponsors: Sponsor[]
 }
 
@@ -65,10 +68,12 @@ export interface PublicSponsor {
 export interface PublicSponsors {
   eventSeconds: number
   sponsorSeconds: number
+  /** Whether the visitor's browser shuffles the sponsors once when the panel first draws. */
+  randomOrder: boolean
   items: PublicSponsor[]
 }
 
-export const EMPTY_SPONSOR_SETTINGS: SponsorSettings = { eventSeconds: EVENT_SECONDS.fallback, sponsorSeconds: SPONSOR_SECONDS.fallback, sponsors: [] }
+export const EMPTY_SPONSOR_SETTINGS: SponsorSettings = { eventSeconds: EVENT_SECONDS.fallback, sponsorSeconds: SPONSOR_SECONDS.fallback, randomOrder: false, sponsors: [] }
 
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
@@ -132,7 +137,8 @@ export function cleanSponsor(raw: unknown, n: number): { value: Sponsor; error: 
   const linkProblem = httpsProblem(out.link)
   if (linkProblem) return fail(`the link ${linkProblem}.`)
   if (!out.logo) return fail('give the address of the logo picture.')
-  const logoProblem = httpsProblem(out.logo)
+  // A picture uploaded here is kept at the site's own address; any other logo must be an https address.
+  const logoProblem = OWN_LOGO_PATH.test(out.logo) ? null : httpsProblem(out.logo)
   if (logoProblem) return fail(`the logo address ${logoProblem}.`)
   const messageProblem = wordsProblem(out.message)
   if (messageProblem) return fail(`the message ${messageProblem}.`)
@@ -161,6 +167,8 @@ export function cleanSponsorSettings(raw: unknown): { value: SponsorSettings; er
   if (event.error !== null) return { value: null, error: event.error }
   const sponsor = seconds(input.sponsorSeconds, SPONSOR_SECONDS, 'Seconds for each sponsor')
   if (sponsor.error !== null) return { value: null, error: sponsor.error }
+  if (input.randomOrder !== undefined && input.randomOrder !== null && typeof input.randomOrder !== 'boolean') return { value: null, error: 'Random order must be on or off.' }
+  const randomOrder = input.randomOrder === true
   const list = input.sponsors ?? []
   if (!Array.isArray(list)) return { value: null, error: 'The sponsors must be a list.' }
   if (list.length > MAX_SPONSORS) return { value: null, error: `Add at most ${MAX_SPONSORS} sponsors.` }
@@ -172,7 +180,7 @@ export function cleanSponsorSettings(raw: unknown): { value: SponsorSettings; er
   }
   // A stable sort: the same order number keeps the order the admin typed them in.
   sponsors.sort((a, b) => a.order - b.order)
-  return { value: { eventSeconds: event.value, sponsorSeconds: sponsor.value, sponsors }, error: null }
+  return { value: { eventSeconds: event.value, sponsorSeconds: sponsor.value, randomOrder, sponsors }, error: null }
 }
 
 /** A stored value read back, or null when it is not one this setting can hold. */
@@ -203,12 +211,12 @@ export function publicSponsors(settings: SponsorSettings | null, nowMs: number =
   const items = settings.sponsors
     .filter((s) => sponsorActive(s, today))
     .map((s) => ({ name: s.name, link: s.link, logo: s.logo, message: s.message, label: s.label || DEFAULT_SPONSOR_LABEL }))
-  return items.length === 0 ? null : { eventSeconds: settings.eventSeconds, sponsorSeconds: settings.sponsorSeconds, items }
+  return items.length === 0 ? null : { eventSeconds: settings.eventSeconds, sponsorSeconds: settings.sponsorSeconds, randomOrder: settings.randomOrder, items }
 }
 
 /** The setting in one line for the admin log. */
 export function sponsorsWords(settings: SponsorSettings | null): string {
   if (!settings || settings.sponsors.length === 0) return 'No sponsors'
   const names = settings.sponsors.map((s) => s.name).join(', ')
-  return `${settings.sponsors.length === 1 ? '1 sponsor' : `${settings.sponsors.length} sponsors`}: ${names}; event ${settings.eventSeconds} seconds, each sponsor ${settings.sponsorSeconds} seconds`
+  return `${settings.sponsors.length === 1 ? '1 sponsor' : `${settings.sponsors.length} sponsors`}: ${names}; event ${settings.eventSeconds} seconds, each sponsor ${settings.sponsorSeconds} seconds${settings.randomOrder ? ', random order' : ''}`
 }

@@ -20,6 +20,8 @@ export const sponsorSchema = z.strictObject({
 export const sponsorSettingsSchema = z.strictObject({
   eventSeconds: z.number().int(),
   sponsorSeconds: z.number().int(),
+  /** Left out by an older form, which means off. */
+  randomOrder: z.boolean().optional(),
   sponsors: z.array(sponsorSchema).max(MAX_SPONSORS),
 })
 
@@ -46,6 +48,7 @@ export const publicSponsorSchema = z.strictObject({
 export const publicSponsorsSchema = z.strictObject({
   eventSeconds: z.number().int(),
   sponsorSeconds: z.number().int(),
+  randomOrder: z.boolean(),
   items: z.array(publicSponsorSchema).min(1).max(MAX_SPONSORS),
 })
 
@@ -53,3 +56,10 @@ export type SponsorValue = z.infer<typeof sponsorSchema>
 export type SponsorSettingsValue = z.infer<typeof sponsorSettingsSchema>
 export type AdminSponsors = z.infer<typeof adminSponsorsSchema>
 export type AdminSponsorsRequest = z.infer<typeof adminSponsorsRequestSchema>
+
+/** The answer to an upload: the site's own address for the stored picture, and its size in pixels. */
+export const sponsorLogoUploadResponseSchema = z.strictObject({ logo: z.string(), width: z.number().int(), height: z.number().int() })
+
+/** One removal: the picture's address. The answer says whether a stored picture was deleted (false while a saved sponsor uses it). */
+export const sponsorLogoRemoveRequestSchema = z.strictObject({ logo: z.string().max(300) })
+export const sponsorLogoRemoveResponseSchema = z.strictObject({ deleted: z.boolean() })

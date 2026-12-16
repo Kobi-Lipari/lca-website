@@ -21,3 +21,24 @@ export async function adminSaveSponsors(value: SponsorSettingsValue | null): Pro
   })
   return handleResponse(response)
 }
+
+/** Sends a logo picture (already checked and shrunk); the answer is the site's own address for it. */
+export async function adminUploadSponsorLogo(blob: Blob): Promise<{ logo: string; width: number; height: number }> {
+  const headers = await authHeaders()
+  const response = await fetch('/api/admin/site-settings/sponsors/logo', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': blob.type || 'application/octet-stream' },
+    body: blob,
+  })
+  return handleResponse(response)
+}
+
+/** Asks for a stored picture to be deleted; the server keeps one the saved sponsors still use. */
+export async function adminRemoveSponsorLogo(logo: string): Promise<{ deleted: boolean }> {
+  const response = await fetch('/api/admin/site-settings/sponsors/logo', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ logo }),
+  })
+  return handleResponse(response)
+}
