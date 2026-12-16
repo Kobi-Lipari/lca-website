@@ -63,8 +63,13 @@ import type { JoinSlot, NavSheet } from '@/lib/nav'
 import { PERSONA_KEYS, navPersona, navPersonas, type NavPersona } from './fixtures/navPersonas'
 import { parseRules, read } from './helpers/cssTokens'
 
-/** The switches the sheet reads; each test starts from the a11y-on build's (test/a11y/global-setup.ts). */
+/**
+ * The switches the sheet reads; each test starts from the a11y-on build's (test/a11y/global-setup.ts), but for mailOnePage,
+ * which ships on and is held off here, so the sheet's role rows are read as they are with it off; the cases that name
+ * mailOnePage turn it on.
+ */
 const A11Y_ON = {
+  mailOnePage: false,
   newLook: true,
   themeHeritage: true,
   newNav: true,
@@ -81,6 +86,7 @@ const A11Y_ON = {
   instagram: false,
 }
 const flags = vi.hoisted(() => ({
+  mailOnePage: false,
   newLook: true,
   themeHeritage: true,
   newNav: true,
@@ -341,6 +347,18 @@ describe('what the sheet holds, for each of the twelve people', () => {
     const more = cardRows('menu-sheet-more')
     expect(more.at(-1)).toBe('Log out')
     expect(more.at(-2)).toMatch(/^Appearance/)
+  })
+
+  it('with mailOnePage on, draws no role rows for anyone: each is a row of Your tools on My LCA, and My LCA and Log out stay', () => {
+    flags.mailOnePage = true
+    for (const key of ['active-member', 'director', 'regional-rep', 'officer', 'admin'] as const) {
+      draw('/', authOf(navPersona(key)))
+      expect(sheet().querySelector('[data-slot="menu-sheet-roles"]'), key).toBeNull()
+      const quick = [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-account"] .grid > a')]
+      expect(quick.map((el) => words(el)), key).toEqual(['My LCA', 'My registrations'])
+      expect(cardRows('menu-sheet-more').at(-1), key).toBe('Log out')
+      cleanup()
+    }
   })
 
   it('with myLcaRail on, keeps the Admin row alone among the role rows', () => {

@@ -26,6 +26,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
+      mailOnePage: false,
+      mailRequestsTab: false,
       newLook: false,
       newNav: false,
       mailLists: true,

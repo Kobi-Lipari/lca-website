@@ -21,7 +21,8 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import { resolveRole } from '@/areas/admin/roles'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 
-const flags = vi.hoisted(() => ({ dashboardRail: false, clubKeepers: true }))
+// mailOnePage ships on; this file holds the pages it describes as they are with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, dashboardRail: false, clubKeepers: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

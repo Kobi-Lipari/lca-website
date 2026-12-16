@@ -138,7 +138,7 @@ const GROUP_EMAIL_STOP = ['groupEmailStop'] as const
 /** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
 const LETTER_PICTURES = ['letterPictures'] as const
 
-/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
+/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; on, turned on together once the one Email page was built (the Requests tab shows only while mailAsk is on as well). */
 const MAIL_ONE_PAGE = ['mailOnePage', 'mailRequestsTab'] as const
 
 /**
@@ -380,10 +380,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(MAIL_ONE_PAGE)('%s exists, is a boolean and is off', (key) => {
+  it.each(MAIL_ONE_PAGE)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is on', (key) => {

@@ -4,7 +4,7 @@
 //
 //   1. builds the site twice with `vite build --mode a11y`:
 //        dist-a11y-on   VITE_FLAGS=newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy
-//        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav
+//        dist-a11y-off  VITE_FLAGS=-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab
 //      a11y-off is the site as it was before decision 117 turned the new
 //      look, the heritage look and the new navigation on: the three written
 //      on are turned off again, and nothing else changes.
@@ -108,10 +108,11 @@ export interface A11yVariant {
 }
 
 /**
- * The a11y-off build's switches: the three decision 117 wrote on, turned off again, so the build is the site as it
- * was with every redesign switch off, as its specs expect.
+ * The a11y-off build's switches: the three decision 117 wrote on, turned off again, and the one Email page's two
+ * (mailOnePage and mailRequestsTab, on in the app since their switch-on change), so the build is the site as it
+ * was with every redesign switch off, as its specs expect: today's header with Profile and its account links.
  */
-export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav'
+export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
   { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },

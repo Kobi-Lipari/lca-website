@@ -59,9 +59,9 @@ describe('the email build', () => {
     expect('serveFrom' in A11Y_EMAIL_VARIANT).toBe(false)
   })
 
-  it('leaves the two switches off in the app itself', () => {
+  it('names both switches although the app itself ships them on, so the build keeps them on if the app turns one off', () => {
     const source = readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')
-    for (const name of ['mailOnePage', 'mailRequestsTab']) expect(source, name).toMatch(new RegExp(`^  ${name}: false,$`, 'm'))
+    for (const name of ['mailOnePage', 'mailRequestsTab']) expect(source, name).toMatch(new RegExp(`^  ${name}: true,$`, 'm'))
   })
 
   it('is ignored by git and by the linter like the other builds', () => {
