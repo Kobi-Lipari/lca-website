@@ -98,18 +98,18 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments', heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
   { route: '/tournaments/fx-t-done', heritage: false, drawn: (page) => [heading(page, 'Fixture Summer Championship'), page.locator('main').getByRole('link', { name: /See (pairings|results)/ })] },
   { route: '/tournaments/fx-t-open', heritage: false, drawn: (page) => [heading(page, 'Fixture Fall Open'), words(page, 'Under 1600')] },
-  { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Chess clubs in Louisiana').or(heading(page, 'Find your chess community')), words(page, 'Fixture Capital Chess Club')] }, // the new directory's heading where the club pages are on, today's where they are not
+  { route: '/clubs', heritage: false, drawn: (page) => [heading(page, 'Clubs').or(heading(page, 'Clubs')), words(page, 'Fixture Capital Chess Club')] }, // the new directory's heading where the club pages are on, today's where they are not
   { route: '/search?q=fixture', heritage: false, drawn: (page) => [heading(page, 'Search'), words(page, 'Fixture Fall Open')] },
-  { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'LCA Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
-  { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
-  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet Scanner'), words(page, 'Log in to scan a scoresheet')] },
+  { route: '/membership', heritage: false, drawn: (page) => [heading(page, 'Membership'), page.locator('main [data-slot="button"][data-variant]').first()] },
+  { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Scholastic'), words(page, 'Fixture Fall Open')] },
+  { route: '/scanner', heritage: false, drawn: (page) => [heading(page, 'Scoresheet scanner'), words(page, 'Log in to scan a scoresheet')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
-  { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board & Regions'), words(page, 'Fixture Secretary')] },
-  { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws & Rules'), words(page, 'Fixture bylaws')] },
-  { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual business meeting'), words(page, 'Next meeting')] },
+  { route: '/about/board', heritage: true, drawn: (page) => [heading(page, 'Board and regions'), words(page, 'Fixture Secretary')] },
+  { route: '/about/bylaws', heritage: true, drawn: (page) => [heading(page, 'Bylaws and rules'), words(page, 'Fixture bylaws')] },
+  { route: '/about/minutes', heritage: true, drawn: (page) => [heading(page, 'Minutes'), words(page, 'Fixture board meeting minutes')] },
+  { route: '/meeting', heritage: true, drawn: (page) => [heading(page, 'Annual meeting'), words(page, 'Next meeting')] },
   // With aboutChampions on (the a11y-on build) /champions leads to the Champions tab, titled Champions.
-  { route: '/champions', heritage: true, drawn: (page) => [heading(page, /^(State )?Champions$/), words(page, 'Avery Fixture')] },
+  { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State champions'), words(page, 'Avery Fixture')] },
   // The new Tournaments page (WS04, newTournaments): each view, and the preview, on the a11y-tournaments build.
   { route: '/tournaments', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
   { route: '/tournaments?view=table', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('rowheader', { name: 'Fixture Fall Open' })] },

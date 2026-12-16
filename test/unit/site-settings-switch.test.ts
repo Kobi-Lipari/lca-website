@@ -35,7 +35,7 @@ import { FEATURES } from '@/lib/features'
 import { EVENT_DAY_CARD_ON, GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON, SPONSORS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
 import { buildSwitch, readSiteSettings, settingOn, settingOnFor, settingsApply } from '../../functions/utils/siteSettings'
 import { SETTING_NAMES, defaultValue } from '../../domain/settings/siteSettings'
-import { isSiteSettingsAnswer, siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
+import { isSiteSettingsAnswer, resultsButtonOn, siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -111,7 +111,7 @@ describe('with the page off, the site runs as it does today', () => {
   })
 
   it('starts every setting at the value the site runs with today', () => {
-    const today = { emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', eventDayCard: 'off', live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off' }
+    const today = { emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'off', live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off' }
     expect(Object.fromEntries(SETTING_NAMES.map((n) => [n, defaultValue(n, buildSwitch(n))]))).toEqual(today)
   })
 
@@ -123,7 +123,7 @@ describe('with the page off, the site runs as it does today', () => {
     expect(siteEventOn('live', 't1', null)).toBe(FEATURES.newLive)
     expect(siteEventOn('eventDayCard', null, null)).toBe(FEATURES.eventDayCard)
     // An answer that says otherwise is not read while the page is off.
-    const off = { repEvents: false, memberImport: false, feedStaleNote: false, instagram: false, eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] } }
+    const off = { repEvents: false, memberImport: false, feedStaleNote: false, instagram: false, tournamentResults: false, eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] } }
     expect(siteSwitchOn('memberImport', off)).toBe(FEATURES.memberImport)
     expect(siteSwitchOn('feedStaleNote', off)).toBe(FEATURES.feedStaleNote)
   })
@@ -135,6 +135,7 @@ describe("the site's read of the settings", () => {
     memberImport: false,
     feedStaleNote: true,
     instagram: false,
+    tournamentResults: false,
     eventDayCard: { value: 'chosen', events: ['t1'] },
     live: { value: 'off', events: [] },
   }
@@ -150,5 +151,15 @@ describe("the site's read of the settings", () => {
     expect(isSiteSettingsAnswer({ ...answer, instagram: 'yes' })).toBe(false)
     expect(isSiteSettingsAnswer({ ...answer, live: { value: 'all' } })).toBe(false)
     expect(isSiteSettingsAnswer({ ...answer, eventDayCard: null })).toBe(false)
+  })
+
+  it('shows the Results button only on an answer that says so: unread, unsaid or off all hide it', () => {
+    expect(resultsButtonOn(null)).toBe(false)
+    expect(resultsButtonOn(answer)).toBe(false)
+    expect(resultsButtonOn({ ...answer, tournamentResults: true })).toBe(true)
+    // An answer saved from before the setting existed has no word for it, and still counts as an answer.
+    const { tournamentResults: _unsaid, ...older } = answer
+    expect(isSiteSettingsAnswer(older)).toBe(true)
+    expect(resultsButtonOn(older as typeof answer)).toBe(false)
   })
 })

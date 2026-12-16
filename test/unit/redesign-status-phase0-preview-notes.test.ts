@@ -429,7 +429,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what t
     ]) expect(pins, words).toContain(words)
     // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs and again with decisions 121 and 123, when the page came to be drawn inside the governance layout and the layout gained its Annual Meeting tab.
     const fixture = code('test/unit/fixtures/heritage-pages-today.ts').split('\n')
-    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 14629, sha256: 'a13dff0f830d5048e7d78480a1cf70bb58b73da8d744e6c34eb7f98ddd2bee2d' }")
+    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 14599, sha256: '8d710e6b07525b69cc3e19b4eb09a7caec5288ebb42806f076889b352bfcef92' }")
   })
 
   it('says the build, the lint and the browser run as done here or owed to the gate, with the baseline\'s sha256, and gives the pull request\'s text', () => {

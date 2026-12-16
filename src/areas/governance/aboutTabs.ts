@@ -14,13 +14,13 @@ export interface AboutTab {
 
 export const ABOUT_TABS: readonly AboutTab[] = [
   { id: 'about', label: 'About', href: '/about' },
-  { id: 'board', label: 'Board & Regions', href: '/about/board' },
-  { id: 'bylaws', label: 'Bylaws & rules', href: '/about/bylaws' },
+  { id: 'board', label: 'Board and regions', href: '/about/board' },
+  { id: 'bylaws', label: 'Bylaws and rules', href: '/about/bylaws' },
   { id: 'minutes', label: 'Minutes', href: '/about/minutes' },
 ]
 
 /** The Champions tab, in the fifth place. */
-export const CHAMPIONS_TAB: AboutTab = { id: 'champions', label: 'Champions', href: '/about/champions' }
+export const CHAMPIONS_TAB: AboutTab = { id: 'champions', label: 'State champions', href: '/about/champions' }
 
 /** The tabs on screen: the four, and the Champions tab with aboutChampions on. */
 export function aboutTabs(): readonly AboutTab[] {

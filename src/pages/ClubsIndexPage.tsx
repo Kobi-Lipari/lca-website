@@ -28,7 +28,7 @@ import { getClubsFromOrigin, type ApiClubDirectoryItem } from '@/lib/api'
 import { directoryRowsOf } from '@/areas/clubs/directoryRows'
 import { FAILED, LOADING, SLOW, SLOW_AFTER_MS, TRY_AGAIN } from '@/areas/clubs/directoryWords'
 import { DirectoryLoading } from '@/areas/clubs/components/DirectoryLoading'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 
 const Directory = lazy(() => import('@/areas/clubs/components/ClubDirectory').then((m) => ({ default: m.ClubDirectory })))
 const TodaysClubsPage = lazy(() => import('@/pages/ClubsPage').then((m) => ({ default: m.ClubsPage })))
@@ -54,7 +54,7 @@ function Waiting({ words, onRetry, failed = false }: { words: string; onRetry?: 
 }
 
 export function ClubsIndexPage() {
-  usePageTitle('Clubs')
+  usePageMeta('clubs')
   const [state, setState] = useState<State>({ kind: 'loading', slow: false })
   const [asks, setAsks] = useState(0)
 

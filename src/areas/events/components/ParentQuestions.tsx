@@ -11,7 +11,8 @@ import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { formatDate, isPastTournament, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { isPastTournament, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate } from '@/lib/format'
 import { PARENT_QUESTIONS } from '@/areas/events/parentQuestions'
 
 const inLouisiana = (t: UnifiedTournament) => !t.state || t.state === 'LA'
@@ -74,13 +75,13 @@ function NextEvent({ events, loading }: { events: readonly UnifiedTournament[]; 
         <>
           <p className="mt-2 text-lg font-semibold text-ink">{next.name}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {formatDate(next.start_date)}
+            {formatEventDate(next.start_date)}
             {placeOf(next) ? ` · ${placeOf(next)}` : ''}
           </p>
           <EventLink t={next} />
           {then && (
             <p className="mt-4 text-sm text-muted-foreground">
-              Then: {then.name}, {formatDate(then.start_date)}
+              Then: {then.name}, {formatEventDate(then.start_date)}
             </p>
           )}
         </>

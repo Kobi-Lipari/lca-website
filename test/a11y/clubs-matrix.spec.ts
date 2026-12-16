@@ -98,7 +98,7 @@ const PAGES: readonly MatrixPage[] = [
   {
     route: '/clubs',
     looks: [LIVE, HERITAGE, HERITAGE_DARK],
-    drawn: (page) => [heading(page, 'Chess clubs in Louisiana'), page.getByRole('link', { name: /^Example Bishops Club/ })],
+    drawn: (page) => [heading(page, 'Clubs'), page.getByRole('link', { name: /^Example Bishops Club/ })],
     prepare: async (page) => {
       await page.route('**/api/clubs', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ clubs: CLUBS }) }))
       await page.addInitScript((flag) => { (window as unknown as Record<string, unknown>)[flag] = true }, STAND_IN_FLAG)

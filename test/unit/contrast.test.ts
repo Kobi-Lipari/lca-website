@@ -240,7 +240,11 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       ':root[data-look="new"] [data-ground="dark"] :focus-visible',
     ]])
     const back = rules.filter((r) => r.decls.get('outline-color') === 'var(--focus)')
-    expect(back.map((r) => r.selectors)).toEqual([gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible'))])
+    // The popover menu, and the surface-ground view buttons that end the tournaments filter row, take the look's own ring back.
+    expect(back.map((r) => r.selectors)).toEqual([[
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible')),
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-surface :focus-visible')),
+    ]])
     // The chrome's rules come after both, and set no colour outright, so the band rule keeps the heroes' ring.
     const chrome = rules.filter((r) => r.selectors.some((s) => s.includes('[data-ring-ground')))
     for (const r of chrome) expect(r.order).toBeGreaterThan(back[0].order)
@@ -1430,7 +1434,7 @@ describe('the LCA pill on /tournaments in dark mode (step 25)', () => {
   // text-gold-ink-badge they are brand gold in dark mode and reach 4.5:1 on
   // every ground the page can give, and stay the dark gold of the light look
   // on a light device.
-  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:672 ')) // 670 until WS04 put the page's switch above it, line 632 since decision 116, 678 since decision 120's larger details panel, 670 since the x on each active filter replaced the row of chips, 679 later, and 669 since the details took one size in both views
+  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:673 ')) // 672 until the page's name and breadcrumb came from one table, 670 until WS04 put the page's switch above it, line 632 since decision 116, 678 since decision 120's larger details panel, 670 since the x on each active filter replaced the row of chips, 679 later, and 669 since the details took one size in both views
 
   it('is the pill the pages draw: badge words on 18 per cent gold over the banner\'s 10 per cent, with the page under it', () => {
     expect(pill).toHaveLength(1)

@@ -238,6 +238,36 @@ test('every word of the page is 14 pixels or larger, and every button is 44 pixe
   }
 })
 
+test('the view buttons sit in the filter row, 44 pixels high, with no Upcoming, Results or Sort control and the page never scrolling sideways', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1280, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    await open(page, '/tournaments')
+    const row = page.getByRole('group', { name: 'Search and filter' })
+    const display = row.getByRole('group', { name: 'Display' })
+    await expect(display.getByRole('button')).toHaveText(['List', 'Calendar', 'Map', 'Table'])
+    for (const button of await display.getByRole('button').all()) {
+      const box = (await button.boundingBox())!
+      expect(box.height, `${width}`).toBeGreaterThanOrEqual(43.5)
+      expect(box.width, `${width}`).toBeGreaterThanOrEqual(43.5)
+    }
+    await expect(page.getByRole('main').getByRole('group', { name: 'Which tournaments' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Results' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Sort/ })).toHaveCount(0)
+    // On a phone the buttons wrap under the search box and the Filters button; on a desktop they close the same line.
+    const search = (await row.getByRole('searchbox').boundingBox())!
+    const views = (await display.boundingBox())!
+    if (width >= 1280) expect(Math.abs(views.y + views.height / 2 - (search.y + search.height / 2))).toBeLessThan(search.height)
+    else expect(views.y).toBeGreaterThanOrEqual(search.y + search.height - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+  }
+  // Upcoming is a choice in When, the days from today on.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, '/tournaments?when=3-months')
+  await page.getByRole('button', { name: 'When: Next 3 months' }).click()
+  await page.getByRole('button', { name: 'Upcoming' }).click()
+  await expect(page).toHaveURL(/\/tournaments$/)
+})
+
 test('a list that fails to load says so in plain words, and Try again draws it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   let failed = 0

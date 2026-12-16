@@ -22,7 +22,7 @@ const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 export function ResetPasswordPage() {
-  usePageTitle('Reset Password')
+  usePageTitle('Reset password')
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

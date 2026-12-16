@@ -539,9 +539,10 @@ describe('dark grounds and the focus ring', () => {
   })
 
   it('a light card that holds a control inside a navy band, here or where its component is drawn, gets the look\'s own ring back', () => {
-    // The one: the menu the state filter in the /tournaments hero opens (FilterDropdown, drawn inside PageHero).
+    // Two: the menu the state filter in the /tournaments hero opens (FilterDropdown, drawn inside PageHero), and the
+    // chips the filter row ends with there (FilterChip: the view buttons, drawn inside the same hero).
     const cards = lightCards(ALL)
-    expect(cards.map((n) => `${n.file} <${n.tag}>`)).toEqual(['src/components/FilterDropdown.tsx <div>'])
+    expect(cards.map((n) => `${n.file} <${n.tag}>`)).toEqual(['src/components/FilterDropdown.tsx <div>', 'src/components/ui/filter-chip.tsx <span>'])
     expect(cards[0].classes).toContain('bg-popover')
     expect(goldRingOnLight(cards)).toEqual([])
   })

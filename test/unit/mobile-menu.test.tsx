@@ -38,7 +38,7 @@
 //   and a link to /give with it on; Log in handing /login the page;
 // - LCA on Facebook in a new tab, with noopener noreferrer, the external
 //   link icon in place of the arrow its label ends with, and "opens in a new
-//   tab" for a screen reader; Contact and Website Help on the site;
+//   tab" for a screen reader; Contact and Website help on the site;
 // - the theme switch: the footer's control in its compact segmented form,
 //   with a label id of its own, the new footer's another again, and a pick
 //   in one shown in the other;
@@ -155,7 +155,7 @@ function modelTop(sheet: NavSheet): string[] {
     ...sheet.utilities.map(navLabel),
     ...sheet.join.map(navLabel),
     // The sections are rows, Champions after News, as the bar's row of sections has them.
-    ...sheet.sections.flatMap((section) => (section.section === 'news' ? [section.title, 'State Champions'] : [section.title])),
+    ...sheet.sections.flatMap((section) => (section.section === 'news' ? [section.title, 'State champions'] : [section.title])),
     ...sheet.roles.map(navLabel),
     ...sheet.more.map(plainLabel),
     ...sheet.controls.filter((id) => id === 'appearance').map(navLabel),
@@ -378,7 +378,7 @@ describe('what the sheet holds, for each of the twelve people', () => {
 // ── The section rows ───────────────────────────────────────────────────────
 
 describe('the section rows', () => {
-  it('are the six sections and State Champions after News, rows of one card under Explore, each its title and a chevron, as the build spec describes', () => {
+  it('are the six sections and State champions after News, rows of one card under Explore, each its title and a chevron, as the build spec describes', () => {
     draw('/')
     const explore = inSheet().getByRole('heading', { name: 'Explore' })
     const list = sheet().querySelector('[data-slot="menu-sheet-sections"]')!
@@ -386,7 +386,7 @@ describe('the section rows', () => {
     // One card of rows: no grid, no tiles, no icon chips.
     expect(list.className.split(/\s+/)).not.toContain('grid')
     expect(sheet().querySelectorAll('[data-slot="menu-sheet-tile"]')).toHaveLength(0)
-    expect(tiles().map(tileWords)).toEqual([['Tournaments'], ['Clubs'], ['Scholastic'], ['News'], ['State Champions'], ['Membership'], ['About LCA']])
+    expect(tiles().map(tileWords)).toEqual([['Tournaments'], ['Clubs'], ['Scholastic'], ['News'], ['State champions'], ['Membership'], ['About LCA']])
     for (const row of tiles()) {
       expect(row.querySelector('svg.lucide-chevron-right'), words(row)).not.toBeNull()
       expect(row.querySelector('span[aria-hidden="true"]:not(:has(svg))'), words(row)).toBeNull()
@@ -435,7 +435,7 @@ describe('the section rows', () => {
       expect(row.className, row.getAttribute('data-section')!).not.toMatch(/(^|\s)ring-/)
     }
     // Its words are as before: the cue is the state and the ground, not more words.
-    if (section) expect(tileWords(marked[0])[0]).toBe(section === 'about' ? 'About LCA' : section === 'champions' ? 'State Champions' : navLabel(section))
+    if (section) expect(tileWords(marked[0])[0]).toBe(section === 'about' ? 'About LCA' : section === 'champions' ? 'State champions' : navLabel(section))
   })
 
   it('closes the sheet when a tile that is a link is followed, and its page opens', async () => {
@@ -466,7 +466,7 @@ describe('the second levels', () => {
     expect(words(heading.nextElementSibling)).toBe('Calendar, map and results')
     const list = shown.querySelector('[data-slot="menu-sheet-rows"]')!
     expect(list.getAttribute('aria-labelledby')).toBe(heading.id)
-    expect(levelRows()).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
+    expect(levelRows()).toEqual(['All of Tournaments', 'Scoresheet scanner'])
     expect(tiles()).toEqual([])
     expect(sheet().querySelector('[data-slot="menu-sheet-band"]')).toBeNull()
     // A gold rule under the band's top row stands for the band's own while the level is shown.
@@ -488,7 +488,7 @@ describe('the second levels', () => {
 
   it.each([
     ['/tournaments', 'tournaments', 'All of Tournaments'],
-    ['/scanner', 'tournaments', 'Scoresheet Scanner'],
+    ['/scanner', 'tournaments', 'Scoresheet scanner'],
     ['/clubs', 'clubs', 'All of Clubs'],
   ] as const)('at %s marks the page\'s own row of the %s level, and it alone, "You are here" on its tint and aria-current="page"', (path, section, row) => {
     draw(path)
@@ -539,7 +539,7 @@ describe('the second levels', () => {
   it('closes when a row is followed, and the row\'s page opens', async () => {
     const { onOpenChange } = draw('/')
     openLevel('tournaments')
-    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }))
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }))
     expect(where()).toBe('/scanner from nothing')
     expect(onOpenChange).toHaveBeenCalledWith(false)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -549,7 +549,7 @@ describe('the second levels', () => {
     draw('/')
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
     openLevel('tournaments')
-    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }))
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }))
     expect(where()).toBe('/scanner from nothing')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // No route focus is drawn here, so nothing takes it: the page's heading would (src/components/RouteFocus.tsx).
@@ -570,7 +570,7 @@ describe('the second levels', () => {
     draw('/')
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
     openLevel('tournaments')
-    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }), { ctrlKey: true })
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }), { ctrlKey: true })
     expect(where()).toBe('/ from nothing')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(opener()))
@@ -1012,11 +1012,11 @@ describe('the More card\'s links', () => {
     expect(sheet().textContent).not.toContain('↗')
   })
 
-  it('opens Contact and Website Help on the site, each with its icon and a chevron', () => {
+  it('opens Contact and Website help on the site, each with its icon and a chevron', () => {
     draw('/')
     const more = within(sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-more"]')!)
     // CircleHelp is drawn by the icon set's question mark in a circle, whose class says so.
-    for (const [name, href, icon] of [['Contact', '/contact', 'lucide-mail'], ['Website Help', '/support', 'lucide-circle-question-mark']]) {
+    for (const [name, href, icon] of [['Contact', '/contact', 'lucide-mail'], ['Website help', '/support', 'lucide-circle-question-mark']]) {
       const link = more.getByRole('link', { name })
       expect(link.getAttribute('href')).toBe(href)
       expect(link.hasAttribute('target')).toBe(false)
@@ -1032,7 +1032,7 @@ describe('the More card\'s links', () => {
     expect(cardRows('menu-sheet-more').slice(0, 5)).toEqual([
       'Donate',
       'Contact',
-      'Website Help',
+      'Website help',
       'LCA on Facebook (opens in a new tab)',
       'LCA on Instagram (opens in a new tab)',
     ])

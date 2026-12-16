@@ -213,7 +213,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     expect(codeOf(ROWS)).toContain('return event.registration_status === \'open\' && event.status !== \'completed\'')
     expect(codeOf(ROWS)).toContain('`${event.registered_count} of ${event.max_players} spots filled`')
     expect(bullet(block, '- **News.**')).toContain('never "Invalid Date"')
-    expect(codeOf(ROWS)).toContain('return zonedParts(value) ? formatDate(value, { year: true }) : null')
+    expect(codeOf(ROWS)).toContain('return zonedParts(value) ? formatEventDate(value) : null')
     const nearby = bullet(block, '- **Nearby clubs.**')
     for (const piece of ['"Chess clubs near {city}"', '"Schedule not listed"', 'never worked out or mended', '"Clubs near you"', 'reads only `club`']) expect(nearby, piece).toContain(piece)
     expect(codeOf(NEARBY)).toContain('<Link to="/clubs"')

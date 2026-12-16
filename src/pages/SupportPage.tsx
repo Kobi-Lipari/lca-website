@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/auth-context'
 import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { formatDate, formatTime } from '@/lib/format'
 import {
   createSupportTicket,
@@ -38,7 +39,7 @@ const statusLabels: Record<string, string> = {
 }
 
 export function SupportPage() {
-  usePageTitle('Support')
+  usePageMeta('support')
   const { user, member } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [view, setView] = useState<'list' | 'new' | 'ticket'>('list')
@@ -194,7 +195,7 @@ export function SupportPage() {
 
   return (
     <div>
-      <PageHero title="Support" trail={[{ label: 'Home', to: '/' }, { label: 'Support' }]} subtitle="Get help from the LCA team with your account, a membership or the website." />
+      <PageHero title={PAGES.support.name} trail={pageTrail('support')} subtitle="Get help from the LCA team with your account, a membership or the website." />
 
       {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
       <div className="mx-auto max-w-6xl px-6 py-8">

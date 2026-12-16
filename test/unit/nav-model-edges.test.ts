@@ -132,7 +132,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'News', off: '/news' },
     { label: 'Membership', off: '/membership' },
     { label: 'About', off: null },
-    { label: 'Scoresheet Scanner', off: '/scanner' },
+    { label: 'Scoresheet scanner', off: '/scanner' },
     { label: 'This weekend', off: '/tournaments?when=weekend', opens: 'newTournaments' },
     { label: 'Calendar', off: '/tournaments?view=calendar', opens: 'newTournaments' },
     { label: 'Results', off: '/results', opens: 'newNews' },
@@ -142,16 +142,16 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'About LCA', off: '/about' },
     // Governance, the More menu's one governance row, opens the first page (decision 121).
     { label: 'Governance', off: '/governance/board', moves: ['newAbout', '/about/board'] },
-    { label: 'Board & Regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
-    { label: 'Bylaws & Rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
+    { label: 'Board and regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
+    { label: 'Bylaws and rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
     { label: 'Minutes', off: '/governance/minutes', moves: ['newAbout', '/about/minutes'] },
-    { label: 'Annual Meeting', off: '/meeting' },
-    { label: 'State Champions', off: '/champions', moves: ['newNews', '/about/champions'] },
+    { label: 'Annual meeting', off: '/meeting' },
+    { label: 'State champions', off: '/champions', moves: ['newNews', '/about/champions'] },
     { label: 'Contact', off: '/contact' },
     { label: 'LCA on Facebook ↗', off: 'https://www.facebook.com/LouisianaChessAssociation' },
     { label: 'LouisianaChess@gmail.com', off: 'mailto:LouisianaChess@gmail.com' },
-    { label: 'Membership Help', off: '/contact?subject=membership' },
-    { label: 'Website Help', off: '/support' },
+    { label: 'Membership help', off: '/contact?subject=membership' },
+    { label: 'Website help', off: '/support' },
     { label: 'Search', off: '/search', opens: 'siteSearch' },
     { label: 'Donate', off: null, moves: ['newMembership', '/give'] },
     { label: 'Log in', off: '/login' },
@@ -257,7 +257,7 @@ describe('each page under one section', () => {
           expect(sectionFor(pathOf(href)), `${row.entry} at ${href}`).toBe(owner)
         }
       }
-      // The More menu holds every page of the About section, the Scoresheet Scanner (decision 113), which Tournaments owns, Website Help, which no section owns, and Donate, its
+      // The More menu holds every page of the About section, the Scoresheet scanner (decision 113), which Tournaments owns, Website help, which no section owns, and Donate, its
       // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
       // About's then either.
       expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())

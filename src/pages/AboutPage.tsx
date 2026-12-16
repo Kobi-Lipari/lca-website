@@ -6,16 +6,17 @@ import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { LcaLogo } from '@/components/LcaLogo'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { FEATURES } from '@/lib/features'
 
 export function AboutPage() {
-  usePageTitle('About LCA')
+  usePageMeta('about')
   // In the heritage layout, under the new look, a thick-thin rule sets the page's words apart from its call to join.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'minutes', 'treasurer'] : null)
   return (
-    <GovLayout title="About LCA" subtitle="The Louisiana Chess Association" trail={[{ label: 'Home', to: '/' }, { label: 'About' }]} updated={updatedLine(FEATURES.newAbout, stamp)}>
+    <GovLayout page="about" title={PAGES.about.name} subtitle="The Louisiana Chess Association" updated={updatedLine(FEATURES.newAbout, stamp)}>
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         {/* Under the new look the official logo heads the page's words (decision
             D1 gives it the About and history pages), framed on the surface:

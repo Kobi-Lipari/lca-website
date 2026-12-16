@@ -3,6 +3,6 @@
 // the workers (relative imports). No database, DOM, Workers types or React.
 
 export { formatScore } from './score'
-export { formatDate, type DateInput, type FormatDateOptions, type StoredAs } from './date'
+export { formatDate, formatEventDate, formatEventDates, type DateInput, type FormatDateOptions, type FormatEventDateOptions, type StoredAs } from './date'
 export { formatTime, type FormatTimeOptions } from './clock'
 export { formatTimeControl, describeTimeControl, spellTimeControl } from './timeControl'

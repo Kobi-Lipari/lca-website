@@ -24,7 +24,7 @@ const ROWS = [
   ...['K-5', 'Lower Elementary', 'High School'].flatMap((t, k) => Array.from({ length: 12 }, (_, i) => row(2025 - i, `Kid ${k}${i}`, t, 'scholastic'))),
 ]
 
-const UPCOMING = [{ id: 'fx-t-next', name: 'Fixture State Championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
+const UPCOMING = [{ id: 'fx-t-next', name: 'Fixture State championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
 
 async function answer(page: Page) {
   await page.route('**/api/champions', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ champions: ROWS, upcoming: UPCOMING }) }))
@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await openDrawn(page, '/about/champions', [page.getByRole('tablist', { name: 'Champions' })])
         await page.evaluate(() => document.fonts.ready)
 
-        await expect(page.getByRole('navigation', { name: 'About' }).locator('[aria-current="page"]')).toHaveText('Champions')
+        await expect(page.getByRole('navigation', { name: 'About' }).locator('[aria-current="page"]')).toHaveText('State champions')
         await expect(page.getByText('Last updated Mon, Nov 2, 2026')).toBeVisible()
         await expect(page.locator('main')).toHaveCount(1)
         expect(await axeFindings(page), 'axe findings as drawn').toEqual([])

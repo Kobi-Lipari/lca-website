@@ -77,7 +77,7 @@ async function openDirectory(page: Page, route = '/clubs') {
   await answerList(page)
   await askStandIn(page)
   await openDrawn(page, route, [
-    page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }),
     page.getByRole('link', { name: /^Example River Club/ }),
   ])
   await page.evaluate(() => document.fonts.ready)

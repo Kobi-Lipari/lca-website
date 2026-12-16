@@ -25,7 +25,7 @@ import { FEED_STALE_REPORT_ON } from './feedStale'
 import { INSTAGRAM_ON } from './instagram'
 import { NEW_LIVE_ON } from './live/published'
 import { PUBLISH_ROUNDS_ON } from './live/publishSwitch'
-import { EVENT_DAY_CARD_ON, TD_CONSOLE_ON } from './siteSettingsSwitch'
+import { EVENT_DAY_CARD_ON, TD_CONSOLE_ON, TOURNAMENT_RESULTS_ON } from './siteSettingsSwitch'
 import { readSiteSettings, type SiteSettings } from './siteSettingsRead'
 
 // The read side lives in ./siteSettingsRead, which the daily-emails worker reaches without the build switches' files.
@@ -56,6 +56,8 @@ export function buildSwitch(name: SettingName): boolean {
       return ROSTER_SHORT_NAMES
     case 'repEvents':
       return MANUAL_EVENTS_ON
+    case 'tournamentResults':
+      return TOURNAMENT_RESULTS_ON
     case 'eventDayCard':
       return EVENT_DAY_CARD_ON
     case 'live':

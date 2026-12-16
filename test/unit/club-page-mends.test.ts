@@ -6,9 +6,13 @@
 // event, a news row, a nearest club and the foot line are said. Every name,
 // address and club here is made up, Example Chess Club at example.org among
 // them.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { copyLink, oneSentence, pageLink, webLink } from '@/areas/clubs/clubPage'
 import { eventDates, eventFull, footPlace, nearbyHeading, nearbyLine, newsDate } from '@/areas/clubs/clubPageRows'
+
+// The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T18:00:00Z')) })
+afterEach(() => { vi.useRealTimers() })
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -108,8 +112,8 @@ describe('how the rows are said', () => {
   })
 
   it('gives a news row\'s date with its weekday and year, or none when it cannot be read', () => {
-    expect(newsDate('2026-11-14')).toBe('Sat, Nov 14, 2026')
-    expect(newsDate('2026-11-14 09:30:00')).toBe('Sat, Nov 14, 2026')
+    expect(newsDate('2026-11-14')).toBe('Sat, Nov 14')
+    expect(newsDate('2026-11-14 09:30:00')).toBe('Sat, Nov 14')
     for (const odd of ['', 'sometime soon', '2026-02-30', '2026-13-01', 'Invalid Date']) expect(newsDate(odd), odd).toBeNull()
   })
 

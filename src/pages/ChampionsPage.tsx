@@ -22,7 +22,8 @@ import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
 import { chessTitleOf, groupByPerson, winnersOfYear, yearsWon, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
@@ -35,7 +36,7 @@ export function ChampionsPage() {
 }
 
 function ChampionsHonorRollPage() {
-  usePageTitle('State Champions')
+  usePageMeta('champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -97,7 +98,8 @@ function ChampionsHonorRollPage() {
 
   return (
     <GovLayout
-      title="State Champions"
+      page="champions"
+      title={PAGES.champions.name}
       subtitle="Louisiana's state champions since 1915, the scholastic section champions since 2009, and the championships coming up."
     >
       <div className="space-y-12">

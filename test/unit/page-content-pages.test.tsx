@@ -248,7 +248,7 @@ describe('the Board page', () => {
     holders: holders.map(([name, photo], i) => ({ member_id: `${id}-m${i}`, name, photo_url: photo, bio: null })),
   })
 
-  it('goes by one name, Board & Regions, shows roles in the singular, and draws a person with no photo in the same box as a photo', async () => {
+  it('goes by one name, Board and regions, shows roles in the singular, and draws a person with no photo in the same box as a photo', async () => {
     SEATS.list = [
       seat('president', 'President', 'officer', [['Player One', '/photos/p1.jpg']]),
       seat('delegate', 'USCF Delegates', 'officer', [['Player Two', '/photos/p2.jpg']]),
@@ -257,8 +257,8 @@ describe('the Board page', () => {
     ]
     await draw('/governance/board', <BoardPage />)
     await screen.findByText('Player One')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Board & Regions')
-    expect(document.title).toContain('Board & Regions')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Board and regions')
+    expect(document.title).toContain('Board and regions')
     expect(screen.getByText('US Chess Delegate')).toBeTruthy()
     expect(screen.getByText('Secretary – Treasurer')).toBeTruthy()
     expect(screen.queryByText(/USCF|Delegates/)).toBeNull()

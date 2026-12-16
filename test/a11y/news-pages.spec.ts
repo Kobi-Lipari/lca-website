@@ -39,7 +39,7 @@ for (const scheme of ['light', 'dark'] as const) {
       page.on('pageerror', (e) => errors.push(e.message))
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
-      await openDrawn(page, '/news', [heading(page, 'News & stories'), page.locator('main').getByText('Fixture notice: the annual meeting moves online').first()])
+      await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture notice: the annual meeting moves online').first()])
       await clean(page, 'first draw')
 
       // The chips: the seeded stories carry the categories board and results; a chip writes the address and says it is on.
@@ -71,18 +71,18 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(external, 'requests to hosts other than the local server').toEqual([])
     })
 
-    test(`/results in ${scheme} at ${width}: axe after a year and the State Championship chip are used`, async ({ page, external }, testInfo) => {
+    test(`/results in ${scheme} at ${width}: axe after a year and the State championship chip are used`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== NEWS, 'the results index draws on the a11y-news build only')
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
       await openDrawn(page, '/results', [heading(page, 'Results'), page.locator('main').getByText('Fixture Summer Championship').first()])
       await clean(page, 'first draw')
-      const only = page.getByRole('button', { name: 'State Championship only' })
+      const only = page.getByRole('button', { name: 'State championship only' })
       await only.click()
       await expect(page).toHaveURL(/[?&]type=championship(?:&|$)/)
       await expect(only).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByText('No State Championship results for this year yet.').or(page.locator('main').getByText('Fixture Summer Championship').first())).toBeVisible()
-      await clean(page, 'the State Championship chip on')
+      await expect(page.getByText('No State championship results for this year yet.').or(page.locator('main').getByText('Fixture Summer Championship').first())).toBeVisible()
+      await clean(page, 'the State championship chip on')
       expect(external, 'requests to hosts other than the local server').toEqual([])
     })
   }
@@ -92,7 +92,7 @@ test('/news draws no Facebook script or frame, and links to Facebook as links', 
   test.skip(testInfo.project.name !== NEWS, 'the News page draws on the a11y-news build only')
   const hosts: string[] = []
   page.on('request', (r) => hosts.push(new URL(r.url()).hostname))
-  await openDrawn(page, '/news', [heading(page, 'News & stories'), page.locator('main').getByText('Fixture Facebook post: open tonight.').first()])
+  await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture Facebook post: open tonight.').first()])
   expect(await page.locator('iframe, script[src*="facebook"], script[src*="fbcdn"]').count()).toBe(0)
   expect(hosts.filter((h) => /facebook|fbcdn|fb\.com/.test(h))).toEqual([])
   const mark = page.locator('main').getByRole('link', { name: 'From our Facebook page ↗' })

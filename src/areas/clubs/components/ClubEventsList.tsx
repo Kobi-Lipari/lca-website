@@ -27,7 +27,7 @@ import { EyeOff, Plus, Trophy } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ApiAdminClubTournament } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatEventDates } from '@/lib/format'
 import { waitWords } from '@domain/events/approvalWords'
 
 /** Where an event's row may lead this person: its manage page, its public page, or nowhere. */
@@ -48,11 +48,9 @@ function registrationWords(registration: string | null): string | null {
   return null
 }
 
-/** Its date with the weekday and year, and the last day too for an event of more than one day. */
+/** Its date with the weekday, and the last day too for an event of more than one day. */
 function eventDateWords(event: Pick<ApiAdminClubTournament, 'date' | 'end_date'>): string {
-  const first = formatDate(event.date, { year: true })
-  if (!event.end_date || event.end_date === event.date) return first
-  return `${first} to ${formatDate(event.end_date, { year: true })}`
+  return formatEventDates(event.date, event.end_date)
 }
 
 /** A link on the list: 44px tall, with the site's focus ring. */

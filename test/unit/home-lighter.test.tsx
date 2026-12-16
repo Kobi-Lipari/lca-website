@@ -194,7 +194,7 @@ describe('the page with homeLighter on', () => {
     const root = container.firstElementChild!
     const bands = Array.from(root.children).filter((c) => c.tagName === 'SECTION')
     expect(bands.map((b) => b.getAttribute('aria-label') ?? b.querySelector('h2')?.textContent)).toEqual([
-      'Find your next game', 'Where do you want to start?', 'Coming up', 'Louisiana State Champions', 'Join the Louisiana Chess Association',
+      'Find your next game', 'Where do you want to start?', 'Coming up', 'State champions', 'Join the Louisiana Chess Association',
     ])
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     expect(headingsIn(container)).not.toContain('News')
@@ -228,7 +228,9 @@ describe('the page with homeLighter on', () => {
   it('draws one row of three chips and no status line, and keeps the panel as the one statement of what is next', async () => {
     const { container } = await lighter()
     const chips = container.querySelectorAll('[data-slot="home-top-chips"] li')
-    expect(Array.from(chips).map((c) => c.textContent)).toEqual(['This weekend', 'Scholastic', 'Near me, clubs near you'])
+    // The chip draws only "Near me"; its accessible name says more, from an aria-label, so no stray words sit in the page's text.
+    expect(Array.from(chips).map((c) => c.textContent)).toEqual(['This weekend', 'Scholastic', 'Near me'])
+    expect(container.querySelector('[data-slot="home-top-chips"] button')!.getAttribute('aria-label')).toBe('Near me, clubs near you')
     expect(container.querySelector('[data-slot="status-place"]')).toBeNull()
     expect(container.querySelectorAll('[data-slot="glass-panel"]')).toHaveLength(1)
     expect(container.querySelector('#home-side-events')).toBeNull()

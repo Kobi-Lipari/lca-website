@@ -60,8 +60,8 @@ describe('the page /clubs draws while the new club pages are on', () => {
   it('draws the directory when the answer has the directory\'s shape, asking for the list once', async () => {
     api.getClubsFromOrigin.mockResolvedValue([WIDE])
     draw()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
-    expect(screen.queryByText('Find your chess community')).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
+    expect(document.querySelector('[data-slot="club-directory"]')).not.toBeNull()
     expect(api.getClubsFromOrigin).toHaveBeenCalledTimes(1)
   })
 
@@ -70,9 +70,9 @@ describe('the page /clubs draws while the new club pages are on', () => {
     // Today's page asks for the list itself, through getClubs(), as it always has.
     api.getClubs.mockResolvedValue([TODAY])
     draw()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Find your chess community' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     await screen.findByText('Example Chess Club')
-    expect(screen.queryByText('Chess clubs in Louisiana')).toBeNull()
+    expect(screen.getByText('Clubs across Louisiana host weekly meetings, lessons, and local tournaments.')).toBeTruthy()
     expect(document.querySelector('[data-slot="club-directory"]')).toBeNull()
   })
 
@@ -82,7 +82,7 @@ describe('the page /clubs draws while the new club pages are on', () => {
     expect(await screen.findByText(FAILED)).toBeTruthy()
     expect(screen.queryByText('Example failure')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: TRY_AGAIN }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     expect(api.getClubsFromOrigin).toHaveBeenCalledTimes(2)
   })
 
@@ -98,10 +98,10 @@ describe('the page /clubs draws while the new club pages are on', () => {
     expect(screen.getByText(SLOW)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: TRY_AGAIN }))
     vi.useRealTimers()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
     // The first, slow answer, once it comes, changes nothing.
     await act(async () => { answer([TODAY]) })
-    expect(screen.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Clubs' })).toBeTruthy()
   })
 })
 
