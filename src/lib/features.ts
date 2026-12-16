@@ -648,6 +648,15 @@ const DECLARED = {
    * server answers the same posts either way, so it needs no switch.
    */
   newsTidy: false,
+
+  /**
+   * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above
+   * the club's name, and the city line under it, as every other section page has them, in place of the club's coloured
+   * cover. The club's logo or initials tile, its photo, Follow, Contact the club, Directions and Share stand under the
+   * header, and every other part of the page, its title and its description are as they were. Off, the page is exactly
+   * what it is today. Site only: the server writes the same title and description either way, so it needs no switch.
+   */
+  clubPageHeader: false,
 } as const
 
 /** The name of one switch. */

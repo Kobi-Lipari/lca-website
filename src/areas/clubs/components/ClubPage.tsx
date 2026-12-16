@@ -56,6 +56,9 @@ import { ArrowLeft, Users } from 'lucide-react'
 import { ApiError, getClubPage } from '@/lib/api'
 import { useAuth } from '@/contexts/auth-context'
 import { cn } from '@/lib/utils'
+import { PageHero } from '@/components/PageHero'
+import { FEATURES } from '@/lib/features'
+import { PAGES, SECTION_STEPS } from '@/lib/pageNames'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
 import { placePoints } from '@/areas/clubs/clubMap'
 import {
@@ -77,6 +80,7 @@ import { WhenAndWhere } from '@/areas/clubs/components/WhenAndWhere'
 import { SuggestUpdateHost, SuggestUpdateLink } from '@/areas/clubs/components/SuggestUpdateLink'
 import { RepRequestHost, RepRequestLink } from '@/areas/clubs/components/RepRequestLink'
 import { SITE_NAME, clubPageTitle } from '@domain/clubs/pageMeta'
+import { cityLine } from '@domain/clubs/pageWords'
 import type { ClubPageResponse } from '@domain/contracts'
 
 /** What one ask brought: the answer, or why there is none. */
@@ -168,7 +172,7 @@ export function ClubPage({ address }: { address: string }) {
   // nothing in view: a cover's height of colour where the cover will be, and the status under it.
   return (
     <div className={cn(!failed && 'min-h-svh')}>
-      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className="h-[200px] bg-surface-2 min-[768px]:h-[260px]" />}
+      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
       <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
         {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
         {failed && (
@@ -249,16 +253,28 @@ export function ClubPageView({
   return (
     <div data-slot="club-page" className="@container bg-ground text-ink">
       <div className={CONTROLS_CLEAR_OF_BARS}>
-        <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink">
-            <li><Link to="/clubs" className={WORD_LINK}>Clubs</Link></li>
-            <li aria-hidden="true">›</li>
-            <li className="min-w-0 break-words"><span aria-current="page">{club.name}</span></li>
-          </ol>
-        </nav>
+        {FEATURES.clubPageHeader ? (
+          <PageHero
+            title={club.name}
+            trail={[{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.clubs, { label: club.name }]}
+            backTo={{ to: PAGES.clubs.path, label: 'All clubs' }}
+            subtitle={cityLine(club.city, club.region)}
+            headingRef={headingRef}
+            eyebrow={null}
+          />
+        ) : (
+          <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl px-4 sm:px-6">
+            <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink">
+              <li><Link to="/clubs" className={WORD_LINK}>Clubs</Link></li>
+              <li aria-hidden="true">›</li>
+              <li className="min-w-0 break-words"><span aria-current="page">{club.name}</span></li>
+            </ol>
+          </nav>
+        )}
         <ClubCover
           club={club} statement={answer.statement.text} photo={sections.includes('photos') ? photos[0] : null}
           headingRef={headingRef} said={said.words} say={(words) => setSaid({ words, from: 'cover' })} place={pins[0] ?? null}
+          inHeader={FEATURES.clubPageHeader}
         />
         {keeper && (
           <div className="mt-6">

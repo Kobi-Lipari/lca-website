@@ -25,7 +25,7 @@
 // in the hero (decision 119). Everywhere else the hero draws exactly what it
 // drew before.
 
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -55,6 +55,8 @@ export interface PageHeroProps {
   dense?: boolean
   children?: ReactNode
   className?: string
+  /** The page's h1, for a page that moves the focus to it once it has drawn. With one, the h1 takes the focus without a ring of its own. */
+  headingRef?: Ref<HTMLHeadingElement>
 }
 
 export function PageHero({
@@ -72,10 +74,12 @@ export function PageHero({
   dense = false,
   children,
   className,
+  headingRef,
 }: PageHeroProps) {
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
   const seal = FEATURES.pageHeaderSeal
+  const focusable = headingRef ? { ref: headingRef, tabIndex: -1 } : {}
   return (
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div
@@ -138,11 +142,11 @@ export function PageHero({
             )}
             {badges ? (
               <div className={cn(!seal && 'mb-2', 'flex flex-wrap items-center gap-2')}>
-                <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl')}>{title}</h1>
+                <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none')}>{title}</h1>
                 {badges}
               </div>
             ) : (
-              <h1 data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl')}>{title}</h1>
+              <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none')}>{title}</h1>
             )}
             {!seal && subtitle && (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>
