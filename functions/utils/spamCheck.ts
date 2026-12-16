@@ -31,6 +31,7 @@
 // The secret is read at each call.
 import type { Env } from '../types'
 import { CANT_SEND_NOW } from './rateLimit'
+import { errorResponse } from './response'
 
 /** The words of every refusal, the limiter's own: the visitor can do nothing but try again, so each says the same. */
 export { CANT_SEND_NOW }
@@ -82,4 +83,24 @@ export async function checkSpam(env: SpamEnv, token: unknown, request: Request):
     clearTimeout(timer)
     request.signal?.removeEventListener('abort', gone)
   }
+}
+
+/** The words a public form is given when its spam check does not pass, whatever the reason. */
+export const SPAM_CHECK_FAILED = 'We could not confirm this message came from a person. Reload the page and try again.'
+
+/**
+ * The check the Contact and Website help endpoints make before they do anything. It does nothing while the site key
+ * (VITE_TURNSTILE_SITE_KEY) is empty or unset. Once the site key is set the token is required and verified; a missing
+ * secret then fails closed, with a line in the server log and the same words as any other failure, so the browser
+ * never learns why. Answers null when the form may go on, or the 400 to send back.
+ */
+export async function verifyFormSpamCheck(env: Pick<Env, 'TURNSTILE_SECRET_KEY' | 'VITE_TURNSTILE_SITE_KEY'>, token: unknown, request: Request): Promise<Response | null> {
+  if (typeof env.VITE_TURNSTILE_SITE_KEY !== 'string' || env.VITE_TURNSTILE_SITE_KEY.trim() === '') return null
+  const secret = env.TURNSTILE_SECRET_KEY
+  if (typeof secret !== 'string' || secret.trim() === '') {
+    console.error('Spam check is switched on (VITE_TURNSTILE_SITE_KEY is set) but TURNSTILE_SECRET_KEY is not set. Public forms are refusing every message.')
+    return errorResponse(SPAM_CHECK_FAILED, 400)
+  }
+  const answer = await checkSpam(env, token, request)
+  return answer.ok ? null : errorResponse(SPAM_CHECK_FAILED, 400)
 }

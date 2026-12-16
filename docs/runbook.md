@@ -115,6 +115,33 @@ A change takes effect with the next deployment: after saving, open
   variables, Actions. The email Worker has its own secrets, set with
   `npx wrangler secret put <NAME> --config workers/daily-emails/wrangler.toml`.
 
+## Turning on the spam check
+
+The Contact form, the Website help form, the honor roll's Missing years card and
+the Scholastic page's Ask a person form can ask visitors to pass a Cloudflare
+Turnstile check before a message is sent. It is off until both keys are set, and
+nothing changes for visitors while it is off. (The club forms have their own check
+and are not covered here.)
+
+1. In the Cloudflare dashboard, open **Turnstile**, choose **Add widget**, and name
+   it. For hostnames add `www.louisianachess.org` and `louisianachess.org`.
+   Choose the **Managed** mode. Save, then copy the site key and the secret key.
+2. On the Pages project, under Settings, **Variables and Secrets**, add a plain
+   variable `VITE_TURNSTILE_SITE_KEY` with the site key. Add `TURNSTILE_SECRET_KEY`
+   with the secret key, set as a **Secret**. Do both for Production, and for
+   Preview too if you want to try it there (add `localhost` or the preview
+   hostname to the widget's hostnames).
+3. Open **Deployments** and choose **Retry deployment** on the latest one. The site
+   key is read when the site is built, so the new deployment is needed.
+4. To test, open the Contact page: a short check shows above the send button.
+   Send a message and confirm a ticket arrives. Then, in the widget's settings,
+   remove the hostname and confirm the form refuses to send, and add it back.
+5. To turn it off, delete `VITE_TURNSTILE_SITE_KEY` (leave the secret) and retry
+   the deployment. The check disappears and the server stops asking for a token.
+   Never set the site key without the secret: with the key alone every message is
+   refused, and the server log says why (search the Pages logs for "Spam check is
+   switched on").
+
 ## Turning a switch on
 
 Switches are in `src/lib/features.ts`, each with a note on what it does.

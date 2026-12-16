@@ -46,9 +46,14 @@ interface SpamCheckProps {
    * and false when the person presses Try again.
    */
   onFailed?: (failed: boolean) => void
+  /**
+   * The public forms outside the clubs set this: the widget takes the width of its box and the page's colors, and
+   * its place is held at the widget's height from the first draw, so the form below it never moves when it loads.
+   */
+  reserveSpace?: boolean
 }
 
-export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY, refresh = 0, onFailed }: SpamCheckProps) {
+export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY, refresh = 0, onFailed, reserveSpace = false }: SpamCheckProps) {
   const box = useRef<HTMLDivElement>(null)
   const again = useRef<HTMLButtonElement>(null)
   const [failed, setFailed] = useState(false)
@@ -58,6 +63,8 @@ export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SI
   const focusNext = useRef<'box' | 'again' | null>(null)
   // The latest onToken, so a form that draws a new function each time never draws the widget again.
   const tell = useRef(onToken)
+  // Fixed for the life of the widget: a form either draws it held or does not, so it is not a reason to draw it afresh.
+  const reserveRef = useRef(reserveSpace)
   useEffect(() => { tell.current = onToken }, [onToken])
 
   useEffect(() => {
@@ -104,6 +111,7 @@ export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SI
       try {
         widgetId = api.render(container, {
           sitekey: siteKey,
+          ...(reserveRef.current ? { size: 'flexible' as const, theme: 'auto' as const } : {}),
           callback: (token) => { if (!gone) tell.current(token) },
           'error-callback': fail,
           'expired-callback': () => { if (!gone) tell.current(null) },
@@ -143,7 +151,7 @@ export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SI
 
   return (
     <div>
-      {!showFailed && <div ref={box} tabIndex={-1} className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus" />}
+      {!showFailed && <div ref={box} tabIndex={-1} className={reserveSpace ? 'min-h-[65px] rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus' : 'rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus'} />}
       {/* In the page from the first draw, so a screen reader hears the words when they come. */}
       <div role="status" className="break-words text-ink">{showFailed && <span key={attempt}>{DIDNT_LOAD}</span>}</div>
       {showFailed && (
