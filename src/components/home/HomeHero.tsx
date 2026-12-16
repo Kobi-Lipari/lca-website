@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_HEADING, HERO_LOOK_PHOTO_FILTER, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -255,6 +255,10 @@ export interface HomeTopProps {
   calendar?: CalendarState
   /** The lighter homepage's top: no status line, three chips, no side events in the panel, one size of words more. */
   lighter?: boolean
+  /** heroLook: the Community and energetic words, type, photo and buttons. */
+  look?: boolean
+  /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
+  photo?: boolean
 }
 
 /**
@@ -263,7 +267,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false }: HomeTopProps) {
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
@@ -288,11 +292,11 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
         sizes="100vw"
         alt=""
         priority
-        className="absolute inset-0 -z-20 size-full object-cover"
-        style={{ filter: 'brightness(0.6) saturate(0.85)' }}
+        className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : 'absolute inset-0 -z-20 size-full object-cover'}
+        style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : { filter: look ? HERO_LOOK_PHOTO_FILTER : 'brightness(0.6) saturate(0.85)' }}
       />
-      <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
-      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]">
+      <div aria-hidden="true" className={photo ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? HERO_PHOTO_SHADE : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]')} style={photo ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
         <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
           {lighter ? null : status ? (
@@ -303,24 +307,24 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]')} style={HEADING_FONT}>
-            Find your next game in Louisiana.
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
+            {look ? HERO_LOOK_WORDS.headline : 'Find your next game in Louisiana.'}
           </h1>
-          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
-            Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.
+          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]', look && 'min-[601px]:max-w-[56ch] max-[600px]:min-h-[4.5em]')} style={{ color: SOFT_ON_PHOTO }}>
+            {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
           </p>
-          <HomeHeroSearch />
+          <HomeHeroSearch round={look} />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
             {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
             <ul className="m-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
               {lighter ? LIGHTER_CHIPS.map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
-                    <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                    <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
                       <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </button>
                   ) : (
-                    <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                    <Link to={chipAddress(chip.filters)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
                       <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </Link>
                   )}
@@ -328,7 +332,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
               )) : visibleChips().map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
-                  <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
+                  <Link to={chipAddress(chip.filters)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white'} style={{ color: '#FFFFFF' }}>
                     <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                   </Link>
                 </li>
@@ -350,7 +354,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (

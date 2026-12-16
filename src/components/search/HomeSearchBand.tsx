@@ -30,7 +30,7 @@ export function HomeSearchBand() {
  * with a magnifier, "Search tournaments and clubs" and, on desktop, a navy
  * Search button inside it. A form with one field, so Enter sends it on a phone.
  */
-export function HomeHeroSearch() {
+export function HomeHeroSearch({ round = false }: { round?: boolean } = {}) {
   const navigate = useNavigate()
   // The full words only while the site search page is open; until then the box searches the tournaments alone.
   const words = searchOn() && isLive('search') ? 'Search tournaments and clubs' : 'Search tournaments'
@@ -46,7 +46,7 @@ export function HomeHeroSearch() {
       onSubmit={send}
       data-slot="home-hero-search"
       // White in the light look; in the dark look a dark field with a visible edge (the --hero-search tokens in src/index.css).
-      className="mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4"
+      className={round ? 'mt-[22px] flex items-center gap-2.5 rounded-2xl py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4' : 'mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4'}
       style={{ background: 'var(--hero-search-bg, #FFFFFF)', color: 'var(--hero-search-ink, #5A6275)', border: '1px solid var(--hero-search-edge, transparent)', outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
@@ -65,7 +65,7 @@ export function HomeHeroSearch() {
       />
       <button
         type="submit"
-        className="min-h-11 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden"
+        className={round ? 'min-h-11 flex-none rounded-xl px-5 text-sm font-bold max-[900px]:hidden' : 'min-h-11 flex-none rounded-md px-3.5 text-sm font-semibold max-[900px]:hidden'}
         style={{ background: 'var(--hero-search-button, #1A2744)', color: 'var(--hero-search-button-ink, #FFFFFF)' }}
       >
         Search

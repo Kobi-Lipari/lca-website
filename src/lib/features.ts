@@ -648,6 +648,21 @@ const DECLARED = {
    * server answers the same posts either way, so it needs no switch.
    */
   newsTidy: false,
+
+  /**
+   * The Community and energetic look for the top of the homepage (the owner's pick, 12B): the headline and the line under it
+   * in the words held in src/components/home/heroLook.ts, heavier sans type, a brighter photo and a rounder search box and
+   * button. Off, the top is as it was. Site only. Works on its own and with heroPhoto; it changes the words, type and
+   * buttons only, and the Next up panel is not touched.
+   */
+  heroLook: false,
+
+  /**
+   * The lighter photo treatment for the top of the homepage (the owner's pick, 13A): the hall photo is no longer dimmed, the
+   * dark shading covers only the side with the words, the crop moves down to the boards, and on a phone the photo is a clear
+   * band above the words, which sit on solid navy. Off, the photo is as it was. Site only. Works on its own and with heroLook.
+   */
+  heroPhoto: false,
 } as const
 
 /** The name of one switch. */
