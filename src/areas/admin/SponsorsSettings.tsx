@@ -12,7 +12,9 @@ import { formatDate, formatTime } from '@/lib/format'
 import {
   DEFAULT_SPONSOR_LABEL, EVENT_SECONDS, MAX_SPONSORS, SPONSOR_LIMITS, SPONSOR_SECONDS, SPONSORS_LABEL, cleanSponsorSettings,
 } from '@domain/settings/sponsors'
-import { adminGetSponsors, adminSaveSponsors, type AdminSponsors } from '@/areas/admin/sponsorsApi'
+import { OWN_LOGO_PATH, ownLogoKey } from '@domain/settings/sponsorLogo'
+import { adminGetSponsors, adminRemoveSponsorLogo, adminSaveSponsors, adminUploadSponsorLogo, type AdminSponsors } from '@/areas/admin/sponsorsApi'
+import { prepareLogoFile } from '@/areas/admin/sponsorLogoFile'
 
 interface Draft {
   name: string
@@ -60,6 +62,9 @@ export function SponsorsSettings() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const headingId = useId()
+  /** The logo picture's busy row and the words under each row's picture control. */
+  const [uploading, setUploading] = useState<number | null>(null)
+  const [logoNote, setLogoNote] = useState<Record<number, { ok: boolean; text: string }>>({})
 
   function load(next: AdminSponsors) {
     setData(next)
@@ -96,13 +101,57 @@ export function SponsorsSettings() {
     setDrafts((all) => all.map((d, at) => (at === i ? { ...d, [field]: value } : d)))
   }
 
+  const note = (i: number, value: { ok: boolean; text: string } | null) =>
+    setLogoNote((all) => {
+      const next = { ...all }
+      if (value) next[i] = value
+      else delete next[i]
+      return next
+    })
+
+  /** Deletes a stored picture when no other row of the form uses it; what the saved sponsors use stays until a save. */
+  async function dropStored(logo: string, except: number) {
+    if (!ownLogoKey(logo) || drafts.some((d, at) => at !== except && d.logo === logo)) return
+    try {
+      await adminRemoveSponsorLogo(logo)
+    } catch {
+      // A stray file is harmless; the form is already clear of it.
+    }
+  }
+
+  async function pickLogo(i: number, file: File | undefined) {
+    if (!file) return
+    note(i, null)
+    setUploading(i)
+    try {
+      const ready = await prepareLogoFile(file)
+      const sent = await adminUploadSponsorLogo(ready)
+      const before = drafts[i]?.logo ?? ''
+      change(i, 'logo', sent.logo)
+      if (before && before !== sent.logo) void dropStored(before, i)
+      note(i, { ok: true, text: `Picture added (${sent.width} by ${sent.height} pixels). Save the sponsors to keep it.` })
+    } catch (e) {
+      note(i, { ok: false, text: e instanceof Error ? e.message : 'That picture did not upload.' })
+    } finally {
+      setUploading(null)
+    }
+  }
+
+  async function removeLogo(i: number) {
+    const logo = drafts[i]?.logo ?? ''
+    change(i, 'logo', '')
+    note(i, { ok: true, text: 'Picture removed. Save the sponsors to keep the change.' })
+    await dropStored(logo, i)
+  }
+
   return (
     <section aria-labelledby={headingId} className="space-y-2" data-slot="sponsors-settings">
       <h2 id={headingId} className="text-lg font-semibold text-ink">{SPONSORS_LABEL}</h2>
       <div className="space-y-4 rounded-md border border-border p-4">
         <p className="text-sm text-muted-foreground">
-          Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Logos are pictures at an https address.
+          Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Pick a logo picture to upload (PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide; a wider one is shrunk to 600), or paste the https address of one kept elsewhere.
         </p>
+        <p id={`${headingId}-logo-help`} className="sr-only">PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide.</p>
         {failed && <p role="alert" className="text-sm text-destructive">The sponsors could not be loaded. Reload the page to try again.</p>}
         {data && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(false) }}>
@@ -128,7 +177,36 @@ export function SponsorsSettings() {
                     <Field label="Name">{(id) => <Input id={id} type="text" required className="min-h-11" maxLength={SPONSOR_LIMITS.name} value={d.name} disabled={busy} onChange={(e) => change(i, 'name', e.target.value)} />}</Field>
                     <Field label="Label on the card">{(id) => <Input id={id} type="text" className="min-h-11" maxLength={SPONSOR_LIMITS.label} placeholder="Sponsor or Official sponsor" value={d.label} disabled={busy} onChange={(e) => change(i, 'label', e.target.value)} />}</Field>
                     <Field label="Link (https only)">{(id) => <Input id={id} type="url" inputMode="url" required className="min-h-11" maxLength={SPONSOR_LIMITS.link} value={d.link} disabled={busy} onChange={(e) => change(i, 'link', e.target.value)} />}</Field>
-                    <Field label="Logo picture address (https only)">{(id) => <Input id={id} type="url" inputMode="url" required className="min-h-11" maxLength={SPONSOR_LIMITS.logo} value={d.logo} disabled={busy} onChange={(e) => change(i, 'logo', e.target.value)} />}</Field>
+                    <div className="space-y-2 sm:col-span-2" role="group" aria-label={`Logo for sponsor ${i + 1}`}>
+                      <p className="text-sm font-semibold">Logo</p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span data-slot="logo-preview" className="flex h-16 w-28 flex-none items-center justify-center rounded-md border border-border p-1.5" style={{ background: '#FFFFFF' }}>
+                          {d.logo && (d.logo.startsWith('https://') || OWN_LOGO_PATH.test(d.logo)) ? (
+                            <img src={d.logo} alt={`Logo of sponsor ${i + 1}`} referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" />
+                          ) : (
+                            <span className="text-center text-xs" style={{ color: '#525252' }}>No picture yet</span>
+                          )}
+                        </span>
+                        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-input bg-background px-4 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                          {uploading === i ? 'Sending…' : d.logo ? 'Choose another picture' : 'Choose a picture'}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="sr-only"
+                            disabled={busy || uploading !== null}
+                            aria-describedby={`${headingId}-logo-help`}
+                            onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; void pickLogo(i, file) }}
+                          />
+                        </label>
+                        {d.logo && (
+                          <Button type="button" variant="outline" className="min-h-11" disabled={busy || uploading !== null} onClick={() => void removeLogo(i)}>
+                            Remove picture<span className="sr-only"> for sponsor {i + 1}</span>
+                          </Button>
+                        )}
+                      </div>
+                      {logoNote[i] && <p role={logoNote[i].ok ? 'status' : 'alert'} className={logoNote[i].ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{logoNote[i].text}</p>}
+                      <Field label="Or paste the address of a logo kept elsewhere (https only)">{(id) => <Input id={id} type="url" inputMode="url" className="min-h-11" maxLength={SPONSOR_LIMITS.logo} value={d.logo} disabled={busy} onChange={(e) => change(i, 'logo', e.target.value)} />}</Field>
+                    </div>
                     <div className="sm:col-span-2">
                       <Field label={`One line to show (optional, ${d.message.length} of ${SPONSOR_LIMITS.message} characters)`}>{(id) => <Input id={id} type="text" className="min-h-11" maxLength={SPONSOR_LIMITS.message} value={d.message} disabled={busy} onChange={(e) => change(i, 'message', e.target.value)} />}</Field>
                     </div>
@@ -136,7 +214,7 @@ export function SponsorsSettings() {
                     <Field label="Last day it shows (optional)">{(id) => <Input id={id} type="date" className="min-h-11" value={d.activeUntil} disabled={busy} onChange={(e) => change(i, 'activeUntil', e.target.value)} />}</Field>
                     <Field label="Order (0 to 99, lower comes first)">{(id) => <Input id={id} type="number" inputMode="numeric" min={0} max={99} step={1} className="min-h-11" placeholder={String(i + 1)} value={d.order} disabled={busy} onChange={(e) => change(i, 'order', e.target.value)} />}</Field>
                   </div>
-                  <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => setDrafts((all) => all.filter((_, at) => at !== i))}>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => { void dropStored(d.logo, i); setLogoNote({}); setDrafts((all) => all.filter((_, at) => at !== i)) }}>
                     Remove<span className="sr-only"> sponsor {i + 1}{d.name ? `, ${d.name}` : ''}</span>
                   </Button>
                 </li>

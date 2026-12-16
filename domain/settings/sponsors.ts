@@ -9,6 +9,7 @@
 // Dates are Louisiana days (Central), as everywhere else on the site; a sponsor shows from its first day through its
 // last day.
 import { LCA_TIME_ZONE } from '../format/centralTime'
+import { OWN_LOGO_PATH } from './sponsorLogo'
 
 export const MAX_SPONSORS = 6
 
@@ -132,7 +133,8 @@ export function cleanSponsor(raw: unknown, n: number): { value: Sponsor; error: 
   const linkProblem = httpsProblem(out.link)
   if (linkProblem) return fail(`the link ${linkProblem}.`)
   if (!out.logo) return fail('give the address of the logo picture.')
-  const logoProblem = httpsProblem(out.logo)
+  // A picture uploaded here is kept at the site's own address; any other logo must be an https address.
+  const logoProblem = OWN_LOGO_PATH.test(out.logo) ? null : httpsProblem(out.logo)
   if (logoProblem) return fail(`the logo address ${logoProblem}.`)
   const messageProblem = wordsProblem(out.message)
   if (messageProblem) return fail(`the message ${messageProblem}.`)

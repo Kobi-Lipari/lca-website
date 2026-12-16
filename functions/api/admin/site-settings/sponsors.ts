@@ -15,6 +15,7 @@
 // when, and the value before and after), so a change is never kept without its log row.
 import type { Env } from '../../../types'
 import { adminSponsorsRequestSchema, type AdminSponsors } from '../../../../domain/contracts/sponsors'
+import { ownLogoKey } from '../../../../domain/settings/sponsorLogo'
 import { SPONSORS_KEY, SPONSORS_LABEL, cleanSponsorSettings, publicSponsors, sponsorsWords, type SponsorSettings } from '../../../../domain/settings/sponsors'
 import { auditId } from '../../../utils/admin/auditId'
 import { isResponse, requireAdmin } from '../../../utils/auth'
@@ -95,6 +96,19 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
       log,
     ])
     clearSiteSettingsCache()
+    // Pictures this save stops using are deleted, unless another sponsor still uses the same one. Best effort: a failed
+    // delete leaves a stray file, never a broken sponsor.
+    const kept = new Set((next?.sponsors ?? []).map((sp) => ownLogoKey(sp.logo)).filter((k): k is string => k !== null))
+    for (const sp of old?.sponsors ?? []) {
+      const key = ownLogoKey(sp.logo)
+      if (!key || kept.has(key)) continue
+      try {
+        await env.CLUB_LOGOS.delete(key)
+      } catch (err) {
+        console.error('sponsors: a picture no longer used could not be deleted', err)
+      }
+      kept.add(key)
+    }
   }
 
   return jsonResponse(await page(env.DB), 200, NO_STORE)

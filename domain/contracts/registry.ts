@@ -196,7 +196,7 @@ import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
-import { adminSponsorsRequestSchema, adminSponsorsSchema } from './sponsors'
+import { adminSponsorsRequestSchema, adminSponsorsSchema, sponsorLogoRemoveRequestSchema, sponsorLogoRemoveResponseSchema, sponsorLogoUploadResponseSchema } from './sponsors'
 import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
 import { adminPageNoteRequestSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
@@ -542,6 +542,11 @@ export const contracts = {
   'admin/site-settings/sponsors': {
     GET: { response: adminSponsorsSchema },
     PUT: { request: adminSponsorsRequestSchema, response: adminSponsorsSchema },
+  },
+  // The Sponsors logo upload: the picture's bytes in, the site's own address out; and a removal.
+  'admin/site-settings/sponsors/logo': {
+    POST: { response: sponsorLogoUploadResponseSchema },
+    DELETE: { request: sponsorLogoRemoveRequestSchema, response: sponsorLogoRemoveResponseSchema },
   },
   'site-settings': {
     GET: { response: publicSiteSettingsResponseSchema },
