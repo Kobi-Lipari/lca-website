@@ -173,7 +173,7 @@ describe('the list', () => {
   it('answers its contract, newest first, empty and with rows, and says where each address is passed on to', async () => {
     const admin = await seedAdmin()
     const empty = await expectContract(await list('', { as: admin }), contracts['admin/mail-archive'].GET.response)
-    expect(empty).toMatchObject({ page: 1, pageSize: 25, total: 0, pages: 1, messages: [], addresses: [], routes: [] })
+    expect(empty).toMatchObject({ page: 1, pageSize: 25, total: 0, pages: 1, messages: [], addresses: [], routes: [], canEdit: true })
 
     await seedMail({ n: 1, receivedAt: '2026-12-01 10:00:00', to: 'info@louisianachess.org', headerFrom: 'Pat Example <pat@sample.test.lca>' })
     await seedMail({ n: 2, receivedAt: '2026-12-03 10:00:00', to: 'president@louisianachess.org', subject: null, attachments: 1, forward: 'partial' })

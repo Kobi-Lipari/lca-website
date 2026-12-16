@@ -1,7 +1,7 @@
 // src/pages/fixtures/AdminMailArchiveFixturePage.tsx
 //
 // A test page for the accessibility suite (npm run test:a11y), in the accessibility test build only: ScopeFixturePage draws it
-// at /__fixtures/admin-mail-archive (sixty made-up messages), /__fixtures/admin-mail-archive-empty (none) and /__fixtures/admin-mail-archive-mfa (the server asks for the second sign-in step). Admin's Mail
+// at /__fixtures/admin-mail-archive (sixty made-up messages), /__fixtures/admin-mail-archive-empty (none) and /__fixtures/admin-mail-archive-mfa (the server asks for the second sign-in step) and /__fixtures/admin-mail-archive-reader (the Treasurer's view, which cannot change the forwarding addresses). Admin's Mail
 // archive page from made-up data, with the page's own requests answered here, filters and paging included, and nothing sent to
 // the server, so axe can read it in every look until the test servers can sign in. Every name, address and word is invented.
 /* eslint-disable no-restricted-properties, react-hooks/set-state-in-effect -- a test page for the accessibility build only: it stands in for the page's own requests (so it names window.fetch) and draws the page once the stand-in is in place. */
@@ -53,18 +53,27 @@ const TEXT = 'Hello,\n\nIs there still room in the under 1200 section of the spr
 
 function dayOf(stored: string) { return stored.slice(0, 10) }
 
-export function AdminMailArchiveFixture({ empty, secondStep = false }: { empty: boolean; secondStep?: boolean }) {
+export function AdminMailArchiveFixture({ empty, secondStep = false, reader = false }: { empty: boolean; secondStep?: boolean; reader?: boolean }) {
   // The page asks for its data as it mounts, so the stand-in is in place before the first render's effects run.
   const [real] = useState(() => window.fetch)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const items = empty ? [] : makeItems()
+    // The forwarding addresses, kept here for the page's saves and removes; the Treasurer's view (reader) cannot change them.
+    let routes = empty ? [] : [...ROUTES]
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     window.fetch = async (input, init) => {
       const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, window.location.origin)
       if (!url.pathname.startsWith('/api/admin/mail-archive')) return real(input, init)
       const rest = url.pathname.slice('/api/admin/mail-archive'.length)
       if (secondStep) return new Response(JSON.stringify({ error: 'Two-factor sign-in is required to read the mail archive. Set it up in your account security settings.', mfaRequired: true }), { status: 403, headers: { 'Content-Type': 'application/json' } })
+      if (rest === '/routes') {
+        const sent = JSON.parse(String(init?.body ?? '{}')) as { address?: string; destinations?: string[] }
+        const address = `${String(sent.address ?? '').toLowerCase().replace(/@.*/, '')}@louisianachess.org`
+        if (init?.method === 'DELETE') routes = routes.filter((r) => r.address !== address)
+        else routes = [...routes.filter((r) => r.address !== address), { address, destinations: sent.destinations ?? [] }].sort((a, b) => a.address.localeCompare(b.address))
+        return json({ routes })
+      }
       if (rest.endsWith('/download')) {
         return new Response('From: pat@sample.test.lca\r\nSubject: Made up\r\n\r\nHello.\r\n', { status: 200, headers: { 'Content-Type': 'message/rfc822', 'Content-Disposition': 'attachment; filename="lca-mail-aaaaaaaaaaaa.eml"' } })
       }
@@ -92,10 +101,10 @@ export function AdminMailArchiveFixture({ empty, secondStep = false }: { empty: 
         (!q('end') || dayOf(m.receivedAt) <= q('end')))
       const pages = Math.max(1, Math.ceil(matched.length / 25))
       const page = Math.min(Math.max(1, Number(url.searchParams.get('page') ?? 1) || 1), pages)
-      return json({ page, pageSize: 25, total: matched.length, pages, messages: matched.slice((page - 1) * 25, page * 25), addresses: empty ? [] : ADDRESSES, routes: empty ? [] : ROUTES })
+      return json({ page, pageSize: 25, total: matched.length, pages, messages: matched.slice((page - 1) * 25, page * 25), addresses: empty ? [] : ADDRESSES, routes, canEdit: !reader })
     }
     setReady(true)
     return () => { window.fetch = real }
-  }, [real, empty, secondStep])
+  }, [real, empty, secondStep, reader])
   return ready ? <AdminMailArchivePage /> : null
 }

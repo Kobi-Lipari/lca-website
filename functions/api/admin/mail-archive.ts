@@ -7,16 +7,17 @@
 //
 // Admin's Mail archive page (mailArchive). An LCA admin, the President seat's holder or the Treasurer seat's holder, each with
 // the second sign-in step (requireMailArchiveReader). Answers 404 while MAIL_ARCHIVE_ON is unset, before anything else.
-// Read only: nothing here changes a message. Each page read is written to the Admin activity log first, naming the filters
+// Read only: nothing here changes a message (the forwarding addresses are changed by ./mail-archive/routes.ts). Each page read is written to the Admin activity log first, naming the filters
 // used and the page, never what was typed; if that row cannot be written nothing is shown.
 //
 // The filters: `address` (the address it arrived at, or one in To or Cc), `from` (the sender's address or name), `q` (words in
 // the subject or the first words of the text), `start` and `end` (days, "2026-12-01", Central time, both included). Text
 // matches are case-insensitive substrings. A page past the last is the last.
-import { ARCHIVE_PAGE_SIZE, readDestinations } from '../../../domain/mail/archive'
+import { ARCHIVE_PAGE_SIZE } from '../../../domain/mail/archive'
 import type { Env } from '../../types'
 import { isResponse, requireMailArchiveReader } from '../../utils/auth'
-import { ARCHIVE_COLUMNS, filterNames, filtersOf, itemOf, notRecorded, pageCount, recordRead, switchedOff, whereOf, type ArchiveRow } from '../../utils/mail/archiveReads'
+import { ARCHIVE_COLUMNS, filterNames, filtersOf, itemOf, notRecorded, pageCount, readRoutes, recordRead, switchedOff, whereOf, type ArchiveRow } from '../../utils/mail/archiveReads'
+import { holdsPresidentSeat } from '../../utils/admin/presidentSeat'
 import { handleOptions, jsonResponse } from '../../utils/response'
 
 /** The most addresses and routes an answer carries. */
@@ -39,13 +40,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const pages = pageCount(total)
   const page = Math.min(filters.page, pages)
 
-  const [{ results: rows }, { results: addresses }, { results: routes }] = await Promise.all([
+  const [{ results: rows }, { results: addresses }, routes, canEdit] = await Promise.all([
     db
       .prepare(`SELECT ${ARCHIVE_COLUMNS} FROM mail_archive ${where} ORDER BY received_at DESC, id DESC LIMIT ? OFFSET ?`)
       .bind(...binds, ARCHIVE_PAGE_SIZE, (page - 1) * ARCHIVE_PAGE_SIZE)
       .all<ArchiveRow>(),
     db.prepare(`SELECT DISTINCT envelope_to AS address FROM mail_archive WHERE envelope_to <> '' ORDER BY envelope_to LIMIT ?`).bind(LISTED_MAX).all<{ address: string }>(),
-    db.prepare('SELECT address, destinations FROM mail_archive_routes ORDER BY address LIMIT ?').bind(LISTED_MAX).all<{ address: string; destinations: string }>(),
+    readRoutes(db),
+    // An LCA admin and the President seat's holder may change the forwarding addresses; the Treasurer may only read them.
+    Promise.resolve(authed.member.role === 'lca_admin' || holdsPresidentSeat(db, authed.member.id)),
   ])
 
   if (!(await recordRead(context.env, authed.member, 'mail_archive_list', { page, filters: filterNames(filters), count: (rows ?? []).length }))) return notRecorded()
@@ -58,7 +61,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       pages,
       messages: (rows ?? []).map(itemOf),
       addresses: (addresses ?? []).map((r) => r.address),
-      routes: (routes ?? []).map((r) => ({ address: r.address, destinations: readDestinations(r.destinations) })),
+      routes,
+      canEdit,
     },
     200,
     { 'Cache-Control': 'no-store' },

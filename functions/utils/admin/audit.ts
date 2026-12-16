@@ -186,6 +186,11 @@ export type AdminAction =
   | 'mail_archive_list'
   | 'mail_archive_view'
   | 'mail_archive_download'
+  // A forwarding address of the mail archive saved or removed (functions/api/admin/mail-archive/routes.ts), by an LCA admin or
+  // the president, written in the same batch as the change: the address's name (the part before the @), how many people and
+  // whether it was added or changed; never a person's email address.
+  | 'mail_archive_route_set'
+  | 'mail_archive_route_removed'
   // An email set off by a person's action that finally did not go
   // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
   // its kind, reason and tries, and the address with most of it hidden.

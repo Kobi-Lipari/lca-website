@@ -53,23 +53,57 @@ describe('workers/mail-archive/wrangler.toml', () => {
   })
 })
 
-describe('the Worker is deployed by hand, not by a workflow', () => {
-  it('no workflow names the mail-archive config', () => {
-    for (const file of readdirSync(join(ROOT, '.github/workflows'))) expect(read(`.github/workflows/${file}`), file).not.toContain('mail-archive')
+describe('the Worker is deployed by its own workflow, the way lca-daily-emails is', () => {
+  const workflow = read('.github/workflows/deploy-mail-archive.yml')
+  const steps = [...workflow.matchAll(/^ {6}- (?:name: (.+)|uses: (.+)|run: (.+))$/gm)].map((m) => m[1] ?? m[2] ?? m[3])
+
+  it('only this workflow names the mail-archive config, and the daily emails\' workflow does not deploy it', () => {
+    for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
+      if (file === 'deploy-mail-archive.yml') continue
+      expect(read(`.github/workflows/${file}`), file).not.toContain('workers/mail-archive')
+    }
+    expect(workflow).toContain('npx wrangler deploy --config workers/mail-archive/wrangler.toml')
   })
 
-  it('the runbook gives the bucket, the dry run, the deploy and the way back, in order', () => {
+  it('runs on a push to main that touches the Worker or what it imports, and by hand', () => {
+    expect(workflow).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]\n {4}paths:\n {6}- 'workers\/mail-archive\/\*\*'\n {6}- 'functions\/utils\/\*\*'\n {6}- 'domain\/\*\*'\n {2}workflow_dispatch:/m)
+  })
+
+  it('checks the token, waits for the push\'s migrations, makes the bucket and deploys, in that order', () => {
+    expect(steps).toEqual([
+      'actions/checkout@v4', 'Check the Cloudflare token is configured', "Wait for this push's database migrations", 'actions/setup-node@v4', 'npm ci',
+      "Make sure the archive's bucket exists", 'Deploy',
+    ])
+    expect(workflow).toMatch(/^ {4}name: Deploy lca-mail-archive$/m)
+    expect(workflow).toMatch(/^permissions:\n {2}contents: read\n {2}actions: read$/m)
+    expect(workflow).toContain('actions/workflows/migrate-db.yml/runs?head_sha=$GITHUB_SHA&event=push')
+    expect(workflow).toContain('"completed success") echo "The migrations were applied and checked."; exit 0 ;;')
+  })
+
+  it('uses the same secrets as the other deploy and never prints one', () => {
+    expect(workflow).toContain('secrets.CLOUDFLARE_API_TOKEN')
+    expect(workflow).toContain('secrets.CLOUDFLARE_ACCOUNT_ID')
+    expect(workflow).not.toMatch(/echo[^\n]*\$\{\{ *secrets/)
+  })
+
+  it('creates the bucket only when it is missing, private by leaving it as made, and warns in words when it cannot', () => {
+    const bucket = workflow.slice(workflow.indexOf("- name: Make sure the archive's bucket exists"), workflow.indexOf('- name: Deploy'))
+    expect(bucket).toContain('npx wrangler r2 bucket info lca-mail-archive')
+    expect(bucket).toContain('npx wrangler r2 bucket create lca-mail-archive')
+    expect(bucket).toContain('::warning::')
+    expect(bucket.replace('no public access', '')).not.toMatch(/public|dev-url|delete|bucket domain/i)
+  })
+
+  it('the runbook needs no terminal: the deploy, the bucket, the Email Routing rules and the people each address goes to are all clicks', () => {
     const runbook = read('docs/runbook.md')
     const start = runbook.indexOf('## Starting the mail archive')
     expect(start).toBeGreaterThan(0)
-    const section = runbook.slice(start, runbook.indexOf('## Turning a switch on'))
+    const section = runbook.slice(start, runbook.indexOf('## Turning a switch on')).replace(/\s+/g, ' ')
     const order = [
-      'npm run db:migrate:status:remote',
-      'npx wrangler r2 bucket create lca-mail-archive',
+      'Deploy mail archive worker',
+      'Create bucket',
       'Destination addresses',
-      'INSERT INTO mail_archive_routes',
-      'npx wrangler deploy --dry-run --outdir /tmp/lca-mail-archive-dry --config workers/mail-archive/wrangler.toml',
-      'npx wrangler deploy --config workers/mail-archive/wrangler.toml',
+      'Forwarding addresses',
       'archive-test',
       'Send to a Worker',
       'Send to an email',
@@ -80,6 +114,8 @@ describe('the Worker is deployed by hand, not by a workflow', () => {
       expect(found, step).toBeGreaterThan(at)
       at = found
     }
+    expect(section).toContain('Nobody needs a terminal.')
+    expect(section).not.toMatch(/npx |npm run|wrangler (deploy|r2|d1)/)
     expect(section).not.toMatch(/api[_-]?key|token\s*[:=]/i)
   })
 })

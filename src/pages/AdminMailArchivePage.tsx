@@ -3,8 +3,8 @@
 // /admin/mail-archive (mailArchive): every message that reached an @louisianachess.org address, kept by the lca-mail-archive
 // Worker, so the volunteers who take over each year can read the history. A list, newest first, 25 to a page, with filters for
 // the address, the sender, words in the subject or the first words of the text, and a range of days; and one message opened to
-// show its headers and its plain text, with a link to download the original .eml file. Read only: nothing here changes or
-// deletes a message. Only text is drawn, never a message's HTML, and attachments are only named: they are inside the original.
+// show its headers and its plain text, with a link to download the original .eml file. A message cannot be changed or deleted
+// here; the one thing the page changes is the list of forwarding addresses (src/areas/admin/ForwardingAddresses.tsx). Only text is drawn, never a message's HTML, and attachments are only named: they are inside the original.
 //
 // For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. The server
 // decides who may read, writes every list, view and download to Admin activity, and answers 404 while the switch is off.
@@ -14,6 +14,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ForwardingAddresses } from '@/areas/admin/ForwardingAddresses'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/utils'
 import { formatDate, formatTime } from '@/lib/format'
@@ -156,29 +157,6 @@ function MessageRow({ item, to }: { item: MailArchiveItem; to: string }) {
   )
 }
 
-function Routes({ routes }: { routes: MailArchiveListResponse['routes'] }) {
-  return (
-    <details className="rounded-md border border-border">
-      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-semibold text-ink">Where each address is passed on to</summary>
-      <div className="space-y-2 border-t border-border p-3 text-sm">
-        <p className="text-muted-foreground">Every message is also passed on to the shared inbox. An address that is not listed goes to the shared inbox alone. The list is changed in the Cloudflare dashboard, not here.</p>
-        {routes.length === 0 ? <p>No address has a route yet, so every message goes to the shared inbox alone.</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40"><tr><th scope="col" className="p-2 font-semibold">Address</th><th scope="col" className="p-2 font-semibold">Also passed on to</th></tr></thead>
-              <tbody className="divide-y divide-border">
-                {routes.map((r) => (
-                  <tr key={r.address}><th scope="row" className="p-2 align-top font-normal break-all">{r.address}</th><td className="p-2 align-top break-all">{r.destinations.length ? r.destinations.join(', ') : 'No one else'}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </details>
-  )
-}
-
 function ListView({ filters, onApply, setParams }: { filters: MailArchiveFilters; onApply: (next: MailArchiveFilters) => void; setParams: (params: URLSearchParams) => void }) {
   const [data, setData] = useState<MailArchiveListResponse | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -228,7 +206,7 @@ function ListView({ filters, onApply, setParams }: { filters: MailArchiveFilters
           <Button type="button" variant="outline" className={cn('min-h-11', IDLE)} aria-disabled={data.page >= data.pages} onClick={() => { if (data.page < data.pages) go(data.page + 1) }}>Next page</Button>
         </nav>
       )}
-      {data && <Routes routes={data.routes} />}
+      {data && <ForwardingAddresses routes={data.routes} canEdit={data.canEdit} onRoutes={(routes) => setData((d) => (d ? { ...d, routes } : d))} />}
     </div>
   )
 }
@@ -348,7 +326,7 @@ export function AdminMailArchivePage() {
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold text-ink">Mail archive</h1>
         <p className="text-sm text-muted-foreground">
-          Every message sent to an LCA address, kept so the history stays when volunteers change. You can read and download messages here. Nothing can be changed or deleted from this page, and each time you look is written to Admin activity.
+          Every message sent to an LCA address, kept so the history stays when volunteers change. You can read and download messages here. A message cannot be changed or deleted from this page, and each time you look, and each change to a forwarding address, is written to Admin activity.
         </p>
         <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
       </div>

@@ -8,6 +8,9 @@
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing on the list, a message open, the empty state and a filtered
 //   list with no match, at 1280 and 390 pixels, in light and in dark
 // - every button, link, field and summary on the page is at least 44 pixels high, and nothing scrolls sideways
+// - the Forwarding addresses section: axe, 44 pixels and no sideways scroll as an editor, while changing one, with the remove
+//   question open, as the Treasurer (who only sees it) and with none; adding, changing and removing one; mistakes said in words
+//   before anything is sent; the keyboard, the focus after a change and after a remove
 // - the filters narrow the list and say how many match; Clear filters brings it all back; Enter in a field searches
 // - the list shows 25 messages to a page, and the keyboard turns the page
 // - a message opens from its link, shows its headers and its text, names its attachments, and Back returns to the same list
@@ -42,7 +45,7 @@ async function axe(page: Page): Promise<unknown[]> {
 
 /** Controls on the page under 44 pixels high (a disabled button is still a target). */
 async function small(page: Page) {
-  return page.evaluate((root) => Array.from(document.querySelector(root)!.querySelectorAll<HTMLElement>('button, a[href], input, summary, select, [role="region"][tabindex]'))
+  return page.evaluate((root) => Array.from(document.querySelector(root)!.querySelectorAll<HTMLElement>('button, a[href], input, textarea, summary, select, [role="region"][tabindex]'))
     .map((el) => ({ text: (el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40), height: Math.round(el.getBoundingClientRect().height) }))
     .filter((t) => t.height < 44), ROOT)
 }
@@ -90,15 +93,130 @@ test.describe('the Mail archive page', () => {
     })
   }
 
-  test('the where each address goes list opens, is readable and has 44 pixel targets', async ({ page }) => {
-    await open(page, SIZES[1], 'light')
-    const summary = page.getByText('Where each address is passed on to')
-    await summary.click()
-    await expect(page.getByRole('cell', { name: /treasurer\.holder@sample\.test\.lca, deputy@sample\.test\.lca/ })).toBeVisible()
-    await expect(page.getByText('Every message is also passed on to the shared inbox.')).toBeVisible()
+  for (const size of SIZES) for (const scheme of SCHEMES) {
+    test(`${size.width} wide, ${scheme}: the forwarding addresses, as an editor, while changing one, with the remove question open, and as the Treasurer: axe, 44 pixels`, async ({ page }, testInfo) => {
+      await open(page, size, scheme)
+      const section = page.getByRole('region', { name: 'Forwarding addresses' })
+      await expect(section.getByRole('listitem')).toHaveCount(2)
+      await expect(section.getByText('Every message is also passed on to the shared inbox')).toBeVisible()
+      await expect(section.getByText('verified destination address in Cloudflare Email Routing')).toBeVisible()
+      const idle = await axe(page)
+      await testInfo.attach(`axe-forwarding-${size.width}-${scheme}.json`, { body: JSON.stringify(idle, null, 2), contentType: 'application/json' })
+      expect(idle).toEqual([])
+      expect(await small(page)).toEqual([])
+
+      await section.getByRole('button', { name: 'Change treasurer@louisianachess.org' }).click()
+      await expect(section.getByLabel(/^People it is passed on to/)).toBeFocused()
+      await expect(section.getByLabel('Address (the part before the @)')).toHaveAttribute('readonly', '')
+      expect(await axe(page)).toEqual([])
+      expect(await small(page)).toEqual([])
+
+      await section.getByRole('button', { name: 'Remove president@louisianachess.org' }).click()
+      await expect(page.getByRole('dialog', { name: 'Remove the row for president@louisianachess.org?' })).toBeVisible()
+      const asking = await axe(page)
+      await testInfo.attach(`axe-forwarding-remove-${size.width}-${scheme}.json`, { body: JSON.stringify(asking, null, 2), contentType: 'application/json' })
+      expect(asking).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(section.getByRole('button', { name: 'Remove president@louisianachess.org' })).toBeFocused()
+      expect(await noSideways(page)).toBe(true)
+
+      await open(page, size, scheme, '/__fixtures/admin-mail-archive-reader')
+      const reader = page.getByRole('region', { name: 'Forwarding addresses' })
+      await expect(reader.getByText('Only an LCA admin or the President can change these.')).toBeVisible()
+      await expect(reader.getByRole('button')).toHaveCount(0)
+      await expect(reader.getByRole('textbox')).toHaveCount(0)
+      await expect(reader.getByRole('listitem')).toHaveCount(2)
+      const asReader = await axe(page)
+      await testInfo.attach(`axe-forwarding-reader-${size.width}-${scheme}.json`, { body: JSON.stringify(asReader, null, 2), contentType: 'application/json' })
+      expect(asReader).toEqual([])
+      expect(await small(page)).toEqual([])
+
+      await open(page, size, scheme, '/__fixtures/admin-mail-archive-empty')
+      await expect(page.getByRole('region', { name: 'Forwarding addresses' }).getByText('No address has a row yet')).toBeVisible()
+      expect(await axe(page)).toEqual([])
+      expect(await small(page)).toEqual([])
+    })
+  }
+
+  test('adds an address with two people, shows it in the list, and says it is saved', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    await section.getByLabel('Address (the part before the @)').fill('Tournaments')
+    await section.getByLabel(/^People it is passed on to/).fill('One.Person@sample.test.lca\ntwo@sample.test.lca')
+    await section.getByRole('button', { name: 'Save address' }).click()
+    await expect(section.getByRole('status')).toHaveText('tournaments@louisianachess.org is saved. It takes effect for the next message.')
+    await expect(section.getByRole('listitem')).toHaveCount(3)
+    await expect(section.getByText('tournaments@louisianachess.org', { exact: true })).toBeVisible()
+    await expect(section.getByText('Also passed on to one.person@sample.test.lca, two@sample.test.lca')).toBeVisible()
+    await expect(section.getByLabel('Address (the part before the @)')).toHaveValue('')
+  })
+
+  test('says in words what is wrong before anything is sent: the name, no one, a person that is no address, an LCA address, too many', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    const name = section.getByLabel('Address (the part before the @)')
+    const people = section.getByLabel(/^People it is passed on to/)
+    const save = section.getByRole('button', { name: 'Save address' })
+    await name.fill('bad name')
+    await people.fill('a@sample.test.lca')
+    await save.click()
+    await expect(section.getByRole('alert')).toContainText('Write the part before the @ of an @louisianachess.org address')
+    await name.fill('info')
+    await people.fill('')
+    await save.click()
+    await expect(section.getByRole('alert')).toContainText('at least one person')
+    await people.fill('not an address')
+    await save.click()
+    await expect(section.getByRole('alert')).toContainText('is not an email address')
+    await people.fill('loop@louisianachess.org')
+    await save.click()
+    await expect(section.getByRole('alert')).toContainText('would come straight back here')
+    await people.fill('a@sample.test.lca b@sample.test.lca c@sample.test.lca d@sample.test.lca e@sample.test.lca f@sample.test.lca')
+    await save.click()
+    await expect(section.getByRole('alert')).toContainText('at most 5')
+    await expect(section.getByRole('listitem')).toHaveCount(2)
     expect(await axe(page)).toEqual([])
-    expect(await small(page)).toEqual([])
-    expect(await noSideways(page)).toBe(true)
+  })
+
+  test('changes an address (its name stays), then removes one after asking, and the keyboard goes to the heading', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    await section.getByRole('button', { name: 'Change president@louisianachess.org' }).focus()
+    await page.keyboard.press('Enter')
+    const people = section.getByLabel(/^People it is passed on to/)
+    await expect(people).toBeFocused()
+    await expect(people).toHaveValue('president.holder@sample.test.lca')
+    await people.fill('new.holder@sample.test.lca')
+    await section.getByRole('button', { name: 'Save changes' }).click()
+    await expect(section.getByText('Also passed on to new.holder@sample.test.lca')).toBeVisible()
+    await expect(section.getByRole('listitem')).toHaveCount(2)
+
+    await section.getByRole('button', { name: 'Remove treasurer@louisianachess.org' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Remove the row for treasurer@louisianachess.org?' })
+    await expect(dialog.getByText('Mail sent to it will go to the shared inbox alone')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Remove the row' }).click()
+    await expect(section.getByRole('status')).toContainText('The row for treasurer@louisianachess.org is removed. Its mail now goes to the shared inbox alone.')
+    await expect(section.getByRole('listitem')).toHaveCount(1)
+    await expect(section.getByRole('heading', { level: 2, name: 'Forwarding addresses' })).toBeFocused()
+  })
+
+  test('Cancel in the change form puts the form back to adding, and the keyboard reaches Change, Remove, the fields and Save in order', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    await section.getByRole('button', { name: 'Change president@louisianachess.org' }).click()
+    await expect(section.getByRole('heading', { level: 3, name: 'Change president@louisianachess.org' })).toBeVisible()
+    await section.getByRole('button', { name: 'Cancel' }).click()
+    await expect(section.getByRole('heading', { level: 3, name: 'Add an address' })).toBeVisible()
+    await section.getByRole('button', { name: 'Change president@louisianachess.org' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(section.getByRole('button', { name: 'Remove president@louisianachess.org' })).toBeFocused()
+    expect(await page.evaluate(() => { const s = getComputedStyle(document.activeElement as HTMLElement); return `${s.boxShadow} ${s.outlineStyle}` })).not.toMatch(/^none none$/)
+    await section.getByLabel('Address (the part before the @)').focus()
+    await page.keyboard.press('Tab')
+    await expect(section.getByLabel(/^People it is passed on to/)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(section.getByRole('button', { name: 'Save address' })).toBeFocused()
   })
 
   test('the filters narrow the list and say how many match, Clear filters brings it back, and Enter in a field searches', async ({ page }) => {
@@ -256,6 +374,13 @@ test.describe('the Mail archive page', () => {
       const name = (what: string) => `${dir}/mail-archive-${size.width}-light-${what}.png`
       await open(page, size, 'light')
       await page.screenshot({ path: name('list'), fullPage: true })
+      await page.getByRole('region', { name: 'Forwarding addresses' }).screenshot({ path: name('forwarding') })
+      await page.getByRole('region', { name: 'Forwarding addresses' }).getByRole('button', { name: 'Change treasurer@louisianachess.org' }).click()
+      await page.getByRole('region', { name: 'Forwarding addresses' }).screenshot({ path: name('forwarding-change') })
+      await page.getByRole('region', { name: 'Forwarding addresses' }).getByRole('button', { name: 'Cancel' }).click()
+      await page.getByRole('region', { name: 'Forwarding addresses' }).getByRole('button', { name: 'Remove president@louisianachess.org' }).click()
+      await page.screenshot({ path: name('forwarding-remove') })
+      await page.keyboard.press('Escape')
       await page.getByLabel('Sent to this address').fill('treasurer@')
       await page.getByLabel('From this day').fill('2026-12-01')
       await page.getByRole('button', { name: 'Search' }).click()
@@ -266,6 +391,8 @@ test.describe('the Mail archive page', () => {
       await page.screenshot({ path: name('message'), fullPage: true })
       await open(page, size, 'light', '/__fixtures/admin-mail-archive-empty')
       await page.screenshot({ path: name('empty'), fullPage: true })
+      await open(page, size, 'light', '/__fixtures/admin-mail-archive-reader')
+      await page.getByRole('region', { name: 'Forwarding addresses' }).screenshot({ path: name('forwarding-reader') })
     }
   })
 })

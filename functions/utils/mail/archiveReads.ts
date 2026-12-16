@@ -1,9 +1,9 @@
 // functions/utils/mail/archiveReads.ts
 //
 // What the mail archive's routes share: the switch and the bucket checks, the filters of the list read from the address,
-// the row as the page's contract names it, and the one place a read is written to the Admin activity log. Reads only: nothing
-// here changes a message or a file.
-import { ARCHIVE_PAGE_SIZE, isArchiveKey, isForwardStatus, oneLine, type ForwardStatus } from '../../../domain/mail/archive'
+// the row as the page's contract names it, the forwarding addresses as the page lists them, and the one place a read is written
+// to the Admin activity log. Nothing here changes a message or a file.
+import { ARCHIVE_PAGE_SIZE, isArchiveKey, isForwardStatus, oneLine, readDestinations, type ForwardStatus } from '../../../domain/mail/archive'
 import { lcaTimeToMs } from '../time'
 import type { Env, MemberRow } from '../../types'
 import type { AdminAction } from '../admin/audit'
@@ -158,3 +158,12 @@ export async function recordRead(env: Env, reader: MemberRow, action: AdminActio
 
 /** The 503 a route answers with when its read could not be recorded. */
 export const notRecorded = (): Response => errorResponse('This read could not be recorded, so nothing was shown. Try again.', 503)
+
+/** The most forwarding addresses an answer lists. */
+export const ROUTES_LISTED_MAX = 200
+
+/** Every address that has a route and the people it is passed on to, in order of address. */
+export async function readRoutes(db: D1Database): Promise<Array<{ address: string; destinations: string[] }>> {
+  const { results } = await db.prepare('SELECT address, destinations FROM mail_archive_routes ORDER BY address LIMIT ?').bind(ROUTES_LISTED_MAX).all<{ address: string; destinations: string }>()
+  return (results ?? []).map((r) => ({ address: r.address, destinations: readDestinations(r.destinations) }))
+}

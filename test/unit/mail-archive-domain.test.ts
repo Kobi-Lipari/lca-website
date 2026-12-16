@@ -12,13 +12,19 @@ import {
   forwardStatusOf,
   htmlToText,
   isArchiveId,
+  isRouteDestination,
   isArchiveKey,
   newArchiveId,
   normalizeAddress,
   oneLine,
   readDestinations,
+  routeAddressOf,
+  routeAddressProblem,
+  routeDestinationProblem,
+  routeNameOf,
   safeText,
   snippetOf,
+  splitPeople,
   storedMonth,
   storedTime,
   withoutPlusTag,
@@ -152,5 +158,46 @@ describe('where a message is passed on to', () => {
     expect(forwardStatusOf(1, 2)).toBe('partial')
     expect(forwardStatusOf(0, 2)).toBe('failed')
     expect(forwardStatusOf(0, 0)).toBe('failed')
+  })
+})
+
+describe('forwarding addresses', () => {
+  it('reads a typed address as the whole LCA address it means, lowercased', () => {
+    expect(routeAddressOf('president')).toBe('president@louisianachess.org')
+    expect(routeAddressOf('  President@LouisianaChess.org ')).toBe('president@louisianachess.org')
+    expect(routeAddressOf('scholastic.director')).toBe('scholastic.director@louisianachess.org')
+    expect(routeAddressOf('a')).toBe('a@louisianachess.org')
+    expect(routeAddressOf('club_news-2')).toBe('club_news-2@louisianachess.org')
+  })
+
+  it.each(['', '  ', 'a b', 'info+tag', 'info@gmail.com', 'info@louisianachess.org.evil.test', '@louisianachess.org', 'a..b', '-info', 'info-', '.info', 'info.', 'in/fo', 'x'.repeat(65), 'in\nfo', 'info@louisianachess.org@louisianachess.org'])('does not read %j as an LCA address', (input) => {
+    expect(routeAddressOf(input)).toBeNull()
+    expect(routeAddressProblem(input)).toMatch(/before the @/)
+  })
+
+  it('names an address by the part before the @', () => {
+    expect(routeNameOf('president@louisianachess.org')).toBe('president')
+  })
+
+  it('takes a plain email address as somewhere to pass mail on to, in any case, trimmed', () => {
+    for (const ok of ['a@b.co', ' Pat.Example+dues@Sample.Test.lca ', 'x_y-z@mail.sample.test.lca']) expect(isRouteDestination(ok), ok).toBe(true)
+  })
+
+  it.each(['', 'a', 'a@b', 'a@@b.test', 'a b@sample.test.lca', 'a@sample.test.lca,b@sample.test.lca', '<a@sample.test.lca>', 'a@-sample.test.lca', 'a@sample..test.lca', `${'x'.repeat(65)}@sample.test.lca`, 'a@sample.test.l'])('does not take %j as an email address', (input) => {
+    expect(isRouteDestination(input)).toBe(false)
+    expect(routeDestinationProblem(input)).toMatch(/is not an email address/)
+  })
+
+  it('refuses an LCA address as a place to pass mail on to, because it would come straight back, in any case', () => {
+    for (const loop of ['loop@louisianachess.org', 'Loop@LouisianaChess.ORG']) {
+      expect(isRouteDestination(loop)).toBe(false)
+      expect(routeDestinationProblem(loop)).toMatch(/come straight back here/)
+    }
+    expect(isRouteDestination('person@mail.louisianachess.org.example.test')).toBe(true)
+  })
+
+  it('splits the people typed in a box by lines, commas, semicolons or spaces, lowercased and once each', () => {
+    expect(splitPeople('A@x.test\nb@x.test, C@x.test;a@x.test   d@x.test\n\n')).toEqual(['a@x.test', 'b@x.test', 'c@x.test', 'd@x.test'])
+    expect(splitPeople('   ')).toEqual([])
   })
 })

@@ -215,3 +215,70 @@ export function forwardStatusOf(accepted: number, tried: number): ForwardStatus 
   if (tried === 0 || accepted === 0) return 'failed'
   return accepted === tried ? 'forwarded' : 'partial'
 }
+
+// ── Forwarding addresses (the rows of mail_archive_routes an LCA admin or the President edits) ───────────────
+
+/** The domain of the association's own addresses: the only addresses that have a route. */
+export const ARCHIVE_DOMAIN = 'louisianachess.org'
+
+/** The most people one address may be passed on to, besides the shared inbox. */
+export const ROUTE_MAX_PEOPLE = 5
+
+/** The most addresses that may have a route. */
+export const ROUTES_MAX = 200
+
+/** The part of an LCA address before the @: letters, digits, dots, hyphens and underscores, starting and ending with a letter or digit. */
+const LOCAL_PART = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/
+
+/**
+ * A plain email address: one @, a name of the characters mail uses without quoting, a domain with at least one dot and no
+ * empty part. Deliberately stricter than the standard, so nothing odd is stored as somewhere to forward mail to.
+ */
+const EMAIL = /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/
+
+/**
+ * The full LCA address a typed address means: "president" or "President@LouisianaChess.org" is "president@louisianachess.org".
+ * Null for anything else: another domain, a +tag, a space, or an empty name.
+ */
+export function routeAddressOf(input: string): string | null {
+  const text = input.trim().toLowerCase()
+  const at = text.indexOf('@')
+  const local = at < 0 ? text : text.slice(0, at)
+  if (at >= 0 && text.slice(at + 1) !== ARCHIVE_DOMAIN) return null
+  return LOCAL_PART.test(local) && !local.includes('..') ? `${local}@${ARCHIVE_DOMAIN}` : null
+}
+
+/** The part before the @ of a route's address: its name, as the page and the activity log say it. */
+export const routeNameOf = (address: string): string => address.slice(0, address.indexOf('@'))
+
+/** Whether a text is an address mail may be passed on to: a plain email address (trimmed, any case), not at an LCA address. */
+export function isRouteDestination(input: string): boolean {
+  const text = input.trim().toLowerCase()
+  return text.length <= 254 && EMAIL.test(text) && !text.endsWith(`@${ARCHIVE_DOMAIN}`)
+}
+
+/** Why a typed address or person cannot be used, in words for the page; null when it can. */
+export function routeAddressProblem(input: string): string | null {
+  return routeAddressOf(input) ? null : `Write the part before the @ of an @${ARCHIVE_DOMAIN} address, such as "president": letters, digits, dots, hyphens and underscores.`
+}
+
+/** Why one person's address cannot be used, in words; null when it can. */
+export function routeDestinationProblem(input: string): string | null {
+  const text = input.trim().toLowerCase()
+  if (text.endsWith(`@${ARCHIVE_DOMAIN}`)) return `${input.trim()} is an @${ARCHIVE_DOMAIN} address. Mail passed on to it would come straight back here. Use the person's own email address.`
+  return isRouteDestination(input) ? null : `${input.trim() || 'An empty line'} is not an email address.`
+}
+
+/** The people typed in one box, one to a line or separated by commas, semicolons or spaces, each trimmed, lowercased and once. */
+export function splitPeople(text: string): string[] {
+  const seen = new Set<string>()
+  const people: string[] = []
+  for (const piece of text.split(/[\s,;]+/)) {
+    const person = piece.trim().toLowerCase()
+    if (person && !seen.has(person)) {
+      seen.add(person)
+      people.push(person)
+    }
+  }
+  return people
+}

@@ -430,6 +430,24 @@ export async function requireMailArchiveReader(
   return admin ? secondFactorMissing(request)! : jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
+/** The 403 the Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
+export const MAIL_ARCHIVE_EDIT_ONLY = 'Only an LCA admin or the President can change the forwarding addresses.'
+
+/**
+ * The people who may change the mail archive's forwarding addresses (PUT and DELETE /api/admin/mail-archive/routes): an LCA
+ * admin or the holder of the President seat, whatever their role, each with a second factor. Everything requireMailArchiveReader
+ * says still holds first (the Treasurer seat's holder, who may read, gets MAIL_ARCHIVE_EDIT_ONLY; anyone else 'Forbidden').
+ */
+export async function requireMailArchiveEditor(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireMailArchiveReader(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(env.DB, authed.member.id))) return authed
+  return errorResponse(MAIL_ARCHIVE_EDIT_ONLY, 403)
+}
+
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */
 export { LIST_MAILERS_ONLY }
 

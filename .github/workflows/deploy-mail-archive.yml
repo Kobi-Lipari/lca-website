@@ -1,0 +1,113 @@
+name: Deploy mail archive worker
+
+# Deploys workers/mail-archive (the lca-mail-archive Worker that keeps a copy of every message sent to an
+# @louisianachess.org address) whenever it or the shared code it imports from functions/utils or domain changes on main,
+# the same way deploy-worker.yml deploys lca-daily-emails, so nobody has to run a command. It is a sibling workflow, not a
+# second job of that one, so a problem here never holds up the daily emails and the other way round.
+#
+# Uses the same CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets as deploy-worker.yml and migrate-db.yml. The token
+# needs "Workers Scripts: Edit" (as for lca-daily-emails) and, so the bucket below can be created by this workflow,
+# "Workers R2 Storage: Edit" on the account. It needs no Email Routing permission: a Worker is deployed without any, and
+# the Email Routing rules that send mail to it are changed by a person in the Cloudflare dashboard (docs/runbook.md,
+# "Starting the mail archive"). Deploying the Worker changes nothing about mail until a rule points at it.
+#
+# If the token cannot create buckets the bucket step says so in a warning and the deploy that follows fails with
+# Cloudflare's own message; the owner then creates the bucket by hand (dashboard, R2, Create bucket, the name
+# lca-mail-archive, private, no public access) and re-runs this workflow from the Actions tab.
+#
+# When the same push also changes migrations/, the deploy waits for that push's run of migrate-db.yml and deploys only if
+# it succeeded, so the Worker never runs against tables that are not there yet (it needs migration 0111).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/mail-archive/**'
+      - 'functions/utils/**'
+      - 'domain/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mail-archive
+  cancel-in-progress: false
+
+# Reading the migration run's state needs actions: read.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: Deploy lca-mail-archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The whole history, so the push's changes can be listed below.
+          fetch-depth: 0
+
+      - name: Check the Cloudflare token is configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set. Add it under Settings → Secrets and variables → Actions, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Wait for this push's database migrations
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- migrations/)
+          else
+            # No earlier commit to compare with: treat the push as changing migrations.
+            changed=migrations/
+          fi
+          if [ -z "$changed" ]; then
+            echo "This push changes no migration; nothing to wait for."
+            exit 0
+          fi
+          echo "This push changes migrations; waiting for migrate-db.yml on $GITHUB_SHA."
+          for attempt in $(seq 1 90); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/migrate-db.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | if . == null then "none" else "\(.status) \(.conclusion // "")" end')
+            case "$state" in
+              "completed success") echo "The migrations were applied and checked."; exit 0 ;;
+              completed*) echo "::error::migrate-db.yml did not succeed for this push ($state), so the worker is not deployed. Fix the migration run, then run this workflow by hand."; exit 1 ;;
+            esac
+            echo "migrate-db.yml: $state"
+            sleep 20
+          done
+          echo "::error::migrate-db.yml did not finish within 30 minutes, so the worker is not deployed."
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Make sure the archive's bucket exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if npx wrangler r2 bucket info lca-mail-archive > /dev/null 2>&1; then
+            echo "The bucket lca-mail-archive is there."
+          elif npx wrangler r2 bucket create lca-mail-archive; then
+            echo "Created the bucket lca-mail-archive (private)."
+          else
+            echo "::warning::The bucket lca-mail-archive could not be found or created with this token. Create it in the Cloudflare dashboard (R2, Create bucket, name lca-mail-archive, no public access), then re-run this workflow."
+          fi
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --config workers/mail-archive/wrangler.toml

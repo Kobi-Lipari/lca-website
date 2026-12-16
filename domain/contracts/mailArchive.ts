@@ -7,7 +7,7 @@
 //
 // Response schemas are strict, like the other contracts.
 import { z } from 'zod'
-import { ARCHIVE_ID, ARCHIVE_PAGE_SIZE } from '../mail/archive'
+import { ARCHIVE_ID, ARCHIVE_PAGE_SIZE, ROUTE_MAX_PEOPLE, routeAddressProblem, routeAddressOf, routeDestinationProblem } from '../mail/archive'
 import { storedTimestampSchema } from './common'
 
 const forwardStatusSchema = z.enum(['pending', 'forwarded', 'partial', 'failed'])
@@ -47,6 +47,44 @@ export const mailArchiveListResponseSchema = z.strictObject({
   messages: z.array(mailArchiveItemSchema),
   addresses: z.array(z.string()),
   routes: z.array(mailArchiveRouteSchema),
+  /** Whether the reader may change the forwarding addresses: an LCA admin and the President seat's holder may, the Treasurer may only see them. */
+  canEdit: z.boolean(),
+})
+
+/**
+ * PUT /api/admin/mail-archive/routes: where an LCA address passes its mail on to, besides the shared inbox. `address` is the
+ * part before the @ of an @louisianachess.org address, or the whole address; `destinations` are the people's own email addresses,
+ * one to five, none twice, none at an LCA address (mail passed on to one would come straight back to the archive).
+ * Saves the one row, adding it or replacing what it had, and answers the whole list.
+ */
+export const mailArchiveRouteSaveRequestSchema = z.looseObject({
+  address: z.string({ error: 'Name the address.' }).trim().min(1, 'Name the address.').max(120, 'That address is too long.').superRefine((value, ctx) => {
+    const problem = routeAddressProblem(value)
+    if (problem) ctx.addIssue({ code: 'custom', message: problem })
+  }),
+  destinations: z.array(z.string({ error: 'Write the email address of a person.' }), { error: 'Name the people it is passed on to.' })
+    .min(1, 'Name at least one person, or remove the address instead.')
+    .max(ROUTE_MAX_PEOPLE, `Name at most ${ROUTE_MAX_PEOPLE} people for one address.`)
+    .superRefine((list, ctx) => {
+      const seen = new Set<string>()
+      list.forEach((value, index) => {
+        const problem = routeDestinationProblem(value)
+        if (problem) ctx.addIssue({ code: 'custom', message: problem, path: [index] })
+        const key = value.trim().toLowerCase()
+        if (!problem && seen.has(key)) ctx.addIssue({ code: 'custom', message: `${value.trim()} is written twice.`, path: [index] })
+        seen.add(key)
+      })
+    }),
+})
+
+/** DELETE /api/admin/mail-archive/routes: takes one address's row away, so its mail goes to the shared inbox alone. */
+export const mailArchiveRouteRemoveRequestSchema = z.looseObject({
+  address: z.string({ error: 'Name the address.' }).trim().min(1, 'Name the address.').max(120, 'That address is too long.').refine((v) => routeAddressOf(v) !== null, 'That is not an LCA address.'),
+})
+
+/** The answer to a save or a remove: every address that has a route now, in order. */
+export const mailArchiveRoutesResponseSchema = z.strictObject({
+  routes: z.array(mailArchiveRouteSchema),
 })
 
 /** One attachment named on the page; its content is only in the original file. */
@@ -75,6 +113,7 @@ export const mailArchiveMessageResponseSchema = z.strictObject({
   }),
 })
 
+export type MailArchiveRoute = z.infer<typeof mailArchiveRouteSchema>
 export type MailArchiveItem = z.infer<typeof mailArchiveItemSchema>
 export type MailArchiveListResponse = z.infer<typeof mailArchiveListResponseSchema>
 export type MailArchiveMessageResponse = z.infer<typeof mailArchiveMessageResponseSchema>

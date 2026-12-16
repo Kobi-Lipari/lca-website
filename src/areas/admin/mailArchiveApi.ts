@@ -4,9 +4,9 @@
 // read only, for an LCA admin, the President seat's holder or the Treasurer seat's holder, each with the second sign-in step
 // (functions/api/admin/mail-archive*). The answers' types are the contracts' (domain/contracts/mailArchive.ts).
 import { ApiError, authHeaders, handleResponse } from '@/lib/http'
-import type { MailArchiveItem, MailArchiveListResponse, MailArchiveMessageResponse } from '@domain/contracts/mailArchive'
+import type { MailArchiveItem, MailArchiveListResponse, MailArchiveMessageResponse, MailArchiveRoute } from '@domain/contracts/mailArchive'
 
-export type { MailArchiveItem, MailArchiveListResponse, MailArchiveMessageResponse }
+export type { MailArchiveItem, MailArchiveListResponse, MailArchiveMessageResponse, MailArchiveRoute }
 
 /** What the list's filters hold; an empty text is no filter. Days are "2026-12-01". */
 export interface MailArchiveFilters {
@@ -55,4 +55,29 @@ export async function downloadArchivedMessage(id: string): Promise<{ blob: Blob;
   if (!response.ok) await handleResponse(response)
   const named = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
   return { blob: await response.blob(), filename: named ? named[1] : `lca-mail-${id.slice(0, 12)}.eml` }
+}
+
+/** The words of a refused save: the server's message for each field that failed, or its one error. */
+export function routeProblemWords(error: unknown): string {
+  if (error instanceof ApiError) {
+    const fields = typeof error.body === 'object' && error.body !== null ? (error.body as { fields?: unknown }).fields : undefined
+    if (fields && typeof fields === 'object') {
+      const messages = [...new Set(Object.values(fields as Record<string, unknown>).filter((m): m is string => typeof m === 'string'))]
+      if (messages.length > 0) return messages.join(' ')
+    }
+    return error.message
+  }
+  return error instanceof Error ? error.message : 'The change could not be saved.'
+}
+
+/** Saves one forwarding address, adding it or replacing its people; answers every address that has a row now. */
+export async function saveForwarding(address: string, destinations: string[]): Promise<MailArchiveRoute[]> {
+  const response = await fetch('/api/admin/mail-archive/routes', { method: 'PUT', headers: await authHeaders(), body: JSON.stringify({ address, destinations }) })
+  return (await handleResponse<{ routes: MailArchiveRoute[] }>(response)).routes
+}
+
+/** Takes one forwarding address's row away; answers every address that has a row now. */
+export async function removeForwarding(address: string): Promise<MailArchiveRoute[]> {
+  const response = await fetch('/api/admin/mail-archive/routes', { method: 'DELETE', headers: await authHeaders(), body: JSON.stringify({ address }) })
+  return (await handleResponse<{ routes: MailArchiveRoute[] }>(response)).routes
 }
