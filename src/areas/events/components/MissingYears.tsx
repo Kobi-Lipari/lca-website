@@ -8,6 +8,7 @@
 import { useId, useState, type FormEvent } from 'react'
 
 import { submitContact } from '@/lib/api'
+import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 
 const FIELD = 'h-11 w-full rounded-md border bg-background px-3 text-sm text-ink'
 
@@ -20,15 +21,23 @@ export function MissingYears() {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [why, setWhy] = useState('The message did not go through. Try again in a moment.')
 
+  const spam = useFormSpamCheck()
+
   async function send(event: FormEvent) {
     event.preventDefault()
+    if (spam.hold) {
+      setWhy(spam.hold)
+      setState('failed')
+      return
+    }
     setState('sending')
     try {
-      await submitContact({ name: name.trim(), email: email.trim(), subject: 'Missing champion years', body: body.trim(), source: 'missing-years' })
+      await submitContact({ name: name.trim(), email: email.trim(), subject: 'Missing champion years', body: body.trim(), source: 'missing-years', token: spam.token })
       setState('sent')
     } catch (e) {
       // The server's own words for a refusal, such as the hour's limit; a network failure gets ours.
       if (e instanceof Error && e.message) setWhy(e.message)
+      spam.renew()
       setState('failed')
     }
   }
@@ -62,6 +71,7 @@ export function MissingYears() {
                 <textarea id={`${id}-body`} required rows={4} value={body} onChange={(e) => setBody(e.target.value)}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm text-ink" />
               </div>
+              {spam.widget}
               <div>
                 <button type="submit" disabled={state === 'sending'}
                   className="inline-flex min-h-11 items-center rounded-md bg-brand-navy px-5 text-sm font-semibold text-white disabled:opacity-60">
