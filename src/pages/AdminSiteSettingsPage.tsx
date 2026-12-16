@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
+import { SponsorsSettings } from '@/areas/admin/SponsorsSettings'
 import { PageNotesPanel } from '@/areas/admin/components/PageNotesPanel'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
@@ -359,6 +360,7 @@ export function AdminSiteSettingsPage() {
             </section>
           )}
 
+          {FEATURES.sponsors && <SponsorsSettings />}
           {data.pageNotes && <PageNotesPanel notes={data.pageNotes} busy={busy} when={when} onSave={(name, value) => void saveNote(name, value)} />}
 
           <section aria-labelledby="settings-log" className="space-y-2">
