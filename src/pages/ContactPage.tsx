@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
@@ -109,6 +110,8 @@ export function ContactPage() {
     setProblems((now) => (now.some((p) => p.field === field) ? now.filter((p) => p.field !== field) : now))
   }
 
+  const spam = useFormSpamCheck()
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const found = findProblems()
@@ -118,13 +121,19 @@ export function ContactPage() {
       focusField(found[0].field)
       return
     }
+    if (spam.hold) {
+      setStatus('error')
+      setError(spam.hold)
+      return
+    }
     setStatus('sending')
     setError(null)
     try {
-      await submitContact(form)
+      await submitContact({ ...form, token: spam.token })
       setStatus('success')
       setForm({ name: '', email: '', subject: '', body: '', seatRef: '' })
     } catch {
+      spam.renew()
       setStatus('error')
       setError('That message didn\u2019t send. Check your connection and try again.')
     }
@@ -201,6 +210,7 @@ export function ContactPage() {
                   <FieldError field="body" problems={problems} />
                 </div>
                 <div>
+                  {spam.widget}
                   {/* Above the send button, so a failure is in sight wherever the button is, and read out when it comes. */}
                   <SendFailure>{error}</SendFailure>
                   <Button type="submit" className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)} disabled={status === 'sending'}>

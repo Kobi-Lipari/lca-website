@@ -71,6 +71,12 @@ export interface Env {
    * before the first public form goes on. Without it every form that checks refuses in words.
    */
   TURNSTILE_SECRET_KEY?: string
+  /**
+   * The spam check's public site key, the same value the page is built with. Here it is the switch for the Contact
+   * and Website help forms (functions/utils/spamCheck.ts, verifyFormSpamCheck): while it is empty or unset those two
+   * endpoints do not ask for a token; once it is set they do, and TURNSTILE_SECRET_KEY must be set beside it.
+   */
+  VITE_TURNSTILE_SITE_KEY?: string
 }
 
 export interface MemberRow {

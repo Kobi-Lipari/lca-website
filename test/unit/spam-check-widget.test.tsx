@@ -158,7 +158,8 @@ describe('where the provider\'s address is', () => {
     // The contact relay's form (WS09 step 26) is the one importer, inside the club page's own chunk, never the main script.
     // Moved at WS09 step 28: the Suggest an update sheet draws it too, in its own chunk, fetched when it first opens.
     // Moved at WS09 step 30: the form of Suggest a club and Start a club draws it too, in its page's own chunk.
-    expect(site.filter((f) => /components\/SpamCheck['"]|['"]\.\/SpamCheck['"]/.test(read(f))).sort()).toEqual(['src/areas/clubs/components/ContactRelayForm.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx'])
+    expect(site.filter((f) => /components\/SpamCheck['"]|['"]\.\/SpamCheck['"]/.test(read(f))).sort()).toEqual(['src/areas/clubs/components/ContactRelayForm.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/components/forms/FormSpamCheck.tsx'])
+    // Moved by the spam check on the public ticket forms: the Contact, Website help, Missing years and Ask a person forms draw it through FormSpamCheck, in their own pages' chunks.
     expect(read('index.html')).not.toContain('challenges.cloudflare.com')
   })
 })

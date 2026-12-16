@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react'
 import { FEATURES } from '@/lib/features'
 import type { NextMeeting } from '@domain/settings/nextMeeting'
 import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
+import type { PublicSponsors } from '@domain/settings/sponsors'
 import type { PageNoteName } from '@domain/settings/pageNotes'
 
 export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
@@ -39,7 +40,7 @@ export function isSiteSettingsAnswer(answer: unknown): answer is PublicSiteSetti
 }
 
 function ask(): void {
-  if (asked || !(FEATURES.siteSettings || FEATURES.governanceTidy) || typeof fetch !== 'function') return
+  if (asked || !(FEATURES.siteSettings || FEATURES.governanceTidy || FEATURES.sponsors) || typeof fetch !== 'function') return
   asked = true
   const done = () => {
     settled = true
@@ -146,6 +147,16 @@ export function useNextMeeting(): { state: 'loading' | 'ready'; meeting: NextMee
   const done = useSyncExternalStore(subscribe, settledSnapshot, settledSnapshot)
   if (!FEATURES.governanceTidy) return { state: 'ready', meeting: null }
   return { state: done ? 'ready' : 'loading', meeting: read?.nextMeeting ?? null }
+}
+
+/**
+ * The active sponsors and the panel's timings (sponsors), or null: while the switch is off, until the first read ends,
+ * when the answer has none (no sponsor is active) and when it could not be read. Then the panel is the event card alone.
+ */
+export function useSponsors(): PublicSponsors | null {
+  const read = useSiteSettingsRead()
+  if (!FEATURES.sponsors) return null
+  return read?.sponsors ?? null
 }
 
 /**

@@ -3,6 +3,7 @@
 // sign-in step only, and GET /api/site-settings, what the site's pages need to know, for anyone. The names, the words
 // and the rule for whether a setting is on are in domain/settings/siteSettings.ts.
 import { z } from 'zod'
+import { publicSponsorsSchema } from './sponsors'
 import { PAGE_NOTE_GROUPS, PAGE_NOTE_NAMES } from '../settings/pageNotes'
 import { MAX_CHOSEN_EVENTS, MAX_REASON, PER_EVENT_VALUES, SETTING_NAMES, SWITCH_VALUES } from '../settings/siteSettings'
 
@@ -115,6 +116,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   live: perEvent,
   /** The next annual meeting, or null when none is set; left out while governanceTidy is off. */
   nextMeeting: nextMeetingSchema.nullable().optional(),
+  /** The active sponsors and the panel's timings; left out while sponsors is off and when no sponsor is active. */
+  sponsors: publicSponsorsSchema.optional(),
   /** The page notes, each empty when not set. */
   pageNotes: publicPageNotesSchema.optional(),
 })

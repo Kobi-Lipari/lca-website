@@ -71,8 +71,9 @@ describe('wrangler.toml: production', () => {
     expect(worker.r2_buckets).toBeUndefined()
   })
 
-  it('has the ten [vars] keys the preview block repeats', () => {
-    expect(Object.keys(config.vars)).toHaveLength(10)
+  it('has the eleven [vars] keys the preview block repeats', () => {
+    // Ten until the spam check's public site key (VITE_TURNSTILE_SITE_KEY) was added.
+    expect(Object.keys(config.vars)).toHaveLength(11)
   })
 })
 

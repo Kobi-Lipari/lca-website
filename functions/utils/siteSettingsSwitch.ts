@@ -41,3 +41,11 @@ export const TD_CONSOLE_ON = false
  * answer leaves the setting out and nothing reads its row. test/unit/site-settings-switch.test.ts holds the two equal.
  */
 export const GOVERNANCE_TIDY_ON = true
+
+/**
+ * The server's copy of sponsors in src/lib/features.ts: the "Sponsors" group on Admin's Site settings page (GET and PUT
+ * /api/admin/site-settings/sponsors) and the sponsors part of the answer GET /api/site-settings gives. Unset, the admin
+ * route answers 404, the public answer carries no sponsors and nothing reads the row. test/unit/site-settings-switch.test.ts
+ * holds the two equal.
+ */
+export const SPONSORS_ON = false
