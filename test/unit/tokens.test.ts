@@ -788,7 +788,11 @@ describe('focus and motion under the new look', () => {
     const back = rules.filter((r) => r.decls.get('outline-color') === 'var(--focus)')
     expect(back).toHaveLength(1)
     expect(back[0].within).toBe('')
-    expect(back[0].selectors).toEqual(gold.selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible')))
+    // The popover menu, and the surface-ground view buttons that end the tournaments filter row.
+    expect(back[0].selectors).toEqual([
+      ...gold.selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible')),
+      ...gold.selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-surface :focus-visible')),
+    ])
     // One class more than the gold rule, and after it, so it wins inside the menu.
     for (const s of back[0].selectors) expect(specificity(s), s).toBe(specificity(gold.selectors[0]) + 1)
     expect(back[0].order).toBeGreaterThan(gold.order)

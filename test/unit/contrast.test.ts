@@ -240,7 +240,11 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       ':root[data-look="new"] [data-ground="dark"] :focus-visible',
     ]])
     const back = rules.filter((r) => r.decls.get('outline-color') === 'var(--focus)')
-    expect(back.map((r) => r.selectors)).toEqual([gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible'))])
+    // The popover menu, and the surface-ground view buttons that end the tournaments filter row, take the look's own ring back.
+    expect(back.map((r) => r.selectors)).toEqual([[
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible')),
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-surface :focus-visible')),
+    ]])
     // The chrome's rules come after both, and set no colour outright, so the band rule keeps the heroes' ring.
     const chrome = rules.filter((r) => r.selectors.some((s) => s.includes('[data-ring-ground')))
     for (const r of chrome) expect(r.order).toBeGreaterThan(back[0].order)

@@ -21,7 +21,7 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
   const settings = await readSiteSettings(context.env.DB)
-  const on = (name: 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram') => switchOn(name, buildSwitch(name), settings.stored[name])
+  const on = (name: 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram' | 'tournamentResults') => switchOn(name, buildSwitch(name), settings.stored[name])
   const perEvent = (name: 'eventDayCard' | 'live') => {
     if (!buildSwitch(name)) return { value: 'off', events: [] }
     const { value, events } = currentValue(settings, name)
@@ -32,6 +32,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     memberImport: on('memberImport'),
     feedStaleNote: on('feedStaleNote'),
     instagram: on('instagram'),
+    tournamentResults: on('tournamentResults'),
     eventDayCard: perEvent('eventDayCard'),
     live: perEvent('live'),
   }

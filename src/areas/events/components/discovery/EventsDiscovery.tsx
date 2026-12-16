@@ -1,9 +1,9 @@
 // src/areas/events/components/discovery/EventsDiscovery.tsx
 //
 // The new Tournaments page (WS04, behind newTournaments): one list with four
-// views. The page band holds Upcoming · Results, the view switcher and the
-// search box; under it the one filter-and-sort line, the info note, and the
-// view, with the rail or the preview in one 400px column beside it at 1280px
+// views. The page band holds the one search-and-filter line, which ends in the
+// view buttons (and the Results button while Site settings show it); under it
+// the view, with the rail or the preview in one 400px column beside it at 1280px
 // and wider. Every choice lives in the address bar, so back and forward
 // restore it and the address is the link: there is no "Copy link" control.
 // Keyboard: J and K move through the rows, Esc closes the preview and returns
@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { usePageMeta } from '@/hooks/usePageTitle'
+import { useResultsButton } from '@/lib/siteSettings'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
@@ -24,7 +25,6 @@ import { MapView } from './MapView'
 import { PreviewPane } from './PreviewPane'
 import { Rail } from './Rail'
 import { TableView } from './TableView'
-import { TabSwitcher, ViewSwitcher } from './ViewSwitcher'
 import { eventKey, feedAddress } from './eventsView'
 import { allPageFiltersOff, keepsRow, needsOutsideStates, pageQueryString, parsePageQuery, type PageQuery } from './pageQuery'
 import { useEvents } from './useEvents'
@@ -76,6 +76,7 @@ export function EventsDiscovery() {
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => parsePageQuery(params), [params])
   const query = page.events
+  const resultsOn = useResultsButton()
   const filters = page.filters
   // The day the Results tab reaches back from; read once, so the request does not change under the page.
   const [todayDay] = useState(() => centralDay(Date.now()))
@@ -164,7 +165,7 @@ export function EventsDiscovery() {
         trail={pageTrail('tournaments')}
         subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
       >
-        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} />
+        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} onView={(view) => go({ ...query, view })} resultsOn={resultsOn} />
       </PageHero>
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6" aria-busy={loading}>
@@ -176,14 +177,6 @@ export function EventsDiscovery() {
           </div>
         ) : (
           <>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <TabSwitcher
-                tab={query.tab}
-                upcomingCount={count}
-                onChange={(tab) => go({ ...query, tab, when: 'any', from: null, to: null, view: tab === 'results' ? 'list' : query.view, event: null })}
-              />
-              {query.tab === 'upcoming' && <ViewSwitcher view={query.view} onChange={(view) => go({ ...query, view })} />}
-            </div>
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (
@@ -208,7 +201,7 @@ export function EventsDiscovery() {
                       : 'hidden xl:block'
                   }
                 >
-                  {preview ?? <Rail />}
+                  {preview ?? <Rail resultsOn={resultsOn} />}
                   {feedHref && <div className="mt-4 hidden xl:block"><FeedBlock href={feedHref} /></div>}
                 </div>
               )}
