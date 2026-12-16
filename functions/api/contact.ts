@@ -14,6 +14,7 @@ import {
   parseJsonBody,
 } from '../utils/response'
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
+import { verifyFormSpamCheck } from '../utils/spamCheck'
 import { limit } from '../utils/rateLimit'
 import { CONTACT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
 
@@ -28,6 +29,8 @@ interface ContactBody {
   body: string
   /** Seat slug from /contact?to=… — unknown values fall back to general. */
   seatRef?: string | null
+  /** The spam check's token; only read while the site key is set. */
+  token?: unknown
   /** 'missing-years' marks a message from the Champions tab's card, which is counted per place. */
   source?: string | null
 }
@@ -40,6 +43,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {
     return errorResponse('All fields are required', 400)
   }
+
+  // The spam check, when the site key is set: before a count is kept, a ticket opened or a mail sent.
+  const notPerson = await verifyFormSpamCheck(context.env, body.token, context.request)
+  if (notPerson) return notPerson
 
   // The Missing years card on the Champions tab is public and sends the same general message, so its use is counted by place.
   if (body.source === 'missing-years') {

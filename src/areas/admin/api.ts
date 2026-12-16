@@ -29,6 +29,8 @@ export async function submitContact(data: {
   seatRef?: string
   /** 'missing-years' for the Champions tab's card, which the server counts per place. */
   source?: 'missing-years'
+  /** The spam check's token; sent only when the site is built with a site key. */
+  token?: string
 }): Promise<{ ticketId: string; routedTo: string | null }> {
   const response = await fetch('/api/contact', {
     method: 'POST',
@@ -65,6 +67,8 @@ export async function createSupportTicket(data: {
   email: string
   subject: string
   body: string
+  /** The spam check's token; sent only when the site is built with a site key. */
+  token?: string
 }): Promise<{ ticketId: string }> {
   // authHeaders (not bare Content-Type): logged-in creators get their
   // member_id bound to the ticket, which is what lets them open it later.

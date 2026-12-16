@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { useAuth } from '@/contexts/auth-context'
 import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
 import { cn } from '@/lib/utils'
@@ -55,6 +56,9 @@ export function SupportPage() {
   const [ticketError, setTicketError] = useState<string | null>(null)
   const [replyBody, setReplyBody] = useState('')
   const [sending, setSending] = useState(false)
+  const spam = useFormSpamCheck()
+  // Words for a ticket that was not opened while the spam check is on; with it off the form is silent, as it always was.
+  const [createError, setCreateError] = useState<string | null>(null)
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'sending' | 'success'>('idle')
 
   const loading = !!user && ticketsFor !== user.id
@@ -125,9 +129,14 @@ export function SupportPage() {
 
   async function handleCreateTicket(e: React.FormEvent) {
     e.preventDefault()
+    if (spam.hold) {
+      setCreateError(spam.hold)
+      return
+    }
+    setCreateError(null)
     setSending(true)
     try {
-      await createSupportTicket(form)
+      await createSupportTicket({ ...form, token: spam.token })
       setSubmitStatus('success')
       if (user) {
         const data = await getMyTickets()
@@ -135,6 +144,10 @@ export function SupportPage() {
       }
     } catch {
       // Keep the current list rather than blanking it on a transient failure.
+      if (spam.enabled) {
+        spam.renew()
+        setCreateError('That ticket was not opened. Check your connection, then send it again.')
+      }
     } finally {
       setSending(false)
     }
@@ -392,6 +405,8 @@ export function SupportPage() {
                   required
                 />
               </div>
+              {spam.widget}
+              {createError && <p role="alert" className="text-sm font-semibold text-destructive">{createError}</p>}
               <Button
                 type="submit"
                 className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)}

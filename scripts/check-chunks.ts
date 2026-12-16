@@ -27,8 +27,8 @@ import { pathToFileURL } from 'node:url'
 export const MAX_PRELOAD_LINKS = 28
 /** The most files the first script reaches through static imports, itself included (26 with the groups set, 44 with none). */
 export const MAX_ENTRY_FILES = 28
-/** The most files the build may write under assets/, of every kind (350 for the site build, 357 for the accessibility builds, 377 with no groups; one more, 376, for the page names and descriptions table, src/lib/pageNames.ts, which every page reads; one more, 377, for the List icon the Tournaments view buttons draw). */
-export const MAX_ASSET_FILES = 377
+/** The most files the build may write under assets/, of every kind (350 for the site build, 357 for the accessibility builds, 377 with no groups; one more, 376, for the page names and descriptions table, src/lib/pageNames.ts, which every page reads; one more, 377, for the List icon the Tournaments view buttons draw; one more, 378, for the spam check the public forms share). */
+export const MAX_ASSET_FILES = 378
 /** How far into the page the browser looks for the charset. */
 export const CHARSET_WINDOW = 1024
 
