@@ -18,7 +18,7 @@ import { loadMap } from '../../scripts/codemods/semantic-colours'
 import { GOLD_ALLOWLIST, GOLD_BADGE_ALLOWLIST, WS02_GOLD } from './fixtures/goldAllowlist'
 
 const ROOT = join(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const spec = readFileSync(join(ROOT, 'docs/redesign/REDESIGN_SPEC.md'), 'utf8')
 
 const BANNED = /\b(slice|builder|scout|planner|recorder|manifest|subagent|workflow)\b|the lead/i

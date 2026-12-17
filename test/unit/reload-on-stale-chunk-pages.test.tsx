@@ -453,7 +453,7 @@ describe('what each import the site makes on demand meets when its file is gone'
   })
 
   it('the WS02 record names each import a handler catches for itself, since the first reload in a tab comes before that handler', () => {
-    const ws02 = between(read('REDESIGN_STATUS.md'), '## WS02: Information architecture and navigation', '\n## WS03:')
+    const ws02 = between(read('docs/history/REDESIGN_STATUS-2026-11-18.md'), '## WS02: Information architecture and navigation', '\n## WS03:')
     expect(ws02).not.toBe('')
     for (const c of CAUGHT_BY_THEIR_CALLER) {
       expect(c.names.some((name) => ws02.includes(`\`${name}\``)), `the WS02 section names ${c.names.join(' or ')}`).toBe(true)

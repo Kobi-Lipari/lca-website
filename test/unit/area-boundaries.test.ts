@@ -210,7 +210,7 @@ describe('what the rules raise today is the listed follow-ups, now none', () => 
   }, 60_000)
 
   it('lists each of them under Follow-ups in REDESIGN_STATUS.md', () => {
-    const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+    const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
     const entry = (start: string) => {
       const lines = status.split('\n')
       const at = lines.findIndex((l) => l.startsWith(start))

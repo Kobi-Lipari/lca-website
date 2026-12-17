@@ -157,7 +157,7 @@ describe('what leaving a stylesheet alone relies on', () => {
     const imports = sourceFiles().flatMap((path) => [...read(path).matchAll(STYLESHEET)].map((m) => `${path}: ${m[2]}`))
     expect(
       imports.sort(),
-      'A new stylesheet import: if it loads with a page on demand, the stale-tab reload leaves its failure alone and a stale tab meets the error screen on that page. Load it as src/lib/scopeStylesheets.ts loads the looks\' stylesheets, or let src/lib/reloadOnStaleChunk.ts reload for it, with a test; see the follow-up "Stylesheets loaded with a page (WS02 step 1)" in REDESIGN_STATUS.md. Then add it here.',
+      'A new stylesheet import: if it loads with a page on demand, the stale-tab reload leaves its failure alone and a stale tab meets the error screen on that page. Load it as src/lib/scopeStylesheets.ts loads the looks\' stylesheets, or let src/lib/reloadOnStaleChunk.ts reload for it, with a test; see the follow-up "Stylesheets loaded with a page (WS02 step 1)" in docs/history/REDESIGN_STATUS-2026-11-18.md. Then add it here.',
     ).toEqual([
       'src/lib/scopeStylesheets.ts: @/styles/themes/heritage.css',
       'src/lib/scopeStylesheets.ts: @/styles/themes/live.css',

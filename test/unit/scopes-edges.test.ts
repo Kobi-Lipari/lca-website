@@ -40,7 +40,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 const matrix = read('test/a11y/scopes.spec.ts')
 const app = read('src/App.tsx')
 const seed = read('scripts/seed/fixtures.sql')
-const status = read('REDESIGN_STATUS.md')
+const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
 const statusLines = status.split('\n')
 
 /** The text of a constant in the matrix, from its name to the bracket that closes its value. */
