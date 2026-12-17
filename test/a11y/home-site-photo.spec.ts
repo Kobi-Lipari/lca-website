@@ -70,6 +70,9 @@ async function open(page: Page, kind: keyof typeof KINDS, size: { width: number;
 
 /** The least contrast of any line of words in the top, from a screenshot taken with the words hidden. */
 async function worstContrast(page: Page): Promise<Array<{ text: string; ratio: number }>> {
+  // A tall window, so the phone's fixed tab bar sits far under the top and never over the trust strip in the screenshot.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 2000 })
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const lines = await page.evaluate(() => {
     const SELECTORS = ['h1', '[data-slot="home-top"] h1 + p', '[data-slot="home-hero-search"] input', '[data-slot="home-top-chips"] a span', '[data-slot="glass-panel"] p', '[data-slot="glass-panel"] h2', '[data-slot="home-trust-line"] li span', '[data-slot="home-trust-line"] li b']
     const out: Array<{ text: string; color: string; rects: Array<[number, number, number, number]> }> = []
