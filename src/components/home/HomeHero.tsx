@@ -27,6 +27,7 @@ import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
 import heroWebp1024 from '@/assets/generated/LCA_Slide_3-1024.webp'
+import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { navEntry } from '@/lib/nav'
@@ -347,7 +348,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       {site ? (
         <SitePhotoImage
           photo={site}
-          sizes="100vw"
+          sizes={HERO_PICTURE_SIZES}
           decorative
           priority
           className={photo || look ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : 'absolute inset-0 -z-20 size-full object-cover'}
@@ -360,7 +361,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           fallback={heroWebp1024}
           width={2048}
           height={1536}
-          sizes="100vw"
+          sizes={HERO_PICTURE_SIZES}
           alt=""
           priority
           className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
