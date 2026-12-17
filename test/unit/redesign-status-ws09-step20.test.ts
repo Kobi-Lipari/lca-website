@@ -173,8 +173,9 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the block', () => {
     for (const piece of ['No file the mail stream holds is touched', '`src/App.tsx`', '`src/lib/features.ts`', '`test/unit/contracts-pending.ts`', ...HELD.map((f) => `\`${f}\``)]) {
       expect(beyond, piece).toContain(piece)
     }
+    // clubPageHeader, the standard page header on a club page, is the one later name that starts with clubPage and is allowed in features.ts.
     for (const file of [...HELD, 'src/App.tsx', 'src/lib/features.ts', 'test/unit/contracts-pending.ts', 'functions/utils/clubs/publicAnswer.ts', 'functions/utils/events/publicAnswer.ts']) {
-      expect(read(file), file).not.toMatch(/clubPage(?!sOn\b)|getClubPage|authorLine|nearestClubs|clubPageSections/)
+      expect(read(file), file).not.toMatch(/clubPage(?!sOn\b|Header\b)|getClubPage|authorLine|nearestClubs|clubPageSections/)
     }
   })
 })

@@ -29,6 +29,13 @@
 // club meets leaves the cover for When and where, as Club-G draws a club with
 // a photo.
 //
+// With clubPageHeader on, the page's own header is the site's standard page
+// header (PageHero, drawn by the page: the logo plate, the trail, the club's
+// name as the h1 and the city line), so the cover draws none of the colour
+// band, the name or the line. What stays, under that header, is the club's
+// photo when it has one, the tile with the club's logo or initials, Follow and
+// the three buttons with their status, in the same words as before.
+//
 // Drawn in the club editor's preview column (compact), the cover is smaller,
 // the name is words rather than a heading, and there are no buttons.
 import { FollowStar } from '@/areas/live'
@@ -52,7 +59,7 @@ const SQUARES = {
 const PHOTO_COVER = { width: 1440, height: 340 } as const
 
 export function ClubCover({
-  club, photo = null, compact = false, headingRef, said = '', say, place = null,
+  club, photo = null, compact = false, headingRef, said = '', say, place = null, inHeader = false,
 }: {
   club: ClubPageResponse['club']
   /** How the club meets. The cover no longer draws it: it is said once, in When and where, and callers may still pass it. */
@@ -69,6 +76,8 @@ export function ClubCover({
   say?: (words: string) => void
   /** The club's first place with a point: Directions to it is drawn beside Contact the club (the phone has no bar of its own for it). */
   place?: PlacePoint | null
+  /** The page draws the standard page header (clubPageHeader): no colour band, name or city line here. */
+  inHeader?: boolean
 }) {
   const initials = clubInitials(club.name)
   const logo = club.logo && club.logo.startsWith('/') && !club.logo.startsWith('//') ? club.logo : null
@@ -88,18 +97,18 @@ export function ClubCover({
             className="size-full object-cover object-center"
           />
         </div>
-      ) : (
+      ) : inHeader ? null : (
         <div aria-hidden="true" className={cn('relative overflow-hidden', compact ? 'h-16' : 'h-[200px] @3xl:h-[260px]')} style={{ backgroundColor: club.color }}>
           <div className="absolute inset-y-0 right-0 w-2/3" style={SQUARES} />
         </div>
       )}
       <div className={cn('mx-auto max-w-6xl', compact ? 'px-3' : 'px-4 sm:px-6')}>
-        <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4 @xl:flex-row @xl:items-start @xl:gap-6')}>
+        <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4 @xl:flex-row @xl:items-start @xl:gap-6', inHeader && 'pb-4')}>
           <div
             aria-hidden="true"
             className={cn(
               'relative flex shrink-0 items-center justify-center overflow-hidden bg-surface font-bold text-ink shadow-lg ring-1 ring-hairline',
-              compact ? '-mt-7 size-14 rounded-xl text-xl' : '-mt-12 size-24 rounded-[18px] text-[40px] leading-none',
+              compact ? '-mt-7 size-14 rounded-xl text-xl' : cn(inHeader ? 'mt-6' : '-mt-12', 'size-24 rounded-[18px] text-[40px] leading-none'),
             )}
           >
             {logo ? (
@@ -109,17 +118,17 @@ export function ClubCover({
               </span>
             ) : initials}
           </div>
-          <div className={cn('min-w-0 flex-1', !compact && '@xl:pt-4')}>
-            {compact ? (
+          <div className={cn('min-w-0 flex-1', !compact && '@xl:pt-4', inHeader && !compact && '@xl:self-center @xl:pt-6')}>
+            {inHeader && !compact ? null : compact ? (
               <p className="break-words text-lg font-bold text-ink">{club.name}</p>
             ) : (
               <h1 ref={headingRef} tabIndex={-1} className="break-words text-3xl font-bold tracking-tight text-ink outline-none @3xl:text-[44px] @3xl:leading-[1.05]">
                 {club.name}
               </h1>
             )}
-            <p className={cn('break-words text-ink', compact ? 'mt-1 text-sm' : 'mt-2 text-lg')}>{line}</p>
+            {!(inHeader && !compact) && <p className={cn('break-words text-ink', compact ? 'mt-1 text-sm' : 'mt-2 text-lg')}>{line}</p>}
             {!compact && (
-              <div className="mt-3">
+              <div className={inHeader ? '' : 'mt-3'}>
                 <FollowStar kind="club" targetKey={club.id} name={club.name} showWord />
               </div>
             )}
