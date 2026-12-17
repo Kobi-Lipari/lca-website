@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustVariant } from '@/components/home/TrustSide'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, GLASS_C_PANEL, chipSpan, fadeFor, type GlassOption, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -270,8 +270,6 @@ export interface HomeTopProps {
   look?: boolean
   /** A wide layout of the trust line to compare (split, picker or centered), read from the page's address only while heroLook is on. */
   trustVariant?: TrustVariant
-  /** A phone look for the search field and chips to compare (a, b or c), read from the page's address only while heroLook is on. */
-  glass?: GlassOption
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
   /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
@@ -286,7 +284,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, glass, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
   const read = useSponsors()
   const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
@@ -300,7 +298,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   const headline = (
-          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[28px]')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[28px] min-[901px]:mb-5')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
             {look ? HERO_LOOK_WORDS.headline : 'Find your next game in Louisiana.'}
           </h1>
   )
@@ -309,20 +307,20 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
           </p>
   )
-  const search = <HomeHeroSearch round={look} glass={glass} />
+  const search = <HomeHeroSearch round={look} />
   const chips = (
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
             {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
-            <ul className="m-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
+            <ul className={look ? 'm-0 mt-2 min-[901px]:mt-4 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1' : 'm-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1'}>
               {lighter ? LIGHTER_CHIPS.map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
                     <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
-                      <span className={chipSpan(look, glass)} style={{ border: hairline(0.4) }}>{chip.label}</span>
+                      <span className={chipSpan(look)} style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </button>
                   ) : (
                     <Link to={chipAddress(chip.filters)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
-                      <span className={chipSpan(look, glass)} style={{ border: hairline(0.4) }}>{chip.label}</span>
+                      <span className={chipSpan(look)} style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </Link>
                   )}
                 </li>
@@ -330,7 +328,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
                   <Link to={chipAddress(chip.filters)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white'} style={{ color: '#FFFFFF' }}>
-                    <span className={chipSpan(look, glass)} style={{ border: hairline(0.4) }}>{chip.label}</span>
+                    <span className={chipSpan(look)} style={{ border: hairline(0.4) }}>{chip.label}</span>
                   </Link>
                 </li>
               ))}
@@ -354,10 +352,10 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
         className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
         style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${look ? HERO_LOOK_BAND : HERO_PHOTO_BAND}px` } : look ? { ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px` } : { filter: 'brightness(0.6) saturate(0.85)' }}
       />
-      <div aria-hidden="true" className={photo || look ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? HERO_PHOTO_SHADE : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      <div aria-hidden="true" className={photo || look ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? (look ? HERO_LOOK_PHOTO_SHADE : HERO_PHOTO_SHADE) : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
       {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
-      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: fadeFor(glass, false) }} />}
-      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: fadeFor(glass, true) }} />}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_LIGHT }} />}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_DARK }} />}
       <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'min-[901px]:py-[65px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
         <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
@@ -370,7 +368,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
           {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{headline}{line}</div> : <>{headline}{line}</>}
-          {glass === 'c' ? <div className={GLASS_C_PANEL}>{search}{chips}</div> : <>{search}{chips}</>}
+          {search}{chips}
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} />
       </div>
@@ -386,13 +384,6 @@ function trustOption(): TrustVariant | undefined {
   return v === 'split' || v === 'picker' || v === 'centered' ? v : undefined
 }
 
-/** The phone look for the search field and chips named in the address (?heroGlass=a, b or c), and only while heroLook is on, so the page as it ships never reads it. */
-function glassOption(): GlassOption | undefined {
-  if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
-  const v = new URLSearchParams(window.location.search).get('heroGlass')
-  return v === 'a' || v === 'b' || v === 'c' ? v : undefined
-}
-
 /**
  * The hero. With homeTopV2 on, the new top section; the trust line on its photo reads `figures` when the page
  * hands it the lists it has already loaded, and fetches its own when it does not.
@@ -400,7 +391,7 @@ function glassOption(): GlassOption | undefined {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} glass={glassOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (

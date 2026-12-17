@@ -9,6 +9,7 @@ import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { SearchCombobox } from '@/components/search/SearchCombobox'
 import { heroSearchAddress } from '@/components/search/heroSearchAddress'
+import { HERO_LOOK_TEXT_SHADOW } from '@/components/home/heroLook'
 import { FEATURES, lighterHomeOn } from '@/lib/features'; import { isLive, searchOn } from '@/lib/nav'
 
 export function HomeSearchBand() {
@@ -30,16 +31,16 @@ export function HomeSearchBand() {
  * with a magnifier, "Search tournaments and clubs" and, on desktop, a navy
  * Search button inside it. A form with one field, so Enter sends it on a phone.
  */
-export function HomeHeroSearch({ round = false, glass }: { round?: boolean; glass?: 'a' | 'b' | 'c' } = {}) {
+export function HomeHeroSearch({ round = false }: { round?: boolean } = {}) {
   const navigate = useNavigate()
   // The full words only while the site search page is open; until then the box searches the tournaments alone.
   const words = searchOn() && isLive('search') ? 'Search tournaments and clubs' : 'Search tournaments'
   const id = useId()
   const [text, setText] = useState('')
-  // The phone looks being compared (heroLook, ?heroGlass=): a slimmer bar (48 px, the field itself 36 plus its padding stays over 44), and for A a frosted fill, for B no fill with a light line, for C the field stays white inside the glass bar.
-  const slim = glass ? ' max-[600px]:!py-1.5' : ''
-  const formGlass = glass === 'a' ? ' max-[600px]:!bg-white/25 max-[600px]:backdrop-blur-md max-[600px]:!border-white/40 max-[600px]:!text-white' : glass === 'b' ? ' max-[600px]:!bg-transparent max-[600px]:!border-white/60 max-[600px]:!text-white' : glass === 'c' ? ' max-[600px]:!mt-0' : ''
-  const inputGlass = glass === 'a' || glass === 'b' ? ' max-[600px]:!text-white max-[600px]:placeholder:!text-white' : ''
+  // heroLook (round): outline only, a clear field with a light line and light words, a soft halo behind them, a bar 50 px tall on a phone (the field itself, 36 px, with its padding stays over 44), and more room above the field from 901 pixels.
+  const look = round
+  const formLook = look ? ' !bg-transparent !border-white/60 !text-white max-[600px]:!py-1.5 min-[901px]:mt-9' : ''
+  const inputLook = look ? ` !text-white placeholder:!text-white ${HERO_LOOK_TEXT_SHADOW}` : ''
   function send(event: FormEvent) {
     event.preventDefault()
     navigate(heroSearchAddress(text))
@@ -50,7 +51,7 @@ export function HomeHeroSearch({ round = false, glass }: { round?: boolean; glas
       onSubmit={send}
       data-slot="home-hero-search"
       // White in the light look; in the dark look a dark field with a visible edge (the --hero-search tokens in src/index.css).
-      className={(round ? 'mt-[22px] flex items-center gap-2.5 rounded-2xl py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4' : 'mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4') + slim + formGlass}
+      className={(round ? 'mt-[22px] flex items-center gap-2.5 rounded-2xl py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4' : 'mt-[22px] flex items-center gap-2.5 rounded-[10px] py-1 pr-1 pl-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 max-[900px]:py-2.5 max-[900px]:pr-4') + formLook}
       style={{ background: 'var(--hero-search-bg, #FFFFFF)', color: 'var(--hero-search-ink, #5A6275)', border: '1px solid var(--hero-search-edge, transparent)', outlineColor: '#E2C873' }}
     >
       <SearchIcon aria-hidden="true" className="size-[18px] flex-none" />
@@ -64,7 +65,7 @@ export function HomeHeroSearch({ round = false, glass }: { round?: boolean; glas
         enterKeyHint="search"
         autoComplete="off"
         placeholder={words}
-        className={`min-h-9 min-w-0 flex-1 bg-transparent ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none${inputGlass}`}
+        className={`min-h-9 min-w-0 flex-1 bg-transparent ${lighterHomeOn(FEATURES) ? 'text-base' : 'text-[15px]'} outline-none${inputLook}`}
         style={{ color: 'var(--hero-search-field-ink, #1A2744)' }}
       />
       <button
