@@ -100,6 +100,10 @@ const ALLOWED = [
   // names and same-name hints alone, for the letter to chosen people it may write.
   // test/integration/mail-people-search.test.ts holds who passes.
   'mail/people-search.ts',
+  // The sponsors (sponsors): the Media manager seat's holder manages them beside an LCA admin and the President seat's holder,
+  // with the second sign-in step, and the sponsor logo upload and removal with them (requireSponsorManager).
+  // test/integration/contracts/sponsor-managers.test.ts holds who passes.
+  'site-settings/sponsors.ts', 'site-settings/sponsors/logo.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

@@ -58,7 +58,8 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   )
 }
 
-export function SponsorsSettings() {
+/** `title` null leaves out the group's own heading, for a page that has its own. */
+export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | null } = {}) {
   const [data, setData] = useState<AdminSponsors | null>(null)
   const [eventSeconds, setEventSeconds] = useState(String(EVENT_SECONDS.fallback))
   const [sponsorSeconds, setSponsorSeconds] = useState(String(SPONSOR_SECONDS.fallback))
@@ -154,8 +155,8 @@ export function SponsorsSettings() {
   }
 
   return (
-    <section aria-labelledby={headingId} className="space-y-2" data-slot="sponsors-settings">
-      <h2 id={headingId} className="text-lg font-semibold text-ink">{SPONSORS_LABEL}</h2>
+    <section aria-labelledby={title === null ? undefined : headingId} aria-label={title === null ? SPONSORS_LABEL : undefined} className="space-y-2" data-slot="sponsors-settings">
+      {title !== null && <h2 id={headingId} className="text-lg font-semibold text-ink">{title}</h2>}
       <div className="space-y-4 rounded-md border border-border p-4">
         <p className="text-sm text-muted-foreground">
           Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Pick a logo picture to upload (PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide; a wider one is shrunk to 600), or paste the https address of one kept elsewhere.

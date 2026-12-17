@@ -5,12 +5,12 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Award, Building2, FileText, ClipboardList, Crown, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { Award, Building2, FileText, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'activity'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'activity'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
 export interface HomeGroup { label: string; items: HomeItem[] }
@@ -18,8 +18,9 @@ export interface HomeGroup { label: string; items: HomeItem[] }
 /**
  * The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). `archive` adds the Mail archive row to
  * the Email group (mailArchive on, for an LCA admin or a holder of the President or Treasurer seat), which has an address of its own.
+ * `sponsors` adds the Sponsors row to the Content group (sponsors on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  */
-export function homeGroups(emailLabel: string, mailing: boolean, archive = false): HomeGroup[] {
+export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false): HomeGroup[] {
   const groups: HomeGroup[] = [
     { label: 'Overview', items: [
       { id: 'home', label: 'Home', icon: Home },
@@ -35,6 +36,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
       { id: 'news', label: 'News posts', icon: Newspaper },
       { id: 'announcements', label: 'Site banners', icon: Megaphone },
       { id: 'champions', label: 'State champions', icon: Crown },
+      ...(sponsors ? [{ id: 'sponsors' as const, label: 'Sponsors', icon: Handshake }] : []),
     ] },
     { label: 'Board', items: [
       { id: 'board-seats', label: 'Board seats', icon: Award },

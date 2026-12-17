@@ -24,6 +24,7 @@ const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m 
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
+const AdminSponsorsPage = lazy(() => import('@/pages/AdminSponsorsPage').then(m => ({ default: m.AdminSponsorsPage })))
 const AdminMailArchivePage = lazy(() => import('@/pages/AdminMailArchivePage').then(m => ({ default: m.AdminMailArchivePage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
@@ -393,6 +394,9 @@ function App() {
                 allowMailArchive, the holders of the President and Treasurer seats; the server decides, with the second sign-in step.
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
+            {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by
+                allowSponsorSeats, the holders of the President and Media manager seats; the server decides, with the second sign-in step. */}
+            {FEATURES.sponsors && <Route path="/admin/sponsors" element={<RoleProtectedRoute roles={['lca_admin']} allowSponsorSeats fallbackToToolsHome><AdminSponsorsPage /></RoleProtectedRoute>} />}
             {FEATURES.siteSettings && <Route path="/admin/site-settings" element={<RoleProtectedRoute roles={['lca_admin']}><AdminSiteSettingsPage /></RoleProtectedRoute>} />}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />

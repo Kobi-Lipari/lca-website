@@ -98,12 +98,12 @@ async function standIn(page: Page) {
   return state
 }
 
-async function open(page: Page, size: { width: number; height: number }, scheme: 'light' | 'dark') {
+async function open(page: Page, size: { width: number; height: number }, scheme: 'light' | 'dark', fixture = 'admin-sponsors') {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
   await page.setViewportSize(size)
   const state = await standIn(page)
-  await page.goto('/__fixtures/admin-sponsors')
-  await expect(page.getByRole('heading', { level: 2, name: 'Sponsors' })).toBeVisible({ timeout: 15_000 })
+  await page.goto(`/__fixtures/${fixture}`)
+  await expect(page.getByRole('heading', { level: fixture === 'admin-sponsors' ? 2 : 1, name: 'Sponsors' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Add a sponsor' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   return state
@@ -215,6 +215,25 @@ test.describe('the logo control in the Sponsors group', () => {
     await page.getByRole('button', { name: 'Remove picture for sponsor 1' }).click()
     expect(state.deleted).toEqual([])
   })
+
+  for (const size of SIZES) for (const scheme of SCHEMES) {
+    test(`${size.width} wide, ${scheme}: the Sponsors page at /admin/sponsors, its heading, Back to Admin, axe and 44 pixel targets`, async ({ page }, testInfo) => {
+      await open(page, size, scheme, 'admin-sponsors-page')
+      await expect(page.getByRole('heading', { level: 1, name: 'Sponsors' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Sponsors' })).toHaveCount(0) // the page's one heading, not the group's second
+      await expect(page.getByRole('link', { name: 'Back to Admin' })).toHaveAttribute('href', '/admin')
+      await expect(page.getByRole('region', { name: 'Sponsors' })).toBeVisible()
+      await page.getByRole('button', { name: 'Add a sponsor' }).click()
+      await expect(page.getByLabel('Level', { exact: true })).toBeVisible()
+      await expect(page.getByRole('checkbox', { name: 'Show sponsors in random order' })).toBeVisible()
+      await expect(page.getByLabel('Sponsorship package PDF address (optional, https only)')).toBeVisible()
+      const found = await axe(page)
+      await testInfo.attach(`axe-page-${size.width}-${scheme}.json`, { body: JSON.stringify(found, null, 2), contentType: 'application/json' })
+      expect(found).toEqual([])
+      expect(await small(page)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    })
+  }
 
   test('each sponsor has a Level and a show until day, with the help in words, and they are saved and read back', async ({ page }) => {
     const state = await open(page, SIZES[0], 'light')
@@ -346,6 +365,18 @@ test.describe('the logo control in the Sponsors group', () => {
       await page.getByLabel('Show in the home page panel until (optional)').fill('2027-12-31')
       await page.getByLabel('Sponsorship package PDF address (optional, https only)').fill('https://example.org/package.pdf')
       await page.locator(GROUP).screenshot({ path: `${dir}/admin-sponsor-entry-${size.width}-light.png` })
+    }
+  })
+
+  test('pictures of the Sponsors page (only when SPONSORS_PAGE_SHOTS names a folder)', async ({ page }) => {
+    const dir = process.env.SPONSORS_PAGE_SHOTS
+    test.skip(!dir, 'set SPONSORS_PAGE_SHOTS to a folder to write the pictures')
+    for (const size of SIZES.map((s) => ({ width: s.width, height: 1500 }))) {
+      await open(page, size, 'light', 'admin-sponsors-page')
+      await page.getByRole('button', { name: 'Add a sponsor' }).click()
+      await page.getByLabel('Name', { exact: true }).fill('Sample Sponsor One')
+      await page.getByLabel('Level', { exact: true }).selectOption('champion')
+      await page.screenshot({ path: `${dir}/admin-sponsors-page-${size.width}-light.png`, fullPage: true })
     }
   })
 

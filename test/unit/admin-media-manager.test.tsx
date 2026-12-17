@@ -83,6 +83,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // Held off here since the switch-on of the mail archive: these cases are Admin's pages and tools without its row and link.
       // The archive's own reach is in test/unit/mail-archive-config.test.ts and the Your tools tests.
       mailArchive: false,
+      // Held off here as the archive is: these cases are Admin's pages and tools without the Sponsors row. Who is shown it is in
+      // test/unit/sponsor-managers-ui.test.tsx, and who may use it in test/integration/contracts/sponsor-managers.test.ts.
+      sponsors: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome.
       newNav: false,
       // Held off here: the copy is Admin's club page from before the new club pages, which newClubs now turns on.

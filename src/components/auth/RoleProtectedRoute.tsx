@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/contexts/auth-context'
 import { MediaManagerAnswerContext } from '@/areas/admin/mediaManagerAnswer'
-import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
+import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, holdsSponsorSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
@@ -49,6 +49,11 @@ interface RoleProtectedRouteProps {
    * (mailArchive). The server reads the seat again at each request and decides.
    */
   allowMailArchive?: boolean
+  /**
+   * Also lets in the holder of the President seat or the Media manager seat, whatever their role, as the sponsors' routes do
+   * (sponsors). The server reads the seat again at each request and decides.
+   */
+  allowSponsorSeats?: boolean
   /**
    * Lets in only a person who keeps a club: an LCA admin, a club's rep who
    * has a club, or a member whose regional seat covers a club, as
@@ -106,6 +111,7 @@ export function RoleProtectedRoute({
   allowDirectors,
   allowMediaManager,
   allowMailArchive,
+  allowSponsorSeats,
   keepsAClub,
   requireSeat,
 }: RoleProtectedRouteProps) {
@@ -174,7 +180,7 @@ export function RoleProtectedRoute({
   // The President seat's holder sends Group email whatever their role, so a route that lets the media manager in lets
   // them in too; the server reads the seat again at each request.
   const letInAsPresident = !!allowMediaManager && holdsPresidentSeat(seats)
-  const letInAsArchiveSeat = !!allowMailArchive && holdsMailArchiveSeat(seats)
+  const letInAsArchiveSeat = (!!allowMailArchive && holdsMailArchiveSeat(seats)) || (!!allowSponsorSeats && holdsSponsorSeat(seats))
   if (roles && !roles.includes(role) && !(allowDirectors && isDirector) && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat) {
     if (askManager && eventManager.asking) return <StillLoading />
     // The media manager is let in by the server's answer, never by a guess: until it comes, nothing of the page is drawn
