@@ -24,6 +24,7 @@ The treatments (sizes are CSS pixels at the size the header is drawn; the same b
 
 ## My view of the options
 
+- At phone width the faces in a header are tiny (about 10 pixels), so even A is hard to identify and B already hides them; the wide header, where faces are 30 to 60 pixels, is where the level matters. The pictures at 1280 are the ones to judge by.
 - B alone does not do the job: people are still identifiable. C removes the features and still looks like a photograph. F is the best balance: it keeps the scene alive where it is far away and takes the features off the large faces in front. D and E hide faces mostly by hiding the photo, which defeats the point of having a photo.
 - So: offer three levels, **Light (B), Medium (C), Strong (F)**, and leave D and E out. A page that also wants a darker look already has the dark cover the contrast measure adds.
 
@@ -42,7 +43,7 @@ How baking would work:
 
 - The browser applies the blur while it draws each size onto the canvas (`ctx.filter = 'blur(Npx)'`), with N scaled to the size (`level × width ÷ 1280`) so a face looks equally soft at 640, 1024 and 1600. Safari before version 18 has no canvas filter, so the fallback is to draw the picture at a tenth of the size and back up again, which blurs in every browser. The picture is drawn a little larger than its frame so the edges do not go pale.
 - The sizes are held in memory until Save, so changing the level re-bakes locally in a fraction of a second, and the preview shows exactly what will be stored. (Today a photo is uploaded as soon as it is added; this moves the upload to Save, which also stops abandoned uploads leaving files behind.)
-- A blurred picture compresses much better, so the 200 KB budget gets easier (the 1600 size often halves).
+- A blurred picture compresses much better, so the 200 KB budget gets easier (the 1600 size gets noticeably smaller; I have not measured by how much).
 - Cost: about a day, and changing a level later means re-adding the photo. The page says so.
 - The "Graduated" level is two canvases (light and heavy) and a gradient mask in the same step.
 
