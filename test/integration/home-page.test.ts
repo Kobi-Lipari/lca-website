@@ -55,6 +55,16 @@ describe('the first HTML of /', () => {
     expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
   })
 
+  it('writes the sizes the build names, so a build that draws the older still hero is preloaded for that hero', async () => {
+    const still = { avif: [{ src: '/assets/LCA_Slide_1-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_1-1600-def.avif', width: 1600 }], sizes: '(max-width: 695px) 696px, 100vw' }
+    const { html } = await open(assetsWith(still))
+    expect(html).toContain('imagesrcset="/assets/LCA_Slide_1-640-abc.avif 640w, /assets/LCA_Slide_1-1600-def.avif 1600w"')
+    expect(html).toContain('imagesizes="(max-width: 695px) 696px, 100vw"')
+    // A file with no sizes, or sizes that are not words, gets the live hero's.
+    expect((await open(assetsWith({ avif: still.avif }))).html).toContain('imagesizes="100vw"')
+    expect((await open(assetsWith({ ...still, sizes: 5 }))).html).toContain('imagesizes="100vw"')
+  })
+
   it('writes it in the quiet and clubs rungs too, which draw the same photo, and without asking the calendar', async () => {
     expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
     await seedTournament({ date: day(100) })
