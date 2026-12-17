@@ -37,9 +37,9 @@ All five are real LCA photographs already in the repository (`src/assets/`), the
 | Tournaments | 62% | 69% | 191 px | 6.3 to 1 | 201 px | 5.5 to 1 |
 | Clubs | 68% | 70% | 175 px | 6.6 to 1 | 142 px | 5.4 to 1 |
 
-Every line of every header is above 4.5 to 1, the weakest at 5.1. The title and the trail are well above that (about 10 to 1 and up). The heights are what `PageHero` makes of its own padding, title and description (a long description makes Scholastic the tallest); the photo does not change them. The cover is measured over the photo as each header crops it at several band heights, not just the one shown, so the figure is conservative.
+Every line of every header is above 4.5 to 1, the weakest at 5.1. The title and the trail are well above that: at 1280 the trail, the faintest of the two, is over 10 to 1, and at 390 it is at least 6.4 to 1. The heights are what `PageHero` makes of its own padding, title and description (a long description makes Scholastic the tallest); the photo does not change them. The cover is measured over the photo as each header crops it at several band heights, not just the one shown, so the figure is conservative.
 
-Two things I fixed in my own measuring on the way, so the numbers above can be trusted: the phone's fixed tab bar sat over the headers in the screenshots, and a colour fade on the text made a first reading too light. Both are handled.
+Two things I fixed in my own measuring on the way, so the numbers above can be trusted: the phone's fixed tab bar sat over the headers in the screenshots, and the words fade out over a fraction of a second when hidden, which left a ghost of them in an early reading. Both are handled.
 
 ## What to look at
 
