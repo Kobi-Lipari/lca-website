@@ -10,7 +10,7 @@ import type { CSSProperties } from 'react'
  */
 export const HERO_LOOK_WORDS = {
   headline: 'Your next game is closer than you think.',
-  line: 'Clubs meet every week across Louisiana. Find one near you, try your first tournament, bring the kids.',
+  line: 'Clubs meet every week across Louisiana. Find one near you and try your first tournament.',
 } as const
 
 /** heroLook's headline: the site's sans face, heavy, in place of the serif display face. */
@@ -30,3 +30,7 @@ export const HERO_PHOTO_POSITION = '50% 78%'
 
 /** The height of the clear photo band above the words on a phone (600 pixels and under), in pixels. */
 export const HERO_PHOTO_BAND = 220
+
+/** Phone option C: the height in pixels of the photo band the headline sits on, and its fade from a light veil at the top to solid navy at the bottom. */
+export const PHONE_BAND_C = 250
+export const PHONE_C_FADE = 'linear-gradient(180deg, rgba(13,19,34,0.55) 0%, rgba(13,19,34,0.8) 45%, #0D1322 100%)'

@@ -15,7 +15,7 @@ const { HomeTopV2 } = await import('@/components/home/HomeHero')
 const { HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
-const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean } = {}) =>
+const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean; phone?: 'a' | 'b' | 'c' } = {}) =>
   render(
     <MemoryRouter>
       <HomeTopV2 pick={selectHomeHero([], NOW)} events={[]} now={NOW} {...props} />
@@ -81,4 +81,28 @@ describe('the hero switches', () => {
     })
     expect(new Set(panels).size).toBe(1)
   })
+
+  it('phone option A swaps the search and chips for one big Find a club button, 44 px or taller', () => {
+    const html = draw({ look: true, photo: true, lighter: true, phone: 'a' })
+    expect(html).toContain('min-h-14')
+    expect(screen.getAllByRole('link', { name: 'Find a club' }).some((l) => l.className.includes('min-h-14'))).toBe(true)
+    expect(screen.getByRole('link', { name: 'All tournaments' }).className).toContain('min-h-11')
+    expect(document.querySelector('[data-slot="home-top-chips"]')?.className).toContain('max-[600px]:hidden')
+  })
+
+  it('phone option B puts the Next up panel before the headline in the page order and hides the photo on a phone', () => {
+    draw({ look: true, lighter: true, phone: 'b' })
+    const panel = document.querySelector('[data-slot="glass-panel"]')!
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(panel.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector('img')?.className).toContain('max-[600px]:hidden')
+  })
+
+  it('phone option C fades the photo band into the navy under the headline', () => {
+    const html = draw({ look: true, lighter: true, phone: 'c' })
+    expect(html).toContain('--hero-photo-band: 250px')
+    expect(html).toContain('min-[601px]:hidden')
+    expect(html).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
+  })
+
 })
