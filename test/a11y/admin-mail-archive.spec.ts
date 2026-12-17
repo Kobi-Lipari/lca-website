@@ -673,6 +673,8 @@ test.describe('the Mail archive page', () => {
     await page.getByRole('button', { name: 'Remove with a reason' }).click()
     const dialog = page.getByRole('dialog', { name: 'Remove this message for good?' })
     await expect(dialog).toBeVisible()
+    // The dialog grows in as it opens; measure the buttons once that has finished, at their real size.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
     for (const name of ['Cancel', 'Remove the message']) {
       const button = dialog.getByRole('button', { name })
       await expect(button).toBeInViewport()
