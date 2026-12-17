@@ -280,6 +280,10 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
     // Moved by the letter pickers' names-only member search (decision 110), behind the same guard, with no switch of its own.
     'mail/people-search.ts',
   ]
+  // The sponsors (sponsors): the Media manager seat's holder manages them beside an LCA admin and the President seat's holder,
+  // under requireSponsorManager, so these files answer the seat's holder differently from an officer without the seat. Who is
+  // let in and who is refused is held in test/integration/contracts/sponsor-managers.test.ts.
+  const SPONSOR_FILES = ['site-settings/sponsors.ts', 'site-settings/sponsors/logo.ts']
   const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
   const ID = 'sample-id'
   const PARAMS = { id: ID, memberId: ID, newsId: ID, officerId: ID, gameId: ID, round: '1' }
@@ -315,6 +319,7 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
         newsletter[`${method} ${file}`] = { without, withSeat }
         continue
       }
+      if (SPONSOR_FILES.includes(file)) continue
       // An answer that names the caller, such as a list of who did what, is compared with the two officers' ids made one.
       const same = (answer: { body: string }) => answer.body.split(plain.id).join('officer').split(seated.id).join('officer')
       if (without.status !== withSeat.status || same(without) !== same(withSeat)) differ.push(`${method} ${file}: ${without.status} and ${withSeat.status}`)
