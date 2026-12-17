@@ -100,6 +100,10 @@ const ALLOWED = [
   // names and same-name hints alone, for the letter to chosen people it may write.
   // test/integration/mail-people-search.test.ts holds who passes.
   'mail/people-search.ts',
+  // Site photos (sitePhotos): the holder of the Media manager seat, the President seat's holder and an LCA admin manage the
+  // site's photos, each with the second sign-in step, and everyone answers 404 while SITE_PHOTOS_ON is unset, as it ships.
+  // test/integration/contracts/site-photos.test.ts holds who passes.
+  'site-photos.ts', 'site-photos/files.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
