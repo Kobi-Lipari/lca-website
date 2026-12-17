@@ -147,7 +147,7 @@ Rough, in working days for one developer, including tests and a review pass:
 - **Privacy.** Camera and location details stripped twice (browser and server). Photos of people need the answer and the permission note; the note is admin-only.
 - **Safari and WebP.** Safari cannot write WebP from a canvas; the prep falls back to JPEG, which is larger and uses more of the budget.
 - **Switch counts.** The repo's tests pin the list of switches; adding one changes those tests in the same change.
-- **A stale `hero-look` branch.** The hero's code is being changed in a separate pull request. This plan touches the same lines of `HomeHero.tsx`, so the work should start after that pull request lands.
+- **The hero is changing elsewhere.** The hero's code is being changed in a separate pull request. This plan touches the same lines of `HomeHero.tsx`, so the work should start after that pull request lands.
 
 ## 6. Open questions
 
