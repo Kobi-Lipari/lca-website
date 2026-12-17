@@ -3,9 +3,9 @@
 // Serves the normal app shell for `/`, with the hero picture's preload written
 // into the head, so the browser asks for the picture while it reads the first
 // HTML and not after its script has run (Lighthouse: "Request is discoverable
-// in initial document"). The hero draws the hall photo (slide 3, the 640 and 1024
-// pixel AVIF files, sizes 100vw) in every rung, so the preload does not wait for
-// the calendar. This writes only the preload, which changes nothing a visitor
+// in initial document"). The hero draws its photo in every rung, so the preload does not wait for
+// the calendar. Which photo and which sizes is written by the build, for the hero the build draws
+// (the hall photo, slide 3, for the site as shipped; slide 1 for a build with the new top off). This writes only the preload, which changes nothing a visitor
 // sees: a function cannot read the site's switches (src/lib/features.ts is built
 // for the site). With a site photo chosen for the top (sitePhotos) it writes that photo's preload and a note naming
 // it instead, and the page is not cached for others. Anything that goes wrong returns the shell untouched.
@@ -20,7 +20,7 @@ async function heroManifest(context: Parameters<PagesFunction<Env>>[0]): Promise
   const res = await context.env.ASSETS.fetch(new Request(new URL(`/${HERO_PRELOAD_FILE}`, context.request.url)))
   if (!res.ok || !(res.headers.get('Content-Type') ?? '').includes('json')) return null
   const body = (await res.json()) as Partial<HeroPreloadManifest>
-  return Array.isArray(body.avif) ? { avif: body.avif } : null
+  return Array.isArray(body.avif) ? { avif: body.avif, ...(typeof body.sizes === 'string' && body.sizes.length < 200 ? { sizes: body.sizes } : {}) } : null
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {

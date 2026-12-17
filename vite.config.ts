@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { PREPAINT_SCRIPT } from './src/lib/colorScheme.ts'
-import { HERO_PICTURE_NAME, HERO_PICTURE_WIDTHS, HERO_PRELOAD_FILE, type HeroPreloadManifest } from './domain/events/heroPicture.ts'
+import { HERO_PICTURES, HERO_PRELOAD_FILE, type HeroKind, type HeroPreloadManifest } from './domain/events/heroPicture.ts'
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS (FLAG_OVERRIDE_MODE in src/lib/features.ts). */
 const FLAG_OVERRIDE_MODE = 'a11y'
@@ -114,26 +114,69 @@ export function inlineAsset(file: string): false | undefined {
 }
 
 /**
- * The hero picture's AVIF files in a build, by width, with the addresses the
- * build gave them: every asset named LCA_Slide_3-<width>-<hash>.avif at a width the hero offers. The page
- * function for `/` writes these into a preload, so the first HTML names the
- * picture the script would only ask for once it ran.
+ * Which hero a build draws. The new top (HomeTopV2) is drawn when homeTopV2, newHome and newLook are all on, and the site
+ * ships it: homeV2 with newLook turns homeTopV2 on (homeV2Parts in src/lib/features.ts). Anything else draws the older still
+ * hero. src/lib/features.ts cannot be imported here (it reads import.meta.env), so, as for the other switches read in this
+ * file, this reads the values written in it and, in the accessibility test build only, VITE_FLAGS, by the rule of
+ * applyFlagOverrides: that build holds homeV2 off unless a name turns it on (A11Y_UNLESS_NAMED), and naming homeV2 or newLook takes
+ * the part switches back to as declared and brings them on again when both are on, except a part named with a minus.
+ * test/unit/hero-preload.test.ts holds this equal to the real switches for a list of builds.
  */
-export function heroPreloadManifest(fileNames: readonly string[]): HeroPreloadManifest {
-  const pattern = new RegExp(`(?:^|/)${HERO_PICTURE_NAME}-(\\d+)(?:-[^/]*)?\\.avif$`)
-  const avif = fileNames.flatMap((name) => {
-    const m = pattern.exec(name)
-    return m && (HERO_PICTURE_WIDTHS as readonly number[]).includes(Number(m[1])) ? [{ src: `/${name.replace(/^\//, '')}`, width: Number(m[1]) }] : []
-  })
-  return { avif: avif.sort((a, b) => a.width - b.width) }
+export function heroPictureInBuild(featuresSource: string, mode: string, flags: string | undefined): HeroKind {
+  const declared = (name: string): boolean => {
+    const found = [...featuresSource.matchAll(new RegExp(`^\\s*${name}:\\s*(true|false),`, 'gm'))]
+    if (found.length !== 1) throw new Error(`src/lib/features.ts should set ${name} once, as true or false; found ${found.length} settings.`)
+    return found[0][1] === 'true'
+  }
+  const on = { newLook: declared('newLook'), newHome: declared('newHome'), homeV2: declared('homeV2'), homeTopV2: declared('homeTopV2') }
+  const declaredTop = on.homeTopV2
+  const a11y = mode === FLAG_OVERRIDE_MODE
+  if (a11y) on.homeV2 = false
+  // homeV2Parts: with homeV2 and newLook on, the new top is on.
+  if (on.homeV2 && on.newLook) on.homeTopV2 = true
+  if (a11y) {
+    const names = (flags ?? '').split(',').map((n) => n.trim()).filter(Boolean)
+    const bare = names.map((n) => (n.startsWith('-') ? n.substring(1) : n))
+    for (const flag of names) {
+      const off = flag.startsWith('-')
+      const name = off ? flag.substring(1) : flag
+      if (name in on) on[name as keyof typeof on] = !off
+    }
+    if (bare.includes('homeV2') || bare.includes('newLook')) {
+      if (!bare.includes('homeTopV2')) on.homeTopV2 = declaredTop
+      if (on.homeV2 && on.newLook && !names.includes('-homeTopV2')) on.homeTopV2 = true
+    }
+  }
+  return on.homeTopV2 && on.newHome && on.newLook ? 'hall' : 'still'
 }
 
-/** Writes HERO_PRELOAD_FILE beside the build's pages, from the files the bundle holds; nothing when it holds none. */
-export function heroPreloadPlugin(): Plugin {
+/**
+ * The hero picture's AVIF files in a build, by width, with the addresses the
+ * build gave them: every asset named <slide>-<width>-<hash>.avif of the hero
+ * the build draws, at a width that hero offers, and the `sizes` it draws them
+ * with. The page function for `/` writes these into a preload, so the first
+ * HTML names the picture the script would only ask for once it ran.
+ */
+export function heroPreloadManifest(fileNames: readonly string[], kind: HeroKind = 'hall'): HeroPreloadManifest {
+  const picture = HERO_PICTURES[kind]
+  const pattern = new RegExp(`(?:^|/)${picture.name}-(\\d+)(?:-[^/]*)?\\.avif$`)
+  const avif = fileNames.flatMap((name) => {
+    const m = pattern.exec(name)
+    return m && picture.widths.includes(Number(m[1])) ? [{ src: `/${name.replace(/^\//, '')}`, width: Number(m[1]) }] : []
+  })
+  return { avif: avif.sort((a, b) => a.width - b.width), sizes: picture.sizes }
+}
+
+/** Writes HERO_PRELOAD_FILE beside the build's pages, from the files the bundle holds for the hero the build draws; nothing when it holds none. */
+export function heroPreloadPlugin(featuresFile = path.resolve(__dirname, 'src/lib/features.ts')): Plugin {
+  let kind: HeroKind = 'hall'
   return {
     name: 'lca-hero-preload',
+    configResolved(config) {
+      kind = heroPictureInBuild(readFileSync(featuresFile, 'utf8'), config.mode, config.env.VITE_FLAGS)
+    },
     generateBundle(_options, bundle) {
-      const manifest = heroPreloadManifest(Object.keys(bundle))
+      const manifest = heroPreloadManifest(Object.keys(bundle), kind)
       if (manifest.avif.length === 0) return
       this.emitFile({ type: 'asset', fileName: HERO_PRELOAD_FILE, source: JSON.stringify(manifest) })
     },

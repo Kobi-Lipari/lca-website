@@ -65,7 +65,7 @@ A place with no photo, a failed request, a missing file and an image that will n
 
 ## The built-in photo's preload
 
-`functions/index.ts` preloads the hall photo the live hero draws (slide 3, the 640 and 1024 pixel AVIF files, `sizes="100vw"`, `domain/events/heroPicture.ts`) in every rung, without reading the calendar. It used to name slide 1 with other sizes, which fetched a picture the hero did not draw.
+`functions/index.ts` preloads the hero picture the build draws, in every rung, without reading the calendar. The build writes `hero-preload.json` with the files and the `sizes` of that hero (`heroPictureInBuild` in `vite.config.ts`, which reads the switches the way the site does, and is held equal to the real ones for a list of builds by `test/unit/hero-preload.test.ts`): the site as shipped draws the new top (`HomeTopV2`), whose picture is the hall photo, slide 3, from its 640 and 1024 pixel AVIF files at `sizes="100vw"`; a build with the new top off, such as the accessibility build that holds `homeV2` off, draws the older still hero and is preloaded for slide 1 at all three widths with that hero's `sizes`. The preload used to name slide 1 with other sizes whatever the page drew.
 
 ## Not done yet
 
