@@ -7,9 +7,9 @@
 //   2. passes the message on to the people its address went to before this Worker existed (mail_archive_routes), and
 //      always to the shared inbox as well, so nothing changes in anyone's inbox and no message is only ever in one
 //      person's box. An address with no route goes to the shared inbox alone, and
-//   3. files one row about it in the site's database (mail_archive: who, when, subject, size, a short snippet, and how the
-//      passing on ended). The message is passed on before the slow work of reading it, so a message is never held up, or
-//      lost, by the archive.
+//   3. files one row about it in the site's database (mail_archive: who, when, subject, size, a short snippet, the first 2,000
+//      characters of its text for the list's words search, a simple likely-junk flag, and how the passing on ended). The
+//      message is passed on before the slow work of reading it, so a message is never held up, or lost, by the archive.
 //
 // Mail is never lost to the archive's own trouble:
 //   - If the bucket or the database fails, or the message cannot be read, the failure is logged and the message is still passed on.
@@ -42,7 +42,7 @@ export interface Env {
 /** The part of Cloudflare's message this Worker uses, so a test can hand it a plain object. */
 export type MailMessage = Pick<ForwardableEmailMessage, 'from' | 'to' | 'raw' | 'rawSize' | 'headers' | 'forward'>
 
-const EMPTY_FACTS: ArchiveFacts = { headerFrom: null, headerTo: null, headerCc: null, subject: null, hasAttachments: false, snippet: '' }
+const EMPTY_FACTS: ArchiveFacts = { headerFrom: null, headerTo: null, headerCc: null, subject: null, hasAttachments: false, snippet: '', searchText: '', likelyJunk: false }
 
 function problem(what: string, id: string, err: unknown): void {
   console.warn(`mail archive: ${what} (${id}): ${err instanceof Error ? err.name : typeof err}`)
@@ -121,10 +121,13 @@ export async function handleEmail(message: MailMessage, env: Env, now: Date = ne
     const size = raw ? raw.byteLength : (message.rawSize ?? 0)
     await env.DB.prepare(
       `INSERT INTO mail_archive
-         (id, received_at, direction, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status)
-       VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, received_at, direction, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status, search_text, likely_junk)
+       VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(id, storedTime(now), from, to, facts.headerFrom, facts.headerTo, facts.headerCc, facts.subject, size, facts.hasAttachments ? 1 : 0, facts.snippet, storedKey, status)
+      .bind(
+        id, storedTime(now), from, to, facts.headerFrom, facts.headerTo, facts.headerCc, facts.subject, size, facts.hasAttachments ? 1 : 0, facts.snippet, storedKey, status,
+        facts.searchText, facts.likelyJunk ? 1 : 0,
+      )
       .run()
   } catch (err) {
     problem('could not file the row', id, err)

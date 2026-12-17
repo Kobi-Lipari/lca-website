@@ -12,8 +12,9 @@ import { archiveKey } from '../../domain/mail/archive'
 import * as listRoute from '../../functions/api/admin/mail-archive'
 import * as messageRoute from '../../functions/api/admin/mail-archive/[id]'
 import * as downloadRoute from '../../functions/api/admin/mail-archive/[id]/download'
+import * as attachmentRoute from '../../functions/api/admin/mail-archive/[id]/attachment/[index]'
 import type { Env } from '../../functions/types'
-import { BROKEN_HEADERS, HTML_ONLY, PLAIN, SNEAKY, WITH_ATTACHMENT } from '../unit/fixtures/mail/emails'
+import { BROKEN_HEADERS, HTML_ONLY, HTML_PAGE_BYTES, PLAIN, SNEAKY, TEXT_FILE_BYTES, TWO_ATTACHMENTS, WITH_ATTACHMENT } from '../unit/fixtures/mail/emails'
 import { seedAdmin, seedMember, seedSeat } from './factories'
 import { expectContract, invoke, resetHarness } from './harness'
 
@@ -46,6 +47,10 @@ interface SeedRow {
   key?: string | null
   forward?: string
   file?: string | null
+  /** The text kept for searching (migration 0112); '' is a row filed before it. */
+  searchText?: string
+  /** 1 when the Worker flagged it as likely junk. */
+  junk?: number
 }
 
 /** One row, and its file in the bucket when it has one. The key is the archive's own unless a test names another. */
@@ -55,11 +60,11 @@ async function seedMail(row: SeedRow): Promise<string> {
   const key = row.key === undefined ? archiveKey(id, new Date(`${receivedAt.replace(' ', 'T')}Z`)) : row.key
   if (row.file !== null && key && row.key === undefined) await bucket.put(key, row.file ?? PLAIN)
   await env.DB.prepare(
-    `INSERT INTO mail_archive (id, received_at, direction, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status)
-     VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO mail_archive (id, received_at, direction, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status, search_text, likely_junk)
+     VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(id, receivedAt, row.from ?? 'sender@sample.test.lca', row.to ?? 'info@louisianachess.org', row.headerFrom ?? null, row.headerTo ?? null, row.headerCc ?? null,
-      row.subject === undefined ? `Subject ${row.n}` : row.subject, row.size ?? 1200, row.attachments ?? 0, row.snippet ?? `Words of message ${row.n}`, key, row.forward ?? 'forwarded')
+      row.subject === undefined ? `Subject ${row.n}` : row.subject, row.size ?? 1200, row.attachments ?? 0, row.snippet ?? `Words of message ${row.n}`, key, row.forward ?? 'forwarded', row.searchText ?? '', row.junk ?? 0)
     .run()
   return id
 }
@@ -78,6 +83,8 @@ async function hold(slug: string, memberId: string): Promise<void> {
 const list = (query = '', options: Parameters<typeof invoke>[1] = {}) => invoke(listRoute.onRequestGet as never, { path: `/api/admin/mail-archive${query}`, ...options })
 const read = (id: string, options: Parameters<typeof invoke>[1] = {}) => invoke(messageRoute.onRequestGet as never, { path: `/api/admin/mail-archive/${id}`, params: { id }, ...options })
 const download = (id: string, options: Parameters<typeof invoke>[1] = {}) => invoke(downloadRoute.onRequestGet as never, { path: `/api/admin/mail-archive/${id}/download`, params: { id }, ...options })
+const attachment = (id: string, index: string | number, options: Parameters<typeof invoke>[1] = {}) =>
+  invoke(attachmentRoute.onRequestGet as never, { path: `/api/admin/mail-archive/${id}/attachment/${index}`, params: { id, index: String(index) }, ...options })
 
 const reads = async () => (await env.DB.prepare(`SELECT actor_id, action, target_member_id, target_label, detail FROM admin_audit_log WHERE action LIKE 'mail_archive_%' ORDER BY rowid`).all<{ actor_id: string; action: string; target_member_id: string | null; target_label: string | null; detail: string }>()).results
 
@@ -96,7 +103,7 @@ describe('the switch', () => {
     flags.on = false
     const admin = await seedAdmin()
     const id = await seedMail({ n: 1 })
-    for (const result of [await list('', { as: admin }), await list(''), await read(id, { as: admin }), await read(id), await download(id, { as: admin }), await download(id)]) {
+    for (const result of [await list('', { as: admin }), await list(''), await read(id, { as: admin }), await read(id), await download(id, { as: admin }), await download(id), await attachment(id, 0, { as: admin }), await attachment(id, 0)]) {
       expect(result.status).toBe(404)
       expect(await result.json()).toEqual({ error: 'Not found' })
     }
@@ -110,6 +117,7 @@ describe('who may read', () => {
     expect((await list('')).status).toBe(401)
     expect((await read(id)).status).toBe(401)
     expect((await download(id)).status).toBe(401)
+    expect((await attachment(id, 0)).status).toBe(401)
   })
 
   it('turns away a member, an officer, an observer and a club rep, on every route', async () => {
@@ -119,6 +127,7 @@ describe('who may read', () => {
       expect((await list('', { as: who })).status, role).toBe(403)
       expect((await read(id, { as: who })).status, role).toBe(403)
       expect((await download(id, { as: who })).status, role).toBe(403)
+      expect((await attachment(id, 0, { as: who })).status, role).toBe(403)
     }
     expect(await reads()).toEqual([])
   })
@@ -185,6 +194,7 @@ describe('the list', () => {
     expect(body.messages.map((m) => m.id)).toEqual([idOf(2), idOf(3), idOf(1)])
     expect(body.messages[0]).toMatchObject({ subject: null, hasAttachments: true, forward: 'partial', hasFile: true, to: 'president@louisianachess.org', from: 'sender@sample.test.lca' })
     expect(body.messages[1].hasFile).toBe(false)
+    expect(body.messages.map((m) => m.likelyJunk)).toEqual([false, false, false])
     expect(body.messages[2].from).toBe('Pat Example <pat@sample.test.lca>')
     expect(body.addresses).toEqual(['info@louisianachess.org', 'president@louisianachess.org'])
     expect(body.routes).toEqual([{ address: 'info@louisianachess.org', destinations: [] }, { address: 'president@louisianachess.org', destinations: ['holder@sample.test.lca'] }])
@@ -250,6 +260,50 @@ describe('the list', () => {
     expect(await ids('?q=')).toHaveLength(5)
   })
 
+  it('finds words in the kept text of a message, far past the snippet, as well as the subject', async () => {
+    const admin = await seedAdmin()
+    await seedMail({ n: 1, subject: 'Plain subject', snippet: 'The first words only', searchText: 'The first words only and much later a Lighthouse is mentioned' })
+    await seedMail({ n: 2, subject: 'Lighthouse tour', snippet: 'Nothing here', searchText: 'Nothing here' })
+    await seedMail({ n: 3, subject: 'Unrelated', snippet: 'Nothing', searchText: 'Nothing at all' })
+    const ids = async (query: string) => ((await (await list(query, { as: admin })).json()) as { messages: Array<{ id: string }> }).messages.map((m) => m.id).sort()
+    expect(await ids('?q=lighthouse')).toEqual([idOf(1), idOf(2)])
+    expect(await ids('?q=MUCH%20LATER')).toEqual([idOf(1)])
+    expect(await ids('?q=lighthouse&address=info')).toEqual([idOf(1), idOf(2)])
+  })
+
+  it('still finds a row filed before the kept text existed, by its snippet, and reads % and _ in the kept text as themselves', async () => {
+    const admin = await seedAdmin()
+    await seedMail({ n: 1, subject: 'Old row', snippet: 'About the spring section', searchText: '' })
+    await seedMail({ n: 2, subject: 'New row', snippet: 'x', searchText: 'It was 100% fun and snake_case' })
+    await seedMail({ n: 3, subject: 'Other new row', snippet: 'x', searchText: 'It was 100 fun and snakeXcase' })
+    const ids = async (query: string) => ((await (await list(query, { as: admin })).json()) as { messages: Array<{ id: string }> }).messages.map((m) => m.id).sort()
+    expect(await ids('?q=spring')).toEqual([idOf(1)])
+    expect(await ids('?q=100%25')).toEqual([idOf(2)])
+    expect(await ids('?q=snake_case')).toEqual([idOf(2)])
+  })
+
+  it('hides the likely junk only for junk=hide, and says which messages are flagged', async () => {
+    const admin = await seedAdmin()
+    await seedMail({ n: 1, junk: 0 })
+    await seedMail({ n: 2, junk: 1 })
+    await seedMail({ n: 3, junk: 0 })
+    const all = await expectContract(await list('', { as: admin }), contracts['admin/mail-archive'].GET.response)
+    expect(all.total).toBe(3)
+    expect(Object.fromEntries(all.messages.map((m) => [m.id, m.likelyJunk]))).toEqual({ [idOf(1)]: false, [idOf(2)]: true, [idOf(3)]: false })
+    const hidden = await expectContract(await list('?junk=hide', { as: admin }), contracts['admin/mail-archive'].GET.response)
+    expect(hidden.total).toBe(2)
+    expect(hidden.messages.map((m) => m.id)).toEqual([idOf(3), idOf(1)])
+    for (const other of ['?junk=show', '?junk=', '?junk=HIDE', '?junk=1', '?junk=true']) expect(((await (await list(other, { as: admin })).json()) as { total: number }).total, other).toBe(3)
+  })
+
+  it('combines the junk filter with the others and with the page count', async () => {
+    const admin = await seedAdmin()
+    for (let n = 1; n <= 30; n++) await seedMail({ n, subject: `Dues ${n}`, junk: n % 3 === 0 ? 1 : 0 })
+    const body = (await (await list('?junk=hide&q=dues', { as: admin })).json()) as { total: number; pages: number; messages: unknown[] }
+    expect(body).toMatchObject({ total: 20, pages: 1 })
+    expect(body.messages).toHaveLength(20)
+  })
+
   it('filters by a range of days in Central time, both days included', async () => {
     const admin = await seedAdmin()
     // Central standard time is UTC minus six hours: December 1 in Chicago runs from 06:00 UTC on the 1st to 06:00 UTC on the 2nd.
@@ -283,6 +337,7 @@ describe('one message', () => {
     expect(message).toMatchObject({
       id, headerTo: 'President <president@louisianachess.org>', headerCc: 'Sam Sample <sam@sample.test.lca>', fileRead: true, fromHtml: false, textCut: false,
       text: 'Hello,\n\nIs there still room in the under 1200 section?\nThank you.', messageId: '<plain-1@sample.test.lca>', date: '2026-12-15T16:30:00.000Z', attachments: [],
+      likelyJunk: false, canRemove: true,
     })
   })
 
@@ -300,8 +355,29 @@ describe('one message', () => {
     const id = await seedMail({ n: 3, attachments: 1, file: WITH_ATTACHMENT })
     const raw = await (await read(id, { as: admin })).response.text()
     const { message } = JSON.parse(raw) as { message: { attachments: unknown[] } }
-    expect(message.attachments).toEqual([{ name: 'receipt.pdf', type: 'application/pdf', size: 24 }])
+    expect(message.attachments).toEqual([{ index: 0, name: 'receipt.pdf', type: 'application/pdf', size: 24 }])
     expect(raw).not.toContain('JVBERi')
+  })
+
+  it('says an LCA admin may remove it and the President and the Treasurer may not', async () => {
+    const id = await seedMail({ n: 7 })
+    const admin = await seedAdmin()
+    const president = await seedMember({ role: 'member' })
+    await hold('president', president)
+    const treasurer = await seedMember({ role: 'lca_officer' })
+    await hold('treasurer', treasurer)
+    const canRemove = async (who: string) => ((await (await read(id, { as: who })).json()) as { message: { canRemove: boolean } }).message.canRemove
+    expect(await canRemove(admin)).toBe(true)
+    expect(await canRemove(president)).toBe(false)
+    expect(await canRemove(treasurer)).toBe(false)
+  })
+
+  it('numbers the attachments from 0 in the order the file holds them, and names the unusual ones as the message wrote them', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 8, attachments: 1, file: TWO_ATTACHMENTS })
+    const { message } = await expectContract(await read(id, { as: admin }), contracts['admin/mail-archive/[id]'].GET.response)
+    expect(message.attachments.map((a) => [a.index, a.type, a.size])).toEqual([[0, 'text/html', HTML_PAGE_BYTES.length], [1, 'text/plain', TEXT_FILE_BYTES.length]])
+    expect(message.attachments[1].name).toBe('notes.txt')
   })
 
   it('strips direction controls and hidden characters from the text', async () => {
@@ -332,6 +408,7 @@ describe('one message', () => {
     for (const id of [idOf(999), 'short', 'G'.repeat(32), '../../etc/passwd', idOf(255).toUpperCase(), `${idOf(1)}0`, '%2e%2e']) {
       expect((await read(id, { as: admin })).status, id).toBe(404)
       expect((await download(id, { as: admin })).status, id).toBe(404)
+      expect((await attachment(id, 0, { as: admin })).status, id).toBe(404)
     }
   })
 
@@ -346,6 +423,7 @@ describe('one message', () => {
       expect(message.status).toBe(200)
       expect(((await message.json()) as { message: { fileRead: boolean; hasFile: boolean } }).message).toMatchObject({ fileRead: false, hasFile: false })
       expect((await download(id, { as: admin, env: { MAIL_ARCHIVE: spied } })).status).toBe(404)
+      expect((await attachment(id, 0, { as: admin, env: { MAIL_ARCHIVE: spied } })).status).toBe(404)
     }
     expect(gets).toEqual([])
   })
@@ -387,6 +465,118 @@ describe('the download', () => {
     const view = await read(id, { as: admin, env: { MAIL_ARCHIVE: undefined } })
     expect(view.status).toBe(200)
     expect(((await view.json()) as { message: { fileRead: boolean } }).message.fileRead).toBe(false)
+  })
+})
+
+describe('one attachment', () => {
+  it('sends one file of the message as a download that a browser can neither show nor run, whatever kind the message says it is', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
+    const html = await attachment(id, 0, { as: admin })
+    expect(html.status).toBe(200)
+    const headers = html.response.headers
+    // The message calls it text/html. It is sent as bytes to save.
+    expect(headers.get('Content-Type')).toBe('application/octet-stream')
+    expect(headers.get('Content-Disposition')).toMatch(/^attachment; filename="[A-Za-z0-9._ -]+"$/)
+    expect(headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(headers.get('Content-Security-Policy')).toBe("default-src 'none'; sandbox")
+    expect(headers.get('Cache-Control')).toBe('private, no-store')
+    expect(headers.get('Content-Length')).toBe(String(HTML_PAGE_BYTES.length))
+    expect(new TextDecoder().decode(await html.response.arrayBuffer())).toBe(HTML_PAGE_BYTES)
+
+    const text = await attachment(id, 1, { as: admin })
+    expect(text.response.headers.get('Content-Disposition')).toBe('attachment; filename="notes.txt"')
+    expect(text.response.headers.get('Content-Type')).toBe('application/octet-stream')
+    expect(new TextDecoder().decode(await text.response.arrayBuffer())).toBe(TEXT_FILE_BYTES)
+  })
+
+  it('cleans the file name the message gave: no folders, no quotes, no line breaks', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
+    const disposition = (await attachment(id, 0, { as: admin })).response.headers.get('Content-Disposition') ?? ''
+    expect(disposition).toBe('attachment; filename="sneaky _page_.html"')
+    expect(disposition).not.toMatch(/\.\.|[\\/]|\r|\n/)
+  })
+
+  it('lets in the same people as the original file, an LCA admin and the two seats, each with a second factor', async () => {
+    const id = await seedMail({ n: 1, attachments: 1, file: WITH_ATTACHMENT })
+    const admin = await seedAdmin()
+    const president = await seedMember({ role: 'member' })
+    await hold('president', president)
+    const treasurer = await seedMember({ role: 'lca_officer' })
+    await hold('treasurer', treasurer)
+    for (const who of [admin, president, treasurer]) expect((await attachment(id, 0, { as: who })).status).toBe(200)
+    for (const who of [admin, president, treasurer]) {
+      const without = await attachment(id, 0, { as: who, aal: 'aal1' })
+      expect(without.status).toBe(403)
+      expect(await without.json()).toMatchObject({ mfaRequired: true })
+    }
+  })
+
+  it('answers 404 for a place with no attachment, a place that is not a small number, and a message with none', async () => {
+    const admin = await seedAdmin()
+    const two = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
+    const none = await seedMail({ n: 2, file: PLAIN })
+    for (const place of ['2', '24', '25', '99', '100', '-1', '1.5', 'abc', '', '01x', '1e1', '%2e']) expect((await attachment(two, place, { as: admin })).status, place).toBe(404)
+    expect((await attachment(none, 0, { as: admin })).status).toBe(404)
+    expect(await reads()).toEqual([])
+  })
+
+  it('answers 404 for a row with no file or a file that is gone, and 503 when the site has no bucket, each with nothing in the log', async () => {
+    const admin = await seedAdmin()
+    const nothing = await seedMail({ n: 1, key: null })
+    expect((await attachment(nothing, 0, { as: admin })).status).toBe(404)
+    const gone = await seedMail({ n: 2, file: null })
+    await env.DB.prepare('UPDATE mail_archive SET r2_key = ? WHERE id = ?').bind(archiveKey(gone, new Date('2026-12-10T15:00:00Z')), gone).run()
+    expect((await attachment(gone, 0, { as: admin })).status).toBe(404)
+    const kept = await seedMail({ n: 3, file: WITH_ATTACHMENT })
+    expect((await attachment(kept, 0, { as: admin, env: { MAIL_ARCHIVE: undefined } })).status).toBe(503)
+    expect(await reads()).toEqual([])
+  })
+
+  it('answers 413 for a message too large to open here, with nothing in the log', async () => {
+    const admin = await seedAdmin()
+    const huge = await seedMail({ n: 1, file: 'x' })
+    await bucket.put(archiveKey(huge, new Date('2026-12-10T15:00:00Z')), new Uint8Array(31 * 1024 * 1024))
+    const refused = await attachment(huge, 0, { as: admin })
+    expect(refused.status).toBe(413)
+    expect(await refused.json()).toEqual({ error: 'This message is too large to open one file from here. Download the original instead.' })
+    expect(await reads()).toEqual([])
+  })
+
+  it('writes one Admin activity row before the file goes, naming the message and the place, never the file name', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
+    await attachment(id, 1, { as: admin })
+    const rows = await reads()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ actor_id: admin, action: 'mail_archive_download', target_member_id: null, target_label: null })
+    expect(JSON.parse(rows[0].detail)).toEqual({ id, attachment: 1 })
+    expect(rows[0].detail).not.toMatch(/notes|sneaky|html|txt/i)
+  })
+
+  it('shows nothing when the row cannot be written: 503 and no bytes', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
+    const failing = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop !== 'prepare') return Reflect.get(target, prop).bind?.(target) ?? Reflect.get(target, prop)
+        return (sql: string) => {
+          if (sql.includes('INSERT INTO admin_audit_log')) throw new Error('audit table down')
+          return target.prepare(sql)
+        }
+      },
+    }) as unknown as D1Database
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const result = await attachment(id, 0, { as: admin, env: { DB: failing } })
+      expect(result.status).toBe(503)
+      const text = await result.response.text()
+      expect(text).not.toContain('made-up page')
+      expect(JSON.parse(text)).toEqual({ error: 'This read could not be recorded, so nothing was shown. Try again.' })
+    } finally {
+      quiet.mockRestore()
+    }
   })
 })
 
@@ -453,18 +643,22 @@ describe('every read is written to Admin activity', () => {
   })
 })
 
-describe('read only', () => {
-  it('exports nothing but a read and OPTIONS from any of the three routes', () => {
-    for (const route of [listRoute, messageRoute, downloadRoute]) expect(Object.keys(route).sort()).toEqual(['onRequestGet', 'onRequestOptions'])
+describe('read only, but for the one remove', () => {
+  it('exports nothing but a read and OPTIONS from the list, the original file and an attachment, and a remove only from the message route', () => {
+    for (const route of [listRoute, downloadRoute, attachmentRoute]) expect(Object.keys(route).sort()).toEqual(['onRequestGet', 'onRequestOptions'])
+    expect(Object.keys(messageRoute).sort()).toEqual(['onRequestDelete', 'onRequestGet', 'onRequestOptions'])
   })
 
-  it('leaves every row and file as it was after all three reads', async () => {
+  it('leaves every row and file as it was after all the reads', async () => {
     const admin = await seedAdmin()
-    const id = await seedMail({ n: 1 })
+    const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })
     const before = await env.DB.prepare('SELECT * FROM mail_archive').all()
     await list('', { as: admin })
+    await list('?junk=hide&q=files', { as: admin })
     await read(id, { as: admin })
     await download(id, { as: admin })
+    await attachment(id, 0, { as: admin })
+    await attachment(id, 1, { as: admin })
     expect((await env.DB.prepare('SELECT * FROM mail_archive').all()).results).toEqual(before.results)
     expect((await bucket.list()).objects).toHaveLength(1)
   })

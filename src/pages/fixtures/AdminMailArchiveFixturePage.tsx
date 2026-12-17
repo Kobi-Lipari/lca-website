@@ -1,7 +1,7 @@
 // src/pages/fixtures/AdminMailArchiveFixturePage.tsx
 //
 // A test page for the accessibility suite (npm run test:a11y), in the accessibility test build only: ScopeFixturePage draws it
-// at /__fixtures/admin-mail-archive (sixty made-up messages), /__fixtures/admin-mail-archive-empty (none) and /__fixtures/admin-mail-archive-mfa (the server asks for the second sign-in step) and /__fixtures/admin-mail-archive-reader (the Treasurer's view, which cannot change the forwarding addresses). Admin's Mail
+// at /__fixtures/admin-mail-archive (sixty made-up messages), /__fixtures/admin-mail-archive-empty (none) and /__fixtures/admin-mail-archive-mfa (the server asks for the second sign-in step) and /__fixtures/admin-mail-archive-reader (the Treasurer's view, which cannot change the forwarding addresses or remove a message). Admin's Mail
 // archive page from made-up data, with the page's own requests answered here, filters and paging included, and nothing sent to
 // the server, so axe can read it in every look until the test servers can sign in. Every name, address and word is invented.
 /* eslint-disable no-restricted-properties, react-hooks/set-state-in-effect -- a test page for the accessibility build only: it stands in for the page's own requests (so it names window.fetch) and draws the page once the stand-in is in place. */
@@ -20,7 +20,16 @@ const SNIPPETS = [
   'Parking is behind the hall. Doors open at 8:30 AM.', 'Please take this address off the mailing list. Thanks.',
 ]
 
-interface Item { id: string; receivedAt: string; from: string; to: string; subject: string | null; snippet: string; size: number; hasAttachments: boolean; forward: 'pending' | 'forwarded' | 'partial' | 'failed'; hasFile: boolean }
+interface Item { id: string; receivedAt: string; from: string; to: string; subject: string | null; snippet: string; size: number; hasAttachments: boolean; forward: 'pending' | 'forwarded' | 'partial' | 'failed'; hasFile: boolean; likelyJunk: boolean }
+
+/** The longer text the real list's words search reads (the first 2,000 characters), which the list itself does not show. */
+const LATER_LINES = 'Later lines say the doors open early and a table is held for walk ins.'
+const searchTextOf = (m: Item) => `${m.snippet} ${LATER_LINES}`
+
+const ATTACHMENTS = [
+  { index: 0, name: 'receipt.pdf', type: 'application/pdf', size: 48213 },
+  { index: 1, name: 'a-very-long-file-name-for-the-club-table-receipt-december-2026.xlsx', type: 'application/vnd.ms-excel', size: 9120 },
+]
 
 const hex = (n: number) => String(n).padStart(32, '0').replace(/0/g, 'a').slice(0, 32)
 
@@ -38,6 +47,7 @@ function makeItems(): Item[] {
       hasAttachments: i % 5 === 1,
       forward: i === 9 ? 'partial' : i === 14 ? 'failed' : 'forwarded',
       hasFile: i !== 21,
+      likelyJunk: i === 4 || i % 13 === 7,
     }
   })
 }
@@ -74,12 +84,24 @@ export function AdminMailArchiveFixture({ empty, secondStep = false, reader = fa
         else routes = [...routes.filter((r) => r.address !== address), { address, destinations: sent.destinations ?? [] }].sort((a, b) => a.address.localeCompare(b.address))
         return json({ routes })
       }
+      const attachment = /^\/([0-9a-f]{32})\/attachment\/(\d+)$/.exec(rest)
+      if (attachment) {
+        const file = ATTACHMENTS[Number(attachment[2])]
+        if (!file) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+        return new Response('made-up file', { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${file.name}"` } })
+      }
       if (rest.endsWith('/download')) {
         return new Response('From: pat@sample.test.lca\r\nSubject: Made up\r\n\r\nHello.\r\n', { status: 200, headers: { 'Content-Type': 'message/rfc822', 'Content-Disposition': 'attachment; filename="lca-mail-aaaaaaaaaaaa.eml"' } })
       }
       if (rest.startsWith('/')) {
         const item = items.find((m) => m.id === decodeURIComponent(rest.slice(1)))
         if (!item) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+        if (init?.method === 'DELETE') {
+          const sent = JSON.parse(String(init.body ?? '{}')) as { reason?: string }
+          if (reader || (sent.reason ?? '').trim().length < 10) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+          items.splice(items.indexOf(item), 1)
+          return json({ removed: true })
+        }
         const html = item.id === hex(3)
         return json({
           message: {
@@ -87,8 +109,8 @@ export function AdminMailArchiveFixture({ empty, secondStep = false, reader = fa
             envelopeFrom: 'bounce@sample.test.lca', headerTo: `President <${item.to}>`, headerCc: item.hasAttachments ? 'Sam Placeholder <sam@sample.test.lca>' : null,
             replyTo: null, date: 'Tue, 15 Dec 2026 10:30:00 -0600', messageId: `<${item.id}@sample.test.lca>`,
             text: item.hasFile ? (item.id === hex(6) ? MARKUP_TEXT : TEXT) : '', textCut: false, fromHtml: html,
-            attachments: item.hasAttachments ? [{ name: 'receipt.pdf', type: 'application/pdf', size: 48213 }, { name: 'a-very-long-file-name-for-the-club-table-receipt-december-2026.xlsx', type: 'application/vnd.ms-excel', size: 9120 }] : [],
-            attachmentsMore: 0, fileRead: item.hasFile,
+            attachments: item.hasAttachments ? ATTACHMENTS : [],
+            attachmentsMore: 0, fileRead: item.hasFile, canRemove: !reader,
           },
         })
       }
@@ -96,7 +118,8 @@ export function AdminMailArchiveFixture({ empty, secondStep = false, reader = fa
       const matched = items.filter((m) =>
         (!q('address') || m.to.includes(q('address'))) &&
         (!q('from') || m.from.toLowerCase().includes(q('from'))) &&
-        (!q('q') || (m.subject ?? '').toLowerCase().includes(q('q')) || m.snippet.toLowerCase().includes(q('q'))) &&
+        (!q('q') || (m.subject ?? '').toLowerCase().includes(q('q')) || searchTextOf(m).toLowerCase().includes(q('q'))) &&
+        (url.searchParams.get('junk') !== 'hide' || !m.likelyJunk) &&
         (!q('start') || dayOf(m.receivedAt) >= q('start')) &&
         (!q('end') || dayOf(m.receivedAt) <= q('end')))
       const pages = Math.max(1, Math.ceil(matched.length / 25))

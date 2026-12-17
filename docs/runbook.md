@@ -204,10 +204,21 @@ address, so it is archived once per address.
 `test/unit/features.test.ts`, and set the two pins in `test/unit/wrangler-config.test.ts` and `test/unit/mail-switches.test.ts` back to
 the new values. Merge when the checks are green. The page is at `/admin/mail-archive`, in Admin and in Your tools, for LCA admins
 and the holders of the President and Treasurer seats, each with two-factor sign-in. Every list, message and download someone opens,
-and every change to a forwarding address, is written to the Admin activity log. A message cannot be changed or deleted from the page.
+and every change to a forwarding address, is written to the Admin activity log. A message cannot be changed from the page.
 
-**Keeping and removing mail.** Messages are kept forever. To remove one for a legal or privacy reason, delete its row from
-`mail_archive` and its file from the bucket in the Cloudflare dashboard; the site has no delete.
+**Keeping and removing mail.** Messages are kept forever. To remove one for a legal or privacy reason, an LCA admin (not the President
+or the Treasurer) opens the message in Admin, **Mail archive**, chooses **Remove with a reason**, writes the reason (at least 10
+characters) and confirms. That deletes the message's file from the bucket and its row from the database for good. Admin activity
+keeps one entry with the message's id, the reason and who removed it, and nothing the message said. If the page answers that the
+message could not be fully removed, try again: the second try finishes it. To remove one without the page, delete its row from
+`mail_archive` and its file from the bucket in the Cloudflare dashboard.
+
+**Searching and junk.** The Messages tab's words search reads the subject and the first 2,000 characters of each message's text
+(messages kept before migration `0112` are searched by their subject and their first 300 characters). The Worker flags a message as
+likely junk when it files it: the receiving server's own check says the sender failed SPF or DKIM, or the message has no subject, no
+words and no attachment. The rule is written in `isLikelyJunk` in `domain/mail/archive.ts`. **Hide likely junk** leaves those
+messages out of the list; nothing is deleted or hidden unless that box is ticked, and messages kept before migration `0112` are never
+flagged. Each attachment has its own button on the message; it is sent as a plain download, never opened by the page.
 
 ## Turning a switch on
 

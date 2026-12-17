@@ -448,6 +448,25 @@ export async function requireMailArchiveEditor(
   return errorResponse(MAIL_ARCHIVE_EDIT_ONLY, 403)
 }
 
+/** The 403 the President seat's holder and the Treasurer seat's holder get from the route that removes a message, which only an LCA admin may use. */
+export const MAIL_ARCHIVE_REMOVE_ONLY = 'Only an LCA admin can remove a message from the mail archive.'
+
+/**
+ * The only people who may remove a message from the mail archive (DELETE /api/admin/mail-archive/:id): an LCA admin, by role,
+ * with the second sign-in step. Neither the President seat nor the Treasurer seat is enough. Everything
+ * requireMailArchiveReader says still holds first (no sign-in is 401, a missing second step is its 403 with mfaRequired), so a
+ * seat's holder who reads gets MAIL_ARCHIVE_REMOVE_ONLY here, and anyone else 'Forbidden'.
+ */
+export async function requireMailArchiveRemover(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireMailArchiveReader(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role !== 'lca_admin') return errorResponse(MAIL_ARCHIVE_REMOVE_ONLY, 403)
+  return authed
+}
+
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */
 export { LIST_MAILERS_ONLY }
 

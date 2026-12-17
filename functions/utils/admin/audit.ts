@@ -191,6 +191,9 @@ export type AdminAction =
   // whether it was added or changed; never a person's email address.
   | 'mail_archive_route_set'
   | 'mail_archive_route_removed'
+  // A message taken out of the mail archive (DELETE /api/admin/mail-archive/:id), by an LCA admin alone: the message's id, the reason
+  // the admin wrote and who, written before anything is deleted. Never the message's address, subject, text or attachments.
+  | 'mail_archive_removed'
   // An email set off by a person's action that finally did not go
   // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
   // its kind, reason and tries, and the address with most of it hidden.

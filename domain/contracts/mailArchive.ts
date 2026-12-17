@@ -1,13 +1,15 @@
 // domain/contracts/mailArchive.ts
-// The contracts of the mail archive: GET /api/admin/mail-archive (the list, filtered, 25 to a page) and
-// GET /api/admin/mail-archive/[id] (one message's headers and plain text). Both answer 404 while the mailArchive switch
-// is unset, and let in only an LCA admin, the President seat's holder and the Treasurer seat's holder, each with a
-// second sign-in step. Every answer is written to the Admin activity log. The download of the original file
-// (GET /api/admin/mail-archive/[id]/download) answers with the file itself, so it has no contract here.
+// The contracts of the mail archive: GET /api/admin/mail-archive (the list, filtered, 25 to a page),
+// GET /api/admin/mail-archive/[id] (one message's headers, plain text and attachments) and DELETE /api/admin/mail-archive/[id]
+// (remove one with a reason). All answer 404 while the mailArchive switch is unset, and let in only an LCA admin, the President
+// seat's holder and the Treasurer seat's holder, each with a second sign-in step; the remove lets in an LCA admin alone. Every
+// answer is written to the Admin activity log. The downloads of the original file (GET /api/admin/mail-archive/[id]/download)
+// and of one attachment (GET /api/admin/mail-archive/[id]/attachment/[index]) answer with the file itself, so they have no
+// contract here.
 //
 // Response schemas are strict, like the other contracts.
 import { z } from 'zod'
-import { ARCHIVE_ID, ARCHIVE_PAGE_SIZE, ROUTE_MAX_PEOPLE, routeAddressProblem, routeAddressOf, routeDestinationProblem } from '../mail/archive'
+import { ARCHIVE_ID, ARCHIVE_PAGE_SIZE, REMOVE_REASON_MAX, REMOVE_REASON_MIN, ROUTE_MAX_PEOPLE, routeAddressProblem, routeAddressOf, routeDestinationProblem } from '../mail/archive'
 import { storedTimestampSchema } from './common'
 
 const forwardStatusSchema = z.enum(['pending', 'forwarded', 'partial', 'failed'])
@@ -27,6 +29,8 @@ export const mailArchiveItemSchema = z.strictObject({
   forward: forwardStatusSchema,
   /** Whether the original file was stored, so the download works. */
   hasFile: z.boolean(),
+  /** Whether the Worker flagged it as likely junk when it filed it (a failed sender check, or no subject, words or attachment). */
+  likelyJunk: z.boolean(),
 })
 
 /** One address's route: where mail to it is passed on to, besides the shared inbox. */
@@ -87,8 +91,10 @@ export const mailArchiveRoutesResponseSchema = z.strictObject({
   routes: z.array(mailArchiveRouteSchema),
 })
 
-/** One attachment named on the page; its content is only in the original file. */
+/** One attachment named on the page; its content is only sent by the attachment download, one file at a time. */
 export const mailArchiveAttachmentSchema = z.strictObject({
+  /** Its place among the message's attachments, from 0: the download route asks for it by this number. */
+  index: z.number().int().min(0),
   name: z.string(),
   type: z.string(),
   size: z.number().int().min(0),
@@ -110,7 +116,25 @@ export const mailArchiveMessageResponseSchema = z.strictObject({
     attachmentsMore: z.number().int().min(0),
     /** False when the original file is missing or could not be read; the headers then come from the database row. */
     fileRead: z.boolean(),
+    /** Whether the reader may remove this message: an LCA admin may, the President and the Treasurer may not. */
+    canRemove: z.boolean(),
   }),
+})
+
+/**
+ * DELETE /api/admin/mail-archive/[id]: removes the message's file and its row for good, for an LCA admin alone. `reason` is why, in
+ * the admin's own words, REMOVE_REASON_MIN to REMOVE_REASON_MAX characters; it is written to Admin activity with the message's id
+ * and who removed it, and nothing of the message is.
+ */
+export const mailArchiveRemoveRequestSchema = z.looseObject({
+  reason: z.string({ error: 'Write why the message is being removed.' }).trim()
+    .min(REMOVE_REASON_MIN, `Write why the message is being removed, at least ${REMOVE_REASON_MIN} characters.`)
+    .max(REMOVE_REASON_MAX, `Keep the reason to ${REMOVE_REASON_MAX} characters or fewer.`),
+})
+
+/** The answer to a remove that was done. */
+export const mailArchiveRemoveResponseSchema = z.strictObject({
+  removed: z.literal(true),
 })
 
 export type MailArchiveRoute = z.infer<typeof mailArchiveRouteSchema>

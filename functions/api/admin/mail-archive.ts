@@ -1,6 +1,6 @@
 // functions/api/admin/mail-archive.ts
 //
-// GET /api/admin/mail-archive?address=&from=&q=&start=&end=&page=
+// GET /api/admin/mail-archive?address=&from=&q=&start=&end=&junk=hide&page=
 //   one page of the mail archive, newest first, 25 to a page: the messages that reached an @louisianachess.org address and
 //   were kept by the lca-mail-archive Worker (workers/mail-archive), with the number the filters match, the addresses mail
 //   has arrived at, and where each address is passed on to.
@@ -11,8 +11,9 @@
 // used and the page, never what was typed; if that row cannot be written nothing is shown.
 //
 // The filters: `address` (the address it arrived at, or one in To or Cc), `from` (the sender's address or name), `q` (words in
-// the subject or the first words of the text), `start` and `end` (days, "2026-12-01", Central time, both included). Text
-// matches are case-insensitive substrings. A page past the last is the last.
+// the subject or the first 2,000 characters of the text, and for a message filed before migration 0112 its snippet), `start` and
+// `end` (days, "2026-12-01", Central time, both included), and `junk=hide` (leave out what the Worker flagged as likely junk; any
+// other value, and no value, leaves everything in). Text matches are case-insensitive substrings. A page past the last is the last.
 import { ARCHIVE_PAGE_SIZE } from '../../../domain/mail/archive'
 import type { Env } from '../../types'
 import { isResponse, requireMailArchiveReader } from '../../utils/auth'

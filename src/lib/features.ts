@@ -376,9 +376,10 @@ const DECLARED = {
   /**
    * The mail archive in Admin: a "Mail archive" page at /admin/mail-archive listing every message that reached an
    * @louisianachess.org address (kept by the lca-mail-archive Worker, workers/mail-archive), with filters, each message's
-   * headers and plain text, and a download of the original .eml file; a row for it in Your tools and in Admin's Email group;
-   * and its reads in Admin activity. For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with
-   * the second sign-in step. Read only. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
+   * headers, plain text and attachments (one download each), and a download of the original .eml file; the forwarding
+   * addresses in a tab of their own; a row for it in Your tools and in Admin's Email group; and its reads in Admin activity.
+   * For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. Read
+   * only, except that an LCA admin alone may remove one message with a reason. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
    * and test/unit/mail-switches.test.ts holds the two equal. The Worker follows no switch: it is deployed by hand and keeps
    * mail whether or not the page is on. Off until the Worker is running and a first message has been checked.
    */

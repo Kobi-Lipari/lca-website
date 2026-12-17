@@ -1491,6 +1491,13 @@ export const mailArchive = sqliteTable('mail_archive', {
   snippet: text().default('').notNull(),
   r2Key: text('r2_key'),
   forwardStatus: text('forward_status').default('pending').notNull(),
+  /**
+   * The first 2,000 characters of the plain text, on one line, which the list's words search reads (migration 0112). The snippet
+   * stays the short text the list shows. Empty for a row filed before that migration; the search reads the snippet for those.
+   */
+  searchText: text('search_text').default('').notNull(),
+  /** 1 when the Worker found the message likely junk when it filed it (rule in domain/mail/archive.ts, junkVerdict), else 0. */
+  likelyJunk: integer('likely_junk').default(0).notNull(),
 },
 (table) => [
   index('idx_mail_archive_received').on(table.receivedAt),

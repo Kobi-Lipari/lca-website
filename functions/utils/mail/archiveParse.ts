@@ -18,8 +18,10 @@ import {
   bodyText,
   cutText,
   htmlToText,
+  isLikelyJunk,
   oneLine,
   safeText,
+  searchTextOf,
   snippetOf,
 } from '../../../domain/mail/archive'
 
@@ -31,10 +33,16 @@ export interface ArchiveFacts {
   subject: string | null
   hasAttachments: boolean
   snippet: string
+  /** The first 2,000 characters of the text on one line, for the list's words search; the snippet is the first 300 of the same text. */
+  searchText: string
+  /** The Worker's simple junk flag (isLikelyJunk in domain/mail/archive.ts). */
+  likelyJunk: boolean
 }
 
-/** One attachment as the page lists it: its name, its kind and its size, never its content. */
+/** One attachment as the page lists it: its place among the message's attachments, its name, its kind and its size, never its content. */
 export interface AttachmentLine {
+  /** Its place in the message's list of attachments, from 0; the download route asks for it by this number. */
+  index: number
   name: string
   type: string
   size: number
@@ -136,13 +144,19 @@ function factsFromLoose(raw: Raw): ArchiveFacts {
     const value = headers.get(name)
     return value ? oneLine(value, max) || null : null
   }
+  const words = /^text\/html/i.test(headers.get('content-type') ?? '') ? htmlToText(looseBody(raw)) : looseBody(raw)
+  const subject = pick('subject', SUBJECT_MAX)
+  const hasAttachments = /^multipart\/(mixed|signed)/i.test(headers.get('content-type') ?? '')
   return {
     headerFrom: pick('from', HEADER_MAX),
     headerTo: pick('to', HEADER_MAX),
     headerCc: pick('cc', HEADER_MAX),
-    subject: pick('subject', SUBJECT_MAX),
-    hasAttachments: /^multipart\/(mixed|signed)/i.test(headers.get('content-type') ?? ''),
-    snippet: /^text\/html/i.test(headers.get('content-type') ?? '') ? snippetOf(htmlToText(looseBody(raw))) : snippetOf(looseBody(raw)),
+    subject,
+    hasAttachments,
+    snippet: snippetOf(words),
+    searchText: searchTextOf(words),
+    // The words of a message read by hand are not trusted to say it is empty, so only the sender's checks can flag it.
+    likelyJunk: isLikelyJunk({ authResults: headers.get('authentication-results') ?? null, subject, text: null, hasAttachments }),
   }
 }
 
@@ -154,17 +168,24 @@ function bestFacts(email: Email, raw: Raw): ArchiveFacts {
   const facts = factsFromEmail(email)
   if (!noHeaders(facts)) return facts
   const loose = factsFromLoose(raw)
-  return noHeaders(loose) ? facts : { ...loose, hasAttachments: loose.hasAttachments || facts.hasAttachments }
+  return noHeaders(loose) ? facts : { ...loose, hasAttachments: loose.hasAttachments || facts.hasAttachments, likelyJunk: loose.likelyJunk || facts.likelyJunk }
 }
 
 function factsFromEmail(email: Email): ArchiveFacts {
+  const subject = email.subject ? oneLine(email.subject, SUBJECT_MAX) || null : null
+  const hasAttachments = email.attachments.some(isAttachment)
+  const words = bodyText(email)
+  // The first Authentication-Results header is the one the receiving server wrote; a sender's own come after it.
+  const authResults = email.headers.find((h) => h.key === 'authentication-results')?.value ?? null
   return {
     headerFrom: addressLine(email.from),
     headerTo: addressLine(email.to),
     headerCc: addressLine(email.cc),
-    subject: email.subject ? oneLine(email.subject, SUBJECT_MAX) || null : null,
-    hasAttachments: email.attachments.some(isAttachment),
-    snippet: snippetOf(bodyText(email)),
+    subject,
+    hasAttachments,
+    snippet: snippetOf(words),
+    searchText: searchTextOf(words),
+    likelyJunk: isLikelyJunk({ authResults, subject, text: words, hasAttachments }),
   }
 }
 
@@ -174,13 +195,13 @@ function factsFromEmail(email: Email): ArchiveFacts {
  */
 export async function parseForArchive(raw: Raw): Promise<ArchiveFacts> {
   try {
-    if (sizeOf(raw) > PARSE_MAX_BYTES) return { ...factsFromLoose(raw), snippet: '' }
+    if (sizeOf(raw) > PARSE_MAX_BYTES) return { ...factsFromLoose(raw), snippet: '', searchText: '' }
     return bestFacts(await PostalMime.parse(raw), raw)
   } catch {
     try {
       return factsFromLoose(raw)
     } catch {
-      return { headerFrom: null, headerTo: null, headerCc: null, subject: null, hasAttachments: false, snippet: '' }
+      return { headerFrom: null, headerTo: null, headerCc: null, subject: null, hasAttachments: false, snippet: '', searchText: '', likelyJunk: false }
     }
   }
 }
@@ -205,7 +226,8 @@ export async function readForPage(raw: Raw, textMax?: number): Promise<PageRead>
       text,
       textCut: text.length < whole.length,
       fromHtml,
-      attachments: listed.slice(0, ATTACHMENTS_SHOWN_MAX).map((part) => ({
+      attachments: listed.slice(0, ATTACHMENTS_SHOWN_MAX).map((part, index) => ({
+        index,
         name: oneLine(part.filename ?? '', 200) || 'Unnamed file',
         type: oneLine(part.mimeType, 100),
         size: typeof part.content === 'string' ? part.content.length : part.content.byteLength,
@@ -216,5 +238,34 @@ export async function readForPage(raw: Raw, textMax?: number): Promise<PageRead>
   } catch {
     const facts = factsFromLoose(raw)
     return { ...facts, date: null, replyTo: null, messageId: null, text: '', textCut: false, fromHtml: false, attachments: [], attachmentsMore: 0, parsed: false }
+  }
+}
+
+/** One attachment taken out of a stored message, to be served as a download. */
+export type AttachmentRead =
+  | { status: 'ok'; name: string; type: string; bytes: Uint8Array }
+  | { status: 'missing' }
+  | { status: 'too_large' }
+  | { status: 'unreadable' }
+
+/**
+ * One attachment of a stored message, by its place in the list readForPage gives (so only one of the first
+ * ATTACHMENTS_SHOWN_MAX is ever served). Never throws: a file the parser cannot read, or too large to decode, and a place with
+ * no attachment, come back as a status.
+ */
+export async function readAttachment(raw: Raw, index: number): Promise<AttachmentRead> {
+  if (!Number.isInteger(index) || index < 0 || index >= ATTACHMENTS_SHOWN_MAX) return { status: 'missing' }
+  if (sizeOf(raw) > PAGE_PARSE_MAX_BYTES) return { status: 'too_large' }
+  try {
+    const part = (await PostalMime.parse(raw)).attachments.filter(isAttachment)[index]
+    if (!part) return { status: 'missing' }
+    return {
+      status: 'ok',
+      name: oneLine(part.filename ?? '', 200) || 'Unnamed file',
+      type: oneLine(part.mimeType, 100),
+      bytes: typeof part.content === 'string' ? new TextEncoder().encode(part.content) : new Uint8Array(part.content),
+    }
+  } catch {
+    return { status: 'unreadable' }
   }
 }

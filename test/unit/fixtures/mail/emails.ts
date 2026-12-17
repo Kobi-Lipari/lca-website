@@ -123,3 +123,110 @@ export const SNEAKY = join([
   'Pay now\u200B at \u202Eevil.example\u202C please.',
   '',
 ])
+
+/** The receiving server's own check header, then a plain message: the sender's SPF check failed and nothing passed. */
+const withAuth = (authenticationResults: string[], rest: string[] = []): string =>
+  join([
+    ...authenticationResults.map((value) => `Authentication-Results: ${value}`),
+    'From: Odd Sender <odd@sample.test.lca>',
+    'To: info@louisianachess.org',
+    ...rest,
+    'Subject: A made-up offer',
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Words in the message.',
+    '',
+  ])
+
+export const SPF_FAILED = withAuth(['mx.sample.test.lca; dkim=none; spf=fail smtp.mailfrom=odd@sample.test.lca; dmarc=fail'])
+export const DKIM_FAILED = withAuth(['mx.sample.test.lca; dkim=fail header.d=sample.test.lca; spf=pass; dmarc=fail'])
+/** SPF failed, but a signature passed and so did the policy: mail that went through a list looks like this. */
+export const SPF_FAILED_DKIM_PASSED = withAuth(['mx.sample.test.lca; dkim=pass header.d=sample.test.lca; spf=fail; dmarc=pass'])
+/** A softfail, a neutral and a none are what honest mail gets from a sender with a loose policy. */
+export const SPF_SOFTFAIL = withAuth(['mx.sample.test.lca; dkim=none; spf=softfail; dmarc=none'])
+export const ALL_PASSED = withAuth(['mx.sample.test.lca; dkim=pass; spf=pass; dmarc=pass'])
+/** The receiving server's header passes; a failure is written lower down, by the sender, and must not count. */
+export const FAILURE_BELOW_THE_TOP = withAuth(['mx.sample.test.lca; dkim=pass; spf=pass; dmarc=pass'], ['Authentication-Results: forged.sample.test.lca; spf=fail; dkim=fail'])
+/** A message with no Authentication-Results header at all: nothing is known about the sender, so nothing is flagged for it. */
+export const NO_AUTH_HEADER = PLAIN
+
+/** No subject, no words and no attachment. */
+export const EMPTY_MESSAGE = join([
+  'From: empty@sample.test.lca',
+  'To: info@louisianachess.org',
+  'MIME-Version: 1.0',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  '',
+])
+
+/** No subject and no words, but a file: a photo sent from a phone, which is not junk. */
+export const FILE_ONLY = join([
+  'From: phone@sample.test.lca',
+  'To: info@louisianachess.org',
+  'MIME-Version: 1.0',
+  'Content-Type: multipart/mixed; boundary="f1"',
+  '',
+  '--f1',
+  'Content-Type: application/pdf; name="scan.pdf"',
+  'Content-Disposition: attachment; filename="scan.pdf"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  'JVBERi0xLjQKJSBtYWRlIHVwIGZpbGUK',
+  '--f1--',
+  '',
+])
+
+/** A subject and no words: a subject line is something to read, so it is not junk. */
+export const SUBJECT_ONLY = join([
+  'From: short@sample.test.lca',
+  'To: info@louisianachess.org',
+  'Subject: Call me',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  '',
+])
+
+/** The text of a long message whose last word is far past the first 300 characters, and inside the first 2,000. */
+export const LATE_WORD_BODY = `${'filler '.repeat(100)}needle ${'more '.repeat(600)}`
+export const LATE_WORD = join([
+  'From: late@sample.test.lca',
+  'To: info@louisianachess.org',
+  'Subject: A long one',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  LATE_WORD_BODY,
+  '',
+])
+
+/** Two attachments: an HTML page whose name tries to climb out of a folder and break out of its quotes, and a plain text file. */
+export const HTML_PAGE_BYTES = '<html><script>window.attachmentRan = true</script><p>A made-up page.</p></html>'
+export const TEXT_FILE_BYTES = 'Plain words in a made-up file.\n'
+const b64 = (text: string): string => btoa(text)
+export const TWO_ATTACHMENTS = join([
+  'From: Riley Example <riley@sample.test.lca>',
+  'To: treasurer@louisianachess.org',
+  'Subject: Two files',
+  'MIME-Version: 1.0',
+  'Content-Type: multipart/mixed; boundary="t1"',
+  '',
+  '--t1',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  'Two files are attached.',
+  '--t1',
+  'Content-Type: text/html; name="page.html"',
+  'Content-Disposition: attachment; filename="..\\..\\folder/sneaky \\"page\\".html"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  b64(HTML_PAGE_BYTES),
+  '--t1',
+  'Content-Type: text/plain; name="notes.txt"',
+  'Content-Disposition: attachment; filename="notes.txt"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  b64(TEXT_FILE_BYTES),
+  '--t1--',
+  '',
+])

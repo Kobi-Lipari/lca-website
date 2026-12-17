@@ -13,7 +13,7 @@ import { MAIL_ARCHIVE_ON } from './switches'
 
 /** The columns a list or a message reads from mail_archive. */
 export const ARCHIVE_COLUMNS =
-  'id, received_at, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status'
+  'id, received_at, envelope_from, envelope_to, header_from, header_to, header_cc, subject, size, has_attachments, snippet, r2_key, forward_status, likely_junk'
 
 export interface ArchiveRow {
   id: string
@@ -29,6 +29,7 @@ export interface ArchiveRow {
   snippet: string
   r2_key: string | null
   forward_status: string
+  likely_junk: number
 }
 
 /** The row as the list shows it. */
@@ -45,6 +46,7 @@ export function itemOf(row: ArchiveRow) {
     hasAttachments: row.has_attachments === 1,
     forward: status,
     hasFile: isArchiveKey(row.r2_key),
+    likelyJunk: row.likely_junk === 1,
   }
 }
 
@@ -64,6 +66,8 @@ export interface ArchiveFilters {
   /** "YYYY-MM-DD", Central time, or ''. */
   start: string
   end: string
+  /** True for ?junk=hide: leave out the messages the Worker flagged as likely junk. Nothing else turns it on. */
+  hideJunk: boolean
   page: number
 }
 
@@ -90,13 +94,16 @@ export function filtersOf(url: URL): ArchiveFilters {
     q: text('q', 200).toLowerCase(),
     start: day('start'),
     end: day('end'),
+    hideJunk: url.searchParams.get('junk') === 'hide',
     page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1,
   }
 }
 
 /** The names of the filters in use, for the activity log; never what was typed. */
 export function filterNames(f: ArchiveFilters): string[] {
-  return (['address', 'from', 'q', 'start', 'end'] as const).filter((name) => f[name] !== '')
+  const used: string[] = (['address', 'from', 'q', 'start', 'end'] as const).filter((name) => f[name] !== '')
+  if (f.hideJunk) used.push('hide junk')
+  return used
 }
 
 /** The stored time a Central day starts at, "2026-12-01 06:00:00" in UTC, and the one after it ends at. */
@@ -117,9 +124,12 @@ export function whereOf(f: ArchiveFilters): { where: string; binds: string[] } {
     binds.push(likeOf(f.from), likeOf(f.from))
   }
   if (f.q) {
-    clauses.push(`(lower(coalesce(subject, '')) LIKE ? ESCAPE '\\' OR lower(snippet) LIKE ? ESCAPE '\\')`)
-    binds.push(likeOf(f.q), likeOf(f.q))
+    // The subject, the 2,000 characters kept for searching (migration 0112) and the snippet: a row filed before that migration has
+    // no kept text, and its snippet is the part of its text that can still be searched.
+    clauses.push(`(lower(coalesce(subject, '')) LIKE ? ESCAPE '\\' OR lower(search_text) LIKE ? ESCAPE '\\' OR lower(snippet) LIKE ? ESCAPE '\\')`)
+    binds.push(likeOf(f.q), likeOf(f.q), likeOf(f.q))
   }
+  if (f.hideJunk) clauses.push('likely_junk = 0')
   if (f.start) {
     clauses.push('received_at >= ?')
     binds.push(storedAt(lcaTimeToMs(`${f.start} 00:00:00`)))
@@ -166,4 +176,22 @@ export const ROUTES_LISTED_MAX = 200
 export async function readRoutes(db: D1Database): Promise<Array<{ address: string; destinations: string[] }>> {
   const { results } = await db.prepare('SELECT address, destinations FROM mail_archive_routes ORDER BY address LIMIT ?').bind(ROUTES_LISTED_MAX).all<{ address: string; destinations: string }>()
   return (results ?? []).map((r) => ({ address: r.address, destinations: readDestinations(r.destinations) }))
+}
+
+/** The longest file name the answer carries, in characters. */
+const NAME_MAX = 100
+
+/**
+ * A file name that is safe to put in Content-Disposition, from the name a message gave: the last part after any slash, with
+ * accents dropped, everything but letters, digits, dots, hyphens, underscores and spaces made an underscore, no leading dots, cut to NAME_MAX
+ * with its extension kept when it is short. `fallback` when nothing usable is left.
+ */
+export function attachmentFilename(name: string, fallback: string): string {
+  const last = name.split(/[\\/]/).pop() ?? ''
+  const plain = last.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._ -]/g, '_').replace(/\s+/g, ' ').replace(/^[. _]+/, '').trim()
+  if (!plain || /^[._ -]*$/.test(plain)) return fallback
+  if (plain.length <= NAME_MAX) return plain
+  const dot = plain.lastIndexOf('.')
+  const extension = dot > 0 && plain.length - dot <= 10 ? plain.slice(dot) : ''
+  return plain.slice(0, NAME_MAX - extension.length) + extension
 }

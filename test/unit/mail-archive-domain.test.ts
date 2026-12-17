@@ -4,8 +4,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   ARCHIVE_KEY,
+  REMOVE_REASON_MAX,
+  REMOVE_REASON_MIN,
+  SEARCH_TEXT_MAX,
   SNIPPET_MAX,
   archiveKey,
+  authenticationFailed,
   bodyText,
   cutText,
   forwardPlan,
@@ -14,6 +18,7 @@ import {
   isArchiveId,
   isRouteDestination,
   isArchiveKey,
+  isLikelyJunk,
   newArchiveId,
   normalizeAddress,
   oneLine,
@@ -23,6 +28,7 @@ import {
   routeDestinationProblem,
   routeNameOf,
   safeText,
+  searchTextOf,
   snippetOf,
   splitPeople,
   storedMonth,
@@ -118,6 +124,17 @@ describe('text', () => {
     expect(snippetOf('short one')).toBe('short one')
   })
 
+  it('keeps 2,000 characters for searching, on one line, where the snippet keeps 300', () => {
+    expect(SEARCH_TEXT_MAX).toBe(2000)
+    expect(SNIPPET_MAX).toBe(300)
+    const kept = searchTextOf(`${'word '.repeat(1000)}\n\nmore`)
+    expect(Array.from(kept).length).toBe(SEARCH_TEXT_MAX)
+    expect(kept).not.toMatch(/\n/)
+    expect(searchTextOf('   ')).toBe('')
+    expect(searchTextOf('short\none')).toBe('short one')
+    expect(searchTextOf('王'.repeat(2500))).toBe('王'.repeat(SEARCH_TEXT_MAX))
+  })
+
   it('takes the plain part when it has words, the HTML otherwise, and nothing when neither', () => {
     expect(bodyText({ text: 'plain', html: '<p>html</p>' })).toBe('plain')
     expect(bodyText({ text: '  ', html: '<p>html</p>' }).trim()).toBe('html')
@@ -199,5 +216,56 @@ describe('forwarding addresses', () => {
   it('splits the people typed in a box by lines, commas, semicolons or spaces, lowercased and once each', () => {
     expect(splitPeople('A@x.test\nb@x.test, C@x.test;a@x.test   d@x.test\n\n')).toEqual(['a@x.test', 'b@x.test', 'c@x.test', 'd@x.test'])
     expect(splitPeople('   ')).toEqual([])
+  })
+})
+
+describe('the likely junk rule', () => {
+  it('counts a plain spf=fail or dkim=fail, in any case and with spaces around the equals sign', () => {
+    expect(authenticationFailed('mx.test.lca; spf=fail smtp.mailfrom=a@b.test')).toBe(true)
+    expect(authenticationFailed('mx.test.lca; dkim=fail header.d=b.test')).toBe(true)
+    expect(authenticationFailed('MX.TEST.LCA; SPF = FAIL')).toBe(true)
+    expect(authenticationFailed('mx.test.lca; dkim=none; spf=fail; dmarc=fail')).toBe(true)
+  })
+
+  it('does not count a softfail, a neutral, a none, an error or a pass', () => {
+    for (const result of ['softfail', 'neutral', 'none', 'temperror', 'permerror', 'pass']) expect(authenticationFailed(`mx.test.lca; spf=${result}; dkim=${result}`), result).toBe(false)
+  })
+
+  it('does not count a failure when a signature or the policy passed', () => {
+    expect(authenticationFailed('mx.test.lca; spf=fail; dkim=pass')).toBe(false)
+    expect(authenticationFailed('mx.test.lca; dkim=pass; spf=fail; dmarc=fail')).toBe(false)
+    expect(authenticationFailed('mx.test.lca; spf=fail; dmarc=pass')).toBe(false)
+    expect(authenticationFailed('mx.test.lca; dkim=fail; dkim=pass')).toBe(false)
+  })
+
+  it('does not count a word that only contains the letters, or nothing at all', () => {
+    expect(authenticationFailed('mx.test.lca; xspf=fail')).toBe(false)
+    expect(authenticationFailed('mx.test.lca; spf=failure')).toBe(false)
+    expect(authenticationFailed('')).toBe(false)
+    expect(authenticationFailed(null)).toBe(false)
+    expect(authenticationFailed(undefined)).toBe(false)
+  })
+
+  it('flags a failed check, and an empty message with no attachment, and nothing else', () => {
+    const base = { authResults: null, subject: 'Hello', text: 'Words', hasAttachments: false }
+    expect(isLikelyJunk(base)).toBe(false)
+    expect(isLikelyJunk({ ...base, authResults: 'mx; spf=fail' })).toBe(true)
+    expect(isLikelyJunk({ ...base, subject: null, text: '' })).toBe(true)
+    expect(isLikelyJunk({ ...base, subject: '   ', text: ' \n ' })).toBe(true)
+    expect(isLikelyJunk({ ...base, subject: null, text: '' , hasAttachments: true })).toBe(false)
+    expect(isLikelyJunk({ ...base, subject: null })).toBe(false)
+    expect(isLikelyJunk({ ...base, text: '' })).toBe(false)
+  })
+
+  it('never calls a message empty when its words are not known', () => {
+    expect(isLikelyJunk({ authResults: null, subject: null, text: null, hasAttachments: false })).toBe(false)
+    expect(isLikelyJunk({ authResults: 'mx; dkim=fail', subject: null, text: null, hasAttachments: false })).toBe(true)
+  })
+})
+
+describe('the reason for removing a message', () => {
+  it('is 10 to 500 characters', () => {
+    expect(REMOVE_REASON_MIN).toBe(10)
+    expect(REMOVE_REASON_MAX).toBe(500)
   })
 })

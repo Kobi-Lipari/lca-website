@@ -140,6 +140,29 @@ describe('migration 0111', () => {
   })
 })
 
+describe('migration 0112', () => {
+  const sql = read('migrations/0112_mail_archive_search.sql')
+
+  it('adds the text kept for searching and the likely junk flag, each with a default, so a row filed before it keeps working', () => {
+    expect(sql).toMatch(/ALTER TABLE `mail_archive` ADD `search_text` text DEFAULT '' NOT NULL;/)
+    expect(sql).toMatch(/ALTER TABLE `mail_archive` ADD `likely_junk` integer DEFAULT 0 NOT NULL;/)
+    expect((sql.match(/^ALTER TABLE/gm) ?? [])).toHaveLength(2)
+  })
+
+  it('only adds two columns: no drop, no rebuild, no change to a row that is there, no new table', () => {
+    expect(sql).not.toMatch(/\b(DROP|DELETE|UPDATE|PRAGMA|CREATE|INSERT)\b/i)
+  })
+
+  it('leaves migration 0111 as it was: it names neither new column', () => {
+    expect(read('migrations/0111_mail_archive.sql')).not.toMatch(/search_text|likely_junk/)
+  })
+
+  it('is named in the schema file too, with the same two columns', () => {
+    expect(read('functions/db/schema.ts')).toMatch(/searchText: text\('search_text'\)\.default\(''\)\.notNull\(\)/)
+    expect(read('functions/db/schema.ts')).toMatch(/likelyJunk: integer\('likely_junk'\)\.default\(0\)\.notNull\(\)/)
+  })
+})
+
 describe('the switches', () => {
   it('ship off together: the site\'s mailArchive and the server\'s MAIL_ARCHIVE_ON', () => {
     expect(read('src/lib/features.ts')).toMatch(/^\s*mailArchive: false,$/m)

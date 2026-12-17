@@ -1,11 +1,15 @@
 // test/unit/mail-archive-parse.test.ts
 // The archive's parsing helper (functions/utils/mail/archiveParse.ts) over made-up messages: a plain text message, an HTML
 // only one, one with an attachment, a very long subject, non-ASCII words, broken headers and bytes that are no message at
-// all; the snippet's length; and text that is safe to draw. Nothing here reads a real message.
+// all; the snippet's length and the longer text kept for searching; the junk flag; one attachment taken out of a message; and
+// text that is safe to draw. Nothing here reads a real message.
 import { describe, expect, it } from 'vitest'
-import { SNIPPET_MAX, SUBJECT_MAX } from '../../domain/mail/archive'
-import { looseHeaders, parseForArchive, readForPage } from '../../functions/utils/mail/archiveParse'
-import { BROKEN_HEADERS, GARBAGE, HTML_ONLY, LONG_BODY, LONG_SUBJECT, NON_ASCII, PLAIN, SNEAKY, WITH_ATTACHMENT } from './fixtures/mail/emails'
+import { SEARCH_TEXT_MAX, SNIPPET_MAX, SUBJECT_MAX } from '../../domain/mail/archive'
+import { PARSE_MAX_BYTES, looseHeaders, parseForArchive, readAttachment, readForPage } from '../../functions/utils/mail/archiveParse'
+import {
+  ALL_PASSED, BROKEN_HEADERS, DKIM_FAILED, EMPTY_MESSAGE, FAILURE_BELOW_THE_TOP, FILE_ONLY, GARBAGE, HTML_ONLY, HTML_PAGE_BYTES, LATE_WORD, LONG_BODY, LONG_SUBJECT, NON_ASCII,
+  NO_AUTH_HEADER, PLAIN, SNEAKY, SPF_FAILED, SPF_FAILED_DKIM_PASSED, SPF_SOFTFAIL, SUBJECT_ONLY, TEXT_FILE_BYTES, TWO_ATTACHMENTS, WITH_ATTACHMENT,
+} from './fixtures/mail/emails'
 
 describe('parseForArchive', () => {
   it('reads a plain text message', async () => {
@@ -129,7 +133,7 @@ describe('readForPage', () => {
 
   it('names an attachment, with its kind and size, and never carries its content', async () => {
     const page = await readForPage(WITH_ATTACHMENT)
-    expect(page.attachments).toEqual([{ name: 'receipt.pdf', type: 'application/pdf', size: 24 }])
+    expect(page.attachments).toEqual([{ index: 0, name: 'receipt.pdf', type: 'application/pdf', size: 24 }])
     expect(JSON.stringify(page)).not.toContain('JVBERi')
   })
 
@@ -149,5 +153,144 @@ describe('readForPage', () => {
     expect(page.parsed).toBe(true)
     const broken = await readForPage(BROKEN_HEADERS)
     expect(broken.subject).toContain('A subject that is')
+  })
+})
+
+describe('the text kept for searching', () => {
+  it('keeps 2,000 characters of the text on one line, where the snippet keeps 300 of the same words', async () => {
+    const facts = await parseForArchive(LONG_BODY)
+    expect(Array.from(facts.searchText)).toHaveLength(SEARCH_TEXT_MAX)
+    expect(facts.searchText).not.toMatch(/\n/)
+    expect(facts.searchText.startsWith(facts.snippet)).toBe(true)
+    expect(facts.searchText).toContain('Line 30 of a long made-up message.')
+    expect(facts.snippet).not.toContain('Line 30 ')
+  })
+
+  it('finds a word the snippet does not reach', async () => {
+    const facts = await parseForArchive(LATE_WORD)
+    expect(facts.snippet).not.toContain('needle')
+    expect(facts.searchText).toContain('needle')
+  })
+
+  it('keeps a short message whole, and an HTML only message as its words', async () => {
+    expect((await parseForArchive(PLAIN)).searchText).toBe('Hello, Is there still room in the under 1200 section? Thank you.')
+    const html = (await parseForArchive(HTML_ONLY)).searchText
+    expect(html).toBe('First paragraph & more. Second line Third line')
+  })
+
+  it('never splits a character when it cuts', async () => {
+    const raw = `From: a@sample.test.lca\r\nTo: b@louisianachess.org\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${'王'.repeat(2500)}\r\n`
+    const facts = await parseForArchive(new TextEncoder().encode(raw))
+    expect(facts.searchText).toBe('王'.repeat(SEARCH_TEXT_MAX))
+  })
+
+  it('has none for a message over the parse limit, as the snippet has none, and the same words as the snippet for bytes that are no message', async () => {
+    const huge = `From: Big <big@sample.test.lca>\r\nTo: info@louisianachess.org\r\nSubject: Big one\r\nContent-Type: text/plain\r\n\r\n${'A'.repeat(PARSE_MAX_BYTES + 10)}\r\n`
+    const facts = await parseForArchive(huge)
+    expect(facts.snippet).toBe('')
+    expect(facts.searchText).toBe('')
+    const garbage = await parseForArchive(GARBAGE)
+    expect(garbage.searchText).toBe(garbage.snippet)
+  })
+
+  it('takes a message the parser finds no headers in from its first lines, as the snippet is', async () => {
+    const facts = await parseForArchive(BROKEN_HEADERS)
+    expect(facts.searchText).toContain('Body after broken headers.')
+    expect(facts.searchText.startsWith(facts.snippet)).toBe(true)
+  })
+
+  it('strips direction controls and zero width characters, as the snippet does', async () => {
+    expect((await parseForArchive(SNEAKY)).searchText).toBe('Pay now at evil.example please.')
+  })
+})
+
+describe('the likely junk flag', () => {
+  const junk = async (raw: string) => (await parseForArchive(raw)).likelyJunk
+
+  it('flags a message whose sender failed SPF or DKIM in the receiving server\'s own header', async () => {
+    expect(await junk(SPF_FAILED)).toBe(true)
+    expect(await junk(DKIM_FAILED)).toBe(true)
+  })
+
+  it('does not flag a failure when a signature or the policy passed, as with mail that went through a list', async () => {
+    expect(await junk(SPF_FAILED_DKIM_PASSED)).toBe(false)
+  })
+
+  it('does not flag a softfail, a neutral, a none or a pass', async () => {
+    expect(await junk(SPF_SOFTFAIL)).toBe(false)
+    expect(await junk(ALL_PASSED)).toBe(false)
+  })
+
+  it('reads only the top Authentication-Results header, so a failure a sender writes lower down does not count', async () => {
+    expect(await junk(FAILURE_BELOW_THE_TOP)).toBe(false)
+  })
+
+  it('flags nothing for a message with no Authentication-Results header', async () => {
+    expect(await junk(NO_AUTH_HEADER)).toBe(false)
+  })
+
+  it('flags a message with no subject, no words and no attachment, a file with nothing in it included', async () => {
+    expect(await junk(EMPTY_MESSAGE)).toBe(true)
+    expect(await junk('')).toBe(true)
+  })
+
+  it('does not flag a message that has a subject, words or an attachment alone', async () => {
+    expect(await junk(SUBJECT_ONLY)).toBe(false)
+    expect(await junk(FILE_ONLY)).toBe(false)
+    expect(await junk(PLAIN)).toBe(false)
+    expect(await junk(HTML_ONLY)).toBe(false)
+  })
+
+  it('flags nothing for a message it could not read, or one too large to read, whose words it cannot know', async () => {
+    expect(await junk(GARBAGE)).toBe(false)
+    const huge = `From: Big <big@sample.test.lca>\r\nTo: info@louisianachess.org\r\nContent-Type: text/plain\r\n\r\n${'A'.repeat(PARSE_MAX_BYTES + 10)}\r\n`
+    expect(await junk(huge)).toBe(false)
+  })
+
+  it('still reads a failed check in a message too large to decode, from the top of its file', async () => {
+    const huge = `Authentication-Results: mx.sample.test.lca; spf=fail; dkim=none\r\nFrom: Big <big@sample.test.lca>\r\nTo: info@louisianachess.org\r\nContent-Type: text/plain\r\n\r\n${'A'.repeat(PARSE_MAX_BYTES + 10)}\r\n`
+    expect(await junk(huge)).toBe(true)
+  })
+})
+
+describe('readAttachment', () => {
+  it('takes one attachment out by its place, with its name, kind and bytes', async () => {
+    const first = await readAttachment(TWO_ATTACHMENTS, 0)
+    expect(first.status).toBe('ok')
+    if (first.status !== 'ok') return
+    expect(first.type).toBe('text/html')
+    expect(new TextDecoder().decode(first.bytes)).toBe(HTML_PAGE_BYTES)
+    const second = await readAttachment(TWO_ATTACHMENTS, 1)
+    expect(second.status).toBe('ok')
+    if (second.status !== 'ok') return
+    expect(second.name).toBe('notes.txt')
+    expect(new TextDecoder().decode(second.bytes)).toBe(TEXT_FILE_BYTES)
+  })
+
+  it('numbers attachments the same way readForPage lists them', async () => {
+    const page = await readForPage(TWO_ATTACHMENTS)
+    expect(page.attachments.map((a) => a.index)).toEqual([0, 1])
+    for (const listed of page.attachments) {
+      const read = await readAttachment(TWO_ATTACHMENTS, listed.index)
+      expect(read.status).toBe('ok')
+      if (read.status === 'ok') expect([read.name, read.type, read.bytes.byteLength]).toEqual([listed.name, listed.type, listed.size])
+    }
+  })
+
+  it('answers missing for a place with no attachment, a negative or fractional place, and a message with none', async () => {
+    expect(await readAttachment(TWO_ATTACHMENTS, 2)).toEqual({ status: 'missing' })
+    expect(await readAttachment(TWO_ATTACHMENTS, -1)).toEqual({ status: 'missing' })
+    expect(await readAttachment(TWO_ATTACHMENTS, 0.5)).toEqual({ status: 'missing' })
+    expect(await readAttachment(PLAIN, 0)).toEqual({ status: 'missing' })
+  })
+
+  it('answers too large for a message over the page limit, without decoding it', async () => {
+    const big = new Uint8Array(31 * 1024 * 1024)
+    expect(await readAttachment(big, 0)).toEqual({ status: 'too_large' })
+  })
+
+  it('never throws on bytes that are no message', async () => {
+    expect((await readAttachment(GARBAGE, 0)).status).toMatch(/missing|unreadable/)
+    expect((await readAttachment(new Uint8Array(0), 0)).status).toMatch(/missing|unreadable/)
   })
 })

@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import worker, { handleEmail, routeFor, type Env, type MailMessage } from '../../workers/mail-archive/src/index'
 import { PARSE_MAX_BYTES } from '../../functions/utils/mail/archiveParse'
-import { PLAIN, WITH_ATTACHMENT } from './fixtures/mail/emails'
+import { DKIM_FAILED, EMPTY_MESSAGE, LATE_WORD, LONG_BODY, PLAIN, SPF_FAILED, SPF_FAILED_DKIM_PASSED, SUBJECT_ONLY, WITH_ATTACHMENT } from './fixtures/mail/emails'
 
 const SHARED = 'shared@sample.test.lca'
 
@@ -105,6 +105,79 @@ describe('the archive Worker keeps a message', () => {
     expect(attachments).toBe(0)
     expect(snippet).toBe('Hello, Is there still room in the under 1200 section? Thank you.')
     expect(r2Key).toBe(key)
+  })
+
+  it('files the 2,000 characters of text the list searches, apart from the 300 character snippet, in the same write', async () => {
+    const run = setup()
+    await handleEmail(message(LONG_BODY), run.env, NOW)
+    expect(run.inserts).toHaveLength(1)
+    const snippet = run.inserts[0][10]
+    const searchText = run.inserts[0][13]
+    expect(Array.from(String(snippet))).toHaveLength(300)
+    expect(Array.from(String(searchText))).toHaveLength(2000)
+    expect(String(searchText).startsWith(String(snippet))).toBe(true)
+    expect(String(searchText)).toContain('Line 30 of a long made-up message.')
+  })
+
+  it('files a word far down a message into the searchable text and not the snippet', async () => {
+    const run = setup()
+    await handleEmail(message(LATE_WORD), run.env, NOW)
+    expect(String(run.inserts[0][10])).not.toContain('needle')
+    expect(String(run.inserts[0][13])).toContain('needle')
+  })
+
+  it('names the two new columns in the one insert, with a value for each', async () => {
+    const run = setup()
+    const writes: string[] = []
+    const prepare = run.env.DB.prepare.bind(run.env.DB)
+    run.env.DB.prepare = ((sql: string) => { if (sql.includes('INSERT INTO mail_archive')) writes.push(sql); return prepare(sql) }) as D1Database['prepare']
+    await handleEmail(message(PLAIN), run.env, NOW)
+    expect(writes).toHaveLength(1)
+    expect(writes[0]).toMatch(/search_text, likely_junk\)/)
+    expect(run.inserts[0]).toHaveLength(15)
+  })
+
+  it('files an ordinary message as not junk (0), with its text kept for searching', async () => {
+    const run = setup()
+    await handleEmail(message(PLAIN), run.env, NOW)
+    expect(run.inserts[0][14]).toBe(0)
+    expect(run.inserts[0][13]).toBe('Hello, Is there still room in the under 1200 section? Thank you.')
+  })
+
+  it('files a message whose sender failed SPF or DKIM as likely junk (1), and still passes it on', async () => {
+    for (const raw of [SPF_FAILED, DKIM_FAILED]) {
+      const run = setup()
+      const m = message(raw)
+      await handleEmail(m, run.env, NOW)
+      expect(run.inserts[0][14]).toBe(1)
+      expect(m.forwarded).toEqual([SHARED])
+    }
+  })
+
+  it('files a failure that a signature or the policy outweighed as not junk', async () => {
+    const run = setup()
+    await handleEmail(message(SPF_FAILED_DKIM_PASSED), run.env, NOW)
+    expect(run.inserts[0][14]).toBe(0)
+  })
+
+  it('files a message with nothing in it as likely junk, and one with a subject or a file as not', async () => {
+    const empty = setup()
+    await handleEmail(message(EMPTY_MESSAGE), empty.env, NOW)
+    expect(empty.inserts[0][14]).toBe(1)
+    for (const raw of [SUBJECT_ONLY, WITH_ATTACHMENT]) {
+      const run = setup()
+      await handleEmail(message(raw), run.env, NOW)
+      expect(run.inserts[0][14]).toBe(0)
+    }
+  })
+
+  it('files the flag as 0 and no search text when the file could not be read, and says nothing is junk about what it did not read', async () => {
+    const run = setup()
+    const m = message(PLAIN)
+    Object.defineProperty(m, 'raw', { get() { throw new Error('stream gone') } })
+    await handleEmail(m, run.env, NOW)
+    expect(run.inserts[0][13]).toBe('')
+    expect(run.inserts[0][14]).toBe(0)
   })
 
   it('files whether it has an attachment', async () => {

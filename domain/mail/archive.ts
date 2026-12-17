@@ -11,6 +11,9 @@ export const ARCHIVE_PAGE_SIZE = 25
 /** The longest snippet kept with a message, in characters. */
 export const SNIPPET_MAX = 300
 
+/** The most of a message's text kept for the list's words search, in characters (migration 0112); the snippet above is only what the list shows. */
+export const SEARCH_TEXT_MAX = 2000
+
 /** The longest header text kept in the database (From, To, Cc), in characters. */
 export const HEADER_MAX = 1000
 
@@ -22,6 +25,10 @@ export const TEXT_SHOWN_MAX = 100_000
 
 /** The most attachment names the page lists for one message. */
 export const ATTACHMENTS_SHOWN_MAX = 25
+
+/** The fewest and the most characters of the reason an LCA admin writes to remove a message. */
+export const REMOVE_REASON_MIN = 10
+export const REMOVE_REASON_MAX = 500
 
 /** The messages the archive keeps and the way they came. Only 'in' is written today. */
 export type ArchiveDirection = 'in' | 'out'
@@ -163,6 +170,38 @@ export function oneLine(text: string, max: number): string {
 /** The snippet kept with a message: its text on one line, at most SNIPPET_MAX characters. */
 export function snippetOf(text: string): string {
   return oneLine(text, SNIPPET_MAX)
+}
+
+/** The text kept for the words search: a message's text on one line, at most SEARCH_TEXT_MAX characters. */
+export function searchTextOf(text: string): string {
+  return oneLine(text, SEARCH_TEXT_MAX)
+}
+
+/**
+ * Whether the receiving server's own check of the sender failed, from the top Authentication-Results header (the one the
+ * server above this Worker wrote; a sender cannot put a header above it). Only a plain failure counts: "spf=fail" or
+ * "dkim=fail". Not "softfail", "neutral", "none" or an error, which happen to honest mail, and not a failure of one check
+ * when a signature (dkim=pass) or the policy as a whole (dmarc=pass) still passed, as with mail that went through a list.
+ */
+export function authenticationFailed(header: string | null | undefined): boolean {
+  const text = (header ?? '').toLowerCase()
+  if (!text) return false
+  return /\b(?:spf|dkim)\s*=\s*fail\b/.test(text) && !/\b(?:dkim|dmarc)\s*=\s*pass\b/.test(text)
+}
+
+/**
+ * The simple junk flag the Worker files with each message (mail_archive.likely_junk), for the list's "Hide likely junk" box.
+ * It is deliberately conservative: it flags a message only when one of two plain things is true, and says nothing otherwise.
+ *   1. The sender failed a basic check: the top Authentication-Results header says spf=fail or dkim=fail and nothing in it
+ *      passed dkim or dmarc (see authenticationFailed). A message with no such header is never flagged for this.
+ *   2. The message is empty: no subject, no words and no attachment. `text` is null when the words could not be read (a message
+ *      too large to decode, or one the parser could not read), and then this second rule never applies.
+ * Nothing is ever deleted or hidden by default; the flag only lets a reader leave these out of the list.
+ */
+export function isLikelyJunk(message: { authResults: string | null; subject: string | null; text: string | null; hasAttachments: boolean }): boolean {
+  if (authenticationFailed(message.authResults)) return true
+  if (message.text === null) return false
+  return !(message.subject ?? '').trim() && !message.text.trim() && !message.hasAttachments
 }
 
 /**

@@ -38,7 +38,7 @@ import {
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
 import {
-  mailArchiveListResponseSchema, mailArchiveMessageResponseSchema, mailArchiveRouteRemoveRequestSchema, mailArchiveRouteSaveRequestSchema, mailArchiveRoutesResponseSchema,
+  mailArchiveListResponseSchema, mailArchiveMessageResponseSchema, mailArchiveRemoveRequestSchema, mailArchiveRemoveResponseSchema, mailArchiveRouteRemoveRequestSchema, mailArchiveRouteSaveRequestSchema, mailArchiveRoutesResponseSchema,
 } from './mailArchive'
 import {
   adminNewsPostResponseSchema,
@@ -384,12 +384,13 @@ export const contracts = {
   'admin/summary': {
     GET: { response: adminSummaryResponseSchema },
   },
-  // The mail archive (mailArchive switch): the list and one message. The download answers with the file, so it has no contract.
+  // The mail archive (mailArchive switch): the list, one message, and an LCA admin's remove of one. The downloads answer with the file, so they have no contract.
   'admin/mail-archive': {
     GET: { response: mailArchiveListResponseSchema },
   },
   'admin/mail-archive/[id]': {
     GET: { response: mailArchiveMessageResponseSchema },
+    DELETE: { request: mailArchiveRemoveRequestSchema, response: mailArchiveRemoveResponseSchema },
   },
   // The forwarding addresses (rows of mail_archive_routes): an LCA admin or the President saves or removes one.
   'admin/mail-archive/routes': {

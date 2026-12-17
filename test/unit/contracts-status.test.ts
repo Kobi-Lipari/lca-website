@@ -43,7 +43,8 @@ describe('REDESIGN_STATUS.md, step 7', () => {
     // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is the fourth left out the same way.
     // A sponsor's logo, GET /api/sponsor-logos/[file], answers with the image, so it is the fifth.
     // The mail archive's download, GET /api/admin/mail-archive/[id]/download, answers with the stored .eml file, so it is the sixth.
-    const pictures = 6
+    // One attachment of an archived message, GET /api/admin/mail-archive/[id]/attachment/[index], answers with the file, so it is the seventh.
+    const pictures = 7
     expect(contracted + PENDING_COUNT + pictures).toBe(apiMethods.length)
   })
 

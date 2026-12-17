@@ -1,8 +1,9 @@
 // src/areas/admin/mailArchiveApi.ts
 //
-// The calls behind Admin's Mail archive page (mailArchive): the list, one message, and the original file as a download, all
-// read only, for an LCA admin, the President seat's holder or the Treasurer seat's holder, each with the second sign-in step
-// (functions/api/admin/mail-archive*). The answers' types are the contracts' (domain/contracts/mailArchive.ts).
+// The calls behind Admin's Mail archive page (mailArchive): the list, one message, the original file and one attachment as
+// downloads, all reads for an LCA admin, the President seat's holder or the Treasurer seat's holder, each with the second
+// sign-in step, and the remove of one message with a reason, for an LCA admin alone (functions/api/admin/mail-archive*). The
+// answers' types are the contracts' (domain/contracts/mailArchive.ts).
 import { ApiError, authHeaders, handleResponse } from '@/lib/http'
 import type { MailArchiveItem, MailArchiveListResponse, MailArchiveMessageResponse, MailArchiveRoute } from '@domain/contracts/mailArchive'
 
@@ -15,15 +16,18 @@ export interface MailArchiveFilters {
   q: string
   start: string
   end: string
+  /** True to leave out the messages flagged as likely junk (?junk=hide). */
+  hideJunk: boolean
   page: number
 }
 
-export const NO_FILTERS: MailArchiveFilters = { address: '', from: '', q: '', start: '', end: '', page: 1 }
+export const NO_FILTERS: MailArchiveFilters = { address: '', from: '', q: '', start: '', end: '', hideJunk: false, page: 1 }
 
 /** The query string of a filter set, leaving out what is empty and page 1. */
 export function archiveQuery(filters: MailArchiveFilters): string {
   const params = new URLSearchParams()
   for (const name of ['address', 'from', 'q', 'start', 'end'] as const) if (filters[name].trim()) params.set(name, filters[name].trim())
+  if (filters.hideJunk) params.set('junk', 'hide')
   if (filters.page > 1) params.set('page', String(filters.page))
   const text = params.toString()
   return text ? `?${text}` : ''
@@ -45,16 +49,32 @@ export async function getArchivedMessage(id: string): Promise<MailArchiveMessage
 }
 
 /**
- * The original message as a file. The request carries the sign-in header, so a plain link cannot fetch it: the page asks
- * here and saves the answer. The server answers 404 for a message with no stored file and 503 when the archive has no bucket.
+ * A file the server sends as a download. The request carries the sign-in header, so a plain link cannot fetch it: the page asks
+ * here and saves the answer. The server answers 404 for a file that is not there and 503 when the archive has no bucket.
  */
-export async function downloadArchivedMessage(id: string): Promise<{ blob: Blob; filename: string }> {
+async function fetchFile(path: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
   const headers = new Headers(await authHeaders())
   headers.delete('Content-Type')
-  const response = await fetch(`/api/admin/mail-archive/${encodeURIComponent(id)}/download`, { headers })
+  const response = await fetch(path, { headers })
   if (!response.ok) await handleResponse(response)
   const named = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
-  return { blob: await response.blob(), filename: named ? named[1] : `lca-mail-${id.slice(0, 12)}.eml` }
+  return { blob: await response.blob(), filename: named ? named[1] : fallbackName }
+}
+
+/** The original message as a file (.eml). */
+export function downloadArchivedMessage(id: string): Promise<{ blob: Blob; filename: string }> {
+  return fetchFile(`/api/admin/mail-archive/${encodeURIComponent(id)}/download`, `lca-mail-${id.slice(0, 12)}.eml`)
+}
+
+/** One attachment of a message, by the place the message's answer gives it, as a file. */
+export function downloadArchivedAttachment(id: string, index: number): Promise<{ blob: Blob; filename: string }> {
+  return fetchFile(`/api/admin/mail-archive/${encodeURIComponent(id)}/attachment/${index}`, `attachment-${index + 1}`)
+}
+
+/** Removes one message, its file and its row, for good, with the reason the admin wrote. For an LCA admin alone. */
+export async function removeArchivedMessage(id: string, reason: string): Promise<void> {
+  const response = await fetch(`/api/admin/mail-archive/${encodeURIComponent(id)}`, { method: 'DELETE', headers: await authHeaders(), body: JSON.stringify({ reason }) })
+  await handleResponse<{ removed: true }>(response)
 }
 
 /** The words of a refused save: the server's message for each field that failed, or its one error. */

@@ -191,7 +191,7 @@ describe('REDESIGN_STATUS.md, checkpoint W, robots.txt: the parts against the fi
     expect(pageRoutes()).toEqual(['functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', ROBOTS, 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     const coverage = read('test/unit/contract-coverage.test.ts')
     expect(coverage).toContain("'GET /robots.txt':\n    \"Page route: serves the plain text robots.txt that names the sitemap to search engines, or passes on to the site's HTML, not JSON.\",")
-    expect(coverage).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : id === mail ? /\\.eml/ : /HTML/)') // moved by club photos (WS09 step 36), then by the mail archive download (mailArchive), whose reason names the .eml file
+    expect(coverage).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : id === mail ? /\\.eml/ : id === attachment ? /attachment of an archived message/ : /HTML/)') // moved by club photos (WS09 step 36), then by the mail archive download (mailArchive), whose reason names the .eml file
     expect(read('test/unit/routes.test.ts')).toContain("expect(real).toContain('robots.txt')")
     expect(read('test/unit/listing-rule.test.ts')).not.toContain('robots')
     expect(Object.keys(contracts).filter((key) => /robots/i.test(key))).toEqual([])
