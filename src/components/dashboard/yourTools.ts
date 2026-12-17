@@ -30,6 +30,8 @@ export interface ToolsHolder {
   readonly archiveSeat: boolean
   /** Holds the President seat or the Media manager seat (holdsSponsorSeat): with an LCA admin, who may manage the sponsors. */
   readonly sponsorSeat?: boolean
+  /** Holds the President seat or the Media manager seat (holdsSitePhotosSeat): with an LCA admin, who may manage the site's photos. */
+  readonly photosSeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -58,6 +60,8 @@ export const MAIL_ARCHIVE_HREF = '/admin/mail-archive'
 
 /** The Sponsors row's address: the sponsors page. */
 export const SPONSORS_HREF = '/admin/sponsors'
+/** The Site photos row's address: the page. */
+export const SITE_PHOTOS_HREF = '/admin/site-photos'
 
 /** Where the Email row's count goes: the mail page's Requests tab. */
 export const EMAIL_REQUESTS_HREF = '/admin/mail?tab=requests'
@@ -125,6 +129,11 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   // The sponsors (sponsors): an LCA admin, and the holders of the President and Media manager seats whatever their role.
   if (features.sponsors && (role === 'lca_admin' || holder.sponsorSeat)) {
     rows.push({ id: 'sponsors', name: 'Sponsors', line: 'Add or change the sponsors shown on the home page, and the sponsorship package link.', href: SPONSORS_HREF })
+  }
+
+  // Site photos (sitePhotos): an LCA admin, and the holders of the President and Media manager seats whatever their role.
+  if (features.sitePhotos && features.siteSettings && (role === 'lca_admin' || holder.photosSeat)) {
+    rows.push({ id: 'site-photos', name: 'Site photos', line: 'Choose the photos the site shows at the top of its pages.', href: SITE_PHOTOS_HREF })
   }
 
   // Not a role check: a current seat, as the navigation bar's Board inbox link reads it.

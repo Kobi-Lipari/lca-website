@@ -881,12 +881,12 @@ describe('the gold guard on the tree', () => {
       'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy', // moved up one line when the glossary's switch-on took the US Chess rated chip's link, and its import line, out of the page
       'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:627 <FilterDropdown> on=navy -> navy',
-      'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:213 <StatusBadge> on=light -> light',
-      'src/pages/fixtures/ScopeFixturePage.tsx:217 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:117 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:214 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:218 <StatusBadge> on=light -> light',
+      'src/pages/fixtures/ScopeFixturePage.tsx:219 <StatusBadge> on=light -> light',
     ])
   })
 

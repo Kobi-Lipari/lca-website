@@ -49,3 +49,12 @@ export const GOVERNANCE_TIDY_ON = true
  * holds the two equal.
  */
 export const SPONSORS_ON = true
+
+/**
+ * The server's copy of sitePhotos in src/lib/features.ts: Admin's Site photos page and its routes (GET and PUT
+ * /api/admin/site-photos, POST and DELETE /api/admin/site-photos/files), the public answer GET /api/site-photos and the
+ * pictures GET /api/site-photos/<file>, and the home page's preload of the chosen photo. Unset, every one of them answers
+ * 404 before anything else, nothing reads a row and every page draws its built-in picture. test/unit/site-settings-switch.test.ts
+ * holds the two equal.
+ */
+export const SITE_PHOTOS_ON = false

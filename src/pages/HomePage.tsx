@@ -27,7 +27,7 @@ import slide1Webp640 from '@/assets/generated/LCA_Slide_1-640.webp'
 import slide1Webp1024 from '@/assets/generated/LCA_Slide_1-1024.webp'
 import slide1Webp1600 from '@/assets/generated/LCA_Slide_1-1600.webp'
 import { ACTION_SIZE } from '@/lib/brand'
-import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'
+import { HERO_STILL_SIZES } from '@domain/events/heroPicture'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
@@ -45,7 +45,7 @@ const heroStill = {
   webp: [{ src: slide1Webp640, width: 640 }, { src: slide1Webp1024, width: 1024 }, { src: slide1Webp1600, width: 1600 }],
   width: 2048,
   height: 1237,
-  sizes: HERO_PICTURE_SIZES,
+  sizes: HERO_STILL_SIZES,
 }
 
 /** The photo's darkening, so it reads as texture, not a spotlighted portrait; the scale hides any filter edge on pan. */

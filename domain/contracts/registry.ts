@@ -11,6 +11,7 @@
 // files. An endpoint with no entry here must be named in
 // test/unit/contracts-pending.ts; when you add a contract, take its line out
 // of that list and lower the count pinned there.
+import { adminSitePhotosRequestSchema, adminSitePhotosSchema, publicSitePhotosSchema, sitePhotoRemoveRequestSchema, sitePhotoRemoveResponseSchema, sitePhotoUploadResponseSchema } from './sitePhotos'
 import type { ZodType } from 'zod'
 import {
   announceRequestAskSchema,
@@ -566,6 +567,18 @@ export const contracts = {
   },
   'site-settings': {
     GET: { response: publicSiteSettingsResponseSchema },
+  },
+  // Site photos (sitePhotos): the admin page read and one place saved, the upload of one stored size (bytes in), the removal of an upload no place uses, and the public answer.
+  'admin/site-photos': {
+    GET: { response: adminSitePhotosSchema },
+    PUT: { request: adminSitePhotosRequestSchema, response: adminSitePhotosSchema },
+  },
+  'admin/site-photos/files': {
+    POST: { response: sitePhotoUploadResponseSchema },
+    DELETE: { request: sitePhotoRemoveRequestSchema, response: sitePhotoRemoveResponseSchema },
+  },
+  'site-photos': {
+    GET: { response: publicSitePhotosSchema },
   },
   // Grand Prix series standings (Phase 5, gpSeries).
   'series/[id]/standings': {

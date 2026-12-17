@@ -73,3 +73,22 @@ export function chipSpan(look: boolean): string {
 
 /** From 601 to 900 pixels (one column, the words over the whole photo) heroLook shades the photo evenly. */
 export const HERO_LOOK_TABLET_SHADE = 'rgba(13,19,34,0.78)'
+
+
+/**
+ * The same shades as stops, for a photo an admin chose (sitePhotos): each stop is raised to the photo's measured cover
+ * (coverGradient in domain/settings/sitePhotos.ts), so the shade is the stronger of the two at every point. A test holds each
+ * list equal to the gradient above it.
+ */
+export const HERO_SHADE_STOPS = [{ at: 0, alpha: 0.93 }, { at: 100, alpha: 0.4 }] as const
+export const HERO_LOOK_SHADE_STOPS = [{ at: 0, alpha: 0.76 }, { at: 100, alpha: 0.4 }] as const
+export const HERO_PHOTO_SHADE_STOPS = [{ at: 0, alpha: 0.94 }, { at: 42, alpha: 0.86 }, { at: 100, alpha: 0.3 }] as const
+export const HERO_LOOK_PHOTO_SHADE_STOPS = [{ at: 0, alpha: 0.76 }, { at: 45, alpha: 0.62 }, { at: 100, alpha: 0.2 }] as const
+export const HERO_LOOK_FADE_STOPS = [{ at: 0, alpha: 0.12 }, { at: 8, alpha: 0.22 }, { at: 15, alpha: 0.8 }, { at: 34, alpha: 0.8 }, { at: 50, alpha: 0.54 }, { at: 85, alpha: 0.54 }, { at: 100, alpha: 1 }] as const
+/** The fade's own colours: the light ground's navy and the dark ground's. */
+export const HERO_FADE_RGB_LIGHT = [13, 19, 34] as const
+export const HERO_FADE_RGB_DARK = [11, 14, 21] as const
+/** Above this place on the phone's fade (percent) there are no words, so a photo's cover does not raise it: the photo shows clear at the top. */
+export const HERO_FADE_CLEAR_ABOVE = 10
+/** The strongest of the tablet shade and a photo's cover. */
+export const tabletShadeFor = (cover: number): string => `rgba(13,19,34,${Math.max(0.78, cover)})`

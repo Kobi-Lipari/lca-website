@@ -68,7 +68,7 @@ const LINK_RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
 /** The widths the wide layouts apply to: from here up. Under it, and on a phone, the line is as it always was. */
 export const TRUST_VARIANT_FROM = 1024
 
-export function TrustLine({ figures, width, lighter = false, side }: { figures: TrustFigures; width?: number; lighter?: boolean; side?: TrustSideData }) {
+export function TrustLine({ figures, width, lighter = false, side, cover }: { figures: TrustFigures; width?: number; lighter?: boolean; side?: TrustSideData; cover?: number }) {
   const windowWidth = useWindowWidth()
   const w = width ?? windowWidth
   const phone = w < TABLET_FROM
@@ -144,7 +144,7 @@ export function TrustLine({ figures, width, lighter = false, side }: { figures: 
       data-slot="home-trust-line"
       data-ring-ground="navy"
       className="relative py-0.5 min-[601px]:py-1"
-      style={{ borderTop: hairline(0.14), background: 'rgba(13,19,34,0.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+      style={{ borderTop: hairline(0.14), background: `rgba(13,19,34,${Math.max(0.62, cover ?? 0)})`, backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
     >
       <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-3 min-[601px]:px-7 min-[901px]:px-10">
         {wide && (
@@ -160,7 +160,7 @@ export function TrustLine({ figures, width, lighter = false, side }: { figures: 
 }
 
 /** The trust line with its figures read live: the champions list and the club list. */
-export function LiveTrustLine({ lighter = false, side }: { lighter?: boolean; side?: TrustSideData }) {
+export function LiveTrustLine({ lighter = false, side, cover }: { lighter?: boolean; side?: TrustSideData; cover?: number }) {
   const [figures, setFigures] = useState<TrustFigures>({ champions: null, clubs: null })
   useEffect(() => {
     let live = true
@@ -168,5 +168,5 @@ export function LiveTrustLine({ lighter = false, side }: { lighter?: boolean; si
     getClubs().then((c) => live && setFigures((f) => ({ ...f, clubs: c.length }))).catch(() => undefined)
     return () => { live = false }
   }, [])
-  return <TrustLine figures={figures} lighter={lighter} side={side} />
+  return <TrustLine figures={figures} lighter={lighter} side={side} cover={cover} />
 }

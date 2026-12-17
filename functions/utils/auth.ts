@@ -11,6 +11,7 @@ import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
 import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
+import { holdsSitePhotoSeat } from './admin/sitePhotoSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
@@ -451,6 +452,26 @@ export async function requireSponsorManager(
   }
   if (hasSecondFactor(request)) return authed
   return admin ? secondFactorMissing(request)! : jsonResponse({ error: SPONSORS_SECOND_FACTOR, mfaRequired: true }, 403)
+}
+
+/** The 403 a manager of the site's photos gets, with mfaRequired, when the session carries no second factor. */
+export const SITE_PHOTOS_SECOND_FACTOR = 'Two-factor sign-in is required to manage the site photos. Set it up in your account security settings.'
+
+/**
+ * The people who may manage the site's photos (the routes under /api/admin/site-photos): an LCA admin, the holder of the
+ * President seat and the holder of the Media manager seat, whatever their roles, the seats read at each request, and each
+ * with a second factor for this session. Anyone else, an observer or officer without a seat included, gets 'Forbidden'.
+ */
+export async function requireSitePhotosManager(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  const admin = authed.member.role === 'lca_admin'
+  if (!admin && !(await holdsSitePhotoSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  if (hasSecondFactor(request)) return authed
+  return admin ? secondFactorMissing(request)! : jsonResponse({ error: SITE_PHOTOS_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
 /** The 403 the Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */

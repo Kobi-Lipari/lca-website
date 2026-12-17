@@ -32,7 +32,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 })
 
 import { FEATURES } from '@/lib/features'
-import { EVENT_DAY_CARD_ON, GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON, SPONSORS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
+import { EVENT_DAY_CARD_ON, GOVERNANCE_TIDY_ON, SITE_PHOTOS_ON, SITE_SETTINGS_ON, SPONSORS_ON, TD_CONSOLE_ON } from '../../functions/utils/siteSettingsSwitch'
 import { buildSwitch, readSiteSettings, settingOn, settingOnFor, settingsApply } from '../../functions/utils/siteSettings'
 import { SETTING_NAMES, defaultValue } from '../../domain/settings/siteSettings'
 import { isSiteSettingsAnswer, resultsButtonOn, siteEventOn, siteSwitchOn } from '@/lib/siteSettings'
@@ -58,6 +58,7 @@ const PAIRS = [
   { feature: 'tdConsole', constant: 'TD_CONSOLE_ON', value: TD_CONSOLE_ON },
   { feature: 'governanceTidy', constant: 'GOVERNANCE_TIDY_ON', value: GOVERNANCE_TIDY_ON },
   { feature: 'sponsors', constant: 'SPONSORS_ON', value: SPONSORS_ON },
+  { feature: 'sitePhotos', constant: 'SITE_PHOTOS_ON', value: SITE_PHOTOS_ON },
 ] as const
 
 describe('the server halves follow their switches', () => {

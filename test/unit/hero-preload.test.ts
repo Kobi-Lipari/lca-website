@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { HERO_PICTURE_SIZES, heroPreloadTag } from '../../domain/events/heroPicture'
+import { HERO_PICTURE_NAME, HERO_PICTURE_SIZES, HERO_PICTURE_WIDTHS, heroPreloadTag } from '../../domain/events/heroPicture'
 import { heroPreloadManifest } from '../../vite.config'
 
 const ROOT = join(__dirname, '../..')
@@ -12,14 +12,14 @@ const ROOT = join(__dirname, '../..')
 describe('heroPreloadManifest', () => {
   it('lists the hero picture\'s AVIF files by width, with the build\'s own addresses', () => {
     const names = [
-      'assets/LCA_Slide_1-1600-aB3dE.avif', 'assets/LCA_Slide_1-640-xY9z.avif', 'assets/LCA_Slide_1-1024-q1.avif',
-      'assets/LCA_Slide_1-640-xY9z.webp', 'assets/LCA_Slide_2-640-zz.avif', 'assets/index-abc.js', 'index.html',
+      'assets/LCA_Slide_3-1600-aB3dE.avif', 'assets/LCA_Slide_3-640-xY9z.avif', 'assets/LCA_Slide_3-1024-q1.avif',
+      'assets/LCA_Slide_3-640-xY9z.webp', 'assets/LCA_Slide_1-640-zz.avif', 'assets/LCA_Slide_2-640-zz.avif', 'assets/index-abc.js', 'index.html',
     ]
+    // Slide 3 is the hall photo the live hero draws, and only at the widths it offers: the 1600 file is not in its srcset, so it is not in the preload.
     expect(heroPreloadManifest(names)).toEqual({
       avif: [
-        { src: '/assets/LCA_Slide_1-640-xY9z.avif', width: 640 },
-        { src: '/assets/LCA_Slide_1-1024-q1.avif', width: 1024 },
-        { src: '/assets/LCA_Slide_1-1600-aB3dE.avif', width: 1600 },
+        { src: '/assets/LCA_Slide_3-640-xY9z.avif', width: 640 },
+        { src: '/assets/LCA_Slide_3-1024-q1.avif', width: 1024 },
       ],
     })
   })
@@ -49,7 +49,29 @@ describe('heroPreloadTag', () => {
 })
 
 describe('the page and the preload name one picture', () => {
-  it('draws the hero still with the sizes the preload writes', () => {
-    expect(readFileSync(join(ROOT, 'src/pages/HomePage.tsx'), 'utf8')).toContain('sizes: HERO_PICTURE_SIZES')
+  const hero = readFileSync(join(ROOT, 'src/components/home/HomeHero.tsx'), 'utf8')
+
+  it('draws the live hero with the sizes the preload writes, both in the 100vw the section fills', () => {
+    expect(HERO_PICTURE_SIZES).toBe('100vw')
+    expect(hero.match(/sizes=\{HERO_PICTURE_SIZES\}/g)).toHaveLength(2) // the built-in photo and a chosen one
+  })
+
+  it('draws the live hero from the slide the preload names, at the widths the preload keeps and no others', () => {
+    const files = [...hero.matchAll(/assets\/generated\/(LCA_Slide_\d)-(\d+)\.(avif|webp)'/g)].map((m) => [m[1], Number(m[2])] as const)
+    expect(files.length).toBeGreaterThan(0)
+    for (const [slide, width] of files) {
+      expect(slide).toBe(HERO_PICTURE_NAME)
+      expect(HERO_PICTURE_WIDTHS as readonly number[]).toContain(width)
+    }
+    expect(new Set(files.map(([, w]) => w))).toEqual(new Set(HERO_PICTURE_WIDTHS))
+  })
+
+  it('keeps the older still hero on its own sizes, which have no preload', () => {
+    expect(readFileSync(join(ROOT, 'src/pages/HomePage.tsx'), 'utf8')).toContain('sizes: HERO_STILL_SIZES')
+  })
+
+  it('is the hero the app ships: the new home top is on, so the slide the preload names is the one drawn', async () => {
+    const { FEATURES } = await import('@/lib/features')
+    expect(FEATURES.homeTopV2 && FEATURES.newHome && FEATURES.newLook).toBe(true)
   })
 })

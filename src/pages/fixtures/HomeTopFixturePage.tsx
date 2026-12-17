@@ -7,7 +7,8 @@
 // and does not depend on the switches homeTopV2 and homeTrustLine, which stay
 // off in the app. /__fixtures/home-top-quiet draws it with nothing listed.
 // /__fixtures/home-sponsors draws it with two made-up sponsors in the panel (sponsors), /__fixtures/home-sponsors-one with
-// one; their logos are a drawn placeholder, and no real sponsor is named.
+// one; their logos are a drawn placeholder, and no real sponsor is named. The address may add ?look=1 and ?photo=1, which draw the top
+// with heroLook and heroPhoto, as the app ships it (test/a11y/home-site-photo.spec.ts reads it with a site photo on).
 import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeTopV2 } from '@/components/home/HomeHero'
@@ -55,7 +56,7 @@ export function HomeTopFixture({ quiet = false, sponsors = 0 }: { quiet?: boolea
   const pick = selectHomeHero(events, FIXTURE_NOW)
   return (
     <div data-fixture={quiet ? 'home-top-quiet' : sponsors ? 'home-sponsors' : 'home-top'}>
-      <HomeTopV2 sponsorRandom={() => 0} pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, randomOrder: new URLSearchParams(window.location.search).get('order') === 'random', items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
+      <HomeTopV2 look={new URLSearchParams(window.location.search).get('look') === '1'} photo={new URLSearchParams(window.location.search).get('photo') === '1'} sponsorRandom={() => 0} pick={pick} events={events} now={FIXTURE_NOW} sponsors={sponsors ? { ...SPONSORS, randomOrder: new URLSearchParams(window.location.search).get('order') === 'random', items: SPONSORS.items.slice(0, sponsors) } : undefined} trust={<TrustLine figures={{ champions: 88, clubs: 27 }} />} />
     </div>
   )
 }

@@ -5,12 +5,12 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Award, Building2, FileText, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { Award, Building2, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'activity'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'activity'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
 export interface HomeGroup { label: string; items: HomeItem[] }
@@ -19,8 +19,9 @@ export interface HomeGroup { label: string; items: HomeItem[] }
  * The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). `archive` adds the Mail archive row to
  * the Email group (mailArchive on, for an LCA admin or a holder of the President or Treasurer seat), which has an address of its own.
  * `sponsors` adds the Sponsors row to the Content group (sponsors on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
+ * `photos` adds the Site photos row to the Site group (sitePhotos on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  */
-export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false): HomeGroup[] {
+export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false, photos = false): HomeGroup[] {
   const groups: HomeGroup[] = [
     { label: 'Overview', items: [
       { id: 'home', label: 'Home', icon: Home },
@@ -49,7 +50,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
   ]
   if (emailItems.length > 0) groups.push({ label: 'Email', items: emailItems })
   groups.push(
-    { label: 'Site', items: [{ id: 'site', label: 'Automations & health', icon: Settings }] },
+    { label: 'Site', items: [{ id: 'site', label: 'Automations & health', icon: Settings }, ...(photos ? [{ id: 'site-photos' as const, label: 'Site photos', icon: ImageIcon }] : [])] },
     { label: 'Audit', items: [{ id: 'activity', label: 'Audit log', icon: History }] },
   )
   return groups

@@ -104,6 +104,10 @@ const ALLOWED = [
   // with the second sign-in step, and the sponsor logo upload and removal with them (requireSponsorManager).
   // test/integration/contracts/sponsor-managers.test.ts holds who passes.
   'site-settings/sponsors.ts', 'site-settings/sponsors/logo.ts',
+  // Site photos (sitePhotos): the holder of the Media manager seat, the President seat's holder and an LCA admin manage the
+  // site's photos, each with the second sign-in step, and everyone answers 404 while SITE_PHOTOS_ON is unset, as it ships.
+  // test/integration/contracts/site-photos.test.ts holds who passes.
+  'site-photos.ts', 'site-photos/files.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
