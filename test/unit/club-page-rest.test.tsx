@@ -24,7 +24,7 @@ import { NEAREST, NEWS, bareWith, restAnswer } from './helpers/clubPageRest'
 
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ newClubs: true, newLook: true, newNav: false, clubKeepers: false }))
+const flags = vi.hoisted(() => ({ clubPageHeader: false, newClubs: true, newLook: true, newNav: false, clubKeepers: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

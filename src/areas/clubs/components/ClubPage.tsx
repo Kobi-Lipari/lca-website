@@ -49,7 +49,7 @@
 // the sheet it opens gives the focus back to it. With either off, or to a
 // person who is already the club's rep, the page draws nothing of it, and it
 // never says who keeps the club.
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
 
@@ -199,30 +199,23 @@ export function ClubPage({ address }: { address: string }) {
 }
 
 /**
- * Whether a heading drawn with its lines clamped (line-clamp) was cut: it is taller to its own text than to its box.
- * A real cut hides a whole line, so a few pixels of rounding do not count. Measured before the first paint and again whenever the heading's width changes.
+ * Whether the h1 inside `box` was cut by its line clamp: it is taller to its own text than to its box. A real cut hides
+ * a whole line, so a few pixels of rounding do not count. Measured before the first paint and again whenever the
+ * heading's size changes.
  */
-function useCut(extra?: Ref<HTMLHeadingElement>): [boolean, (el: HTMLHeadingElement | null) => void] {
+function useCut(box: RefObject<HTMLElement | null>): boolean {
   const [cut, setCut] = useState(false)
-  const el = useRef<HTMLHeadingElement | null>(null)
-  const measure = useCallback(() => {
-    const h = el.current
-    setCut(!!h && h.scrollHeight > h.clientHeight + 4)
-  }, [])
-  const ref = useCallback((node: HTMLHeadingElement | null) => {
-    el.current = node
-    if (typeof extra === 'function') extra(node)
-    else if (extra) (extra as { current: HTMLHeadingElement | null }).current = node
-  }, [extra])
   useLayoutEffect(() => {
+    const h = box.current?.querySelector('h1')
+    if (!h) return
+    const measure = () => setCut(h.scrollHeight > h.clientHeight + 4)
     measure()
-    const h = el.current
-    if (!h || typeof ResizeObserver === 'undefined') return
+    if (typeof ResizeObserver === 'undefined') return
     const watch = new ResizeObserver(measure)
     watch.observe(h)
     return () => watch.disconnect()
-  }, [measure])
-  return [cut, ref]
+  }, [box])
+  return cut
 }
 
 /** The page drawn from an answer. */
@@ -240,7 +233,8 @@ export function ClubPageView({
   const photos = (answer.photos ?? []).filter((photo) => photoSrc(photo.url) !== null)
   const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, photos: photos.length, people: people.length })
   const { club } = answer
-  const [nameCut, nameRef] = useCut(headingRef)
+  const heroBox = useRef<HTMLDivElement>(null)
+  const nameCut = useCut(heroBox)
   const pins = placePoints(answer.places)
   const link = pageLink(window.location.origin, club.slug)
   const [said, setSaid] = useState<Said>({ words: '', from: 'cover' })
@@ -282,15 +276,17 @@ export function ClubPageView({
     <div data-slot="club-page" className="@container bg-ground text-ink">
       <div className={CONTROLS_CLEAR_OF_BARS}>
         {FEATURES.clubPageHeader ? (
+          <div ref={heroBox}>
           <PageHero
             title={club.name}
             trail={[{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.clubs, { label: club.name }]}
             backTo={{ to: PAGES.clubs.path, label: 'All clubs' }}
             subtitle={cityLine(club.city, club.region)}
-            headingRef={nameRef}
+            headingRef={headingRef}
             clampTitle
             eyebrow={null}
           />
+          </div>
         ) : (
           <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl px-4 sm:px-6">
             <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink">

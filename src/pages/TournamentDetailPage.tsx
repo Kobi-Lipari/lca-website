@@ -980,7 +980,7 @@ export function TournamentDetailPage() {
                   </div>
                   {tournament.time_control && (
                     <div className="flex justify-between">
-                      <dt className="text-muted-foreground"><GlossaryLink id="time-control">Time control</GlossaryLink></dt>
+                      <dt className="text-muted-foreground"><GlossaryLink id="time-control" className="-my-3 inline-flex min-h-11 items-center">Time control</GlossaryLink></dt>
                       <dd className="text-right font-medium">{spellTimeControl(tournament.time_control)}</dd>
                     </div>
                   )}

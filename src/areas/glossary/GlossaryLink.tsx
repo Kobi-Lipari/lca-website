@@ -6,11 +6,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { FEATURES } from '@/lib/features'
+import { cn } from '@/lib/utils'
 
-export function GlossaryLink({ id, children }: { id: string; children: ReactNode }) {
+/** `className` is added to the link's own (a link that stands alone in a label takes a 44 pixel box, with a negative margin so its row keeps its height). */
+export function GlossaryLink({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   if (!FEATURES.glossary) return <>{children}</>
   return (
-    <Link to={`/glossary#${id}`} className="underline decoration-dotted underline-offset-2 hover:decoration-solid">
+    <Link to={`/glossary#${id}`} className={cn('underline decoration-dotted underline-offset-2 hover:decoration-solid', className)}>
       {children}
     </Link>
   )
