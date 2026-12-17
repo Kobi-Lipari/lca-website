@@ -653,7 +653,7 @@ const DECLARED = {
    * server reads the same switch as SPONSORS_ON in functions/utils/siteSettingsSwitch.ts, and
    * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
    */
-  sponsors: false,
+  sponsors: true,
 
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
