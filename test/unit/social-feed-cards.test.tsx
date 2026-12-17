@@ -16,7 +16,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     // The band as the news work wrote it: the part switches at their declared values (off), as before homeV2.
-    FEATURES: new Proxy({ ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false }, {
+    FEATURES: new Proxy({ ...real.DECLARED_SWITCHES, homeV2: false, navyFamily: false, newsTidy: false }, {
       get: (target, name) => (name === 'instagram' ? flags.instagram : name === 'feedStaleNote' ? false : Reflect.get(target, name)),
     }),
   }

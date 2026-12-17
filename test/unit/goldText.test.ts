@@ -812,7 +812,7 @@ describe('the gold guard on the tree', () => {
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
     // The home hero's pill sat at line 77 until the sponsors switch put three import lines above it, which move it to 80.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:100', 'src/components/home/HomeHero.tsx:80'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:107', 'src/components/home/HomeHero.tsx:80'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -878,9 +878,9 @@ describe('the gold guard on the tree', () => {
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:73 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
-      'src/pages/TournamentsPage.tsx:601 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:616 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:628 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy', // moved up one line when the glossary's switch-on took the US Chess rated chip's link, and its import line, out of the page
+      'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:627 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1276,14 +1276,14 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the eyebrow pill of PageHero given a badge\'s dark gold on its navy',
       { file: 'src/components/PageHero.tsx', from: 'text-[10px] text-gold-on-dark-badge', to: 'text-[10px] text-gold-ink-badge' },
-      'src/components/PageHero.tsx:100 ', // moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
+      'src/components/PageHero.tsx:107 ', // moved by the heading ref, the title clamp and their lines above it (clubPageHeader), after being moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
       'sits on a navy ground',
     ],
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
       // The State filter, the first of the three in the hero since decision 116.
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
-      'src/pages/TournamentsPage.tsx:601 ',
+      'src/pages/TournamentsPage.tsx:600 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

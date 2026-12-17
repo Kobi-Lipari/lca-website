@@ -24,7 +24,7 @@ import type { ClubPageResponse } from '@domain/contracts'
 import { visitor } from './helpers/clubPageAnswer'
 import { restAnswer } from './helpers/clubPageRest'
 
-const flags = vi.hoisted(() => ({ newClubs: true, newLook: true, newNav: true, clubKeepers: false }))
+const flags = vi.hoisted(() => ({ clubPageHeader: false, newClubs: true, newLook: true, newNav: true, clubKeepers: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

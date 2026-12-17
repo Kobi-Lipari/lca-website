@@ -22,7 +22,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ClubPageResponse } from '@domain/contracts'
 import { ABOUT_ONE, CLUB_SLUG, STATEMENT, TOLD, bareAnswer, visitor } from './helpers/clubPageAnswer'
 
-const flags = vi.hoisted(() => ({ newClubs: true, newLook: true, clubKeepers: false, clubEmailHidden: true }))
+const flags = vi.hoisted(() => ({ clubPageHeader: false, newClubs: true, newLook: true, clubKeepers: false, clubEmailHidden: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

@@ -658,10 +658,10 @@ const DECLARED = {
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
-   * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning. Off, none of
+   * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of
    * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
    */
-  glossary: false,
+  glossary: true,
 
   /**
    * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post
@@ -670,7 +670,16 @@ const DECLARED = {
    * label on every card becomes a small source tag beside a plain date. Off, the feed is as it was. Site only: the
    * server answers the same posts either way, so it needs no switch.
    */
-  newsTidy: false,
+  newsTidy: true,
+
+  /**
+   * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above
+   * the club's name, and the city line under it, as every other section page has them, in place of the club's coloured
+   * cover. The club's logo or initials tile, its photo, Follow, Contact the club, Directions and Share stand under the
+   * header, and every other part of the page, its title and its description are as they were. Off, the page is exactly
+   * what it is today. Site only: the server writes the same title and description either way, so it needs no switch.
+   */
+  clubPageHeader: true,
 } as const
 
 /** The name of one switch. */

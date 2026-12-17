@@ -2984,13 +2984,13 @@ const EMAIL = 'LouisianaChess@gmail.com'
 /**
  * The new footer's four columns on the a11y-on build, with newTournaments,
  * newNews, newClubs, newAbout and newMembership off, as src/lib/nav.ts
- * gives them: each column's heading and its links, each link's words and
+ * gives them (Glossary closes Play now that the glossary ships on): each column's heading and its links, each link's words and
  * address, in order. Donate is the brand block's alone since the chrome
  * design review that followed decision 118. The browser tests cannot load that file; test/unit/footer.test.tsx holds
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support']]],

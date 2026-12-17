@@ -8,6 +8,11 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withoutBroken, type SocialPost } from '@domain/news/socialFeed'
 
+// The feed as it was, before the tidier feed (newsTidy) leaves out a post with no words; that switch's own test is news-tidy.test.tsx.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (target, key) => (key === 'newsTidy' ? false : Reflect.get(target, key)) }) }
+})
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 const { SocialFeed } = await import('@/components/SocialFeed')
 

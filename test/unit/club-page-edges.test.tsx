@@ -26,7 +26,7 @@ import { CLUB_SLUG, bareAnswer, fullAnswer, visitor } from './helpers/clubPageAn
 
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ newClubs: true, newLook: true, newNav: false, clubKeepers: false, clubEmailHidden: true }))
+const flags = vi.hoisted(() => ({ clubPageHeader: false, newClubs: true, newLook: true, newNav: false, clubKeepers: false, clubEmailHidden: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

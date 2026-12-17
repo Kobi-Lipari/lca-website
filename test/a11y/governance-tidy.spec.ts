@@ -57,6 +57,11 @@ async function boxes(page: Page): Promise<{ name: string; height: number }[]> {
       const box = el.getBoundingClientRect()
       const style = getComputedStyle(el)
       if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || style.display === 'none') continue
+      // A link inside running text is exempt, as in member-targets.spec.ts: one drawn inline whose nearest paragraph, list item, cell or quote holds more words than the link's own.
+      if (el.tagName === 'A' && style.display === 'inline') {
+        const block = el.closest('p, li, dd, td, blockquote, figcaption, label')
+        if (block && (block.textContent ?? '').trim() !== (el.textContent ?? '').trim()) continue
+      }
       found.push({ name: (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 50), height: Math.round(box.height) })
     }
     return found

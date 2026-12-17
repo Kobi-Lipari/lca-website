@@ -16,7 +16,9 @@
 // opens the post there, in a new tab.
 //
 // variant="full" lays the cards in columns, each card its own height, so a
-// short post is never stretched to the height of a photo beside it.
+// short post is never stretched to the height of a photo beside it. With
+// newsTidy the cards stand in rows of equal height instead, so the columns
+// never end at different heights.
 // variant="compact" is the narrow column beside the site's own news: one row
 // a post, with a small picture when it has one.
 //
@@ -136,16 +138,15 @@ function SourceMark({ post, className }: { post: SocialPost; className?: string 
 }
 
 /**
- * The line over a card's words. With newsTidy on it is a small source tag (the source's mark, named to a screen reader
- * and not written out on every card) and a plain date; otherwise where it was posted, in words, and the date.
+ * The line over a card's words. With newsTidy on it is a small source tag (the source's mark and its name in words) and a plain date; otherwise where it was posted, in words, and the date.
  */
 function CardHead({ post }: { post: SocialPost }) {
   if (FEATURES.newsTidy) {
     return (
       <span className="flex items-center gap-2 text-[11px] text-ink-muted">
-        <span data-slot="source-tag" className="inline-flex items-center rounded-full border border-hairline px-1.5 py-0.5 text-ink-muted">
+        <span data-slot="source-tag" className="inline-flex items-center gap-1 rounded-full border border-hairline px-2 py-0.5 font-medium text-ink-muted">
           <SourceMark post={post} className="size-3" />
-          <span className="sr-only">{sourceTag(post.source)}</span>
+          <span>{sourceTag(post.source)}</span>
         </span>
         <span>{plainDay(post.createdAt)}</span>
       </span>
@@ -224,7 +225,9 @@ function tidyWords(post: SocialPost): { title: string; text: string; cut: boolea
   return { title, ...trimText(rest, limit) }
 }
 
-const CARD = 'group mb-4 block break-inside-avoid overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
+const CARD_LOOK = 'group block overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
+/** Today's feed is laid out in columns, each card its own height; with newsTidy the cards stand in rows of equal height (the grid gives the gap), so no column ends short of its neighbours. */
+const card = () => (FEATURES.newsTidy ? CARD_LOOK : `${CARD_LOOK} mb-4 break-inside-avoid`)
 
 /** One post as a card, drawn by what it has. */
 export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
@@ -240,7 +243,7 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
 
   if (layout === 'photo' || layout === 'gallery') {
     return (
-      <a {...link} className={CARD}>
+      <a {...link} className={card()}>
         <Pictures post={post} onBroken={onBroken} />
         <span className="block border-t-2 border-lca-gold p-4">
           <CardHead post={post} />
@@ -263,7 +266,7 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
   if (layout === 'link') {
     const host = linkHost(post)
     return (
-      <a {...link} className={CARD}>
+      <a {...link} className={card()}>
         <span className="block p-4">
           <CardHead post={post} />
           {tidy ? (
@@ -290,7 +293,7 @@ export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (s
   // Words alone. A short post is a quote: larger words, a gold rule, no empty space under them.
   const short = isShortText(post)
   return (
-    <a {...link} className={`${CARD} border-l-[3px] border-l-lca-gold`}>
+    <a {...link} className={`${card()} border-l-[3px] border-l-lca-gold`}>
       {tile}
       <span className="block p-4">
         <CardHead post={post} />
@@ -416,7 +419,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
       ) : posts.length === 0 ? (
         <p className="text-sm text-ink-muted">No recent posts.</p>
       ) : (
-        <div className="gap-4 sm:columns-2 lg:columns-3">
+        <div className={FEATURES.newsTidy ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'gap-4 sm:columns-2 lg:columns-3'}>
           {posts.map((post) => <SocialCard key={post.key} post={post} onBroken={onBroken} />)}
         </div>
       )}

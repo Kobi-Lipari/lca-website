@@ -26,7 +26,7 @@ import { CLUB_ID, CLUB_SLUG, STATEMENT, bareAnswer, clubRep, fullAnswer, plainMe
 
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ newClubs: true, newLook: true, clubKeepers: false, clubEmailHidden: true }))
+const flags = vi.hoisted(() => ({ clubPageHeader: false, newClubs: true, newLook: true, clubKeepers: false, clubEmailHidden: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

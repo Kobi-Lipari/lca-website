@@ -30,8 +30,8 @@ const post = (over: Partial<SocialPost>): SocialPost => ({
 })
 
 describe('the switch', () => {
-  it('starts off, so the feed is as it was until it is turned on', () => {
-    expect(DECLARED_SWITCHES.newsTidy).toBe(false)
+  it('is declared on, so the tidier feed is the one the site shows', () => {
+    expect(DECLARED_SWITCHES.newsTidy).toBe(true)
   })
 })
 
@@ -157,13 +157,15 @@ describe('the feed on the page, with newsTidy on', () => {
     expect(a.textContent).toContain('Club night was a blast.')
     expect(a.textContent).not.toContain('!!!!')
   })
-  it('replaces the "Facebook" label with a small source tag and a plain date', async () => {
+  it('replaces the "Facebook · date" label with a source tag (mark and name) and a plain date', async () => {
     render(<SocialFeed variant="full" limit={9} />)
     await waitFor(() => expect(cardFor('https://example.org/fb/a')).not.toBeNull())
     const a = cardFor('https://example.org/fb/a')!
     const tag = a.querySelector('[data-slot="source-tag"]')!
     expect(tag).not.toBeNull()
-    expect(within(tag as HTMLElement).getByText('Facebook').className).toContain('sr-only')
+    // The source's name is written out beside its mark, not only for a screen reader.
+    expect(within(tag as HTMLElement).getByText('Facebook').className).not.toContain('sr-only')
+    expect(tag.querySelector('svg')).not.toBeNull()
     expect(a.textContent).toContain('Saturday, December 12')
     expect(a.textContent).not.toMatch(/Facebook ·/)
   })

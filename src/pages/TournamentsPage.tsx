@@ -25,7 +25,6 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { spellTimeControl } from '@/lib/format'
-import { GlossaryLink } from '@/areas/glossary'
 import { RatingWords } from '@/areas/events/RatingWords'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -113,7 +112,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
           })}
           {t.is_rated === 1 && (
             <span className={cn('rounded-full border border-info-200 bg-info-50 font-medium text-info-800', z.chip)}>
-              <GlossaryLink id="rated">US Chess rated</GlossaryLink>
+              US Chess rated
             </span>
           )}
         </div>
