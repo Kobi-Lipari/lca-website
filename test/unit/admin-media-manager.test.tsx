@@ -77,6 +77,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
+      mailOnePage: false,
+      mailRequestsTab: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome.
       newNav: false,
       // Held off here: the copy is Admin's club page from before the new club pages, which newClubs now turns on.

@@ -30,6 +30,9 @@ import heroWebp1024 from '@/assets/generated/LCA_Slide_3-1024.webp'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { navEntry } from '@/lib/nav'
+import { useSponsors } from '@/lib/siteSettings'
+import type { PublicSponsors } from '@domain/settings/sponsors'
+import { SponsorPanel } from '@/components/home/SponsorPanel'
 import { cn } from '@/lib/utils'
 
 /** The hero holds this height while the feed loads, so nothing below it moves. */
@@ -141,7 +144,7 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
   const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT)
@@ -192,8 +195,8 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
   const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
   const allText = summary.count > 0 ? `All ${summary.count} events →` : 'All events →'
 
-  return (
-    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+  const card = (
+    <>
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
         {countdown && (
@@ -239,6 +242,14 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
           </Link>
         )}
       </div>
+    </>
+  )
+
+  // With at least one active sponsor the panel takes turns between the event card and each sponsor (sponsors); with none it is the event card alone, as it always was.
+  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} random={random} />
+  return (
+    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+      {card}
     </div>
   )
 }
@@ -261,6 +272,10 @@ export interface HomeTopProps {
   trustVariant?: TrustVariant
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
+  /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
+  sponsors?: PublicSponsors | null
+  /** The random source for the sponsor a still panel opens on; a test gives its own. */
+  sponsorRandom?: () => number
 }
 
 /**
@@ -269,7 +284,9 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
+  const read = useSponsors()
+  const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
@@ -350,7 +367,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} />
       </div>
       {trustVariant && isValidElement(trust) ? cloneElement(trust as ReactElement<{ variant?: TrustVariant; event?: UnifiedTournament | null }>, { variant: trustVariant, event }) : trust}
     </section>

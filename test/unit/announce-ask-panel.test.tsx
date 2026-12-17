@@ -20,7 +20,8 @@ import {
   askRefusalWords,
 } from '@domain/mail/announceRequests'
 
-const flags = vi.hoisted(() => ({ mailAsk: true, regionEvents: false, standingDirectors: false }))
+// mailOnePage ships on; this file holds the pages it describes as they are with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, mailAsk: true, regionEvents: false, standingDirectors: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

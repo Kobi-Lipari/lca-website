@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["functions", "domain", "workers/daily-emails/src"]
+  "include": ["functions", "domain", "workers/daily-emails/src", "workers/mail-archive/src"]
 }

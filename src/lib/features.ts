@@ -373,16 +373,28 @@ const DECLARED = {
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. On, turned on in a change of its own with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, and turned off the same way, the two together. */
   mailTools: true,
 
-  /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in. Off. Do not turn it on before /admin/mail exists (the Email page's own pull request): the Email row links there. */
-  mailOnePage: false,
+  /**
+   * The mail archive in Admin: a "Mail archive" page at /admin/mail-archive listing every message that reached an
+   * @louisianachess.org address (kept by the lca-mail-archive Worker, workers/mail-archive), with filters, each message's
+   * headers, plain text and attachments (one download each), and a download of the original .eml file; the forwarding
+   * addresses in a tab of their own; a row for it in Your tools and in Admin's Email group; and its reads in Admin activity.
+   * For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. Read
+   * only, except that an LCA admin alone may remove one message with a reason. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
+   * and test/unit/mail-switches.test.ts holds the two equal. The Worker follows no switch: it is deployed by hand and keeps
+   * mail whether or not the page is on. Off until the Worker is running and a first message has been checked.
+   */
+  mailArchive: false,
+
+  /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in, and it turns on the one Email page at /admin/mail. On, together with mailRequestsTab: the Email row links to /admin/mail. */
+  mailOnePage: true,
 
   /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. On; the server's stop answers either way. */
   groupEmailStop: true,
 
   /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. On since its own switch-on change, with MAIL_PICTURES_ON in functions/utils/mail/switches.ts; the two are turned off together as well. */
   letterPictures: true,
-  /** The Email page's Requests tab (PR D of the one Email page): the club requests to announce an event, oldest first, each started as a tournament advertisement or declined with one of the fixed reasons. Shown only while mailAsk is on as well; off until both are turned on together. */
-  mailRequestsTab: false,
+  /** The Email page's Requests tab (PR D of the one Email page): the club requests to announce an event, oldest first, each started as a tournament advertisement or declined with one of the fixed reasons. Shown only while mailAsk is on as well. On, together with mailOnePage. */
+  mailRequestsTab: true,
   /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
   consoleOutbox: false,
 
@@ -631,6 +643,17 @@ const DECLARED = {
    * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
    */
   governanceTidy: true,
+
+  /**
+   * Sponsors in the home page's "Next up" panel: the panel alternates between the next event (10 seconds) and each
+   * active sponsor (6 seconds each), with a Pause button and a card picker, still while the pointer or the keyboard is
+   * in it and never moving for a visitor who asks for less motion, who sees one sponsor, still, and can pick the
+   * event card by hand. Sponsors are added on Admin's Site settings page, in the Sponsors group (up to six, each with name, https
+   * link, logo address, an optional line, a label and dates). With none active the panel is the event card alone. The
+   * server reads the same switch as SPONSORS_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. No migration: the setting is a row of site_settings.
+   */
+  sponsors: true,
 
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,

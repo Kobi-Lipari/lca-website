@@ -6,6 +6,7 @@
 // personal email address is shown anywhere in it.
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 
 export interface AskSend {
   name: string
@@ -13,6 +14,8 @@ export interface AskSend {
   subject: string
   body: string
   seatRef: string
+  /** The spam check's token; present only when the site is built with a site key. */
+  token?: string
 }
 
 export const SCHOLASTIC_SEAT = 'scholastic-director'
@@ -22,10 +25,18 @@ type Kind = 'question' | 'concern'
 export function AskAPerson({ send, initialKind = 'question' }: { send: (m: AskSend) => Promise<unknown>; initialKind?: Kind }) {
   const [kind, setKind] = useState<Kind>(initialKind)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  const [held, setHeld] = useState<string | null>(null)
+  const spam = useFormSpamCheck()
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
+    if (spam.hold) {
+      setHeld(spam.hold)
+      setState('failed')
+      return
+    }
+    setHeld(null)
     setState('sending')
     try {
       await send({
@@ -34,9 +45,11 @@ export function AskAPerson({ send, initialKind = 'question' }: { send: (m: AskSe
         subject: kind === 'concern' ? 'Scholastic: report a concern' : 'Scholastic: a question',
         body: String(f.get('body') ?? ''),
         seatRef: SCHOLASTIC_SEAT,
+        ...(spam.token ? { token: spam.token } : {}),
       })
       setState('sent')
     } catch {
+      spam.renew()
       setState('failed')
     }
   }
@@ -67,7 +80,8 @@ export function AskAPerson({ send, initialKind = 'question' }: { send: (m: AskSe
       <label className="block text-base font-semibold text-ink">Your message
         <textarea name="body" required rows={4} className={`${field} py-2`} />
       </label>
-      {state === 'failed' && <p role="alert" className="text-base font-semibold text-bad">That did not send. Please try again in a moment.</p>}
+      {spam.widget}
+      {state === 'failed' && <p role="alert" className="text-base font-semibold text-bad">{held ?? 'That did not send. Please try again in a moment.'}</p>}
       <Button type="submit" disabled={state === 'sending'} className="min-h-11">{state === 'sending' ? 'Sending' : 'Send'}</Button>
     </form>
   )

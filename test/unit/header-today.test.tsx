@@ -36,7 +36,8 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 
 // mailPage ships on since the page's own switch-on change; it is held off
 // here, since this file holds the header with every switch off.
-const flags = vi.hoisted(() => ({ newLook: false, newNav: false, mailPage: false }))
+// mailOnePage ships on as well; it is held off here too, since today's header has the account links it replaces.
+const flags = vi.hoisted(() => ({ newLook: false, newNav: false, mailPage: false, mailOnePage: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -51,6 +52,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       },
       get mailPage() {
         return flags.mailPage
+      },
+      get mailOnePage() {
+        return flags.mailOnePage
       },
     },
   }

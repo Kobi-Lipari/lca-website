@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { clockWords, dayWords } from '@/areas/admin/newsletter/laterWords'
-import { formatDate, formatTime } from '@/lib/format'
+import { formatDate, formatTime } from '@/lib/format'; import { MAIL_ARCHIVE_FILTER, MAIL_ARCHIVE_META, mailArchiveWords } from '@/areas/admin/mailArchiveAudit'
 
 const FILTERS: { value: string; label: string }[] = [
   { value: '', label: 'All actions' },
@@ -30,7 +30,7 @@ const FILTERS: { value: string; label: string }[] = [
   // A letter to chosen people sent later (mailLater): a time given, changed or stopped, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'group_email_scheduled,group_email_time_changed,group_email_unscheduled,group_email_held', label: 'Scheduled group email' }] : []),
   // News posts and site banners (mailTools): each created, published or turned on, and deleted.
-  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
+  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []), ...(FEATURES.mailArchive ? [MAIL_ARCHIVE_FILTER] : []),
   { value: 'meeting_details_set', label: 'Annual meeting' },
   ...(FEATURES.siteSettings ? [{ value: 'site_setting_set', label: 'Site settings' }] : []),
   ...(FEATURES.gpSeries ? [{ value: 'series_list_set', label: 'Grand Prix series' }] : []),
@@ -235,7 +235,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
       return parsed.reason === 'bounce' ? 'Had bounced' : parsed.reason === 'admin' ? 'Had been stopped by an LCA admin' : null
     default:
       if (entry.action === 'names_split') return splitWords(parsed)
-      return entry.action === 'members_import' ? importWords(parsed) : null
+      return entry.action === 'members_import' ? importWords(parsed) : mailArchiveWords(entry.action, parsed)
   }
 }
 
@@ -396,7 +396,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action] ?? ADMIN_HOME_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action] ?? ADMIN_HOME_META[action] ?? MAIL_ARCHIVE_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }

@@ -10,6 +10,7 @@ import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
 import { OBSERVER_ROLES } from './admin/observerRoles'
+import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
@@ -404,6 +405,66 @@ export async function requireListMailer(
     case 'forbidden':
       return errorResponse('Forbidden', 403)
   }
+}
+
+/** The 403 a reader of the mail archive gets, with mfaRequired, when the session carries no second factor. */
+export const MAIL_ARCHIVE_SECOND_FACTOR = 'Two-factor sign-in is required to read the mail archive. Set it up in your account security settings.'
+
+/**
+ * The people who may read the mail archive (the routes under /api/admin/mail-archive): an LCA admin, the holder of the
+ * President seat and the holder of the Treasurer seat, whatever their roles, the seats read at each request, and each
+ * with a second factor for this session. The archive holds everything sent to the association's own addresses, so unlike
+ * the mail guards above the seat holders are asked for the second step as an admin is. Anyone else, an observer or officer
+ * without the seat included, gets 'Forbidden'; an admin reads no seat. Read only: no route behind this guard changes
+ * anything but the Admin activity log.
+ */
+export async function requireMailArchiveReader(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  const admin = authed.member.role === 'lca_admin'
+  if (!admin && !(await holdsMailArchiveSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  if (hasSecondFactor(request)) return authed
+  return admin ? secondFactorMissing(request)! : jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403)
+}
+
+/** The 403 the Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
+export const MAIL_ARCHIVE_EDIT_ONLY = 'Only an LCA admin or the President can change the forwarding addresses.'
+
+/**
+ * The people who may change the mail archive's forwarding addresses (PUT and DELETE /api/admin/mail-archive/routes): an LCA
+ * admin or the holder of the President seat, whatever their role, each with a second factor. Everything requireMailArchiveReader
+ * says still holds first (the Treasurer seat's holder, who may read, gets MAIL_ARCHIVE_EDIT_ONLY; anyone else 'Forbidden').
+ */
+export async function requireMailArchiveEditor(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireMailArchiveReader(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(env.DB, authed.member.id))) return authed
+  return errorResponse(MAIL_ARCHIVE_EDIT_ONLY, 403)
+}
+
+/** The 403 the President seat's holder and the Treasurer seat's holder get from the route that removes a message, which only an LCA admin may use. */
+export const MAIL_ARCHIVE_REMOVE_ONLY = 'Only an LCA admin can remove a message from the mail archive.'
+
+/**
+ * The only people who may remove a message from the mail archive (DELETE /api/admin/mail-archive/:id): an LCA admin, by role,
+ * with the second sign-in step. Neither the President seat nor the Treasurer seat is enough. Everything
+ * requireMailArchiveReader says still holds first (no sign-in is 401, a missing second step is its 403 with mfaRequired), so a
+ * seat's holder who reads gets MAIL_ARCHIVE_REMOVE_ONLY here, and anyone else 'Forbidden'.
+ */
+export async function requireMailArchiveRemover(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireMailArchiveReader(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role !== 'lca_admin') return errorResponse(MAIL_ARCHIVE_REMOVE_ONLY, 403)
+  return authed
 }
 
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */
