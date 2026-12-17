@@ -50,7 +50,7 @@ describe('one sponsor', () => {
 
 describe('the whole setting', () => {
   it('uses the default seconds when none are given, and an empty list', () => {
-    expect(cleanSponsorSettings({}).value).toEqual({ eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, sponsors: [] })
+    expect(cleanSponsorSettings({}).value).toEqual({ eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, packageUrl: '', sponsors: [] })
   })
   it('refuses seconds out of range and more than six', () => {
     expect(cleanSponsorSettings({ eventSeconds: 7 }).error).toBe('Seconds for the event card must be a whole number from 8 to 20.')

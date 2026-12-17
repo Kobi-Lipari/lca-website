@@ -52,9 +52,11 @@ const ONE = {
   activeFrom: '',
   activeUntil: '',
   order: 1,
+  level: '',
+  showUntil: '',
 }
 const TWO = { ...ONE, name: 'Sample Sponsor Two', link: 'https://example.org/two', logo: 'https://example.org/two.png', message: '', label: '', order: 2 }
-const SETTING = { eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, sponsors: [ONE, TWO] }
+const SETTING = { eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, packageUrl: '', sponsors: [ONE, TWO] }
 
 const rows = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM site_settings WHERE key = 'setting.sponsors'").first<{ n: number }>())!.n
 const logRows = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = ?').bind(SITE_SETTING_ACTION).first<{ n: number }>())!.n
@@ -256,6 +258,118 @@ describe('random order', () => {
     expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).sponsors?.randomOrder).toBe(false)
     const admin = await seedAdmin()
     expect((await expectContract(await invoke(adminGet, { as: admin }), ADMIN_GET_RESPONSE)).value?.randomOrder).toBe(false)
+  })
+})
+
+describe('levels, the show until day and the package address', () => {
+  const GRAND = { ...ONE, name: 'Sample Grandmaster', level: 'grandmaster', order: 1 }
+  const STATE = { ...ONE, name: 'Sample Statewide', level: 'statewide', order: 2 }
+  const CHAMP_OVER = { ...ONE, name: 'Sample Champion Ended', level: 'champion', showUntil: shift(-1), order: 3 }
+  const CHAMP_LAST = { ...ONE, name: 'Sample Champion Last Day', level: 'champion', showUntil: lcaToday(), order: 4 }
+  const NONE_SET = { ...ONE, name: 'Sample No Level', order: 5 }
+  const OTHER = { ...ONE, name: 'Sample Other', level: 'other', order: 6 }
+  const saveList = (as: string, sponsors: unknown[]) => save(as, { ...SETTING, sponsors })
+
+  it('saves each sponsor\'s level and show until day, and the page reads them back', async () => {
+    const admin = await seedAdmin()
+    const page = await expectContract(await saveList(admin, [GRAND, STATE, CHAMP_OVER]), ADMIN_RESPONSE)
+    expect(page.value?.sponsors.map((s) => [s.level, s.showUntil])).toEqual([['grandmaster', ''], ['statewide', ''], ['champion', shift(-1)]])
+    expect(page.activeNow).toBe(1) // only the Grandmaster shows in the panel
+  })
+
+  it('leaves out of the public answer the levels with no website logo and the sponsors whose show until day has passed, though all stay saved', async () => {
+    const admin = await seedAdmin()
+    await saveList(admin, [GRAND, STATE, CHAMP_OVER, CHAMP_LAST, NONE_SET, OTHER])
+    clearSiteSettingsCache()
+    const answer = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
+    expect(answer.sponsors?.items.map((i) => i.name)).toEqual(['Sample Grandmaster', 'Sample Champion Last Day', 'Sample No Level', 'Sample Other'])
+    const saved = await expectContract(await invoke(adminGet, { as: admin }), ADMIN_GET_RESPONSE)
+    expect(saved.value?.sponsors).toHaveLength(6)
+  })
+
+  it('has no sponsors in the public answer when every one is left out by its level or day', async () => {
+    const admin = await seedAdmin()
+    await saveList(admin, [STATE, CHAMP_OVER, { ...ONE, level: 'community' }])
+    clearSiteSettingsCache()
+    expect(await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).not.toHaveProperty('sponsors')
+  })
+
+  it('reads a row saved before levels existed as no level and no end, shown as it was', async () => {
+    const { level: _l, showUntil: _s, ...old } = ONE
+    void _l
+    void _s
+    await env.DB.prepare("INSERT INTO site_settings (key, value) VALUES ('setting.sponsors', ?)").bind(JSON.stringify({ eventSeconds: 10, sponsorSeconds: 6, sponsors: [old] })).run()
+    clearSiteSettingsCache()
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).sponsors?.items).toHaveLength(1)
+    const admin = await seedAdmin()
+    expect((await expectContract(await invoke(adminGet, { as: admin }), ADMIN_GET_RESPONSE)).value?.sponsors[0]).toMatchObject({ level: '', showUntil: '' })
+  })
+
+  it('takes a save from an older form that leaves the new fields out', async () => {
+    const admin = await seedAdmin()
+    const { level: _l, showUntil: _s, ...old } = ONE
+    void _l
+    void _s
+    const page = await expectContract(await saveList(admin, [old]), ADMIN_RESPONSE)
+    expect(page.value?.sponsors[0]).toMatchObject({ level: '', showUntil: '' })
+  })
+
+  it.each([
+    ['a level that is not in the list', { ...ONE, level: 'gold' }],
+    ['a level in the wrong case', { ...ONE, level: 'Champion' }],
+    ['a level that is a number', { ...ONE, level: 7 }],
+    ['a show until day that is not real', { ...ONE, showUntil: '2027-02-30' }],
+    ['a show until day in words', { ...ONE, showUntil: 'soon' }],
+  ])('refuses %s with 400 and keeps nothing', async (_what, sponsor) => {
+    const admin = await seedAdmin()
+    expect((await saveList(admin, [sponsor])).status).toBe(400)
+    expect(await rows()).toBe(0)
+  })
+
+  it('keeps the package address, carries it in the public answer, and clears it', async () => {
+    const admin = await seedAdmin()
+    const withPackage = { ...SETTING, packageUrl: 'https://example.org/package.pdf' }
+    const page = await expectContract(await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: withPackage } }), ADMIN_RESPONSE)
+    expect(page.value?.packageUrl).toBe('https://example.org/package.pdf')
+    clearSiteSettingsCache()
+    expect((await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).sponsorPackage).toBe('https://example.org/package.pdf')
+    await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: { ...withPackage, packageUrl: '' } } })
+    clearSiteSettingsCache()
+    expect(await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).not.toHaveProperty('sponsorPackage')
+  })
+
+  it('carries the package address even when no sponsor is showing, and not while the sponsors switch is off', async () => {
+    const admin = await seedAdmin()
+    await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: { ...SETTING, packageUrl: 'https://example.org/package.pdf', sponsors: [] } } })
+    clearSiteSettingsCache()
+    const answer = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
+    expect(answer).not.toHaveProperty('sponsors')
+    expect(answer.sponsorPackage).toBe('https://example.org/package.pdf')
+    flags.sponsorsOn = false
+    clearSiteSettingsCache()
+    expect(await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)).not.toHaveProperty('sponsorPackage')
+  })
+
+  it.each([
+    ['an http address', 'http://example.org/p.pdf'],
+    ['a script', 'javascript:alert(1)'],
+    ['no scheme', 'example.org/p.pdf'],
+    ['a space', 'https://example.org/a b.pdf'],
+    ['a long one', `https://example.org/${'a'.repeat(300)}`],
+  ])('refuses a package address that is %s, keeping nothing', async (_what, packageUrl) => {
+    const admin = await seedAdmin()
+    expect((await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: { ...SETTING, packageUrl } } })).status).toBe(400)
+    expect(await rows()).toBe(0)
+  })
+
+  it('logs a change of the package address alone as a change, and the same value again as none', async () => {
+    const admin = await seedAdmin()
+    await saveList(admin, [ONE])
+    const before = await logRows()
+    await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: { eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, packageUrl: 'https://example.org/p.pdf', sponsors: [ONE] } } })
+    expect(await logRows()).toBe(before + 1)
+    await invoke(onRequestPut, { method: 'PUT', as: admin, body: { value: { eventSeconds: 10, sponsorSeconds: 6, randomOrder: false, packageUrl: 'https://example.org/p.pdf', sponsors: [ONE] } } })
+    expect(await logRows()).toBe(before + 1)
   })
 })
 

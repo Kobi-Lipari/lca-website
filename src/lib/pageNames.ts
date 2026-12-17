@@ -109,6 +109,11 @@ export const PAGES = {
     path: '/support',
     description: 'Get help with the LCA website. Log in to ask the LCA team about your account, a membership or anything else on the site.',
   },
+  sponsor: {
+    name: 'Become a sponsor',
+    path: '/sponsor',
+    description: 'Support chess in Louisiana as a sponsor of the Louisiana Chess Association. See where your gift goes and the seven sponsorship levels, and talk with us.',
+  },
   search: {
     name: 'Search',
     path: '/search',

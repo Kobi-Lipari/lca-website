@@ -4,8 +4,8 @@
 // PUT /api/admin/site-settings/sponsors  { value: { eventSeconds, sponsorSeconds, sponsors: [...] } | null }  one change;
 //                                        the answer is the group again
 //
-// The "Sponsors" group on Admin's Site settings page (sponsors). An LCA admin with the second sign-in step only
-// (requireAdmin). Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before anything else. A null value
+// The "Sponsors" group on Admin's Site settings page (sponsors). An LCA admin, the President seat's holder or the Media
+// manager seat's holder, each with the second sign-in step (requireSponsorManager, functions/utils/auth.ts). Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before anything else. A null value
 // clears every sponsor, so the home page's panel goes back to the event card alone.
 //
 // A value is refused with 400 unless the seconds are whole numbers in range (event 8 to 20, each sponsor 4 to 12), there
@@ -18,7 +18,7 @@ import { adminSponsorsRequestSchema, type AdminSponsors } from '../../../../doma
 import { ownLogoKey } from '../../../../domain/settings/sponsorLogo'
 import { SPONSORS_KEY, SPONSORS_LABEL, cleanSponsorSettings, publicSponsors, sponsorsWords, type SponsorSettings } from '../../../../domain/settings/sponsors'
 import { auditId } from '../../../utils/admin/auditId'
-import { isResponse, requireAdmin } from '../../../utils/auth'
+import { isResponse, requireSponsorManager } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { clearSiteSettingsCache } from '../../../utils/siteSettings'
 import { SITE_SETTINGS_ON, SPONSORS_ON } from '../../../utils/siteSettingsSwitch'
@@ -50,7 +50,7 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON || !SPONSORS_ON) return errorResponse('Not found', 404)
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requireSponsorManager(context.request, context.env)
   if (isResponse(authed)) return authed
   return jsonResponse(await page(context.env.DB), 200, NO_STORE)
 }
@@ -58,7 +58,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 export const onRequestPut: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON || !SPONSORS_ON) return errorResponse('Not found', 404)
   const env = context.env
-  const authed = await requireAdmin(context.request, env)
+  const authed = await requireSponsorManager(context.request, env)
   if (isResponse(authed)) return authed
 
   const body = await parseBody(context.request, adminSponsorsRequestSchema)

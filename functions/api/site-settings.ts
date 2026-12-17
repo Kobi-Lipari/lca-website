@@ -48,8 +48,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (SPONSORS_ON) {
     // Only while at least one sponsor is active today; with none the answer is exactly what it was.
     try {
-      const sponsors = publicSponsors((await readSponsors(context.env.DB))?.value ?? null)
+      const saved = (await readSponsors(context.env.DB))?.value ?? null
+      const sponsors = publicSponsors(saved)
       if (sponsors) answer.sponsors = sponsors
+      // The sponsorship package's PDF, for the Become a sponsor page, whether or not a sponsor is showing.
+      if (saved?.packageUrl) answer.sponsorPackage = saved.packageUrl
     } catch (err) {
       console.error('site settings: the sponsors could not be read', err)
     }

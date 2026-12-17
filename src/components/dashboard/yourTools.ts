@@ -28,6 +28,8 @@ export interface ToolsHolder {
   readonly president: boolean
   /** Holds the President seat or the Treasurer seat (holdsMailArchiveSeat): with an LCA admin, who may read the mail archive. */
   readonly archiveSeat: boolean
+  /** Holds the President seat or the Media manager seat (holdsSponsorSeat): with an LCA admin, who may manage the sponsors. */
+  readonly sponsorSeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -53,6 +55,9 @@ export const EMAIL_HREF = '/admin/mail'
 
 /** The Mail archive row's address: the archive page. */
 export const MAIL_ARCHIVE_HREF = '/admin/mail-archive'
+
+/** The Sponsors row's address: the sponsors page. */
+export const SPONSORS_HREF = '/admin/sponsors'
 
 /** Where the Email row's count goes: the mail page's Requests tab. */
 export const EMAIL_REQUESTS_HREF = '/admin/mail?tab=requests'
@@ -115,6 +120,11 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   // The mail archive (mailArchive): an LCA admin, and the holders of the President and Treasurer seats whatever their role.
   if (features.mailArchive && (role === 'lca_admin' || holder.archiveSeat)) {
     rows.push({ id: 'mail-archive', name: 'Mail archive', line: 'Read the mail sent to LCA addresses, kept for the years ahead.', href: MAIL_ARCHIVE_HREF })
+  }
+
+  // The sponsors (sponsors): an LCA admin, and the holders of the President and Media manager seats whatever their role.
+  if (features.sponsors && (role === 'lca_admin' || holder.sponsorSeat)) {
+    rows.push({ id: 'sponsors', name: 'Sponsors', line: 'Add or change the sponsors shown on the home page, and the sponsorship package link.', href: SPONSORS_HREF })
   }
 
   // Not a role check: a current seat, as the navigation bar's Board inbox link reads it.
