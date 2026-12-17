@@ -80,7 +80,7 @@ test.describe('the whole new homepage', () => {
           Array.from(document.querySelectorAll('main h1, main h2')).map((h) => ({ text: (h.textContent ?? '').trim(), top: h.getBoundingClientRect().top + window.scrollY })),
         )
         const at = (re: RegExp) => order.findIndex((h) => re.test(h.text))
-        const wanted = [/Find your next game/, /Coming up|Nothing on the calendar/, /Where do you want to start/, /clubs, from|^\d+\+? clubs|Clubs/, /State champions/, /Join the Louisiana Chess Association/]
+        const wanted = [/Your next game is closer than you think/, /Coming up|Nothing on the calendar/, /Where do you want to start/, /clubs, from|^\d+\+? clubs|Clubs/, /State champions/, /Join the Louisiana Chess Association/]
         const places = wanted.map(at)
         expect(places.filter((i) => i < 0), `sections missing: ${order.map((o) => o.text).join(' | ')}`).toEqual([])
         expect([...places].sort((a, b) => a - b)).toEqual(places)

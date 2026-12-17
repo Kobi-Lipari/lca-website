@@ -38,7 +38,7 @@ async function open(page: Page, width: number, scheme: 'light' | 'dark', fixture
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
   await page.setViewportSize({ width, height: width < 600 ? 800 : 900 })
   await page.goto(`/__fixtures/${fixture}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Your next game is closer than you think.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
