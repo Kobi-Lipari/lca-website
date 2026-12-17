@@ -36,7 +36,7 @@ const NEW_TAB = <>{' '}<span className="sr-only">(opens in a new tab)</span></>
  * to a cap (220 px on a phone, 280 px from 640), so a wide shallow logo never makes a long empty white strip and a square
  * logo gets a squarish tile. The logo is contained, never stretched or cropped.
  */
-export function SponsorCard({ sponsor, titleSize }: { sponsor: PublicSponsor; titleSize: string }) {
+export function SponsorCard({ sponsor, titleSize, tight = false }: { sponsor: PublicSponsor; titleSize: string; tight?: boolean }) {
   return (
     <div
       data-slot="sponsor-card"
@@ -45,16 +45,16 @@ export function SponsorCard({ sponsor, titleSize }: { sponsor: PublicSponsor; ti
     >
       <p data-slot="sponsor-label" className="text-xs font-medium tracking-[0.04em]" style={{ color: LINE_ON_PHOTO }}>{sponsor.label}</p>
       {/* A white tile, so any logo reads in light and dark. 132 px tall; its width follows the logo, from 132 px up to the caps (the logo's own caps plus 20 px of padding on each side). */}
-      <span data-slot="sponsor-logo" className="mt-3 flex h-[132px] min-w-[132px] flex-none items-center justify-center rounded-xl p-5" style={{ background: '#FFFFFF' }}>
+      <span data-slot="sponsor-logo" className={cn('mt-3 flex h-[132px] min-w-[132px] flex-none items-center justify-center rounded-xl p-5', tight && 'max-[600px]:h-[104px] max-[600px]:min-w-[104px] max-[600px]:p-3')} style={{ background: '#FFFFFF' }}>
         <img
           src={sponsor.logo}
           alt=""
           decoding="async"
           referrerPolicy="no-referrer"
-          className="h-auto max-h-[92px] w-auto max-w-[180px] object-contain min-[640px]:max-w-[240px]"
+          className={cn('h-auto max-h-[92px] w-auto max-w-[180px] object-contain min-[640px]:max-w-[240px]', tight && 'max-[600px]:max-h-[76px]')}
         />
       </span>
-      <p className={cn('mt-4', titleSize)} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{sponsor.name}</p>
+      <p className={cn('mt-4', titleSize, tight && 'max-[600px]:mt-2.5')} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{sponsor.name}</p>
       {sponsor.message && <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{sponsor.message}</p>}
       <div className="mt-auto pt-3">
         <a
@@ -84,6 +84,8 @@ export interface SponsorPanelProps {
   className: string
   style: CSSProperties
   titleSize: string
+  /** heroLook on a phone: the logo tile and the gaps a little smaller. */
+  tight?: boolean
   /** The random source for the sponsor a still panel opens on, 0 up to but not including 1; a test gives its own. */
   random?: () => number
 }
@@ -93,7 +95,7 @@ export interface SponsorPanelProps {
  * picked at random once when the panel first draws (a stable pick for the page view), and has no Pause or Play button; the
  * tabs still let the visitor choose the event card or another sponsor by hand.
  */
-export function SponsorPanel({ sponsors: given, eventCard, className, style, titleSize, random = Math.random }: SponsorPanelProps) {
+export function SponsorPanel({ sponsors: given, eventCard, className, style, titleSize, random = Math.random, tight = false }: SponsorPanelProps) {
   const reduced = usePrefersReducedMotion()
   // The order is chosen once, when the panel first draws: a re-render, the timer and a new copy of the same answer never
   // shuffle again, so a visitor sees one order for the page view.
@@ -145,12 +147,12 @@ export function SponsorPanel({ sponsors: given, eventCard, className, style, tit
               className="min-w-0 motion-reduce:!transition-none"
               style={{ gridArea: '1 / 1', ...fade(showing) }}
             >
-              {n === 0 ? eventCard : <SponsorCard sponsor={sponsors.items[n - 1]} titleSize={titleSize} />}
+              {n === 0 ? eventCard : <SponsorCard sponsor={sponsors.items[n - 1]} titleSize={titleSize} tight={tight} />}
             </div>
           )
         })}
       </div>
-      <div data-slot="panel-controls" className="mt-4 flex flex-wrap items-center justify-between gap-x-3" style={{ borderTop: hairline(0.15) }}>
+      <div data-slot="panel-controls" className={cn('mt-4 flex flex-wrap items-center justify-between gap-x-3', tight && 'max-[600px]:mt-2')} style={{ borderTop: hairline(0.15) }}>
         {!reduced && <button
           type="button"
           onClick={rotation.stopped ? rotation.play : rotation.pause}
