@@ -41,3 +41,11 @@ export const HERO_LOOK_ALONE_PHOTO = 'max-[600px]:object-[50%_78%] min-[601px]:[
 /** The words these add. They need the association's approval before any of them ships. */
 export const TRUST_SIDE_WORDS = { next: 'Next event', register: 'Register', find: 'Find a club near you', go: 'Clubs' } as const
 
+
+/**
+ * From 901 pixels (two columns) heroLook spreads the words column out and centers its headline: the column is at least
+ * 27rem tall, the headline block takes the free space between the status line and the search and sits in the middle of it,
+ * centered across, and the search and chips sit at the bottom, their chips centered too. Under 901 pixels nothing changes.
+ */
+export const HERO_LOOK_COLUMN = 'min-w-0 min-[901px]:flex min-[901px]:min-h-[27rem] min-[901px]:flex-col'
+export const HERO_LOOK_HEADLINE_BLOCK = 'min-[901px]:my-auto min-[901px]:pb-6 min-[901px]:text-center'

@@ -110,4 +110,23 @@ describe('the hero switches', () => {
     expect(draw({ photo: true })).toContain('pt-[calc(var(--hero-photo-band)+28px)]')
     expect(draw({ look: true, photo: true })).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
   })
+
+  it('from 901 px heroLook spreads the words column and centers the headline block both ways, and leaves smaller widths alone', () => {
+    const html = draw({ look: true, lighter: true })
+    const h1 = screen.getByRole('heading', { level: 1 })
+    const block = h1.parentElement!
+    expect(block.className).toContain('min-[901px]:my-auto')
+    expect(block.className).toContain('min-[901px]:text-center')
+    expect(block.parentElement!.className).toContain('min-[901px]:min-h-[27rem]')
+    expect(block.parentElement!.className).toContain('min-[901px]:flex-col')
+    expect(h1.className).toContain('min-[901px]:text-balance')
+    expect(document.querySelector('[data-slot="home-top-chips"]')?.className).toContain('min-[901px]:text-center')
+    // Nothing is added for 601 to 900 or a phone: every new class is for 901 and up.
+    expect(html).not.toContain('min-[601px]:my-auto')
+    // Off, no block and no column classes.
+    cleanup()
+    const off = draw({ lighter: true })
+    expect(off).not.toContain('27rem')
+    expect(off).not.toContain('min-[901px]:text-center')
+  })
 })
