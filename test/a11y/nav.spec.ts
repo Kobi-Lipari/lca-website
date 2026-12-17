@@ -2993,7 +2993,7 @@ const FOOTER_COLUMNS = [
   ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
-  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support']]],
+  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
 const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
