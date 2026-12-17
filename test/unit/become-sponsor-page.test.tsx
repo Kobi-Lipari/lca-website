@@ -121,9 +121,9 @@ describe('the page', () => {
 })
 
 describe('the switch', () => {
-  it('is declared off, so the route, the footer link and the help line are not there today', () => {
-    expect(FEATURES.becomeSponsor).toBe(false)
-    expect(footerColumns().flatMap((c) => c.links)).not.toContain('becomeSponsor')
+  it('is declared on, so the route, the footer link and the help line are there', () => {
+    expect(FEATURES.becomeSponsor).toBe(true)
+    expect(footerColumns().flatMap((c) => c.links)).toContain('becomeSponsor')
   })
 
   it('puts the footer link in the Contact column when on, and only then', () => {
@@ -131,7 +131,7 @@ describe('the switch', () => {
     const contact = on.find((c) => c.title === 'Contact')!
     expect(contact.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'])
     expect(navEntry('becomeSponsor', { ...FEATURES, becomeSponsor: true })).toMatchObject({ label: 'Become a sponsor', href: '/sponsor', live: true })
-    expect(navEntry('becomeSponsor').live).toBe(false)
+    expect(navEntry('becomeSponsor', { ...FEATURES, becomeSponsor: false }).live).toBe(false)
     const off = footerColumns({ ...FEATURES, becomeSponsor: false }).find((c) => c.title === 'Contact')!
     expect(off.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp'])
   })

@@ -661,7 +661,7 @@ const DECLARED = {
    * Site settings, Sponsors holds an address for it). Linked from the footer and the Website help page while on. Off
    * until the owner has read the page. Site only: the server needs no switch.
    */
-  becomeSponsor: false,
+  becomeSponsor: true,
 
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,

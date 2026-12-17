@@ -97,7 +97,7 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
  * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
  * word "no need to restrict this feature" (decision 56, answer 7).
  */
-const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors', 'mailArchive'] as const
+const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors', 'mailArchive', 'becomeSponsor'] as const
 
 /** WS09, clubs as living listings: no switch of it is still off. */
 const WS09 = [] as const
@@ -199,9 +199,6 @@ const PARENT_GUIDE = ['parentGuide'] as const
  * change of its own with GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts; test/unit/site-settings-switch.test.ts holds the two equal.
  */
 const GOVERNANCE_TIDY = ['governanceTidy'] as const
-
-/** The Become a sponsor page at /sponsor, its footer link and its Website help line: off until the owner has read the page. Site only. */
-const BECOME_SPONSOR = ['becomeSponsor'] as const
 
 /** The page of chess words in plain English at /glossary, its footer link and the links to it: on, declared and shipped. Site only. */
 const GLOSSARY = ['glossary'] as const
