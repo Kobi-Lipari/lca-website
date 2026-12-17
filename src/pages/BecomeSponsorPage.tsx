@@ -5,7 +5,7 @@
 // PDF only while Admin's Site settings holds an address for it. No email address or phone number is written here, and the
 // page says nothing about tax status.
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, Building2, GraduationCap, Package } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Building2, School, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -17,7 +17,7 @@ import { SPONSOR_LEVELS, dollars, type SponsorLevelId } from '@domain/settings/s
 
 const SUPPORT = [
   { icon: Package, title: 'Equipment', words: 'Boards, pieces and clocks for tournaments, school clubs and community events.' },
-  { icon: GraduationCap, title: 'Youth and schools', words: 'Starting and growing chess clubs in Louisiana schools, with memberships for students.' },
+  { icon: School, title: 'Youth and schools', words: 'Starting and growing chess clubs in Louisiana schools, with memberships for students.' },
   { icon: BookOpen, title: 'Learning', words: 'Chess books and instruction that help new players and organizers build skills.' },
   { icon: Building2, title: 'Access', words: 'Tournament space and support that bring chess into more communities.' },
 ] as const
