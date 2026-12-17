@@ -38,7 +38,7 @@ describe('the text-comparison test is gone', () => {
 })
 
 describe('REDESIGN_STATUS.md', () => {
-  const status = read('REDESIGN_STATUS.md')
+  const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
   const step = /### Step 4[^\n]*\n([\s\S]*?)\n### /.exec(status)?.[1] ?? ''
 
   it('has a step 4 section that names the moved files and the proof', () => {

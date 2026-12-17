@@ -75,9 +75,9 @@ const EXPECTED: Record<Exclude<PersonaKey, 'signed-out'>, string[]> = {
   officer: ['Admin (view only)', 'Board inbox'],
   // The persona's seat is "fixture-president", not the President seat itself, so it sends no mail.
   president: ['Admin (view only)', 'Board inbox'],
-  admin: ['Admin panel', 'Email', 'Board inbox'],
+  admin: ['Admin panel', 'Email', 'Mail archive', 'Board inbox'],
   // An LCA admin manages every event and every club from Admin, as the tools card and the bar have it.
-  everything: ['Admin panel', 'Email', 'Board inbox'],
+  everything: ['Admin panel', 'Email', 'Mail archive', 'Board inbox'],
 }
 
 /** The row each of today's account links becomes. */

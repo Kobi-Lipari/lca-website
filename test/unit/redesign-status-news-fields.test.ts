@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 
 const HEADING = "## Phase 0: the News posts' links and fields"
 const CLEANER = "## Phase 0: the News posts' cleaner"

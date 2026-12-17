@@ -33,7 +33,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
-const status = read('REDESIGN_STATUS.md')
+const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
 const spec = read('docs/redesign/REDESIGN_SPEC.md')
 const features = read('src/lib/features.ts')
 const lines = status.split('\n')

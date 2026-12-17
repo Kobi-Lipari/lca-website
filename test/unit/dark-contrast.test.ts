@@ -50,7 +50,7 @@ describe('the dark look\'s contrast table (decision 124)', () => {
   })
 
   it('is the table recorded under decision 124 in REDESIGN_STATUS.md', () => {
-    const status = read('REDESIGN_STATUS.md')
+    const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
     const start = status.indexOf('<!-- dark-contrast-table:start -->')
     const end = status.indexOf('<!-- dark-contrast-table:end -->')
     expect(start).toBeGreaterThan(0)

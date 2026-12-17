@@ -21,7 +21,7 @@ const walk = (dir: string): string[] =>
 const STEP_FILES = [
   '.env.example', 'functions/types.ts', 'src/vite-env.d.ts', 'test/a11y/global-setup.ts',
   'functions/utils/rateLimit.ts', 'functions/utils/spamCheck.ts', 'src/areas/clubs/components/SpamCheck.tsx', 'src/areas/clubs/spamCheckScript.ts',
-  'functions/api/clubs/confirm/[token].ts', 'test/integration/harness.ts', 'REDESIGN_STATUS.md',
+  'functions/api/clubs/confirm/[token].ts', 'test/integration/harness.ts', 'REDESIGN_STATUS.md', 'docs/history/REDESIGN_STATUS-2026-11-18.md',
   ...walk('test').filter((f) => /(?:rate-limit|spam-check|rate_limits|ws09-step25)/.test(f)),
 ]
 /** The shapes of the provider's real keys (its site keys and secrets begin 0x4) and of its published test keys (1x, 2x and 3x). */

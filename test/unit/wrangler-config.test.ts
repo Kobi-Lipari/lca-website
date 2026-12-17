@@ -60,18 +60,15 @@ describe('wrangler.toml: production', () => {
   })
 
   it('still binds CLUB_LOGOS to lca-club-logos, and holds SCANS back until lca-scans exists (WS15)', () => {
-    expect(config.r2_buckets).toEqual([
+    expect(config.r2_buckets.filter((b) => b.binding !== 'MAIL_ARCHIVE')).toEqual([
       { binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos' },
     ])
     expect(tomlText).toContain('# bucket_name = "lca-scans"')
   })
 
-  it('holds MAIL_ARCHIVE, the mail archive\'s bucket, back until lca-mail-archive exists, in production and never on previews', () => {
-    // A binding to a bucket that does not exist stops the whole site deploying; the commented lines are the steps to restore it.
-    expect(config.r2_buckets.map((b) => b.binding)).not.toContain('MAIL_ARCHIVE')
+  it('binds MAIL_ARCHIVE to lca-mail-archive in production, and never on previews, which have no mail', () => {
+    expect(config.r2_buckets).toContainEqual({ binding: 'MAIL_ARCHIVE', bucket_name: 'lca-mail-archive' })
     expect(preview.r2_buckets?.map((b) => b.binding) ?? []).not.toContain('MAIL_ARCHIVE')
-    expect(tomlText).toContain('# bucket_name = "lca-mail-archive"')
-    expect(tomlText).not.toMatch(/^bucket_name = "lca-mail-archive"/m)
   })
 
   it('holds SCANS back in the scheduled-jobs worker too, until lca-scans exists (WS15)', () => {
@@ -125,7 +122,8 @@ describe('wrangler.toml: [env.preview]', () => {
   })
 
   it('binds every top-level bucket under the same binding name, to a bucket of its own', () => {
-    const names = (list: R2[] | undefined) => (list ?? []).map((b) => b.binding).sort()
+    // The mail archive is the one bucket a preview does not bind: a preview has no mail.
+    const names = (list: R2[] | undefined) => (list ?? []).map((b) => b.binding).filter((n) => n !== 'MAIL_ARCHIVE').sort()
     expect(names(preview.r2_buckets)).toEqual(names(config.r2_buckets))
     for (const prod of config.r2_buckets) {
       for (const bucket of preview.r2_buckets ?? []) expect(bucket.bucket_name).not.toBe(prod.bucket_name)

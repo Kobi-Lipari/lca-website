@@ -202,7 +202,7 @@ describe('component test packages', () => {
 })
 
 describe('REDESIGN_STATUS.md, step 2', () => {
-  const status = read('REDESIGN_STATUS.md')
+  const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
   const ws01 = status.split(/^## /m).find((p) => /^WS01:/.test(p)) as string
   const subsection = (re: RegExp) => {
     const part = ws01.split(/^### /m).find((p) => re.test(p))
@@ -304,7 +304,7 @@ describe('REDESIGN_STATUS.md, step 2', () => {
   })
 
   it('has no references to how it was written and no em dashes in the status file, the config, the switches or the other new test files', () => {
-    for (const p of ['REDESIGN_STATUS.md', 'test/unit/features.test.ts', 'test/unit/render-smoke.test.tsx', 'vitest.config.ts', 'src/lib/features.ts']) {
+    for (const p of ['REDESIGN_STATUS.md', 'docs/history/REDESIGN_STATUS-2026-11-18.md', 'test/unit/features.test.ts', 'test/unit/render-smoke.test.tsx', 'vitest.config.ts', 'src/lib/features.ts']) {
       const t = read(p)
       expect(t, p).not.toMatch(/\b(claude|chatgpt|copilot|llm|anthropic|openai)\b/i)
       expect(t, p).not.toMatch(/\bAI\b/)
