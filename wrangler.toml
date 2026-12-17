@@ -58,14 +58,10 @@ bucket_name = "lca-club-logos"
 # (workers/mail-archive) and read by the Mail archive page's routes under /api/admin/mail-archive. Private: no public
 # access and no custom domain on the bucket.
 #
-# Held until the bucket exists, as SCANS is: Cloudflare refuses to deploy a binding to a bucket that has not been created,
-# and that would stop the whole site from deploying. With no binding the page's list and messages still work from the
-# database (a message then says its original file could not be read) and the download answers 503. To restore, create the
-# bucket (docs/runbook.md, "Starting the mail archive"), uncomment this binding, and set test/unit/wrangler-config.test.ts
-# back to the bound list. The preview has no binding on purpose: it has no mail.
-# [[r2_buckets]]
-# binding = "MAIL_ARCHIVE"
-# bucket_name = "lca-mail-archive"
+# The preview has no binding on purpose: it has no mail.
+[[r2_buckets]]
+binding = "MAIL_ARCHIVE"
+bucket_name = "lca-mail-archive"
 
 # ---------------------------------------------------------------------------
 # Preview deployments (every branch except main)

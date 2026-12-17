@@ -111,9 +111,9 @@ export const MAIL_PICTURES_ON = true
  * GET /api/admin/mail-archive/[id]/download (functions/api/admin/mail-archive*), which answer 404 while it is unset, before
  * reading anything. Turned on with mailArchive in src/lib/features.ts, in the same change; test/unit/mail-switches.test.ts
  * holds the two equal. The archive Worker (workers/mail-archive) follows no switch: it is deployed and pointed at by hand, and
- * the messages it keeps wait in the database and the bucket until the page is turned on. Ships unset.
+ * the messages it keeps wait in the database and the bucket until the page is turned on. Set.
  */
-export const MAIL_ARCHIVE_ON = false
+export const MAIL_ARCHIVE_ON = true
 
 /**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes

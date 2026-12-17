@@ -164,9 +164,9 @@ describe('migration 0112', () => {
 })
 
 describe('the switches', () => {
-  it('ship off together: the site\'s mailArchive and the server\'s MAIL_ARCHIVE_ON', () => {
-    expect(read('src/lib/features.ts')).toMatch(/^\s*mailArchive: false,$/m)
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_ARCHIVE_ON = false$/m)
+  it('ship on together: the site\'s mailArchive and the server\'s MAIL_ARCHIVE_ON', () => {
+    expect(read('src/lib/features.ts')).toMatch(/^\s*mailArchive: true,$/m)
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_ARCHIVE_ON = true$/m)
   })
 
   it('the Worker follows no switch: it imports neither switch file', () => {
