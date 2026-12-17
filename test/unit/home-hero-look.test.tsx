@@ -15,7 +15,7 @@ const { HomeTopV2 } = await import('@/components/home/HomeHero')
 const { HERO_LOOK_BAND, HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
-const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean } = {}) =>
+const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean; glass?: 'a' | 'b' | 'c' } = {}) =>
   render(
     <MemoryRouter>
       <HomeTopV2 pick={selectHomeHero([], NOW)} events={[]} now={NOW} {...props} />
@@ -120,23 +120,19 @@ describe('the hero switches', () => {
     expect(draw({ look: true, photo: true })).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
   })
 
-  it('from 901 px heroLook spreads the words column and centers the headline block both ways, and leaves smaller widths alone', () => {
+  it('from 901 px heroLook leaves the words column as it was: left aligned, no centering, only the chips get a faint fill', () => {
     const html = draw({ look: true, lighter: true })
-    const h1 = screen.getByRole('heading', { level: 1 })
-    const block = h1.parentElement!
-    expect(block.className).toContain('min-[901px]:my-auto')
-    expect(block.className).toContain('min-[901px]:text-center')
-    expect(block.parentElement!.className).toContain('min-[901px]:min-h-[27rem]')
-    expect(block.parentElement!.className).toContain('min-[901px]:flex-col')
-    expect(h1.className).toContain('min-[901px]:text-balance')
-    expect(document.querySelector('[data-slot="home-top-chips"]')?.className).toContain('min-[901px]:text-center')
-    // Nothing is added for 601 to 900 or a phone: every new class is for 901 and up.
-    expect(html).not.toContain('min-[601px]:my-auto')
-    // Off, no block and no column classes.
-    cleanup()
-    const off = draw({ lighter: true })
-    expect(off).not.toContain('27rem')
-    expect(off).not.toContain('min-[901px]:text-center')
+    expect(html).not.toContain('27rem')
+    expect(html).not.toContain('min-[901px]:text-center')
+    expect(html).not.toContain('min-[901px]:my-auto')
+    expect(html).not.toContain('text-balance max-[600px]')
+    expect(html).toContain('min-[901px]:bg-[rgba(13,19,34,0.55)]')
+    expect(html).toContain('min-[901px]:py-[65px]')
+  })
+
+  it('heroPhoto alone still pads the words under its clear band, and heroLook takes that padding off', () => {
+    expect(draw({ photo: true })).toContain('pt-[calc(var(--hero-photo-band)+28px)]')
+    expect(draw({ look: true, photo: true })).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
   })
 
   it('on a phone the headline sits centered both ways in a 150 px block, with a little room under it', () => {
@@ -144,5 +140,28 @@ describe('the hero switches', () => {
     const block = screen.getByRole('heading', { level: 1 }).parentElement!
     for (const c of ['max-[600px]:min-h-[150px]', 'max-[600px]:flex-col', 'max-[600px]:justify-center', 'max-[600px]:text-center', 'max-[600px]:mb-1.5']) expect(block.className).toContain(c)
     expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:mb-0')
+  })
+
+  it('the phone glass options change only the search field, the chips and the fade, on a phone', () => {
+    const plain = draw({ look: true, lighter: true })
+    cleanup()
+    const a = draw({ look: true, lighter: true, glass: 'a' })
+    expect(a).toContain('max-[600px]:!bg-white/25')
+    expect(a).toContain('max-[600px]:backdrop-blur-md')
+    expect(a).toContain('max-[600px]:!py-1.5')
+    cleanup()
+    const b = draw({ look: true, lighter: true, glass: 'b' })
+    expect(b).toContain('max-[600px]:!bg-transparent')
+    expect(b).toContain('max-[600px]:!border-white/60')
+    expect(b).not.toContain('backdrop-blur')
+    cleanup()
+    const c = draw({ look: true, lighter: true, glass: 'c' })
+    expect(c).toContain('max-[600px]:bg-white/15')
+    expect(document.querySelector('[data-slot="home-hero-search"]')?.parentElement?.className).toContain('max-[600px]:backdrop-blur-xl')
+    expect(document.querySelector('[data-slot="home-top-chips"]')?.parentElement?.className).toContain('max-[600px]:backdrop-blur-xl')
+    // Every option's chips keep their 44 pixel link, and with no option named nothing of these is drawn.
+    expect(plain).not.toContain('!py-1.5')
+    expect(plain).not.toContain('bg-white/25')
+    expect(plain).not.toContain('bg-white/15')
   })
 })
