@@ -381,9 +381,9 @@ const DECLARED = {
    * For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. Read
    * only, except that an LCA admin alone may remove one message with a reason. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
    * and test/unit/mail-switches.test.ts holds the two equal. The Worker follows no switch: it is deployed by hand and keeps
-   * mail whether or not the page is on. Off until the Worker is running and a first message has been checked.
+   * mail whether or not the page is on. On: the Worker is deployed and its bucket is bound.
    */
-  mailArchive: false,
+  mailArchive: true,
 
   /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in, and it turns on the one Email page at /admin/mail. On, together with mailRequestsTab: the Email row links to /admin/mail. */
   mailOnePage: true,
