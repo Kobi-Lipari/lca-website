@@ -13,6 +13,7 @@ import {
   DEFAULT_SPONSOR_LABEL, EVENT_SECONDS, MAX_SPONSORS, SPONSOR_LIMITS, SPONSOR_SECONDS, SPONSORS_LABEL, cleanSponsorSettings,
 } from '@domain/settings/sponsors'
 import { OWN_LOGO_PATH, ownLogoKey } from '@domain/settings/sponsorLogo'
+import { SPONSOR_LEVELS, dollars } from '@domain/settings/sponsorLevels'
 import { adminGetSponsors, adminRemoveSponsorLogo, adminSaveSponsors, adminUploadSponsorLogo, type AdminSponsors } from '@/areas/admin/sponsorsApi'
 import { prepareLogoFile } from '@/areas/admin/sponsorLogoFile'
 
@@ -25,9 +26,11 @@ interface Draft {
   activeFrom: string
   activeUntil: string
   order: string
+  level: string
+  showUntil: string
 }
 
-const BLANK: Draft = { name: '', link: '', logo: '', message: '', label: DEFAULT_SPONSOR_LABEL, activeFrom: '', activeUntil: '', order: '' }
+const BLANK: Draft = { name: '', link: '', logo: '', message: '', label: DEFAULT_SPONSOR_LABEL, activeFrom: '', activeUntil: '', order: '', level: '', showUntil: '' }
 
 function when(stored: string): string {
   const ms = Date.parse(/[zZ]$/.test(stored) ? stored : `${stored.replace(' ', 'T')}Z`)
@@ -35,9 +38,10 @@ function when(stored: string): string {
 }
 
 /** What the server will be sent: the drafts as the setting's own shape (an empty order takes the sponsor's place in the list). */
-function toValue(eventSeconds: string, sponsorSeconds: string, randomOrder: boolean, drafts: Draft[]) {
+function toValue(eventSeconds: string, sponsorSeconds: string, randomOrder: boolean, packageUrl: string, drafts: Draft[]) {
   return {
     randomOrder,
+    packageUrl,
     eventSeconds: Number(eventSeconds),
     sponsorSeconds: Number(sponsorSeconds),
     sponsors: drafts.map((d, i) => ({ ...d, order: d.order.trim() === '' ? i + 1 : Number(d.order) })),
@@ -59,6 +63,7 @@ export function SponsorsSettings() {
   const [eventSeconds, setEventSeconds] = useState(String(EVENT_SECONDS.fallback))
   const [sponsorSeconds, setSponsorSeconds] = useState(String(SPONSOR_SECONDS.fallback))
   const [randomOrder, setRandomOrder] = useState(false)
+  const [packageUrl, setPackageUrl] = useState('')
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -73,7 +78,8 @@ export function SponsorsSettings() {
     setEventSeconds(String(next.value?.eventSeconds ?? EVENT_SECONDS.fallback))
     setSponsorSeconds(String(next.value?.sponsorSeconds ?? SPONSOR_SECONDS.fallback))
     setRandomOrder(next.value?.randomOrder === true)
-    setDrafts((next.value?.sponsors ?? []).map((s) => ({ ...s, order: String(s.order) })))
+    setPackageUrl(next.value?.packageUrl ?? '')
+    setDrafts((next.value?.sponsors ?? []).map((s) => ({ ...s, order: String(s.order), level: s.level ?? '', showUntil: s.showUntil ?? '' })))
   }
 
   useEffect(() => {
@@ -85,12 +91,12 @@ export function SponsorsSettings() {
   async function save(clear: boolean) {
     setMessage(null)
     if (!clear) {
-      const check = cleanSponsorSettings(toValue(eventSeconds, sponsorSeconds, randomOrder, drafts))
+      const check = cleanSponsorSettings(toValue(eventSeconds, sponsorSeconds, randomOrder, packageUrl, drafts))
       if (check.value === null) { setMessage({ ok: false, text: check.error }); return }
     }
     setBusy(true)
     try {
-      const next = await adminSaveSponsors(clear ? null : toValue(eventSeconds, sponsorSeconds, randomOrder, drafts))
+      const next = await adminSaveSponsors(clear ? null : toValue(eventSeconds, sponsorSeconds, randomOrder, packageUrl, drafts))
       load(next)
       setMessage({ ok: true, text: clear ? 'The sponsors are cleared. The home page shows the event card alone.' : 'The sponsors are saved.' })
     } catch (e) {
@@ -182,6 +188,11 @@ export function SponsorsSettings() {
               Off: sponsors show in the order numbers you set. On: each visitor sees them in a different order.
               {randomOrder ? ' The order numbers below are kept, but they do not rank the sponsors while this is on.' : ''}
             </p>
+            <div className="space-y-1">
+              <label htmlFor={`${headingId}-package`} className="text-sm font-semibold">Sponsorship package PDF address (optional, https only)</label>
+              <Input id={`${headingId}-package`} type="url" inputMode="url" className="min-h-11" maxLength={SPONSOR_LIMITS.link} value={packageUrl} disabled={busy} onChange={(e) => setPackageUrl(e.target.value)} aria-describedby={`${headingId}-package-help`} />
+              <p id={`${headingId}-package-help`} className="text-sm text-muted-foreground">The Become a sponsor page shows a download link for it only when an address is set. Leave it empty for no link.</p>
+            </div>
             <ul className="space-y-4">
               {drafts.map((d, i) => (
                 <li key={i} className="space-y-3 rounded-md border border-border p-3" aria-label={`Sponsor ${i + 1}`}>
@@ -226,6 +237,16 @@ export function SponsorsSettings() {
                     <Field label="First day it shows (optional)">{(id) => <Input id={id} type="date" className="min-h-11" value={d.activeFrom} disabled={busy} onChange={(e) => change(i, 'activeFrom', e.target.value)} />}</Field>
                     <Field label="Last day it shows (optional)">{(id) => <Input id={id} type="date" className="min-h-11" value={d.activeUntil} disabled={busy} onChange={(e) => change(i, 'activeUntil', e.target.value)} />}</Field>
                     <Field label="Order (0 to 99, lower comes first)">{(id) => <Input id={id} type="number" inputMode="numeric" min={0} max={99} step={1} className="min-h-11" placeholder={String(i + 1)} value={d.order} disabled={busy} onChange={(e) => change(i, 'order', e.target.value)} />}</Field>
+                    <Field label="Level">{(id) => (
+                      <select id={id} className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={d.level} disabled={busy} onChange={(e) => change(i, 'level', e.target.value)}>
+                        <option value="">Not set</option>
+                        {SPONSOR_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.price === null ? l.name : `${l.name}, ${dollars(l.price)}`}</option>)}
+                      </select>
+                    )}</Field>
+                    <Field label="Show in the home page panel until (optional)">{(id) => <Input id={id} type="date" className="min-h-11" value={d.showUntil} disabled={busy} onChange={(e) => change(i, 'showUntil', e.target.value)} />}</Field>
+                    <p className="text-sm text-muted-foreground sm:col-span-2" data-slot="level-help">
+                      The logo is promised on the website for 12 months for Champion Partner and above and for the High School Chess Package. Lower levels get no website logo, so those sponsors stay saved here but do not show in the home page panel. Other, or no level, shows as before. Leave the day empty for no end; the sponsor shows through the whole of that day (Central time).
+                    </p>
                   </div>
                   <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => { void dropStored(d.logo, i); setLogoNote({}); setDrafts((all) => all.filter((_, at) => at !== i)) }}>
                     Remove<span className="sr-only"> sponsor {i + 1}{d.name ? `, ${d.name}` : ''}</span>

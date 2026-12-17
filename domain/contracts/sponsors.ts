@@ -15,6 +15,10 @@ export const sponsorSchema = z.strictObject({
   activeFrom: z.string().max(10),
   activeUntil: z.string().max(10),
   order: z.number().int().min(0).max(99),
+  /** Left out by an older form, which means not set. */
+  level: z.string().max(20).optional(),
+  /** Left out by an older form, which means no end. */
+  showUntil: z.string().max(10).optional(),
 })
 
 export const sponsorSettingsSchema = z.strictObject({
@@ -22,6 +26,8 @@ export const sponsorSettingsSchema = z.strictObject({
   sponsorSeconds: z.number().int(),
   /** Left out by an older form, which means off. */
   randomOrder: z.boolean().optional(),
+  /** The sponsorship package PDF's https address; left out or empty means none. */
+  packageUrl: z.string().max(SPONSOR_LIMITS.link).optional(),
   sponsors: z.array(sponsorSchema).max(MAX_SPONSORS),
 })
 

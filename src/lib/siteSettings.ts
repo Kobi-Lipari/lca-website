@@ -185,6 +185,12 @@ export function useContactEmail(fallback: string): string {
   return organizationContactEmail(useSiteSettingsRead()) ?? fallback
 }
 
+/** The sponsorship package PDF's https address for the Become a sponsor page, or null when none is set or it could not be read. */
+export function useSponsorPackage(): string | null {
+  const read = useSiteSettingsRead()
+  return read?.sponsorPackage ?? null
+}
+
 /** For tests: forget what was read. */
 export function resetSiteSettingsForTests(): void {
   settings = null

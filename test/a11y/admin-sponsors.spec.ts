@@ -116,7 +116,7 @@ async function axe(page: Page): Promise<unknown[]> {
 
 /** Controls in the group under 44 pixels high; the file input itself is hidden, and the label around it is the target. */
 async function small(page: Page) {
-  return page.evaluate((group) => Array.from(document.querySelector(group)!.querySelectorAll<HTMLElement>('button, a[href], input:not([type="file"]):not([type="checkbox"]), label:has(input[type="file"]), label:has(input[type="checkbox"])'))
+  return page.evaluate((group) => Array.from(document.querySelector(group)!.querySelectorAll<HTMLElement>('button, a[href], select, input:not([type="file"]):not([type="checkbox"]), label:has(input[type="file"]), label:has(input[type="checkbox"])'))
     .map((el) => ({ text: (el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40), height: Math.round(el.getBoundingClientRect().height) }))
     .filter((t) => t.height < 44), GROUP)
 }
@@ -216,6 +216,40 @@ test.describe('the logo control in the Sponsors group', () => {
     expect(state.deleted).toEqual([])
   })
 
+  test('each sponsor has a Level and a show until day, with the help in words, and they are saved and read back', async ({ page }) => {
+    const state = await open(page, SIZES[0], 'light')
+    await page.getByRole('button', { name: 'Add a sponsor' }).click()
+    const level = page.getByLabel('Level', { exact: true })
+    expect(await level.locator('option').allTextContents()).toEqual([
+      'Not set', 'Grandmaster Partner, $10,000', 'Champion Partner, $5,000', 'Statewide Partner, $2,500', 'High School Chess Package, $1,500',
+      'Regional Partner, $1,000', 'Event Partner, $500', 'Community Partner, $250', 'Other',
+    ])
+    await expect(level).toHaveValue('')
+    await expect(page.getByLabel('Show in the home page panel until (optional)')).toHaveValue('')
+    const help = page.locator('[data-slot="level-help"]')
+    await expect(help).toContainText('The logo is promised on the website for 12 months for Champion Partner and above and for the High School Chess Package.')
+    await expect(help).toContainText('those sponsors stay saved here but do not show in the home page panel')
+    await expect(help).toContainText('Other, or no level, shows as before.')
+    expect(await small(page)).toEqual([])
+    expect(await axe(page)).toEqual([])
+    await page.getByLabel('Name', { exact: true }).fill('Sample Sponsor One')
+    await page.getByLabel('Link (https only)').fill('https://example.org/one')
+    await page.getByLabel('Or paste the address of a logo kept elsewhere (https only)').fill('https://example.org/one.png')
+    await level.selectOption('champion')
+    await page.getByLabel('Show in the home page panel until (optional)').fill('2027-12-31')
+    await page.getByLabel('Sponsorship package PDF address (optional, https only)').fill('https://example.org/package.pdf')
+    await page.getByRole('button', { name: 'Save sponsors' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'The sponsors are saved.' })).toBeVisible()
+    const saved = state.saved as { packageUrl: string; sponsors: Array<{ level: string; showUntil: string }> }
+    expect(saved.sponsors[0]).toMatchObject({ level: 'champion', showUntil: '2027-12-31' })
+    expect(saved.packageUrl).toBe('https://example.org/package.pdf')
+    await page.reload()
+    await page.getByRole('button', { name: 'Add a sponsor' }).waitFor()
+    await expect(page.getByLabel('Level', { exact: true })).toHaveValue('champion')
+    await expect(page.getByLabel('Show in the home page panel until (optional)')).toHaveValue('2027-12-31')
+    await expect(page.getByLabel('Sponsorship package PDF address (optional, https only)')).toHaveValue('https://example.org/package.pdf')
+  })
+
   test('the keyboard reaches the control, shows where it is, and Space opens the file chooser', async ({ page }) => {
     const state = await open(page, SIZES[0], 'light')
     await page.getByRole('button', { name: 'Add a sponsor' }).click()
@@ -295,6 +329,23 @@ test.describe('the logo control in the Sponsors group', () => {
       await page.getByLabel('Choose another picture').setInputFiles(file('tiny.png', 'image/png', makePng(100, 100, [1, 2, 3], false)))
       await expect(page.getByRole('alert')).toBeVisible()
       await shot('4-error')
+    }
+  })
+
+  test('pictures of a sponsor entry with its level fields (only when SPONSOR_LEVEL_SHOTS names a folder)', async ({ page }) => {
+    const dir = process.env.SPONSOR_LEVEL_SHOTS
+    test.skip(!dir, 'set SPONSOR_LEVEL_SHOTS to a folder to write the pictures')
+    for (const size of SIZES.map((s) => ({ width: s.width, height: 2600 }))) {
+      await open(page, size, 'light')
+      await page.getByRole('button', { name: 'Add a sponsor' }).click()
+      await page.getByLabel('Name', { exact: true }).fill('Sample Sponsor One')
+      await page.getByLabel('Link (https only)').fill('https://example.org/one')
+      await page.getByLabel('Choose a picture').setInputFiles(file('wide.png', 'image/png', makePng(800, 200, [43, 91, 168], true)))
+      await expect(page.getByRole('status').filter({ hasText: 'Picture added' })).toBeVisible()
+      await page.getByLabel('Level', { exact: true }).selectOption('champion')
+      await page.getByLabel('Show in the home page panel until (optional)').fill('2027-12-31')
+      await page.getByLabel('Sponsorship package PDF address (optional, https only)').fill('https://example.org/package.pdf')
+      await page.locator(GROUP).screenshot({ path: `${dir}/admin-sponsor-entry-${size.width}-light.png` })
     }
   })
 

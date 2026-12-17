@@ -200,6 +200,9 @@ const PARENT_GUIDE = ['parentGuide'] as const
  */
 const GOVERNANCE_TIDY = ['governanceTidy'] as const
 
+/** The Become a sponsor page at /sponsor, its footer link and its Website help line: off until the owner has read the page. Site only. */
+const BECOME_SPONSOR = ['becomeSponsor'] as const
+
 /** The page of chess words in plain English at /glossary, its footer link and the links to it: on, declared and shipped. Site only. */
 const GLOSSARY = ['glossary'] as const
 

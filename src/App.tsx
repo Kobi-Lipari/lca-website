@@ -38,6 +38,7 @@ const ClubReplyPage = lazy(() => import('@/pages/ClubReplyPage').then(m => ({ de
 const ClubsPage = lazy(() => import('@/pages/ClubsPage').then(m => ({ default: m.ClubsPage })))
 const ClubsIndexPage = lazy(() => import('@/pages/ClubsIndexPage').then(m => ({ default: m.ClubsIndexPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then(m => ({ default: m.ContactPage })))
+const BecomeSponsorPage = lazy(() => import('@/pages/BecomeSponsorPage').then(m => ({ default: m.BecomeSponsorPage })))
 const GlossaryPage = lazy(() => import('@/pages/GlossaryPage').then(m => ({ default: m.GlossaryPage })))
 const JoinPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.JoinPage })))
 const RenewPage = lazy(() => import('@/pages/JoinPathPage').then(m => ({ default: m.RenewPage })))
@@ -298,6 +299,8 @@ function App() {
             {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
             {/* With glossary on, the page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
             {FEATURES.glossary && <Route path="/glossary" element={<GlossaryPage />} />}
+            {/* With becomeSponsor on, the Become a sponsor page (src/pages/BecomeSponsorPage.tsx). */}
+            {FEATURES.becomeSponsor && <Route path="/sponsor" element={<BecomeSponsorPage />} />}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<SupportPage />} />

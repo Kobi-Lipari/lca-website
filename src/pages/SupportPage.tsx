@@ -13,7 +13,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES, pageTrail } from '@/lib/pageNames'
+import { PAGES, pageTrail } from '@/lib/pageNames'; import { FEATURES } from '@/lib/features'; import { navEntry } from '@/lib/nav'
 import { formatDate, formatTime } from '@/lib/format'
 import {
   createSupportTicket,
@@ -215,6 +215,13 @@ export function SupportPage() {
       <div className="max-w-3xl">
       {/* Common answers first, for anyone, so a visitor gets help before being asked to log in. The ticket stays for the signed-in. */}
       {view === 'list' && <SupportAnswers />}
+
+      {/* While becomeSponsor is on, a way in for someone who came here to ask about sponsoring. */}
+      {view === 'list' && FEATURES.becomeSponsor && (
+        <p className="mb-6 text-base text-muted-foreground" data-slot="support-sponsor">
+          Want to sponsor chess in Louisiana? <Link to={navEntry('becomeSponsor').href ?? '/sponsor'} className="font-semibold text-ink underline underline-offset-4 hover:no-underline">Become a sponsor</Link>.
+        </p>
+      )}
 
       {(view !== 'list' || user) && (
         <div className="mb-6 flex items-center justify-between gap-4">
