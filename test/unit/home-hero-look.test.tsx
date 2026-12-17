@@ -15,7 +15,7 @@ const { HomeTopV2 } = await import('@/components/home/HomeHero')
 const { HERO_LOOK_BAND, HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
-const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean } = {}) =>
+const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean; title?: 'a' | 'b' | 'c' } = {}) =>
   render(
     <MemoryRouter>
       <HomeTopV2 pick={selectHomeHero([], NOW)} events={[]} now={NOW} {...props} />
@@ -165,5 +165,41 @@ describe('the hero switches', () => {
     expect(html).toContain('min-[901px]:mt-4')
     expect(html).toContain('min-[901px]:mt-9')
     expect(html).not.toContain('min-[901px]:text-center')
+  })
+
+  it('from 601 px the search field outline is 2 px and 85 percent white, the chips match in opacity, and a phone keeps 1 px', () => {
+    draw({ look: true, lighter: true })
+    const form = document.querySelector('[data-slot="home-hero-search"]')!
+    expect(form.className).toContain('min-[601px]:!border-2')
+    expect(form.className).toContain('min-[601px]:!border-white/85')
+    expect(form.className).toContain('!border-white/60')
+    expect(document.querySelector('[data-slot="home-top-chips"] span')?.className).toContain('min-[601px]:!border-white/85')
+  })
+
+  it('heroLook shades the photo evenly from 601 to 900 px, where the words fill the width, and with the gradient only from 901', () => {
+    const html = draw({ look: true, lighter: true })
+    expect(html).toContain('min-[601px]:max-[900.5px]:block')
+    expect(html).toContain('max-[900.5px]:hidden')
+  })
+
+  it('the phone headline options keep the words, and break lines only on a phone', () => {
+    const words = HERO_LOOK_WORDS.headline
+    for (const t of ['a', 'b', 'c'] as const) {
+      draw({ look: true, lighter: true, title: t })
+      const h1 = screen.getByRole('heading', { level: 1 })
+      expect(h1.textContent).toBe(words)
+      expect(h1.querySelectorAll('span').length).toBeGreaterThan(1)
+      for (const sp of h1.querySelectorAll('span')) expect(sp.className).toContain('max-[600px]:block')
+      cleanup()
+    }
+    draw({ look: true, lighter: true, title: 'b' })
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:text-[34px]')
+    cleanup()
+    draw({ look: true, lighter: true, title: 'c' })
+    expect(screen.getByText('Louisiana chess').className).toContain('min-[601px]:hidden')
+    cleanup()
+    draw({ look: true, lighter: true })
+    expect(screen.getByRole('heading', { level: 1 }).querySelectorAll('span')).toHaveLength(0)
+    expect(screen.queryByText('Louisiana chess')).toBeNull()
   })
 })

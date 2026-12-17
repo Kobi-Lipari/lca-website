@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustVariant } from '@/components/home/TrustSide'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_EYEBROW_CLASS, HERO_LOOK_TABLET_SHADE, HERO_LOOK_TITLE_CLASS, type TitleOption, chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -270,6 +270,8 @@ export interface HomeTopProps {
   look?: boolean
   /** A wide layout of the trust line to compare (split, picker or centered), read from the page's address only while heroLook is on. */
   trustVariant?: TrustVariant
+  /** A phone headline to compare (a, b or c), read from the page's address only while heroLook is on. */
+  title?: TitleOption
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
   /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
@@ -284,7 +286,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, title, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
   const read = useSponsors()
   const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
@@ -298,8 +300,8 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   const headline = (
-          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[28px] min-[901px]:mb-5')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
-            {look ? HERO_LOOK_WORDS.headline : 'Find your next game in Louisiana.'}
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[28px] min-[901px]:mb-5', look && title && HERO_LOOK_TITLE_CLASS[title])} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
+            {look ? titleWords(title) : 'Find your next game in Louisiana.'}
           </h1>
   )
   const line = (
@@ -352,7 +354,9 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
         className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
         style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${look ? HERO_LOOK_BAND : HERO_PHOTO_BAND}px` } : look ? { ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px` } : { filter: 'brightness(0.6) saturate(0.85)' }}
       />
-      <div aria-hidden="true" className={photo || look ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? (look ? HERO_LOOK_PHOTO_SHADE : HERO_PHOTO_SHADE) : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      <div aria-hidden="true" className={look ? 'absolute inset-0 -z-10 max-[900.5px]:hidden' : photo ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? (look ? HERO_LOOK_PHOTO_SHADE : HERO_PHOTO_SHADE) : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      {/* From 601 to 900 pixels the words fill the width over the whole photo, so heroLook shades it evenly there. */}
+      {look && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden min-[601px]:max-[900.5px]:block" style={{ background: HERO_LOOK_TABLET_SHADE }} />}
       {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_LIGHT }} />}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_DARK }} />}
@@ -367,7 +371,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{headline}{line}</div> : <>{headline}{line}</>}
+          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{title === 'c' && <p className={HERO_LOOK_EYEBROW_CLASS} style={{ color: GOLD_ON_PHOTO }}>{HERO_LOOK_WORDS.eyebrow}</p>}{headline}{line}</div> : <>{headline}{line}</>}
           {search}{chips}
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} />
@@ -384,6 +388,21 @@ function trustOption(): TrustVariant | undefined {
   return v === 'split' || v === 'picker' || v === 'centered' ? v : undefined
 }
 
+/** The phone headline named in the address (?heroTitle=a, b or c), and only while heroLook is on, so the page as it ships never reads it. */
+function titleOption(): TitleOption | undefined {
+  if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
+  const v = new URLSearchParams(window.location.search).get('heroTitle')
+  return v === 'a' || v === 'b' || v === 'c' ? v : undefined
+}
+
+/** The headline's words for heroLook; the options keep the same words and only choose where a phone breaks the lines. */
+function titleWords(option: TitleOption | undefined): ReactNode {
+  const words = HERO_LOOK_WORDS.headline
+  if (option === 'a' || option === 'c') return <><span className="max-[600px]:block">Your next game is</span> <span className="max-[600px]:block">closer than you think.</span></>
+  if (option === 'b') return <><span className="max-[600px]:block">Your next game</span> <span className="max-[600px]:block">is closer than</span> <span className="max-[600px]:block">you think.</span></>
+  return words
+}
+
 /**
  * The hero. With homeTopV2 on, the new top section; the trust line on its photo reads `figures` when the page
  * hands it the lists it has already loaded, and fetches its own when it does not.
@@ -391,7 +410,7 @@ function trustOption(): TrustVariant | undefined {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} title={titleOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
