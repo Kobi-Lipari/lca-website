@@ -31,7 +31,7 @@ async function open(page: Page, size: { width: number; height: number }, scheme:
   await page.setViewportSize(size)
   await page.clock.install({ time: new Date('2026-12-11T18:00:00Z') })
   await page.goto(`/__fixtures/${options.fixture ?? 'home-sponsors'}${options.random ? '?order=random' : ''}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your next game is closer than you think.' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
