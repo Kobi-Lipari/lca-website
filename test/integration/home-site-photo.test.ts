@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 const SHELL = '<!doctype html><html><head><title>LCA</title></head><body><div id="root"></div></body></html>'
 const photo = (id: string, over: Record<string, unknown> = {}) => ({
   id, type: 'webp', widths: [640, 1024, 1600], width: 1600, height: 1200, alt: 'Players at tables in a hall', focusX: 40, focusY: 70,
-  peopleShown: true, peopleAgreed: true, rightsOk: true, permissionNote: 'Release forms, folder A', scrim: 0.72, ...over,
+  peopleShown: true, peopleAgreed: true, rightsOk: true, softening: 'light', permissionNote: 'Release forms, folder A', scrim: 0.72, ...over,
 })
 const A = 'a'.repeat(32)
 const B = 'b'.repeat(32)

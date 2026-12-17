@@ -20,6 +20,7 @@ export const sitePhotoSchema = z.strictObject({
   peopleShown: z.boolean(),
   peopleAgreed: z.boolean(),
   rightsOk: z.boolean(),
+  softening: z.enum(['none', 'light', 'medium']),
   permissionNote: z.string().max(NOTE_MAX * 4),
   scrim: z.number().min(SCRIM_MIN).max(SCRIM_MAX),
 })

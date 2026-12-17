@@ -49,6 +49,24 @@ export const PHOTO_SOURCE_MAX_BYTES = 12 * 1024 * 1024
 export const ALT_MAX = 200
 export const NOTE_MAX = 200
 
+/**
+ * Privacy softening: a blur baked into the stored sizes at upload, so the sharp picture never reaches the site (the original stays
+ * on the admin's own computer). The blur is given in CSS pixels at the width the picture is shown at, 1280, and scaled with each
+ * stored size so a face is equally soft at 640, 1024 and 1600.
+ */
+export type Softening = 'none' | 'light' | 'medium'
+export const SOFTENINGS: readonly Softening[] = ['none', 'light', 'medium']
+export const SOFTENING_BLUR: Record<Softening, number> = { none: 0, light: 2.5, medium: 6 }
+export const SOFTENING_WIDTH = 1280
+export const SOFTENING_WORDS: Record<Softening, string> = { none: 'None', light: 'Light', medium: 'Medium' }
+export const isSoftening = (value: unknown): value is Softening => typeof value === 'string' && (SOFTENINGS as readonly string[]).includes(value)
+/** The blur radius for one stored size, in pixels of that size. */
+export const blurFor = (level: Softening, width: number): number => Math.round(((SOFTENING_BLUR[level] * width) / SOFTENING_WIDTH) * 100) / 100
+/** The level a photo starts at: Light when it shows people, none when it does not. */
+export const defaultSoftening = (peopleShown: boolean): Softening => (peopleShown ? 'light' : 'none')
+/** Whether a level is allowed for a photo: a photo that shows people is softened at least a little, and nobody may override that. */
+export const softeningAllowed = (level: Softening, peopleShown: boolean): boolean => !peopleShown || level !== 'none'
+
 /** The key of a slot's row in site_settings and the label its log rows carry. */
 export const photosKey = (slot: SlotId): string => `photos.${slot}`
 export const SITE_PHOTOS_LABEL = 'Site photos'
@@ -86,6 +104,8 @@ export interface SitePhoto {
   rightsOk: boolean
   /** Where the permission is kept: for admins only, never sent to the public. */
   permissionNote: string
+  /** The blur baked into the stored sizes. A photo that shows people is never 'none'. */
+  softening: Softening
   /** How dark a cover the page puts behind the words, from SCRIM_MIN to SCRIM_MAX: measured in the browser. */
   scrim: number
 }
@@ -104,6 +124,7 @@ export const PHOTO_WORDS = {
   alt: `Describe each photo in plain words, up to ${ALT_MAX} characters.`,
   rights: 'Say that LCA has the right to use each photo.',
   people: 'A photo that shows people needs the box ticked that says they have agreed to its use.',
+  softening: 'A photo that shows people is softened at least a little (Light), so faces are not shown sharp on the site. Choose Light or Medium, or untick the box if there are no people in it.',
   note: `The note on where the permission is kept is at most ${NOTE_MAX} characters.`,
   missing: 'One of the photos was not uploaded in full. Choose it again.',
   empty: 'That file is empty. Choose a picture.',
@@ -144,6 +165,8 @@ export function cleanPhoto(input: unknown): { photo: SitePhoto } | { error: stri
   if (typeof p.peopleShown !== 'boolean' || typeof p.peopleAgreed !== 'boolean' || typeof p.rightsOk !== 'boolean') return { error: PHOTO_WORDS.shape }
   if (!p.rightsOk) return { error: PHOTO_WORDS.rights }
   if (p.peopleShown && !p.peopleAgreed) return { error: PHOTO_WORDS.people }
+  if (!isSoftening(p.softening)) return { error: PHOTO_WORDS.shape }
+  if (!softeningAllowed(p.softening, p.peopleShown)) return { error: PHOTO_WORDS.softening }
   const note = typeof p.permissionNote === 'string' ? clean(p.permissionNote) : ''
   if ([...note].length > NOTE_MAX) return { error: PHOTO_WORDS.note }
   if (typeof p.scrim !== 'number' || !Number.isFinite(p.scrim) || p.scrim < SCRIM_MIN || p.scrim > SCRIM_MAX) return { error: PHOTO_WORDS.shape }
@@ -160,6 +183,7 @@ export function cleanPhoto(input: unknown): { photo: SitePhoto } | { error: stri
       peopleShown: p.peopleShown,
       // A photo with no people has nobody to have agreed.
       peopleAgreed: p.peopleShown ? true : false,
+      softening: p.softening,
       rightsOk: true,
       permissionNote: note,
       scrim: Math.round(p.scrim * 100) / 100,
@@ -221,6 +245,8 @@ export function changeWords(slot: SlotId, before: SlotValue | null, after: SlotV
     if (old && JSON.stringify({ ...old }) !== JSON.stringify({ ...p })) edited += 1
   }
   if (edited) parts.push(edited === 1 ? 'one photo edited' : `${edited} photos edited`)
+  const softened = [...now].filter(([id, p]) => was.has(id) && was.get(id)!.softening !== p.softening).length
+  if (softened) parts.push('softening changed')
   const order = (v: SlotValue | null) => (v?.photos ?? []).map((p) => p.id).filter((id) => was.has(id) && now.has(id)).join(',')
   if (!added && !removed && order(before) !== order(after)) parts.push('order changed')
   if ((before?.randomOrder ?? false) !== (after?.randomOrder ?? false) && (after?.photos.length ?? 0) > 1) parts.push(after!.randomOrder ? 'random order on' : 'random order off')

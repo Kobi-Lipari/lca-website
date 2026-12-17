@@ -12,7 +12,7 @@
 // - a file is judged by its bytes (a JPEG or a WebP of the width asked for, up to 400 KB), has its camera and place details
 //   taken out before it is stored, and is refused in words, with nothing stored, otherwise;
 // - a save needs a description, the right to use the photo and, for a photo with people, their agreement, and a photo whose
-//   sizes are not all stored is refused; a save writes the row and its log row together, and the log carries no description;
+//   sizes are not all stored is refused; a photo that shows people is refused with no softening, for an admin as for anyone; a save writes the row and its log row together, and the log carries no description;
 // - the public answer carries nothing private, a stored size is served with its own type, nosniff and a year's cache, and a
 //   removal clears a place and deletes the files nothing uses.
 import { env } from 'cloudflare:test'
@@ -67,7 +67,7 @@ async function uploadAll(as: string, jpeg = false): Promise<string> {
 }
 const photo = (id: string, over: Record<string, unknown> = {}) => ({
   id, type: 'webp', widths: [640, 1024, 1600], width: 1600, height: 1200, alt: 'Players at tables in a hall', focusX: 50, focusY: 70,
-  peopleShown: true, peopleAgreed: true, rightsOk: true, permissionNote: 'Release forms, folder A', scrim: 0.72, ...over,
+  peopleShown: true, peopleAgreed: true, rightsOk: true, softening: 'light', permissionNote: 'Release forms, folder A', scrim: 0.72, ...over,
 })
 /** A current term on the seat with this link name, made if the database has no such seat yet. */
 async function seatFor(slug: string, memberId: string): Promise<void> {
@@ -246,6 +246,7 @@ describe('saving a place', () => {
     ['no description', { alt: ' ' }, PHOTO_WORDS.alt],
     ['no right to use it', { rightsOk: false }, PHOTO_WORDS.rights],
     ['people shown without their agreement', { peopleShown: true, peopleAgreed: false }, PHOTO_WORDS.people],
+    ['people shown with no softening', { peopleShown: true, softening: 'none' }, PHOTO_WORDS.softening],
   ])('refuses a photo with %s, in words, and keeps what was there', async (_what, over, words) => {
     const admin = await seedAdmin()
     const a = await uploadAll(admin)
@@ -313,5 +314,37 @@ describe('what a visitor may read', () => {
   it('serves only the site\'s own file pattern and 404s a file that is not there', async () => {
     const id = 'f'.repeat(32)
     for (const file of ['..%2Fx', `${id}-800.webp`, `${id}-640.png`, `${id}-640.webp`, 'x']) expect((await invoke(serve, { params: { file } })).status).toBe(404)
+  })
+})
+
+describe('privacy softening', () => {
+  it('lets a photo with no people be saved at none, Light or Medium, and refuses none for people, whoever saves it', async () => {
+    const admin = await seedAdmin()
+    const president = await seedMember()
+    await seatFor('president', president)
+    const a = await uploadAll(admin)
+    for (const who of [admin, president]) {
+      const refused = await save(who, 'homeTop', value([photo(a, { peopleShown: true, softening: 'none' })]))
+      expect(refused.status).toBe(400)
+      expect((await refused.json<{ error: string }>()).error).toBe(PHOTO_WORDS.softening)
+    }
+    for (const softening of ['none', 'light', 'medium']) {
+      const ok = await save(admin, 'homeTop', value([photo(a, { peopleShown: false, peopleAgreed: false, softening })]))
+      expect(ok.status).toBe(200)
+      expect((await expectContract(ok, SAVE)).slots[0].value?.photos[0].softening).toBe(softening)
+    }
+    expect((await save(admin, 'homeTop', value([photo(a, { softening: 'strong' })]))).status).toBe(400)
+  })
+
+  it('does not hand the softening to a visitor, and logs a change of it without content', async () => {
+    const admin = await seedAdmin()
+    const a = await uploadAll(admin)
+    await save(admin, 'homeTop', value([photo(a, { peopleShown: false, peopleAgreed: false, softening: 'none' })]))
+    await save(admin, 'homeTop', value([photo(a, { peopleShown: false, peopleAgreed: false, softening: 'medium' })]))
+    const answer = await expectContract(await invoke(publicGet), PUBLIC)
+    expect(JSON.stringify(answer)).not.toContain('softening')
+    const changes = (await logRows()).map((r) => JSON.parse(r.detail).changes as string)
+    expect(changes.at(-1)).toBe('Home page top: one photo edited, softening changed')
+    expect((await logRows()).map((r) => r.detail).join('')).not.toMatch(/medium|"none"/i)
   })
 })

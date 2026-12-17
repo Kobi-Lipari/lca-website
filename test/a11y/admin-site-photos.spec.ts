@@ -13,6 +13,11 @@
 //   description, the agreement and the right to use the photo
 // - a wide picture is made into three sizes, sent, and shown with a reading check; a picture under the least width, an SVG and a
 //   file over 12 MB are refused in words before anything is sent
+// - nothing is sent until Save, and then only the three softened sizes: never the file that was chosen (no body is the chosen PNG,
+//   and none is bigger than 1600 pixels wide)
+// - Privacy softening: None for a photo with no people; Light the moment "shows people" is ticked (None can no longer be chosen), and back
+//   to None when it is unticked unless a level was chosen by hand; the stored sizes of Light and Medium really are softer than None's,
+//   by the canvas filter and by the draw-small-and-back fallback of a browser with no canvas filter; the preview shows the held sizes
 // - saving sends the places as the server takes them, and "Go back to the built-in picture" asks first
 // Set SITE_PHOTO_SHOTS to a folder to also write the review pictures there (the last test).
 //
@@ -56,12 +61,30 @@ function makePng(width: number, height: number): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))])
 }
 
+/** A picture of fine black and white squares: its sharpness is what a blur takes away, so the files made from it can be told apart. */
+function makeChecker(width: number, height: number, cell: number): Buffer {
+  const rows: Buffer[] = []
+  for (let y = 0; y < height; y++) {
+    const row = Buffer.alloc(1 + width * 3)
+    for (let x = 0; x < width; x++) {
+      const v = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 === 0 ? 235 : 30
+      row.set([v, v, v], 1 + x * 3)
+    }
+    rows.push(row)
+  }
+  const head = Buffer.alloc(13)
+  head.writeUInt32BE(width, 0)
+  head.writeUInt32BE(height, 4)
+  head.set([8, 2, 0, 0, 0], 8)
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))])
+}
+
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200"/></svg>')
 const PICTURE = makePng(800, 450)
 
 const photo = (over: Record<string, unknown> = {}) => ({
   id: ID, type: 'webp', widths: [640, 1024, 1600], width: 1600, height: 900, alt: 'Players at tables in a large hall', focusX: 50, focusY: 70,
-  peopleShown: true, peopleAgreed: true, rightsOk: true, permissionNote: '', scrim: 0.72, ...over,
+  peopleShown: true, peopleAgreed: true, rightsOk: true, softening: 'light', permissionNote: '', scrim: 0.72, ...over,
 })
 const slotOf = (value: unknown) => ({
   id: 'homeTop', name: 'Home page top', where: 'Behind the headline and the search box at the top of the home page.', decorative: true, maxPhotos: 5, minWidth: 1600,
@@ -71,7 +94,8 @@ const slotOf = (value: unknown) => ({
 
 /** Answers the page's requests and the stored pictures in the browser, and keeps what was asked. */
 async function standIn(page: Page, saved: unknown) {
-  const state = { saved, saves: [] as unknown[], uploads: [] as string[], deleted: [] as string[] }
+  const state = { saved, saves: [] as unknown[], uploads: [] as string[], deleted: [] as string[], bodies: [] as Array<{ width: number; type: string; bytes: Buffer }>, filters: [] as string[] }
+  let made = 0
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/api/admin/site-photos', async (route) => {
     const request = route.request()
@@ -87,7 +111,11 @@ async function standIn(page: Page, saved: unknown) {
     if (request.method() === 'POST') {
       state.uploads.push(new URL(request.url()).searchParams.get('width') ?? '')
       const width = Number(new URL(request.url()).searchParams.get('width'))
-      return json(route, { id: 'd'.repeat(32), width, type: 'webp', path: `/api/site-photos/${'d'.repeat(32)}-${width}.webp` })
+      state.bodies.push({ width, type: request.headers()['content-type'] ?? '', bytes: request.postDataBuffer() ?? Buffer.alloc(0) })
+      const given = new URL(request.url()).searchParams.get('id')
+      if (!given) made += 1
+      const id = given ?? `${'d'.repeat(31)}${made.toString(16)}`
+      return json(route, { id, width, type: request.headers()['content-type'] === 'image/jpeg' ? 'jpg' : 'webp', path: `/api/site-photos/${id}-${width}.webp` })
     }
     state.deleted.push((JSON.parse(request.postData() ?? '{}') as { id: string }).id)
     return json(route, { deleted: true })
@@ -120,6 +148,16 @@ async function small(page: Page) {
 }
 
 const file = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer })
+
+/** Fills what Save waits for on the chosen photo: a description and the right to use it (and the people's agreement when asked). */
+async function describeAndAgree(page: Page, people: boolean) {
+  await page.getByLabel('Describe the photo in plain words (required)').fill('Rows of fine squares, a test picture')
+  await page.getByLabel(/We have the right to use this photo/).check()
+  if (people) {
+    await page.getByLabel('This photo shows people').check()
+    await page.getByLabel(/The people in this photo have agreed/).check()
+  }
+}
 
 test.describe('Admin, Site photos', () => {
   for (const size of SIZES) for (const scheme of SCHEMES) {
@@ -190,22 +228,146 @@ test.describe('Admin, Site photos', () => {
     expect(state.uploads).toHaveLength(0)
   })
 
-  test('sends three sizes for a new photo and measures it, and going back to the built-in picture asks first', async ({ page }) => {
+  test('a new photo is held until Save, then its three sizes are sent and the place saved; going back to the built-in picture asks first', async ({ page }) => {
     const state = await open(page, SIZES[0], 'light', { randomOrder: false, photos: [photo()] })
     await page.getByLabel('Add a photo to Home page top').setInputFiles(file('hall.png', 'image/png', makePng(1700, 700)))
     await expect(page.getByRole('status').filter({ hasText: 'The photo is ready' })).toBeVisible({ timeout: 30_000 })
-    expect(state.uploads).toEqual(['640', '1024', '1600'])
+    expect(state.uploads).toEqual([])
     await expect(page.getByLabel('Show in random order.', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Discard changes' }).click()
-    await expect.poll(() => state.deleted).toEqual(['d'.repeat(32)])
+    expect(state.uploads).toEqual([])
+    expect(state.deleted).toEqual([])
+    await expect(page.getByRole('button', { name: /^Photo 2/ })).toHaveCount(0)
+
+    await page.getByLabel('Add a photo to Home page top').setInputFiles(file('hall.png', 'image/png', makePng(1700, 700)))
+    await expect(page.getByRole('status').filter({ hasText: 'The photo is ready' })).toBeVisible({ timeout: 30_000 })
+    await describeAndAgree(page, false)
+    await page.getByRole('button', { name: 'Save this place' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
+    expect(state.uploads).toEqual(['640', '1024', '1600'])
+    expect(state.saves).toHaveLength(1)
+    expect(state.saves[0]).toMatchObject({ photos: [{ id: ID }, { id: 'd'.repeat(31) + '1', softening: 'none', peopleShown: false, rightsOk: true }] })
 
     await page.getByRole('button', { name: 'Go back to the built-in picture' }).click()
     await expect(page.getByText('Take every photo here down?')).toBeVisible()
     await page.getByRole('button', { name: 'Keep the photos' }).click()
-    expect(state.saves).toHaveLength(0)
+    expect(state.saves).toHaveLength(1)
     await page.getByRole('button', { name: 'Go back to the built-in picture' }).click()
     await page.getByRole('button', { name: 'Yes, go back' }).click()
-    await expect.poll(() => state.saves).toEqual([null])
+    await expect.poll(() => state.saves.length).toBe(2)
+    expect(state.saves[1]).toBeNull()
+  })
+
+  test('Privacy softening: none for no people, Light as soon as people are shown with none no longer allowed, and back to none unless chosen by hand', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    await page.getByLabel('Add a photo to Home page top').setInputFiles(file('hall.png', 'image/png', makePng(1700, 700)))
+    await expect(page.getByRole('status').filter({ hasText: 'The photo is ready' })).toBeVisible({ timeout: 30_000 })
+    const soft = page.getByLabel('Privacy softening')
+    await expect(soft).toHaveValue('none')
+    await expect(soft.locator('option')).toHaveText(['None', 'Light', 'Medium'])
+    await page.getByLabel('This photo shows people').check()
+    await expect(soft).toHaveValue('light')
+    await expect(soft.locator('option[value="none"]')).toBeDisabled()
+    await expect(page.getByText('so it is always softened at least a little (Light)')).toBeVisible()
+    await expect(page.getByText('nobody can turn that off')).toBeVisible()
+    await page.getByLabel('This photo shows people').uncheck()
+    await expect(soft).toHaveValue('none')
+    await expect(soft.locator('option[value="none"]')).toBeEnabled()
+    // A level chosen by hand is kept when the box is ticked and unticked.
+    await soft.selectOption('medium')
+    await expect(soft).toHaveValue('medium')
+    await page.getByLabel('This photo shows people').check()
+    await expect(soft).toHaveValue('medium')
+    await page.getByLabel('This photo shows people').uncheck()
+    await expect(soft).toHaveValue('medium')
+  })
+
+  test('the sizes sent are the softened ones: never the chosen file, softer for Light and softer again for Medium, and the preview is the held picture', async ({ page }) => {
+    const chosen = makeChecker(1700, 700, 6)
+    const state = await open(page, SIZES[0], 'light')
+    const bodies: Record<string, Array<{ width: number; type: string; bytes: Buffer }>> = {}
+    for (const level of ['none', 'light', 'medium'] as const) {
+      const from = state.bodies.length
+      await page.reload()
+      await expect(page.getByRole('heading', { level: 2, name: 'Home page top' })).toBeVisible()
+      await page.getByLabel('Add a photo to Home page top').setInputFiles(file('check.png', 'image/png', chosen))
+      await expect(page.getByRole('status').filter({ hasText: 'The photo is ready' })).toBeVisible({ timeout: 30_000 })
+      if (level !== 'none') await page.getByLabel('Privacy softening').selectOption(level)
+      await expect(page.getByLabel('Privacy softening')).toHaveValue(level)
+      // The preview and the picture to click on are the held sizes, made here: nothing has come from the server.
+      await expect(page.locator('[data-slot="preview-wide"] img')).toHaveAttribute('src', /^blob:/)
+      await expect(page.locator('[data-slot="preview-phone"] img')).toHaveAttribute('src', /^blob:/)
+      expect(state.bodies.length).toBe(from)
+      await describeAndAgree(page, false)
+      await page.getByRole('button', { name: 'Save this place' }).click()
+      await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
+      bodies[level] = state.bodies.slice(from)
+      expect(bodies[level].map((b) => b.width)).toEqual([640, 1024, 1600])
+    }
+    // Only the three softened sizes were ever sent: no body is the chosen file, none is a PNG, none is wider than 1600.
+    for (const sent of state.bodies) {
+      expect(sent.bytes.equals(chosen)).toBe(false)
+      expect(sent.type).toMatch(/^image\/(webp|jpeg)$/)
+      expect(sent.bytes.subarray(0, 4).toString('latin1')).not.toBe('\x89PNG')
+    }
+    const roughness = async (b: Buffer) => page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes]))
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      ctx.drawImage(bitmap, 0, 0)
+      const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      let sum = 0
+      for (let y = 0; y < canvas.height; y += 3) for (let x = 0; x < canvas.width - 1; x++) sum += Math.abs(d[(y * canvas.width + x) * 4] - d[(y * canvas.width + x + 1) * 4])
+      return sum / ((canvas.height / 3) * (canvas.width - 1))
+    }, b.toString('base64'))
+    for (const i of [0, 1, 2]) {
+      const none = await roughness(bodies.none[i].bytes)
+      const light = await roughness(bodies.light[i].bytes)
+      const medium = await roughness(bodies.medium[i].bytes)
+      expect(none, `size ${bodies.none[i].width}`).toBeGreaterThan(8)
+      expect(light, `size ${bodies.none[i].width}: Light is softer than none`).toBeLessThan(none * 0.8)
+      expect(medium, `size ${bodies.none[i].width}: Medium is softer than Light`).toBeLessThan(light * 0.8)
+    }
+    // The stored file differs from the original: the same bytes were not sent for none and Light.
+    expect(bodies.light[0].bytes.equals(bodies.none[0].bytes)).toBe(false)
+  })
+
+  test('a browser with no canvas filter still softens, by drawing small and back up', async ({ page }) => {
+    await page.addInitScript(() => { delete (CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>).filter })
+    const state = await open(page, SIZES[0], 'light')
+    expect(await page.evaluate(() => 'filter' in document.createElement('canvas').getContext('2d')!)).toBe(false)
+    const chosen = makeChecker(1700, 700, 6)
+    for (const level of ['none', 'light']) {
+      const from = state.bodies.length
+      await page.reload()
+      await expect(page.getByRole('heading', { level: 2, name: 'Home page top' })).toBeVisible()
+      await page.getByLabel('Add a photo to Home page top').setInputFiles(file('check.png', 'image/png', chosen))
+      await expect(page.getByRole('status').filter({ hasText: 'The photo is ready' })).toBeVisible({ timeout: 30_000 })
+      if (level === 'light') await page.getByLabel('Privacy softening').selectOption('light')
+      await describeAndAgree(page, false)
+      await page.getByRole('button', { name: 'Save this place' }).click()
+      await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
+      state.filters.push(...state.bodies.slice(from, from + 1).map((b) => `${level}:${b.bytes.length}`))
+    }
+    const [none, light] = state.filters.map((f) => Number(f.split(':')[1]))
+    // Softer pictures are smaller files: the fine squares are gone.
+    expect(light).toBeLessThan(none * 0.7)
+  })
+
+  test('a photo already on the site cannot be marked as showing people without softening, and says to replace it', async ({ page }) => {
+    await open(page, SIZES[0], 'light', { randomOrder: false, photos: [photo({ peopleShown: false, peopleAgreed: false, softening: 'none' })] })
+    const soft = page.getByLabel('Privacy softening')
+    await expect(soft).toBeDisabled()
+    await expect(page.getByText('already on the site with its softening')).toBeVisible()
+    await page.getByLabel('This photo shows people').check()
+    await expect(page.getByText(/This photo was added without softening\. Use Replace photo/)).toBeVisible()
+    await page.getByLabel(/The people in this photo have agreed/).check()
+    await expect(page.getByRole('button', { name: 'Save this place' })).toBeDisabled()
+    await page.getByLabel('This photo shows people').uncheck()
+    await expect(page.getByRole('button', { name: 'Save this place' })).toBeDisabled() // nothing changed from what is saved
   })
 
   test('writes the review pictures when asked', async ({ page }) => {

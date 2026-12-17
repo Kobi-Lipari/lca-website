@@ -3,6 +3,7 @@
 // are made up (test/shared/photoFiles.ts).
 import { describe, expect, it } from 'vitest'
 import {
+  SOFTENING_BLUR, SOFTENING_WIDTH, blurFor, defaultSoftening, softeningAllowed,
   ALT_MAX, PHOTO_WORDS, SCRIM_DEFAULT, SCRIM_MAX, SCRIM_MIN, SITE_PHOTO_FILE, TEXT_ON_PHOTO, changeWords, cleanPhoto, cleanSlot, contrastOver, coverFor, coverRect, fileProblem,
   holdsMetadata, keysOf, lightestLuminance, parseSlot, photoPath, photoSrcSet, pickPhoto, publicSlot, readingRatio, safeScrim, slotWords, sniffPhoto, stripMetadata,
   type SitePhoto,
@@ -12,7 +13,7 @@ import { PLACE_WORDS, contains, fakeJpeg, fakePng, fakeSvg, fakeWebp, padded } f
 const ID = 'a'.repeat(32)
 const photo = (over: Record<string, unknown> = {}) => ({
   id: ID, type: 'webp', widths: [1600, 640, 1024], width: 1600, height: 1200, alt: 'Players at tables in a large hall', focusX: 50.4, focusY: 70,
-  peopleShown: true, peopleAgreed: true, rightsOk: true, permissionNote: 'Release forms, folder A', scrim: 0.724, ...over,
+  peopleShown: true, peopleAgreed: true, rightsOk: true, softening: 'light', permissionNote: 'Release forms, folder A', scrim: 0.724, ...over,
 })
 
 describe('what may be saved for a photo', () => {
@@ -32,6 +33,7 @@ describe('what may be saved for a photo', () => {
     ['no right to use it', { rightsOk: false }, PHOTO_WORDS.rights],
     ['people shown with no agreement', { peopleShown: true, peopleAgreed: false }, PHOTO_WORDS.people],
     ['a note over the limit', { permissionNote: 'n'.repeat(201) }, PHOTO_WORDS.note],
+    ['people shown with no softening', { peopleShown: true, softening: 'none' }, PHOTO_WORDS.softening],
   ])('refuses %s, in words', (_what, over, words) => {
     expect(cleanPhoto(photo(over))).toEqual({ error: words })
   })
@@ -45,6 +47,7 @@ describe('what may be saved for a photo', () => {
     ['a bad id', { id: 'nope' }], ['a PNG type', { type: 'png' }], ['no widths', { widths: [] }], ['a width not kept', { widths: [800] }], ['twice the same width', { widths: [640, 640] }],
     ['a focus point off the picture', { focusX: 101 }], ['a cover under the least', { scrim: SCRIM_MIN - 0.01 }], ['a cover over the most', { scrim: SCRIM_MAX + 0.01 }], ['a cover that is not a number', { scrim: '0.8' }],
     ['a size of zero', { width: 0 }],
+    ['no softening named', { softening: undefined }], ['a softening that is not one', { softening: 'strong' }],
   ])('refuses %s', (_what, over) => {
     expect(cleanPhoto(photo(over))).toHaveProperty('error')
   })
@@ -208,5 +211,42 @@ describe('a shade over a photo', () => {
     const stops = [{ at: 0, alpha: 0.94 }, { at: 42, alpha: 0.86 }, { at: 100, alpha: 0.3 }]
     expect(coverGradient(90, stops, 0.72)).toBe('linear-gradient(90deg, rgba(13,19,34,0.94) 0%, rgba(13,19,34,0.86) 42%, rgba(13,19,34,0.72) 100%)')
     expect(coverGradient(90, stops, undefined)).toContain('rgba(13,19,34,0.75) 100%')
+  })
+})
+
+describe('privacy softening', () => {
+  it('allows none for a photo with no people, and Light or Medium for any photo, but never none for a photo that shows people', () => {
+    expect(softeningAllowed('none', false)).toBe(true)
+    expect(softeningAllowed('light', false) && softeningAllowed('medium', false)).toBe(true)
+    expect(softeningAllowed('none', true)).toBe(false)
+    expect(softeningAllowed('light', true) && softeningAllowed('medium', true)).toBe(true)
+    expect(cleanPhoto(photo({ peopleShown: false, softening: 'none' }))).toHaveProperty('photo')
+    expect(cleanPhoto(photo({ peopleShown: false, softening: 'medium' }))).toHaveProperty('photo')
+    expect(cleanPhoto(photo({ peopleShown: true, softening: 'medium' }))).toHaveProperty('photo')
+  })
+  it('starts at Light when people are shown and at none when they are not', () => {
+    expect(defaultSoftening(true)).toBe('light')
+    expect(defaultSoftening(false)).toBe('none')
+  })
+  it('says the rule in plain words, with no way round it', () => {
+    const r = cleanPhoto(photo({ softening: 'none' }))
+    expect(r).toEqual({ error: PHOTO_WORDS.softening })
+    expect(PHOTO_WORDS.softening).toMatch(/shows people is softened at least a little/)
+  })
+  it('gives Light 2.5 pixels and Medium 6 at the width the picture is shown at, and scales the blur with each stored size', () => {
+    expect(SOFTENING_WIDTH).toBe(1280)
+    expect(SOFTENING_BLUR).toEqual({ none: 0, light: 2.5, medium: 6 })
+    expect(blurFor('light', 1280)).toBe(2.5)
+    expect(blurFor('light', 640)).toBe(1.25)
+    expect(blurFor('light', 1600)).toBe(3.13)
+    expect(blurFor('medium', 1024)).toBe(4.8)
+    expect(blurFor('none', 1600)).toBe(0)
+  })
+  it('says a change of softening in the log without any content', () => {
+    const a = (cleanSlot('homeTop', { randomOrder: false, photos: [photo({ peopleShown: false, softening: 'none' })] }) as { value: never }).value
+    const b = (cleanSlot('homeTop', { randomOrder: false, photos: [photo({ peopleShown: false, softening: 'medium' })] }) as { value: never }).value
+    const words = changeWords('homeTop', a, b)
+    expect(words).toBe('Home page top: one photo edited, softening changed')
+    expect(words).not.toMatch(/medium|none|light/i)
   })
 })
