@@ -103,12 +103,12 @@ export function ClubCover({
         </div>
       )}
       <div className={cn('mx-auto max-w-6xl', compact ? 'px-3' : 'px-4 sm:px-6')}>
-        <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4 @xl:flex-row @xl:items-start @xl:gap-6', inHeader && !cover && 'pb-4')}>
+        <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4 @xl:flex-row @xl:items-start @xl:gap-6', inHeader && 'pb-4')}>
           <div
             aria-hidden="true"
             className={cn(
               'relative flex shrink-0 items-center justify-center overflow-hidden bg-surface font-bold text-ink shadow-lg ring-1 ring-hairline',
-              compact ? '-mt-7 size-14 rounded-xl text-xl' : cn(inHeader && !cover ? 'mt-6' : '-mt-12', 'size-24 rounded-[18px] text-[40px] leading-none'),
+              compact ? '-mt-7 size-14 rounded-xl text-xl' : cn(inHeader ? 'mt-6' : '-mt-12', 'size-24 rounded-[18px] text-[40px] leading-none'),
             )}
           >
             {logo ? (

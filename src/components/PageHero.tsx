@@ -57,6 +57,8 @@ export interface PageHeroProps {
   className?: string
   /** The page's h1, for a page that moves the focus to it once it has drawn. With one, the h1 takes the focus without a ring of its own. */
   headingRef?: Ref<HTMLHeadingElement>
+  /** Cut a long title to three lines. The whole title stays in the page's text, so a screen reader still reads it; the caller shows it in full under the hero when it was cut. */
+  clampTitle?: boolean
 }
 
 export function PageHero({
@@ -75,6 +77,7 @@ export function PageHero({
   children,
   className,
   headingRef,
+  clampTitle = false,
 }: PageHeroProps) {
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
@@ -142,11 +145,11 @@ export function PageHero({
             )}
             {badges ? (
               <div className={cn(!seal && 'mb-2', 'flex flex-wrap items-center gap-2')}>
-                <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none')}>{title}</h1>
+                <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none', clampTitle && 'line-clamp-3')}>{title}</h1>
                 {badges}
               </div>
             ) : (
-              <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none')}>{title}</h1>
+              <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none', clampTitle && 'line-clamp-3')}>{title}</h1>
             )}
             {!seal && subtitle && (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>

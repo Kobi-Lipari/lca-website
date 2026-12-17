@@ -80,6 +80,38 @@ describe('a club page with clubPageHeader on', () => {
   })
 })
 
+describe('a long club name under clubPageHeader', () => {
+  it('clamps the name to three lines, keeps all of it in the heading, and shows it in full under the hero only when it was cut', async () => {
+    const h1 = await draw()
+    expect(h1.className).toContain('line-clamp-3')
+    expect(h1.textContent).toBe('Example Chess Club')
+    // jsdom draws no layout, so nothing is cut: no second copy of the name.
+    expect(document.querySelector('[data-slot="club-full-name"]')).toBeNull()
+    cleanup()
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(216)
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(108)
+    try {
+      await draw()
+      const full = document.querySelector('[data-slot="club-full-name"]')
+      expect(full?.textContent).toBe('Example Chess Club')
+      // The copy sits under the hero, before the club's tile and buttons.
+      const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
+      expect(hero.compareDocumentPosition(full!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    } finally {
+      scroll.mockRestore()
+      client.mockRestore()
+    }
+  })
+
+  it('leaves the tile clear of the photo, with the same room under the tile with or without one', async () => {
+    await draw()
+    const tile = document.querySelector('[data-slot="club-page"] [aria-hidden="true"].size-24') as HTMLElement
+    expect(tile.className).toContain('mt-6')
+    expect(tile.className).not.toContain('-mt-12')
+    expect(tile.parentElement!.className).toContain('pb-4')
+  })
+})
+
 describe('a club page with clubPageHeader off', () => {
   it('keeps its own breadcrumb and cover, with no page seal', async () => {
     flags.clubPageHeader = false
