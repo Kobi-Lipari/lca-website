@@ -48,4 +48,4 @@ export const GOVERNANCE_TIDY_ON = true
  * route answers 404, the public answer carries no sponsors and nothing reads the row. test/unit/site-settings-switch.test.ts
  * holds the two equal.
  */
-export const SPONSORS_ON = false
+export const SPONSORS_ON = true
