@@ -74,8 +74,8 @@ const CLS_SPEC = /(^|[\\/])cls-guard\.spec\.ts$/
 /** The Email page's own spec files, which only the a11y-email project runs. */
 const EMAIL_SPECS = /(^|[\\/])email-[^\\/]*\.spec\.ts$/
 
-/** The new home page's own spec file, which only the a11y-home project runs. */
-const HOME_SPECS = /(^|[\\/])home-(new|v2)\.spec\.ts$/
+/** The new home page's own spec files (and the one that reads its top with a chosen site photo, which needs sitePhotos on), which only the a11y-home project runs. */
+const HOME_SPECS = /(^|[\\/])home-(new|v2|site-photo)\.spec\.ts$/
 
 /** The follow star's own spec files, which only the a11y-follows project runs. */
 const FOLLOWS_SPECS = /(^|[\\/])follows-[^\\/]*\.spec\.ts$/
