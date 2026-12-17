@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -144,12 +144,12 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random, tight = false }: { tight?: boolean; events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random, tight = false, cover }: { cover?: number; tight?: boolean; events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
   const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT, tight && HERO_LOOK_PANEL_PHONE)
   const titleSize = lighter ? 'text-xl' : 'text-[23px]'
-  const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
+  const glass = { background: `rgba(13,19,34,${Math.max(0.55, cover ?? 0)})`, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
   if (calendar === 'loading') {
     // The panel holds the height of the panel with an event in it while the calendar comes, so nothing around it moves when the event arrives.
@@ -287,6 +287,10 @@ export interface HomeTopProps {
 export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustRule, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
   const read = useSponsors()
   const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
+  // A photo an admin chose for the top (sitePhotos), or null: the built-in photo below, as it always was.
+  const site = useSitePhoto('homeTop')
+  const cover = site ? safeScrim(site.scrim) : undefined
+  const bandPx = photo ? (look ? HERO_LOOK_BAND : HERO_PHOTO_BAND) : HERO_LOOK_BAND
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
@@ -340,24 +344,35 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
       <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
       {/* The hall photo (slide 3, 2048 by 1536) in the 640 and 1024 pixel files, AVIF first and WebP after; it fills the section, which is never wider than the window, so the sizes are the window's width. It is the page's first picture: eager and fetched ahead of the rest. */}
-      <ResponsiveImage
-        avif={[{ src: heroAvif640, width: 640 }, { src: heroAvif1024, width: 1024 }]}
-        webp={[{ src: heroWebp640, width: 640 }, { src: heroWebp1024, width: 1024 }]}
-        fallback={heroWebp1024}
-        width={2048}
-        height={1536}
-        sizes="100vw"
-        alt=""
-        priority
-        className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
-        style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${look ? HERO_LOOK_BAND : HERO_PHOTO_BAND}px` } : look ? { ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px` } : { filter: 'brightness(0.6) saturate(0.85)' }}
-      />
-      <div aria-hidden="true" className={look ? 'absolute inset-0 -z-10 max-[900.5px]:hidden' : photo ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? (look ? HERO_LOOK_PHOTO_SHADE : HERO_PHOTO_SHADE) : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      {site ? (
+        <SitePhotoImage
+          photo={site}
+          sizes="100vw"
+          decorative
+          priority
+          className={photo || look ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : 'absolute inset-0 -z-20 size-full object-cover'}
+          style={{ ['--hero-photo-band' as string]: `${bandPx}px` }}
+        />
+      ) : (
+        <ResponsiveImage
+          avif={[{ src: heroAvif640, width: 640 }, { src: heroAvif1024, width: 1024 }]}
+          webp={[{ src: heroWebp640, width: 640 }, { src: heroWebp1024, width: 1024 }]}
+          fallback={heroWebp1024}
+          width={2048}
+          height={1536}
+          sizes="100vw"
+          alt=""
+          priority
+          className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
+          style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${look ? HERO_LOOK_BAND : HERO_PHOTO_BAND}px` } : look ? { ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px` } : { filter: 'brightness(0.6) saturate(0.85)' }}
+        />
+      )}
+      <div aria-hidden="true" className={look ? 'absolute inset-0 -z-10 max-[900.5px]:hidden' : photo ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: site ? coverGradient(90, (photo ? (look ? HERO_LOOK_PHOTO_SHADE_STOPS : HERO_PHOTO_SHADE_STOPS) : look ? HERO_LOOK_SHADE_STOPS : HERO_SHADE_STOPS), site.scrim) : photo ? (look ? HERO_LOOK_PHOTO_SHADE : HERO_PHOTO_SHADE) : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
       {/* From 601 to 900 pixels the words fill the width over the whole photo, so heroLook shades it evenly there. */}
-      {look && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden min-[601px]:max-[900.5px]:block" style={{ background: HERO_LOOK_TABLET_SHADE }} />}
+      {look && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden min-[601px]:max-[900.5px]:block" style={{ background: cover !== undefined ? tabletShadeFor(cover) : HERO_LOOK_TABLET_SHADE }} />}
       {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
-      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_LIGHT }} />}
-      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_DARK }} />}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: site ? coverGradient(180, HERO_LOOK_FADE_STOPS, site.scrim, { rgb: HERO_FADE_RGB_LIGHT, keepBefore: HERO_FADE_CLEAR_ABOVE }) : HERO_LOOK_FADE_LIGHT }} />}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: site ? coverGradient(180, HERO_LOOK_FADE_STOPS, site.scrim, { rgb: HERO_FADE_RGB_DARK, keepBefore: HERO_FADE_CLEAR_ABOVE }) : HERO_LOOK_FADE_DARK }} />}
       <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'min-[901px]:py-[65px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
         <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
@@ -372,9 +387,9 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{headline}{line}</div> : <>{headline}{line}</>}
           {search}{chips}
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} cover={cover} />
       </div>
-      {look && isValidElement(trust) ? cloneElement(trust as ReactElement<{ side?: TrustSideData }>, { side: { events, featured: event, now, force: trustRule } }) : trust}
+      {isValidElement(trust) && (look || cover !== undefined) ? cloneElement(trust as ReactElement<{ side?: TrustSideData; cover?: number }>, { ...(look ? { side: { events, featured: event, now, force: trustRule } } : {}), ...(cover !== undefined ? { cover } : {}) }) : trust}
     </section>
   )
 }

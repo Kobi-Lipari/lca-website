@@ -511,11 +511,18 @@ export function coverRect(sw: number, sh: number, fw: number, fh: number, focusX
 /**
  * A shade over a photo as a CSS gradient: the page's own stops (a place on the line as a percentage, and the navy's strength
  * there), each raised to the photo's measured cover wherever it is weaker, so the result is the stronger of the two at every
- * point and the words keep their contrast on any photo.
+ * point and the words keep their contrast on any photo. `rgb` is the shade's colour (the navy by default; the dark ground's
+ * own for a fade into it), and a stop before `keepBefore` percent keeps its own strength: a part above any words.
  */
-export function coverGradient(angle: number, stops: ReadonlyArray<{ at: number; alpha: number }>, scrim: unknown): string {
+export function coverGradient(
+  angle: number,
+  stops: ReadonlyArray<{ at: number; alpha: number }>,
+  scrim: unknown,
+  options: { rgb?: readonly [number, number, number]; keepBefore?: number } = {},
+): string {
   const floor = safeScrim(scrim)
-  const [r, g, b] = COVER_RGB
-  const list = stops.map((s) => `rgba(${r},${g},${b},${Math.round(Math.max(s.alpha, floor) * 100) / 100}) ${s.at}%`)
+  const [r, g, b] = options.rgb ?? COVER_RGB
+  const keep = options.keepBefore ?? 0
+  const list = stops.map((s) => `rgba(${r},${g},${b},${Math.round((s.at < keep ? s.alpha : Math.max(s.alpha, floor)) * 100) / 100}) ${s.at}%`)
   return `linear-gradient(${angle}deg, ${list.join(', ')})`
 }
