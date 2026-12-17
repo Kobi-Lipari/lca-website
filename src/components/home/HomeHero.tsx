@@ -20,7 +20,7 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
-import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustVariant } from '@/components/home/TrustSide'; import type { TrustFigures } from '@/components/home/trustFigures'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
@@ -268,8 +268,8 @@ export interface HomeTopProps {
   lighter?: boolean
   /** heroLook: the Community and energetic words, type, photo and buttons. */
   look?: boolean
-  /** A wide layout of the trust line to compare (split, picker or centered), read from the page's address only while heroLook is on. */
-  trustVariant?: TrustVariant
+  /** Only for looking at a trust strip rule (?trustRule=1 to 4), read from the page's address while heroLook is on. */
+  trustRule?: 1 | 2 | 3 | 4
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
   /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
@@ -284,7 +284,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustRule, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
   const read = useSponsors()
   const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
@@ -374,16 +374,16 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} />
       </div>
-      {trustVariant && isValidElement(trust) ? cloneElement(trust as ReactElement<{ variant?: TrustVariant; event?: UnifiedTournament | null }>, { variant: trustVariant, event }) : trust}
+      {look && isValidElement(trust) ? cloneElement(trust as ReactElement<{ side?: TrustSideData }>, { side: { events, featured: event, now, force: trustRule } }) : trust}
     </section>
   )
 }
 
-/** The trust line layout named in the address (?trust=split, picker or centered), and only while heroLook is on, so the page as it ships never reads it. */
-function trustOption(): TrustVariant | undefined {
+/** The trust strip rule named in the address (?trustRule=1 to 4), and only while heroLook is on, so the page as it ships never reads it. */
+function trustRuleOption(): 1 | 2 | 3 | 4 | undefined {
   if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
-  const v = new URLSearchParams(window.location.search).get('trust')
-  return v === 'split' || v === 'picker' || v === 'centered' ? v : undefined
+  const v = new URLSearchParams(window.location.search).get('trustRule')
+  return v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : undefined
 }
 
 /** The headline's words for heroLook. On a phone it breaks into three short lines, "Your next game" / "is closer than" / "you think."; from 601 pixels it is one block of words, as the words read. */
@@ -398,7 +398,7 @@ function HeroTitleWords() {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustRule={trustRuleOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
