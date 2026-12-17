@@ -10,6 +10,7 @@
 // last day.
 import { LCA_TIME_ZONE } from '../format/centralTime'
 import { OWN_LOGO_PATH } from './sponsorLogo'
+import { isLevel, levelWords, showsInPanel, type SponsorLevel } from './sponsorLevels'
 
 export const MAX_SPONSORS = 6
 
@@ -44,6 +45,10 @@ export interface Sponsor {
   activeUntil: string
   /** Lower numbers come first. */
   order: number
+  /** The sponsorship level, or empty for not set (shown as before). Only some levels show in the home panel. */
+  level: SponsorLevel
+  /** The last day the sponsor shows in the panel, "YYYY-MM-DD", or empty for no end. */
+  showUntil: string
 }
 
 /** The setting as kept. */
@@ -52,6 +57,8 @@ export interface SponsorSettings {
   sponsorSeconds: number
   /** On: each visitor sees the sponsors in a different order and the order numbers do not rank. Off (the default): by order number. */
   randomOrder: boolean
+  /** The sponsorship package PDF's https address for the Become a sponsor page, or empty (no download shown). */
+  packageUrl: string
   sponsors: Sponsor[]
 }
 
@@ -73,7 +80,7 @@ export interface PublicSponsors {
   items: PublicSponsor[]
 }
 
-export const EMPTY_SPONSOR_SETTINGS: SponsorSettings = { eventSeconds: EVENT_SECONDS.fallback, sponsorSeconds: SPONSOR_SECONDS.fallback, randomOrder: false, sponsors: [] }
+export const EMPTY_SPONSOR_SETTINGS: SponsorSettings = { eventSeconds: EVENT_SECONDS.fallback, sponsorSeconds: SPONSOR_SECONDS.fallback, randomOrder: false, packageUrl: '', sponsors: [] }
 
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
@@ -116,12 +123,15 @@ export function cleanSponsor(raw: unknown, n: number): { value: Sponsor; error: 
   const fail = (error: string) => ({ value: null, error: `${who}: ${error}` }) as const
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return fail('this entry is not filled in.')
   const input = raw as Record<string, unknown>
-  const out: Sponsor = { name: '', link: '', logo: '', message: '', label: '', activeFrom: '', activeUntil: '', order: n }
-  for (const field of ['name', 'link', 'logo', 'message', 'label', 'activeFrom', 'activeUntil'] as const) {
+  const out: Sponsor = { name: '', link: '', logo: '', message: '', label: '', activeFrom: '', activeUntil: '', order: n, level: '', showUntil: '' }
+  for (const field of ['name', 'link', 'logo', 'message', 'label', 'activeFrom', 'activeUntil', 'showUntil'] as const) {
     const got = text(input, field)
     if (got === null) return fail(`${field} must be text.`)
     out[field] = got
   }
+  const level = text(input, 'level')
+  if (level === null || (level !== '' && !isLevel(level))) return fail('choose one of the levels in the list.')
+  out.level = level as SponsorLevel
   if (input.order !== undefined && input.order !== null) {
     const o = input.order
     if (typeof o !== 'number' || !Number.isInteger(o) || o < 0 || o > 99) return fail('the order must be a whole number from 0 to 99.')
@@ -147,6 +157,7 @@ export function cleanSponsor(raw: unknown, n: number): { value: Sponsor; error: 
   for (const field of ['activeFrom', 'activeUntil'] as const) {
     if (out[field] && !realDate(out[field])) return fail(`${field === 'activeFrom' ? 'the first day' : 'the last day'} must be a real day.`)
   }
+  if (out.showUntil && !realDate(out.showUntil)) return fail('the show until day must be a real day.')
   if (out.activeFrom && out.activeUntil && out.activeUntil < out.activeFrom) return fail('the last day comes before the first day.')
   return { value: out, error: null }
 }
@@ -169,6 +180,12 @@ export function cleanSponsorSettings(raw: unknown): { value: SponsorSettings; er
   if (sponsor.error !== null) return { value: null, error: sponsor.error }
   if (input.randomOrder !== undefined && input.randomOrder !== null && typeof input.randomOrder !== 'boolean') return { value: null, error: 'Random order must be on or off.' }
   const randomOrder = input.randomOrder === true
+  const given = input.packageUrl === undefined || input.packageUrl === null ? '' : input.packageUrl
+  if (typeof given !== 'string') return { value: null, error: 'The package address must be text.' }
+  const packageUrl = given.trim()
+  if (packageUrl.length > SPONSOR_LIMITS.link) return { value: null, error: `The package address must be ${SPONSOR_LIMITS.link} characters or fewer.` }
+  const packageProblem = packageUrl ? httpsProblem(packageUrl) : null
+  if (packageProblem) return { value: null, error: `The package address ${packageProblem}.` }
   const list = input.sponsors ?? []
   if (!Array.isArray(list)) return { value: null, error: 'The sponsors must be a list.' }
   if (list.length > MAX_SPONSORS) return { value: null, error: `Add at most ${MAX_SPONSORS} sponsors.` }
@@ -180,7 +197,7 @@ export function cleanSponsorSettings(raw: unknown): { value: SponsorSettings; er
   }
   // A stable sort: the same order number keeps the order the admin typed them in.
   sponsors.sort((a, b) => a.order - b.order)
-  return { value: { eventSeconds: event.value, sponsorSeconds: sponsor.value, randomOrder, sponsors }, error: null }
+  return { value: { eventSeconds: event.value, sponsorSeconds: sponsor.value, randomOrder, packageUrl, sponsors }, error: null }
 }
 
 /** A stored value read back, or null when it is not one this setting can hold. */
@@ -209,7 +226,7 @@ export function publicSponsors(settings: SponsorSettings | null, nowMs: number =
   if (!settings) return null
   const today = lcaToday(nowMs)
   const items = settings.sponsors
-    .filter((s) => sponsorActive(s, today))
+    .filter((s) => sponsorActive(s, today) && showsInPanel(s, today))
     .map((s) => ({ name: s.name, link: s.link, logo: s.logo, message: s.message, label: s.label || DEFAULT_SPONSOR_LABEL }))
   return items.length === 0 ? null : { eventSeconds: settings.eventSeconds, sponsorSeconds: settings.sponsorSeconds, randomOrder: settings.randomOrder, items }
 }
@@ -217,6 +234,6 @@ export function publicSponsors(settings: SponsorSettings | null, nowMs: number =
 /** The setting in one line for the admin log. */
 export function sponsorsWords(settings: SponsorSettings | null): string {
   if (!settings || settings.sponsors.length === 0) return 'No sponsors'
-  const names = settings.sponsors.map((s) => s.name).join(', ')
-  return `${settings.sponsors.length === 1 ? '1 sponsor' : `${settings.sponsors.length} sponsors`}: ${names}; event ${settings.eventSeconds} seconds, each sponsor ${settings.sponsorSeconds} seconds${settings.randomOrder ? ', random order' : ''}`
+  const names = settings.sponsors.map((s) => (s.level ? `${s.name} (${levelWords(s.level)})` : s.name) + (s.showUntil ? ` until ${s.showUntil}` : '')).join(', ')
+  return `${settings.sponsors.length === 1 ? '1 sponsor' : `${settings.sponsors.length} sponsors`}: ${names}; event ${settings.eventSeconds} seconds, each sponsor ${settings.sponsorSeconds} seconds${settings.randomOrder ? ', random order' : ''}${settings.packageUrl ? '; package PDF set' : ''}`
 }

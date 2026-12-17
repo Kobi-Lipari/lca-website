@@ -97,7 +97,7 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
  * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
  * word "no need to restrict this feature" (decision 56, answer 7).
  */
-const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors', 'mailArchive'] as const
+const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors', 'mailArchive', 'becomeSponsor'] as const
 
 /** WS09, clubs as living listings: no switch of it is still off. */
 const WS09 = [] as const

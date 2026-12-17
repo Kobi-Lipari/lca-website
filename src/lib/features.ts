@@ -656,6 +656,14 @@ const DECLARED = {
   sponsors: true,
 
   /**
+   * The Become a sponsor page at /sponsor: why chess, where a sponsor's support goes, the seven sponsorship levels with
+   * their prices, and a button to the Contact page (and a download link for the sponsorship package PDF while Admin,
+   * Site settings, Sponsors holds an address for it). Linked from the footer and the Website help page while on. Off
+   * until the owner has read the page. Site only: the server needs no switch.
+   */
+  becomeSponsor: true,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

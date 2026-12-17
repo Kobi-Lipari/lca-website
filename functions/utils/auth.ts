@@ -430,6 +430,29 @@ export async function requireMailArchiveReader(
   return admin ? secondFactorMissing(request)! : jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
+/** The 403 a sponsors manager gets, with mfaRequired, when the session carries no second factor. */
+export const SPONSORS_SECOND_FACTOR = 'Two-factor sign-in is required to manage sponsors. Set it up in your account security settings.'
+
+/**
+ * The people who may manage the sponsors (the routes under /api/admin/site-settings/sponsors, the logo upload among them): an
+ * LCA admin, the holder of the President seat and the holder of the Media manager seat, whatever their roles, the seats read
+ * at each request (holdsPresidentSeat, holdsMediaManagerSeat) and each with a second factor for this session. Anyone else, an
+ * observer or officer without a seat included, gets 'Forbidden'; an admin reads no seat.
+ */
+export async function requireSponsorManager(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  const admin = authed.member.role === 'lca_admin'
+  if (!admin && !(await holdsPresidentSeat(env.DB, authed.member.id)) && !(await holdsMediaManagerSeat(env.DB, authed.member.id))) {
+    return errorResponse('Forbidden', 403)
+  }
+  if (hasSecondFactor(request)) return authed
+  return admin ? secondFactorMissing(request)! : jsonResponse({ error: SPONSORS_SECOND_FACTOR, mfaRequired: true }, 403)
+}
+
 /** The 403 the Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
 export const MAIL_ARCHIVE_EDIT_ONLY = 'Only an LCA admin or the President can change the forwarding addresses.'
 

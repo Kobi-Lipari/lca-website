@@ -13,7 +13,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
-import { SponsorsSettings } from '@/areas/admin/SponsorsSettings'
 import { PageNotesPanel } from '@/areas/admin/components/PageNotesPanel'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
@@ -360,7 +359,15 @@ export function AdminSiteSettingsPage() {
             </section>
           )}
 
-          {FEATURES.sponsors && <SponsorsSettings />}
+          {FEATURES.sponsors && (
+            <section aria-labelledby="settings-sponsors" className="space-y-2" data-slot="sponsors-link">
+              <h2 id="settings-sponsors" className="text-lg font-semibold text-ink">Sponsors</h2>
+              <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
+                Sponsors now have a page of their own, which the President and the Media manager can open too.{' '}
+                <Link to="/admin/sponsors" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">Manage sponsors</Link>
+              </p>
+            </section>
+          )}
           {data.pageNotes && <PageNotesPanel notes={data.pageNotes} busy={busy} when={when} onSave={(name, value) => void saveNote(name, value)} />}
 
           <section aria-labelledby="settings-log" className="space-y-2">

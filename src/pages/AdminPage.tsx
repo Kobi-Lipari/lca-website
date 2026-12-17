@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, FileText, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
+  Award, Building2, Crown, FileText, Handshake, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -68,7 +68,7 @@ import {
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
-import { canAccessAdmin, holdsMailArchiveSeat, holdsPresidentSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
+import { canAccessAdmin, holdsMailArchiveSeat, holdsPresidentSeat, holdsSponsorSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
 import { LIST_MAILERS_ONLY } from '@domain/mail/senders'
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers, type MemberDeleteRefusal, type MemberDeleteRequest } from '@domain/membership/memberDelete'
 import { FEATURES } from '@/lib/features'
@@ -97,7 +97,7 @@ import { useSiteSwitch } from '@/lib/siteSettings'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'newsletter' | 'mail-archive' | 'announcements' | 'meeting' | 'support'
+  | 'news' | 'email' | 'newsletter' | 'mail-archive' | 'sponsors' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 /** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
@@ -108,6 +108,9 @@ const NEWSLETTER_ROW: { id: AdminSection; label: string; icon: LucideIcon }[] = 
 
 /** The mail archive's row, which has an address of its own (/admin/mail-archive); added to Communications with mailArchive on, for who may read it. */
 const MAIL_ARCHIVE_ROW = { id: 'mail-archive' as AdminSection, label: 'Mail archive', icon: FileText }
+
+/** The sponsors' row, which has an address of its own (/admin/sponsors); added to Communications with sponsors on, for who may manage them. */
+const SPONSORS_ROW = { id: 'sponsors' as AdminSection, label: 'Sponsors', icon: Handshake }
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
@@ -210,13 +213,16 @@ export function AdminPage() {
   const homeMode = FEATURES.adminHome && !asMediaManager && !presidentOutside
   // The mail archive is for an LCA admin and the holders of the President and Treasurer seats (the server's requireMailArchiveReader).
   const archiveRow = FEATURES.mailArchive && (role === 'lca_admin' || holdsMailArchiveSeat(seats))
-  const groupsWithArchive = archiveRow
+  // Sponsors are for an LCA admin and the holders of the President and Media manager seats (the server's requireSponsorManager).
+  const sponsorsRow = FEATURES.sponsors && (role === 'lca_admin' || holdsSponsorSeat(seats))
+  const extraRows = [...(archiveRow ? [MAIL_ARCHIVE_ROW] : []), ...(sponsorsRow ? [SPONSORS_ROW] : [])]
+  const groupsWithArchive = extraRows.length > 0
     ? groups.some((g) => g.label === 'Communications')
-      ? groups.map((g) => (g.label === 'Communications' ? { ...g, items: [...g.items, MAIL_ARCHIVE_ROW] } : g))
-      : [...groups, { label: 'Communications', items: [MAIL_ARCHIVE_ROW] }]
+      ? groups.map((g) => (g.label === 'Communications' ? { ...g, items: [...g.items, ...extraRows] } : g))
+      : [...groups, { label: 'Communications', items: extraRows }]
     : groups
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)

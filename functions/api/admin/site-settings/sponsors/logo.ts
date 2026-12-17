@@ -3,8 +3,8 @@
 // POST   /api/admin/site-settings/sponsors/logo  the picture's bytes as the body  stores it; answers { logo, width, height }
 // DELETE /api/admin/site-settings/sponsors/logo  { logo }  removes a stored picture nothing saved uses; answers { deleted }
 //
-// The logo upload of Admin's Site settings, Sponsors group (sponsors). An LCA admin with the second sign-in step only
-// (requireAdmin), as for saving the sponsors. Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before
+// The logo upload of Admin's Site settings, Sponsors group (sponsors). An LCA admin, the President seat's holder or the Media
+// manager seat's holder, each with the second sign-in step (requireSponsorManager), as for saving the sponsors. Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before
 // anything else. A call counts against an hourly limit for the member.
 //
 // A picture is checked by its own bytes (domain/settings/sponsorLogo.ts): a PNG, JPEG or WebP of at most 2 MB, from 200
@@ -18,7 +18,7 @@ import type { Env } from '../../../../types'
 import { LOGO_CONTENT_TYPES, LOGO_EXTENSIONS, LOGO_MAX_BYTES, LOGO_WORDS, logoProblem, ownLogoKey, sniffLogo } from '../../../../../domain/settings/sponsorLogo'
 import { SPONSORS_LABEL } from '../../../../../domain/settings/sponsors'
 import { auditId } from '../../../../utils/admin/auditId'
-import { isResponse, requireAdmin } from '../../../../utils/auth'
+import { isResponse, requireSponsorManager } from '../../../../utils/auth'
 import { limit } from '../../../../utils/rateLimit'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 import { SITE_SETTINGS_ON, SPONSORS_ON } from '../../../../utils/siteSettingsSwitch'
@@ -43,7 +43,7 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON || !SPONSORS_ON) return errorResponse('Not found', 404)
   const env = context.env
-  const authed = await requireAdmin(context.request, env)
+  const authed = await requireSponsorManager(context.request, env)
   if (isResponse(authed)) return authed
   const counted = await limit(env, context.request, 'admin/sponsor-logo', { perHour: LOGO_CALLS_PER_HOUR, key: authed.member.id })
   if (!counted.ok) return errorResponse(counted.status === 429 ? LOGO_WORDS.tooMany : counted.error, counted.status)
@@ -65,7 +65,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON || !SPONSORS_ON) return errorResponse('Not found', 404)
   const env = context.env
-  const authed = await requireAdmin(context.request, env)
+  const authed = await requireSponsorManager(context.request, env)
   if (isResponse(authed)) return authed
   const counted = await limit(env, context.request, 'admin/sponsor-logo', { perHour: LOGO_CALLS_PER_HOUR, key: authed.member.id })
   if (!counted.ok) return errorResponse(counted.status === 429 ? LOGO_WORDS.tooMany : counted.error, counted.status)

@@ -184,6 +184,8 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/payments',
       // Admin's Site settings page, behind siteSettings.
       '/admin/site-settings',
+      // Admin's Sponsors page, behind sponsors.
+      '/admin/sponsors',
       '/admin/tournaments/:id',
       '/admin/tournaments/:id/announce',
       '/board/inbox',

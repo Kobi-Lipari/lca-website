@@ -118,6 +118,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   nextMeeting: nextMeetingSchema.nullable().optional(),
   /** The active sponsors and the panel's timings; left out while sponsors is off and when no sponsor is active. */
   sponsors: publicSponsorsSchema.optional(),
+  /** The sponsorship package PDF's https address for the Become a sponsor page; left out while sponsors is off and when none is set. */
+  sponsorPackage: z.string().optional(),
   /** The page notes, each empty when not set. */
   pageNotes: publicPageNotesSchema.optional(),
 })
