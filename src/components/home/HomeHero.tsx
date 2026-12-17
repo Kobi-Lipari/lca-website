@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustVariant } from '@/components/home/TrustSide'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_COLUMN, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_COLUMN, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -144,10 +144,10 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random, tight = false }: { tight?: boolean; events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
-  const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT)
+  const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT, tight && HERO_LOOK_PANEL_PHONE)
   const titleSize = lighter ? 'text-xl' : 'text-[23px]'
   const glass = { background: 'rgba(13,19,34,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: hairline(0.2) }
 
@@ -209,11 +209,11 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           </span>
         )}
       </div>
-      <p className="mt-3.5 text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+      <p className={cn('mt-3.5 text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums', tight && 'max-[600px]:mt-3 max-[600px]:text-[30px]')}>
         <span aria-hidden="true">{dateRangeWords(start, end)}</span>
         <span className="sr-only">{eventDates(event)}</span>
       </p>
-      <h2 className={cn('mt-2.5', titleSize)} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
+      <h2 className={cn('mt-2.5', titleSize, tight && 'max-[600px]:mt-2')} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
       <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{line}</p>
       {sides.length > 0 && (
         <div className="mt-[18px]">
@@ -228,7 +228,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           </ul>
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className={cn('mt-5 flex flex-wrap items-center gap-x-5 gap-y-2', tight && 'max-[600px]:mt-4')}>
         {link?.external ? (
           <a href={link.href} target="_blank" rel="noopener noreferrer" className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>
             See the event<ArrowUpRight aria-hidden="true" className="ml-1 size-4" /><span className="sr-only"> (opens in a new tab)</span>
@@ -246,7 +246,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
   )
 
   // With at least one active sponsor the panel takes turns between the event card and each sponsor (sponsors); with none it is the event card alone, as it always was.
-  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} random={random} />
+  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} random={random} tight={tight} />
   return (
     <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
       {card}
@@ -298,7 +298,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
   const headline = (
-          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:text-[28px] min-[901px]:text-balance')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[28px] min-[901px]:text-balance')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
             {look ? HERO_LOOK_WORDS.headline : 'Find your next game in Louisiana.'}
           </h1>
   )
@@ -328,7 +328,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_LIGHT }} />}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_DARK }} />}
-      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'max-[600px]:pt-[88px] min-[901px]:py-[76px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
+      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'min-[901px]:py-[76px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
         <div className={look ? HERO_LOOK_COLUMN : 'min-w-0'}>
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
           {lighter ? null : status ? (
@@ -367,7 +367,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} />
       </div>
       {trustVariant && isValidElement(trust) ? cloneElement(trust as ReactElement<{ variant?: TrustVariant; event?: UnifiedTournament | null }>, { variant: trustVariant, event }) : trust}
     </section>

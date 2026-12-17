@@ -32,8 +32,8 @@ export const HERO_PHOTO_BAND = 220
 export const HERO_LOOK_BAND = 330
 
 /** The fade over that band, from a light veil at the top, where the photo shows clear, to a heavy one behind the headline (so its words keep at least 4.5 to 1), and on to the ground's own navy at the bottom: the light ground's, then the dark ground's. */
-export const HERO_LOOK_FADE_LIGHT = 'linear-gradient(180deg, rgba(13,19,34,0.12) 0%, rgba(13,19,34,0.22) 20%, rgba(13,19,34,0.8) 30%, rgba(13,19,34,0.84) 52%, rgba(13,19,34,0.96) 76%, #0D1322 100%)'
-export const HERO_LOOK_FADE_DARK = 'linear-gradient(180deg, rgba(11,14,21,0.12) 0%, rgba(11,14,21,0.22) 20%, rgba(11,14,21,0.8) 30%, rgba(11,14,21,0.84) 52%, rgba(11,14,21,0.96) 76%, #0B0E15 100%)'
+export const HERO_LOOK_FADE_LIGHT = 'linear-gradient(180deg, rgba(13,19,34,0.12) 0%, rgba(13,19,34,0.22) 12%, rgba(13,19,34,0.8) 20%, rgba(13,19,34,0.84) 45%, rgba(13,19,34,0.96) 74%, #0D1322 100%)'
+export const HERO_LOOK_FADE_DARK = 'linear-gradient(180deg, rgba(11,14,21,0.12) 0%, rgba(11,14,21,0.22) 12%, rgba(11,14,21,0.8) 20%, rgba(11,14,21,0.84) 45%, rgba(11,14,21,0.96) 74%, #0B0E15 100%)'
 
 /** heroLook's photo with heroPhoto off: dimmed a little less than today's 0.6 from 601 pixels, and on a phone the crop down to the boards, undimmed, under the fade. */
 export const HERO_LOOK_ALONE_PHOTO = 'max-[600px]:object-[50%_78%] min-[601px]:[filter:brightness(0.72)_saturate(1)]'
@@ -45,7 +45,10 @@ export const TRUST_SIDE_WORDS = { next: 'Next event', register: 'Register', find
 /**
  * From 901 pixels (two columns) heroLook spreads the words column out and centers its headline: the column is at least
  * 27rem tall, the headline block takes the free space between the status line and the search and sits in the middle of it,
- * centered across, and the search and chips sit at the bottom, their chips centered too. Under 901 pixels nothing changes.
+ * centered across, and the search and chips sit at the bottom, their chips centered too. On a phone the headline block is a 150 px tall box with the headline centered in it both ways, over the clear top of the photo band, and the fade's heavy part sits behind it.
  */
 export const HERO_LOOK_COLUMN = 'min-w-0 min-[901px]:flex min-[901px]:min-h-[27rem] min-[901px]:flex-col'
-export const HERO_LOOK_HEADLINE_BLOCK = 'min-[901px]:my-auto min-[901px]:pb-6 min-[901px]:text-center'
+export const HERO_LOOK_HEADLINE_BLOCK = 'max-[600px]:mb-1.5 max-[600px]:flex max-[600px]:min-h-[150px] max-[600px]:flex-col max-[600px]:justify-center max-[600px]:text-center min-[901px]:my-auto min-[901px]:pb-6 min-[901px]:text-center'
+
+/** On a phone with heroLook the Next up panel is tighter: 16 px of padding in place of 22 and a least height of 14.5rem (232 px) in place of 18.75 or 23.5rem. */
+export const HERO_LOOK_PANEL_PHONE = 'max-[600px]:p-4 max-[600px]:min-h-[14.5rem]'

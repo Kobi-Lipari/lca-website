@@ -72,14 +72,23 @@ describe('the hero switches', () => {
     expect(html).toContain('object-position: 50% 78%')
   })
 
-  it('leaves the Next up panel and the search words alone in every combination', () => {
-    const panels = [{}, { look: true }, { photo: true }, { look: true, photo: true }].map((p) => {
+  it('leaves the Next up panel as it was with heroPhoto, and with heroLook changes only its phone padding, least height and gaps', () => {
+    const panelOf = (p: { look?: boolean; photo?: boolean }) => {
       draw(p)
       const panel = document.querySelector('[data-slot="glass-panel"]')?.outerHTML
       cleanup()
       return panel
-    })
-    expect(new Set(panels).size).toBe(1)
+    }
+    const off = panelOf({})
+    expect(panelOf({ photo: true })).toBe(off)
+    const look = panelOf({ look: true })
+    expect(look).not.toBe(off)
+    expect(panelOf({ look: true, photo: true })).toBe(look)
+    expect(look).toContain('max-[600px]:p-4')
+    expect(look).toContain('max-[600px]:min-h-[14.5rem]')
+    // Every new class is for a phone; the panel's words are the same.
+    const strip = (h: string | undefined) => (h ?? '').replace(/ ?max-\[600px\]:[^\s"]+/g, '')
+    expect(strip(look)).toBe(strip(off))
   })
 
   it('on a phone heroLook is a faded photo band behind the headline alone: the line is left out, from 601 it stays', () => {
@@ -128,5 +137,12 @@ describe('the hero switches', () => {
     const off = draw({ lighter: true })
     expect(off).not.toContain('27rem')
     expect(off).not.toContain('min-[901px]:text-center')
+  })
+
+  it('on a phone the headline sits centered both ways in a 150 px block, with a little room under it', () => {
+    draw({ look: true, lighter: true })
+    const block = screen.getByRole('heading', { level: 1 }).parentElement!
+    for (const c of ['max-[600px]:min-h-[150px]', 'max-[600px]:flex-col', 'max-[600px]:justify-center', 'max-[600px]:text-center', 'max-[600px]:mb-1.5']) expect(block.className).toContain(c)
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:mb-0')
   })
 })
