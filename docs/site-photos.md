@@ -46,7 +46,16 @@ A place with no photo, a failed request, a missing file and an image that will n
 - `test/integration/contracts/site-photos.test.ts` (routes, guards, files, saves, log) and `test/integration/home-site-photo.test.ts` (the head of `/`)
 - `test/a11y/admin-site-photos.spec.ts` (axe at 1280 and 390, light and dark, 44 pixel targets, keyboard focus sliders, the people question, refusals, three sizes sent), on the fixture at `/__fixtures/admin-site-photos`
 
+## The home hero
+
+`HomeTopV2` (`src/components/home/HomeHero.tsx`) reads `useSitePhoto('homeTop')`. With a photo chosen it draws `SitePhotoImage` (empty alt, hidden from a screen reader, the focus point as its crop, no filter) in place of the hall photo, and builds each shade through `coverGradient` from the stops in `heroLook.ts` (`HERO_*_STOPS`, held equal to the gradients they restate by `test/unit/home-hero-site-photo.test.tsx`): the side shade, the tablet shade, the phone's fade (its clear top, which has no words, keeps its own strength, and it still ends on the ground's own colour), the Next up panel's glass and the trust strip. Each is the stronger of the page's own and the photo's cover, so a photo can only make the shade stronger. With no photo chosen, or the switch off, the page draws the built-in photo exactly as before.
+
+`test/a11y/home-site-photo.spec.ts` renders a pure white, a pure black and a check photo through the hero at 390, 900 and 1280 pixels, light and dark, and measures every line of words against a screenshot taken with the words hidden; it needs 4.5 to 1 (and a control shows the same measurement fails a white photo given the weakest cover).
+
+## The built-in photo's preload
+
+`functions/index.ts` preloads the hall photo the live hero draws (slide 3, the 640 and 1024 pixel AVIF files, `sizes="100vw"`, `domain/events/heroPicture.ts`) in every rung, without reading the calendar. It used to name slide 1 with other sizes, which fetched a picture the hero did not draw.
+
 ## Not done yet
 
-- The home hero does not read the place yet (`HomeHero.tsx`); until it does, a saved photo is stored and served but not drawn.
 - The share picture and the page headers (a photo band in `PageHero`) are not places yet.
