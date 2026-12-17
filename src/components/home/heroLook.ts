@@ -10,8 +10,6 @@ import type { CSSProperties } from 'react'
  */
 export const HERO_LOOK_WORDS = {
   headline: 'Your next game is closer than you think.',
-  /** The small word above the headline in phone option C. */
-  eyebrow: 'Louisiana chess',
   line: 'Clubs meet every week across Louisiana. Find one near you and try your first tournament.',
 } as const
 
@@ -62,17 +60,9 @@ export const HERO_LOOK_TEXT_SHADOW = '[text-shadow:0_0_6px_rgba(13,19,34,0.8),0_
 const CHIP_BASE = 'inline-flex min-h-8 items-center rounded-full px-3 py-[7px]'
 /** A chip's drawn pill (inside its 44 pixel link). With heroLook it is outline only: no fill, a light line, a soft halo behind the words. */
 export function chipSpan(look: boolean): string {
-  return look ? `${CHIP_BASE} ${HERO_LOOK_TEXT_SHADOW} !border-white/60 min-[601px]:!border-white/85` : CHIP_BASE
+  return look ? `${CHIP_BASE} ${HERO_LOOK_TEXT_SHADOW} !border-white/60 min-[601px]:!border-[1.5px] min-[601px]:!border-white/72` : CHIP_BASE
 }
 
-/** The phone headlines being compared (?heroTitle=): A two balanced lines at 26 px, B three short lines, bigger and bolder, C two lines under a small gold word. */
-export type TitleOption = 'a' | 'b' | 'c'
-export const HERO_LOOK_TITLE_CLASS: Record<TitleOption, string> = {
-  a: 'max-[600px]:text-[26px] max-[600px]:!leading-[1.15] max-[600px]:text-balance',
-  b: 'max-[600px]:text-[34px] max-[600px]:!leading-[1.04] max-[600px]:!font-black',
-  c: 'max-[600px]:text-[26px] max-[600px]:!leading-[1.15] max-[600px]:text-balance',
-}
-export const HERO_LOOK_EYEBROW_CLASS = 'mb-2 text-xs font-semibold uppercase tracking-[0.14em] min-[601px]:hidden'
 
 /** From 601 to 900 pixels (one column, the words over the whole photo) heroLook shades the photo evenly. */
 export const HERO_LOOK_TABLET_SHADE = 'rgba(13,19,34,0.78)'

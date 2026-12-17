@@ -15,7 +15,7 @@ const { HomeTopV2 } = await import('@/components/home/HomeHero')
 const { HERO_LOOK_BAND, HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
-const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean; title?: 'a' | 'b' | 'c' } = {}) =>
+const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean } = {}) =>
   render(
     <MemoryRouter>
       <HomeTopV2 pick={selectHomeHero([], NOW)} events={[]} now={NOW} {...props} />
@@ -67,7 +67,7 @@ describe('the hero switches', () => {
 
   it('both together: the words of heroLook on the photo of heroPhoto', () => {
     const html = draw({ look: true, photo: true })
-    expect(html).toContain(HERO_LOOK_WORDS.headline)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(HERO_LOOK_WORDS.headline)
     expect(html).not.toContain('brightness')
     expect(html).toContain('object-position: 50% 78%')
   })
@@ -96,7 +96,7 @@ describe('the hero switches', () => {
     const line = screen.getByText(HERO_LOOK_WORDS.line)
     expect(line.className).toContain('max-[600px]:hidden')
     expect(line.className).toContain('min-[601px]:max-w-[56ch]')
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:text-[28px]')
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:text-[34px]')
     expect(html).toContain(`--hero-photo-band: ${HERO_LOOK_BAND}px`)
     // No padding for a clear band above the words (that is heroPhoto's phone layout): the headline sits on the band.
     expect(html).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
@@ -167,13 +167,13 @@ describe('the hero switches', () => {
     expect(html).not.toContain('min-[901px]:text-center')
   })
 
-  it('from 601 px the search field outline is 2 px and 85 percent white, the chips match in opacity, and a phone keeps 1 px', () => {
+  it('from 601 px the search field outline is 1.5 px and 72 percent white, the chips match, and a phone keeps 1 px at 60 percent', () => {
     draw({ look: true, lighter: true })
     const form = document.querySelector('[data-slot="home-hero-search"]')!
-    expect(form.className).toContain('min-[601px]:!border-2')
-    expect(form.className).toContain('min-[601px]:!border-white/85')
+    expect(form.className).toContain('min-[601px]:!border-[1.5px]')
+    expect(form.className).toContain('min-[601px]:!border-white/72')
     expect(form.className).toContain('!border-white/60')
-    expect(document.querySelector('[data-slot="home-top-chips"] span')?.className).toContain('min-[601px]:!border-white/85')
+    expect(document.querySelector('[data-slot="home-top-chips"] span')?.className).toContain('min-[601px]:!border-white/72')
   })
 
   it('heroLook shades the photo evenly from 601 to 900 px, where the words fill the width, and with the gradient only from 901', () => {
@@ -182,24 +182,15 @@ describe('the hero switches', () => {
     expect(html).toContain('max-[900.5px]:hidden')
   })
 
-  it('the phone headline options keep the words, and break lines only on a phone', () => {
-    const words = HERO_LOOK_WORDS.headline
-    for (const t of ['a', 'b', 'c'] as const) {
-      draw({ look: true, lighter: true, title: t })
-      const h1 = screen.getByRole('heading', { level: 1 })
-      expect(h1.textContent).toBe(words)
-      expect(h1.querySelectorAll('span').length).toBeGreaterThan(1)
-      for (const sp of h1.querySelectorAll('span')) expect(sp.className).toContain('max-[600px]:block')
-      cleanup()
-    }
-    draw({ look: true, lighter: true, title: 'b' })
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:text-[34px]')
-    cleanup()
-    draw({ look: true, lighter: true, title: 'c' })
-    expect(screen.getByText('Louisiana chess').className).toContain('min-[601px]:hidden')
-    cleanup()
+  it('the headline breaks into three short lines on a phone, 34 px and black weight, and keeps the words', () => {
     draw({ look: true, lighter: true })
-    expect(screen.getByRole('heading', { level: 1 }).querySelectorAll('span')).toHaveLength(0)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.textContent).toBe(HERO_LOOK_WORDS.headline)
+    expect(h1.className).toContain('max-[600px]:text-[34px]')
+    expect(h1.className).toContain('max-[600px]:!font-black')
+    const lines = [...h1.querySelectorAll('span')]
+    expect(lines.map((l) => l.textContent)).toEqual(['Your next game', 'is closer than', 'you think.'])
+    for (const l of lines) expect(l.className).toContain('max-[600px]:block')
     expect(screen.queryByText('Louisiana chess')).toBeNull()
   })
 })

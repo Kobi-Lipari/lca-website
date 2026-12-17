@@ -39,7 +39,7 @@ export function HomeHeroSearch({ round = false }: { round?: boolean } = {}) {
   const [text, setText] = useState('')
   // heroLook (round): outline only, a clear field with a light line and light words, a soft halo behind them, a bar 50 px tall on a phone (the field itself, 36 px, with its padding stays over 44), and more room above the field from 901 pixels.
   const look = round
-  const formLook = look ? ' !bg-transparent !border-white/60 min-[601px]:!border-2 min-[601px]:!border-white/85 !text-white max-[600px]:!py-1.5 min-[901px]:mt-9' : ''
+  const formLook = look ? ' !bg-transparent !border-white/60 min-[601px]:!border-[1.5px] min-[601px]:!border-white/72 !text-white max-[600px]:!py-1.5 min-[901px]:mt-9' : ''
   const inputLook = look ? ` !text-white placeholder:!text-white ${HERO_LOOK_TEXT_SHADOW}` : ''
   function send(event: FormEvent) {
     event.preventDefault()
