@@ -16,9 +16,6 @@ export const HERO_LOOK_WORDS = {
 /** heroLook's headline: the site's sans face, heavy, in place of the serif display face. */
 export const HERO_LOOK_HEADING: CSSProperties = { fontWeight: 800, lineHeight: 1.06, letterSpacing: '-0.025em' }
 
-/** The photo's filter with heroLook alone: brighter than today's 0.6, still dark enough under the words. heroPhoto takes the filter off. */
-export const HERO_LOOK_PHOTO_FILTER = 'brightness(0.72) saturate(1)'
-
 /** The shading with heroLook alone: a little lighter than today's, on the same side. */
 export const HERO_LOOK_SHADE = 'linear-gradient(90deg, rgba(13,19,34,0.92), rgba(13,19,34,0.62))'
 
@@ -31,6 +28,12 @@ export const HERO_PHOTO_POSITION = '50% 78%'
 /** The height of the clear photo band above the words on a phone (600 pixels and under), in pixels. */
 export const HERO_PHOTO_BAND = 220
 
-/** Phone option C: the height in pixels of the photo band the headline sits on, and its fade from a light veil at the top to solid navy at the bottom. */
-export const PHONE_BAND_C = 250
-export const PHONE_C_FADE = 'linear-gradient(180deg, rgba(13,19,34,0.55) 0%, rgba(13,19,34,0.8) 45%, #0D1322 100%)'
+/** On a phone, heroLook draws the photo as a band this many pixels tall behind the headline, faded into the ground below it. */
+export const HERO_LOOK_BAND = 330
+
+/** The fade over that band, from a light veil at the top, where the photo shows clear, to a heavy one behind the headline (so its words keep at least 4.5 to 1), and on to the ground's own navy at the bottom: the light ground's, then the dark ground's. */
+export const HERO_LOOK_FADE_LIGHT = 'linear-gradient(180deg, rgba(13,19,34,0.12) 0%, rgba(13,19,34,0.22) 20%, rgba(13,19,34,0.8) 30%, rgba(13,19,34,0.84) 52%, rgba(13,19,34,0.96) 76%, #0D1322 100%)'
+export const HERO_LOOK_FADE_DARK = 'linear-gradient(180deg, rgba(11,14,21,0.12) 0%, rgba(11,14,21,0.22) 20%, rgba(11,14,21,0.8) 30%, rgba(11,14,21,0.84) 52%, rgba(11,14,21,0.96) 76%, #0B0E15 100%)'
+
+/** heroLook's photo with heroPhoto off: dimmed a little less than today's 0.6 from 601 pixels, and on a phone the crop down to the boards, undimmed, under the fade. */
+export const HERO_LOOK_ALONE_PHOTO = 'max-[600px]:object-[50%_78%] min-[601px]:[filter:brightness(0.72)_saturate(1)]'

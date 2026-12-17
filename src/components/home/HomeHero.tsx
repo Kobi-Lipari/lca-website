@@ -22,7 +22,7 @@ import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_HEADING, HERO_LOOK_PHOTO_FILTER, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE, PHONE_BAND_C, PHONE_C_FADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_BAND, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -243,9 +243,6 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
   )
 }
 
-/** The phone layouts being compared: A a big Find a club button, B the event card first, C a faded photo band behind the headline. */
-export type PhoneOption = 'a' | 'b' | 'c'
-
 export interface HomeTopProps {
   pick: HeroPick<UnifiedTournament>
   /** The feed the page already has: the status line, the side events and "All N events" read it. Without it they are left out. */
@@ -262,8 +259,6 @@ export interface HomeTopProps {
   look?: boolean
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
-  /** A phone layout to compare (a, b or c), read from the page's address only while heroLook is on; the page as it ships never sets it. */
-  phone?: PhoneOption
 }
 
 /**
@@ -272,10 +267,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo: photoOn = false, phone }: HomeTopProps) {
-  // Options A and C show the photo as a band on a phone, as heroPhoto does; option B has no photo on a phone.
-  const photo = photoOn || phone === 'a' || phone === 'c'
-  const phoneBand = phone === 'c' ? PHONE_BAND_C : HERO_PHOTO_BAND
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false }: HomeTopProps) {
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
@@ -286,9 +278,29 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
     !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
       ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
       : null
-  const panelEl = phone === 'b' ? <div className="min-w-0 min-[901px]:col-start-2 min-[901px]:row-start-1"><GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} /></div> : <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
-  const column = (
-<div className={cn('min-w-0', phone === 'b' && 'min-[901px]:col-start-1 min-[901px]:row-start-1')}>
+  return (
+    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white">
+      <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
+      <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
+      {/* The hall photo (slide 3, 2048 by 1536) in the 640 and 1024 pixel files, AVIF first and WebP after; it fills the section, which is never wider than the window, so the sizes are the window's width. It is the page's first picture: eager and fetched ahead of the rest. */}
+      <ResponsiveImage
+        avif={[{ src: heroAvif640, width: 640 }, { src: heroAvif1024, width: 1024 }]}
+        webp={[{ src: heroWebp640, width: 640 }, { src: heroWebp1024, width: 1024 }]}
+        fallback={heroWebp1024}
+        width={2048}
+        height={1536}
+        sizes="100vw"
+        alt=""
+        priority
+        className={photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : look ? `absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)] ${HERO_LOOK_ALONE_PHOTO}` : 'absolute inset-0 -z-20 size-full object-cover'}
+        style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${look ? HERO_LOOK_BAND : HERO_PHOTO_BAND}px` } : look ? { ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px` } : { filter: 'brightness(0.6) saturate(0.85)' }}
+      />
+      <div aria-hidden="true" className={photo || look ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? HERO_PHOTO_SHADE : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
+      {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_LIGHT }} />}
+      {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: HERO_LOOK_FADE_DARK }} />}
+      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'max-[600px]:pt-[88px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
+        <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
           {lighter ? null : status ? (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
@@ -298,14 +310,14 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', (phone === 'b' || phone === 'c') && 'max-[600px]:text-[28px]')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
+          <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:text-[28px]')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
             {look ? HERO_LOOK_WORDS.headline : 'Find your next game in Louisiana.'}
           </h1>
-          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]', look && 'min-[601px]:max-w-[56ch] max-[600px]:min-h-[4.5em]', phone === 'b' && 'max-[600px]:hidden')} style={{ color: SOFT_ON_PHOTO }}>
+          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]', look && 'min-[601px]:max-w-[56ch] max-[600px]:hidden')} style={{ color: SOFT_ON_PHOTO }}>
             {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
           </p>
-          {phone === 'a' ? <div className="max-[600px]:hidden"><HomeHeroSearch round={look} /></div> : <HomeHeroSearch round={look} />}
-          <nav aria-label="Find tournaments" data-slot="home-top-chips" className={phone === 'a' ? 'max-[600px]:hidden' : undefined}>
+          <HomeHeroSearch round={look} />
+          <nav aria-label="Find tournaments" data-slot="home-top-chips">
             {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
             <ul className="m-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
               {lighter ? LIGHTER_CHIPS.map((chip) => (
@@ -330,48 +342,12 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
               ))}
             </ul>
           </nav>
-          {phone === 'a' && (
-            <div className="mt-6 min-[601px]:hidden">
-              <Link to={navEntry('clubs').href ?? ''} className="flex min-h-14 w-full items-center justify-center rounded-2xl text-lg font-bold" style={PANEL_BUTTON_STYLE}>Find a club</Link>
-              <Link to={navEntry('tournaments').href ?? ''} className="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-white underline-offset-4 hover:underline">All tournaments</Link>
-            </div>
-          )}
         </div>
-  )
-  return (
-    <section aria-label="Find your next game" data-slot="home-top" data-hero-mode={pick.mode} className="relative isolate overflow-hidden text-white">
-      <div aria-hidden="true" className="absolute inset-0 -z-30 dark:hidden" style={{ background: '#0D1322' }} />
-      <div aria-hidden="true" className="absolute inset-0 -z-30 hidden dark:block" style={{ background: '#0B0E15' }} />
-      {/* The hall photo (slide 3, 2048 by 1536) in the 640 and 1024 pixel files, AVIF first and WebP after; it fills the section, which is never wider than the window, so the sizes are the window's width. It is the page's first picture: eager and fetched ahead of the rest. */}
-      <ResponsiveImage
-        avif={[{ src: heroAvif640, width: 640 }, { src: heroAvif1024, width: 1024 }]}
-        webp={[{ src: heroWebp640, width: 640 }, { src: heroWebp1024, width: 1024 }]}
-        fallback={heroWebp1024}
-        width={2048}
-        height={1536}
-        sizes="100vw"
-        alt=""
-        priority
-        className={cn(photo ? 'absolute inset-0 -z-20 size-full object-cover max-[600px]:bottom-auto max-[600px]:h-[var(--hero-photo-band)]' : 'absolute inset-0 -z-20 size-full object-cover', phone === 'b' && 'max-[600px]:hidden')}
-        style={photo ? { objectPosition: HERO_PHOTO_POSITION, ['--hero-photo-band' as string]: `${phoneBand}px` } : { filter: look ? HERO_LOOK_PHOTO_FILTER : 'brightness(0.6) saturate(0.85)' }}
-      />
-      <div aria-hidden="true" className={photo || phone === 'b' ? 'absolute inset-0 -z-10 max-[600px]:hidden' : 'absolute inset-0 -z-10'} style={{ background: photo ? HERO_PHOTO_SHADE : look ? HERO_LOOK_SHADE : 'linear-gradient(90deg, rgba(13,19,34,0.93), rgba(13,19,34,0.4))' }} />
-      {phone === 'c' && <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden" style={{ ['--hero-photo-band' as string]: `${PHONE_BAND_C}px`, background: PHONE_C_FADE }} />}
-      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && phone !== 'b' && phone !== 'c' && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]')} style={photo ? { ['--hero-photo-band' as string]: `${phoneBand}px` } : undefined}>
-        {phone === 'b' && panelEl}
-        {column}
-        {phone !== 'b' && panelEl}
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
       </div>
       {trust}
     </section>
   )
-}
-
-/** The phone layout named in the address (?heroPhone=a, b or c), and only while heroLook is on, so the page as it ships never reads it. */
-function phoneOption(): PhoneOption | undefined {
-  if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
-  const v = new URLSearchParams(window.location.search).get('heroPhone')
-  return v === 'a' || v === 'b' || v === 'c' ? v : undefined
 }
 
 /**
@@ -381,7 +357,7 @@ function phoneOption(): PhoneOption | undefined {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} phone={phoneOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (

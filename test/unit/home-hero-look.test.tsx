@@ -12,10 +12,10 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [], upcoming: [] }) }))
 vi.mock('@/areas/clubs/api', () => ({ getClubs: () => Promise.resolve([]) }))
 const { HomeTopV2 } = await import('@/components/home/HomeHero')
-const { HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
+const { HERO_LOOK_BAND, HERO_LOOK_WORDS, HERO_PHOTO_BAND } = await import('@/components/home/heroLook')
 
 const NOW = Date.parse('2026-12-11T18:00:00Z')
-const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean; phone?: 'a' | 'b' | 'c' } = {}) =>
+const draw = (props: { look?: boolean; photo?: boolean; lighter?: boolean } = {}) =>
   render(
     <MemoryRouter>
       <HomeTopV2 pick={selectHomeHero([], NOW)} events={[]} now={NOW} {...props} />
@@ -53,7 +53,7 @@ describe('the hero switches', () => {
   it('heroLook alone leaves the photo dimmed, a little less', () => {
     const html = draw({ look: true })
     expect(html).toContain('brightness(0.72)')
-    expect(html).not.toContain('hero-photo-band')
+    expect(html).not.toContain('brightness(0.6)')
   })
 
   it('heroPhoto alone keeps today\'s words, takes the dimming off and holds a clear band on a phone', () => {
@@ -82,27 +82,32 @@ describe('the hero switches', () => {
     expect(new Set(panels).size).toBe(1)
   })
 
-  it('phone option A swaps the search and chips for one big Find a club button, 44 px or taller', () => {
-    const html = draw({ look: true, photo: true, lighter: true, phone: 'a' })
-    expect(html).toContain('min-h-14')
-    expect(screen.getAllByRole('link', { name: 'Find a club' }).some((l) => l.className.includes('min-h-14'))).toBe(true)
-    expect(screen.getByRole('link', { name: 'All tournaments' }).className).toContain('min-h-11')
-    expect(document.querySelector('[data-slot="home-top-chips"]')?.className).toContain('max-[600px]:hidden')
-  })
-
-  it('phone option B puts the Next up panel before the headline in the page order and hides the photo on a phone', () => {
-    draw({ look: true, lighter: true, phone: 'b' })
-    const panel = document.querySelector('[data-slot="glass-panel"]')!
-    const h1 = screen.getByRole('heading', { level: 1 })
-    expect(panel.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(document.querySelector('img')?.className).toContain('max-[600px]:hidden')
-  })
-
-  it('phone option C fades the photo band into the navy under the headline', () => {
-    const html = draw({ look: true, lighter: true, phone: 'c' })
-    expect(html).toContain('--hero-photo-band: 250px')
-    expect(html).toContain('min-[601px]:hidden')
+  it('on a phone heroLook is a faded photo band behind the headline alone: the line is left out, from 601 it stays', () => {
+    const html = draw({ look: true, lighter: true })
+    const line = screen.getByText(HERO_LOOK_WORDS.line)
+    expect(line.className).toContain('max-[600px]:hidden')
+    expect(line.className).toContain('min-[601px]:max-w-[56ch]')
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('max-[600px]:text-[28px]')
+    expect(html).toContain(`--hero-photo-band: ${HERO_LOOK_BAND}px`)
+    // No padding for a clear band above the words (that is heroPhoto's phone layout): the headline sits on the band.
     expect(html).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
+    expect(html).toContain('max-[600px]:object-[50%_78%]')
   })
 
+  it('draws the fade in the light ground\'s navy and, in dark, the dark ground\'s, each hidden from 601', () => {
+    draw({ look: true, lighter: true })
+    const fades = [...document.querySelectorAll('[data-slot="hero-fade"]')] as HTMLElement[]
+    expect(fades).toHaveLength(2)
+    expect(fades[0].className).toContain('dark:hidden')
+    expect(fades[0].style.background).toContain('13, 19, 34')
+    expect(fades[1].className).toContain('hidden')
+    expect(fades[1].className).toContain('dark:block')
+    expect(fades[1].style.background).toContain('11, 14, 21')
+    for (const f of fades) expect(f.className).toContain('min-[601px]')
+  })
+
+  it('heroPhoto alone still pads the words under its clear band, and heroLook takes that padding off', () => {
+    expect(draw({ photo: true })).toContain('pt-[calc(var(--hero-photo-band)+28px)]')
+    expect(draw({ look: true, photo: true })).not.toContain('pt-[calc(var(--hero-photo-band)+28px)]')
+  })
 })
