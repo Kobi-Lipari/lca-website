@@ -37,3 +37,7 @@ export const HERO_LOOK_FADE_DARK = 'linear-gradient(180deg, rgba(11,14,21,0.12) 
 
 /** heroLook's photo with heroPhoto off: dimmed a little less than today's 0.6 from 601 pixels, and on a phone the crop down to the boards, undimmed, under the fade. */
 export const HERO_LOOK_ALONE_PHOTO = 'max-[600px]:object-[50%_78%] min-[601px]:[filter:brightness(0.72)_saturate(1)]'
+
+/** The words these add. They need the association's approval before any of them ships. */
+export const TRUST_SIDE_WORDS = { next: 'Next event', register: 'Register', find: 'Find a club near you', go: 'Clubs' } as const
+

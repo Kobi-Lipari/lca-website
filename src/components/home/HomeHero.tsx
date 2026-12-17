@@ -5,7 +5,7 @@
 // rung has exactly one primary action. A partner event never gets a Register
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
-import { useMemo, useState, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,7 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
-import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustFigures } from '@/components/home/trustFigures'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustVariant } from '@/components/home/TrustSide'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'; import { HERO_LOOK_ALONE_PHOTO, HERO_LOOK_BAND, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
@@ -257,6 +257,8 @@ export interface HomeTopProps {
   lighter?: boolean
   /** heroLook: the Community and energetic words, type, photo and buttons. */
   look?: boolean
+  /** A wide layout of the trust line to compare (split, picker or centered), read from the page's address only while heroLook is on. */
+  trustVariant?: TrustVariant
   /** heroPhoto: the lighter photo treatment, and the clear band above the words on a phone. */
   photo?: boolean
 }
@@ -267,7 +269,7 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, look = false, photo = false, trustVariant }: HomeTopProps) {
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
@@ -345,9 +347,16 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
       </div>
-      {trust}
+      {trustVariant && isValidElement(trust) ? cloneElement(trust as ReactElement<{ variant?: TrustVariant; event?: UnifiedTournament | null }>, { variant: trustVariant, event }) : trust}
     </section>
   )
+}
+
+/** The trust line layout named in the address (?trust=split, picker or centered), and only while heroLook is on, so the page as it ships never reads it. */
+function trustOption(): TrustVariant | undefined {
+  if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
+  const v = new URLSearchParams(window.location.search).get('trust')
+  return v === 'split' || v === 'picker' || v === 'centered' ? v : undefined
 }
 
 /**
@@ -357,7 +366,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustVariant={trustOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
