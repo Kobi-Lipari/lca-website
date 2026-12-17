@@ -273,6 +273,8 @@ test.describe('the Mail archive page', () => {
     await page.getByRole('button', { name: 'Search' }).click()
     await expect(page.getByText('6 messages, page 1 of 1.')).toBeVisible()
     await page.getByRole('button', { name: 'Clear filters' }).click()
+    // Wait for the cleared list before typing: the clear's own refresh would otherwise reset the field after it is filled.
+    await expect(page.getByText('60 messages, page 1 of 3.')).toBeVisible()
     await page.getByLabel('Words in the subject or the text').fill('PARKING')
     await page.getByRole('button', { name: 'Search' }).click()
     await expect(page.getByText('10 messages, page 1 of 1.')).toBeVisible()

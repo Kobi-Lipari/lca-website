@@ -80,6 +80,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
       mailOnePage: false,
       mailRequestsTab: false,
+      // Held off here since the switch-on of the mail archive: these cases are Admin's pages and tools without its row and link.
+      // The archive's own reach is in test/unit/mail-archive-config.test.ts and the Your tools tests.
+      mailArchive: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome.
       newNav: false,
       // Held off here: the copy is Admin's club page from before the new club pages, which newClubs now turns on.
