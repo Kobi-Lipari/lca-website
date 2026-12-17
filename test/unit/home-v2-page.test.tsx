@@ -12,7 +12,8 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 const state = vi.hoisted(() => ({ features: {} as Record<string, boolean> }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  state.features = { ...real.DECLARED_SWITCHES }
+  // heroLook and heroPhoto ship on; these cases are the page's top as it was before them, so both are held off here.
+  state.features = { ...real.DECLARED_SWITCHES, heroLook: false, heroPhoto: false }
   return { ...real, FEATURES: state.features }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
@@ -28,7 +29,7 @@ import { NewHome } from '@/components/home/NewHome'
 import { DECLARED_SWITCHES, HOME_V2_PART_KEYS, applyFlagOverrides, homeV2Parts, type Features } from '@/lib/features'
 
 // The fuller homepage is read here; the lighter one (homeLighter, on in the app) is read in home-lighter.test.tsx.
-const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false, homeLighter: false, navyFamily: false } as Features
+const REAL_OFF = { ...DECLARED_SWITCHES, heroLook: false, heroPhoto: false, homeV2: false, homeLighter: false, navyFamily: false } as Features
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 const EVENT = (id: string, n: number) => ({ id, name: `Fixture open ${id}`, source: 'lca', start_date: day(n), end_date: day(n), city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1 })
 const CHAMPION = (year: number) => ({ id: `c${year}`, year, title: 'Louisiana State Champion', champion: `Sample Champion ${year}`, notes: null, tournament_id: null, tournament_name: null, kind: 'state', photo_url: null })

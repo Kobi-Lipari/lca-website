@@ -15,7 +15,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
-    FEATURES: Object.defineProperties({ ...real.FEATURES }, {
+    // heroLook and heroPhoto ship on; these cases are the page's top as it was before them, so both are held off here.
+    FEATURES: Object.defineProperties({ ...real.FEATURES, heroLook: false, heroPhoto: false }, {
       homeLighter: { get: () => flags.homeLighter, enumerable: true },
       homeTopV2: { get: () => flags.homeTopV2, enumerable: true },
       homeTrustLine: { get: () => flags.homeTrustLine, enumerable: true },

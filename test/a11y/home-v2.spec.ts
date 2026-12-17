@@ -43,7 +43,7 @@ async function openHome(page: Page, width: number, scheme: 'light' | 'dark'): Pr
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
   await page.setViewportSize({ width, height: width < 601 ? 844 : 900 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your next game is closer than you think.' })).toBeVisible()
   // The lists load after the first draw: wait for the band that comes last, then the fonts.
   await expect(page.getByRole('heading', { level: 2, name: 'Join the Louisiana Chess Association' })).toBeAttached({ timeout: 15000 }).catch(() => undefined)
   await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined)
@@ -80,7 +80,7 @@ test.describe('the whole new homepage', () => {
           Array.from(document.querySelectorAll('main h1, main h2')).map((h) => ({ text: (h.textContent ?? '').trim(), top: h.getBoundingClientRect().top + window.scrollY })),
         )
         const at = (re: RegExp) => order.findIndex((h) => re.test(h.text))
-        const wanted = [/Find your next game/, /Coming up|Nothing on the calendar/, /Where do you want to start/, /clubs, from|^\d+\+? clubs|Clubs/, /State champions/, /Join the Louisiana Chess Association/]
+        const wanted = [/Your next game is closer than you think/, /Coming up|Nothing on the calendar/, /Where do you want to start/, /clubs, from|^\d+\+? clubs|Clubs/, /State champions/, /Join the Louisiana Chess Association/]
         const places = wanted.map(at)
         expect(places.filter((i) => i < 0), `sections missing: ${order.map((o) => o.text).join(' | ')}`).toEqual([])
         expect([...places].sort((a, b) => a - b)).toEqual(places)
