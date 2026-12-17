@@ -18,16 +18,16 @@ import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
 const TIERS = [
   { name: 'Adult', price: MEMBERSHIP_TIER_PRICES.adult },
   { name: 'Scholastic', price: MEMBERSHIP_TIER_PRICES.scholastic },
-  { name: 'Family', price: MEMBERSHIP_TIER_PRICES.family },
   { name: 'Senior', price: MEMBERSHIP_TIER_PRICES.senior },
+  { name: 'Family', price: MEMBERSHIP_TIER_PRICES.family },
 ]
 
 /** The four prices in the order and words of spec 5.9. The prices are the checkout's own list. */
 const PRICE_LIST = [
   { name: 'Adult', who: '18 and up', price: MEMBERSHIP_TIER_PRICES.adult },
-  { name: 'Scholastic', who: 'Kindergarten to grade 12', price: MEMBERSHIP_TIER_PRICES.scholastic },
-  { name: 'Family', who: `You and up to ${FAMILY_MEMBERSHIP_CHILDREN} children`, price: MEMBERSHIP_TIER_PRICES.family },
+  { name: 'Scholastic', who: 'Kindergarten through grade 12', price: MEMBERSHIP_TIER_PRICES.scholastic },
   { name: 'Senior', who: '65 and up', price: MEMBERSHIP_TIER_PRICES.senior },
+  { name: 'Family', who: `You and up to ${FAMILY_MEMBERSHIP_CHILDREN} children`, price: MEMBERSHIP_TIER_PRICES.family },
 ]
 
 /** The compact membership band (spec 5.9, homeMembershipV2): six benefits, the ruled price list, Join LCA and Renew. No card, no discounts. */

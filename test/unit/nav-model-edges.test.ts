@@ -132,7 +132,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'News', off: '/news' },
     { label: 'Membership', off: '/membership' },
     { label: 'About', off: null },
-    { label: 'Scoresheet Scanner', off: '/scanner' },
+    { label: 'Scoresheet scanner', off: '/scanner' },
     { label: 'This weekend', off: '/tournaments?when=weekend', opens: 'newTournaments' },
     { label: 'Calendar', off: '/tournaments?view=calendar', opens: 'newTournaments' },
     { label: 'Results', off: '/results', opens: 'newNews' },
@@ -142,16 +142,16 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'About LCA', off: '/about' },
     // Governance, the More menu's one governance row, opens the first page (decision 121).
     { label: 'Governance', off: '/governance/board', moves: ['newAbout', '/about/board'] },
-    { label: 'Board & Regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
-    { label: 'Bylaws & Rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
+    { label: 'Board and regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
+    { label: 'Bylaws and rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
     { label: 'Minutes', off: '/governance/minutes', moves: ['newAbout', '/about/minutes'] },
-    { label: 'Annual Meeting', off: '/meeting' },
-    { label: 'State Champions', off: '/champions', moves: ['newNews', '/about/champions'] },
+    { label: 'Annual meeting', off: '/meeting' },
+    { label: 'State champions', off: '/champions', moves: ['newNews', '/about/champions'] },
     { label: 'Contact', off: '/contact' },
     { label: 'LCA on Facebook ↗', off: 'https://www.facebook.com/LouisianaChessAssociation' },
     { label: 'LouisianaChess@gmail.com', off: 'mailto:LouisianaChess@gmail.com' },
-    { label: 'Membership Help', off: '/contact?subject=membership' },
-    { label: 'Website Help', off: '/support' },
+    { label: 'Membership help', off: '/contact?subject=membership' },
+    { label: 'Website help', off: '/support' },
     { label: 'Search', off: '/search', opens: 'siteSearch' },
     { label: 'Donate', off: null, moves: ['newMembership', '/give'] },
     { label: 'Log in', off: '/login' },
@@ -257,7 +257,7 @@ describe('each page under one section', () => {
           expect(sectionFor(pathOf(href)), `${row.entry} at ${href}`).toBe(owner)
         }
       }
-      // The More menu holds every page of the About section, the Scoresheet Scanner (decision 113), which Tournaments owns, Website Help, which no section owns, and Donate, its
+      // The More menu holds every page of the About section, the Scoresheet scanner (decision 113), which Tournaments owns, Website help, which no section owns, and Donate, its
       // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
       // About's then either.
       expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
@@ -306,12 +306,12 @@ describe('no row opens a page src/App.tsx lacks', () => {
     expect(early, `the a11y-on build opens ${early.join(', ')}, which src/App.tsx has no route for: leave the switch out of that build until its pages exist`).toEqual([])
     const needs = (Object.entries(SWITCH_NEEDS) as Array<[FeatureName, readonly string[]]>).flatMap(([name, paths]) => (switchOn(name, on) ? paths : []))
     expect(needs.filter((path) => !APP_ROUTES.has(path))).toEqual([])
-    // The a11y-off build turns off again the three switches decision 117 wrote on, and reads every other one as
-    // written, so its chrome is off while the site's is on.
+    // The a11y-off build turns off again the three switches decision 117 wrote on and the one Email page's two, and
+    // reads every other one as written, so its chrome is off while the site's is on.
     const off = applyFlagOverrides(FEATURES, 'a11y', variant('a11y-off').flags)
     // The new homepage's parts follow the new look (homeV2Parts), so they go back to how they are declared (off) with it.
     const parts = Object.fromEntries(HOME_V2_PART_KEYS.map((key) => [key, DECLARED_SWITCHES[key]]))
-    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, ...parts })
+    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, mailOnePage: false, mailRequestsTab: false, ...parts })
     expect([chromeOn(off), chromeOn(FEATURES)]).toEqual([false, true])
   })
 })

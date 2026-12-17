@@ -6,11 +6,15 @@
 // pictures that hold their box, and Load 10 more. Made-up posts throughout.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CategoryChips } from '../../src/areas/events/components/CategoryChips'
 import { LatestList } from '../../src/areas/events/components/LatestList'
 import { SourceFilter } from '../../src/areas/events/components/SourceFilter'
 import { ROWS } from './news-fixtures'
+
+// The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T18:00:00Z')) })
+afterEach(() => { vi.useRealTimers() })
 
 afterEach(cleanup)
 
@@ -25,14 +29,14 @@ describe('the list', () => {
     list()
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['October 2026', 'September 2026', 'August 2026'])
     const dates = [...document.querySelectorAll('time')].map((t) => t.textContent)
-    expect(dates).toEqual(['Thu, Oct 1, 2026', 'Mon, Sep 28, 2026', 'Sun, Aug 30, 2026'])
+    expect(dates).toEqual(['Thu, Oct 1', 'Mon, Sep 28', 'Sun, Aug 30'])
     expect(dates.every((d) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), /.test(d ?? ''))).toBe(true)
   })
 
   it('shows the one pin above the list with its last day in words, and the pin is not read twice', () => {
     list({ pinned: ROWS.pinned as never })
     const pinned = screen.getByRole('list', { name: 'Pinned' })
-    expect(within(pinned).getByText('Pinned until Sun, Oct 11, 2026')).toBeTruthy()
+    expect(within(pinned).getByText('Pinned until Sun, Oct 11')).toBeTruthy()
     expect(within(pinned).getByRole('link', { name: 'The annual meeting moves online' }).getAttribute('href')).toBe('/news/annual-meeting-online')
   })
 

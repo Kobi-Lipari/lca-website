@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
+  Award, Building2, Crown, FileText, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -68,7 +68,7 @@ import {
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
-import { canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
+import { canAccessAdmin, holdsMailArchiveSeat, holdsPresidentSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
 import { LIST_MAILERS_ONLY } from '@domain/mail/senders'
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers, type MemberDeleteRefusal, type MemberDeleteRequest } from '@domain/membership/memberDelete'
 import { FEATURES } from '@/lib/features'
@@ -97,7 +97,7 @@ import { useSiteSwitch } from '@/lib/siteSettings'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'newsletter' | 'announcements' | 'meeting' | 'support'
+  | 'news' | 'email' | 'newsletter' | 'mail-archive' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 /** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
@@ -105,6 +105,9 @@ const EMAIL_LABEL = FEATURES.mailOnePage ? 'Email' : 'Group email'
 
 /** The newsletter's own page, which has its own address (/admin/newsletter); a row of the list that opens it, with its page on. */
 const NEWSLETTER_ROW: { id: AdminSection; label: string; icon: LucideIcon }[] = FEATURES.mailPage ? [{ id: 'newsletter', label: 'Newsletter', icon: Send }] : []
+
+/** The mail archive's row, which has an address of its own (/admin/mail-archive); added to Communications with mailArchive on, for who may read it. */
+const MAIL_ARCHIVE_ROW = { id: 'mail-archive' as AdminSection, label: 'Mail archive', icon: FileText }
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
@@ -205,12 +208,19 @@ export function AdminPage() {
   // With adminHome on, Admin is the grouped sidebar with a home, Needs attention and Site; the media manager's and the
   // President seat's one-section Admin keeps today's frame.
   const homeMode = FEATURES.adminHome && !asMediaManager && !presidentOutside
+  // The mail archive is for an LCA admin and the holders of the President and Treasurer seats (the server's requireMailArchiveReader).
+  const archiveRow = FEATURES.mailArchive && (role === 'lca_admin' || holdsMailArchiveSeat(seats))
+  const groupsWithArchive = archiveRow
+    ? groups.some((g) => g.label === 'Communications')
+      ? groups.map((g) => (g.label === 'Communications' ? { ...g, items: [...g.items, MAIL_ARCHIVE_ROW] } : g))
+      : [...groups, { label: 'Communications', items: [MAIL_ARCHIVE_ROW] }]
+    : groups
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
-    : groups.flatMap((g) => g.items).find((s) => s.id === section)
+    : groupsWithArchive.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
   // With mailOnePage on, the mail section is the one Email page, which has its own address.
@@ -282,7 +292,7 @@ export function AdminPage() {
           >
             {/* The refused observer's picker names the address shown, so every real section stays a change. */}
             {observerRefused && <option value="email" disabled>Group email</option>}
-            {groups.map((g) => (
+            {groupsWithArchive.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.items.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </optgroup>
@@ -292,7 +302,7 @@ export function AdminPage() {
 
         {!homeMode && <nav aria-label="Admin sections" className="hidden lg:block">
           <div className="sticky top-6 space-y-5">
-            {groups.map((g) => (
+            {groupsWithArchive.map((g) => (
               <div key={g.label}>
                 <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</p>
                 <ul className="space-y-0.5">
@@ -800,6 +810,11 @@ function TournamentsSection() {
           onClubChange={viewOnly ? undefined : handleClubChange}
           savingId={savingId}
         />
+      )}
+      {role === 'lca_admin' && !viewOnly && (
+        <p className="mt-6 text-sm">
+          <Link to="/admin/payments" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Card payments to check</Link>
+        </p>
       )}
     </>
   )

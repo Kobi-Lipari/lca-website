@@ -1,0 +1,37 @@
+# workers/mail-archive/wrangler.toml
+#
+# The mail archive Worker. Cloudflare Email Routing hands it each message that arrives at an @louisianachess.org
+# address; it keeps the original, files a row about it for the site's Mail archive page, and passes the message on to the
+# people it went to before, so nothing changes in anyone's inbox.
+#
+# Deployed by .github/workflows/deploy-mail-archive.yml when a change to it merges to main, after the migration that
+# creates its tables has run and with its bucket made if it was missing (steps in docs/runbook.md, "Starting the mail
+# archive"). A Worker that is not yet the target of any Email Routing rule does nothing, so deploying it first is safe;
+# the routing change is made by a person, in the Cloudflare dashboard, last.
+#
+# Size guard: the "Total Upload" line of
+#   npx wrangler deploy --dry-run --outdir <scratch> --config workers/mail-archive/wrangler.toml
+# stays under 400 KiB, gzip 120 KiB. The mail parser (postal-mime) is most of it. Checked by hand at each change.
+name = "lca-mail-archive"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+
+# The site's database, for the archive's rows (mail_archive) and the list of where each address goes
+# (mail_archive_routes). Migration 0111 must be applied before this Worker is deployed.
+[[d1_databases]]
+binding = "DB"
+database_name = "lca-db"
+database_id = "e891b93f-e7fe-48d0-9afc-8570d805ef08"
+
+# The archive's own private bucket, holding mail/YYYY/MM/<id>.eml. The deploy workflow creates it when it is missing; if it
+# cannot, create it by hand (runbook), or this Worker will not deploy.
+# Nothing in it is public: no custom domain and no public access on the bucket. The site reads it through its own binding.
+[[r2_buckets]]
+binding = "MAIL_ARCHIVE"
+bucket_name = "lca-mail-archive"
+
+[vars]
+# Every message is also passed on to this shared inbox, whatever its route says, so no message is only ever in one
+# person's box. It must be a verified destination address in Email Routing. The same address as CONTACT_EMAIL in the
+# site's wrangler.toml; change it here if the shared inbox moves.
+SHARED_INBOX = "louisianachess@gmail.com"

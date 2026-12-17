@@ -44,6 +44,9 @@ const { ClubListingPage } = await import('@/pages/ClubListingPage')
 let answer: ClubPageResponse = restAnswer()
 const asked: string[] = []
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   Object.assign(flags, { newClubs: true, newLook: true, newNav: false, clubKeepers: false })
   answer = restAnswer()
   asked.length = 0
@@ -57,6 +60,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -98,8 +102,8 @@ describe('News', () => {
     const page = await draw()
     const rows = [...page.querySelectorAll<HTMLElement>('#news [data-slot="club-news"]')]
     expect(rows.map((row) => [...row.children].map((el) => el.textContent))).toEqual([
-      ['Example results are in', 'Sat, Nov 14, 2026', NEWS[0].excerpt],
-      ['Two more clocks needed', 'Tue, Nov 3, 2026', NEWS[1].excerpt],
+      ['Example results are in', 'Sat, Nov 14', NEWS[0].excerpt],
+      ['Two more clocks needed', 'Tue, Nov 3', NEWS[1].excerpt],
     ])
     expect(rows.map((row) => row.querySelector('h3')?.tagName)).toEqual(['H3', 'H3'])
     // No line about the site's own news, no author the answer does not carry, and no link of its own.
@@ -239,7 +243,8 @@ describe('the bare club', () => {
     // Contact (WS09 step 26) adds its nav link, Help, Close help and Send message; WS09 checkpoint X's review put two
     // question marks where Help and Close help stood, and the answer to its choice 5 brought Help and Close help back.
     // Moved at WS09 step 28: Suggest an update adds its two ways in, under the told line and beside Contact.
-    expect(controls).toHaveLength(13)
+    // Moved by folding the phone's club bar into the cover: Directions, to the club's first place, joins Contact the club and Share there.
+    expect(controls).toHaveLength(14)
     expect(wordsOf(page)).not.toMatch(/No events|No news|not listed|Schedule/i)
   })
 })

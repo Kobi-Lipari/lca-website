@@ -119,7 +119,7 @@ describe('My region draws no weekly claims', () => {
 
   it('names no day of its own: the one full date is the server\'s next check, and each month is the server\'s stamp', async () => {
     const words = await draw()
-    const dates = [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}, \d{4}\b/g)].map((m) => m[0])
+    const dates = [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}(?:, \d{4})?\b/g)].map((m) => m[0])
     expect(dates).toEqual(['Mon, Dec 7, 2026'])
     const months = [...words.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}\b/g)].map((m) => m[0])
     expect(months).toEqual(['Nov 2026'])
@@ -219,10 +219,10 @@ describe('a club in My region draws no weekly claims', () => {
   it('shows as full dates only the event\'s and the news post\'s, each with its weekday, and as a month only the stamp of its last check', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
-    const fullDates = (words: string) => [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}, \d{4}\b/g)].map((m) => m[0])
+    const fullDates = (words: string) => [...words.matchAll(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, [A-Z][a-z]{2} \d{1,2}(?:, \d{4})?\b/g)].map((m) => m[0])
     const months = (words: string) => [...words.matchAll(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}\b/g)].map((m) => m[0])
     let words = await drawClub('events')
-    expect(fullDates(words)).toEqual(['Sat, Dec 5, 2026'])
+    expect(fullDates(words)).toEqual(['Sat, Dec 5'])
     expect(months(words)).toEqual(['Nov 2026'])
     expect(words).toContain('Example City · Bayou Region · Checked Nov 2026')
     cleanup()
@@ -248,7 +248,7 @@ describe('a club in My region draws no weekly claims', () => {
       expect(text, file).not.toMatch(/new Date\(|Intl\.DateTimeFormat|toLocale(?:Date|Time)?String|getDay\(|nextCheck/)
       expect(text, file).not.toMatch(/\b(?:Tonight|Meets today|calendar|timetable)\b/i)
     }
-    for (const file of CLUB_FILES.slice(1)) expect(code(file), file).toContain('formatDate(')
+    for (const file of CLUB_FILES.slice(1)) expect(code(file), file).toMatch(/format(Event)?Dates?\(/)
   })
 })
 
@@ -259,7 +259,7 @@ const PAGE_FILES = [
   'src/areas/clubs/components/PagePreview.tsx', 'src/areas/clubs/clubPage.ts', 'src/pages/ClubListingPage.tsx',
 ]
 const PAGE_STATEMENT = 'Every Tuesday at 7:00 PM, and tonight too'
-const PAGE_TOLD = 'Last checked November 2026'
+const PAGE_TOLD = 'Last checked Nov 2026'
 const PAGE_ANSWER: ClubPageResponse = {
   club: { id: 'c-two', slug: 'example-chess-club', name: 'Example Chess Club', city: 'Example City', region: 'Bayou Region', color: '#1a2744', logo: null },
   sections: ['about', 'when_and_where', 'contact'],
@@ -292,8 +292,8 @@ describe('the new club page draws no weekly claims', () => {
       const words = drawPage()
       expect(document.querySelector('blockquote')?.textContent, at).toBe(PAGE_STATEMENT)
       expect(screen.getByText(PAGE_TOLD)).toBeTruthy()
-      // The club's own words stay as it wrote them, on the cover and in the quote, and its note too.
-      expect(screen.getAllByText(PAGE_STATEMENT)).toHaveLength(2)
+      // The club's own words stay as it wrote them, said once, in the quote, and its note too.
+      expect(screen.getAllByText(PAGE_STATEMENT)).toHaveLength(1)
       expect(screen.getByText('Come at 6:45 PM on a first visit.')).toBeTruthy()
       expect(words, at).not.toMatch(/\b(?:tonight|meets today|meeting today|meeting tonight|next meeting|meets next|this week|next week)\b/i)
       expect(words, at).not.toMatch(/\bChecked\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}\b/)

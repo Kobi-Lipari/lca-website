@@ -16,7 +16,7 @@
 //   go to the ends, Esc closes it and gives the focus back to the button,
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
-// - the About menu's rows in their groups (Governance and Scoresheet Scanner,
+// - the About menu's rows in their groups (Governance and Scoresheet scanner,
 //   then Get in Touch, Support LCA and Follow LCA under their headings, each
 //   list named by its heading), LCA on Facebook ↗ last, from src/lib/nav.ts,
 //   with newAbout and newNews off and on, Donate the Support LCA group's one
@@ -39,7 +39,8 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { FACEBOOK_URL, YOU_ARE_HERE, myLcaRows, type MyLcaPerson } from '@/lib/nav'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
+// mailOnePage ships on and is held off here, so the menus are read with the role rows they have with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -193,7 +194,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['Governance', 'Scoresheet Scanner', 'Contact', 'Website Help', 'Donate', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['Governance', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -289,20 +290,20 @@ describe('the About menu\'s rows', () => {
     const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
       ['Governance', moved],
-      ['Scoresheet Scanner', '/scanner'],
+      ['Scoresheet scanner', '/scanner'],
       ['Contact', '/contact'],
-      ['Website Help', '/support'],
+      ['Website help', '/support'],
       ['LCA on Facebook ↗', FACEBOOK_URL],
     ])
     // Each group after the first under its heading, which names its list; the first has none.
     expect(groups).toEqual([
-      [null, ['Governance', 'Scoresheet Scanner']],
-      ['Get in Touch', ['Contact', 'Website Help']],
+      [null, ['Governance', 'Scoresheet scanner']],
+      ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate']],
       ['Follow LCA', ['LCA on Facebook ↗']],
     ])
-    // The rows About LCA, Annual Meeting and State Champions are the governance pages' tabs, not the menu's (decision 123).
-    for (const name of ['About LCA', 'Annual Meeting', 'State Champions']) expect(rows.map(([words]) => words), name).not.toContain(name)
+    // The rows About LCA, Annual meeting and State champions are the governance pages' tabs, not the menu's (decision 123).
+    for (const name of ['About LCA', 'Annual meeting', 'State champions']) expect(rows.map(([words]) => words), name).not.toContain(name)
     // Donate opens the donation dialog, a button, the one among the rows (decision 68).
     expect(buttons).toEqual(['Donate'])
     expect(footer.getAttribute('target')).toBe('_blank')
@@ -315,12 +316,12 @@ describe('the About menu\'s rows', () => {
     ['/governance/board', 'Governance'],
     ['/governance/bylaws', 'Governance'],
     ['/governance/minutes', 'Governance'],
-    ['/scanner', 'Scoresheet Scanner'],
+    ['/scanner', 'Scoresheet scanner'],
     ['/meeting', 'Governance'],
     ['/champions', 'Governance'],
     ['/contact', 'Contact'],
-    // Website Help, in the Get in Touch group since the chrome design review that followed decision 118.
-    ['/support', 'Website Help'],
+    // Website help, in the Get in Touch group since the chrome design review that followed decision 118.
+    ['/support', 'Website help'],
     // In any letter case, as the router reads the address, since WS02 step 8.
     ['/Governance/Minutes', 'Governance'],
     ['/CHAMPIONS', 'Governance'],

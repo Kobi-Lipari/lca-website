@@ -12,7 +12,8 @@ import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
 import { StatusBadge } from '@/components/StatusBadge'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { submitContact } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { GOLD_BUTTON } from '@/lib/brand'
@@ -128,7 +129,7 @@ function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; load
 
 /** `afterBring` is drawn under the packing list: the page puts the notation kit's line there. */
 export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {}) {
-  usePageTitle('Scholastic chess')
+  usePageMeta('scholastic')
   const [events, setEvents] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
   const [champions, setChampions] = useState<ApiChampion[]>([])
@@ -145,8 +146,8 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
   return (
     <div data-page="scholastic" className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
       <header className="pt-10 pb-2">
-        <h1 className="text-5xl font-extrabold text-ink">Scholastic chess</h1>
-        <p className="mt-2 text-xl text-ink-muted">For parents of K-12 players</p>
+        <h1 className="text-5xl font-extrabold text-ink">{PAGES.scholastic.name}</h1>
+        <p className="mt-2 text-xl text-ink-muted">For parents of players in kindergarten through grade 12</p>
         <nav aria-label="On this page" className="mt-5">
           <ul className="flex flex-wrap gap-2">
             {JUMPS.map(([id, label]) => (

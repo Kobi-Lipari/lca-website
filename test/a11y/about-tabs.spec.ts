@@ -10,10 +10,10 @@ import { expect, openDrawn, test } from './support'
 const ON = 'a11y-on'
 const TABS = [
   { route: '/about', name: 'About' },
-  { route: '/about/board', name: 'Board & regions' },
-  { route: '/about/bylaws', name: 'Bylaws & rules' },
+  { route: '/about/board', name: 'Board and regions' },
+  { route: '/about/bylaws', name: 'Bylaws and rules' },
   { route: '/about/minutes', name: 'Minutes' },
-  { route: '/about/champions', name: 'Champions' },
+  { route: '/about/champions', name: 'State champions' },
 ] as const
 
 test.use({ reducedMotion: 'reduce' })

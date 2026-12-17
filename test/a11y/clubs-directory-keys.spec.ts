@@ -75,7 +75,7 @@ async function openDirectory(page: Page, withMap = true, clubs: ReadonlyArray<Re
   await page.route('**/api/clubs', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ clubs }) }))
   if (withMap) await page.addInitScript((flag) => { (window as unknown as Record<string, unknown>)[flag] = true }, STAND_IN_FLAG)
   await openDrawn(page, '/clubs', [
-    page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }),
     page.getByRole('link', { name: /^Example Bishops Club/ }),
   ])
   await page.evaluate(() => document.fonts.ready)
@@ -451,7 +451,7 @@ test.describe('the phone\'s sheet (WS09 step 35)', () => {
     onlyClubs(testInfo)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page, false)
-    await expect(page.getByText('The map is not shown here. Every club is in the list.', { exact: true })).toBeVisible()
+    await expect(page.getByText('There is no map on this page. Every club is in the list below.', { exact: true })).toBeVisible()
     await expect(sheet(page)).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Skip to the list' })).toHaveCount(0)
     expect(await cards(page).count()).toBe(6)
@@ -482,7 +482,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }] a
       const at = new URL(page.url())
       expect(`${at.pathname}${at.search}`).toBe(address)
       await page.goBack()
-      await expect(page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Clubs', exact: true })).toBeVisible()
     }
   })
 }

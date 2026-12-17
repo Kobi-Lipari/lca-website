@@ -29,6 +29,13 @@ export interface Env {
    */
   SCANS?: R2Bucket
   /**
+   * R2 bucket holding the mail archive's original messages, mail/YYYY/MM/<id>.eml, written by the lca-mail-archive Worker
+   * (workers/mail-archive) and read by the Mail archive page's routes. Bound in wrangler.toml as MAIL_ARCHIVE, to
+   * lca-mail-archive, once the bucket exists (held until then, as SCANS is). Optional so a site without the binding answers
+   * the archive's routes with a clear 503 instead of failing.
+   */
+  MAIL_ARCHIVE?: R2Bucket
+  /**
    * Key for the vision model behind the scoresheet scanner. A Cloudflare
    * secret in production and a line in .dev.vars locally. Optional so a
    * deployment without it serves a clear 503 from /api/scan instead of
@@ -71,6 +78,12 @@ export interface Env {
    * before the first public form goes on. Without it every form that checks refuses in words.
    */
   TURNSTILE_SECRET_KEY?: string
+  /**
+   * The spam check's public site key, the same value the page is built with. Here it is the switch for the Contact
+   * and Website help forms (functions/utils/spamCheck.ts, verifyFormSpamCheck): while it is empty or unset those two
+   * endpoints do not ask for a token; once it is set they do, and TURNSTILE_SECRET_KEY must be set beside it.
+   */
+  VITE_TURNSTILE_SITE_KEY?: string
 }
 
 export interface MemberRow {

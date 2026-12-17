@@ -63,7 +63,6 @@ import {
 } from '@/areas/clubs/clubPage'
 import { AuthorLine } from '@/areas/clubs/components/AuthorLine'
 import { ClubAbout } from '@/areas/clubs/components/ClubAbout'
-import { ClubBar } from '@/areas/clubs/components/ClubBar'
 import { ClubCover } from '@/areas/clubs/components/ClubCover'
 import { ClubEvents } from '@/areas/clubs/components/ClubEvents'
 import { ClubFootLine } from '@/areas/clubs/components/ClubFootLine'
@@ -130,7 +129,7 @@ export function ClubPage({ address }: { address: string }) {
 
   const title = answer
     ? clubPageTitle(answer.club.name, answer.club.city)
-    : failed === 'not-found' ? `Club not found · ${SITE_NAME}` : `Club · ${SITE_NAME}`
+    : failed === 'not-found' ? `Club not found | ${SITE_NAME}` : `Club | ${SITE_NAME}`
   useEffect(() => {
     const before = document.title
     document.title = title
@@ -165,27 +164,32 @@ export function ClubPage({ address }: { address: string }) {
 
   // Before the club: one status from the first render, which says Loading and
   // then, in its place, why no club came, so a screen reader hears it.
+  // The page stands tall from the first draw, so the footer is below the first screen and the club arriving moves
+  // nothing in view: a cover's height of colour where the cover will be, and the status under it.
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
-      {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
-      {failed && (
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold text-ink outline-none">
-          {failed === 'not-found' ? 'Club not found' : 'This club\'s page did not load'}
-        </h1>
-      )}
-      <p role="status" className={cn('mt-2', failed ? 'text-ink' : 'text-ink-muted')}>{STATUS[failed ?? 'loading']}</p>
-      {failed && (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-          {failed === 'error' && (
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} className={cn(CONTROL, 'bg-ink text-ground hover:opacity-90')}>
-              Try again
-            </button>
-          )}
-          <Link to="/clubs" className={WORD_LINK}>
-            <ArrowLeft aria-hidden="true" className="size-4" /> Back to clubs
-          </Link>
-        </div>
-      )}
+    <div className={cn(!failed && 'min-h-svh')}>
+      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className="h-[200px] bg-surface-2 min-[768px]:h-[260px]" />}
+      <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
+        {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
+        {failed && (
+          <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold text-ink outline-none">
+            {failed === 'not-found' ? 'Club not found' : 'This club\'s page did not load'}
+          </h1>
+        )}
+        <p role="status" className={cn('mt-2', failed ? 'text-ink' : 'text-ink-muted')}>{STATUS[failed ?? 'loading']}</p>
+        {failed && (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            {failed === 'error' && (
+              <button type="button" onClick={() => setAttempt((n) => n + 1)} className={cn(CONTROL, 'bg-ink text-ground hover:opacity-90')}>
+                Try again
+              </button>
+            )}
+            <Link to="/clubs" className={WORD_LINK}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Back to clubs
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -254,7 +258,7 @@ export function ClubPageView({
         </nav>
         <ClubCover
           club={club} statement={answer.statement.text} photo={sections.includes('photos') ? photos[0] : null}
-          headingRef={headingRef} said={said.words} say={(words) => setSaid({ words, from: 'cover' })}
+          headingRef={headingRef} said={said.words} say={(words) => setSaid({ words, from: 'cover' })} place={pins[0] ?? null}
         />
         {keeper && (
           <div className="mt-6">
@@ -289,7 +293,6 @@ export function ClubPageView({
         {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} />}
         <ClubFootLine name={club.name} city={club.city} address={link} said={said} onCopy={() => { void copyFromFoot() }} />
       </div>
-      <ClubBar place={pins[0] ?? null} />
       {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} />}
       <SuggestUpdateHost from={suggestFrom} onClose={closeSuggest} clubName={club.name} address={club.slug} goesTo={answer.suggestion.goes_to} region={club.region} />
     </div>

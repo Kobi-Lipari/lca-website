@@ -62,11 +62,11 @@ const { visitor } = await import('./helpers/heritagePages')
 /** The six pages by address, with the heading each draws. */
 const HEADINGS: Record<string, string> = {
   '/about': 'About LCA',
-  '/governance/board': 'Board & regional leadership',
-  '/governance/bylaws': 'Bylaws & Rules',
-  '/governance/minutes': 'Meeting minutes',
-  '/meeting': 'Annual business meeting',
-  '/champions': 'State Champions',
+  '/governance/board': 'Board and regions',
+  '/governance/bylaws': 'Bylaws and rules',
+  '/governance/minutes': 'Minutes',
+  '/meeting': 'Annual meeting',
+  '/champions': 'State champions',
 }
 /** The old addresses that send a visitor to a heritage page. */
 const REDIRECTS: Record<string, string> = {
@@ -203,7 +203,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
   })
 
   it.each([
-    ['/contact', 'Contact us'],
+    ['/contact', 'Contact'],
     ['/donate/success', 'Thank you for your donation!'],
   ])('%s, not a heritage page, is drawn with no scope at all', async (path, name) => {
     const container = await site(path)
@@ -230,26 +230,26 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       fireEvent.click(link)
     })
-    await heading('Meeting minutes')
+    await heading('Minutes')
     expect(container.querySelector('[data-layout="heritage"]')).toBe(first)
 
     await act(async () => {
       navigate!('/champions')
     })
-    await heading('State Champions')
+    await heading('State champions')
     expect(container.querySelector('[data-layout="heritage"]')).toBe(first)
     expect(container.querySelectorAll('[data-layout="heritage"]')).toHaveLength(1)
 
     await act(async () => {
       navigate!('/contact')
     })
-    await heading('Contact us')
+    await heading('Contact')
     expect(container.querySelectorAll('[data-theme], [data-layout]')).toHaveLength(0)
 
     await act(async () => {
       navigate!('/meeting')
     })
-    const h1 = await heading('Annual business meeting')
+    const h1 = await heading('Annual meeting')
     const again = container.querySelector('[data-layout="heritage"]')
     expect(again).not.toBeNull()
     expect(again).not.toBe(first)

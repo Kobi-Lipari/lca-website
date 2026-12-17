@@ -4,6 +4,8 @@
 // checks them. Pure code, read by the form and by the endpoint, so both say
 // the same thing.
 
+import { EMAIL_ADDRESS } from '../format/emailAddress'
+
 export interface ManualEventInput {
   name: string
   start_date: string
@@ -79,7 +81,7 @@ export function validateManualEvent(
   if (!opt('organizer')) errors.organizer = 'Enter the organizer.'
   if (!link) errors.link = 'Enter the link to the event page.'
   else if (!isWebLink(link)) errors.link = 'Enter a link that starts with http:// or https://.'
-  if (contact && contact.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) errors.contact = 'Enter a valid email address, or a phone number or name.'
+  if (contact && contact.includes('@') && !EMAIL_ADDRESS.test(contact)) errors.contact = 'Enter a valid email address, or a phone number or name.'
   for (const k of Object.keys(MANUAL_LIMITS) as ManualEventField[]) {
     const v = k === 'name' ? name : k === 'state' ? state : text(r[k])
     if (v && v.length > MANUAL_LIMITS[k] && !errors[k]) errors[k] = `Use at most ${MANUAL_LIMITS[k]} characters.`

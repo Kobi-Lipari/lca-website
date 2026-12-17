@@ -11,15 +11,19 @@ import type { Env } from '../types'
 import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSettings'
 import { switchOn } from '../../domain/settings/siteSettings'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
+import { readNextMeeting } from '../utils/nextMeeting'
+import { readPageNotes } from '../utils/pageNotes'
 import { SETTINGS_TTL_MS, buildSwitch, currentValue, readSiteSettings } from '../utils/siteSettings'
-import { SITE_SETTINGS_ON } from '../utils/siteSettingsSwitch'
+import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON, SPONSORS_ON } from '../utils/siteSettingsSwitch'
+import { publicSponsors } from '../../domain/settings/sponsors'
+import { readSponsors } from '../utils/sponsors'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
   const settings = await readSiteSettings(context.env.DB)
-  const on = (name: 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram') => switchOn(name, buildSwitch(name), settings.stored[name])
+  const on = (name: 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram' | 'tournamentResults') => switchOn(name, buildSwitch(name), settings.stored[name])
   const perEvent = (name: 'eventDayCard' | 'live') => {
     if (!buildSwitch(name)) return { value: 'off', events: [] }
     const { value, events } = currentValue(settings, name)
@@ -30,8 +34,28 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     memberImport: on('memberImport'),
     feedStaleNote: on('feedStaleNote'),
     instagram: on('instagram'),
+    tournamentResults: on('tournamentResults'),
     eventDayCard: perEvent('eventDayCard'),
     live: perEvent('live'),
   }
+  if (GOVERNANCE_TIDY_ON) {
+    try {
+      answer.nextMeeting = (await readNextMeeting(context.env.DB))?.value ?? null
+    } catch (err) {
+      console.error('site settings: the next annual meeting could not be read', err)
+    }
+  }
+  if (SPONSORS_ON) {
+    // Only while at least one sponsor is active today; with none the answer is exactly what it was.
+    try {
+      const sponsors = publicSponsors((await readSponsors(context.env.DB))?.value ?? null)
+      if (sponsors) answer.sponsors = sponsors
+    } catch (err) {
+      console.error('site settings: the sponsors could not be read', err)
+    }
+  }
+  // The page notes, only once the owner has filled one; with none the answer is what it was before them.
+  const { notes } = await readPageNotes(context.env.DB)
+  if (Object.values(notes).some((text) => text !== '')) answer.pageNotes = notes
   return jsonResponse(answer, 200, { 'Cache-Control': `public, max-age=${SETTINGS_TTL_MS / 1000}` })
 }

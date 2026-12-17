@@ -30,7 +30,8 @@ import { Loader2, RotateCcw } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ApiError } from '@/lib/http'
 import { downscaleImage } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
@@ -63,10 +64,10 @@ import { PageStrip } from './PageStrip'
 import { TARGET } from './reviewClasses'
 
 export function NewScanner() {
-  usePageTitle(W.title)
+  usePageMeta('scanner')
   return (
     <div>
-      <PageHero title={W.title} subtitle={W.subtitle} trail={[{ label: 'Home', to: '/' }, { label: 'Scanner' }]} />
+      <PageHero title={PAGES.scanner.name} subtitle={W.subtitle} trail={pageTrail('scanner')} />
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">

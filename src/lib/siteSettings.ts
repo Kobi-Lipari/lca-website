@@ -8,13 +8,18 @@
 // the pages in step with it.
 import { useSyncExternalStore } from 'react'
 import { FEATURES } from '@/lib/features'
+import type { NextMeeting } from '@domain/settings/nextMeeting'
 import type { PublicSiteSettingsResponse } from '@domain/contracts/siteSettings'
+import type { PublicSponsors } from '@domain/settings/sponsors'
+import type { PageNoteName } from '@domain/settings/pageNotes'
 
 export type DrawnSwitch = 'repEvents' | 'memberImport' | 'feedStaleNote' | 'instagram'
 export type DrawnPerEvent = 'eventDayCard' | 'live'
 
 let settings: PublicSiteSettingsResponse | null = null
 let asked = false
+/** Whether the first read has finished, by an answer or by failing. */
+let settled = false
 const listeners = new Set<() => void>()
 
 const perEvent = (part: unknown): boolean => {
@@ -35,16 +40,19 @@ export function isSiteSettingsAnswer(answer: unknown): answer is PublicSiteSetti
 }
 
 function ask(): void {
-  if (asked || !FEATURES.siteSettings || typeof fetch !== 'function') return
+  if (asked || !(FEATURES.siteSettings || FEATURES.governanceTidy || FEATURES.sponsors) || typeof fetch !== 'function') return
   asked = true
+  const done = () => {
+    settled = true
+    for (const listener of listeners) listener()
+  }
   fetch('/api/site-settings')
     .then((r) => (r.ok ? (r.json() as Promise<unknown>) : null))
     .then((answer) => {
-      if (!isSiteSettingsAnswer(answer)) return
-      settings = answer
-      for (const listener of listeners) listener()
+      if (isSiteSettingsAnswer(answer)) settings = answer
+      done()
     })
-    .catch(() => undefined)
+    .catch(done)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -94,6 +102,20 @@ export function siteEventOn(name: DrawnPerEvent, tournamentId: string | null, re
   return tournamentId === null ? events.length > 0 : events.includes(tournamentId)
 }
 
+/**
+ * Whether the Results button on the new Tournaments page is shown. Unlike the other switches it starts off: until
+ * the settings are read, and when they cannot be, the button stays hidden (a saved answer from before the setting
+ * existed has no word for it, which also reads as off).
+ */
+export function resultsButtonOn(read: PublicSiteSettingsResponse | null): boolean {
+  return FEATURES.siteSettings && read?.tournamentResults === true
+}
+
+/** The Results button's setting, kept in step with Admin's Site settings. */
+export function useResultsButton(): boolean {
+  return resultsButtonOn(useSiteSettingsRead())
+}
+
 /** The settings as last read, re-drawing the component when they arrive. */
 export function useSiteSettingsRead(): PublicSiteSettingsResponse | null {
   return useSyncExternalStore(subscribe, snapshot, snapshot)
@@ -114,8 +136,58 @@ export function useSiteEventSetting(name: DrawnPerEvent, tournamentId: string | 
   return siteEventOn(name, tournamentId, useSiteSettingsRead())
 }
 
+const settledSnapshot = () => settled
+
+/**
+ * The next annual meeting (governanceTidy): 'loading' until the first read ends, then 'ready' with the meeting, or null
+ * when none is set, the answer has none, or it could not be read. Past meetings are the page's to ignore.
+ */
+export function useNextMeeting(): { state: 'loading' | 'ready'; meeting: NextMeeting | null } {
+  const read = useSiteSettingsRead()
+  const done = useSyncExternalStore(subscribe, settledSnapshot, settledSnapshot)
+  if (!FEATURES.governanceTidy) return { state: 'ready', meeting: null }
+  return { state: done ? 'ready' : 'loading', meeting: read?.nextMeeting ?? null }
+}
+
+/**
+ * The active sponsors and the panel's timings (sponsors), or null: while the switch is off, until the first read ends,
+ * when the answer has none (no sponsor is active) and when it could not be read. Then the panel is the event card alone.
+ */
+export function useSponsors(): PublicSponsors | null {
+  const read = useSiteSettingsRead()
+  if (!FEATURES.sponsors) return null
+  return read?.sponsors ?? null
+}
+
+/**
+ * A page note Admin's Site settings holds for a page (domain/settings/pageNotes.ts), trimmed, or '' while it is not
+ * filled, while the answer has not come, and while the settings are off. A page draws a note only when this is not empty.
+ */
+export function useSiteNote(name: PageNoteName): string {
+  const read = useSiteSettingsRead()
+  const value = read?.pageNotes?.[name]
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * The association's contact email when the owner has filled it in on Admin's Site settings (the Organization details
+ * group), else null, so a page keeps the address it has always shown. Read from the public answer's organization
+ * block as that setting writes it: { organization: { contactEmail } }.
+ */
+export function organizationContactEmail(read: PublicSiteSettingsResponse | null): string | null {
+  const org = (read as { organization?: { contactEmail?: unknown } } | null)?.organization
+  const email = typeof org?.contactEmail === 'string' ? org.contactEmail.trim() : ''
+  return email !== '' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ? email : null
+}
+
+/** The contact email to show: the filled Organization details address, else the one the page has always used. */
+export function useContactEmail(fallback: string): string {
+  return organizationContactEmail(useSiteSettingsRead()) ?? fallback
+}
+
 /** For tests: forget what was read. */
 export function resetSiteSettingsForTests(): void {
   settings = null
   asked = false
+  settled = false
 }

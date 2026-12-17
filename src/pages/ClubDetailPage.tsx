@@ -19,7 +19,7 @@ import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { FollowStar } from '@/areas/live/components/FollowStar'
 import { ACTION_SIZE, GOLD_BUTTON, LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 
 const LCA_GOLD = LCA.gold
 const NAVY = LCA.navy
@@ -64,7 +64,7 @@ function TournamentRow({ t, color }: { t: ApiClubTournament; color: string }) {
             {badge.label}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">{formatDate(t.date, { year: true })}</p>
+        <p className="text-sm text-muted-foreground">{formatEventDate(t.date)}</p>
       </div>
       <Button asChild variant="outline" size="sm" className="min-h-11">
         <Link to={`/tournaments/${t.id}`}>
@@ -306,7 +306,7 @@ export function ClubDetailPage() {
                       className="rounded-xl border bg-card p-5 shadow-sm"
                     >
                       <p className={cn('text-xs font-medium', clubTextOnDark(club.color))} style={{ color: textColor }}>
-                        {formatDate(item.news_date, { year: true })}
+                        {formatEventDate(item.news_date)}
                       </p>
                       <h3 className="mt-1 font-semibold text-ink">{item.title}</h3>
                       <p className="mt-2 text-sm text-muted-foreground">{item.excerpt}</p>
@@ -379,7 +379,7 @@ export function ClubDetailPage() {
                 )}
                 {/* Map goes LAST: the -mx-5/-mb-5 bleed means anything after it
                     renders on top of the map (the overlap bug in the screenshots). */}
-                <div className="mt-5 -mx-5 -mb-5 overflow-hidden">
+                <div data-slot="club-map" className="mt-5 -mx-5 -mb-5 overflow-hidden dark:[filter:invert(0.92)_hue-rotate(180deg)_brightness(0.92)_contrast(0.9)_saturate(0.7)]">
                   <LCAMap
                     mode="single"
                     clubName={club.name}

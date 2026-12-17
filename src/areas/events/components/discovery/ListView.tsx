@@ -5,7 +5,7 @@
 // one button, so a keyboard or a screen reader reaches it once: the date
 // block, the name, the city and organizer, the type, and for an LCA event
 // "23 of 60 registered" with a fill bar, the price and the status in words.
-// A partner row is lighter and says "Registers on the organizer's site ↗";
+// A partner row is lighter and says "Registers on the organizer's site ↗" with an "Outside organizer" tag;
 // it never shows a count or a price. The picked row takes a cream fill and a
 // ring in the gold-ink token (brand gold on a light ground reads 2.28:1, under
 // the 3:1 a mark that carries meaning needs) and says so with aria-current.
@@ -42,7 +42,7 @@ function Row({ row, selected, onSelect }: { row: EventRow; selected: boolean; on
           selected ? 'border-gold-ink ring-2 ring-gold-ink' : 'border-hairline hover:border-field',
         )}
       >
-        <DateBlock value={row.start_date} className={lca ? undefined : 'opacity-90'} />
+        <DateBlock large value={row.start_date} endValue={row.end_date} className={lca ? undefined : 'opacity-90'} />
         <span className="min-w-0 flex-1">
           <span className={cn('block text-base leading-snug text-ink', lca ? 'font-semibold' : 'font-medium')}>{row.name}</span>
           {where && <span className="mt-0.5 block text-sm text-ink-muted">{where}</span>}
@@ -66,8 +66,8 @@ function Row({ row, selected, onSelect }: { row: EventRow; selected: boolean; on
               Registers on the organizer&apos;s site <ExternalLink className="size-3.5" aria-hidden="true" />
             </span>
           )}
+          <span className="mt-2 block"><EventStatus row={row} /></span>
         </span>
-        <span className="flex-none pt-0.5"><EventStatus row={row} /></span>
       </button>
     </li>
   )
@@ -75,7 +75,7 @@ function Row({ row, selected, onSelect }: { row: EventRow; selected: boolean; on
 
 export function ListView({ rows, selectedKey, onSelect, groupBy = 'month' }: ListViewProps) {
   if (rows.length === 0) {
-    return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-sm text-ink-muted">No tournaments match these filters.</p>
+    return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }
   return (
     <div>

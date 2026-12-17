@@ -88,7 +88,7 @@ describe('each preview read in words', () => {
     render(<SearchPreview own name="Example Chess Club" city="Example City" about="Casual games for everyone" statement="Tuesdays from 7:00 PM." address="example-chess" />)
     expect(wordsOf(screen.getByRole('region', { name: 'How your page shows up in a search' }))).toBe(
       'How your page shows up in a search Site Louisiana Chess Association · louisianachess.org › clubs › example-chess '
-      + 'Title Example Chess Club · Chess club in Example City, Louisiana · Louisiana Chess Association '
+      + 'Title Example Chess Club | Louisiana Chess Association '
       + 'Description Casual games for everyone. Tuesdays from 7:00 PM.',
     )
   })

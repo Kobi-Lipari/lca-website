@@ -39,16 +39,10 @@ import {
 import { clubDescription } from '../../../domain/clubs/description'
 import { isFacebookAddress } from '../../../domain/clubs/facebook'
 import type { ClubPageResponse } from '../../../domain/contracts/clubPage'
+import { escapeHtml } from '../../../domain/format/html'
 
-/** Text made safe for HTML text and for a quoted attribute. */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
+/** Text made safe for HTML text and for a quoted attribute: the shared helper, still offered from here. */
+export { escapeHtml }
 
 /** Text with something in it once its spaces are taken off. */
 const hasWords = (value: string | null | undefined): value is string => typeof value === 'string' && value.trim() !== ''

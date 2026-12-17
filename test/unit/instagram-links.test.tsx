@@ -78,7 +78,7 @@ describe('the navigation model with the instagram switch', () => {
   it('puts it under LCA on Facebook in the About menu, the Menu sheet and the footer\'s Community column, with the switch on only', () => {
     expect(aboutMenu(withSwitch(true)).footerRows).toEqual(['facebook', 'instagram'])
     expect(aboutMenu(withSwitch(false)).footerRows).toEqual(['facebook'])
-    // In the sheet's More card since decision 118, after Donate, Contact and Website Help.
+    // In the sheet's More card since decision 118, after Donate, Contact and Website help.
     expect(navSheet({ pathname: '/', signedIn: false }, withSwitch(true)).more).toEqual(['donate', 'contact', 'websiteHelp', 'facebook', 'instagram'])
     expect(navSheet({ pathname: '/', signedIn: false }, withSwitch(false)).more).toEqual(['donate', 'contact', 'websiteHelp', 'facebook'])
     const community = (f: Features) => footerColumns(f).find((c) => c.title === 'Community')!.links

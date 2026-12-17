@@ -44,7 +44,7 @@ describe('the email build', () => {
   it('is the a11y-on build\'s switches and mailOnePage and mailRequestsTab, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_EMAIL_VARIANT.flags).toBe(`${on.flags},mailOnePage,mailRequestsTab`)
-    expect(A11Y_EMAIL_VARIANT.flags.split(',')).toHaveLength(12)
+    expect(A11Y_EMAIL_VARIANT.flags.split(',')).toHaveLength(13)
   })
 
   it('has its own folder, port, inspector port and database, inside the setup\'s folder', () => {
@@ -59,9 +59,9 @@ describe('the email build', () => {
     expect('serveFrom' in A11Y_EMAIL_VARIANT).toBe(false)
   })
 
-  it('leaves the two switches off in the app itself', () => {
+  it('names both switches although the app itself ships them on, so the build keeps them on if the app turns one off', () => {
     const source = readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')
-    for (const name of ['mailOnePage', 'mailRequestsTab']) expect(source, name).toMatch(new RegExp(`^  ${name}: false,$`, 'm'))
+    for (const name of ['mailOnePage', 'mailRequestsTab']) expect(source, name).toMatch(new RegExp(`^  ${name}: true,$`, 'm'))
   })
 
   it('is ignored by git and by the linter like the other builds', () => {

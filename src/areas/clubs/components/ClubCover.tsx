@@ -5,17 +5,16 @@
 // as the answer gives it), 260 pixels tall at full width and 200 on a phone,
 // with the club's white initials tile, or its logo in that tile, at its
 // foot. Under the cover, on the page's own ground, stand the club's name as
-// the page's one h1, the one line the site writes ("Chess club in {city},
-// Louisiana · {region}"), and how the club meets in its own words, so when
-// and where is on the first screen. The name never sits on the club's
+// the page's one h1 and the one line the site writes ("Chess club in {city},
+// Louisiana · {region}"). How the club meets is said once on the page, in
+// When and where, and not again under the name. The name never sits on the club's
 // colour, which is a fill and never words: the cover draws no words at all.
-// How the club meets keeps the club's line breaks, as When and where keeps
-// them, and a long run with no space in it, such as a web address, breaks
-// inside the column rather than widening the page.
 //
-// Two buttons: Contact the club, which leads to the page's own Contact form
+// Three buttons: Contact the club, which leads to the page's own Contact form
 // (WS09 step 26; it led to the site's contact page until then) with the
-// focus on the form's heading, and Share, which opens the
+// focus on the form's heading, Directions to the club's first place with a point,
+// which opens that point in the visitor's own maps app (a club with no such place has no Directions here; the phone's
+// page has no bar of its own for it, so the tab bar is the only sticky bar), and Share, which opens the
 // visitor's own share sheet where the browser has one and otherwise copies
 // the page's address, and says what happened in words in a status beside
 // it. That status is the page's one status: the page holds what it says, so
@@ -34,10 +33,11 @@
 // the name is words rather than a heading, and there are no buttons.
 import { FollowStar } from '@/areas/live'
 import type { Ref } from 'react'
-import { CalendarDays, Mail, Share2 } from 'lucide-react'
+import { ExternalLink, Mail, Share2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { CONTROL, SECTION_IDS, cityLine, clubInitials, copyLink, focusContactForm, pageLink, photoSrc } from '@/areas/clubs/clubPage'
+import { directionsUrl, type PlacePoint } from '@/areas/clubs/clubMap'
 import type { ClubPageResponse, ClubPhoto } from '@domain/contracts'
 
 /** The cover's quiet pattern of squares, a lighter wash over the club's colour on its right. */
@@ -52,11 +52,11 @@ const SQUARES = {
 const PHOTO_COVER = { width: 1440, height: 340 } as const
 
 export function ClubCover({
-  club, statement, photo = null, compact = false, headingRef, said = '', say,
+  club, photo = null, compact = false, headingRef, said = '', say, place = null,
 }: {
   club: ClubPageResponse['club']
-  /** How the club meets, in its own words, drawn under the name while the cover has no photo. */
-  statement: string | null
+  /** How the club meets. The cover no longer draws it: it is said once, in When and where, and callers may still pass it. */
+  statement?: string | null
   /** The club's photo 1, drawn as the cover with its caption as its alt text (WS09 step 36). */
   photo?: ClubPhoto | null
   /** Drawn in the editor's preview column. */
@@ -67,14 +67,13 @@ export function ClubCover({
   said?: string
   /** Sets what the status says; the page passes it, and the buttons are drawn with it. */
   say?: (words: string) => void
+  /** The club's first place with a point: Directions to it is drawn beside Contact the club (the phone has no bar of its own for it). */
+  place?: PlacePoint | null
 }) {
   const initials = clubInitials(club.name)
   const logo = club.logo && club.logo.startsWith('/') && !club.logo.startsWith('//') ? club.logo : null
   const line = cityLine(club.city, club.region)
   const cover = photo ? photoSrc(photo.url) : null
-  // With a photo cover, how the club meets is read in When and where.
-  const meets = !cover && statement?.trim() ? statement.trim() : null
-
   return (
     <div className="bg-ground">
       {cover && photo ? (
@@ -103,7 +102,12 @@ export function ClubCover({
               compact ? '-mt-7 size-14 rounded-xl text-xl' : '-mt-12 size-24 rounded-[18px] text-[40px] leading-none',
             )}
           >
-            {logo ? <img src={logo} alt="" className="size-full object-contain p-2" /> : initials}
+            {logo ? (
+              // On a dark ground the logo sits in a rounded white badge with room around it, not on a bare white square.
+              <span className="flex size-full items-center justify-center p-2 dark:bg-surface-2">
+                <img src={logo} alt="" className="max-h-full max-w-full object-contain rounded-lg bg-[var(--logo-badge)] p-[var(--logo-badge-pad)]" />
+              </span>
+            ) : initials}
           </div>
           <div className={cn('min-w-0 flex-1', !compact && '@xl:pt-4')}>
             {compact ? (
@@ -114,20 +118,13 @@ export function ClubCover({
               </h1>
             )}
             <p className={cn('break-words text-ink', compact ? 'mt-1 text-sm' : 'mt-2 text-lg')}>{line}</p>
-            {meets && (
-              <p className={cn('flex items-start gap-2 break-words text-ink', compact ? 'mt-2 text-sm' : 'mt-3 text-base')}>
-                <CalendarDays aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-muted" />
-                {/* The club's own words: they may hold a long address, which breaks anywhere so the page never widens, and their line breaks are kept. */}
-                <span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{meets}</span>
-              </p>
-            )}
             {!compact && (
               <div className="mt-3">
                 <FollowStar kind="club" targetKey={club.id} name={club.name} showWord />
               </div>
             )}
           </div>
-          {!compact && say && <CoverButtons name={club.name} slug={club.slug} said={said} say={say} />}
+          {!compact && say && <CoverButtons name={club.name} slug={club.slug} said={said} say={say} place={place} />}
         </div>
       </div>
     </div>
@@ -135,7 +132,7 @@ export function ClubCover({
 }
 
 /** Contact the club and Share, with the page's one status, which says Share's outcome in words. */
-function CoverButtons({ name, slug, said, say }: { name: string; slug: string; said: string; say: (words: string) => void }) {
+function CoverButtons({ name, slug, said, say, place }: { name: string; slug: string; said: string; say: (words: string) => void; place: PlacePoint | null }) {
   async function share() {
     const address = pageLink(window.location.origin, slug)
     say('')
@@ -159,6 +156,18 @@ function CoverButtons({ name, slug, said, say }: { name: string; slug: string; s
           <Mail aria-hidden="true" className="size-4" />
           Contact the club
         </a>
+        {place && (
+          <a
+            href={directionsUrl(place)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Directions to ${place.name} (opens in a new tab)`}
+            className={cn(CONTROL, 'border border-field bg-surface text-ink hover:bg-surface-2')}
+          >
+            Directions
+            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+          </a>
+        )}
         <button type="button" onClick={() => { void share() }} className={cn(CONTROL, 'border border-field bg-surface text-ink hover:bg-surface-2')}>
           <Share2 aria-hidden="true" className="size-4" />
           Share

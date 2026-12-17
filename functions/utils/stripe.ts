@@ -157,7 +157,6 @@ function timingSafeEqualHex(a: string, b: string): boolean {
   return diff === 0
 }
 
-// Verifies the `Stripe-Signature` header using Web Crypto (no Node crypto needed)
 export interface RetrievedCheckoutSession {
   payment_status: 'paid' | 'unpaid' | 'no_payment_required'
   payment_intent: string | null
@@ -172,6 +171,8 @@ export interface RetrievedCheckoutSession {
   url: string | null
   /** What the checkout charges, in cents; null for an answer that did not carry it. */
   amount_total: number | null
+  /** The metadata the checkout was made with (its type, payment and entry ids); empty when the answer carried none. */
+  metadata: Record<string, string>
 }
 
 /**
@@ -198,8 +199,13 @@ export async function retrieveCheckoutSession(
     status?: string
     url?: string | null
     amount_total?: number | null
+    metadata?: Record<string, unknown> | null
   }>()
 
+  const metadata: Record<string, string> = {}
+  if (session.metadata && typeof session.metadata === 'object') {
+    for (const [k, v] of Object.entries(session.metadata)) if (typeof v === 'string') metadata[k] = v
+  }
   const intent = session.payment_intent
   const status = session.status
   return {
@@ -208,21 +214,36 @@ export async function retrieveCheckoutSession(
     status: status === 'open' || status === 'complete' || status === 'expired' ? status : null,
     url: typeof session.url === 'string' && session.url ? session.url : null,
     amount_total: typeof session.amount_total === 'number' && Number.isInteger(session.amount_total) ? session.amount_total : null,
+    metadata,
   }
 }
 
+/**
+ * Verifies the `Stripe-Signature` header using Web Crypto (no Node crypto needed).
+ *
+ * The header can carry more than one `v1` value: while a webhook secret is
+ * being rolled, Stripe signs each delivery with the old secret and the new one,
+ * and the order of the two is not promised. A delivery is genuine when any of
+ * them matches; reading only the last one would refuse valid deliveries for as
+ * long as the roll lasts.
+ */
 export async function verifyStripeSignature(
   payload: string,
   signatureHeader: string,
   webhookSecret: string,
   nowSeconds: number = Math.floor(Date.now() / 1000)
 ): Promise<boolean> {
-  const parts = Object.fromEntries(
-    signatureHeader.split(',').map((part) => part.split('=') as [string, string])
-  )
-  const timestamp = parts['t']
-  const signature = parts['v1']
-  if (!timestamp || !signature) return false
+  let timestamp: string | undefined
+  const signatures: string[] = []
+  for (const part of signatureHeader.split(',')) {
+    const at = part.indexOf('=')
+    if (at < 0) continue
+    const name = part.slice(0, at).trim()
+    const value = part.slice(at + 1).trim()
+    if (name === 't') timestamp = value
+    else if (name === 'v1' && value) signatures.push(value)
+  }
+  if (!timestamp || signatures.length === 0) return false
 
   // Reject stale and implausibly-future timestamps before spending a HMAC on
   // them. Math.abs covers clock skew in both directions.
@@ -241,5 +262,10 @@ export async function verifyStripeSignature(
   const sigBuffer = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signedPayload))
   const expectedHex = [...new Uint8Array(sigBuffer)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-  return timingSafeEqualHex(expectedHex, signature)
+  // Every value is compared, so the time taken does not say which one matched.
+  let matched = false
+  for (const signature of signatures) {
+    if (timingSafeEqualHex(expectedHex, signature)) matched = true
+  }
+  return matched
 }

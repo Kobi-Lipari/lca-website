@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { PageHero } from '@/components/PageHero'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -19,18 +21,20 @@ import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/compo
 import { FEATURES } from '@/lib/features'
 import { joinName } from '@domain/members/nameParts'
 import { ACTION_SIZE } from '@/lib/brand'
+import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
+import { FIELD_CLASS, errorId, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
 
-const goldButtonClass =
-  'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
-
 export function RegisterPage() {
+  usePageMeta('register')
   const { user, loading, signUp, syncMember } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [existingEmail, setExistingEmail] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // What is wrong with the fields, in words, shown under each and in a summary; the focus goes to the first.
+  const [problems, setProblems] = useState<FieldProblem[]>([])
   const [uscfIdTyped, setUscfIdTyped] = useState(false)
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
 
@@ -38,12 +42,16 @@ export function RegisterPage() {
     return <Navigate to="/dashboard" replace />
   }
 
+  /** A change to a field clears what was said about it. */
+  function clearProblem(field: string) {
+    setProblems((now) => (now.some((p) => p.field === field) ? now.filter((p) => p.field !== field) : now))
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
     setSuccess(null)
     setExistingEmail(null)
-    setSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
     // With nameParts on, the name is asked for in two parts, and the one line is made from them.
@@ -54,17 +62,29 @@ export function RegisterPage() {
     const password = formData.get('password') as string
     const confirmPassword = formData.get('confirmPassword') as string
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.')
-      setSubmitting(false)
-      return
-    }
-
+    // The same rules the form has always had, now said in words under each field: the name, email and both passwords
+    // filled (six characters at least), the passwords alike, and a US Chess ID that is typed found in the search.
+    const found: FieldProblem[] = []
+    if (FEATURES.nameParts) {
+      if (String(formData.get('firstName') ?? '') === '') found.push({ field: 'firstName', words: 'Enter your first name.' })
+      if (String(formData.get('lastName') ?? '') === '') found.push({ field: 'lastName', words: 'Enter your last name.' })
+    } else if (name === '') found.push({ field: 'name', words: 'Enter your full name.' })
+    if (email === '') found.push({ field: 'email', words: 'Enter your email address.' })
+    else if (!isEmailAddress(email)) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
+    if (password === '') found.push({ field: 'password', words: 'Enter a password.' })
+    else if (password.length < 6) found.push({ field: 'password', words: 'Use at least 6 characters.' })
+    if (confirmPassword === '') found.push({ field: 'confirmPassword', words: 'Enter the password again.' })
+    else if (confirmPassword.length < 6) found.push({ field: 'confirmPassword', words: 'Use at least 6 characters.' })
+    else if (password !== confirmPassword) found.push({ field: 'confirmPassword', words: 'Passwords do not match.' })
     if (uscfIdTyped && !uscfPlayer) {
-      setError('Please select a valid US Chess record from the search results, or clear the US Chess ID field.')
-      setSubmitting(false)
+      found.push({ field: 'uscf-record', words: 'Please select a valid US Chess record from the search results, or clear the US Chess ID field.' })
+    }
+    setProblems(found)
+    if (found.length > 0) {
+      focusField(found[0].field)
       return
     }
+    setSubmitting(true)
 
     const { error: signUpError, needsEmailConfirmation, alreadyRegistered } =
       await signUp(email, password, {
@@ -108,7 +128,7 @@ export function RegisterPage() {
   return (
     <div>
       <PageHero
-        title="Create account"
+        title={PAGES.register.name}
         subtitle="Join the Louisiana Chess Association to register for tournaments, manage your membership, and connect with clubs statewide."
       />
 
@@ -125,13 +145,9 @@ export function RegisterPage() {
               </CardDescription>
             </CardHeader>
 
-            <form onSubmit={handleSubmit}>
+            <form noValidate onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
-                {error && (
-                  <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
+                <ErrorSummary problems={problems} />
                 {success && (
                   <p className="rounded-lg border border-ok-200 bg-ok-50 px-3 py-2 text-sm text-ok">
                     {success}
@@ -150,7 +166,7 @@ export function RegisterPage() {
                         sent to this address.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button asChild className={cn(ACTION_SIZE, goldButtonClass)}>
+                        <Button asChild className={cn(ACTION_SIZE, PRIMARY_BUTTON)}>
                           <Link to="/forgot-password">Forgot password</Link>
                         </Button>
                         <Button asChild variant="outline" className={ACTION_SIZE}>
@@ -172,7 +188,7 @@ export function RegisterPage() {
                       password, or reset it if you don't remember it.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button asChild className={cn(ACTION_SIZE, goldButtonClass)}>
+                      <Button asChild className={cn(ACTION_SIZE, PRIMARY_BUTTON)}>
                         <Link to="/login">Log in</Link>
                       </Button>
                       <Button asChild variant="outline" className={ACTION_SIZE}>
@@ -187,11 +203,13 @@ export function RegisterPage() {
                     <legend className="mb-2 text-sm font-medium sm:col-span-2">Your name</legend>
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First name</Label>
-                      <Input id="firstName" name="firstName" type="text" autoComplete="given-name" maxLength={100} required disabled={submitting} />
+                      <Input id="firstName" name="firstName" type="text" className={FIELD_CLASS} autoComplete="given-name" maxLength={100} disabled={submitting} onChange={() => clearProblem('firstName')} {...invalidProps(problems, 'firstName')} />
+                      <FieldError field="firstName" problems={problems} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Last name</Label>
-                      <Input id="lastName" name="lastName" type="text" autoComplete="family-name" maxLength={100} required disabled={submitting} />
+                      <Input id="lastName" name="lastName" type="text" className={FIELD_CLASS} autoComplete="family-name" maxLength={100} disabled={submitting} onChange={() => clearProblem('lastName')} {...invalidProps(problems, 'lastName')} />
+                      <FieldError field="lastName" problems={problems} />
                     </div>
                   </fieldset>
                 ) : (
@@ -201,11 +219,14 @@ export function RegisterPage() {
                       id="name"
                       name="name"
                       type="text"
+                      className={FIELD_CLASS}
                       placeholder="Jane Doe"
                       autoComplete="name"
-                      required
                       disabled={submitting}
+                      onChange={() => clearProblem('name')}
+                      {...invalidProps(problems, 'name')}
                     />
+                    <FieldError field="name" problems={problems} />
                   </div>
                 )}
 
@@ -215,11 +236,14 @@ export function RegisterPage() {
                     id="email"
                     name="email"
                     type="email"
+                    className={FIELD_CLASS}
                     placeholder="you@example.com"
                     autoComplete="email"
-                    required
                     disabled={submitting}
+                    onChange={() => clearProblem('email')}
+                    {...invalidProps(problems, 'email')}
                   />
+                  <FieldError field="email" problems={problems} />
                 </div>
 
                 <div className="space-y-2">
@@ -228,12 +252,14 @@ export function RegisterPage() {
                     id="password"
                     name="password"
                     type="password"
+                    className={FIELD_CLASS}
                     placeholder="••••••••"
                     autoComplete="new-password"
-                    required
-                    minLength={6}
                     disabled={submitting}
+                    onChange={() => clearProblem('password')}
+                    {...invalidProps(problems, 'password')}
                   />
+                  <FieldError field="password" problems={problems} />
                 </div>
 
                 <div className="space-y-2">
@@ -242,19 +268,25 @@ export function RegisterPage() {
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
+                    className={FIELD_CLASS}
                     placeholder="••••••••"
                     autoComplete="new-password"
-                    required
-                    minLength={6}
                     disabled={submitting}
+                    onChange={() => clearProblem('confirmPassword')}
+                    {...invalidProps(problems, 'confirmPassword')}
                   />
+                  <FieldError field="confirmPassword" problems={problems} />
                 </div>
 
-                <UscfSearchInput
-                  onSelect={(player) => setUscfPlayer(player)}
-                  onIdInput={(hasInput) => setUscfIdTyped(hasInput)}
-                  initialUscfId=""
-                />
+                <div id="uscf-record" tabIndex={-1} className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-focus" aria-describedby={problems.some((p) => p.field === 'uscf-record') ? errorId('uscf-record') : undefined}>
+                  <UscfSearchInput
+                    onSelect={(player) => { clearProblem('uscf-record'); setUscfPlayer(player) }}
+                    onIdInput={(hasInput) => { clearProblem('uscf-record'); setUscfIdTyped(hasInput) }}
+                    initialUscfId=""
+                  />
+                  <FieldError field="uscf-record" problems={problems} />
+                </div>
+
 
                 {uscfPlayer && (
                   <p className="text-xs text-muted-foreground">
@@ -265,9 +297,11 @@ export function RegisterPage() {
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">
+                {/* Above the button, so a refusal is in sight wherever the button is, and read out when it comes. */}
+                <SendFailure className="w-full">{error}</SendFailure>
                 <Button
                   type="submit"
-                  className={cn('w-full', ACTION_SIZE, goldButtonClass)}
+                  className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)}
                   disabled={submitting}
                 >
                   {submitting ? 'Creating account…' : 'Create account'}

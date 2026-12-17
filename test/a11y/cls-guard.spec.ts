@@ -1,6 +1,6 @@
 // test/a11y/cls-guard.spec.ts
 //
-// Layout shift on four pages, read in the browser: the sum of the shifts that
+// Layout shift on five pages, read in the browser: the sum of the shifts that
 // no click or key caused (the layout-shift entries with hadRecentInput false)
 // over the load and three seconds after it must stay under 0.1, the budget of
 // docs/redesign/REDESIGN_SPEC.md section 2.4, on a phone (390 pixels, the
@@ -8,7 +8,7 @@
 // desktop (1350 pixels, no throttling). Each page is read on the build that
 // draws it as visitors will see it: "/news" (today's page) and "/champions"
 // on a11y-on, "/" on a11y-home (the build with the new home page's switches),
-// "/clubs" on a11y-clubs and the new "/news" feed on a11y-news. The pages read the local
+// "/clubs" and a club's own page on a11y-clubs and the new "/news" feed on a11y-news. The pages read the local
 // database and the build's own files; the support page refuses every other
 // host, so nothing leaves the machine. Set CLS_REPORT=1 to print each number.
 //
@@ -16,9 +16,12 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './support'
 
+/** A club's own page on the clubs build, where the local database holds the fixture clubs of scripts/seed/fixtures.sql. */
+const CLUB_PAGE = '/clubs/fixture-capital-chess-club'
+
 const PAGES_FOR_PROJECT: Record<string, readonly string[]> = {
   'a11y-home': ['/'],
-  'a11y-clubs': ['/clubs'],
+  'a11y-clubs': ['/clubs', CLUB_PAGE],
   'a11y-news': ['/news'],
   'a11y-on': ['/news', '/champions'],
 }
@@ -62,7 +65,7 @@ async function measure(page: Page, route: string): Promise<number> {
 }
 
 test.describe('layout shift stays under the budget', () => {
-  for (const route of ['/', '/clubs', '/news', '/champions']) for (const profile of PROFILES) {
+  for (const route of ['/', '/clubs', CLUB_PAGE, '/news', '/champions']) for (const profile of PROFILES) {
     test(`${route} on a ${profile.name}: no more than ${CLS_LIMIT}`, async ({ page }, testInfo) => {
       test.skip(!(PAGES_FOR_PROJECT[testInfo.project.name] ?? []).includes(route), 'this build does not own this page')
       await page.setViewportSize({ width: profile.width, height: profile.height })

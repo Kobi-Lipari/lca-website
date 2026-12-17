@@ -76,7 +76,7 @@ const wordsOf = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').tri
 describe('a club with only the five basics', () => {
   it('cover with initials, About, When and where, Contact with its form (WS09 step 26), the foot line, and nothing else', async () => {
     const page = await draw()
-    // The cover: the initials tile, the h1, the site's line, and the two buttons.
+    // The cover: the initials tile, the h1, the site's line, and the three buttons (Directions was the phone bar's, folded in so the phone has one sticky bar).
     expect(page.querySelector('[aria-hidden="true"].size-24')?.textContent).toBe('EC')
     expect(screen.getByText('Chess club in Example City, Louisiana · Bayou Region')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Contact the club' }).getAttribute('href')).toBe('#contact')
@@ -95,13 +95,16 @@ describe('a club with only the five basics', () => {
     expect(where.querySelector('blockquote')?.textContent).toBe(STATEMENT)
     expect(within(where).getByText(TOLD)).toBeTruthy()
     expect(within(where).getByText('Example Library')).toBeTruthy()
-    // No Follow button and no other control: the crumb, the two cover buttons, the nav's three, Directions, Contact's Help, Close help and Send message, and the foot line's Copy link; no Edit for a visitor.
+    // No Follow button and no other control: the crumb, the three cover buttons, Directions again in When and where, the nav's three, Directions, Contact's Help, Close help and Send message, and the foot line's Copy link; no Edit for a visitor.
     expect(screen.queryByText(/Follow/)).toBeNull()
     // Moved at WS09 step 28: Suggest an update stands under the told line and beside Contact's heading, and nowhere else.
     expect([...page.querySelectorAll('a, button')].map((c) => c.getAttribute('aria-label') ?? c.textContent?.trim())).toEqual([
-      'Clubs', 'Contact the club', 'Share', 'About', 'When and where', 'Contact', 'Suggest an update', 'Directions to Example Library (opens in a new tab)', 'Suggest an update', 'Help', 'Close help', 'Send message', 'Copy link',
+      'Clubs', 'Contact the club', 'Directions to Example Library (opens in a new tab)', 'Share', 'About', 'When and where', 'Contact', 'Suggest an update', 'Directions to Example Library (opens in a new tab)', 'Suggest an update', 'Help', 'Close help', 'Send message', 'Copy link',
     ])
-    expect(screen.getByRole('link', { name: 'Directions to Example Library (opens in a new tab)' }).textContent).toBe('Directions')
+    // Directions is in the cover and in When and where, to the same place.
+    const directions = screen.getAllByRole('link', { name: 'Directions to Example Library (opens in a new tab)' })
+    expect(directions.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Directions', directions[0].getAttribute('href')], ['Directions', directions[0].getAttribute('href')]])
+    expect(directions[0].getAttribute('href')).toContain('google.com/maps/dir')
   })
 
   it('no bracket, no \'not listed\', no empty card, no Suggest an update on a block', async () => {
@@ -123,18 +126,20 @@ describe('a club with only the five basics', () => {
     for (const p of document.getElementById('when-and-where')!.querySelectorAll('li p')) expect(wordsOf(p)).not.toBe('')
   })
 
-  it('the statement sits under the h1', async () => {
+  it('says how the club meets once, in When and where, and not under the h1', async () => {
     await draw()
     const h1 = screen.getByRole('heading', { level: 1 })
     const line = screen.getByText('Chess club in Example City, Louisiana · Bayou Region')
-    const meets = [...document.querySelectorAll('p')].find((p) => p.textContent === STATEMENT && !p.closest('section'))!
-    expect(meets).toBeTruthy()
     expect(h1.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(line.compareDocumentPosition(meets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // All three share the cover's block of words, before the section nav.
+    // The h1 and the city line share the cover's block of words, before the section nav.
     expect(h1.parentElement).toBe(line.parentElement)
-    expect(meets.parentElement).toBe(h1.parentElement)
-    expect(meets.compareDocumentPosition(screen.getByRole('navigation', { name: 'On this page' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line.compareDocumentPosition(screen.getByRole('navigation', { name: 'On this page' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The statement is drawn once, in the quote of When and where, and not in the cover.
+    expect([...document.querySelectorAll('p')].filter((p) => p.textContent === STATEMENT)).toEqual([])
+    const quotes = [...document.querySelectorAll('blockquote')].filter((q) => q.textContent === STATEMENT)
+    expect(quotes).toHaveLength(1)
+    expect(document.getElementById('when-and-where')!.contains(quotes[0])).toBe(true)
+    expect(screen.getAllByText(STATEMENT)).toHaveLength(1)
   })
 
   it('draws the h1 on the page\'s ground, never on the club\'s colour, which fills the cover with no words on it', async () => {

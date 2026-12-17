@@ -18,14 +18,14 @@ import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
 import { FEATURES } from '@/lib/features'
 import { ACTION_SIZE } from '@/lib/brand'
+import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
+import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
-
-const goldButtonClass =
-  'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 
 export function LoginPage() {
-  usePageTitle('Log in')
+  usePageMeta('login')
   const { user, loading, signIn, syncMember, refreshAssurance } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -33,6 +33,8 @@ export function LoginPage() {
   /** Set while the error shown is the sign-in's own refusal of the address and password, not a refused code. */
   const [passwordRefused, setPasswordRefused] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // What is wrong with the fields, in words, shown under each and in a summary; the focus goes to the first.
+  const [problems, setProblems] = useState<FieldProblem[]>([])
   /** Set once the password is accepted but a second factor is still owed. */
   const [challengeFactorId, setChallengeFactorId] = useState<string | null>(null)
   const [code, setCode] = useState('')
@@ -54,15 +56,37 @@ export function LoginPage() {
     return <Navigate to={redirectTo} replace />
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  /** A change to a field clears what was said about it. */
+  function clearProblem(field: string) {
+    setProblems((now) => (now.some((p) => p.field === field) ? now.filter((p) => p.field !== field) : now))
+  }
+
+  /** Says what is wrong with the fields and moves the focus to the first; true when there is nothing wrong. */
+  function fieldsAreFine(found: FieldProblem[]): boolean {
+    setProblems(found)
+    if (found.length === 0) return true
     setError(null)
     setPasswordRefused(false)
-    setSubmitting(true)
+    focusField(found[0].field)
+    return false
+  }
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const email = formData.get('email') as string
     const password = formData.get('password') as string
+
+    // The same two rules the form has always had (both fields filled, the email an address), now said in words.
+    const found: FieldProblem[] = []
+    if (email === '') found.push({ field: 'email', words: 'Enter your email address.' })
+    else if (!isEmailAddress(email)) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
+    if (password === '') found.push({ field: 'password', words: 'Enter your password.' })
+    if (!fieldsAreFine(found)) return
+
+    setError(null)
+    setPasswordRefused(false)
+    setSubmitting(true)
 
     const { error: signInError } = await signIn(email, password)
 
@@ -107,6 +131,7 @@ export function LoginPage() {
   async function handleChallenge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!challengeFactorId) return
+    if (!fieldsAreFine(code === '' ? [{ field: 'totp', words: 'Enter the six-digit code.' }] : [])) return
     setError(null)
     setSubmitting(true)
     try {
@@ -122,7 +147,7 @@ export function LoginPage() {
   return (
     <div>
       <PageHero
-        title="Log in"
+        title={PAGES.login.name}
         subtitle="Access your LCA member account to register for tournaments, manage your membership, and view your history."
       />
 
@@ -143,32 +168,32 @@ export function LoginPage() {
             </CardHeader>
 
             {challengeFactorId ? (
-              <form onSubmit={handleChallenge}>
+              <form noValidate onSubmit={handleChallenge}>
                 <CardContent className="space-y-4">
-                  {error && (
-                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                      {error}
-                    </p>
-                  )}
+                  <ErrorSummary problems={problems} />
                   <div className="space-y-2">
                     <Label htmlFor="totp">Six-digit code</Label>
                     <Input
                       id="totp"
+                      className={FIELD_CLASS}
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       placeholder="123456"
                       autoFocus
-                      required
                       disabled={submitting}
                       value={code}
-                      onChange={(e) => setCode(e.target.value)}
+                      onChange={(e) => { clearProblem('totp'); setCode(e.target.value) }}
+                      {...invalidProps(problems, 'totp')}
                     />
+                    <FieldError field="totp" problems={problems} />
                   </div>
+                  {/* Just above the button, so a refused code is in sight wherever the button is, and read out when it comes. */}
+                  <SendFailure>{error}</SendFailure>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4">
                   <Button
                     type="submit"
-                    className={cn('w-full', ACTION_SIZE, goldButtonClass)}
+                    className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)}
                     disabled={submitting}
                   >
                     {submitting ? 'Checking…' : 'Verify'}
@@ -180,29 +205,9 @@ export function LoginPage() {
                 </CardFooter>
               </form>
             ) : (
-            <form onSubmit={handleSubmit}>
+            <form noValidate onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
-                {/* With memberImport on, the refusal and the line on a first password are one alert, read out together. */}
-                {FEATURES.memberImport ? (
-                  error && (
-                    <div role="alert" className="space-y-2">
-                      <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                        {error}
-                      </p>
-                      {passwordRefused && (
-                        <p className="text-sm text-muted-foreground">
-                          No password yet? Use Forgot password to set one.
-                        </p>
-                      )}
-                    </div>
-                  )
-                ) : (
-                  error && (
-                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                      {error}
-                    </p>
-                  )
-                )}
+                <ErrorSummary problems={problems} />
 
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
@@ -210,11 +215,14 @@ export function LoginPage() {
                     id="email"
                     name="email"
                     type="email"
+                    className={FIELD_CLASS}
                     placeholder="you@example.com"
                     autoComplete="email"
-                    required
                     disabled={submitting}
+                    onChange={() => clearProblem('email')}
+                    {...invalidProps(problems, 'email')}
                   />
+                  <FieldError field="email" problems={problems} />
                 </div>
 
                 <div className="space-y-2">
@@ -222,7 +230,7 @@ export function LoginPage() {
                     <Label htmlFor="password">Password</Label>
                     <Link
                       to="/forgot-password"
-                      className="text-xs text-ink hover:underline"
+                      className="inline-flex min-h-11 items-center text-xs text-ink hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -231,18 +239,35 @@ export function LoginPage() {
                     id="password"
                     name="password"
                     type="password"
+                    className={FIELD_CLASS}
                     placeholder="••••••••"
                     autoComplete="current-password"
-                    required
                     disabled={submitting}
+                    onChange={() => clearProblem('password')}
+                    {...invalidProps(problems, 'password')}
                   />
+                  <FieldError field="password" problems={problems} />
                 </div>
+
+                {/* Just above the button, so a refusal is in sight wherever the button is, and read out when it comes. With memberImport on, the refusal and the line on a first password are read out together. */}
+                <SendFailure>
+                  {error && (
+                    <>
+                      <span className="block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2">{error}</span>
+                      {FEATURES.memberImport && passwordRefused && (
+                        <span className="mt-2 block font-normal text-muted-foreground">
+                          No password yet? Use Forgot password to set one.
+                        </span>
+                      )}
+                    </>
+                  )}
+                </SendFailure>
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">
                 <Button
                   type="submit"
-                  className={cn('w-full', ACTION_SIZE, goldButtonClass)}
+                  className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)}
                   disabled={submitting}
                 >
                   {submitting ? 'Logging in…' : 'Log in'}

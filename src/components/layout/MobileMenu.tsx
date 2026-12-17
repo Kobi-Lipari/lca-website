@@ -102,7 +102,6 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
-import { LcaLogo } from '@/components/LcaLogo'
 import { LcaMark } from '@/components/LcaMark'
 import { ScrollPanel } from '@/components/ScrollPanel'
 import { Button } from '@/components/ui/button'
@@ -125,7 +124,6 @@ import {
   plainLabel,
   sheetRowLabel,
   type NavEntry,
-  type NavIcon,
   type NavId,
   type NavSheet,
   type SectionId,
@@ -219,16 +217,6 @@ function currentLink(pathname: string, entries: readonly NavEntry[]): NavEntry |
  * the only sign of what it marks (test/unit/gold-icons-words.test.ts).
  */
 const CHIP = 'flex size-10 flex-none items-center justify-center rounded-[10px] bg-lca-gold/15'
-
-/** The tile of the section the page is in: its chip filled, navy with a white icon, and in dark mode brand gold with a navy one. */
-function CurrentSectionChip({ icon }: { icon: NavIcon }) {
-  const Icon = NAV_ICONS[icon]
-  return (
-    <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-[10px] bg-(--color-brand-navy) text-white dark:bg-lca-gold dark:text-(--color-brand-navy)">
-      <Icon className="size-5" strokeWidth={1.75} />
-    </span>
-  )
-}
 
 /** A row of a card, its icon chip and its words, with something at its end. */
 function RowInside({ icon, children, end }: { icon?: ReactNode; children: ReactNode; end?: ReactNode }) {
@@ -346,77 +334,6 @@ interface TileProps {
 }
 
 /**
- * A tile: a link straight to its page, or a button that opens its second
- * level, with a small chevron in its corner. The tile of the section the
- * page is in has a navy border and its chip filled, and says it is current
- * to a screen reader: aria-current="page" on a link to the page itself, and
- * "true" elsewhere in the section.
- */
-function Tile({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
-  // About, a menu with no page of its own, goes straight to Governance
-  // (decision 125); its tile says it is current on every page of the
-  // section, as it did when it opened a level.
-  const page = tileEntry(section.section)
-  const Icon = NAV_ICONS[section.icon]
-  const opens = section.rows.length > 0
-  const marked = section.current && !opens && section.section !== 'about' ? currentLink(pathname, [page]) : null
-  const look = cn(
-    'group relative flex h-full min-h-[104px] w-full flex-col items-start gap-2.5 rounded-[14px] border bg-surface p-3 text-left shadow-xs transition-colors hover:bg-surface-2',
-    // The current tile's cue is its filled chip, with a firmer border; a ring is the focus's alone.
-    section.current ? 'border-ink/40' : 'border-hairline hover:border-ink/40',
-  )
-  if (opens) {
-    return (
-      <button
-        type="button"
-        ref={(el) => tileRef(section.section, el)}
-        data-slot="menu-sheet-tile"
-        data-section={section.section}
-        aria-current={section.current ? 'true' : undefined}
-        onClick={() => onOpen(section.section)}
-        className={look}
-      >
-        {section.current ? (
-          <CurrentSectionChip icon={section.icon} />
-        ) : (
-          <span aria-hidden="true" className={CHIP}>
-            <Icon className="size-5 text-gold-ink" strokeWidth={1.75} />
-          </span>
-        )}
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[15px] leading-tight font-semibold">{section.title}</span>{' '}
-          <span className="text-[12.5px] leading-snug text-ink-muted">{section.note}</span>
-        </span>
-        <ChevronRight aria-hidden="true" className="absolute top-3 right-2.5 size-4 text-ink-muted" />
-      </button>
-    )
-  }
-  if (page.href === null) return null
-  return (
-    <Link
-      to={page.href}
-      data-slot="menu-sheet-tile"
-      data-section={section.section}
-      aria-current={section.current ? (marked ? 'page' : 'true') : undefined}
-      onClick={onFollow}
-      className={look}
-    >
-      {section.current ? (
-        <CurrentSectionChip icon={section.icon} />
-      ) : (
-        <span aria-hidden="true" className={CHIP}>
-          <Icon className="size-5 text-gold-ink" strokeWidth={1.75} />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[15px] leading-tight font-semibold">{section.title}</span>{' '}
-        <span className="text-[12.5px] leading-snug text-ink-muted">{section.note}</span>
-      </span>
-    </Link>
-  )
-}
-
-/**
  * A section as the navy family (navyFamily) lists it: a row of one card in
  * place of a tile, its title and a chevron, opening its second level where it
  * has one and its page otherwise, as the tile does. The row of the section the
@@ -470,7 +387,11 @@ function SectionRow({ section, pathname, onOpen, onFollow, tileRef }: TileProps)
   )
 }
 
-/** The navy family's Champions row, after News, as the bar's row of sections has it. */
+/**
+ * The Champions row, after News, as the bar's row of sections has it. The navy family's bar words it Champions, and the
+ * sheet with it; with the family off, where the bar and the footer say State Champions, so does the sheet, as every
+ * link to one page keeps the one label nav.ts gives it.
+ */
 function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Follow }) {
   const entry = navEntry('stateChampions')
   if (entry.href === null) return null
@@ -486,7 +407,7 @@ function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Foll
         onClick={onFollow}
         className={cn(ROW, 'justify-between', current && 'bg-surface-2 font-semibold')}
       >
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Champions</span>
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{entry.label}</span>
         <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
       </Link>
     </li>
@@ -709,10 +630,13 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                 </>
               ) : (
                 <>
-                  <LcaLogo width={42} height={42} alt="" />
-                  <span className="flex min-w-0 flex-1 flex-col leading-[1.15]">
-                    <span className="text-[16px] font-bold">Louisiana Chess</span>{' '}
-                    <span className="text-[10.5px] font-semibold tracking-[0.2em] text-lca-gold uppercase">Association</span>
+                  {/* The bar's own lockup (src/components/layout/MobileAppBar.tsx): the rook mark and the two-line name. */}
+                  <span className="flex flex-none text-white">
+                    <LcaMark title="" className="size-7" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col leading-[1.12]">
+                    <span className="text-sm font-bold">Louisiana Chess</span>{' '}
+                    <span className="text-[11px] font-medium text-white/80">Association</span>
                   </span>
                 </>
               )}
@@ -772,22 +696,17 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                     <h3 id={`${ids}-explore`} className={GROUP_HEADING}>
                       Explore
                     </h3>
-                    {family ? (
-                      <ul data-slot="menu-sheet-sections" className={CARD}>
-                        {sheet.sections.flatMap((section) => [
+                    <ul data-slot="menu-sheet-sections" className={CARD}>
+                      {sheet.sections.flatMap((raw) => {
+                        // Champions has its own row after News, so on its page that row is the one marked, never About's as well.
+                        const championsHref = navEntry('stateChampions').href
+                        const section = raw.section === 'about' && championsHref !== null && pathIsUnder(location.pathname, championsHref) ? { ...raw, current: false } : raw
+                        return [
                           <SectionRow key={section.section} section={section} pathname={location.pathname} onOpen={openLevel} onFollow={follow} tileRef={keepTile} />,
                           ...(section.section === 'news' ? [<ChampionsRow key="champions" pathname={location.pathname} onFollow={follow} />] : []),
-                        ])}
-                      </ul>
-                    ) : (
-                      <ul data-slot="menu-sheet-sections" className="grid auto-rows-fr grid-cols-2 gap-2.5">
-                        {sheet.sections.map((section) => (
-                          <li key={section.section}>
-                            <Tile section={section} pathname={location.pathname} onOpen={openLevel} onFollow={follow} tileRef={keepTile} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                        ]
+                      })}
+                    </ul>
                   </section>
 
                   {twoButtons && (

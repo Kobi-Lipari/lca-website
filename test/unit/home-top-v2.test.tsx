@@ -73,7 +73,7 @@ describe('HomeTopV2', () => {
     draw()
     expect(screen.getByText('4 events on the calendar · next one Sat, Jan 16')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' })).toBeTruthy()
-    expect(screen.getByText('Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.')).toBeTruthy()
+    expect(screen.getByText('Tournaments, clubs and scholastic chess across Louisiana.')).toBeTruthy()
   })
 
   it('draws the Glass panel for the next event with its countdown, days, line and side events', () => {
@@ -83,7 +83,7 @@ describe('HomeTopV2', () => {
     expect(within(panel).getByText('In 5 weeks')).toBeTruthy()
     expect(within(panel).getByText('Jan 16–18')).toBeTruthy()
     expect(within(panel).getByRole('heading', { level: 2, name: 'Fixture Memorial Open' })).toBeTruthy()
-    expect(within(panel).getByText('Saturday to Monday · New Orleans · Partner event')).toBeTruthy()
+    expect(within(panel).getByText('Saturday to Monday · New Orleans · Outside organizer')).toBeTruthy()
     expect(within(panel).getByText('Also that weekend')).toBeTruthy()
     const rows = within(within(panel).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
     expect(rows).toEqual(['Fixture Blitz NightSun, Jan 17', 'Fixture ScholasticSun, Jan 17'])

@@ -8,6 +8,7 @@ import { AboutTabs } from '@/areas/governance/components/AboutTabs'
 import { onAboutTab } from '@/areas/governance/aboutTabs'
 import { FEATURES } from '@/lib/features'
 import { chromeOn, navLabel } from '@/lib/nav'
+import { PAGES, SECTION_STEPS, pageTrail, type PageKey } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
 /**
@@ -20,15 +21,21 @@ import { cn } from '@/lib/utils'
  * the meeting page and the honor roll too.
  */
 function govLinks() {
+  // With governanceTidy on, State Champions is not a Governance page: the header, the footer and the Play group link to it.
+  const links = allGovLinks()
+  return FEATURES.governanceTidy ? links.filter((link) => !/champions/.test(link.href)) : links
+}
+
+function allGovLinks() {
   // With newAbout on, the governance pages are the About page's tabs.
   if (FEATURES.newAbout) {
     return [
       { label: 'About LCA',        href: '/about' },
-      { label: 'Board & regions',  href: '/about/board' },
-      { label: 'Bylaws & rules',   href: '/about/bylaws' },
-      { label: 'Minutes',          href: '/about/minutes' },
-      { label: 'Annual Meeting',   href: '/meeting' },
-      { label: 'State Champions',  href: FEATURES.aboutChampions ? '/about/champions' : '/champions' },
+      { label: PAGES.board.name,   href: '/about/board' },
+      { label: PAGES.bylaws.name,  href: '/about/bylaws' },
+      { label: PAGES.minutes.name, href: '/about/minutes' },
+      { label: PAGES.annualMeeting.name, href: '/meeting' },
+      { label: PAGES.champions.name, href: FEATURES.aboutChampions ? '/about/champions' : '/champions' },
     ]
   }
   if (!chromeOn()) {
@@ -129,6 +136,7 @@ function GovTabs() {
 }
 
 export function GovLayout({
+  page,
   title,
   subtitle,
   eyebrow,
@@ -137,6 +145,8 @@ export function GovLayout({
   updated,
   children,
 }: {
+  /** The page's entry in src/lib/pageNames.ts, which gives its breadcrumb; a page of the About group with none is under About LCA. */
+  page?: PageKey
   title: string
   subtitle: string
   /** The hero's gold pill, for a page that shows one; left out where the hero carries the "Since 1915" mark. */
@@ -170,7 +180,7 @@ export function GovLayout({
   const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? [{ label: 'Home', to: '/' }, { label: 'About', to: '/about' }, { label: title }]} />
+      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         {tabbed ? (
           <Column className="min-h-[40rem] min-w-0">

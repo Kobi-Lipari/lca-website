@@ -13,15 +13,20 @@ import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
 import { EventsDiscovery } from '@/areas/events/components/discovery/EventsDiscovery'
 import { getClearinghouse } from '@/areas/events/api'
-import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { formatEventDate, formatEventDates } from '@/lib/format'
 import {
   STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, activeFilters, allFiltersOff, centralToday, eventDays, hasActiveFilters, matchesAllButState,
   matchesState, withoutFilter, parseTournamentQuery, tournamentQueryString, type StateFilter, type TournamentQuery,
 } from '@/areas/events/tournamentFilters'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { spellTimeControl } from '@/lib/format'
+import { GlossaryLink } from '@/areas/glossary'
+import { RatingWords } from '@/areas/events/RatingWords'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -74,7 +79,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
       <div className={z.rows}>
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
           <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-          {formatDate(t.start_date)}
+          {formatEventDate(t.start_date)}
         </div>
         {t.city && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -85,7 +90,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
         {t.time_control && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
             <Clock className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-            {t.time_control}
+            {spellTimeControl(t.time_control)}
           </div>
         )}
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -108,7 +113,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
           })}
           {t.is_rated === 1 && (
             <span className={cn('rounded-full border border-info-200 bg-info-50 font-medium text-info-800', z.chip)}>
-              US Chess Rated
+              <GlossaryLink id="rated">US Chess rated</GlossaryLink>
             </span>
           )}
         </div>
@@ -157,8 +162,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
       <div className={z.rows}>
         <div className={cn('flex items-center text-muted-foreground', z.row)}>
           <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-          {formatDate(t.start_date)}
-          {t.end_date && t.end_date !== t.start_date ? ` to ${formatDate(t.end_date)}` : ''}
+          {formatEventDates(t.start_date, t.end_date)}
         </div>
         {(t.venue || t.city) && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
@@ -175,7 +179,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
         {t.rating_system && (
           <div className={cn('flex items-center text-muted-foreground', z.row)}>
             <Trophy className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
-            {t.rating_system}
+            <RatingWords system={t.rating_system} />
             {t.eligibility && t.eligibility !== 'All ages' ? ` · ${t.eligibility}` : ''}
           </div>
         )}
@@ -349,7 +353,7 @@ export function TournamentsPage() {
 }
 
 function TodaysTournamentsPage() {
-  usePageTitle('Tournaments')
+  usePageMeta('tournaments')
 
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [pastTournaments, setPastTournaments] = useState<UnifiedTournament[]>([])
@@ -518,7 +522,7 @@ function TodaysTournamentsPage() {
 
   const typeDisplay = [
     query.type !== 'all' || !query.lcaOnly ? TYPE_OPTIONS.find(o => o.value === query.type)?.label : null,
-    query.lcaOnly ? (query.type === 'all' ? 'LCA hosted only' : 'LCA hosted') : null,
+    query.lcaOnly ? (query.type === 'all' ? 'Run by LCA only' : 'Run by LCA') : null,
   ].filter(Boolean).join(', ')
 
   const emptyWords = past && activeSet.length === 0 ? 'No past tournaments yet.' : 'No tournaments match these filters.'
@@ -547,7 +551,7 @@ function TodaysTournamentsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Tournaments" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments' }]}
+        title={PAGES.tournaments.name} trail={pageTrail('tournaments')}
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
         <div className="flex flex-wrap items-center gap-2 py-1">
@@ -634,7 +638,7 @@ function TodaysTournamentsPage() {
               icon={<Shapes className="hidden size-3 lg:block" aria-hidden="true" />}
               options={[...TYPE_OPTIONS]}
               toggles={[
-                { key: 'lca', label: 'LCA hosted only', checked: query.lcaOnly, onChange: (lcaOnly) => update({ lcaOnly }) },
+                { key: 'lca', label: 'Run by LCA only', checked: query.lcaOnly, onChange: (lcaOnly) => update({ lcaOnly }) },
                 // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
                 ...(FEATURES.tournamentQuickFilters
                   ? [
@@ -669,7 +673,7 @@ function TodaysTournamentsPage() {
             <span className="rounded-full border border-lca-gold/40 bg-lca-gold/18 px-1.5 py-px text-[10px] font-medium text-gold-ink-badge">LCA</span>
             <span className="truncate text-muted-foreground">
               <span className="font-medium text-foreground">{banner.name}</span>
-              {' · '}{formatDate(banner.start_date)}
+              {' · '}{formatEventDate(banner.start_date)}
               {banner.city ? ` · ${banner.city}` : ''}
             </span>
           </div>
@@ -712,7 +716,7 @@ function TodaysTournamentsPage() {
                   </h2>
                   <p className="text-xs text-muted-foreground" aria-live="polite">
                     {agenda.length} {agenda.length === 1 ? 'tournament' : 'tournaments'}
-                    {shown.day !== null ? ` on ${formatDate(`${shown.year}-${String(shown.month + 1).padStart(2, '0')}-${String(shown.day).padStart(2, '0')}`)}` : ''}
+                    {shown.day !== null ? ` on ${formatEventDate(`${shown.year}-${String(shown.month + 1).padStart(2, '0')}-${String(shown.day).padStart(2, '0')}`)}` : ''}
                   </p>
                 </div>
                 {shown.day !== null ? (
@@ -726,10 +730,10 @@ function TodaysTournamentsPage() {
                 ) : (
                   <div className="flex items-center gap-3" aria-hidden="true">
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="size-2 rounded-full bg-lca-gold" /> LCA hosted
+                      <span className="size-2 rounded-full bg-lca-gold" /> Run by LCA
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="size-2 rounded-full bg-slate-400" /> External
+                      <span className="size-2 rounded-full bg-slate-400" /> Run by another group
                     </div>
                   </div>
                 )}

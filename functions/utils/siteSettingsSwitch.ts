@@ -17,6 +17,13 @@
 export const SITE_SETTINGS_ON = true
 
 /**
+ * The build switch of the Results button setting on the new Tournaments page: set, so Admin's Site settings can turn
+ * the button on once there are results to show. The setting itself starts off. The page that draws the button is
+ * behind newTournaments in src/lib/features.ts.
+ */
+export const TOURNAMENT_RESULTS_ON = true
+
+/**
  * The server's copy of eventDayCard in src/lib/features.ts, which has no other: the event-day card's build switch.
  * test/unit/site-settings-switch.test.ts holds the two equal.
  */
@@ -27,3 +34,18 @@ export const EVENT_DAY_CARD_ON = false
  * which the live pages need first. test/unit/site-settings-switch.test.ts holds the two equal.
  */
 export const TD_CONSOLE_ON = false
+
+/**
+ * The server's copy of governanceTidy in src/lib/features.ts: the "Next annual meeting" setting on Admin's Site
+ * settings page and the answer GET /api/site-settings gives for it. Unset, the admin route answers 404, the public
+ * answer leaves the setting out and nothing reads its row. test/unit/site-settings-switch.test.ts holds the two equal.
+ */
+export const GOVERNANCE_TIDY_ON = true
+
+/**
+ * The server's copy of sponsors in src/lib/features.ts: the "Sponsors" group on Admin's Site settings page (GET and PUT
+ * /api/admin/site-settings/sponsors) and the sponsors part of the answer GET /api/site-settings gives. Unset, the admin
+ * route answers 404, the public answer carries no sponsors and nothing reads the row. test/unit/site-settings-switch.test.ts
+ * holds the two equal.
+ */
+export const SPONSORS_ON = true

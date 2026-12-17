@@ -1,60 +1,100 @@
 // src/areas/events/components/discovery/EventsDiscovery.tsx
 //
 // The new Tournaments page (WS04, behind newTournaments): one list with four
-// views. The page band holds Upcoming · Results, the view switcher and the
-// search box; under it the one filter-and-sort line, the info note, and the
-// view, with the rail or the preview in one 400px column beside it at 1280px
+// views. The page band holds the one search-and-filter line, which ends in the
+// view buttons (and the Results button while Site settings show it); under it
+// the view, with the rail or the preview in one 400px column beside it at 1280px
 // and wider. Every choice lives in the address bar, so back and forward
 // restore it and the address is the link: there is no "Copy link" control.
 // Keyboard: J and K move through the rows, Esc closes the preview and returns
 // the rail. The filters keep decision 120's x button on each filter in force.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
-import { usePageTitle } from '@/hooks/usePageTitle'
-import { apiQueryString, centralDay, clearedEventsQuery, eventsQueryString, parseEventsQuery, type EventsQuery, type View } from '@domain/events/discovery'
+import { Button } from '@/components/ui/button'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { useResultsButton } from '@/lib/siteSettings'
+import { PAGES, pageTrail } from '@/lib/pageNames'
+import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
 import { CalendarView } from './CalendarView'
 import { FilterBar } from './FilterBar'
-import { InfoNote } from './InfoNote'
+import { FeedBlock } from './FeedBlock'
 import { ListView } from './ListView'
 import { MapView } from './MapView'
 import { PreviewPane } from './PreviewPane'
 import { Rail } from './Rail'
 import { TableView } from './TableView'
-import { TabSwitcher, ViewSwitcher } from './ViewSwitcher'
 import { eventKey, feedAddress } from './eventsView'
+import { allPageFiltersOff, keepsRow, needsOutsideStates, pageQueryString, parsePageQuery, type PageQuery } from './pageQuery'
 import { useEvents } from './useEvents'
 
 const VIEW_WORDS: Record<View, string> = { list: 'list', calendar: 'calendar', map: 'map', table: 'table' }
 
-/** Whether the search words are in the event's name, city or organizer. */
-function matches(row: EventRow, q: string): boolean {
-  const needle = q.toLowerCase()
-  return [row.name, row.city, row.organizer].some((part) => (part ?? '').toLowerCase().includes(needle))
+/** What the page holds while the first answer comes: the shape of the list, so nothing moves when it arrives. */
+function LoadingBody() {
+  return (
+    <div role="status" className="space-y-2" aria-label="Loading tournaments">
+      <p className="sr-only">Loading tournaments…</p>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} aria-hidden="true" className="flex min-h-24 items-start gap-3 rounded-lg border border-hairline bg-surface px-3 py-3">
+          <div className="size-16 flex-none rounded-lg bg-surface-2" />
+          <div className="min-w-0 flex-1 space-y-2 pt-1">
+            <div className="h-5 w-2/3 rounded bg-surface-2" />
+            <div className="h-4 w-1/2 rounded bg-surface-2" />
+            <div className="h-4 w-1/3 rounded bg-surface-2" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The page when no tournament is to be listed: plain words, and the next step. */
+function EmptyBody({ narrowed, results, onClear }: { narrowed: boolean; results: boolean; onClear: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-4 py-12 text-center">
+      <p className="text-base font-semibold text-ink">
+        {narrowed ? 'No tournaments match these filters.' : results ? 'No past tournaments are listed yet.' : 'No upcoming tournaments are listed yet.'}
+      </p>
+      {narrowed ? (
+        <>
+          <p className="max-w-md text-sm text-ink-muted">Try another date or type, or take the filters off to see every tournament.</p>
+          <Button type="button" variant="outline" className="min-h-11" onClick={onClear}>Clear filters</Button>
+        </>
+      ) : (
+        <p className="max-w-md text-sm text-ink-muted">
+          {results ? 'Finished tournaments appear here.' : 'New tournaments are added as organizers announce them. Check back soon.'}
+        </p>
+      )}
+    </div>
+  )
 }
 
 export function EventsDiscovery() {
-  usePageTitle('Tournaments')
+  usePageMeta('tournaments')
   const [params, setParams] = useSearchParams()
-  const query = useMemo(() => parseEventsQuery(params), [params])
+  const page = useMemo(() => parsePageQuery(params), [params])
+  const query = page.events
+  const resultsOn = useResultsButton()
+  const filters = page.filters
   // The day the Results tab reaches back from; read once, so the request does not change under the page.
   const [todayDay] = useState(() => centralDay(Date.now()))
-  const answer = useEvents(apiQueryString(query, todayDay))
+  const answer = useEvents(apiQueryString(query, todayDay), needsOutsideStates(filters.state) ? query : null)
   const { loading, error } = answer
   const rows = useMemo(() => {
-    const found = query.q ? answer.rows.filter((r) => matches(r, query.q)) : answer.rows
+    const found = answer.rows.filter((r) => keepsRow(r, filters, query.q))
     // Finished events are listed latest first.
     return query.tab === 'results' ? [...found].reverse() : found
-  }, [answer.rows, query.q, query.tab])
+  }, [answer.rows, filters, query.q, query.tab])
 
   const selected = rows.find((r) => eventKey(r) === query.event) ?? null
   const selectedKey = selected ? eventKey(selected) : null
 
-  const go = useCallback((next: EventsQuery, replace = false) => {
-    setParams(new URLSearchParams(eventsQueryString(next)), { replace })
+  const goPage = useCallback((next: PageQuery, replace = false) => {
+    setParams(new URLSearchParams(pageQueryString(next)), { replace })
   }, [setParams])
+  const go = useCallback((next: typeof query, replace = false) => goPage({ events: next, filters }, replace), [goPage, filters])
 
   const select = useCallback((row: EventRow | null) => {
     go({ ...query, event: row ? eventKey(row) : null })
@@ -95,53 +135,58 @@ export function EventsDiscovery() {
   }, [rows, selectedKey, query, close, go])
 
   const count = loading && answer.rows.length === 0 ? null : rows.length
-  const fitKey = JSON.stringify({ ...query, event: null, view: null })
+  const fitKey = JSON.stringify({ ...page, events: { ...query, event: null, view: null } })
   const preview = selected ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[query.view]} /> : null
-  const sidePane = query.view !== 'map' && (query.tab === 'upcoming' || selected)
+  // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List and Table
+  // views, and only from 1280 pixels, where they keep a comfortable width (the Table is four columns, to fit the
+  // 680 pixels beside it). The Calendar has a month beside its list, and the Map has its own list: there the blocks
+  // stay below, and a picked event opens as a panel.
+  const sidePane = (query.view === 'list' || query.view === 'table') && (query.tab === 'upcoming' || selected)
+  const overlayPreview = query.view === 'calendar' && selected
+  const narrowed = pageQueryString({ events: { ...query, tab: 'upcoming', view: 'list', sort: 'soonest', event: null }, filters }) !== ''
+  const clearAll = () => goPage(allPageFiltersOff(page))
+  const firstLoad = loading && answer.rows.length === 0
+  // The calendar feed holds what the server can filter: the days, the type and one state. With a town, a region,
+  // "LCA hosted only", rated or the search words in force it would hold more than the list, so no link is offered.
+  const feedFilters = filters.city === '' && filters.region === null && filters.type === 'all' && !filters.lcaOnly && !filters.partnerOnly && !filters.rated && !filters.here && query.q === ''
+  const oneState = /^[A-Z]{2}$/.test(filters.state)
+  const feedText = (() => {
+    const text = new URLSearchParams(apiQueryString(query, todayDay))
+    if (oneState) text.set('state', filters.state)
+    const joined = text.toString()
+    return joined ? `?${joined}` : ''
+  })()
+  const feedHref = query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null
 
   return (
     <>
       <PageHero
-        title="Tournaments"
-        subtitle="LCA events and Gulf South partner tournaments in one list. Register for LCA events here; partner events register on their organizer's site."
+        title={PAGES.tournaments.name}
+        trail={pageTrail('tournaments')}
+        subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
       >
-        <FilterBar query={query} onChange={(next) => go({ ...next, event: null })} count={count} />
+        <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} onView={(view) => go({ ...query, view })} resultsOn={resultsOn} />
       </PageHero>
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6" aria-busy={loading}>
         {error ? (
-          <p role="alert" className="py-12 text-center text-sm text-destructive">{error}</p>
+          <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-4 py-12 text-center">
+            <p className="text-base font-semibold text-ink">The tournaments could not be loaded.</p>
+            <p className="max-w-md text-sm text-ink-muted">Check your connection and try again. If it keeps happening, the list may be down for a few minutes.</p>
+            <Button type="button" variant="outline" className="min-h-11" onClick={answer.retry}>Try again</Button>
+          </div>
         ) : (
           <>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <TabSwitcher
-                tab={query.tab}
-                upcomingCount={count}
-                onChange={(tab) => go({ ...clearedEventsQuery(query), tab, event: null })}
-              />
-              {query.tab === 'upcoming' && <ViewSwitcher view={query.view} onChange={(view) => go({ ...query, view })} />}
-              <div className="relative w-full sm:ml-auto sm:w-72">
-              <label htmlFor="events-search" className="sr-only">Search tournaments by name, city or organizer</label>
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-              <input
-                id="events-search"
-                type="search"
-                value={query.q}
-                onChange={(e) => go({ ...query, q: e.target.value }, true)}
-                placeholder="Search tournaments"
-                className="min-h-11 w-full rounded-md border border-hairline bg-surface py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-              />
-              </div>
-            </div>
-            <InfoNote rows={rows} feedHref={query.tab === 'upcoming' ? feedAddress(apiQueryString(query, todayDay), window.location.host) : null} />
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
-                {loading && answer.rows.length === 0 ? (
-                  <p role="status" className="py-12 text-center text-sm text-ink-muted">Loading tournaments…</p>
+                {firstLoad ? (
+                  <LoadingBody />
+                ) : rows.length === 0 ? (
+                  <EmptyBody narrowed={narrowed} results={query.tab === 'results'} onClear={clearAll} />
                 ) : query.view === 'calendar' && query.tab === 'upcoming' ? (
                   <CalendarView rows={rows} today={answer.today} selectedKey={selectedKey} onSelect={select} />
                 ) : query.view === 'map' && query.tab === 'upcoming' ? (
-                  <MapView rows={rows} region={query.region} fitKey={fitKey} selectedKey={selectedKey} onSelect={select} details={preview} onClearFilters={() => go(clearedEventsQuery(query))} />
+                  <MapView rows={rows} frameState={filters.state === 'all' || filters.state === 'out-of-state' ? null : filters.state} fitKey={fitKey} selectedKey={selectedKey} onSelect={select} details={preview} onClearFilters={clearAll} />
                 ) : query.view === 'table' && query.tab === 'upcoming' ? (
                   <TableView rows={rows} selectedKey={selectedKey} onSelect={select} sort={query.sort} onSort={(sort) => go({ ...query, sort })} />
                 ) : (
@@ -156,10 +201,16 @@ export function EventsDiscovery() {
                       : 'hidden xl:block'
                   }
                 >
-                  {preview ?? <Rail />}
+                  {preview ?? <Rail resultsOn={resultsOn} />}
+                  {feedHref && <div className="mt-4 hidden xl:block"><FeedBlock href={feedHref} /></div>}
                 </div>
               )}
             </div>
+            {/* Below the list wherever the column is not drawn: phones and tablets, the Table, the Calendar and the Map. */}
+            {feedHref && <div className={sidePane ? 'mt-6 xl:hidden' : 'mt-6'}><FeedBlock href={feedHref} /></div>}
+            {overlayPreview && (
+              <div className="fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:shadow-2xl">{preview}</div>
+            )}
           </>
         )}
       </div>

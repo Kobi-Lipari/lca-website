@@ -8,8 +8,10 @@
 // on Adult asked for on Tuesday, November 3, 2026. This file holds:
 //
 // - signed out, the page is today's: four tier cards, each with Join now to
-//   sign-up, Most popular on Adult, and no choice to make; its first Button
-//   is still the Adult card's Join now, the one test/a11y/baseline.json reads;
+//   sign-up, no Most popular badge, Adult's the one gold button and the rest
+//   outlined, in the page's order (Adult, Scholastic, Senior, Family), and
+//   no choice to make; its first Button is still the Adult card's Join now,
+//   the one test/a11y/baseline.json reads;
 // - signed in, the four cards are one choice, "Choose your membership", with
 //   one gold button under them that names the choice and its price ("Renew
 //   as" the tier, with its price a year), "Join as" for a member with no
@@ -82,7 +84,7 @@ const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 const P = MEMBERSHIP_TIER_PRICES
-/** The four tiers in the order the page draws them. */
+/** The four tiers in the order the page draws them: the home page's order. */
 const TIERS = [
   { id: 'adult', name: 'LCA Adult Membership', short: 'Adult' },
   { id: 'scholastic', name: 'LCA Scholastic Membership', short: 'Scholastic' },
@@ -101,12 +103,12 @@ const label = (verb: string, tier: Tier) => `${verb} as ${tier.short}, $${P[tier
 /** The line above the cards when the choice starts on Adult. */
 const ADULT_NOTE =
   `Adult is chosen to start, at $${P.adult} a year. ` +
-  `That is a little more than Scholastic ($${P.scholastic}, for K-12 students) ` +
+  `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
   `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
   `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`
 /** Every tier's price, as the line says them after the first sentence of any other start. */
 const EVERY_PRICE =
-  `Adult is $${P.adult} a year; Scholastic is $${P.scholastic}, for K-12 students; ` +
+  `Adult is $${P.adult} a year; Scholastic is $${P.scholastic}, for students in kindergarten through grade 12; ` +
   `Senior is $${P.senior}, for 65 and up; Family is $${P.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. ` +
   'If another fits you, choose it below.'
 /** The lines when the choice starts on the tier the member held last, once that membership has expired. */
@@ -261,15 +263,14 @@ afterEach(() => {
 })
 
 describe('the membership page for a visitor who is not signed in', () => {
-  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), Most popular on Adult, and no choice to make', () => {
+  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), no Most popular badge, and no choice to make', () => {
     renderPage({ user: false, who: null })
     const joins = screen.getAllByRole('link', { name: 'Join now' })
     expect(joins).toHaveLength(4)
     expect(joins.map((link) => link.getAttribute('href'))).toEqual(TIERS.map((t) => `/join?tier=${t.id}`))
     expect(screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)).toEqual(TIERS.map((t) => t.name))
     for (const t of TIERS) expect(screen.getByRole('heading', { level: 3, name: t.name }).closest('li')!.textContent).toContain(`$${P[t.id]}per year`)
-    expect(screen.getAllByText('Most popular')).toHaveLength(1)
-    expect(screen.getByText('Most popular').closest('li')!.textContent).toContain(ADULT.name)
+    expect(screen.queryByText('Most popular')).toBeNull()
     expect(screen.queryAllByRole('radio')).toEqual([])
     expect(screen.queryByRole('group', { name: GROUP })).toBeNull()
     expect(screen.queryAllByRole('button')).toEqual([])
@@ -279,10 +280,10 @@ describe('the membership page for a visitor who is not signed in', () => {
   it('draws each of the four cards with the same words as before, Adult first and Family last under its Household label', () => {
     renderPage({ user: false, who: null })
     const cards = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.closest('li')!)
-    // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
+    // Read from the page as it stood before the choice was added; the grades are written out now.
     expect(cards.map((li) => li.textContent)).toEqual([
-      `Most popularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
-      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
+      `LCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
+      `LCA Scholastic MembershipFor students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
       `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
       `HouseholdLCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin now`,
     ])
@@ -293,10 +294,13 @@ describe('the membership page for a visitor who is not signed in', () => {
     expect(document.querySelector('input')).toBeNull()
     expect(document.body.textContent).not.toMatch(/Adult is chosen to start|Choose your membership|Selected/)
     expect(document.body.textContent).not.toMatch(/(Join|Renew|Join or renew) as /)
-    // Only Adult is marked, and only with the gold ring, as before.
-    expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([true, false, false, false])
+    // No card is marked with a gold ring: the page recommends none.
+    expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([false, false, false, false])
     // Family alone takes the household look: its navy edge, apart from the tiers for one person.
     expect(cards.map((li) => li.className.includes('border-brand-navy/30'))).toEqual([false, false, false, true])
+    // One primary button: Adult's Join now is gold, the other three are outlined.
+    const joins = cards.map((li) => li.querySelector('a[data-slot="button"]') as HTMLElement)
+    expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true, false, false, false])
   })
 
   it('keeps the Adult card\'s Join now as the page\'s first Button, the one the accessibility baseline reads', () => {
@@ -306,9 +310,9 @@ describe('the membership page for a visitor who is not signed in', () => {
     expect(first!.closest('li')!.textContent).toContain(ADULT.name)
   })
 
-  it('writes K-12 with a plain hyphen and US Chess in full, with no dash anywhere on the page', () => {
+  it('writes the grades as kindergarten through grade 12 and US Chess in full, with no dash anywhere on the page', () => {
     renderPage({ user: false, who: null })
-    expect(screen.getByText(/^For K-12 students\./)).toBeTruthy()
+    expect(screen.getByText(/^For students in kindergarten through grade 12\./)).toBeTruthy()
     expect(screen.getByText(/connected with US Chess ID,/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(DASHES)
     expect(document.body.textContent).not.toMatch(/\bUSCF\b(?! ID\b)/)
@@ -334,7 +338,7 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     const note = within(group()).getByText(/^Adult is chosen to start/)
     expect(note.textContent).toBe(
       `Adult is chosen to start, at $${P.adult} a year. ` +
-      `That is a little more than Scholastic ($${P.scholastic}, for K-12 students) ` +
+      `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
       `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
       `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`,
     )

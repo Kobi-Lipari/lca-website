@@ -26,6 +26,8 @@ export interface ToolsHolder {
   readonly isBoardMember: boolean
   /** Holds the President seat (holdsPresidentSeat). */
   readonly president: boolean
+  /** Holds the President seat or the Treasurer seat (holdsMailArchiveSeat): with an LCA admin, who may read the mail archive. */
+  readonly archiveSeat: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -48,6 +50,9 @@ export interface ToolRow {
 
 /** The Email row's address: the one mail page. */
 export const EMAIL_HREF = '/admin/mail'
+
+/** The Mail archive row's address: the archive page. */
+export const MAIL_ARCHIVE_HREF = '/admin/mail-archive'
 
 /** Where the Email row's count goes: the mail page's Requests tab. */
 export const EMAIL_REQUESTS_HREF = '/admin/mail?tab=requests'
@@ -105,6 +110,11 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
 
   if (isLcaSender(holder, features)) {
     rows.push({ id: 'email', name: 'Email', line: 'Write the newsletter, a letter to chosen people, or a tournament advertisement.', href: EMAIL_HREF })
+  }
+
+  // The mail archive (mailArchive): an LCA admin, and the holders of the President and Treasurer seats whatever their role.
+  if (features.mailArchive && (role === 'lca_admin' || holder.archiveSeat)) {
+    rows.push({ id: 'mail-archive', name: 'Mail archive', line: 'Read the mail sent to LCA addresses, kept for the years ahead.', href: MAIL_ARCHIVE_HREF })
   }
 
   // Not a role check: a current seat, as the navigation bar's Board inbox link reads it.

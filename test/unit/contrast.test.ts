@@ -240,7 +240,11 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       ':root[data-look="new"] [data-ground="dark"] :focus-visible',
     ]])
     const back = rules.filter((r) => r.decls.get('outline-color') === 'var(--focus)')
-    expect(back.map((r) => r.selectors)).toEqual([gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible'))])
+    // The popover menu, and the surface-ground view buttons that end the tournaments filter row, take the look's own ring back.
+    expect(back.map((r) => r.selectors)).toEqual([[
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-popover :focus-visible')),
+      ...gold[0].selectors.map((s) => s.replace(/ :focus-visible$/, ' .bg-surface :focus-visible')),
+    ]])
     // The chrome's rules come after both, and set no colour outright, so the band rule keeps the heroes' ring.
     const chrome = rules.filter((r) => r.selectors.some((s) => s.includes('[data-ring-ground')))
     for (const r of chrome) expect(r.order).toBeGreaterThan(back[0].order)
@@ -268,6 +272,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/ImpersonationBanner.tsx',
       // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
       'src/components/home/HomeHero.tsx',
+      // The sponsor panel (sponsors) is the same Glass panel, on the same navy photo, so its ring is gold too.
+      'src/components/home/SponsorPanel.tsx',
       'src/components/home/TrustLine.tsx',
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
@@ -883,8 +889,8 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:64 text-status-live',
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
-      'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:979 text-status-open',
+      'src/components/ui/filter-chip.tsx:66 text-status-soon',
+      'src/pages/TournamentDetailPage.tsx:991 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
@@ -1344,7 +1350,8 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
     // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
-    expect(kept).toHaveLength(57)
+    // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
+    expect(kept).toHaveLength(56)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
     expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
@@ -1427,7 +1434,7 @@ describe('the LCA pill on /tournaments in dark mode (step 25)', () => {
   // text-gold-ink-badge they are brand gold in dark mode and reach 4.5:1 on
   // every ground the page can give, and stay the dark gold of the light look
   // on a light device.
-  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:669 ')) // 670 until WS04 put the page's switch above it, line 632 since decision 116, 678 since decision 120's larger details panel, 670 since the x on each active filter replaced the row of chips, 679 later, and 669 since the details took one size in both views
+  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:673 ')) // 672 until the page's name and breadcrumb came from one table, 670 until WS04 put the page's switch above it, line 632 since decision 116, 678 since decision 120's larger details panel, 670 since the x on each active filter replaced the row of chips, 679 later, and 669 since the details took one size in both views
 
   it('is the pill the pages draw: badge words on 18 per cent gold over the banner\'s 10 per cent, with the page under it', () => {
     expect(pill).toHaveLength(1)

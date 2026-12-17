@@ -33,7 +33,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
-import type { NavId } from '@/lib/nav'
+import { navLabel, type NavId } from '@/lib/nav'
 import { PERSONA_KEYS, navPersona, type NavPersona } from './fixtures/navPersonas'
 
 /** The switches the sheet reads; each test starts from the a11y-on build's (test/a11y/global-setup.ts). */
@@ -155,9 +155,9 @@ const inSheet = () => within(sheet())
 const where = () => screen.getByTestId('where').textContent
 const opener = () => screen.getByRole('button', { name: 'Open the sheet', hidden: true })
 const words = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim()
-/** The six tiles, in order. */
-const tiles = () => [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-tile"]')]
-const tileOf = (section: string) => sheet().querySelector<HTMLElement>(`[data-slot="menu-sheet-tile"][data-section="${section}"]`)!
+/** The seven section rows, in order: the six sections, and Champions after News. */
+const tiles = () => [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-row"][data-section]')]
+const tileOf = (section: string) => sheet().querySelector<HTMLElement>(`[data-slot="menu-sheet-row"][data-section][data-section="${section}"]`)!
 /** The second level drawn, if one is. */
 const level = () => sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-level"]')
 /** Opens a tile's second level. */
@@ -294,8 +294,10 @@ describe('what the sheet marks as current', () => {
     Object.assign(flags, A11Y_ON, switches)
     for (const path of ABOUT_PATHS) {
       draw(path)
-      // The About tile is the current one at the top, and the only one.
-      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(['About LCA true'])
+      // The About row is the current one at the top, and the only one, but on Champions' own page, where Champions' row is.
+      const champions = navEntry('stateChampions', FEATURES).href!
+      const onChampions = path === champions || path.startsWith(`${champions}/`)
+      expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['State champions page'] : ['About LCA true'])
       const tile = tileOf('about')
       expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', navEntry('governance', FEATURES).href])
       expect(level(), `${path}, ${mix}`).toBeNull()
@@ -309,7 +311,7 @@ describe('what the sheet marks as current', () => {
     ['/clubs/fx-club-north', {}, 'clubs', 'All of Clubs'],
     ['/tournaments', { newTournaments: true }, 'tournaments', 'All of Tournaments'],
     ['/tournaments/fx-open-2026', { newTournaments: true, newNews: true }, 'tournaments', 'All of Tournaments'],
-    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet Scanner'],
+    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet scanner'],
   ] as const)('at %s with %j is, in the %s level, %s alone: the first of the rows that tie for the longest address the path sits under', (path, switches, section, expected) => {
     Object.assign(flags, A11Y_ON, switches)
     draw(path)
@@ -387,7 +389,11 @@ function modelLinks(person: NavPersona, pathname: string, next: [string, string]
     model.utilities.forEach(link)
   }
   if (next) out.push(next)
-  for (const section of model.sections) if (section.rows.length === 0) out.push([`${section.title} ${section.note}`, tileEntry(section.section, FEATURES).href])
+  // The sections are rows, with Champions after News.
+  for (const section of model.sections) {
+    if (section.rows.length === 0) out.push([section.title, tileEntry(section.section, FEATURES).href])
+    if (section.section === 'news') out.push([navLabel('stateChampions'), entry('stateChampions').href])
+  }
   model.roles.forEach(link)
   model.more.forEach(link)
   for (const section of model.sections) for (const row of section.rows) out.push([sheetRowLabel(row), entry(row.entry).href])

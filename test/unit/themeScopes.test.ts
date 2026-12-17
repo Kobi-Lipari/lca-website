@@ -167,7 +167,7 @@ describe('routeScope: the route-to-scope map', () => {
     // step 4 adds the newsletter's own page, /admin/newsletter, registered only with the mailPage switch on. The one
     // Email page (mailOnePage) adds /admin/mail and the two pages under it, and a second /admin/newsletter, the old
     // address sent on to the new one. The asker's view of the one Email page (mailOnePage and mailAsk) adds
-    // /admin/tournaments/:id/announce.
+    // /admin/tournaments/:id/announce. The mail archive (mailArchive) adds /admin/mail-archive.
     expect(working.sort()).toEqual([
       '/account/security',
       '/admin',
@@ -175,10 +175,13 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/clubs/:id',
       '/admin/household-orders',
       '/admin/mail',
+      '/admin/mail-archive',
       '/admin/mail/newsletter',
       '/admin/mail/people',
       '/admin/newsletter',
       '/admin/newsletter',
+      // The admin's Card payments to check page.
+      '/admin/payments',
       // Admin's Site settings page, behind siteSettings.
       '/admin/site-settings',
       '/admin/tournaments/:id',

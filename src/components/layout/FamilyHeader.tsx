@@ -13,7 +13,7 @@
 //   bordered Menu button; the phone's bar is Search, the lockup in the middle
 //   and the join slot, with Menu where the phone's tab bar does not hold it;
 // - the tall size, on the home page: the same navy, a bigger lockup in the
-//   middle with Search on its left and Log in and Join on its right, and every
+//   middle (the rook at the left of the name on one line, never over it) with Search on its left and Log in and Join on its right, and every
 //   section on a line of its own under a thin rule. Once it has left the top
 //   of the window the bar is fixed in its place (FamilyNavbar, below), as the
 //   tucked masthead folds today.
@@ -186,10 +186,10 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
       to="/"
       aria-label={HOME_NAME}
       data-slot="family-brand"
-      className={cn('flex min-h-11 min-w-0 flex-none items-center', tall && form !== 'phone' ? 'flex-col gap-2' : form === 'phone' ? 'gap-2' : 'gap-2.5')}
+      className={cn('flex min-h-11 min-w-0 flex-none items-center', tall && form !== 'phone' ? 'gap-3.5' : form === 'phone' ? 'gap-2' : 'gap-2.5')}
     >
       {/* The rook takes the cream of the span around it, as LcaMark is never given a colour of its own. */}
-      <span className={cn('flex flex-none text-lca-cream', form === 'phone' ? (tall ? 'size-9' : 'size-[26px]') : tall ? (form === 'tablet' ? 'size-11' : 'size-[54px]') : 'size-[30px]')}>
+      <span className={cn('flex flex-none text-lca-cream', form === 'phone' ? (tall ? 'size-9' : 'size-[26px]') : tall ? (form === 'tablet' ? 'size-9' : 'size-11') : 'size-[30px]')}>
         <LcaMark title="" className="size-full" />
       </span>
       {form === 'phone' ? (
@@ -197,7 +197,7 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
           <span>The Louisiana</span> <span>Chess Association</span>
         </span>
       ) : tall ? (
-        <span data-slot="family-name" className={cn(SERIF, 'text-center leading-[1.1] [text-wrap:balance]', form === 'tablet' ? 'text-[26px]' : 'text-[34px]')}>
+        <span data-slot="family-name" className={cn(SERIF, 'leading-[1.1] [text-wrap:balance]', form === 'tablet' ? 'text-[22px]' : 'text-[32px]')}>
           The Louisiana Chess Association
         </span>
       ) : (
@@ -284,7 +284,7 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
         </div>
       ) : tall ? (
         <div className="mx-auto max-w-6xl px-8">
-          <div data-slot="family-row" className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-6 py-4">
+          <div data-slot="family-row" className="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-6 py-3.5">
             <div className="flex justify-start">{search && <SearchTrigger form="masthead" shortcut={!folded} />}</div>
             <div className="flex min-w-0 justify-center">{brand}</div>
             <div className="flex items-center justify-end gap-2">

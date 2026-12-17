@@ -6,6 +6,7 @@ import { sectionResponsesFor } from '../utils/events/sectionsRepo'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from '../utils/events/external'
 import { centralDay } from '../../domain/events/discovery'
 import { settingOn } from '../utils/siteSettings'
+import { cleanLocation, hasPublicName, knownPlace } from '../../domain/events/publicName'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -112,19 +113,30 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // 3. Process LCA rows. The live sections of the events kept are read
   // together, in lists of ids short enough for D1, never one per event.
   const lcaKept = (lcaRows.results ?? []).filter((t) => {
+    // No real name (empty, "Untitled" or "TBD"): held back from this public feed. Managers see the event in their own lists.
+    if (!hasPublicName(t.name as string | null)) return false
     if (state && state !== 'all' && t.state !== state) return false
     if (upcoming === 'true' && t.status === 'completed') return false
     return true
   })
   const lcaSections = await sectionResponsesFor(getDb(context.env.DB), lcaKept.map((t) => t.id as string))
   const lcaTournaments = lcaKept.map((t) => ({
-    ...t, sections: lcaSections.get(t.id as string) ?? [], is_lca: 1, source: 'lca',
+    ...t,
+    // "TBD, LA" reads as "LA": a place part that is only a placeholder is left out.
+    city: cleanLocation(t.city as string | null),
+    venue: knownPlace(t.venue as string | null),
+    sections: lcaSections.get(t.id as string) ?? [], is_lca: 1, source: 'lca',
   }))
 
   // 4. Process clearinghouse rows
-  const feedTournaments = (chRows.results ?? []).map(t => ({
-    ...t, is_lca: 0, source: 'clearinghouse', sections: [],
-  }))
+  const feedTournaments = (chRows.results ?? [])
+    .filter((t) => hasPublicName(t.name as string | null))
+    .map(t => ({
+      ...t,
+      city: knownPlace(t.city as string | null),
+      venue: knownPlace(t.venue as string | null),
+      is_lca: 0, source: 'clearinghouse', sections: [],
+    }))
   // With the manualEvents switch on, the events added by hand join the feed's
   // and each event shows once (domain/events/dedupe.ts); off, nothing changes.
   const chTournaments = MANUAL_EVENTS_ON && (await settingOn(context.env.DB, 'repEvents'))
@@ -136,7 +148,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     : feedTournaments
 
   // 5. Merge and sort
-  const merged = [...lcaTournaments, ...chTournaments].sort((a, b) => {
+  const merged = [...lcaTournaments, ...chTournaments].filter((t) => hasPublicName((t as { name?: string | null }).name)).sort((a, b) => {
     const dateA = ((a as Record<string, unknown>)?.start_date as string) ?? ''
     const dateB = ((b as Record<string, unknown>)?.start_date as string) ?? ''
     return dateA.localeCompare(dateB)

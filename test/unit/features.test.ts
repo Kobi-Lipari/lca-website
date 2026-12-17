@@ -46,8 +46,14 @@ const PHASE_0 = [
   'homeLive',
   'homeWeek',
   'homeRecap',
-  'rosterShortNames',
 ] as const
+
+/**
+ * Entrants under 18 on a public roster as first name and last initial: on, taken out of PHASE_0 in the same change
+ * that sets ROSTER_SHORT_NAMES in functions/utils/events/publicAnswer.ts (test/unit/public-answer-switches.test.ts
+ * holds the two equal).
+ */
+const ROSTER_SHORT_NAMES = ['rosterShortNames'] as const
 
 /**
  * The new top of the homepage and the trust line on its photo (build spec 5.2 and 5.3): off until the whole homepage
@@ -91,7 +97,7 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
  * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
  * word "no need to restrict this feature" (decision 56, answer 7).
  */
-const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
+const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors'] as const
 
 /** WS09, clubs as living listings: no switch of it is still off. */
 const WS09 = [] as const
@@ -132,7 +138,7 @@ const GROUP_EMAIL_STOP = ['groupEmailStop'] as const
 /** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
 const LETTER_PICTURES = ['letterPictures'] as const
 
-/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
+/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; on, turned on together once the one Email page was built (the Requests tab shows only while mailAsk is on as well). */
 const MAIL_ONE_PAGE = ['mailOnePage', 'mailRequestsTab'] as const
 
 /**
@@ -182,8 +188,23 @@ const LAZY_AUTH = ['lazyAuth'] as const
 /** The guided join and renew path at /join and /renew: turned on by hand on December 14. Site only. */
 const JOIN_PATH = ['joinPath'] as const
 
+/** The Donate dialog with amount buttons: on since its switch-on change. Site only. */
+const DONATE_PRESETS = ['donatePresets'] as const
+
 /** Questions parents ask on today's Scholastic page: turned on by hand on December 14. Site only. */
 const PARENT_GUIDE = ['parentGuide'] as const
+
+/**
+ * The governance pages' tidy-up (design review item 13) and the "Next annual meeting" setting: on, turned on in a
+ * change of its own with GOVERNANCE_TIDY_ON in functions/utils/siteSettingsSwitch.ts; test/unit/site-settings-switch.test.ts holds the two equal.
+ */
+const GOVERNANCE_TIDY = ['governanceTidy'] as const
+
+/** The mail archive in Admin (/admin/mail-archive), its rows in Your tools and Admin's Email group, and its reads in Admin activity: off until the archive Worker is running; test/unit/mail-switches.test.ts holds the server's copy, MAIL_ARCHIVE_ON, equal. Site and server. */
+const MAIL_ARCHIVE = ['mailArchive'] as const
+
+/** The page of chess words in plain English at /glossary, its footer link and the links to it: off until switched on by hand. Site only. */
+const GLOSSARY = ['glossary'] as const
 
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
@@ -211,9 +232,30 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(FEATURES.homeV2)
   })
 
+  it.each(DONATE_PRESETS)('%s exists, is a boolean, is declared on and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(JOIN_PATH)('%s exists, is a boolean and is on', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(GOVERNANCE_TIDY)('%s exists, is a boolean, is declared on and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(MAIL_ARCHIVE)('%s exists, is a boolean and is declared off and off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
   })
 
   it.each(PARENT_GUIDE)('%s exists, is a boolean, is declared on and is on', (key) => {
@@ -221,6 +263,13 @@ describe('feature switches', () => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(DECLARED_SWITCHES[key]).toBe(true)
     expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(GLOSSARY)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
   })
 
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
@@ -341,10 +390,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(MAIL_ONE_PAGE)('%s exists, is a boolean and is off', (key) => {
+  it.each(MAIL_ONE_PAGE)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is on', (key) => {
@@ -395,6 +444,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
+  it.each(ROSTER_SHORT_NAMES)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(SHIPPED_ON)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -409,7 +464,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...MAIL_ARCHIVE, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
   })
 
   it('runs in node, the default test environment', () => {

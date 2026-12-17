@@ -77,6 +77,7 @@ import {
   MAIL_PAGE_SEND_ON,
   MAIL_SENDER,
   MAIL_PICTURES_ON,
+  MAIL_ARCHIVE_ON,
   MAIL_TOOLS_ON,
   MAIL_TOURNAMENTS_ON,
   WORKERS_PLAN,
@@ -119,6 +120,8 @@ const PAIRS = [
   { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
   { feature: 'mailAsk', constant: 'MAIL_ASK_ON', file: FILE, value: MAIL_ASK_ON },
   { feature: 'mailTools', constant: 'MAIL_TOOLS_ON', file: FILE, value: MAIL_TOOLS_ON },
+  // The mail archive: off, with its server half, until the archive Worker is running (docs/runbook.md, "Starting the mail archive").
+  { feature: 'mailArchive', constant: 'MAIL_ARCHIVE_ON', file: FILE, value: MAIL_ARCHIVE_ON },
   { feature: 'letterPictures', constant: 'MAIL_PICTURES_ON', file: FILE, value: MAIL_PICTURES_ON },
 ] as const
 

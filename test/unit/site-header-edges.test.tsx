@@ -15,7 +15,7 @@
 // - an address that only starts like a section's or a row's, as /aboutus
 //   or /contacts, marks nothing; a query, a hash or a trailing slash change
 //   nothing; Donate, as the About menu's last row, is never "You are here",
-//   and the About menu marks Website Help on /support;
+//   and the About menu marks Website help on /support;
 // - the Join slot by the member's status alone, whatever the end date says,
 //   following the member as it arrives and the session as it ends;
 // - Log in on /login with no page handed to it hands none on, never /login
@@ -42,7 +42,7 @@ import type { ApiMember } from '@/areas/membership/api'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false }))
+const flags = vi.hoisted(() => ({ newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false, donatePresets: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   const switched = Object.fromEntries(
@@ -190,7 +190,7 @@ function stubWidth(px: number) {
 }
 
 beforeEach(() => {
-  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false })
+  Object.assign(flags, { newLook: true, newNav: true, newMembership: false, newAbout: false, newNews: false, myLcaRail: false, donatePresets: false })
 })
 afterEach(() => {
   cleanup()
@@ -478,11 +478,11 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('marks Website Help on /support, the Get in Touch group\'s second row (the chrome design review that followed decision 118)', () => {
+  it('marks Website help on /support, the Get in Touch group\'s second row (the chrome design review that followed decision 118)', () => {
     draw('/support')
     const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
-    expect([...panelOf(about)!.querySelectorAll('[aria-current="page"]')].map((el) => el.querySelector('span')!.textContent)).toEqual(['Website Help'])
+    expect([...panelOf(about)!.querySelectorAll('[aria-current="page"]')].map((el) => el.querySelector('span')!.textContent)).toEqual(['Website help'])
   })
 })
 

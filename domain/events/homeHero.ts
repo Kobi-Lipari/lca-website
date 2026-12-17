@@ -289,3 +289,33 @@ export function nextUpcoming<T extends PanelEvent>(events: readonly T[] | null |
   }
   return best?.e ?? null
 }
+
+// ── "Next up": LCA's own event first ─────────────────────────────────────────
+
+/**
+ * The event the "Next up" card features. The ladder's pick stands when LCA runs it. When it is an outside
+ * organizer's event (the "nearby" rung) and LCA has an event of its own still to come in Louisiana, that one is
+ * featured instead, so the home page leads with LCA's own tournament. An outside event that is the only one stays,
+ * and the card calls it an "Outside organizer" event. Completed events and events whose last day has gone are ignored.
+ */
+export function nextUpEvent<T extends HeroCandidate>(picked: T | null, events: readonly T[] | null | undefined, now: Date | number = Date.now()): T | null {
+  if (!picked || picked.source === 'lca') return picked
+  const today = centralDayNumber(now)
+  let best: { e: T; start: number } | null = null
+  for (const e of events ?? []) {
+    if (e.source !== 'lca' || e.status === 'completed') continue
+    if (!(e.state === 'LA' || e.state == null)) continue
+    const start = dayNumber(e.start_date)
+    if (start === null) continue
+    const endRaw = e.end_date ? dayNumber(e.end_date) : null
+    const end = endRaw !== null && endRaw >= start ? endRaw : start
+    if (end < today) continue
+    if (!best || start < best.start || (start === best.start && e.id.localeCompare(best.e.id) < 0)) best = { e, start }
+  }
+  return best ? best.e : picked
+}
+
+/** The kind tag on the "Next up" card: LCA's own event, or an event run by someone else. */
+export function nextUpKind(e: Pick<HeroCandidate, 'source'>): 'LCA event' | 'Outside organizer' {
+  return e.source === 'lca' ? 'LCA event' : 'Outside organizer'
+}

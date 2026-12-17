@@ -47,7 +47,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }] as const
 
 /** The switches the a11y-on build turns on, and the one the clubs build adds. */
-const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'aboutChampions', 'newClubs']
+const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'aboutChampions', 'governanceTidy', 'newClubs']
 
 /** A fixture club as scripts/seed/fixtures.sql writes it, and what its page must show. */
 interface FixtureClub {
@@ -105,7 +105,7 @@ const FIXTURE_CLUBS: readonly FixtureClub[] = [
 ]
 
 /** The month the fixtures' listings were last checked, as the told line words it. */
-const TOLD = 'Last checked October 2026'
+const TOLD = 'Last checked Oct 2026'
 
 /** A date worked out and written with its weekday, as the site writes one ("Sat, Oct 24"). */
 const WORKED_OUT_DATE = /\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/

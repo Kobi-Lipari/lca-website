@@ -3,6 +3,8 @@
 // sign-in step only, and GET /api/site-settings, what the site's pages need to know, for anyone. The names, the words
 // and the rule for whether a setting is on are in domain/settings/siteSettings.ts.
 import { z } from 'zod'
+import { publicSponsorsSchema } from './sponsors'
+import { PAGE_NOTE_GROUPS, PAGE_NOTE_NAMES } from '../settings/pageNotes'
 import { MAX_CHOSEN_EVENTS, MAX_REASON, PER_EVENT_VALUES, SETTING_NAMES, SWITCH_VALUES } from '../settings/siteSettings'
 
 const settingName = z.enum(SETTING_NAMES)
@@ -42,10 +44,54 @@ export const siteSettingChangeSchema = z.strictObject({
 /** An event a setting chosen per event can be turned on for: today's and those to come. */
 export const siteSettingEventSchema = z.strictObject({ id: z.string(), name: z.string(), date: z.string() })
 
+/** The next annual meeting as saved: the date, the time, the place and the link, each empty when not given. */
+export const nextMeetingSchema = z.strictObject({
+  date: z.string().max(10),
+  time: z.string().max(5),
+  place: z.string().max(120),
+  link: z.string().max(300),
+})
+
+/** The setting on the admin page: its value (null when none is set) and who last changed it. */
+export const adminNextMeetingSchema = z.strictObject({
+  value: nextMeetingSchema.nullable(),
+  changedAt: z.string().nullable(),
+  changedBy: z.string().nullable(),
+})
+
+/** One change of the next meeting: a value, or null to clear it. */
+export const adminNextMeetingRequestSchema = z.strictObject({ value: nextMeetingSchema.nullable() })
+
+/** One page note as the admin page draws it: its words, its text ('' when not set) and who last changed it. */
+export const adminPageNoteSchema = z.strictObject({
+  name: z.enum(PAGE_NOTE_NAMES),
+  group: z.enum(PAGE_NOTE_GROUPS),
+  label: z.string(),
+  help: z.string(),
+  limit: z.number(),
+  lines: z.boolean(),
+  value: z.string(),
+  changedAt: z.string().nullable(),
+  changedBy: z.string().nullable(),
+})
+
+/** One change of a page note: its name and its text, empty to clear it. */
+export const adminPageNoteRequestSchema = z.strictObject({ name: z.string().min(1).max(60), value: z.string().max(1000) })
+
+export const publicPageNotesSchema = z.strictObject({
+  contactResponseTime: z.string(),
+  contactAddress: z.string(),
+  membershipRefundNote: z.string(),
+})
+
 export const adminSiteSettingsResponseSchema = z.strictObject({
   settings: z.array(siteSettingSchema),
   log: z.array(siteSettingChangeSchema),
   events: z.array(siteSettingEventSchema),
+  /** The next annual meeting; left out while governanceTidy is off. */
+  nextMeeting: adminNextMeetingSchema.optional(),
+  /** The page notes for the Contact and Membership pages. */
+  pageNotes: z.array(adminPageNoteSchema).optional(),
 })
 
 /** One change: the setting, its new value, the chosen events for 'chosen', and the reason (required to pause email). */
@@ -64,8 +110,16 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   memberImport: z.boolean(),
   feedStaleNote: z.boolean(),
   instagram: z.boolean(),
+  /** The Results button on the new Tournaments page. */
+  tournamentResults: z.boolean(),
   eventDayCard: perEvent,
   live: perEvent,
+  /** The next annual meeting, or null when none is set; left out while governanceTidy is off. */
+  nextMeeting: nextMeetingSchema.nullable().optional(),
+  /** The active sponsors and the panel's timings; left out while sponsors is off and when no sponsor is active. */
+  sponsors: publicSponsorsSchema.optional(),
+  /** The page notes, each empty when not set. */
+  pageNotes: publicPageNotesSchema.optional(),
 })
 
 export type SiteSettingView = z.infer<typeof siteSettingSchema>
@@ -73,3 +127,6 @@ export type SiteSettingChange = z.infer<typeof siteSettingChangeSchema>
 export type AdminSiteSettingsResponse = z.infer<typeof adminSiteSettingsResponseSchema>
 export type AdminSiteSettingRequest = z.infer<typeof adminSiteSettingRequestSchema>
 export type PublicSiteSettingsResponse = z.infer<typeof publicSiteSettingsResponseSchema>
+export type AdminPageNote = z.infer<typeof adminPageNoteSchema>
+export type NextMeetingValue = z.infer<typeof nextMeetingSchema>
+export type AdminNextMeeting = z.infer<typeof adminNextMeetingSchema>

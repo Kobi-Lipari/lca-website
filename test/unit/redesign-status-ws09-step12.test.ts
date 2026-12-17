@@ -272,7 +272,7 @@ describe('REDESIGN_STATUS.md, WS09 step 12: the parts against the files', () => 
       expect(events, piece).toContain(piece)
     }
     const list = codeOf(EVENTS)
-    expect(list).toContain('formatDate(event.date, { year: true })')
+    expect(list).toContain('formatEventDates(event.date, event.end_date)')
     expect(list).toContain('Draft, not public')
     expect(codeOf(PAGE)).toContain('if (isAdmin || isViewOnlyAdmin(role) || ownRep || directs) return \'manage\'')
     expect(codeOf(PAGE)).toContain('return event.is_visible === 1 ? \'public\' : null')

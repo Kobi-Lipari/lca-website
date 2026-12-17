@@ -8,6 +8,7 @@ import {
   parseJsonBody,
 } from '../utils/response'
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
+import { verifyFormSpamCheck } from '../utils/spamCheck'
 import { SUPPORT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
 
 interface CreateTicketBody {
@@ -17,6 +18,8 @@ interface CreateTicketBody {
   body: string
   /** Optional board seat, same as the contact form. */
   seatRef?: string | null
+  /** The spam check's token; only read while the site key is set. */
+  token?: unknown
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -33,6 +36,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {
     return errorResponse('All fields are required', 400)
   }
+
+  // The spam check, when the site key is set: before a count is kept, a ticket opened or a mail sent.
+  const notPerson = await verifyFormSpamCheck(context.env, body.token, context.request)
+  if (notPerson) return notPerson
 
   const authed = await optionalAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed

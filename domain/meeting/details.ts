@@ -59,7 +59,7 @@ export const EMPTY_MEETING: MeetingDetails = {
 }
 
 /** What the page says while a field is blank. */
-export const DEFAULT_MEETING_TITLE = 'Annual business meeting'
+export const DEFAULT_MEETING_TITLE = 'Annual meeting'
 export const DEFAULT_MEETING_INTRO = 'Open to all members and anyone interested in chess in Louisiana. Join online from anywhere in the state.'
 export const DEFAULT_MEETING_MINUTES = 120
 export const DEFAULT_BANNER_LEAD_HOURS = 24

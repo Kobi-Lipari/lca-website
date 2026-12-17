@@ -141,7 +141,7 @@
 //   AC8 and AC11 at both sizes: the footer's links and buttons are the
 //   entries' words and addresses in their order, Play's four, Community's
 //   five, About LCA's five and Contact's four, the brand block's two and no
-//   link in the trust line; and Board & regions, Bylaws & rules, Minutes, State
+//   link in the trust line; and Board and regions, Bylaws and rules, Minutes, State
 //   champions, Scholastic and Contact each name one page, in the same words
 //   wherever the header, the sheet, the tab bar and the footer draw a link to
 //   it. AC13 at 390 by 844 on /, /tournaments and /about from a fresh load:
@@ -287,7 +287,7 @@ const PAGES: Record<string, (page: Page) => Locator[]> = {
   '/': (page) => [page.getByRole('heading', { level: 1 })],
   '/tournaments': (page) => [page.locator('main').getByRole('button', { name: /Fixture Fall Open/ }).first()],
   '/about': (page) => [page.getByRole('heading', { level: 1, name: 'About LCA' }), page.getByText('Who we are').first()],
-  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'LCA Membership' })],
+  '/membership': (page) => [page.getByRole('heading', { level: 1, name: 'Membership' })],
   // Where a donor comes back to from the payment page: shorter than the window at both widths.
   '/donate/success': (page) => [page.getByRole('heading', { level: 1, name: 'Thank you for your donation!' })],
 }
@@ -928,9 +928,9 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  */
 const ABOUT_ROWS = [
   ['Governance', '/about/board'],
-  ['Scoresheet Scanner', '/scanner'],
+  ['Scoresheet scanner', '/scanner'],
   ['Contact', '/contact'],
-  ['Website Help', '/support'],
+  ['Website help', '/support'],
 ] as const
 /** The About menu's group headings, in order. */
 const ABOUT_GROUPS = ['Get in Touch', 'Support LCA', 'Follow LCA'] as const
@@ -1164,7 +1164,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet Scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1505,7 +1505,7 @@ test.describe('the new desktop header with the chrome on', () => {
     await expect(dialog).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await expect(aboutPanel(page), 'the menu closed as its row was pressed').toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(about).toBeFocused()
@@ -1802,8 +1802,7 @@ test.describe('the new desktop header at its edges', () => {
     await pressDonate(page)
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
-    await dialog.getByLabel('Amount (USD)').fill('25')
-    await dialog.getByRole('button', { name: 'Continue to payment' }).click()
+    await dialog.getByRole('button', { name: 'Give $25' }).click()
     await page.waitForURL(paymentUrl)
     await expect(page.getByRole('heading', { level: 1, name: 'A made-up payment page' })).toBeVisible()
     expect(page.url()).toBe(paymentUrl)
@@ -1848,8 +1847,7 @@ test.describe('the new desktop header at its edges', () => {
     await pressDonate(page)
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
-    await dialog.getByLabel('Amount (USD)').fill('25')
-    await dialog.getByRole('button', { name: 'Continue to payment' }).click()
+    await dialog.getByRole('button', { name: 'Give $25' }).click()
     await expect(dialog.getByRole('button', { name: 'Starting checkout…' })).toBeDisabled()
     // The donor changes their mind while the checkout is asked for.
     await page.keyboard.press('Escape')
@@ -1860,12 +1858,12 @@ test.describe('the new desktop header at its edges', () => {
     await answered
     // Opened again from the About menu, the button comes back once the answer has been taken in, and the tab never left.
     await pressDonate(page)
-    await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeEnabled()
-    await expect(dialog.getByLabel('Amount (USD)')).toHaveValue('25')
+    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeEnabled()
+    await expect(dialog.getByRole('radio', { name: '$25' })).toBeChecked()
     expect(page.url(), 'this tab stayed where it was').toBe(home)
     expect(shown, 'the payment page, never asked for').toEqual([])
     // A new press asks again, and this time the tab goes to the payment page.
-    await dialog.getByRole('button', { name: 'Continue to payment' }).click()
+    await dialog.getByRole('button', { name: 'Give $25' }).click()
     await page.waitForURL(paymentUrl)
     await expect(page.getByRole('heading', { level: 1, name: 'A made-up payment page' })).toBeVisible()
     expect(asked).toEqual(['POST {"amount":25}', 'POST {"amount":25}'])
@@ -1983,17 +1981,10 @@ const SHEET_LIST = 'Sections and links'
 const WAITING_ROWS = ['This weekend', 'Results']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
-/** The sheet's tiles, each its title and its line, as src/lib/nav.ts gives them (decision 118). */
-const SHEET_TILES = [
-  ['Tournaments', 'Calendar, map and results'],
-  ['Clubs', 'Find a club near you'],
-  ['Scholastic', 'Kids and school chess'],
-  ['News', 'Stories and announcements'],
-  ['Membership', 'Join, renew and benefits'],
-  ['About LCA', 'Board, bylaws and minutes'],
-] as const
+/** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
+const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About LCA'] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
-const SHEET_MORE = ['Donate', 'Contact', 'Website Help', 'LCA on Facebook']
+const SHEET_MORE = ['Donate', 'Contact', 'Website help', 'LCA on Facebook']
 
 /**
  * The control that opens the Menu sheet: the bordered Menu button of the
@@ -2124,9 +2115,8 @@ function sheetRows(sheet: Locator) {
       membership: el.querySelector('[data-slot="menu-sheet-membership"]') ? text(el.querySelector('[data-slot="menu-sheet-membership"]')) : null,
       join: [...el.querySelectorAll('[data-slot="menu-sheet-join"]')].map(text),
       next: el.querySelector('[data-slot="menu-sheet-next"]') ? { words: text(el.querySelector('[data-slot="menu-sheet-next"]')), href: el.querySelector('[data-slot="menu-sheet-next"]')!.getAttribute('href') } : null,
-      tiles: [...el.querySelectorAll('[data-slot="menu-sheet-tile"]')].map((tile) => {
-        const [title, note] = [...tile.querySelectorAll(':scope > span:not([aria-hidden]) > span')].map(text)
-        return { title, note, current: tile.getAttribute('aria-current'), opens: tile.tagName === 'BUTTON' }
+      tiles: [...el.querySelectorAll('[data-slot="menu-sheet-row"][data-section]')].map((tile) => {
+        return { title: text(tile), current: tile.getAttribute('aria-current'), opens: tile.tagName === 'BUTTON' }
       }),
       roles: [...el.querySelectorAll('[data-slot="menu-sheet-roles"] > li')].map(text),
       more: [...el.querySelectorAll('[data-slot="menu-sheet-more"] > li > a, [data-slot="menu-sheet-more"] > li > button')].map((row) => text(row).replace(/ \(opens in a new tab\)$/, '')),
@@ -2139,7 +2129,7 @@ function sheetRows(sheet: Locator) {
 
 /** Opens a tile's second level and waits until it is drawn, with the focus on its Back. */
 async function openLevel(sheet: Locator, title: string) {
-  await sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: title }).first().click()
+  await sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: title }).first().click()
   await expect(sheet.locator('[data-slot="menu-sheet-level"]')).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
 }
@@ -2273,7 +2263,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     // Nothing the header's row holds beside the drawer is in its band twice: Join LCA alone, across the band.
     await expect(sheet.locator('[data-slot="menu-sheet-buttons"] > *')).toHaveText([CHROME_NAMES.joinLca])
     await expect(sheet.getByRole('link', { name: CHROME_NAMES.logIn, exact: true })).toHaveCount(0)
-    await expect(sheet.locator('[data-slot="menu-sheet-tile"]')).toHaveCount(6)
+    await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]')).toHaveCount(7)
     const donate = sheet.locator('[data-slot="menu-sheet-more"] > li').first().locator('button')
     await expect(donate).toHaveText(NEW_NAMES.donate)
     // The second tap: Donate, the first row of the More card.
@@ -2459,8 +2449,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const { sheet } = await openSheet(page)
       const rows = await sheetRows(sheet)
       expect(rows.level, scheme).toBe('top')
-      expect(rows.tiles.map((t) => [t.title, t.note]), scheme).toEqual(SHEET_TILES.map(([title, note]) => [title, note]))
-      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false])
+      expect(rows.tiles.map((t) => t.title), scheme).toEqual([...SHEET_TILES])
+      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false, false])
       expect(rows.tiles.filter((t) => t.current).map((t) => [t.title, t.current]), `${scheme}: Clubs current`).toEqual([['Clubs', 'true']])
       expect(rows.buttons, scheme).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
       expect([rows.membership, rows.join, rows.next, rows.roles], `${scheme}: nothing of an account for someone signed out`).toEqual([null, [], null, []])
@@ -2493,10 +2483,10 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // Back, then the Tournaments level: no row the build's switches leave out, in either level.
       await sheet.getByRole('button', { name: 'Back', exact: true }).click()
-      await expect(sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' })).toBeFocused()
+      await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
-      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
       expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2565,7 +2555,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(PAGES['/tournaments'](page)[0], 'the page of the row followed, drawn').toBeVisible()
     opened = await openSheet(page)
     // On the page it opened, the sheet opens at its top with the section's tile current, and its level marks the page's own row.
-    await expect(opened.sheet.locator('[data-slot="menu-sheet-tile"][aria-current]')).toHaveText([/^Tournaments/])
+    await expect(opened.sheet.locator('[data-slot="menu-sheet-row"][data-section][aria-current]')).toHaveText([/^Tournaments/])
     await openLevel(opened.sheet, 'Tournaments')
     await expect(opened.sheet.getByRole('link', { name: /^All of Tournaments/ })).toHaveAttribute('aria-current', 'page')
     await opened.sheet.getByRole('button', { name: 'Back', exact: true }).click()
@@ -2628,7 +2618,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(dialog).toBeVisible()
     await expect(sheet).toHaveCount(0)
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(menu).toBeFocused()
@@ -2729,7 +2719,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       }
       // On the light ground and its cards, the look's own ring: navy in the light look, gold in dark mode.
       const sheetControls = [
-        sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' }),
+        sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' }),
         sheet.getByRole('link', { name: /^Scholastic/ }),
         sheet.getByRole('button', { name: NEW_NAMES.donate }),
         sheet.getByRole('link', { name: /^LCA on Facebook/ }),
@@ -3000,10 +2990,10 @@ const EMAIL = 'LouisianaChess@gmail.com'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual Meeting', '/meeting']]],
-  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
+  ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
+  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
 const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
@@ -3022,7 +3012,7 @@ const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
  * words are the label, and no link with those words goes anywhere else.
  */
 const ONE_LABEL = [
-  ['State Champions', '/champions'],
+  ['State champions', '/champions'],
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
 ] as const
@@ -3368,7 +3358,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, Play\'s four, Community\'s five, About LCA\'s five and Contact\'s four, the brand block\'s two and no link in the trust line; and Board & regions, Bylaws & rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, Play\'s four, Community\'s five, About LCA\'s five and Contact\'s four, the brand block\'s two and no link in the trust line; and Board and regions, Bylaws and rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s links and buttons')
     onlyNew(testInfo, 'header', [390, 1280], 'the desktop header\'s About menu, the Menu sheet and the tab bar')
@@ -3387,7 +3377,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       const drawn = await footerAsDrawn(page)
       const where = `at ${width}`
       expect([drawn.slot, drawn.ring, drawn.ground], where).toEqual(['site-footer', 'navy', NAVY])
-      expect([drawn.name, drawn.sentence], `${where}: the brand block's words`).toEqual(['Louisiana Chess Association', 'Tournaments, clubs and scholastic chess across the state, run by volunteers.'])
+      expect([drawn.name, drawn.sentence], `${where}: the brand block's words`).toEqual(['Louisiana Chess Association', 'Tournaments, clubs and scholastic chess across Louisiana.'])
       expect(drawn.brand, `${where}: the brand block's buttons`).toEqual(FOOTER_BRAND.map(entry))
       expect(drawn.columns.map((c) => [c.tag, c.name, c.heading]), `${where}: four navs, each named by its heading`).toEqual(FOOTER_COLUMNS.map(([title]) => ['nav', title, title]))
       for (const [i, [title, links]] of FOOTER_COLUMNS.entries()) expect(drawn.columns[i].links, `${where}: ${title}`).toEqual(links.map(entry))
@@ -3413,12 +3403,13 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
-    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
-    // the footer's alone, the More menu and the sheet leaving it to Governance's tabs (decisions 123 and 125).
+    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State champions is
+    // the footer's and the sheet's, which has its own row after News, the More menu leaving it to Governance's tabs
+    // (decisions 123 and 125, and the sheet's row since the phone Menu sheet took the build spec's rows).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
       'the tab bar at 390': [0, 0, 0],
-      'the sheet at 390, at its top': [0, 1, 1],
+      'the sheet at 390, at its top': [1, 1, 1],
       'the footer at 1280': [1, 1, 1],
       'the header at 1280, its About menu open': [0, 1, 1],
     }
@@ -3552,7 +3543,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     // Kept across a change of page: News, followed from the open Community column.
     await siteFooter(page).getByRole('link', { name: 'News', exact: true }).click()
     await expect(page).toHaveURL(/\/news$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'News & updates' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible()
     await expect(siteFooter(page)).toBeVisible()
     expect(await opened(), 'kept across a change of page').toEqual(['false', 'true', 'false', 'false'])
     // From 768 pixels up: plain headings over every list, the brand block and the base line as below.
@@ -3655,22 +3646,22 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const drawn = await footerAsDrawn(page)
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
-    expect(to('Board & Regions')).toEqual(['/about/board'])
+    expect(to('Board and regions')).toEqual(['/about/board'])
     // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
-    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/about/bylaws'])
+    expect(to('Bylaws and rules'), 'the column\'s').toEqual(['/about/bylaws'])
     expect(to('Minutes'), 'the column\'s').toEqual(['/about/minutes'])
     expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
-    expect(to('State Champions')).toEqual(['/champions'])
+    expect(to('State champions')).toEqual(['/champions'])
     for (const words of FOOTER_WAITING) expect(to(words), `${words}, waiting for its switch`).toEqual([])
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & regional leadership'],
-      [SITE.footerColumn, 'Bylaws & Rules', '/about/bylaws', 'Bylaws & Rules'],
-      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
+      [SITE.footerColumn, 'Board and regions', '/about/board', 'Board and regions'],
+      [SITE.footerColumn, 'Bylaws and rules', '/about/bylaws', 'Bylaws and rules'],
+      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Minutes'],
       // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.
-      [SITE.footerColumn, 'State Champions', '/about/champions', 'Champions'],
+      [SITE.footerColumn, 'State champions', '/about/champions', 'State champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')
@@ -3740,13 +3731,13 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await openQuiet(page, '/')
         const footer = siteFooter(page)
         const brand = footer.locator(SITE.footerBrand)
-        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website Help is on the screen.
+        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website help is on the screen.
         if (width < 768) await foldButtons(page).nth(3).click()
         const controls = [
           brand.getByRole('link', { name: FOOTER_BRAND[0][0], exact: true }),
           brand.getByRole('button', { name: FOOTER_BRAND[1][0], exact: true }),
           ...(width < 768 ? [foldButtons(page).first()] : []),
-          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website Help', exact: true }),
+          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website help', exact: true }),
           appearanceControl(page).getByRole('button', { name: APPEARANCE_BUTTONS[0], exact: true }),
         ]
         for (const control of controls) {
@@ -3811,12 +3802,12 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await page.setViewportSize({ width, height })
       const addresses = [
         ['/contact?subject=club', 'List or update your club'],
-        ['/contact?subject=membership', 'Membership Help'],
+        ['/contact?subject=membership', 'Membership help'],
         ['/contact', ''],
         ['/contact?subject=news', ''],
       ] as const
       for (const [address, words] of addresses) {
-        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+        await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
         await expect(subject, `${width}, ${address}`).toHaveValue(words)
       }
       // While on /contact, each of the footer's two links fills the subject again, over what the person wrote.
@@ -3824,9 +3815,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await subject.fill('A question about my rating')
       // Below 768 pixels every column starts closed, Contact's too since the chrome design review that followed decision 118.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Contact', exact: true }).click()
-      await siteFooter(page).getByRole('link', { name: 'Membership Help', exact: true }).click()
+      await siteFooter(page).getByRole('link', { name: 'Membership help', exact: true }).click()
       await expect(page).toHaveURL(/\/contact\?subject=membership$/)
-      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership Help')
+      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership help')
       // Below 768 pixels the Community column starts closed.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Community', exact: true }).click()
       await siteFooter(page).getByRole('link', { name: 'List or update your club', exact: true }).click()
@@ -3840,7 +3831,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     only(testInfo, OFF, 'today\'s site, on a11y-off')
     const subject = page.getByLabel('Subject', { exact: true })
     for (const address of ['/contact?subject=club', '/contact?subject=membership', '/contact']) {
-      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact us' }), subject])
+      await openDrawn(page, address, [page.getByRole('heading', { level: 1, name: 'Contact' }), subject])
       await expect(subject, address).toHaveValue('')
     }
     expect(external).toEqual([])

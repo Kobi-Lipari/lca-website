@@ -13,7 +13,7 @@ import { DateBlock } from '@/components/DateBlock'
 import { DoorsHero as Doors } from '@/components/home/DoorsHero'
 import { eventDates, eventLink, placeLine, spotsLine } from '@/components/home/eventWords'
 import {
-  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, shortDayWords, sideEventsOf, weekdayRangeWords,
+  calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, nextUpEvent, nextUpKind, shortDayWords, sideEventsOf, weekdayRangeWords,
   type HeroPick,
 } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -30,6 +30,9 @@ import heroWebp1024 from '@/assets/generated/LCA_Slide_3-1024.webp'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { navEntry } from '@/lib/nav'
+import { useSponsors } from '@/lib/siteSettings'
+import type { PublicSponsors } from '@domain/settings/sponsors'
+import { SponsorPanel } from '@/components/home/SponsorPanel'
 import { cn } from '@/lib/utils'
 
 /** The hero holds this height while the feed loads, so nothing below it moves. */
@@ -78,7 +81,7 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
           {pick.mode === 'eventDay' && <HeroTag gold>Today</HeroTag>}
           {!partner && pick.registration === 'full' && <HeroTag>Event full</HeroTag>}
           {!partner && pick.registration === 'closed' && pick.mode !== 'eventDay' && <HeroTag>Registration closed</HeroTag>}
-          <HeroTag gold={!partner}>{partner ? 'Partner event' : 'LCA event'}</HeroTag>
+          <HeroTag gold={!partner}>{nextUpKind(e)}</HeroTag>
         </div>
         <h1 className="mt-3 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{e.name}</h1>
         <p className="mt-2 text-base text-white/80">{eventDates(e)}{place ? ` · ${place}` : ''}</p>
@@ -141,7 +144,7 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
-function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean }) {
+function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random }: { events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
   const panelClass = cn('rounded-2xl p-[22px] text-white', lighter ? PANEL_MIN_HEIGHT_LIGHTER : PANEL_MIN_HEIGHT)
@@ -188,12 +191,12 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
   const countdown = countdownWords(daysAwayOf(event, now))
   const sides = lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
   const place = event.city ?? ''
-  const kind = event.source === 'lca' ? 'LCA event' : 'Partner event'
+  const kind = nextUpKind(event)
   const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
   const allText = summary.count > 0 ? `All ${summary.count} events →` : 'All events →'
 
-  return (
-    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+  const card = (
+    <>
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
         {countdown && (
@@ -239,6 +242,14 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false }:
           </Link>
         )}
       </div>
+    </>
+  )
+
+  // With at least one active sponsor the panel takes turns between the event card and each sponsor (sponsors); with none it is the event card alone, as it always was.
+  if (sponsors && sponsors.items.length > 0) return <SponsorPanel sponsors={sponsors} eventCard={card} className={panelClass} style={glass} titleSize={titleSize} random={random} />
+  return (
+    <div data-slot="glass-panel" data-ring-ground="navy" className={panelClass} style={glass}>
+      {card}
     </div>
   )
 }
@@ -255,6 +266,10 @@ export interface HomeTopProps {
   calendar?: CalendarState
   /** The lighter homepage's top: no status line, three chips, no side events in the panel, one size of words more. */
   lighter?: boolean
+  /** The active sponsors, for a test or a fixture; the page reads them from the site settings when omitted (sponsors). */
+  sponsors?: PublicSponsors | null
+  /** The random source for the sponsor a still panel opens on; a test gives its own. */
+  sponsorRandom?: () => number
 }
 
 /**
@@ -263,11 +278,14 @@ export interface HomeTopProps {
  * in two columns from 901 px and one column under it. Free of switches: the
  * switches are read by HomeHero below.
  */
-export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false }: HomeTopProps) {
+export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready', lighter = false, sponsors: sponsorsGiven, sponsorRandom }: HomeTopProps) {
+  const read = useSponsors()
+  const sponsors = sponsorsGiven === undefined ? read : sponsorsGiven
   // The page's clock is read once, when the section first draws; a test gives its own.
   const [now] = useState(() => given ?? Date.now())
   const navigate = useNavigate()
-  const event = pick.event ?? nextUpcoming(events, now)
+  // LCA's own next event leads the card; an outside event stays only when it is the one to show.
+  const event = nextUpEvent(pick.event ?? nextUpcoming(events, now), events, now)
   const summary = calendarSummary(events, now)
   const status =
     !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
@@ -305,17 +323,18 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]')} style={HEADING_FONT}>
             Find your next game in Louisiana.
           </h1>
-          <p className={cn('max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
-            {lighter ? <>Tournaments, clubs and scholastic chess, run by volunteers<span className="min-[601px]:hidden"> since 1915</span>.</> : 'Tournaments, clubs and scholastic chess across the state, run by volunteers since 1915.'}
+          <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]')} style={{ color: SOFT_ON_PHOTO }}>
+            Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.
           </p>
           <HomeHeroSearch />
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
-            <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-2 p-0 max-[600px]:-mx-[18px] max-[600px]:flex-nowrap max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
+            {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
+            <ul className="m-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1">
               {lighter ? LIGHTER_CHIPS.map((chip) => (
-                <li key={chip.label} className="flex-none">
+                <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
-                    <button type="button" onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
-                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}<span className="sr-only">, clubs near you</span></span>
+                    <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
+                      <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
                     </button>
                   ) : (
                     <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white" style={{ color: '#FFFFFF' }}>
@@ -324,7 +343,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
                   )}
                 </li>
               )) : visibleChips().map((chip) => (
-                <li key={chip.label} className="flex-none">
+                <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {/* The link is 44 pixels tall for a finger; the chip is drawn inside it at the design's height. */}
                   <Link to={chipAddress(chip.filters)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-white" style={{ color: '#FFFFFF' }}>
                     <span className="inline-flex min-h-8 items-center rounded-full px-3 py-[7px]" style={{ border: hairline(0.4) }}>{chip.label}</span>
@@ -334,7 +353,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             </ul>
           </nav>
         </div>
-        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} />
+        <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} />
       </div>
       {trust}
     </section>

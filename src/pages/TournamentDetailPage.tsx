@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { FollowStar } from '@/areas/live/components/FollowStar'
 import { isFinishProfileRefusal, useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
+  checkTournamentPayment,
   createRegistration,
   getTournament,
   optInTournamentReminder,
@@ -38,7 +39,8 @@ import { useNow } from '@/hooks/useNow'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
-import { formatDate, formatTime } from '@/lib/format'
+import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
+import { GlossaryLink } from '@/areas/glossary'
 import { EventBand, EventSubNav, StageNotice, type SubNavItem } from '@/areas/events/components/event/EventHeader'
 import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/components/event/EventBlocks'
 import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'
@@ -326,10 +328,20 @@ export function TournamentDetailPage() {
 
   usePageTitle(tournament?.name ?? 'Tournament')
 
+  // Back from Stripe's page: the site asks Stripe about this person's unpaid
+  // entries here before the event is read, so a paid entry shows as paid even
+  // when Stripe's notice to the site is late or never comes.
+  const backFromStripe = new URLSearchParams(location.search).get('payment') === 'success'
+
   useEffect(() => {
     if (!id) return
     async function load() {
       try {
+        if (backFromStripe && user) {
+          try {
+            await checkTournamentPayment(id!)
+          } catch { /* the event is read as it stands; the page still offers Complete payment */ }
+        }
         const data = await getTournament(id!)
         setTournament(data.tournament)
         setRoster(data.roster)
@@ -354,7 +366,7 @@ export function TournamentDetailPage() {
       }
     }
     load()
-  }, [id, user, refreshNow])
+  }, [id, user, refreshNow, backFromStripe])
 
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()
@@ -679,7 +691,7 @@ export function TournamentDetailPage() {
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="size-4 flex-shrink-0 text-lca-gold" />
                   {tournament.rounds} rounds
-                  {tournament.time_control && ` · ${tournament.time_control}`}
+                  {tournament.time_control && ` · ${spellTimeControl(tournament.time_control)}`}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="size-4 flex-shrink-0 text-lca-gold" />
@@ -963,13 +975,13 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Format</dt>
                     <dd className="text-right font-medium">
-                      {tournament.rounds}-round Swiss{isRated ? ', US Chess-rated' : ', unrated'}
+                      {tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}
                     </dd>
                   </div>
                   {tournament.time_control && (
                     <div className="flex justify-between">
-                      <dt className="text-muted-foreground">Time control</dt>
-                      <dd className="font-medium">{tournament.time_control}</dd>
+                      <dt className="text-muted-foreground"><GlossaryLink id="time-control">Time control</GlossaryLink></dt>
+                      <dd className="text-right font-medium">{spellTimeControl(tournament.time_control)}</dd>
                     </div>
                   )}
                   <div className="flex justify-between">

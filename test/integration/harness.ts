@@ -53,6 +53,9 @@ export const sesSignatures: string[] = []
 /** Every Stripe Checkout Session "created" during the current test file. */
 export const stripeSessions: CreatedStripeSession[] = []
 
+/** Every session id a request asked Stripe to read (GET /v1/checkout/sessions/{id}), in order. */
+export const stripeSessionReads: string[] = []
+
 /** The id of every Checkout Session the site asked Stripe to expire, in order, whatever the answer. */
 export const stripeExpireCalls: string[] = []
 
@@ -246,6 +249,7 @@ export function resetHarness(): void {
   stripeSessions.length = 0
   stripeExpireCalls.length = 0
   stripeLineItemReads.length = 0
+  stripeSessionReads.length = 0
   emailBehavior.succeed = true
   emailBehavior.status = 500
   emailBehavior.failFor = null
@@ -502,10 +506,14 @@ export function installFetchInterceptor(): void {
       const PREFIX = '/v1/checkout/sessions/'
       if (request.method === 'GET' && url.pathname.startsWith(PREFIX)) {
         const id = url.pathname.slice(PREFIX.length)
+        stripeSessionReads.push(id)
         return Response.json({
           id,
           payment_status: stripeBehavior.sessionPaymentStatus,
-          payment_intent: 'pi_from_retrieve',
+          // One payment intent per checkout, as Stripe's are: two checkouts paid in one case are two charges.
+          payment_intent: `pi_from_retrieve_${id}`,
+          // The metadata the checkout was made with, as Stripe hands it back.
+          metadata: stripeSessions.find((s) => s.id === id)?.metadata ?? {},
           amount_total: stripeBehavior.amountTotal
             ?? stripeSessions.find((s) => s.id === id)?.lineItems.reduce((n, l) => n + l.amountCents, 0),
           status: stripeBehavior.sessionStatus,
@@ -737,6 +745,8 @@ export interface InvokeOptions {
   headers?: Record<string, string>
   /** raw body string overrides `body` — used for webhook signature tests */
   rawBody?: string
+  /** raw body bytes, sent as they are (an image upload); they override `body` and `rawBody` */
+  bytes?: Uint8Array
   /**
    * Bindings laid over the pool's own for this call, such as a database
    * wrapped to count its statements. fetch is not a binding, so the
@@ -762,6 +772,7 @@ export async function invoke(
     path = '/api/test',
     headers: given,
     rawBody,
+    bytes,
     env: envOverride,
   } = options
 
@@ -773,8 +784,10 @@ export async function invoke(
   if (given === undefined) requestHeaders.set('CF-Connecting-IP', `198.18.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`)
   if (as) requestHeaders.set('Authorization', `Bearer ${accessToken(as, aal)}`)
 
-  let requestBody: string | undefined
-  if (rawBody !== undefined) {
+  let requestBody: string | Uint8Array | undefined
+  if (bytes !== undefined) {
+    requestBody = bytes
+  } else if (rawBody !== undefined) {
     requestBody = rawBody
   } else if (body !== undefined) {
     requestBody = JSON.stringify(body)

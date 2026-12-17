@@ -93,7 +93,7 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['Champions', '/champions'],
+      ['State champions', '/champions'],
       ['Membership', '/membership'],
       ['About', '/about'],
     ])
@@ -113,10 +113,10 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['Champions', '/champions'],
+      ['State champions', '/champions'],
       ['Membership', '/membership'],
-      ['Board', '/governance/board'],
-      ['Bylaws', '/governance/bylaws'],
+      ['Board and regions', '/governance/board'],
+      ['Bylaws and rules', '/governance/bylaws'],
       ['Contact', '/contact'],
       ['Donate', null],
     ])
@@ -145,7 +145,7 @@ describe('the masthead', () => {
     expect(within(header).getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login')
     expect(within(header).getByRole('button', { name: 'Donate' })).toBeTruthy()
     const nav = within(header).getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'Champions', 'Membership', 'About', 'Join'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About', 'Join'])
     expect(within(nav).getByRole('link', { name: 'Join' }).className).toContain('font-bold')
     expect(within(nav).getByRole('link', { name: 'Join' }).className).toContain('text-(--hh-acct)')
   })
@@ -312,7 +312,7 @@ describe('the Menu sheet', () => {
     const more = document.querySelector('[data-slot="menu-sheet-more"]') as HTMLElement
     expect(within(more).queryByText('Donate')).toBeNull()
     expect(within(more).queryByText('Contact')).toBeNull()
-    expect(within(more).getByText('Website Help')).toBeTruthy()
+    expect(within(more).getByText('Website help')).toBeTruthy()
   })
 
   it('makes Donate a link to /give once the Give page exists', () => {
@@ -340,17 +340,17 @@ describe('the colophon footer', () => {
     expect(footer.getAttribute('data-variant')).toBe('colophon')
     expect(footer.hasAttribute('data-home-heritage')).toBe(true)
     expect(within(footer).getByText('The Louisiana Chess Association')).toBeTruthy()
-    expect(within(footer).getByText("Louisiana's chess community since 1915 · US Chess state affiliate · Run by volunteers")).toBeTruthy()
+    expect(within(footer).getByText("Louisiana's chess community since 1915 · US Chess state affiliate")).toBeTruthy()
     const nav = within(footer).getByRole('navigation', { name: 'Footer' })
     expect(Array.from(nav.querySelectorAll('a, button')).map((a) => a.textContent)).toEqual([
       'Tournaments',
       'Clubs',
       'Scholastic',
       'News',
-      'Champions',
+      'State champions',
       'Membership',
-      'Board',
-      'Bylaws',
+      'Board and regions',
+      'Bylaws and rules',
       'Contact',
       'Donate',
     ])

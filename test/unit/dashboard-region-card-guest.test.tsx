@@ -19,7 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ dashboardRail: false, clubKeepers: true }))
+// mailOnePage ships on; this file holds the pages it describes as they are with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, dashboardRail: false, clubKeepers: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

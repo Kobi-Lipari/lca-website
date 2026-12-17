@@ -50,6 +50,7 @@ function listOf(events: Event[], linkOf: (e: Event) => EventLink = () => null, d
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -57,10 +58,10 @@ afterEach(() => {
 
 describe('the Events list at the turns of the clock', () => {
   const CASES: Array<[string, string, string]> = [
-    ['the morning Central time falls back', '2026-11-01', 'Sun, Nov 1, 2026'],
-    ['the morning Central time springs forward', '2026-03-08', 'Sun, Mar 8, 2026'],
+    ['the morning Central time falls back', '2026-11-01', 'Sun, Nov 1'],
+    ['the morning Central time springs forward', '2026-03-08', 'Sun, Mar 8'],
     ['the next spring\'s change', '2027-03-14', 'Sun, Mar 14, 2027'],
-    ['the last day of the year', '2026-12-31', 'Thu, Dec 31, 2026'],
+    ['the last day of the year', '2026-12-31', 'Thu, Dec 31'],
     ['the first day of the next', '2027-01-01', 'Fri, Jan 1, 2027'],
     ['a leap day', '2028-02-29', 'Tue, Feb 29, 2028'],
   ]
@@ -87,9 +88,9 @@ describe('the Events list at the turns of the clock', () => {
       event({ id: 'across-year', date: '2026-12-31', end_date: '2027-01-01' }),
     ])
     expect(rows(list).map((r) => r.querySelector('p:nth-of-type(2)')?.textContent)).toEqual([
-      'Sun, Nov 1, 2026',
-      'Sun, Nov 1, 2026',
-      'Sat, Oct 31, 2026 to Sun, Nov 1, 2026',
+      'Sun, Nov 1',
+      'Sun, Nov 1',
+      'Sat, Oct 31 to Sun, Nov 1',
       'Thu, Dec 31, 2026 to Fri, Jan 1, 2027',
     ])
     expect(list.textContent).not.toMatch(/null|undefined|Invalid/)
@@ -102,7 +103,7 @@ describe('the Events list at the turns of the clock', () => {
       event({ id: 'c', name: 'Example Third Open', date: '2026-12-05' }),
     ])
     expect(rows(list).map((r) => r.querySelector('p')?.textContent)).toEqual(['Example Second Open', 'Example First Open', 'Example Third Open'])
-    expect(within(list).getAllByText('Sat, Dec 5, 2026')).toHaveLength(3)
+    expect(within(list).getAllByText('Sat, Dec 5')).toHaveLength(3)
   })
 })
 
@@ -191,6 +192,9 @@ function answerFor(club: Record<string, unknown>, tournaments: Event[] = [OPEN])
 }
 
 beforeEach(() => {
+  // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T18:00:00Z'))
   window.localStorage.clear()
   asked = []
   answers = {

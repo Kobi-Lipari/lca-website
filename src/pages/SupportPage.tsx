@@ -3,14 +3,17 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Plus } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
+import { SupportAnswers } from '@/areas/support/components/SupportAnswers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { useAuth } from '@/contexts/auth-context'
 import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
 import { cn } from '@/lib/utils'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { formatDate, formatTime } from '@/lib/format'
 import {
   createSupportTicket,
@@ -37,7 +40,7 @@ const statusLabels: Record<string, string> = {
 }
 
 export function SupportPage() {
-  usePageTitle('Support')
+  usePageMeta('support')
   const { user, member } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [view, setView] = useState<'list' | 'new' | 'ticket'>('list')
@@ -53,6 +56,9 @@ export function SupportPage() {
   const [ticketError, setTicketError] = useState<string | null>(null)
   const [replyBody, setReplyBody] = useState('')
   const [sending, setSending] = useState(false)
+  const spam = useFormSpamCheck()
+  // Words for a ticket that was not opened while the spam check is on; with it off the form is silent, as it always was.
+  const [createError, setCreateError] = useState<string | null>(null)
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'sending' | 'success'>('idle')
 
   const loading = !!user && ticketsFor !== user.id
@@ -123,9 +129,14 @@ export function SupportPage() {
 
   async function handleCreateTicket(e: React.FormEvent) {
     e.preventDefault()
+    if (spam.hold) {
+      setCreateError(spam.hold)
+      return
+    }
+    setCreateError(null)
     setSending(true)
     try {
-      await createSupportTicket(form)
+      await createSupportTicket({ ...form, token: spam.token })
       setSubmitStatus('success')
       if (user) {
         const data = await getMyTickets()
@@ -133,6 +144,10 @@ export function SupportPage() {
       }
     } catch {
       // Keep the current list rather than blanking it on a transient failure.
+      if (spam.enabled) {
+        spam.renew()
+        setCreateError('That ticket was not opened. Check your connection, then send it again.')
+      }
     } finally {
       setSending(false)
     }
@@ -193,11 +208,14 @@ export function SupportPage() {
 
   return (
     <div>
-      <PageHero title="Support" trail={[{ label: 'Home', to: '/' }, { label: 'Support' }]} subtitle="Get help from the LCA team with your account, a membership or the website." />
+      <PageHero title={PAGES.support.name} trail={pageTrail('support')} subtitle="Get help from the LCA team with your account, a membership or the website." />
 
       {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
       <div className="mx-auto max-w-6xl px-6 py-8">
       <div className="max-w-3xl">
+      {/* Common answers first, for anyone, so a visitor gets help before being asked to log in. The ticket stays for the signed-in. */}
+      {view === 'list' && <SupportAnswers />}
+
       {(view !== 'list' || user) && (
         <div className="mb-6 flex items-center justify-between gap-4">
           {view === 'list' ? (
@@ -232,7 +250,7 @@ export function SupportPage() {
             <div className="flex items-start gap-4 rounded-xl border bg-card p-6 shadow-sm">
               <MessageSquare className="mt-0.5 size-6 shrink-0 text-gold-ink" aria-hidden="true" />
               <div>
-                <h2 className="text-lg font-semibold text-ink">Log in to see your tickets</h2>
+                <h2 className="text-lg font-semibold text-ink">Still stuck? Log in to see your tickets</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Logged in, you can follow each ticket and read our replies here.
                   You can also write to us as a guest, and we will reply by email.
@@ -387,6 +405,8 @@ export function SupportPage() {
                   required
                 />
               </div>
+              {spam.widget}
+              {createError && <p role="alert" className="text-sm font-semibold text-destructive">{createError}</p>}
               <Button
                 type="submit"
                 className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)}

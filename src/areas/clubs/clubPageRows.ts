@@ -22,7 +22,7 @@
 // A nearest club's distance is the server's words, drawn as given. A
 // component file exports only components, so these live here, apart from
 // src/areas/clubs/clubPage.ts, whose files write no date at all.
-import { formatDate } from '@/lib/format'
+import { formatEventDate } from '@/lib/format'
 import { STATUS_LABELS, type BadgeStatus } from '@/lib/badgeStatus'
 import { zonedParts } from '@domain/format/date'
 import type { ClubPageEvent, ClubPageResponse } from '@domain/contracts'
@@ -77,7 +77,7 @@ export { eventDates } from '@domain/clubs/pageWords'
 
 /** A news row's date with its weekday and year, or null when it cannot be read as a date. */
 export function newsDate(value: string): string | null {
-  return zonedParts(value) ? formatDate(value, { year: true }) : null
+  return zonedParts(value) ? formatEventDate(value) : null
 }
 
 type Nearest = ClubPageResponse['nearest'][number]

@@ -67,7 +67,7 @@ export const clubPageResponseSchema = z.strictObject({
   }),
   statement: z.strictObject({
     text: z.string().nullable(),
-    /** "Last checked November 2026", the month of the later of the last save and the last Still accurate; empty for no line. */
+    /** "Last checked Nov 2026", the month of the later of the last save and the last Still accurate; empty for no line. */
     told: z.string(),
   }),
   places: z.array(z.strictObject({

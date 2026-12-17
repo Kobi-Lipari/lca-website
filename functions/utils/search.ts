@@ -41,6 +41,7 @@ import { zonedParts } from '../../domain/format/date'
 import { SEARCH_QUERY_MAX, SEARCH_QUERY_MIN, matchesSearch, normalizeSearchText } from '../../domain/format/searchText'
 import type { Env } from '../types'
 import { listedWhere } from './events/listing'
+import { hasPublicName } from '../../domain/events/publicName'
 import { pagePostWhere } from './news/readers'
 import { isRegion } from './regions'
 import { errorResponse, jsonResponse } from './response'
@@ -264,9 +265,10 @@ export async function readSearchRows(db: D1Database, windows: SearchWindows): Pr
     db.prepare(CHAMPIONS_SQL).bind(SEARCH_READ_LIMIT),
   ])
   return {
-    upcoming: (upcoming?.results ?? []) as UpcomingRow[],
-    results: (results?.results ?? []) as ResultRow[],
-    partners: (partners?.results ?? []) as PartnerRow[],
+    // An event with no real name ("Untitled", "TBD", empty) is held back from the public search too.
+    upcoming: ((upcoming?.results ?? []) as UpcomingRow[]).filter((r) => hasPublicName(r.name)),
+    results: ((results?.results ?? []) as ResultRow[]).filter((r) => hasPublicName(r.name)),
+    partners: ((partners?.results ?? []) as PartnerRow[]).filter((r) => hasPublicName(r.name)),
     clubs: (clubs?.results ?? []) as ClubRow[],
     posts: (posts?.results ?? []) as PostRow[],
     champions: (champions?.results ?? []) as ChampionRow[],

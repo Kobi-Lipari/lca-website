@@ -38,6 +38,9 @@ import {
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
 import {
+  mailArchiveListResponseSchema, mailArchiveMessageResponseSchema, mailArchiveRemoveRequestSchema, mailArchiveRemoveResponseSchema, mailArchiveRouteRemoveRequestSchema, mailArchiveRouteSaveRequestSchema, mailArchiveRoutesResponseSchema,
+} from './mailArchive'
+import {
   adminNewsPostResponseSchema,
   adminNewsResponseSchema,
   newsFeedResponseSchema,
@@ -188,12 +191,17 @@ import {
   householdReviewActionResponseSchema,
   householdReviewListResponseSchema,
   householdOrderResponseSchema,
+  paymentsAttentionResponseSchema,
+  paymentsCheckResponseSchema,
+  tournamentPaymentCheckResponseSchema,
 } from './registration'
 import {
   eventMergePairRequestSchema, eventMergeSplitResponseSchema, eventMergesResponseSchema, inviteMemberRequestSchema,
   inviteMemberResponseSchema, resendSignInRequestSchema, resendSignInResponseSchema, manualEventRequestSchema, manualEventResponseSchema, manualEventsResponseSchema, okResponseSchema,
 } from './selfServe'
-import { adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
+import { adminSponsorsRequestSchema, adminSponsorsSchema, sponsorLogoRemoveRequestSchema, sponsorLogoRemoveResponseSchema, sponsorLogoUploadResponseSchema } from './sponsors'
+import { adminNextMeetingRequestSchema, adminSiteSettingRequestSchema, adminSiteSettingsResponseSchema, publicSiteSettingsResponseSchema } from './siteSettings'
+import { adminPageNoteRequestSchema } from './siteSettings'
 import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { membershipStatusRequestSchema, membershipStatusResponseSchema } from './membershipStatus'
 import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from './donations'
@@ -376,6 +384,19 @@ export const contracts = {
   'admin/summary': {
     GET: { response: adminSummaryResponseSchema },
   },
+  // The mail archive (mailArchive switch): the list, one message, and an LCA admin's remove of one. The downloads answer with the file, so they have no contract.
+  'admin/mail-archive': {
+    GET: { response: mailArchiveListResponseSchema },
+  },
+  'admin/mail-archive/[id]': {
+    GET: { response: mailArchiveMessageResponseSchema },
+    DELETE: { request: mailArchiveRemoveRequestSchema, response: mailArchiveRemoveResponseSchema },
+  },
+  // The forwarding addresses (rows of mail_archive_routes): an LCA admin or the President saves or removes one.
+  'admin/mail-archive/routes': {
+    PUT: { request: mailArchiveRouteSaveRequestSchema, response: mailArchiveRoutesResponseSchema },
+    DELETE: { request: mailArchiveRouteRemoveRequestSchema, response: mailArchiveRoutesResponseSchema },
+  },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {
     GET: { response: notDeliveredResponseSchema },
@@ -526,6 +547,22 @@ export const contracts = {
   'admin/site-settings': {
     GET: { response: adminSiteSettingsResponseSchema },
     PATCH: { request: adminSiteSettingRequestSchema, response: adminSiteSettingsResponseSchema },
+    // One page note for the Contact and Membership pages saved, or an empty text to clear it; the answer is the page again.
+    PUT: { request: adminPageNoteRequestSchema, response: adminSiteSettingsResponseSchema },
+  },
+  // The "Next annual meeting" setting (governanceTidy): one value saved, or null to clear it; the answer is the page again.
+  'admin/site-settings/next-meeting': {
+    PUT: { request: adminNextMeetingRequestSchema, response: adminSiteSettingsResponseSchema },
+  },
+  // The Sponsors group (sponsors): the setting read, or saved whole (null clears it); the answer is the group again.
+  'admin/site-settings/sponsors': {
+    GET: { response: adminSponsorsSchema },
+    PUT: { request: adminSponsorsRequestSchema, response: adminSponsorsSchema },
+  },
+  // The Sponsors logo upload: the picture's bytes in, the site's own address out; and a removal.
+  'admin/site-settings/sponsors/logo': {
+    POST: { response: sponsorLogoUploadResponseSchema },
+    DELETE: { request: sponsorLogoRemoveRequestSchema, response: sponsorLogoRemoveResponseSchema },
   },
   'site-settings': {
     GET: { response: publicSiteSettingsResponseSchema },
@@ -621,6 +658,15 @@ export const contracts = {
   },
   'admin/household-orders/[id]/release': {
     POST: { response: householdReviewActionResponseSchema },
+  },
+  'admin/payments-attention': {
+    GET: { response: paymentsAttentionResponseSchema },
+  },
+  'admin/payments-attention/check': {
+    POST: { response: paymentsCheckResponseSchema },
+  },
+  'tournaments/[id]/payment-check': {
+    POST: { response: tournamentPaymentCheckResponseSchema },
   },
   'registrations/household': {
     GET: { response: householdCheckoutInfoResponseSchema },

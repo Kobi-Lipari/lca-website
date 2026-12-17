@@ -47,7 +47,8 @@ describe('the spam check\'s keys', () => {
     // The two files that declare the names say, in a comment, which is which.
     const page = walk('src').filter((f) => /\.(?:tsx?|html)$/.test(f) && f !== 'src/vite-env.d.ts')
     for (const file of page) expect(read(file), file).not.toMatch(/\bTURNSTILE_SECRET_KEY\b/)
-    for (const file of walk('functions').filter((f) => f.endsWith('.ts') && f !== 'functions/types.ts')) expect(read(file), file).not.toMatch(/\bVITE_TURNSTILE_SITE_KEY\b/)
+    // The site key's name is also the switch of the Contact and Website help endpoints, which read it in the spam check's one file.
+    for (const file of walk('functions').filter((f) => f.endsWith('.ts') && f !== 'functions/types.ts' && f !== 'functions/utils/spamCheck.ts')) expect(read(file), file).not.toMatch(/\bVITE_TURNSTILE_SITE_KEY\b/)
   })
 
   it('.env.example gives the site key as a name with no value and the secret as a comment with no value', () => {
@@ -55,8 +56,8 @@ describe('the spam check\'s keys', () => {
     expect(lines.filter((l) => /TURNSTILE/.test(l) && /=/.test(l))).toEqual(['VITE_TURNSTILE_SITE_KEY=', '# TURNSTILE_SECRET_KEY='])
   })
 
-  it('wrangler.toml, the one file that could give a value to every deployment, names neither key', () => {
-    expect(read('wrangler.toml')).not.toMatch(/TURNSTILE/i)
+  it('wrangler.toml, the one file that could give a value to every deployment, never gives the secret a value (the public site key may be given one)', () => {
+    expect(read('wrangler.toml')).not.toMatch(/^\s*TURNSTILE_SECRET_KEY\s*=/m)
     for (const file of walk('workers').filter((f) => /wrangler\.toml$/.test(f))) expect(read(file), file).not.toMatch(/TURNSTILE/i)
   })
 

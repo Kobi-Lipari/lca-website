@@ -74,8 +74,7 @@ describe('Champions band', () => {
   it('draws the honor roll with it on: four portraits, big years and decade links to the champions page', () => {
     flags.homeChampionsV2 = true
     inRouter(<ChampionsBand rows={rows} />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Louisiana State Champions' })).toBeTruthy()
-    expect(screen.getByText('HONOR ROLL'.toLowerCase(), { exact: false, selector: 'p' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'State champions' })).toBeTruthy()
     expect(screen.getByText('From 1915 to today')).toBeTruthy()
     const figures = screen.getAllByRole('figure')
     expect(figures.map((f) => f.textContent)).toEqual(['2026Dr. Robert Forney', '2025Nicholas Matta, FM', '1967Jude Acers', '1923Carlos Torre Repetto'])
@@ -83,6 +82,19 @@ describe('Champions band', () => {
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['2020s', '1960s', '1950s', 'Earlier'])
     expect(links[0].getAttribute('href')).toBe('/champions#state-2020s')
+  })
+  it('draws the decade links alike, none underlined or bordered as a selected tab is, since none of them is the page the reader is on', () => {
+    flags.homeChampionsV2 = true
+    inRouter(<ChampionsBand rows={rows} />)
+    const links = within(screen.getByRole('navigation', { name: 'State champions by decade' })).getAllByRole('link')
+    expect(new Set(links.map((l) => l.className)).size).toBe(1)
+    for (const link of links) {
+      expect(link.className).not.toMatch(/border-b|(?<!hover:)underline|\bborder-gold\b/)
+      expect(link.hasAttribute('aria-current')).toBe(false)
+      // The one cue is the hover's underline, on every link alike.
+      expect(link.className.split(/\s+/)).toContain('hover:underline')
+      expect(link.className.split(/\s+/)).toContain('min-h-11')
+    }
   })
   it('draws nothing with no state champions', () => {
     flags.homeChampionsV2 = true
@@ -102,7 +114,7 @@ describe('Membership band', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Join the Louisiana Chess Association' })).toBeTruthy()
     expect(screen.getAllByRole('listitem').filter((li) => li.textContent?.startsWith('✓'))).toHaveLength(6)
     expect(screen.getByText('A vote in LCA board elections')).toBeTruthy()
-    for (const t of ['Adult18 and up$15 /yr', 'ScholasticKindergarten to grade 12$5 /yr', 'FamilyYou and up to 3 children$25 /yr', 'Senior65 and up$10 /yr']) {
+    for (const t of ['Adult18 and up$15 /yr', 'ScholasticKindergarten through grade 12$5 /yr', 'Senior65 and up$10 /yr', 'FamilyYou and up to 3 children$25 /yr']) {
       expect(screen.getAllByRole('listitem').some((li) => li.textContent === t), t).toBe(true)
     }
     expect(screen.getByRole('link', { name: 'See everything membership includes →' }).getAttribute('href')).toBe('/membership')

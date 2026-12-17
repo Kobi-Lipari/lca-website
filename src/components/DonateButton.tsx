@@ -17,7 +17,7 @@
 // A donor who closes the dialog while the checkout is being asked for has
 // changed their mind: when the answer comes, the tab stays where it is and
 // the button is theirs again. The same holds if the dialog leaves the page.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Heart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +30,16 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { createDonationCheckout } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
+import {
+  DONATE_AMOUNTS,
+  DONATE_DEFAULT_AMOUNT,
+  DONATE_IMPACT_LINE,
+  DONATE_LIMIT_WORDS,
+  checkOtherAmount,
+  donateOtherProblem,
+  giveLabel,
+} from '@/components/donateParts'
 
 /** Sends the donor to the payment page in this tab. */
 function sameTab(url: string) {
@@ -91,7 +101,12 @@ export function DonateDialog({ open, onOpenChange, trigger, returnFocus, handOff
       setError('Please enter an amount of at least $1')
       return
     }
+    await startCheckout(parsed)
+  }
 
+  /** Asks for the checkout for an amount in dollars and hands the donor to it. */
+  async function startCheckout(parsed: number) {
+    if (loading) return
     dropped.current = false
     setLoading(true)
     setError(null)
@@ -132,38 +147,156 @@ export function DonateDialog({ open, onOpenChange, trigger, returnFocus, handOff
         <DialogHeader>
           <DialogTitle>Support the Louisiana Chess Association</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3 pt-2">
-          <p className="text-sm text-muted-foreground">
-            Your donation helps fund scholastic programs, tournaments, and chess access across Louisiana.
-          </p>
-          <div>
-            <Label htmlFor="donation-amount" className="text-xs">Amount (USD)</Label>
-            <div className="relative mt-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-              <Input
-                id="donation-amount"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="25"
-                className="pl-6"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
+        {FEATURES.donatePresets ? (
+          <PresetBody loading={loading} error={error} onGive={startCheckout} />
+        ) : (
+          <div className="space-y-3 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Your donation helps fund scholastic programs, tournaments, and chess access across Louisiana.
+            </p>
+            <div>
+              <Label htmlFor="donation-amount" className="text-xs">Amount (USD)</Label>
+              <div className="relative mt-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                <Input
+                  id="donation-amount"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="25"
+                  className="pl-6"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
             </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button
+              type="button"
+              className="w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90"
+              disabled={loading}
+              onClick={handleDonate}
+            >
+              {loading ? 'Starting checkout…' : 'Continue to payment'}
+            </Button>
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button
-            type="button"
-            className="w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90"
-            disabled={loading}
-            onClick={handleDonate}
-          >
-            {loading ? 'Starting checkout…' : 'Continue to payment'}
-          </Button>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+const CHOICE_BOX =
+  'flex min-h-11 cursor-pointer items-center justify-center rounded-lg border bg-background px-3 text-sm font-semibold text-ink has-[:checked]:border-lca-gold has-[:checked]:ring-2 has-[:checked]:ring-lca-gold/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring'
+
+/**
+ * The dialog's body with amount buttons: one radio group ($25, $50, $100,
+ * Other), a box for Other, one line on what a gift pays for, and a button
+ * that says the amount. Whole dollars, $1 to $10,000, as the checkout takes.
+ */
+function PresetBody({ loading, error, onGive }: { loading: boolean; error: string | null; onGive: (dollars: number) => void }) {
+  const groupName = useId()
+  const otherId = useId()
+  const helpId = useId()
+  const problemId = useId()
+  const otherRef = useRef<HTMLInputElement>(null)
+  const [choice, setChoice] = useState<string>(String(DONATE_DEFAULT_AMOUNT))
+  const [other, setOther] = useState('')
+  const [shownProblem, setShownProblem] = useState<string | null>(null)
+
+  const isOther = choice === 'other'
+  const check = checkOtherAmount(other)
+  const amount = isOther ? (check.ok ? check.amount : null) : Number(choice)
+
+  function choose(next: string) {
+    setChoice(next)
+    setShownProblem(null)
+    if (next === 'other') requestAnimationFrame(() => otherRef.current?.focus())
+  }
+
+  function give() {
+    if (amount === null) {
+      setShownProblem(donateOtherProblem(check))
+      otherRef.current?.focus()
+      return
+    }
+    onGive(amount)
+  }
+
+  const problem = isOther ? shownProblem : null
+  return (
+    <form
+      className="space-y-4 pt-2"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        give()
+      }}
+    >
+      <p className="text-sm text-muted-foreground">{DONATE_IMPACT_LINE}</p>
+      <fieldset className="min-w-0">
+        <legend className="text-sm font-semibold text-ink">Amount</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {DONATE_AMOUNTS.map((value) => (
+            <label key={value} className={CHOICE_BOX}>
+              <input
+                type="radio"
+                name={groupName}
+                value={value}
+                className="sr-only"
+                checked={choice === String(value)}
+                onChange={() => choose(String(value))}
+              />
+              ${value}
+            </label>
+          ))}
+          <label className={CHOICE_BOX}>
+            <input
+              type="radio"
+              name={groupName}
+              value="other"
+              className="sr-only"
+              checked={isOther}
+              onChange={() => choose('other')}
+            />
+            Other
+          </label>
+        </div>
+      </fieldset>
+      {isOther && (
+        <div>
+          <Label htmlFor={otherId} className="text-sm font-semibold text-ink">Other amount, in dollars</Label>
+          <div className="relative mt-1">
+            <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground">$</span>
+            <Input
+              ref={otherRef}
+              id={otherId}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={other}
+              onChange={(event) => {
+                setOther(event.target.value)
+                setShownProblem(null)
+              }}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? `${helpId} ${problemId}` : helpId}
+              className="h-11 pl-7 text-base"
+            />
+          </div>
+          <p id={helpId} className="mt-1 text-sm text-muted-foreground">{DONATE_LIMIT_WORDS}</p>
+          <p id={problemId} role="alert" className="mt-1 min-h-5 text-sm font-medium text-destructive">{problem}</p>
+        </div>
+      )}
+      <p role="alert" className="min-h-5 text-sm font-medium text-destructive">{error}</p>
+      <Button
+        type="submit"
+        className="min-h-11 w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90"
+        disabled={loading}
+      >
+        {loading ? 'Starting checkout…' : amount === null ? 'Give' : giveLabel(amount)}
+      </Button>
+    </form>
   )
 }
 

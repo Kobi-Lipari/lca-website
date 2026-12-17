@@ -1,6 +1,6 @@
 # Website status
 
-Last checked: Monday, December 14, 2026, against `main` at `ebd156d4`.
+Last checked: Thursday, December 17, 2026, against `main` at `36f4459e`.
 
 This page is the short, current picture of the site. It replaces the long redesign record, which is kept as history in [`docs/history/REDESIGN_STATUS-2026-11-18.md`](docs/history/REDESIGN_STATUS-2026-11-18.md). Numbered decisions are listed one line each in [`docs/decisions.md`](docs/decisions.md); the latest decision is 127. A unit test (`test/unit/status-page.test.ts`) holds the switch lists, the migration numbers and the decision count on this page equal to the code, so a change to any of them updates this page in the same pull request.
 
@@ -15,9 +15,9 @@ This page is the short, current picture of the site. It replaces the long redesi
 
 Switches live in `src/lib/features.ts`. Code behind an off switch is on `main` but not shown to visitors. Switches with a server half are turned on together with their server constant (a test holds each pair equal), one at a time, with a check of the live site after each.
 
-**On:** `boardBios`, `boardPhotosSelf`, `clubEmailHidden`, `clubKeepers`, `clubPhotos`, `dashboardRail`, `dashboardTabs`, `familyView`, `feedStaleNote`, `groupEmailStop`, `homeLighter`, `homeV2`, `joinPath`, `letterPictures`, `mailAsk`, `mailExtrasThousand`, `mailLater`, `mailLists`, `mailPage`, `mailPageSend`, `mailSendWiden`, `mailTools`, `mailTournaments`, `memberImport`, `nameParts`, `navyFamily`, `newClubs`, `newEventPage`, `newHome`, `newLook`, `newNav`, `pageHeaderSeal`, `parentGuide`, `regionEvents`, `siteSearch`, `siteSettings`, `themeHeritage`.
+**On:** `boardBios`, `boardPhotosSelf`, `clubEmailHidden`, `clubKeepers`, `clubPhotos`, `dashboardRail`, `dashboardTabs`, `donatePresets`, `familyView`, `feedStaleNote`, `governanceTidy`, `groupEmailStop`, `homeLighter`, `homeV2`, `joinPath`, `letterPictures`, `mailAsk`, `mailExtrasThousand`, `mailLater`, `mailLists`, `mailOnePage`, `mailPageSend`, `mailPage`, `mailRequestsTab`, `mailSendWiden`, `mailTools`, `mailTournaments`, `memberImport`, `nameParts`, `navyFamily`, `newClubs`, `newEventPage`, `newHome`, `newLook`, `newNav`, `pageHeaderSeal`, `parentGuide`, `regionEvents`, `rosterShortNames`, `siteSearch`, `siteSettings`, `sponsors`, `themeHeritage`.
 
-**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStrip`, `eventStripLive`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `gpSeries`, `hallTvPolish`, `homeChampions`, `homeChampionsV2`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `lazyAuth`, `liveMarker`, `mailOnePage`, `mailRequestsTab`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `publishRounds`, `resultReports`, `rosterShortNames`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
+**Off:** `aboutChampions`, `adminHome`, `clubTournaments`, `consoleOutbox`, `eventDayCard`, `eventStripLive`, `eventStrip`, `externalTags`, `festivals`, `followerAlerts`, `footerColophon`, `glossary`, `gpSeries`, `hallTvPolish`, `homeChampionsV2`, `homeChampions`, `homeClubsV2`, `homeDoorsV2`, `homeFeatured`, `homeLive`, `homeMembershipV2`, `homeNewsV2`, `homeRecap`, `homeResults`, `homeSearch`, `homeSidePanel`, `homeTopV2`, `homeTrustLine`, `homeWeek`, `householdCheckout`, `instagram`, `lazyAuth`, `liveMarker`, `mailArchive`, `manualEvents`, `mastheadTucked`, `memberCardQr`, `membershipRequirementSwitch`, `myLcaRail`, `newAbout`, `newDashboard`, `newLive`, `newMembership`, `newNews`, `newScholastic`, `newTournaments`, `newsTidy`, `publishRounds`, `resultReports`, `roundAlerts`, `scanner2`, `seasonSchedule`, `selfServeAdmin`, `standingDirectors`, `tdConsole`, `themeScholastic`, `tournamentQuickFilters`.
 
 `newLive`, `publishRounds` and `householdCheckout` stay off until a real event has been run through them as a dry run.
 
@@ -46,7 +46,7 @@ Status words: **on** (live), **built** (on `main`, switch off), **partial**, **w
 
 ## Migrations
 
-The highest migration on `main` is 0110; the next free number is 0111. Numbers 0062, 0063, 0064, 0080, 0083, 0084, 0088, 0095, 0096, 0099 and 0104 are not used. 0095 is held for the event page lifecycle: it is not written, cannot be undone once applied, and waits for a go-ahead and a careful review. Migration rules are in `migrations/README.md`.
+The highest migration on `main` is 0112; the next free number is 0113. Numbers 0062, 0063, 0064, 0080, 0083, 0084, 0088, 0095, 0096, 0099 and 0104 are not used. 0095 is held for the event page lifecycle: it is not written, cannot be undone once applied, and waits for a go-ahead and a careful review. Migration rules are in `migrations/README.md`.
 
 ## Waiting on the association
 

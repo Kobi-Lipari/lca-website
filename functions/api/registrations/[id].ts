@@ -138,6 +138,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   let feeNote: string | undefined
   // A section move that left nothing due settled the entry, which sends its confirmation.
   let settledFree = false
+  // A settled entry a manager moved to a section with another fee: the organizers are told what to collect or refund.
+  let paidSectionMove: { fromSection: string; toSection: string; oldAmount: number; newAmount: number } | null = null
   let selfWithdrawal = false
   // Written to the activity log only after the update succeeds.
   const auditEntries: AuditEntry[] = []
@@ -327,7 +329,23 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     const oldAmount = walkIn ? oldFee : priceEntry(current ?? {}, pricing, pricedMs).amount
     const newAmount = walkIn ? newFee : priceEntry(target, pricing, pricedMs).amount
 
-    if (payment?.status === 'pending' && (oldFee !== newFee || oldAmount !== newAmount)) {
+    // An entry already settled (paid by card, or marked paid or refunded on
+    // the site) is not repriced. A player may not move it to a section with
+    // another fee: a dearer one would leave it marked paid and short, and a
+    // cheaper one would leave money to give back, and neither has a page that
+    // takes or returns the difference. The director or an LCA admin moves it,
+    // which is the approval: the organizers are told what to collect or
+    // refund, and the move is written in the activity log.
+    const settled = payment?.status === 'completed'
+      || registration.payment_status === 'paid' || registration.payment_status === 'refunded'
+    if (settled && oldAmount !== newAmount) {
+      if (!isManager) {
+        return errorResponse(paidMoveRefusal(oldAmount, newAmount), 409)
+      }
+      paidSectionMove = { fromSection: registration.section, toSection: target.name, oldAmount, newAmount }
+    }
+
+    if (payment?.status === 'pending' && registration.payment_status === 'pending' && (oldFee !== newFee || oldAmount !== newAmount)) {
       if (newAmount <= 0) {
         // Nothing is due now, so the entry is settled as a free entry is at
         // registration (functions/api/registrations.ts): the payment is
@@ -338,8 +356,26 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       } else {
         paymentQueries.push(db.update(payments).set({ amount: newAmount }).where(eq(payments.id, payment.id)))
       }
-    } else if (payment && payment.status !== 'pending' && oldAmount !== newAmount) {
-      feeNote = `Entry fee changed from $${oldAmount} to $${newAmount} but payment is already ${payment.status}. Reconcile manually in the Stripe dashboard.`
+    } else if (paidSectionMove) {
+      feeNote = paidMoveNote(oldAmount, newAmount)
+    }
+
+    // Every move that changes what the entry owes is written in the activity
+    // log, whoever makes it, with both sections and both amounts.
+    if (oldAmount !== newAmount) {
+      auditEntries.push({
+        action: 'payment_change',
+        targetMemberId: registration.member_id,
+        targetLabel: playerLabel,
+        detail: {
+          registration_id: registrationId,
+          tournament_id: registration.tournament_id,
+          kind: 'section_fee',
+          from: `${registration.section}, $${oldAmount}`,
+          to: `${target.name}, $${newAmount}`,
+          entry_payment: registration.payment_status,
+        },
+      })
     }
   }
 
@@ -465,6 +501,29 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
   }
 
+  // A settled entry moved by a manager to a section with another fee: the
+  // organizers are told the difference to collect or refund, so it is not
+  // left to be noticed. Sent only when the move was written.
+  if (paidSectionMove && Object.keys(changes).length > 0 && context.env.CONTACT_EMAIL) {
+    const { fromSection, toSection, oldAmount, newAmount } = paidSectionMove
+    const owed = newAmount > oldAmount
+    const difference = Math.abs(newAmount - oldAmount)
+    const lines = [
+      `${playerLabel} was moved from ${fromSection} ($${oldAmount}) to ${toSection} ($${newAmount}) after the entry was settled.`,
+      owed
+        ? `The player owes $${difference} more. Collect it at the event, or ask them to pay it, and record it by hand.`
+        : `The player paid $${difference} more than the new section costs. Refund it in the Stripe dashboard, or keep it by agreement.`,
+    ]
+    await sendKept(context.env, 'refund_note', {
+      to: context.env.CONTACT_EMAIL,
+      subject: owed
+        ? `Section moved after payment: ${playerLabel}, $${difference} to collect`
+        : `Section moved after payment: ${playerLabel}, $${difference} to refund`,
+      html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(''),
+      text: lines.join(' '),
+    })
+  }
+
   // A player who paid by card and withdrew needs a refund decision from
   // the organizers; tell them rather than leaving it to be noticed.
   if (selfWithdrawal && registration.payment_status === 'paid') {
@@ -491,6 +550,20 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     : null
 
   return jsonResponse({ registration: responseRegistration, feeNote: feeNote ?? null })
+}
+
+/** The refusal a player gets for moving a settled entry to a section with another fee. */
+export function paidMoveRefusal(oldAmount: number, newAmount: number): string {
+  return newAmount > oldAmount
+    ? `This entry is already paid at $${oldAmount}, and that section's fee is $${newAmount}. Ask the tournament director to move the player and collect the difference.`
+    : `This entry is already paid at $${oldAmount}, and that section's fee is $${newAmount}. Ask the tournament director to move the player and settle the difference.`
+}
+
+/** The note a manager gets for moving a settled entry to a section with another fee; the organizers are emailed too. */
+export function paidMoveNote(oldAmount: number, newAmount: number): string {
+  return newAmount > oldAmount
+    ? `Entry fee changed from $${oldAmount} to $${newAmount} after the entry was settled. The player owes $${newAmount - oldAmount}; collect it and record it by hand. The organizers were told.`
+    : `Entry fee changed from $${oldAmount} to $${newAmount} after the entry was settled. $${oldAmount - newAmount} is to be refunded in the Stripe dashboard or kept by agreement. The organizers were told.`
 }
 
 /** How long a family checkout holds its entries' fees: a checkout lasts a day, and a late webhook comes within three. */

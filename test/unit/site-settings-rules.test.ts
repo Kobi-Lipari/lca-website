@@ -14,6 +14,12 @@ describe('a plain switch', () => {
     expect(switchOn('rosterShortNames', false, undefined)).toBe(false)
   })
 
+  it('keeps short names on rosters off until an admin turns them on, even where the build switch is on', () => {
+    expect(defaultValue('rosterShortNames', true)).toBe('off')
+    expect(switchOn('rosterShortNames', true, undefined)).toBe(false)
+    expect(switchOn('rosterShortNames', true, { value: 'on', events: [] })).toBe(true)
+  })
+
   it('can be turned off where its build switch is on, and never on where it is off', () => {
     expect(switchOn('memberImport', true, { value: 'off', events: [] })).toBe(false)
     expect(switchOn('instagram', false, { value: 'on', events: [] })).toBe(false)
@@ -67,8 +73,8 @@ describe('values', () => {
     expect(valueWords('chosen', ['a', 'b'])).toBe('2 chosen events')
   })
 
-  it('has words and a group for each of the eight settings, two of them chosen per event', () => {
-    expect(SETTING_NAMES).toHaveLength(8)
+  it('has words and a group for each of the nine settings, two of them chosen per event', () => {
+    expect(SETTING_NAMES).toHaveLength(9)
     for (const name of SETTING_NAMES) expect(SETTING_WORDS[name].label.length).toBeGreaterThan(0)
     expect(SETTING_NAMES.filter(isPerEvent)).toEqual(['eventDayCard', 'live'])
   })

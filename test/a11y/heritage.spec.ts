@@ -100,11 +100,11 @@ const HOLD_MS = 3000
 /** The six heritage pages: the route, its heading, and words its data or its copy draws. */
 const PAGES = [
   { route: '/about', heading: 'About LCA', drawn: 'Who we are' },
-  { route: '/governance/board', heading: 'Board & regional leadership', drawn: 'Fixture Secretary' },
-  { route: '/governance/bylaws', heading: 'Bylaws & Rules', drawn: 'Fixture bylaws' },
-  { route: '/governance/minutes', heading: 'Meeting minutes', drawn: 'Fixture board meeting minutes' },
-  { route: '/meeting', heading: 'Annual business meeting', drawn: 'Join the meeting' },
-  { route: '/champions', heading: 'State Champions', drawn: 'Avery Fixture' },
+  { route: '/governance/board', heading: 'Board and regions', drawn: 'Fixture Secretary' },
+  { route: '/governance/bylaws', heading: 'Bylaws and rules', drawn: 'Fixture bylaws' },
+  { route: '/governance/minutes', heading: 'Minutes', drawn: 'Fixture board meeting minutes' },
+  { route: '/meeting', heading: 'Annual meeting', drawn: 'Join the meeting' },
+  { route: '/champions', heading: 'State champions', drawn: 'Avery Fixture' },
 ] as const
 type HeritagePage = (typeof PAGES)[number]
 const pageAt = (route: string): HeritagePage => PAGES.find((p) => p.route === route)!
@@ -122,11 +122,13 @@ const at = (route: string) => (tabsOn ? TAB_ADDRESS[route] ?? route : route)
 test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
 /** A page's heading: with aboutChampions on (the a11y-on build) /champions leads to the Champions tab, which is titled Champions. */
-const headingOf = (p: HeritagePage): string => (tabsOn && p.route === '/champions' ? 'Champions' : p.heading)
+/** The words a page's data or copy draws: with governanceTidy on (the a11y-on build) /meeting draws its Next meeting card first, and the join card only once join details are posted. */
+const drawnOf = (p: HeritagePage): string => (tabsOn && p.route === '/meeting' ? 'Next meeting' : p.drawn)
+const headingOf = (p: HeritagePage): string => (tabsOn && p.route === '/champions' ? 'State champions' : p.heading)
 
 /** What a heritage page shows once it is drawn: its heading and the words of its data. */
 function content(page: Page, p: HeritagePage): Locator[] {
-  return [page.getByRole('heading', { level: 1, name: headingOf(p) }), page.getByText(p.drawn).first()]
+  return [page.getByRole('heading', { level: 1, name: headingOf(p) }), page.getByText(drawnOf(p)).first()]
 }
 
 /** Waits for two frames, so a change has been laid out and painted. */
@@ -910,7 +912,7 @@ test.describe('moving inside the site to a heritage page', () => {
         await frames(page)
         const swappedAt = await page.evaluate(() => performance.now())
         await releaseData()
-        await expect(page.getByText(target.drawn).first()).toBeVisible({ timeout: DRAWN_TIMEOUT })
+        await expect(page.getByText(drawnOf(target)).first()).toBeVisible({ timeout: DRAWN_TIMEOUT })
         await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0, { timeout: DRAWN_TIMEOUT })
         await page.waitForTimeout(300)
         await frames(page)

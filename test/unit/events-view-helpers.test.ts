@@ -74,7 +74,7 @@ describe('words', () => {
     expect(statusWords(lca({ status: 'closed' }))).toBe('Registration closed')
     expect(statusWords(lca({ status: 'in_progress' }))).toBe('In progress')
     expect(statusWords(lca({ status: 'completed' }))).toBe('Completed')
-    expect(statusWords(partner())).toBe('Partner event')
+    expect(statusWords(partner())).toBe('Outside organizer')
   })
 })
 

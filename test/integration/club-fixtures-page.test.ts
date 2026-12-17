@@ -16,7 +16,7 @@
 //   signed-out request, in the shape of its contract, with each part the
 //   fixture fills (About, how the club meets, the cost, who is welcome, the
 //   two ticks, the places, the Facebook link on the one that has it, the
-//   contact name, "Last checked October 2026") and no address of the club
+//   contact name, "Last checked Oct 2026") and no address of the club
 //   anywhere in the body; GET /clubs/<slug> writes the page (one h1, the
 //   club's name, a title, a canonical link to the short address) with no
 //   address of the club; the club's id answers 301 to the short address; and
@@ -170,7 +170,7 @@ describe('GET /api/clubs/[id]/page for the fixture clubs, with CLUB_PAGES_ON set
       website: null,
     })
     expect(capital.statement.text).toBe('Tuesdays at 7:00 PM, and the first Saturday of the month at 10:00 AM.')
-    expect(capital.statement.told).toBe('Last checked October 2026')
+    expect(capital.statement.told).toBe('Last checked Oct 2026')
     expect(capital.places.map((p) => p.name)).toEqual(['Fixture Community Center', 'Fixture Branch Library'])
     expect(capital.places[0]).toMatchObject({ street: '100 Example St, Baton Rouge, LA', note: 'Use the side door by the parking lot.' })
     // Each fixture club has an address of its own, so its page's form goes to the club (relayKind in functions/utils/clubs/relay.ts).

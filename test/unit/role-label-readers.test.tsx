@@ -20,7 +20,8 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 
 // The tools card's heading is the long page's: with dashboardTabs on, these roles' links are on their own tabs
 // (test/unit/dashboard-tabs-page.test.tsx), so the Dashboard here is drawn with that switch off.
-const flags = vi.hoisted(() => ({ dashboardRail: false, standingDirectors: false, dashboardTabs: false }))
+// mailOnePage ships on; this file holds the pages it describes as they are with it off.
+const flags = vi.hoisted(() => ({ mailOnePage: false, dashboardRail: false, standingDirectors: false, dashboardTabs: false }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-labels' } } }) } },
 }))
@@ -29,7 +30,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'standingDirectors' ? flags.standingDirectors : key === 'dashboardTabs' ? flags.dashboardTabs : key === 'dashboardRail' ? flags.dashboardRail : Reflect.get(target, key)),
+      get: (target, key) => (key === 'mailOnePage' ? flags.mailOnePage : key === 'standingDirectors' ? flags.standingDirectors : key === 'dashboardTabs' ? flags.dashboardTabs : key === 'dashboardRail' ? flags.dashboardRail : Reflect.get(target, key)),
     }),
   }
 })

@@ -143,7 +143,7 @@ for (const size of SIZES) {
       expect(m.wide, state).toEqual([])
     }
     for (const route of ['/clubs', '/clubs?near=70808']) {
-      await openDrawn(page, route, [page.getByRole('heading', { level: 1, name: 'Chess clubs in Louisiana', exact: true }), page.getByRole('link', { name: /^Example River Club/ })])
+      await openDrawn(page, route, [page.getByRole('heading', { level: 1, name: 'Clubs', exact: true }), page.getByRole('link', { name: /^Example River Club/ })])
       await page.evaluate(() => document.fonts.ready)
       if (route.includes('near')) await expect(page.getByText('Near you: Baton Rouge 70808', { exact: true })).toBeVisible()
       await expect(sheet).toHaveAttribute('data-sheet', 'low')

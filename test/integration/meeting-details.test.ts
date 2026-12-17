@@ -182,7 +182,7 @@ describe('the site-wide banner, from GET /api/announcement', () => {
     expect(banner.id).toBe('meeting-banner')
     expect(banner.linkUrl).toBe(VALID.joinUrl)
     expect(banner.linkLabel).toBe('Join the meeting')
-    expect(banner.message).toMatch(/^Annual business meeting: .* Central\.$/)
+    expect(banner.message).toMatch(/^Annual meeting: .* Central\.$/)
   })
 
   it('comes up at the lead time the editor chose, and takes the editor\'s title', async () => {

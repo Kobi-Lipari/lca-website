@@ -16,6 +16,7 @@ export const SETTING_NAMES = [
   'emailPaused',
   'rosterShortNames',
   'repEvents',
+  'tournamentResults',
   'eventDayCard',
   'live',
   'memberImport',
@@ -75,6 +76,11 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
     label: 'Club and regional reps can post events',
     help: 'Club reps and regional representatives can add tournaments the US Chess feed does not carry, and added events show on Tournaments, the home page and the calendar.',
   },
+  tournamentResults: {
+    group: 'Events',
+    label: 'Results button on Tournaments',
+    help: 'The new Tournaments page shows a Results button for past tournaments. Leave it off until results are listed.',
+  },
   eventDayCard: {
     group: 'Events',
     label: 'Event-day card',
@@ -102,9 +108,13 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
   },
 }
 
-/** The value a setting nobody has changed runs with: its build switch's. */
+/** The value a setting nobody has changed runs with: its build switch's (the pause of email and short names on rosters start off). */
 export function defaultValue(name: SettingName, build: boolean): SettingValue {
   if (name === 'emailPaused') return 'off'
+  // Children's short names on rosters stay off until an admin turns them on, whatever the build switch says.
+  if (name === 'rosterShortNames') return 'off'
+  // The Results button on Tournaments stays off until an admin turns it on: there are no results to show yet.
+  if (name === 'tournamentResults') return 'off'
   if (isPerEvent(name)) return build ? 'all' : 'off'
   return build ? 'on' : 'off'
 }
