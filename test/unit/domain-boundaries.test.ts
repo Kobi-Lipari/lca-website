@@ -224,9 +224,9 @@ describe('domain/ is wired into the site, the server functions and the workers',
     expect(alias?.['@']).toBe(join(ROOT, 'src'))
   })
 
-  it('typecheck:functions covers domain/ and the daily-emails worker, with no DOM', () => {
+  it('typecheck:functions covers domain/ and the daily-emails and mail-archive workers, with no DOM', () => {
     const fns = json('tsconfig.functions.json')
-    expect(fns.include).toEqual(['functions', 'domain', 'workers/daily-emails/src'])
+    expect(fns.include).toEqual(['functions', 'domain', 'workers/daily-emails/src', 'workers/mail-archive/src'])
     expect(fns.compilerOptions?.lib?.some((l) => /dom/i.test(l))).toBe(false)
     expect(fns.compilerOptions?.paths).toBeUndefined()
     const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
@@ -235,6 +235,12 @@ describe('domain/ is wired into the site, the server functions and the workers',
 
   it('the daily-emails worker checks domain/ with its own config', () => {
     expect(json('workers/daily-emails/tsconfig.json').include).toContain('../../domain')
+  })
+
+  it('the mail-archive worker checks domain/ and its parser with its own config', () => {
+    const include = json('workers/mail-archive/tsconfig.json').include
+    expect(include).toContain('../../domain')
+    expect(include).toContain('../../functions/utils/mail/archiveParse.ts')
   })
 
   it('src/lib/format.ts is a one-line re-export of domain/format', () => {

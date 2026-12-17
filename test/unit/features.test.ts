@@ -200,6 +200,9 @@ const PARENT_GUIDE = ['parentGuide'] as const
  */
 const GOVERNANCE_TIDY = ['governanceTidy'] as const
 
+/** The mail archive in Admin (/admin/mail-archive), its rows in Your tools and Admin's Email group, and its reads in Admin activity: off until the archive Worker is running; test/unit/mail-switches.test.ts holds the server's copy, MAIL_ARCHIVE_ON, equal. Site and server. */
+const MAIL_ARCHIVE = ['mailArchive'] as const
+
 /** The page of chess words in plain English at /glossary, its footer link and the links to it: off until switched on by hand. Site only. */
 const GLOSSARY = ['glossary'] as const
 
@@ -246,6 +249,13 @@ describe('feature switches', () => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(DECLARED_SWITCHES[key]).toBe(true)
     expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(MAIL_ARCHIVE)('%s exists, is a boolean and is declared off and off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
   })
 
   it.each(PARENT_GUIDE)('%s exists, is a boolean, is declared on and is on', (key) => {
@@ -454,7 +464,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...MAIL_ARCHIVE, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
   })
 
   it('runs in node, the default test environment', () => {

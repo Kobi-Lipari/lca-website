@@ -38,6 +38,9 @@ import {
 } from './campaigns'
 import { mailPeopleSearchResponseSchema } from './mailPeople'
 import {
+  mailArchiveListResponseSchema, mailArchiveMessageResponseSchema, mailArchiveRemoveRequestSchema, mailArchiveRemoveResponseSchema, mailArchiveRouteRemoveRequestSchema, mailArchiveRouteSaveRequestSchema, mailArchiveRoutesResponseSchema,
+} from './mailArchive'
+import {
   adminNewsPostResponseSchema,
   adminNewsResponseSchema,
   newsFeedResponseSchema,
@@ -380,6 +383,19 @@ export const contracts = {
   },
   'admin/summary': {
     GET: { response: adminSummaryResponseSchema },
+  },
+  // The mail archive (mailArchive switch): the list, one message, and an LCA admin's remove of one. The downloads answer with the file, so they have no contract.
+  'admin/mail-archive': {
+    GET: { response: mailArchiveListResponseSchema },
+  },
+  'admin/mail-archive/[id]': {
+    GET: { response: mailArchiveMessageResponseSchema },
+    DELETE: { request: mailArchiveRemoveRequestSchema, response: mailArchiveRemoveResponseSchema },
+  },
+  // The forwarding addresses (rows of mail_archive_routes): an LCA admin or the President saves or removes one.
+  'admin/mail-archive/routes': {
+    PUT: { request: mailArchiveRouteSaveRequestSchema, response: mailArchiveRoutesResponseSchema },
+    DELETE: { request: mailArchiveRouteRemoveRequestSchema, response: mailArchiveRoutesResponseSchema },
   },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {

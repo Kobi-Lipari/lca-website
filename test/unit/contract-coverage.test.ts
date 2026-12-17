@@ -49,6 +49,10 @@ const EXCLUDED: Record<string, string> = {
     "Serves one of a newsletter letter's pictures, the JPEG from the bucket, not JSON.",
   'GET /api/sponsor-logos/[file]':
     "Serves a sponsor's uploaded logo, a PNG, JPEG or WebP from the bucket, not JSON (sponsors).",
+  'GET /api/admin/mail-archive/[id]/download':
+    "Serves one archived message's original .eml file from the bucket as a download (mailArchive), not JSON.",
+  'GET /api/admin/mail-archive/[id]/attachment/[index]':
+    "Serves one attachment of an archived message, taken out of its .eml file, as a download (mailArchive), not JSON.",
   'GET /api/games/[id]/photos/[page]':
     "Serves one page's scoresheet photo to the game's owner, the JPEG (or PNG or WebP) from the bucket, not JSON (WS15).",
 }
@@ -192,10 +196,14 @@ describe('contract coverage', () => {
     // The four addresses under functions/api left out: each answers with the picture itself, a club's photo (WS09 step 36),
     // a newsletter letter's picture, a scoresheet's photo (WS15) and a sponsor's uploaded logo (sponsors).
     // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is left out the same way, its reason saying it is not the site's HTML.
+    // The mail archive's download (mailArchive) answers with the stored .eml file, so it is left out the same way, its reason saying so.
     const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]', 'GET /api/games/[id]/photos/[page]', 'GET /api/sponsor-logos/[file]']
+    // The same holds for one attachment of an archived message (mailArchive): it answers with the file, so it is left out, its reason saying so.
+    const mail = 'GET /api/admin/mail-archive/[id]/download'
+    const attachment = 'GET /api/admin/mail-archive/[id]/attachment/[index]'
     const feed = 'GET /api/events/feed'
-    expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures, feed].sort())
-    for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)
+    expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures, feed, mail, attachment].sort())
+    for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : id === mail ? /\.eml/ : id === attachment ? /attachment of an archived message/ : /HTML/)
     expect(EXCLUDED[feed]).toMatch(/text\/calendar/)
   })
 

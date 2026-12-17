@@ -66,6 +66,14 @@ describe('wrangler.toml: production', () => {
     expect(tomlText).toContain('# bucket_name = "lca-scans"')
   })
 
+  it('holds MAIL_ARCHIVE, the mail archive\'s bucket, back until lca-mail-archive exists, in production and never on previews', () => {
+    // A binding to a bucket that does not exist stops the whole site deploying; the commented lines are the steps to restore it.
+    expect(config.r2_buckets.map((b) => b.binding)).not.toContain('MAIL_ARCHIVE')
+    expect(preview.r2_buckets?.map((b) => b.binding) ?? []).not.toContain('MAIL_ARCHIVE')
+    expect(tomlText).toContain('# bucket_name = "lca-mail-archive"')
+    expect(tomlText).not.toMatch(/^bucket_name = "lca-mail-archive"/m)
+  })
+
   it('holds SCANS back in the scheduled-jobs worker too, until lca-scans exists (WS15)', () => {
     const worker = parse(readFileSync(join(ROOT, 'workers/daily-emails/wrangler.toml'), 'utf8')) as unknown as { r2_buckets?: R2[] }
     expect(worker.r2_buckets).toBeUndefined()

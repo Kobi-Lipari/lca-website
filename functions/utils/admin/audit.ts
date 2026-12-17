@@ -179,6 +179,21 @@ export type AdminAction =
   // An address taken off the Not delivered list (decision 107), so mail goes to it again, written only while
   // MAIL_TOOLS_ON is set by functions/utils/mail/notDelivered.ts: the address masked and why it had been stopped.
   | 'mail_address_cleared'
+  // A read of the mail archive (mailArchive; functions/api/admin/mail-archive*), by an LCA admin, the president or the
+  // treasurer: a page of the list, one message opened, and the original file downloaded. Each names the reader as the
+  // actor and a message by its id; a list read names which filters were used and the page, never what was typed, and none
+  // records an address, a subject or a word of a message.
+  | 'mail_archive_list'
+  | 'mail_archive_view'
+  | 'mail_archive_download'
+  // A forwarding address of the mail archive saved or removed (functions/api/admin/mail-archive/routes.ts), by an LCA admin or
+  // the president, written in the same batch as the change: the address's name (the part before the @), how many people and
+  // whether it was added or changed; never a person's email address.
+  | 'mail_archive_route_set'
+  | 'mail_archive_route_removed'
+  // A message taken out of the mail archive (DELETE /api/admin/mail-archive/:id), by an LCA admin alone: the message's id, the reason
+  // the admin wrote and who, written before anything is deleted. Never the message's address, subject, text or attachments.
+  | 'mail_archive_removed'
   // An email set off by a person's action that finally did not go
   // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
   // its kind, reason and tries, and the address with most of it hidden.
