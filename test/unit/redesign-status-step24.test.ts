@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { STATUS_MAP, loadMap, planRewrite } from '../../scripts/codemods/semantic-colours'
 
 const ROOT = join(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const spec = readFileSync(join(ROOT, 'docs/redesign/REDESIGN_SPEC.md'), 'utf8')
 const allowlist = (JSON.parse(readFileSync(join(ROOT, 'test/unit/fixtures/raw-colours-allowlist.json'), 'utf8')) as {
   entries: Array<{ file: string; class: string; count: number; reason: string }>

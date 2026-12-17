@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 
 const start = status.indexOf('\n### WS09 map: what proves each acceptance criterion and decision\n')
 const end = status.indexOf('\n### ', start + 5)

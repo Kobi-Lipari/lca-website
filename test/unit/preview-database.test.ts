@@ -178,7 +178,7 @@ describe('smol-toml dependency', () => {
 })
 
 describe('REDESIGN_STATUS.md', () => {
-  const status = read('REDESIGN_STATUS.md')
+  const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
   const workstreams = Array.from({ length: 16 }, (_, i) => `WS${String(i + 1).padStart(2, '0')}`)
 
   /** The text of one "## " section. */

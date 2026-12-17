@@ -19,7 +19,7 @@ import { STATUS_MAP, loadMap } from '../../scripts/codemods/semantic-colours'
 import { BADGE_STATUSES, STATUS_LABELS } from '../../src/lib/badgeStatus'
 
 const ROOT = join(__dirname, '../..')
-const status = readFileSync(join(ROOT, 'REDESIGN_STATUS.md'), 'utf8')
+const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
 const spec = readFileSync(join(ROOT, 'docs/redesign/REDESIGN_SPEC.md'), 'utf8')
 const fixture = readFileSync(join(ROOT, 'src/pages/fixtures/ScopeFixturePage.tsx'), 'utf8')
 const allowlist = (JSON.parse(readFileSync(join(ROOT, 'test/unit/fixtures/raw-colours-allowlist.json'), 'utf8')) as {

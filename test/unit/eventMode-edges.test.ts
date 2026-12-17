@@ -430,7 +430,7 @@ describe('the module stays pure and plain', () => {
 })
 
 describe('REDESIGN_STATUS.md, step 5', () => {
-  const status = read('REDESIGN_STATUS.md')
+  const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
   const step = /### Step 5[^\n]*\n([\s\S]*?)\n### /.exec(status)?.[1] ?? ''
 
   it('has a K1c row that names the test files and is no longer planned', () => {

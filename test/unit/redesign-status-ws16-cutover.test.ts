@@ -14,7 +14,7 @@ import { MAIL_SENDER, MAIL_TOOLS_ON, WORKERS_PLAN } from '../../functions/utils/
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
-const status = read('REDESIGN_STATUS.md')
+const status = read('docs/history/REDESIGN_STATUS-2026-11-18.md')
 const HEADING = '### The cutover: every email through Amazon SES'
 
 /** The block from its heading to the next heading of its level. */
