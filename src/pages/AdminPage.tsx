@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, FileText, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
+  Award, Building2, Crown, FileText, Image as ImageIcon, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -97,7 +97,7 @@ import { useSiteSwitch } from '@/lib/siteSettings'
 type AdminSection =
   | 'members' | 'board-seats'
   | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'email' | 'newsletter' | 'mail-archive' | 'announcements' | 'meeting' | 'support'
+  | 'news' | 'email' | 'newsletter' | 'mail-archive' | 'site-photos' | 'announcements' | 'meeting' | 'support'
   | 'activity'
 
 /** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
@@ -108,6 +108,9 @@ const NEWSLETTER_ROW: { id: AdminSection; label: string; icon: LucideIcon }[] = 
 
 /** The mail archive's row, which has an address of its own (/admin/mail-archive); added to Communications with mailArchive on, for who may read it. */
 const MAIL_ARCHIVE_ROW = { id: 'mail-archive' as AdminSection, label: 'Mail archive', icon: FileText }
+
+/** The Site photos row, which has an address of its own (/admin/site-photos); added to System with sitePhotos on, for who may manage them. */
+const SITE_PHOTOS_ROW = { id: 'site-photos' as AdminSection, label: 'Site photos', icon: ImageIcon }
 
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
@@ -215,12 +218,19 @@ export function AdminPage() {
       ? groups.map((g) => (g.label === 'Communications' ? { ...g, items: [...g.items, MAIL_ARCHIVE_ROW] } : g))
       : [...groups, { label: 'Communications', items: [MAIL_ARCHIVE_ROW] }]
     : groups
+  // Site photos is for an LCA admin here; the President and Media manager seats' holders, whose Admin is one section, reach it from Your tools.
+  const photosRow = FEATURES.sitePhotos && FEATURES.siteSettings && role === 'lca_admin'
+  const groupsWithPhotos = photosRow
+    ? groupsWithArchive.some((g) => g.label === 'System')
+      ? groupsWithArchive.map((g) => (g.label === 'System' ? { ...g, items: [...g.items, SITE_PHOTOS_ROW] } : g))
+      : [...groupsWithArchive, { label: 'System', items: [SITE_PHOTOS_ROW] }]
+    : groupsWithArchive
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, photosRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
-    : groupsWithArchive.flatMap((g) => g.items).find((s) => s.id === section)
+    : groupsWithPhotos.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
   // With mailOnePage on, the mail section is the one Email page, which has its own address.

@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/contexts/auth-context'
 import { MediaManagerAnswerContext } from '@/areas/admin/mediaManagerAnswer'
-import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
+import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, holdsSitePhotosSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
@@ -49,6 +49,11 @@ interface RoleProtectedRouteProps {
    * (mailArchive). The server reads the seat again at each request and decides.
    */
   allowMailArchive?: boolean
+  /**
+   * Let in the holder of the President seat or the Media manager seat whatever their role, for Site photos (sitePhotos). The
+   * server reads the seat again at each request and decides.
+   */
+  allowSitePhotos?: boolean
   /**
    * Lets in only a person who keeps a club: an LCA admin, a club's rep who
    * has a club, or a member whose regional seat covers a club, as
@@ -106,6 +111,7 @@ export function RoleProtectedRoute({
   allowDirectors,
   allowMediaManager,
   allowMailArchive,
+  allowSitePhotos,
   keepsAClub,
   requireSeat,
 }: RoleProtectedRouteProps) {
@@ -175,7 +181,8 @@ export function RoleProtectedRoute({
   // them in too; the server reads the seat again at each request.
   const letInAsPresident = !!allowMediaManager && holdsPresidentSeat(seats)
   const letInAsArchiveSeat = !!allowMailArchive && holdsMailArchiveSeat(seats)
-  if (roles && !roles.includes(role) && !(allowDirectors && isDirector) && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat) {
+  const letInAsPhotosSeat = !!allowSitePhotos && holdsSitePhotosSeat(seats)
+  if (roles && !roles.includes(role) && !(allowDirectors && isDirector) && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat && !letInAsPhotosSeat) {
     if (askManager && eventManager.asking) return <StillLoading />
     // The media manager is let in by the server's answer, never by a guess: until it comes, nothing of the page is drawn
     // and nobody is sent away, and anyone it does not name is sent where today's rule sends them.
