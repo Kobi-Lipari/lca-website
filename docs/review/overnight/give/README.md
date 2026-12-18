@@ -18,5 +18,5 @@ Changed (switch `sponsorLadder`, off): a band under the page header with "Talk t
 
 - The "Package (PDF)" link is in the code and the unit test but not in the pictures, because the picture build had no data service to supply a package address.
 - The full page pictures at 1280 and 820 show the sticky header halfway down the page, which is how a full page capture draws it, not a layout fault.
-- The three W04 browser specs in `test/a11y` run with the switch off. The ladder was checked with axe, 44 px targets and no sideways scroll at 320, 390, 820 and 1280, light and dark, in a separate run on the flagged build, not in a committed spec.
+- The Become a sponsor browser spec in `test/a11y` runs with the switch off. The ladder was checked with axe, 44 px targets and no sideways scroll at 320, 390, 820 and 1280, light and dark, in a separate run on the flagged build, not in a committed spec.
 - The shortened rows need the owner's read before the switch goes on.
