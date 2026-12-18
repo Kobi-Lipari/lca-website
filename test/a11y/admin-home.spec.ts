@@ -10,6 +10,8 @@
 // - the page does not scroll sideways, raises no script error, and asks no host but the local server;
 // - the sidebar marks the current row with aria-current, the home's automations card names how many need a look, and
 //   the page has one h1.
+// W26: the guide ("How do I…?") and a page with its help line (Scheduled jobs) get the same checks, the job buttons sit
+// two to a row on a phone and are at least 44 pixels tall, and "More about this page" opens and passes axe.
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
@@ -18,8 +20,10 @@ import { expect, test } from './support'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [{ width: 1280, height: 800 }, { width: 390, height: 844 }]
 const ROUTES = [
-  { route: '/__fixtures/admin-home', ready: /Open the queue/, current: 'Home' },
-  { route: '/__fixtures/admin-queue', ready: /Wrong date on a partner listing/, current: 'Needs attention' },
+  { route: '/__fixtures/admin-home', ready: /Open the queue/, current: 'Home', value: 'home' },
+  { route: '/__fixtures/admin-queue', ready: /Wrong date on a partner listing/, current: 'Needs attention', value: 'needs-attention' },
+  { route: '/__fixtures/admin-guide', ready: /Open Audit log/, current: 'How do I…?', value: 'guide' },
+  { route: '/__fixtures/admin-jobs', ready: /More about this page/, current: 'Scheduled jobs', value: 'site' },
 ] as const
 
 /** The controls that are drawn and reachable, with their boxes. */
@@ -37,7 +41,7 @@ async function targets(page: Page): Promise<{ name: string; width: number; heigh
   })
 }
 
-for (const { route, ready, current } of ROUTES) {
+for (const { route, ready, current, value } of ROUTES) {
   for (const size of SIZES) {
     for (const scheme of ['light', 'dark'] as const) {
       test(`${route} at ${size.width} by ${size.height}, ${scheme}: axe, 44 pixel targets, no sideways scroll`, async ({ page, external }, testInfo) => {
@@ -54,7 +58,7 @@ for (const { route, ready, current } of ROUTES) {
         if (size.width >= 1024) {
           await expect(page.getByRole('navigation', { name: 'Admin sections' }).locator('[aria-current="page"]')).toContainText(current)
         } else {
-          await expect(page.locator('#admin-section')).toHaveValue(current === 'Home' ? 'home' : 'needs-attention')
+          await expect(page.locator('#admin-section')).toHaveValue(value)
         }
 
         const small = (await targets(page)).filter((t) => t.height < 44)
@@ -82,3 +86,48 @@ test('the automations card heads "needs a look" and a failed run says so in word
   await expect(card.getByText('Check', { exact: true })).toBeVisible()
   await expect(card.getByText("Didn't run since")).toBeVisible()
 })
+
+test('the common jobs are six buttons with icons, two to a row on a phone, and the sixth opens the guide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/__fixtures/admin-home')
+  const jobs = page.getByRole('list', { name: 'Common jobs' }).getByRole('link')
+  await expect(jobs).toHaveCount(6, { timeout: 15_000 })
+  await expect(jobs.last()).toHaveText('How do I…?')
+  await expect(jobs.last()).toHaveAttribute('href', '/admin/guide')
+  const boxes = await jobs.evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), h: Math.round(b.height), w: Math.round(b.width), icon: el.querySelector('svg') !== null } }))
+  for (const b of boxes) { expect(b.h).toBeGreaterThanOrEqual(44); expect(b.w).toBeGreaterThanOrEqual(44); expect(b.icon).toBe(true) }
+  expect(boxes[0].y).toBe(boxes[1].y)
+  expect(boxes[0].x).toBeLessThan(boxes[1].x)
+  expect(boxes[2].y).toBeGreaterThan(boxes[0].y)
+})
+
+test('"More about this page" opens, the rest of the entry shows, and axe finds nothing at 390 and 1280, light and dark', async ({ page }, testInfo) => {
+  for (const size of SIZES) {
+    for (const scheme of ['light', 'dark'] as const) {
+      if (scheme === 'dark' && testInfo.project.name !== 'a11y-on') continue
+      await page.setViewportSize(size)
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.goto('/__fixtures/admin-jobs')
+      const more = page.getByText('More about this page')
+      await expect(more).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('What to check afterward')).toBeHidden()
+      await more.click()
+      await expect(page.getByText('What to check afterward')).toBeVisible()
+      const small = (await targets(page)).filter((t) => t.height < 44)
+      expect(small, `targets under 44 pixels tall: ${JSON.stringify(small)}`).toEqual([])
+      const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+      expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.map(String).join(' ')}`))).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
+    }
+  }
+})
+
+for (const route of ['/__fixtures/admin-home', '/__fixtures/admin-guide', '/__fixtures/admin-jobs']) {
+  test(`${route} does not scroll sideways at 320 wide`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto(route)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1, { timeout: 15_000 })
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
+  })
+}

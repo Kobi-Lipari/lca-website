@@ -8,6 +8,7 @@
 import { Link } from 'react-router-dom'
 import { SponsorsSettings } from '@/areas/admin/SponsorsSettings'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 
 export function AdminSponsorsPage() {
   usePageTitle('Admin · Sponsors')
@@ -15,9 +16,11 @@ export function AdminSponsorsPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold text-ink">Sponsors</h1>
-        <p className="text-sm text-muted-foreground">
-          The sponsors shown in the home page's top panel, and the sponsorship package link for the Become a sponsor page. Every change is kept in the Admin log.
-        </p>
+        <PageHelp id="sponsors" fallback={(
+          <p className="text-sm text-muted-foreground">
+            The sponsors shown in the home page's top panel, and the sponsorship package link for the Become a sponsor page. Every change is kept in the Admin log.
+          </p>
+        )} />
         <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
       </div>
       <SponsorsSettings title={null} />

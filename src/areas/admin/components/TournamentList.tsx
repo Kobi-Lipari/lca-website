@@ -7,7 +7,7 @@
 // list holds the events not completed, and the completed ones are read 50 at a
 // time when "Show completed" is pressed, with "Show 50 more" under them. The
 // caller scopes their lines as it scopes the list, so the count is the same.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { EyeOff, Plus, Trophy, Users } from 'lucide-react'
 
@@ -44,6 +44,7 @@ export function TournamentList({
   onClubChange,
   savingId,
   emptyHint,
+  help,
 }: {
   tournaments: ApiTournamentListItem[]
   /** The completed events, read on demand; without it, `tournaments` holds them too, as before. */
@@ -56,6 +57,8 @@ export function TournamentList({
   onClubChange?: (t: ApiTournamentListItem, clubId: string | null) => void
   savingId?: string | null
   emptyHint?: string
+  /** A line under the heading row (the Admin guide's note for the page), given by Admin. */
+  help?: ReactNode
 }) {
   const [showCreate, setShowCreate] = useState(false)
   const [directorsFor, setDirectorsFor] = useState<ApiTournamentListItem | null>(null)
@@ -193,6 +196,7 @@ export function TournamentList({
           </Button>
         )}
       </div>
+      {help && <div className="-mt-3 mb-5">{help}</div>}
 
       {tournaments.length === 0 && completedCount === 0 ? (
         <div className="rounded-xl border border-dashed px-6 py-12 text-center">

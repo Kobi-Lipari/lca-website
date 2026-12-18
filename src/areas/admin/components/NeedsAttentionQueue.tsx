@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { waitingDays, waitingIsAmber, waitingWords } from '@/areas/admin/queueWords'
 import { cn } from '@/lib/utils'
 import type { QueueResponse } from '@domain/contracts'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 
 interface Props {
   data: QueueResponse | null
@@ -45,7 +46,7 @@ export function NeedsAttentionQueue({ data, error }: Props) {
   return (
     <section aria-labelledby="queue-heading">
       <h2 id="queue-heading" className="text-xl font-bold text-ink">Needs attention{data ? ` · ${data.total}` : ''}</h2>
-      <p className="mt-0.5 text-sm text-ink-muted">Everything waiting on an LCA admin, the oldest first. A row stays until it is resolved where it lives.</p>
+      <PageHelp id="needs-attention" fallback={<p className="mt-0.5 text-sm text-ink-muted">Everything waiting on an LCA admin, the oldest first. A row stays until it is resolved where it lives.</p>} />
       {error && <p role="alert" className="mt-3 text-sm text-bad-800">{error}</p>}
       {!data && !error && <p className="mt-3 text-sm text-ink-muted">Loading…</p>}
       {data && (
