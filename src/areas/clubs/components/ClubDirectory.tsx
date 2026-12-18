@@ -721,7 +721,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
               style={phone ? { height: `calc(100dvh - var(--header-h, 0px) - var(--bottom-chrome-h, 0px) - ${LOW_HEIGHT})`, minHeight: '14rem' } : undefined}
             >
               <div className={phone ? 'h-full' : sticky ? 'lg:sticky lg:top-[calc(var(--header-h,4rem)+1rem)]' : 'lg:sticky lg:top-20'}>
-                <div className={phone ? 'h-full' : sticky ? 'h-[420px] lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-6rem))]' : 'h-[420px] lg:h-[min(780px,calc(100vh-7rem))]'}>
+                <div className={phone ? 'h-full' : sticky ? 'h-[420px] lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-5rem))]' : 'h-[420px] lg:h-[min(780px,calc(100vh-7rem))]'}>
                   {theMap}
                 </div>
                 {!phone && <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>}

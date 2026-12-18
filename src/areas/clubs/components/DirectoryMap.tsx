@@ -68,6 +68,7 @@ import {
   PIN_DRAWN,
   PIN_GAP,
   PIN_RING,
+  PIN_RING_DARK,
 } from '@/areas/clubs/directoryPins'
 import { LOAD_MAP, MAP_NAME, WHOLE_STATE } from '@/areas/clubs/directoryWords'
 import { useColorScheme } from '@/hooks/useColorScheme'
@@ -91,14 +92,14 @@ type PinState = keyof typeof SIZES
 type PlaceOf = (lat: number, lng: number) => { x: number; y: number } | null
 
 /** One pin: a teardrop, filled or drawn as an outline, with the ring when selected. */
-function PinShape({ listed, state }: { listed: boolean; state: PinState }) {
+function PinShape({ listed, state, dark }: { listed: boolean; state: PinState; dark: boolean }) {
   const [w, h] = SIZES[state]
   return (
     <svg aria-hidden="true" width={w} height={h} viewBox="-2 -2 28 36" focusable="false">
       {state === 'selected' && (
         <>
           <circle cx="12" cy="10" r="11.4" fill="none" stroke={WHITE} strokeWidth="4.2" />
-          <circle data-ring="true" cx="12" cy="10" r="11.4" fill="none" stroke={PIN_RING} strokeWidth="2.6" />
+          <circle data-ring="true" cx="12" cy="10" r="11.4" fill="none" stroke={dark ? PIN_RING_DARK : PIN_RING} strokeWidth="2.6" />
         </>
       )}
       <path
@@ -133,6 +134,7 @@ function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, o
 }) {
   // Closed marks that would touch where the map puts them join into one circle; an opened circle's pins that would touch are
   // spread apart inside the frame, so each can be seen and pressed.
+  const { dark } = useColorScheme()
   const { marks, at: drawnAt } = drawMarks(pins, opened, placeOf, selectedId, frame)
   // The card under the pointer or the focus lifts the circle that holds its club, a town's or a joined one.
   const liftedCircle = circleHolding(marks, liftedId)
@@ -221,7 +223,7 @@ function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, o
             className={cn(MARK_BUTTON, 'leading-none')}
             style={style}
           >
-            <PinShape listed={pin.listed} state={state} />
+            <PinShape listed={pin.listed} state={state} dark={dark} />
           </button>
         )
       })}

@@ -69,7 +69,7 @@ describe('clubsStickyMap on', () => {
     const sticky = map.parentElement!.parentElement!
     expect(sticky.className).toContain('lg:sticky')
     expect(sticky.className).toContain('lg:top-[calc(var(--header-h,4rem)+1rem)]')
-    expect(map.parentElement!.className).toContain('lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-6rem))]')
+    expect(map.parentElement!.className).toContain('lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-5rem))]')
     expect(map.parentElement!.className).toContain('h-[420px]')
     // The legend line stays in the sticky column, under the map.
     expect(within(sticky).getByText(/Solid pin: meeting times listed/)).toBeTruthy()

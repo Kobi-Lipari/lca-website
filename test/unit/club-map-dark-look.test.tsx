@@ -3,11 +3,12 @@
 // The Clubs maps on the provider's map, with its script stood in for: while the site is in dark mode the map is made in
 // the dark style, and a change of Appearance while the page is open styles the same map again rather than making a new
 // one. Covers a club's own map and the directory's. No request leaves the test; every club here is made up.
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubDirectoryItem } from '@/areas/clubs/api'
 import { MAP_STYLES, MAP_STYLES_DARK } from '@/areas/clubs/clubMap'
+import { PIN_RING, PIN_RING_DARK, STAND_IN_FLAG } from '@/areas/clubs/directoryPins'
 
 const look = vi.hoisted(() => ({ dark: false }))
 vi.mock('@/hooks/useColorScheme', () => ({
@@ -108,5 +109,34 @@ describe('the directory\'s map', () => {
     await act(async () => { view.rerender(draw()) })
     expect(made).toHaveLength(1)
     expect(restyled).toEqual([MAP_STYLES])
+  })
+})
+
+describe('the stand-in sheet and the selected pin\'s ring', () => {
+  beforeEach(() => {
+    delete window.google
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
+    vi.stubEnv('MODE', 'a11y')
+    ;(window as unknown as Record<string, unknown>)[STAND_IN_FLAG] = true
+  })
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>)[STAND_IN_FLAG]
+  })
+  const club = (id: string, name: string, city: string, point: [number, number]): ApiClubDirectoryItem => ({
+    id, name, city, meeting_schedule: 'Mondays at 7:00 PM.', color: null, image_url: null, region: 'North Louisiana', latitude: null, longitude: null,
+    slug: `${id}-slug`, statement: 'Mondays at 7:00 PM.', description: null, point: { latitude: point[0], longitude: point[1] }, weekend_play: false, scholastic_friendly: false,
+  })
+  const draw = () => <MemoryRouter initialEntries={['/clubs']}><ClubDirectory clubs={[club('c-a', 'Example Anvil Club', 'Example Village', [32.5, -92.1])]} /></MemoryRouter>
+
+  it.each([
+    [false, '#f2efe6', PIN_RING],
+    [true, '#1f2c4a', PIN_RING_DARK],
+  ] as const)('with dark %s the sheet is %s and the selected ring is %s', async (dark, paper, ring) => {
+    look.dark = dark
+    render(draw())
+    const map = await screen.findByRole('group', { name: 'Map of the clubs' })
+    expect(map.querySelector('[data-map-paper]')!.getAttribute('fill')).toBe(paper)
+    fireEvent.click(within(map).getByRole('button', { name: 'Example Anvil Club, Example Village' }))
+    expect(map.querySelector('[data-ring]')!.getAttribute('stroke')).toBe(ring)
   })
 })

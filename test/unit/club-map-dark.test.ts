@@ -3,6 +3,7 @@
 // while the site is in dark mode. Reads the style table; nothing is drawn and no map script is asked for.
 import { describe, expect, it } from 'vitest'
 import { MAP_STYLES, MAP_STYLES_DARK, mapStyles } from '@/areas/clubs/clubMap'
+import { PIN_RING, PIN_RING_DARK } from '@/areas/clubs/directoryPins'
 import { contrast } from './helpers/cssTokens'
 
 type Style = (typeof MAP_STYLES_DARK)[number]
@@ -40,6 +41,14 @@ describe('the dark map style', () => {
 
   it.each(Object.entries(grounds))('a white pin, circle or ring reaches 3:1 against the %s', (_name, ground) => {
     expect(contrast('#ffffff', ground)).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(Object.entries(grounds))('the selected pin\'s ring on the dark map reaches 3:1 against the %s, where the light map\'s ring does not', (_name, ground) => {
+    expect(contrast(PIN_RING_DARK, ground)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('the light map\'s ring is the one that falls short on the dark land, which is why the dark map has its own', () => {
+    expect(contrast(PIN_RING, grounds.land)).toBeLessThan(3)
   })
 
   it('every ground is dark, none is the light map\'s paper', () => {

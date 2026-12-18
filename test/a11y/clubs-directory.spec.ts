@@ -44,6 +44,9 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 test.use({ reducedMotion: 'reduce' })
 
+/** Whether the clubs build has clubsStickyMap on (the build's own list of switches says so): the list column is then 380 to 420 pixels wide, not 460. */
+const STICKY_MAP = A11Y_CLUBS_VARIANT.flags.split(',').includes('clubsStickyMap')
+
 function onlyClubs(testInfo: TestInfo) {
   test.skip(testInfo.project.name !== A11Y_CLUBS_VARIANT.name, 'the directory is drawn on the clubs build alone')
 }
@@ -157,7 +160,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }] a
       const list = await page.getByRole('list', { name: 'Clubs, A to Z' }).boundingBox()
       const drawn = await map(page).boundingBox()
       if (size.width >= 1024) {
-        expect(Math.round(list!.width)).toBe(460)
+        if (STICKY_MAP) {
+          expect(Math.round(list!.width)).toBeGreaterThanOrEqual(380)
+          expect(Math.round(list!.width)).toBeLessThanOrEqual(420)
+        } else {
+          expect(Math.round(list!.width)).toBe(460)
+        }
         expect(drawn!.x).toBeGreaterThan(list!.x + list!.width)
       } else {
         // On a phone the list is in the sheet, which rises from the window's foot over the map (WS09 step 35).
@@ -286,6 +294,30 @@ test('a pin\'s press selects it and brings its card into view; the selected ring
     await map(page).getByRole('button', { name: WHOLE_STATE }).click()
     await expect(rooks).toHaveAttribute('aria-pressed', 'false')
   }
+})
+
+test('with clubsStickyMap on: the page is as wide as Tournaments, the map column sticks under the header at 420 pixels or taller, and a pin takes the focus to its card', async ({ page }, testInfo) => {
+  onlyClubs(testInfo)
+  test.skip(!STICKY_MAP, 'the clubs build has clubsStickyMap off, as the site ships it')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await answerList(page)
+  await askStandIn(page)
+  await openDirectory(page)
+  // The centered width Tournaments has: 1152 pixels, centered in the window.
+  const body = await page.locator('[data-slot="club-directory"] > div:last-of-type').boundingBox()
+  expect(Math.round(body!.width)).toBe(1152)
+  expect(Math.round(body!.x)).toBe(64)
+  const column = map(page).locator('xpath=../..')
+  expect(await column.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+  const header = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0)
+  expect(Math.round(parseFloat(await column.evaluate((el) => getComputedStyle(el).top)))).toBe(Math.round(header + 16))
+  expect((await map(page).boundingBox())!.height).toBeGreaterThanOrEqual(420)
+  // A pin's press selects its club, and the focus goes to that club's card.
+  await map(page).getByRole('button', { name: 'Example Rooks Club, Example Village' }).click()
+  await expect(cards(page).nth(5).getByRole('link')).toBeFocused()
+  // A short window keeps the map at 420 pixels at least.
+  await page.setViewportSize({ width: 1280, height: 500 })
+  expect((await map(page).boundingBox())!.height).toBeGreaterThanOrEqual(420)
 })
 
 test('the card\'s grey words reach 4.5 to 1 on the card in both looks', async ({ page }, testInfo) => {
