@@ -540,6 +540,7 @@ export function MembershipPage() {
   return (
     <div>
       <PageHero
+        photo="membership"
         title={PAGES.membership.name} trail={pageTrail('membership')}
         subtitle="Join the Louisiana Chess Association and support chess across the state."
       />
