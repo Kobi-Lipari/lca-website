@@ -16,12 +16,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FEATURES } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES, pageTrail } from '@/lib/pageNames'
-
-const goldButtonClass =
-  'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
+import { PAGES } from '@/lib/pageNames'
+import { TEXT_LINK } from '@/lib/brand'
 
 /**
  * What the page says when the sign-in service refuses because too many reset emails were asked for lately. The same
@@ -111,7 +108,7 @@ export function ForgotPasswordPage() {
                 <p className="text-center text-sm text-muted-foreground">
                   <Link
                     to="/login"
-                    className="font-medium text-ink hover:underline"
+                    className={TEXT_LINK}
                   >
                     Back to log in
                   </Link>
@@ -143,7 +140,8 @@ export function ForgotPasswordPage() {
                 <CardFooter className="flex flex-col gap-4">
                   <Button
                     type="submit"
-                    className={cn('w-full', goldButtonClass)}
+                    variant="do"
+                    className="w-full"
                     disabled={submitting}
                   >
                     {submitting ? 'Sending...' : 'Send reset link'}
@@ -152,7 +150,7 @@ export function ForgotPasswordPage() {
                     Remember your password?{' '}
                     <Link
                       to="/login"
-                      className="font-medium text-ink hover:underline"
+                      className={TEXT_LINK}
                     >
                       Log in
                     </Link>

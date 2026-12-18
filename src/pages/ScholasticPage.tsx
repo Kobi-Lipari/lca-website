@@ -11,10 +11,9 @@ import { getClearinghouse } from '@/areas/events/api'
 import { type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { formatEventDate } from '@/lib/format'
 import { isScholasticTournament } from '@/areas/events/scholastic'
-import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
-import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
@@ -73,7 +72,7 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
             <StatusBadge tone={status.tone} on="light">{status.label}</StatusBadge>
           )}
           {isLca ? (
-            <Button asChild size="sm" className={cn('min-h-11 text-xs', GOLD)}>
+            <Button asChild size="sm" variant={t.registration_status === 'open' ? 'commit' : 'outline'} className="min-h-11 text-xs">
               <Link to={`/tournaments/${t.id}`}>
                 {t.registration_status === 'open' ? 'Register' : 'View'}
               </Link>
@@ -203,7 +202,7 @@ function ScholasticPageToday() {
                 Interested in bringing chess to your school, starting a scholastic club,
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
-              <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
+              <Button asChild variant="outline" className="mt-4 min-h-11">
                 <Link to="/contact">Contact LCA about scholastic chess</Link>
               </Button>
             </div>

@@ -503,12 +503,12 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       const view = (name: string) => screen.getByRole('button', { name })
       // Calendar is the default view; Map the other (decision 116).
       expect([view('Calendar').getAttribute('aria-pressed'), view('Map').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
-      expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
+      expect(view('Calendar').className).toBe(`${VIEW} bg-card text-ink shadow-[inset_0_-2px_0_var(--color-lca-gold)]`)
       expect(view('Map').className).toBe(`${VIEW} text-white/70 hover:text-white`)
       fireEvent.click(view('Map'))
       await waitFor(() => expect(view('Map').getAttribute('aria-pressed')).toBe('true'))
       expect(view('Calendar').getAttribute('aria-pressed')).toBe('false')
-      expect(view('Map').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
+      expect(view('Map').className).toBe(`${VIEW} bg-card text-ink shadow-[inset_0_-2px_0_var(--color-lca-gold)]`)
       expect(screen.queryByRole('button', { name: 'List' })).toBeNull()
     })
 

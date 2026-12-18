@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { useAuth } from '@/contexts/auth-context'
-import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
+import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'; import { FEATURES } from '@/lib/features'; import { navEntry } from '@/lib/nav'
@@ -235,7 +235,8 @@ export function SupportPage() {
           )}
           {view === 'list' && (
             <Button
-              className={cn(ACTION_SIZE, GOLD_BUTTON)}
+              variant="do"
+              className={ACTION_SIZE}
               onClick={() => { setView('new'); setSubmitStatus('idle') }}
             >
               <Plus className="size-4" aria-hidden="true" />
@@ -263,7 +264,7 @@ export function SupportPage() {
                   You can also write to us as a guest, and we will reply by email.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <Button asChild className={cn(ACTION_SIZE, GOLD_BUTTON)}>
+                  <Button asChild variant="do" className={ACTION_SIZE}>
                     <Link to="/login">Log in</Link>
                   </Button>
                   <Button
@@ -416,7 +417,8 @@ export function SupportPage() {
               {createError && <p role="alert" className="text-sm font-semibold text-destructive">{createError}</p>}
               <Button
                 type="submit"
-                className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)}
+                variant="do"
+                className={cn('w-full', ACTION_SIZE)}
                 disabled={sending}
               >
                 {sending ? 'Creating ticket…' : 'Create ticket'}
@@ -475,7 +477,8 @@ export function SupportPage() {
             />
             <Button
               type="submit"
-              className={cn(ACTION_SIZE, GOLD_BUTTON)}
+              variant="do"
+              className={ACTION_SIZE}
               disabled={sending}
             >
               {sending ? 'Sending…' : 'Send reply'}
