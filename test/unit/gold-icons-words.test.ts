@@ -81,7 +81,10 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     ])
     // The homepage's event list and side cards (homeSidePanel) add ten gold ink words, each a link or a date block's month
     // with its own words, and the Start here band and News section (homeDoorsV2, homeNewsV2) add six more (the doors' arrow, then the Follow links and the gold text links of News): and the honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four more (the honour roll's big years, the membership band's ticks, its See everything link and its Renew link): and the lighter homepage's bands (homeLighter) add seven more, each a gold text link or year beside its own words (the honour roll's caps label and its See all state champions link, the Details and See all tournaments links of the lighter list, the lighter membership band's caps label, its Renew link and its See everything link): the News page's Pinned stays the last.
+    // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month's gold ink words, drawn in two elements (a day and a range).
     expect(uses.filter((u) => !u.icon).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
+      'src/components/DateBlock.tsx <span>',
+      'src/components/DateBlock.tsx <span>',
       'src/components/home/ChampionCard.tsx <Link>',
       'src/components/home/ChampionsBand.tsx <p>',
       'src/components/home/ChampionsBand.tsx <p>',

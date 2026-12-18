@@ -2,7 +2,10 @@ import { Fragment } from 'react'
 import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { EventRow } from '@/components/EventRow'
+import { actionLabel } from '@/lib/eventRowWords'
 import { StatusDot } from '@/components/StatusBadge'
+import { eventTags } from '@/components/home/eventWords'
 import { FEATURES } from '@/lib/features'
 import { LCA } from '@/lib/brand'
 
@@ -81,6 +84,23 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 {monthKey}
               </div>
             )}
+            {FEATURES.eventRow ? (
+              <EventRow
+                name={t.name}
+                start={t.start_date}
+                end={t.end_date}
+                lca={t.is_lca === 1}
+                meta={[place, t.is_lca === 1 ? null : (t.organizer ? `Run by ${t.organizer}` : null), t.entry_fee != null ? `$${t.entry_fee}` : null, spots]}
+                tags={eventTags(t)}
+                action={t.is_lca === 1
+                  ? { href: `/tournaments/${t.id}`, external: false, label: actionLabel(t.registration_status === 'open' && t.status !== 'completed') }
+                  : t.link ? { href: t.link, external: true, label: 'Register' } : null}
+                onSelect={() => onSelect(t)}
+                selected={isSelected}
+                rowKey={key}
+                className="border-b border-border last:border-b-0"
+              />
+            ) : (
             <button
               type="button"
               aria-current={isSelected ? 'true' : undefined}
@@ -133,6 +153,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 </span>
               )}
             </button>
+            )}
           </Fragment>
         )
       })}

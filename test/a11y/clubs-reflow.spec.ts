@@ -28,6 +28,7 @@
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 import { A11Y_CLUBS_VARIANT } from './global-setup'
+import { SHEET_GONE, SHEET_GONE_WHY } from './listFirst'
 import { cityLine } from '../../domain/clubs/pageWords'
 
 const SIZES = [{ width: 320, height: 568 }, { width: 390, height: 844 }] as const
@@ -133,6 +134,7 @@ const DIRECTORY_CLUBS = [
 for (const size of SIZES) {
   test(`/clubs at ${size.width} by ${size.height} does not scroll sideways with the sheet low or full, the Filters sheet open, or a place known`, async ({ page, external }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(size.width), SHEET_GONE_WHY)
     await page.setViewportSize(size)
     await page.route('**/api/clubs', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ clubs: DIRECTORY_CLUBS }) }))
     await page.addInitScript((flag) => { (window as unknown as Record<string, unknown>)[flag] = true }, STAND_IN_FLAG)

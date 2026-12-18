@@ -1,0 +1,186 @@
+/*
+ * Serif page titles and section headings (the serifTitles switch, work list entry W27).
+ *
+ * With the switch on, src/lib/typeSwitches.ts writes data-serif-titles on <html> and every rule here reads it, so with the
+ * switch off no rule matches anything. A heading (h1 to h6) that draws at 20 pixels or larger takes the one Fraunces stack the
+ * homepage already loads (--font-fraunces, src/styles/homeHeritage.css) at weight 600. The heading keeps the letter spacing its own classes give it (a page title's tracking-tight).
+ * Everything under 20 pixels, and everything that is not a heading, stays in the sans.
+ *
+ * A stylesheet cannot read a size, so the rules read the size class a heading carries: the Tailwind sizes from text-xl
+ * (20 pixels) up and an arbitrary size that starts with 2 to 6 (text-[23px], text-[44px]), each at the width its prefix
+ * names (sm: from 40rem, md:, lg:, xl:, 2xl:). So a title written text-lg sm:text-2xl is sans on a phone and serif
+ * from 640 pixels, as it is 18 pixels and then 24. test/a11y/type-switches.spec.ts reads every heading of the main pages
+ * and holds the rule: serif exactly where the size is 20 pixels or more.
+ *
+ * Left alone: a heading that sets its own face or weight inline (the homepage's hero headline, a heavy sans on purpose), the live pages' condensed face
+ * and the Scholastic look's own face. The staff pages are left out by data-serif-titles itself, which is not written on
+ * them. Not in a layer, so the rule outranks the heading's font-bold or font-semibold utility, as homeHeritage.css does.
+ */
+
+:root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+    [class~="text-xl"],
+    [class~="text-2xl"],
+    [class~="text-3xl"],
+    [class~="text-4xl"],
+    [class~="text-5xl"],
+    [class~="text-6xl"],
+    [class~="text-7xl"],
+    [class~="text-8xl"],
+    [class~="text-9xl"],
+    [class^="text-[2"],
+    [class*=" text-[2"],
+    [class^="text-[3"],
+    [class*=" text-[3"],
+    [class^="text-[4"],
+    [class*=" text-[4"],
+    [class^="text-[5"],
+    [class*=" text-[5"],
+    [class^="text-[6"],
+    [class*=" text-[6"]
+  ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+  font-family: var(--font-fraunces, Georgia, serif);
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  :root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+      [class~="sm:text-xl"],
+      [class~="sm:text-2xl"],
+      [class~="sm:text-3xl"],
+      [class~="sm:text-4xl"],
+      [class~="sm:text-5xl"],
+      [class~="sm:text-6xl"],
+      [class~="sm:text-7xl"],
+      [class~="sm:text-8xl"],
+      [class~="sm:text-9xl"],
+      [class^="sm:text-[2"],
+      [class*=" sm:text-[2"],
+      [class^="sm:text-[3"],
+      [class*=" sm:text-[3"],
+      [class^="sm:text-[4"],
+      [class*=" sm:text-[4"],
+      [class^="sm:text-[5"],
+      [class*=" sm:text-[5"],
+      [class^="sm:text-[6"],
+      [class*=" sm:text-[6"]
+    ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-family: var(--font-fraunces, Georgia, serif);
+    font-weight: 600;
+    }
+}
+
+@media (min-width: 48rem) {
+  :root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+      [class~="md:text-xl"],
+      [class~="md:text-2xl"],
+      [class~="md:text-3xl"],
+      [class~="md:text-4xl"],
+      [class~="md:text-5xl"],
+      [class~="md:text-6xl"],
+      [class~="md:text-7xl"],
+      [class~="md:text-8xl"],
+      [class~="md:text-9xl"],
+      [class^="md:text-[2"],
+      [class*=" md:text-[2"],
+      [class^="md:text-[3"],
+      [class*=" md:text-[3"],
+      [class^="md:text-[4"],
+      [class*=" md:text-[4"],
+      [class^="md:text-[5"],
+      [class*=" md:text-[5"],
+      [class^="md:text-[6"],
+      [class*=" md:text-[6"]
+    ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-family: var(--font-fraunces, Georgia, serif);
+    font-weight: 600;
+    }
+}
+
+@media (min-width: 64rem) {
+  :root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+      [class~="lg:text-xl"],
+      [class~="lg:text-2xl"],
+      [class~="lg:text-3xl"],
+      [class~="lg:text-4xl"],
+      [class~="lg:text-5xl"],
+      [class~="lg:text-6xl"],
+      [class~="lg:text-7xl"],
+      [class~="lg:text-8xl"],
+      [class~="lg:text-9xl"],
+      [class^="lg:text-[2"],
+      [class*=" lg:text-[2"],
+      [class^="lg:text-[3"],
+      [class*=" lg:text-[3"],
+      [class^="lg:text-[4"],
+      [class*=" lg:text-[4"],
+      [class^="lg:text-[5"],
+      [class*=" lg:text-[5"],
+      [class^="lg:text-[6"],
+      [class*=" lg:text-[6"]
+    ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-family: var(--font-fraunces, Georgia, serif);
+    font-weight: 600;
+    }
+}
+
+@media (min-width: 80rem) {
+  :root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+      [class~="xl:text-xl"],
+      [class~="xl:text-2xl"],
+      [class~="xl:text-3xl"],
+      [class~="xl:text-4xl"],
+      [class~="xl:text-5xl"],
+      [class~="xl:text-6xl"],
+      [class~="xl:text-7xl"],
+      [class~="xl:text-8xl"],
+      [class~="xl:text-9xl"],
+      [class^="xl:text-[2"],
+      [class*=" xl:text-[2"],
+      [class^="xl:text-[3"],
+      [class*=" xl:text-[3"],
+      [class^="xl:text-[4"],
+      [class*=" xl:text-[4"],
+      [class^="xl:text-[5"],
+      [class*=" xl:text-[5"],
+      [class^="xl:text-[6"],
+      [class*=" xl:text-[6"]
+    ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-family: var(--font-fraunces, Georgia, serif);
+    font-weight: 600;
+    }
+}
+
+@media (min-width: 96rem) {
+  :root[data-serif-titles] :is(h1, h2, h3, h4, h5, h6):is(
+      [class~="2xl:text-xl"],
+      [class~="2xl:text-2xl"],
+      [class~="2xl:text-3xl"],
+      [class~="2xl:text-4xl"],
+      [class~="2xl:text-5xl"],
+      [class~="2xl:text-6xl"],
+      [class~="2xl:text-7xl"],
+      [class~="2xl:text-8xl"],
+      [class~="2xl:text-9xl"],
+      [class^="2xl:text-[2"],
+      [class*=" 2xl:text-[2"],
+      [class^="2xl:text-[3"],
+      [class*=" 2xl:text-[3"],
+      [class^="2xl:text-[4"],
+      [class*=" 2xl:text-[4"],
+      [class^="2xl:text-[5"],
+      [class*=" 2xl:text-[5"],
+      [class^="2xl:text-[6"],
+      [class*=" 2xl:text-[6"]
+    ):not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-family: var(--font-fraunces, Georgia, serif);
+    font-weight: 600;
+    }
+}
+
+/* The serif runs wider than the sans, and the longest one word title ("Tournaments") is 0.7 pixel wider than the page header's
+   column at 320 pixels, where it would break inside the word. Below 360 pixels a 30 pixel page title is 28. */
+@media (max-width: 359.98px) {
+  :root[data-serif-titles] h1[class~="text-3xl"]:not(:where([data-theme="live"], [data-theme="scholastic"]) *, [style*="font-family"], [style*="font-weight"]) {
+    font-size: 1.75rem;
+  }
+}
