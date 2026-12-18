@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@/components/errors/ErrorBoundary'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { startColorScheme } from '@/hooks/useColorScheme'
 import { FEATURES } from '@/lib/features'
+import { applyTypeSwitches } from '@/lib/typeSwitches'
 import { retireConsoleWorker } from '@/areas/workspace/retireWorker'
 import { reloadOnStaleChunk } from '@/lib/reloadOnStaleChunk'
 import App from './App.tsx'
@@ -28,6 +29,10 @@ if (FEATURES.newLook) {
   document.documentElement.setAttribute('data-look', 'new')
   startColorScheme()
 }
+
+// The type switches' attributes (src/lib/typeSwitches.ts), written before the first render so the first paint is in the
+// right type. Neither is written with its switch off.
+applyTypeSwitches(document.documentElement, FEATURES, window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

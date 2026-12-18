@@ -506,6 +506,22 @@ const DECLARED = {
   phoneHeaderCompact: false,
 
   /**
+   * Serif page titles and section headings (work list entry W27): every heading that draws at 20 pixels or larger, the
+   * page title in the page header included, takes the serif the homepage already loads (Fraunces) at weight 600. Body
+   * text, labels, cards, buttons and any heading under 20 pixels stay in the sans, and the live pages, the Scholastic
+   * look and the staff pages (Admin, the workspace and Manage) keep their own type. Site only: the server needs no
+   * switch.
+   */
+  serifTitles: false,
+
+  /**
+   * Larger text on a phone (work list entry W28): below 640 pixels the page body's paragraph and list text is 16
+   * pixels, supporting lines 14 and nothing is under 13. Headings, buttons, tabs, the header, the footer, tables and
+   * the Tournaments phone list's rows are not changed. Site only: the server needs no switch.
+   */
+  largerText: false,
+
+  /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
    * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
    * motion. It changes nothing unless newLive is on as well.
