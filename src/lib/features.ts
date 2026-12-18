@@ -162,6 +162,17 @@ const DECLARED = {
    */
   homeLighter: true,
 
+  /**
+   * The lighter homepage says each thing once (design review item R4, work list entry W17). The hero's event card lists up to
+   * two more events on the same dates and place as "Same weekend" rows under its button; "Coming up" becomes "After that" and
+   * leaves out the hero's event and those rows (unchanged while the card takes turns with sponsors); the "This weekend" card
+   * drops its "Next tournament" line and holds the club finder, so the separate "Find a club near you" bar goes; the chip
+   * "Near me" reads "Clubs near me"; and the membership band's Join button becomes a "See membership" link, so the strip under
+   * the hero holds the page's one gold Join button. Changes nothing unless the lighter homepage is on as well. Off until checked
+   * on a preview. Site only, with no server constant.
+   */
+  homeOnce: false,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
@@ -788,6 +799,11 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
 /** Whether the page is the lighter homepage: homeLighter on, on top of the new homepage (homeV2 with the new look). */
 export function lighterHomeOn(features: Features): boolean {
   return features.homeLighter && features.homeV2 && features.newLook
+}
+
+/** Whether the lighter homepage says each thing once: homeOnce on, on top of the lighter homepage. */
+export function homeOnceOn(features: Features): boolean {
+  return features.homeOnce && lighterHomeOn(features)
 }
 
 /** The switches exactly as declared above, before homeV2 brings its parts with it. */

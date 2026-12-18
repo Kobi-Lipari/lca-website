@@ -14,7 +14,9 @@ import { eventLink, eventTags, placeLine, rowDates } from '@/components/home/eve
 import { listRows } from '@/components/home/homeRows'
 import { LIGHTER_EVENT_COUNT, LIGHTER_H2 } from '@/components/home/lighterData'
 import { sideData, type SideClub } from '@/components/home/sideCardData'
+import { ONCE_WORDS, listRowsAfter, onceOn, tournamentSideOn } from '@/components/home/homeOnceData'
 import { navEntry } from '@/lib/nav'
+import { useSponsors } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -55,12 +57,22 @@ export interface LighterEventsProps {
   /** The calendar could not be loaded: the list and the weekend card say so, and never read the empty list as no events. */
   failed?: boolean
   now?: Date
+  /** homeOnce: the event the hero's card shows, which the list leaves out along with the card's "Same weekend" rows. */
+  hero?: UnifiedTournament | null
 }
 
-export function LighterEvents({ events, clubs, loading, failed = false, now }: LighterEventsProps) {
+export function LighterEvents({ events, clubs, loading, failed = false, now, hero = null }: LighterEventsProps) {
   const [clock] = useState(() => new Date())
   const at = now ?? clock
-  const rows = useMemo(() => listRows(events, centralDay(at)).slice(0, LIGHTER_EVENT_COUNT), [events, at])
+  // homeOnce: the club finder in the weekend card needs no sponsor rule. The tournament side (the hero card owns the next event, so
+  // the list starts after it and its "Same weekend" rows, and the weekend card drops "Next tournament") applies only while no
+  // sponsor panel is at the top, since then there may be no tournament there; with a sponsor the list is as it was.
+  const once = onceOn()
+  const sponsors = useSponsors()
+  const after = tournamentSideOn(sponsors)
+  const rows = useMemo(() => (after ? listRowsAfter(events, hero, at.getTime(), LIGHTER_EVENT_COUNT) : listRows(events, centralDay(at)).slice(0, LIGHTER_EVENT_COUNT)), [after, events, hero, at])
+  // "After that" while the calendar loads and when the hero shows an event; with no event in the hero there is nothing before it.
+  const heading = after && (loading || hero !== null) ? ONCE_WORDS.afterThat : ONCE_WORDS.comingUp
   const empty = !loading && !failed && rows.length === 0
   const weekend = useMemo(() => sideData(events, clubs, [], at).weekend, [events, clubs, at])
   const tournaments = navEntry('tournaments').href ?? ''
@@ -70,7 +82,7 @@ export function LighterEvents({ events, clubs, loading, failed = false, now }: L
         <div className="grid items-start gap-8 min-[1100px]:grid-cols-[2.2fr_1fr]">
           <div className="min-w-0">
             <div className="flex items-end justify-between gap-4">
-              <h2 id="events-heading" className={cn(HOME_HEADING, LIGHTER_H2, 'text-ink')}>Coming up</h2>
+              <h2 id="events-heading" className={cn(HOME_HEADING, LIGHTER_H2, 'text-ink')}>{heading}</h2>
               <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap text-gold-ink hover:underline">See all tournaments <span aria-hidden="true">&nbsp;→</span></Link>
             </div>
             <div className="mt-3">
@@ -100,12 +112,13 @@ export function LighterEvents({ events, clubs, loading, failed = false, now }: L
                 <SideCard label="This weekend" labelId="side-weekend">
                   <SideCardTitle id="side-weekend">The calendar could not be loaded</SideCardTitle>
                   <p className="mt-1 text-sm text-ink-muted">Try again in a moment.</p>
+                  {once && <ClubFinderLine inCard />}
                 </SideCard>
-              ) : <WeekendCard data={weekend} />}
+              ) : <WeekendCard data={weekend} finder={once} dropNext={after} />}
             </div>
           )}
         </div>
-        <ClubFinderLine />
+        {!once && <ClubFinderLine />}
       </div>
     </section>
   )
