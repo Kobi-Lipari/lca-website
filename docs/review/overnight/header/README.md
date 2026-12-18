@@ -35,7 +35,7 @@ What changed (behind the new switch `tabBarHome`, off): the bar has five tabs, H
 What changed: the first row of the About menu reads "About LCA" and opens `/about` (it read "Governance" and opened the Board page); in the phone sheet the About row opens `/about` too.
 
 - `W15-before-1280-about-menu.png`, `W15-after-1280-about-menu.png` (and `-dark`): the menu at 1280.
-- `W15-before-390-menu-sheet.png`, `W15-after-390-menu-sheet.png` (and `-dark`): the phone sheet, About row at the foot of the list.
+- `W15-before-390-menu-sheet.png`, `W15-after-390-menu-sheet.png` (and `-dark`): the phone sheet. The row already read "About LCA" here, so the two pictures look alike; only where the row goes changed (`/about` now, the Board page before), which a picture cannot show.
 - `W15-before-820-drawer.webp`, `W15-after-820-drawer.webp`: the tablet drawer at 820.
 
 This changes what decisions 121 and 125 chose (one "Governance" row, and the About tile going straight to it): name them if this is merged.
