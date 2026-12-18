@@ -217,6 +217,16 @@ describe('how the club meets keeps its line breaks, and the one-line forms stay 
       .toContain('<p>Tuesdays at 7:00 PM<br>Example Library</p><p>Saturdays &lt;b&gt;&amp;&lt;/b&gt;<br>Example Hall</p>')
   })
 
+  it('the written page says how the club meets once: a description that is the meeting sentence leaves About out', () => {
+    const said = answer()
+    const same = clubPageBody({ ...said, about: { ...said.about, text: said.statement.text } })
+    expect(same.match(/<section[^>]*>/g)).toEqual(['<section id="when-and-where">', '<section id="events">', '<section>'])
+    expect(same).not.toContain('<h2>About</h2>')
+    // With more in About (here, a cost), the section stays and only the repeated sentence is left out of it.
+    const more = clubPageBody({ ...said, about: { ...said.about, text: said.statement.text, cost: 'Free.' } })
+    expect(more).toContain('<section id="about"><h2>About</h2><h3>Cost</h3>')
+  })
+
   it('When and where draws the two lines as the club wrote them, and the cover does not draw them at all', () => {
     const cover = render(<ClubCover club={answer().club} statement={TWO_LINES} />)
     expect([...cover.container.querySelectorAll('span, p')].filter((el) => el.textContent === TWO_LINES)).toEqual([])

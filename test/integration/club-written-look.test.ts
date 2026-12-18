@@ -81,7 +81,7 @@ function baseAboutHtml(answer: ClubPageResponse): string[] {
     parts.push(`<h3>${ABOUT_LABELS.online}</h3>`, `<ul>${items.join('')}</ul>`)
   }
   if (parts.length === 0) return []
-  return [`<section id="${PAGE_SECTION_IDS.about}"><h2>${escapeHtml(aboutHeading(answer.club.name))}</h2>${parts.join('')}</section>`]
+  return [`<section id="${PAGE_SECTION_IDS.about}"><h2>${escapeHtml(aboutHeading())}</h2>${parts.join('')}</section>`]
 }
 function basePlacesHtml(answer: ClubPageResponse): string[] {
   if (answer.places.length === 0) return []
@@ -91,7 +91,7 @@ function basePlacesHtml(answer: ClubPageResponse): string[] {
     if (hasWords(place.note)) lines.push(...baseParagraphsOf(place.note))
     return `<li>${lines.join('')}</li>`
   })
-  return [`<section id="${PAGE_SECTION_IDS.when_and_where}"><h2>${escapeHtml(whenAndWhereHeading(answer.club.name))}</h2><ul>${rows.join('')}</ul></section>`]
+  return [`<section id="${PAGE_SECTION_IDS.when_and_where}"><h2>${escapeHtml(whenAndWhereHeading())}</h2><ul>${rows.join('')}</ul></section>`]
 }
 function baseEventsHtml(answer: ClubPageResponse): string[] {
   if (answer.events.length === 0) return []
