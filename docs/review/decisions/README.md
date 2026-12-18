@@ -123,3 +123,25 @@ The club figure in the options is 27 because that is the number of clubs in the 
 ### Can the two club counts differ today?
 
 Yes. They count the same list, but Home rounds down and the Clubs page does not. In the fixtures the list has 27 clubs: the Clubs page says "27 clubs" and Home says "25+ clubs", two apart. They agree (apart from the plus) only when the count is a multiple of 5 under 50. The gap can reach 4 under 50 clubs and 9 from 50 to 99. There is also a second place that can disagree: the older Clubs page, shown only if the list does not have the directory's shape, has "25+ clubs statewide" typed into `src/pages/ClubsPage.tsx` and does not read the list at all.
+
+## W19. Clubs on a phone: open on the list (390 wide, light and dark)
+
+The entry: below 640 px the page opens on the list. One row with the search field and "Near me". One row with "List" and "Map" chips and, at the right, one menu for the order (A to Z, Nearest) and filters. Choosing "Map" shows the map at full height with the same controls above it. The hint "Press Near me, or type a place" shows only when "Nearest" is chosen and no place is set.
+
+These are pictures of the first screen only (390 by 844, with the phone tab bar), the same pictures in light and dark. The dark ones have `dark` in the name.
+
+| What | Light | Dark |
+|---|---|---|
+| Today's `/clubs` | `W19-before-390.png` | `W19-before-dark-390.png` |
+| Mockup, opens on the list | `W19-after-list-390.png` | `W19-after-list-dark-390.png` |
+| Mockup, "Map" chosen | `W19-after-map-390.png` | `W19-after-map-dark-390.png` |
+| Mockup, "Nearest" chosen with no place set (the only time the hint shows) | `W19-after-nearest-390.png` | `W19-after-nearest-dark-390.png` |
+| All four together | `W19-compare-390.png` | `W19-compare-dark-390.png` |
+
+Notes:
+
+- **The map is not drawn here.** The test browser's build has no map key, so today's picture shows the page's own line "There is no map on this page" and not the map sliver and "Show the list" sheet drawn in the review's `07-clubs` picture. So the "Map chosen" picture shows the map area as a plain pink dashed box with a label. The size of the box is the room left above the tab bar. The entry's own first step, looking at the page on a real phone to see whether the map draws, is still open.
+- On today's page the "Press Near me, or type a place" line shows even with "A to Z" chosen. In the mockup it is left out unless "Nearest" is chosen.
+- In the mockup the search label above the field is not drawn (the field's own hint text stays), and the "There is no map on this page" line is left out of the list picture.
+- On today's page the first club starts 630 px down the screen (631 in dark). In the mockup it starts at 482 px (483 in dark), so three club cards show on the first screen and not one and a part.
+- The menu is shown closed. What opens from it (the order choices and the filters) is not drawn.
