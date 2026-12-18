@@ -126,7 +126,7 @@ const CHANGED = [
 /** The tests of other blocks that this change rewords, with their written cases, which it neither adds to nor takes from. */
 const REWORDED: Record<string, number> = {
   'test/integration/club-permissions.test.ts': 50, 'test/integration/club-page.test.ts': 21, 'test/integration/club-page-route.test.ts': 12, 'test/integration/club-page-review-fixes.test.ts': 8,
-  'test/integration/club-reports-region.test.ts': 6, 'test/unit/club-page-html.test.tsx': 11, 'test/unit/club-page-review-fixes.test.tsx': 13, 'test/unit/workspace-club-no-roster.test.tsx': 2,
+  'test/integration/club-reports-region.test.ts': 6, 'test/unit/club-page-html.test.tsx': 11, 'test/unit/club-page-review-fixes.test.tsx': 14, 'test/unit/workspace-club-no-roster.test.tsx': 2,
   'test/unit/workspace-club-tile-width.test.tsx': 2,
 }
 /** The closed record tests with a pin moved by this change, and how many lines each marks. */
