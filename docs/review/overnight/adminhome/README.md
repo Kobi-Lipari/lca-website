@@ -1,6 +1,6 @@
 # Admin home: job buttons, guide and labels (work list W26)
 
-Before and after pictures for the code on branch `claude/ov-adminhome`. All of it is behind the existing `adminHome` switch, which stays off. No new switch was added.
+Before and after pictures for the admin home code branch. All of it is behind the existing `adminHome` switch, which stays off. No new switch was added.
 
 ## What changed, in plain words
 
@@ -30,7 +30,7 @@ All are in `img/`. Names read `<before or after>-<page>-<width>-<light or dark>.
 ## How the pictures were made, and what they can and cannot show
 
 - Both sides are the same code built twice with the site's browser test build (`vite build --mode a11y`): once with the `adminHome` switch off and once on. Both used the switches the test build turns on for the new look, header, footer and so on.
-- Nobody can sign in here. A made up admin session was planted in the browser, and the admin calls (queue, scheduled jobs, audit lines, members) were answered in the browser with made up data. Every name is made up.
+- Nobody can sign in here. A made up admin sign in was planted in the browser, and the admin calls (queue, scheduled jobs, audit lines, members) were answered in the browser with made up data. Every name is made up.
 - **The two sides show different data states.** The before pictures open on Members, where the made up member list is not shaped the way the page expects, so the page shows its error line over a partly drawn table. This is the stand in's fault, not the page's. Only the frame and the layout compare.
 - Pages not pictured: Members, Clubs, Board seats, Site banners and the other pages with the help line were not drawn. The data they need was not made up. The help line is the same part on each.
 - The live server's real queue rows (payout requests, event reports, representative requests) were not seen. They were read in the code (`functions/utils/admin/queue.ts`).
