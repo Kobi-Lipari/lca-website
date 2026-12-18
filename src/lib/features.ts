@@ -684,6 +684,15 @@ const DECLARED = {
   clubsStickyMap: false,
 
   /**
+   * The News page opened by the association's own posts: "From the association" first (the newest post as a card with its
+   * picture and summary, older ones as rows), then "From our Facebook page" as a short list, each row a date and the post's
+   * first sentence opening Facebook in a new tab, a post with no words reading "Photo post". With no association post the
+   * first block is left out. Off, the page is as it was. Site only, with no server constant; the new News page (newNews)
+   * is a separate switch and this one does not read it.
+   */
+  newsLead: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

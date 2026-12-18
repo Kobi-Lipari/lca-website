@@ -21,6 +21,10 @@
 // the cards says how many there are and where they are.
 // variant="compact" is the narrow column beside the site's own news: one row
 // a post, with a small picture when it has one.
+// variant="list" (the newsLead switch) is the News page's short list under the
+// association's own posts: one row a post, its date and first sentence, every
+// row opening the post on Facebook in a new tab. A post with no words is kept
+// and reads "Photo post".
 //
 // Either feed failing leaves the other; Instagram without a key answers an
 // empty list, so the feed shows Facebook alone. Only when both fail does the
@@ -53,7 +57,7 @@ import {
   type SocialPost,
   withoutBroken,
 } from '@domain/news/socialFeed'
-import { cardTitle, plainDay, sourceTag, splitThin, thinLine, tidyFeed } from '@domain/news/newsTidy'
+import { cardTitle, listTitle, plainDay, sourceTag, splitThin, thinLine, tidyFeed } from '@domain/news/newsTidy'
 import { useSiteSwitch } from '@/lib/siteSettings'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -81,7 +85,8 @@ async function read<T>(url: string): Promise<Answer<T>> {
 }
 
 /** Both feeds, mixed. Instagram is asked only while its switch is on. */
-function useSocialFeed(limit: number): FeedState {
+/** `keepWordless` keeps the posts that have no words of their own (the list variant gives each a name of its own). */
+function useSocialFeed(limit: number, keepWordless = false): FeedState {
   // Admin's Site settings can take Instagram away while its switch is on.
   const instagramOn = useSiteSwitch('instagram')
   const [state, setState] = useState<FeedState>({ posts: null, failed: false, savedAt: { facebook: null, instagram: null } })
@@ -96,7 +101,7 @@ function useSocialFeed(limit: number): FeedState {
       const ig = (instagram?.posts ?? []).filter((p) => p && typeof p.id === 'string').map(fromInstagram)
       // With newsTidy on, posts with no words of their own are left out before the places are shared out, and LCA's own
       // posts come first.
-      const tidy = FEATURES.newsTidy
+      const tidy = FEATURES.newsTidy && !keepWordless
       setState({
         posts: tidy ? tidyFeed(mixFeeds(tidyFeed(fb), tidyFeed(ig), limit)) : mixFeeds(fb, ig, limit),
         failed: facebook === null && (instagram === null || ig.length === 0),
@@ -106,7 +111,7 @@ function useSocialFeed(limit: number): FeedState {
     return () => {
       cancelled = true
     }
-  }, [limit, instagramOn])
+  }, [limit, instagramOn, keepWordless])
   return state
 }
 
@@ -129,6 +134,16 @@ function LinkMark() {
       <path d="M9 17H7A5 5 0 0 1 7 7h2" />
       <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
       <line x1="8" x2="16" y1="12" y2="12" />
+    </svg>
+  )
+}
+
+/** An arrow leaving the page, after a link that opens another site. Drawn here for the same reason as the two marks above. */
+function OutsideArrow({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 7h10v10" />
+      <path d="M7 17 17 7" />
     </svg>
   )
 }
@@ -335,6 +350,22 @@ function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: stri
   )
 }
 
+/** One row of the short list: the day and the post's first sentence, opening the post in a new tab. */
+function ListRow({ post }: { post: SocialPost }) {
+  return (
+    <li className="border-b border-hairline last:border-b-0">
+      <a href={post.permalinkUrl} target="_blank" rel="noopener noreferrer" data-slot="list-row" className="group flex min-h-11 flex-col justify-center py-3 text-ink">
+        <span className="text-sm text-ink-muted">{formatEventDate(post.createdAt)}</span>
+        <span className="font-semibold leading-snug group-hover:underline group-hover:underline-offset-4">
+          {listTitle(post)}
+          <OutsideArrow className="ml-1 inline size-4 align-text-bottom" />
+          <span className="sr-only"> on {sourceName(post.source)}, opens in a new tab</span>
+        </span>
+      </a>
+    </li>
+  )
+}
+
 /** The dot beside a feed's links. With `labeled` it carries words, so a visitor reads what it reports. */
 function StaleDots({ savedAt, labeled = false }: { savedAt: FeedState['savedAt']; labeled?: boolean }) {
   if (!FEATURES.feedStaleNote) return null
@@ -347,7 +378,7 @@ function StaleDots({ savedAt, labeled = false }: { savedAt: FeedState['savedAt']
 }
 
 interface SocialFeedProps {
-  variant: 'compact' | 'full'
+  variant: 'compact' | 'full' | 'list'
   limit?: number
   /** Draws the Follow us link as a 44 pixel high target (the new home page). */
   tallLink?: boolean
@@ -355,8 +386,8 @@ interface SocialFeedProps {
   hold?: boolean
 }
 
-export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false }: SocialFeedProps) {
-  const { posts: fetched, failed, savedAt } = useSocialFeed(limit)
+export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : variant === 'list' ? 8 : 9, tallLink = false, hold = false }: SocialFeedProps) {
+  const { posts: fetched, failed, savedAt } = useSocialFeed(limit, variant === 'list')
   // A picture that does not load (an old Facebook address that has expired) is taken out of its post: the card is
   // then words alone with no empty frame, and a photo with no words is dropped from the list.
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
@@ -404,6 +435,38 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
           )}
         </div>
       </>
+    )
+  }
+
+  if (variant === 'list') {
+    return (
+      <div>
+        {failed ? (
+          <p className="text-sm text-ink-muted">
+            Couldn't load our posts right now. You can still{' '}
+            <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+              visit our Facebook page
+            </a>
+            .
+          </p>
+        ) : posts === null ? (
+          <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
+        ) : posts.length === 0 ? (
+          <p className="text-sm text-ink-muted">No recent posts.</p>
+        ) : (
+          <ul>{posts.map((post) => <ListRow key={post.key} post={post} />)}</ul>
+        )}
+        <a
+          href={FACEBOOK_PAGE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 flex min-h-11 items-center justify-center gap-1 rounded-lg border border-hairline px-4 text-sm font-semibold text-ink hover:bg-surface-2 sm:inline-flex"
+        >
+          See all posts on Facebook <OutsideArrow className="size-4" />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        {posts && posts.length > 0 && <div className="mt-2 flex flex-wrap"><StaleDots savedAt={savedAt} labeled /></div>}
+      </div>
     )
   }
 
