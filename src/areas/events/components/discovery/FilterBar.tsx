@@ -14,10 +14,13 @@
 // site" are named on the line when they are in force. Each filter in force
 // shows a small x on its own button that takes just that filter off (decision
 // 120), so there is no row of chips and nothing to focus after a removal but the
-// button that stays. All words are 14 pixels or larger. The count is told to a
+// button that stays. On a phone (W21) the first row holds the view chips (List, Calendar, Map, each
+// with its word) and one Filters button that says how many are set; it opens a panel under the row with the search box, Where, When
+// and Type, and a button that closes it with the count. All words are 14 pixels or larger. The count is told to a
 // screen reader as it changes. All state is the address bar's: this draws a
 // state and hands back the next one.
 import { useState } from 'react'
+import { usePhoneScreen } from '@/hooks/useWideScreen'
 import { Calendar, MapPin, Search, Shapes, SlidersHorizontal, X } from 'lucide-react'
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { REGIONS, type Region } from '@domain/clubs/regions'
@@ -62,6 +65,7 @@ const NAMED: readonly FilterKey[] = ['city', 'partnerOnly']
 
 export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView, resultsOn = false }: FilterBarProps) {
   const [open, setOpen] = useState(false)
+  const phone = usePhoneScreen()
   const { events, filters } = page
   const legacy = asTournamentQuery(page)
   const quick = FEATURES.tournamentQuickFilters
@@ -85,13 +89,20 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
   const whereValue = filters.region ? regionSlug(filters.region) : filters.state
   const whereWords = filters.region ?? (STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? filters.state)
   const stateWords = STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? filters.state
-  const filtersWord = inForce > 0 ? `Filters (${inForce})` : 'Filters'
+  // The phone's button counts what a person has set: a place other than the page's own Louisiana, a date, a type, a town or
+  // "outside organizers only", and the search words (the box is in the panel). Louisiana alone is how the page opens, so it is not counted.
+  const setCount = [
+    filters.region !== null || (filters.state !== 'all' && filters.state !== 'LA'),
+    has('when') || datesWords !== null,
+    typeActive || newType !== null,
+    has('city'),
+    has('partnerOnly'),
+    q.trim() !== '',
+  ].filter(Boolean).length
+  const filtersWord = phone ? (setCount > 0 ? `Filters (${setCount})` : 'Filters') : inForce > 0 ? `Filters (${inForce})` : 'Filters'
   const chip = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-3 text-sm font-medium text-white transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
 
-  return (
-    <div role="group" aria-label="Search and filter" className="flex flex-wrap items-center gap-2">
-      <p role="status" className="sr-only">{count === null ? '' : `Showing ${countWords}`}</p>
-
+  const searchBox = (
       <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
         <label htmlFor="events-search" className="sr-only">Search tournaments by name or town</label>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/80" aria-hidden="true" />
@@ -109,18 +120,9 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
           </button>
         )}
       </div>
-
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="filter-menus"
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/30 bg-transparent px-3 text-sm font-medium text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none sm:hidden"
-      >
-        <SlidersHorizontal className="size-4" aria-hidden="true" /> {filtersWord}
-      </button>
-
-      <div id="filter-menus" className={`${open ? 'flex w-full flex-wrap items-center gap-2' : 'hidden'} sm:contents`}>
+  )
+  const menuItems = (
+    <>
         <FilterDropdown
           large
           on="navy"
@@ -209,6 +211,63 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
             Clear all
           </button>
         )}
+    </>
+  )
+
+  if (phone) {
+    return (
+      <div role="group" aria-label="Search and filter" className="space-y-2">
+        <p role="status" className="sr-only">{count === null ? '' : `Showing ${countWords}`}</p>
+        <div className="flex items-center gap-2">
+          {events.tab === 'upcoming' && <ViewSwitcher view={events.view} onChange={onView} className="min-w-0 flex-1" />}
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="filter-menus"
+            onClick={() => setOpen((v) => !v)}
+            className="inline-flex min-h-11 flex-none items-center gap-1.5 rounded-md border border-white/40 bg-transparent px-3 text-sm font-medium text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            <SlidersHorizontal className="size-4 max-[359px]:hidden" aria-hidden="true" /> {filtersWord}
+          </button>
+        </div>
+        {resultsOn && (
+          <div className="flex">
+            <ResultsButton tab={events.tab} onChange={(tab) => onChange({ ...page, events: { ...events, tab, when: 'any', from: null, to: null, view: tab === 'results' ? 'list' : events.view } })} />
+          </div>
+        )}
+        <div id="filter-menus" hidden={!open} className="space-y-2 rounded-lg border border-white/30 p-3">
+          {searchBox}
+          <div className="flex flex-wrap items-center gap-2">{menuItems}</div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-white px-3 text-sm font-semibold text-ink focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            {count === null ? 'Show tournaments' : `Show ${countWords}`}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div role="group" aria-label="Search and filter" className="flex flex-wrap items-center gap-2">
+      <p role="status" className="sr-only">{count === null ? '' : `Showing ${countWords}`}</p>
+
+{searchBox}
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="filter-menus"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/30 bg-transparent px-3 text-sm font-medium text-white focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none sm:hidden"
+      >
+        <SlidersHorizontal className="size-4" aria-hidden="true" /> {filtersWord}
+      </button>
+
+      <div id="filter-menus" className={`${open ? 'flex w-full flex-wrap items-center gap-2' : 'hidden'} sm:contents`}>
+{menuItems}
       </div>
 
       {/* The view buttons close the row at the right; on a phone they wrap onto the line below, 44 pixels high each. */}

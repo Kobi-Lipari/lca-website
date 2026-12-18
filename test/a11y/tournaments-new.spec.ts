@@ -35,7 +35,9 @@ const FIXTURE_ROW = 'Fixture Fall Open'
 const PARTNER = { name: 'the partner page', route: '/tournaments/p/fx-partner-1' } as const
 
 async function open(page: Page, route: string, content: string = FIXTURE_ROW) {
-  await openDrawn(page, route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Tournaments' }), page.getByRole('main').getByText(content).first()])
+  // On a phone the Calendar lists only the chosen day's events under the month, so it is drawn when that line is.
+  const phoneCalendar = route.includes('view=calendar') && content === FIXTURE_ROW && (page.viewportSize()?.width ?? 1280) < 640
+  await openDrawn(page, route, [page.getByRole('main').getByRole('heading', { level: 1, name: 'Tournaments' }), phoneCalendar ? page.getByRole('main').getByRole('heading', { level: 3, name: /\d+ tournaments?/ }) : page.getByRole('main').getByText(content).first()])
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -244,7 +246,8 @@ test('the view buttons sit in the filter row, 44 pixels high, with no Upcoming, 
     await open(page, '/tournaments')
     const row = page.getByRole('group', { name: 'Search and filter' })
     const display = row.getByRole('group', { name: 'Display' })
-    await expect(display.getByRole('button')).toHaveText(['List', 'Calendar', 'Map', 'Table'])
+    // The Table needs width: a phone's row is List, Calendar and Map, each with its word.
+    await expect(display.getByRole('button')).toHaveText(width < 640 ? ['List', 'Calendar', 'Map'] : ['List', 'Calendar', 'Map', 'Table'])
     for (const button of await display.getByRole('button').all()) {
       const box = (await button.boundingBox())!
       expect(box.height, `${width}`).toBeGreaterThanOrEqual(43.5)
@@ -253,11 +256,17 @@ test('the view buttons sit in the filter row, 44 pixels high, with no Upcoming, 
     await expect(page.getByRole('main').getByRole('group', { name: 'Which tournaments' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Results' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Sort/ })).toHaveCount(0)
-    // On a phone the buttons wrap under the search box and the Filters button; on a desktop they close the same line.
-    const search = (await row.getByRole('searchbox').boundingBox())!
+    // On a phone the views and the Filters button are the one row and the search box is in the panel it opens; on a desktop the views close the search line.
     const views = (await display.boundingBox())!
-    if (width >= 1280) expect(Math.abs(views.y + views.height / 2 - (search.y + search.height / 2))).toBeLessThan(search.height)
-    else expect(views.y).toBeGreaterThanOrEqual(search.y + search.height - 1)
+    if (width < 640) {
+      const filters = (await row.getByRole('button', { name: /^Filters/ }).boundingBox())!
+      expect(Math.abs(views.y + views.height / 2 - (filters.y + filters.height / 2))).toBeLessThan(8)
+      await expect(row.getByRole('searchbox')).toBeHidden()
+    } else {
+      const search = (await row.getByRole('searchbox').boundingBox())!
+      if (width >= 1280) expect(Math.abs(views.y + views.height / 2 - (search.y + search.height / 2))).toBeLessThan(search.height)
+      else expect(views.y).toBeGreaterThanOrEqual(search.y + search.height - 1)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
   }
   // Upcoming is a choice in When, the days from today on.
@@ -300,7 +309,7 @@ test('the list arrives without the page jumping: the loading blocks hold its pla
   }
 })
 
-test('on a desktop the search box and the filters share one row, search first; on a phone the row is the search box and one Filters button', async ({ page }) => {
+test('on a desktop the search box and the filters share one row, search first; on a phone the row is the views and one Filters button, and the search box is in its panel', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await open(page, '/tournaments')
   const search = page.getByRole('searchbox', { name: /Search tournaments/ })
@@ -313,16 +322,46 @@ test('on a desktop the search box and the filters share one row, search first; o
   await page.setViewportSize({ width: 390, height: 844 })
   const filters = page.getByRole('button', { name: /^Filters/ })
   await expect(filters).toBeVisible()
+  await expect(search).toBeHidden()
   await expect(where).toBeHidden()
   const f = (await filters.boundingBox())!
-  const s2 = (await search.boundingBox())!
-  expect(Math.abs(f.y - s2.y)).toBeLessThan(8)
   expect(f.height).toBeGreaterThanOrEqual(43.5)
   await filters.click()
   await expect(filters).toHaveAttribute('aria-expanded', 'true')
+  await expect(search).toBeVisible()
   await expect(where).toBeVisible()
   expect((await where.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+  await page.getByRole('button', { name: /^Show \d+ tournaments?$/ }).click()
+  await expect(search).toBeHidden()
 })
+
+// ── A phone's list is the page ───────────────────────────────────────────────
+
+for (const width of [390, 320]) {
+  test(`on a phone ${width} wide the header counts what is coming up, a row opens in place and closes with the same tap, and nothing scrolls sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await open(page, '/tournaments')
+    await expect(page.locator('[data-slot="tournaments-count"]')).toHaveText(/^\d+ coming up in Louisiana$/)
+    await expect(page.getByRole('link', { name: /State champions/ })).toHaveCount(0)
+    const row = page.getByRole('main').getByRole('button', { name: new RegExp(FIXTURE_ROW) }).first()
+    await row.click()
+    await expect(page).toHaveURL(/event=fx-t-open/)
+    await expect(row).toHaveAttribute('aria-expanded', 'true')
+    // No pane or drawer: the facts and the one button are under the row, in the page.
+    await expect(page.getByRole('complementary')).toHaveCount(0)
+    const details = page.locator('[data-slot="row-details"]')
+    await expect(details).toHaveCount(1)
+    await expect(details.getByRole('link')).toHaveCount(1)
+    const rowBox = (await row.boundingBox())!
+    const detailsBox = (await details.boundingBox())!
+    expect(detailsBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+    await row.click()
+    await expect(details).toHaveCount(0)
+    await expect(page).not.toHaveURL(/event=/)
+    await expect(row).toBeFocused()
+  })
+}
 
 // ── The right-hand column and the calendar feed ─────────────────────────────
 
