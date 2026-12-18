@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 
 const SITE = 'https://www.louisianachess.org'
 
@@ -148,9 +149,11 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-ink">News posts</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            LCA announcements on the News page. Each post has its own page you can share to Facebook.
-          </p>
+          <PageHelp id="news" fallback={(
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              LCA announcements on the News page. Each post has its own page you can share to Facebook.
+            </p>
+          )} />
         </div>
         {!viewOnly && (
           <Button type="button" size="sm" className={cn(GOLD, 'min-h-11')} onClick={newPost}>

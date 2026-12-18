@@ -21,6 +21,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 })
 
 const { AdminPage } = await import('@/pages/AdminPage')
+const { FEATURES } = await import('@/lib/features')
 
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 19).replace('T', ' ')
 const row = (kind: string, id: string, title: string, since: string, source: string) => ({ kind, id, source, title, detail: null, since, href: '/admin/support' })
@@ -113,8 +114,60 @@ describe('the admin home, with adminHome on', () => {
 
   it('opens Site as the whole automations list', async () => {
     open('/admin/site')
-    expect(await screen.findByRole('heading', { name: 'Automations & health' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Scheduled jobs' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: /Mark seen/ })).toBeTruthy()
+  })
+})
+
+describe('the admin home, job buttons, guide and labels (W26)', () => {
+  it('draws one title, "Admin home", with no second "Admin panel"', async () => {
+    open('/admin')
+    await screen.findByRole('heading', { name: 'Needs attention · 7' })
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Admin home'])
+    expect(screen.queryByText('Admin panel')).toBeNull()
+    expect(screen.getAllByText('Admin home')).toHaveLength(1)
+  })
+
+  it('draws the common jobs as six buttons with icons, the sixth opening the guide', async () => {
+    open('/admin')
+    const jobs = await screen.findByRole('list', { name: 'Common jobs' })
+    const links = within(jobs).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(['New tournament', 'Post a site banner', 'Email a group', 'Log in as a member', 'Export members', 'How do I…?'])
+    expect(links[5].getAttribute('href')).toBe('/admin/guide')
+    for (const l of links) { expect(l.className).toContain('min-h-14'); expect(l.querySelector('svg')).not.toBeNull() }
+    expect(jobs.className).toContain('grid-cols-2')
+  })
+
+  it('opens the guide with one entry per screen the person can open, each with its three parts', async () => {
+    open('/admin/guide')
+    expect(await screen.findByRole('heading', { name: 'How do I…?', level: 2 })).toBeTruthy()
+    for (const name of ['Needs attention', 'Members and export', 'Tournaments', 'Annual meeting', 'Scheduled jobs', 'Audit log']) expect(screen.getByRole('heading', { name, level: 3 })).toBeTruthy()
+    // A screen whose switch is off has no row and no entry.
+    expect(screen.queryByRole('heading', { name: 'Mail archive', level: 3 }) !== null).toBe(FEATURES.mailArchive)
+    expect(screen.queryByRole('heading', { name: 'Sponsors', level: 3 }) !== null).toBe(FEATURES.sponsors)
+    expect(screen.getAllByText('When to use it').length).toBe(screen.getAllByRole('heading', { level: 3 }).length)
+    expect(screen.getAllByText('What to check afterward').length).toBe(screen.getAllByRole('heading', { level: 3 }).length)
+  })
+
+  it('draws the Annual meeting row and opens its editor, and the guide row, and spells "and" in labels', async () => {
+    open('/admin/meeting')
+    expect(await screen.findByRole('heading', { name: 'Annual meeting', level: 2 })).toBeTruthy()
+    const nav = screen.getByRole('navigation', { name: 'Admin sections' })
+    expect(within(nav).getByRole('link', { name: 'Annual meeting' }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).getByRole('link', { name: 'How do I…?' }).getAttribute('href')).toBe('/admin/guide')
+    expect(within(nav).getByRole('link', { name: 'Members and export' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Scheduled jobs' })).toBeTruthy()
+    expect(within(nav).queryByText(/&/)).toBeNull()
+  })
+
+  it('shows the first sentence of the entry under the title and the rest behind "More about this page"', async () => {
+    open('/admin/site')
+    await screen.findByRole('heading', { name: 'Scheduled jobs' })
+    expect(screen.getByText('Scheduled jobs shows the last run of each automatic job and how it went.')).toBeTruthy()
+    const more = screen.getByText('More about this page')
+    expect(more.tagName).toBe('SUMMARY')
+    expect(more.closest('details')?.hasAttribute('open')).toBe(false)
+    expect(more.closest('details')?.textContent).toContain('What to check afterward')
   })
 })
 
@@ -123,6 +176,8 @@ describe('Admin with adminHome off', () => {
     flags.adminHome = false
     open('/admin')
     await screen.findByRole('heading', { name: /Members/ })
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Admin panel'])
+    expect(screen.queryByText('More about this page')).toBeNull()
     expect(document.querySelectorAll('main')).toHaveLength(1)
     expect(screen.queryByText('Needs attention')).toBeNull()
     const asked = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]))

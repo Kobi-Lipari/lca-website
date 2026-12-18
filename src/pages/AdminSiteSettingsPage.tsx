@@ -14,6 +14,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import { FEATURES } from '@/lib/features'
 import { PageNotesPanel } from '@/areas/admin/components/PageNotesPanel'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { NEXT_MEETING_LABEL, NEXT_MEETING_LIMITS } from '@domain/settings/nextMeeting'
 import {
   adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, adminSavePageNote, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
@@ -305,9 +306,11 @@ export function AdminSiteSettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold text-ink">Site settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Turn parts of the site on and off without a site update. A setting works only where the site has it built in, and every change is kept in the log below.
-        </p>
+        <PageHelp id="site-settings" fallback={(
+          <p className="text-sm text-muted-foreground">
+            Turn parts of the site on and off without a site update. A setting works only where the site has it built in, and every change is kept in the log below.
+          </p>
+        )} />
         <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
       </div>
 

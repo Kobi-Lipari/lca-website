@@ -89,6 +89,10 @@ import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
+import type { GuideId } from '@/areas/admin/adminGuide'
+import { AdminGuide } from '@/areas/admin/components/AdminGuide'
+import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 import { useSiteSwitch } from '@/lib/siteSettings'
 
@@ -232,12 +236,16 @@ export function AdminPage() {
       : [...groupsWithArchive, { label: 'System', items: [SITE_PHOTOS_ROW] }]
     : groupsWithArchive
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
     : groupsWithPhotos.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
+  // The screens the guide describes: the sidebar's rows, and the pages that have an address but no row.
+  const guideAvailable = new Set<string>(homeList.flatMap((g) => g.items.map((i) => i.id)))
+  if (FEATURES.mailPage && mailing) guideAvailable.add('newsletter')
+  if (FEATURES.siteSettings && role === 'lca_admin') guideAvailable.add('site-settings')
 
   // With mailOnePage on, the mail section is the one Email page, which has its own address.
   if (FEATURES.mailOnePage && rawSection === 'email') return <Navigate to="/admin/mail" replace />
@@ -256,9 +264,11 @@ export function AdminPage() {
                 <AdminHome state={queueState} canMark={!viewOnly} viewOnly={viewOnly} />
               ) : section === 'needs-attention' ? (
                 <NeedsAttentionQueue data={queueState.queue} error={queueState.error} />
+              ) : section === 'guide' ? (
+                <AdminGuide available={guideAvailable} />
               ) : section === 'site' ? (
                 <>
-                  <SectionHeading title="Automations & health" description="Each scheduled job's last run and how it went." />
+                  <SectionHeading title="Scheduled jobs" description="Each scheduled job's last run and how it went." guide="site" />
                   <AutomationHealth data={queueState.automations} error={queueState.error} canMark={!viewOnly} onChanged={() => void queueState.reload()} />
                 </>
               ) : (
@@ -275,7 +285,7 @@ export function AdminPage() {
   return (
     <div>
       <PageHero
-        title="Admin panel"
+        title={homeMode && section === 'home' ? 'Admin home' : 'Admin panel'}
         subtitle={asMediaManager || presidentOutside
           ? undefined
           : viewOnly
@@ -345,18 +355,22 @@ export function AdminPage() {
         </nav>}
 
         {/* The site's own frame draws the page's one main landmark, so with adminHome on this is a plain element. */}
-        {homeMode ? <div className="min-w-0">{body}</div> : <main className="min-w-0">{body}</main>}
+        <AdminHelpContext.Provider value={homeMode}>
+          {homeMode ? <div className="min-w-0">{body}</div> : <main className="min-w-0">{body}</main>}
+        </AdminHelpContext.Provider>
       </div>
     </div>
   )
 }
 
-function SectionHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+function SectionHeading({ title, description, action, guide }: { title: string; description?: string; action?: ReactNode; guide?: GuideId }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-xl font-bold text-ink">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+        {guide
+          ? <PageHelp id={guide} fallback={description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>} />
+          : description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}
     </div>
@@ -373,19 +387,19 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
   const postsViewOnly = writesPosts ? false : undefined
   switch (section) {
     case 'members': return <MembersSection key="members" />
-    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
+    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." guide="board-seats" /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <><TournamentsSection key="tournaments" /><SeriesAdminSection /></>
-    case 'external-events': return <><SectionHeading title="External tournaments" description="Add a tournament the US Chess feed does not carry, and see which events show as one card." /><ManualEventsPanel isAdmin /></>
+    case 'external-events': return <><SectionHeading title="External tournaments" description="Add a tournament the US Chess feed does not carry, and see which events show as one card." guide="external-events" /><ManualEventsPanel isAdmin /></>
     case 'clubs': return <ClubsSection key="clubs" />
-    case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
+    case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." guide="champions" /><ViewOnlyNote /><ChampionsPanel /></>
     case 'news': return <PostsPanel viewOnly={postsViewOnly} />
     case 'email': return <AdminEmailPage embedded mediaManager={mediaManager} noSecondFactor={noSecondFactor} />
     // The newsletter has its own address, which the list's row opens; an address typed as /admin/newsletter never reaches here.
     case 'newsletter': return <Navigate to="/admin/newsletter" replace />
-    case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
-    case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." /><MeetingSection /></>
+    case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." guide="announcements" /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
+    case 'meeting': return <><SectionHeading title="Annual meeting" description="The join details shown on the public Annual meeting page." guide="meeting" /><MeetingSection /></>
     case 'support': return <AdminSupportPage embedded />
-    case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." />{FEATURES.siteSettings && <SiteSettingsLink />}<AuditLogPanel /></>
+    case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." guide="activity" />{FEATURES.siteSettings && <SiteSettingsLink />}<AuditLogPanel /></>
   }
 }
 
@@ -650,6 +664,7 @@ function MembersSection() {
       />
       <SectionHeading
         title="Members"
+        guide="members"
         description={clubPagesOn()
           ? 'Edit roles and membership; log in as a member to see what they see.'
           : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
@@ -825,6 +840,7 @@ function TournamentsSection() {
           clubs={viewOnly ? undefined : clubs}
           onClubChange={viewOnly ? undefined : handleClubChange}
           savingId={savingId}
+          help={<PageHelp id="tournaments" />}
         />
       )}
       {role === 'lca_admin' && !viewOnly && (
@@ -901,6 +917,7 @@ function ClubsSection() {
       {confirm && <ConfirmDialog message={confirm.message} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
       <SectionHeading
         title="Clubs"
+        guide="clubs"
         description={`${clubs.length} clubs. Club reps can edit their own club; renaming, region and deleting stay with admins.`}
         action={!showNew && !viewOnly && (
           <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={() => setShowNew(true)}>
