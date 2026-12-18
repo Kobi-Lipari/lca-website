@@ -2,7 +2,7 @@
 import { Suspense, lazy, useCallback, useMemo, useRef, useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Calendar, CalendarDays, Map as MapIcon, MapPin, Shapes, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
+  Calendar, CalendarDays, Map as MapIcon, MapPin, Shapes, Trophy, Clock, Building2, ExternalLink, Mail, Search, Users, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'; import { OutOfRowFilters } from '@/components/tournaments/OutOfRowFilters'
 import { PageHero } from '@/components/PageHero'
@@ -184,7 +184,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
         )}
         {t.contact && (
           <div className={cn('flex items-start text-muted-foreground', z.row)}>
-            <Globe className={cn('mt-0.5 flex-shrink-0 text-gold-ink', z.icon)} />
+            <Mail className={cn('mt-0.5 flex-shrink-0 text-gold-ink', z.icon)} />
             <span className="break-all">{t.contact}</span>
           </div>
         )}
