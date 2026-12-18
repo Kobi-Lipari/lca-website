@@ -284,6 +284,9 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // under requireSponsorManager, so these files answer the seat's holder differently from an officer without the seat. Who is
   // let in and who is refused is held in test/integration/contracts/sponsor-managers.test.ts.
   const SPONSOR_FILES = ['site-settings/sponsors.ts', 'site-settings/sponsors/logo.ts']
+  // Site photos (sitePhotos) the same way: an LCA admin, the President seat's holder and the Media manager seat's holder manage the
+  // photos under requireSitePhotosManager; test/integration/contracts/site-photos.test.ts holds who is let in and who is refused.
+  const SITE_PHOTO_FILES = ['site-photos.ts', 'site-photos/files.ts']
   const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
   const ID = 'sample-id'
   const PARAMS = { id: ID, memberId: ID, newsId: ID, officerId: ID, gameId: ID, round: '1' }
@@ -319,7 +322,7 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
         newsletter[`${method} ${file}`] = { without, withSeat }
         continue
       }
-      if (SPONSOR_FILES.includes(file)) continue
+      if (SPONSOR_FILES.includes(file) || SITE_PHOTO_FILES.includes(file)) continue
       // An answer that names the caller, such as a list of who did what, is compared with the two officers' ids made one.
       const same = (answer: { body: string }) => answer.body.split(plain.id).join('officer').split(seated.id).join('officer')
       if (without.status !== withSeat.status || same(without) !== same(withSeat)) differ.push(`${method} ${file}: ${without.status} and ${withSeat.status}`)

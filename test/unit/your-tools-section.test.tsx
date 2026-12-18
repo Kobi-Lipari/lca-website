@@ -157,9 +157,9 @@ describe('Your tools, with mailOnePage on', () => {
   it('draws one row per tool, each name a link with its line, for an LCA admin', async () => {
     localStorage.setItem(TOOLS_HELP_KEY, 'seen')
     drawSection(ADMIN)
-    expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'board-inbox'])
+    expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
     const links = within(section()).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])
-    expect(links.slice(0, 5)).toEqual([['Admin panel', '/admin'], ['Email', '/admin/mail'], ['Mail archive', '/admin/mail-archive'], ['Sponsors', '/admin/sponsors'], ['Board inbox', '/board/inbox']])
+    expect(links.slice(0, 6)).toEqual([['Admin panel', '/admin'], ['Email', '/admin/mail'], ['Mail archive', '/admin/mail-archive'], ['Sponsors', '/admin/sponsors'], ['Site photos', '/admin/site-photos'], ['Board inbox', '/board/inbox']])
     expect(within(section()).getByText('Members, events, clubs and the site’s settings.')).toBeTruthy()
     expect(within(section()).getByText('Write the newsletter, a letter to chosen people, or a tournament advertisement.')).toBeTruthy()
     // Each name is a 44 pixel target.
@@ -219,14 +219,14 @@ describe('Your tools, with mailOnePage on', () => {
       expect(within(section()).queryByText(/waiting/)).toBeNull()
       expect(within(section()).queryByRole('alert')).toBeNull()
       expect(section().textContent).not.toMatch(/Not found|Forbidden|Failed|error/i)
-      expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'board-inbox'])
+      expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
     },
   )
 
   it('asks for the President seat\'s holder, and never for someone who sends no mail', async () => {
     localStorage.setItem(TOOLS_HELP_KEY, 'seen')
     drawSection(PRESIDENT)
-    expect(rowNames()).toEqual(['email', 'mail-archive', 'sponsors', 'board-inbox'])
+    expect(rowNames()).toEqual(['email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
     await within(section()).findByRole('link', { name: '2 requests from clubs waiting' })
     cleanup()
     calls = []
