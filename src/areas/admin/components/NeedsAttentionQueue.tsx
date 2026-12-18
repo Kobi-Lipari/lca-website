@@ -4,7 +4,7 @@
 // words, what it is about, the waiting time in words (amber words from 7 days) and one action, Open. Chips filter by
 // All, Waiting 2+ days and each source that holds rows. Nothing important shows only as a pop-up: a failure stays a
 // row until it is resolved where it lives. Owners and assigning are not here yet.
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 
 import { FilterChip } from '@/components/ui/filter-chip'
@@ -20,8 +20,19 @@ interface Props {
 
 type Filter = 'all' | 'old' | string
 
+/** Below 640 pixels, where each row is drawn as a card. With no matchMedia (the unit tests' page) the table is drawn. */
+const PHONE_QUERY = '(max-width: 639.98px)'
+function subscribePhone(changed: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => {}
+  const list = window.matchMedia(PHONE_QUERY)
+  list.addEventListener('change', changed)
+  return () => list.removeEventListener('change', changed)
+}
+const onPhone = (): boolean => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY).matches : false)
+
 export function NeedsAttentionQueue({ data, error }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
+  const phone = useSyncExternalStore(subscribePhone, onPhone, () => false)
   const items = useMemo(() => data?.items ?? [], [data])
   const sources = useMemo(() => {
     const seen = new Map<string, { kind: string; label: string; count: number }>()
@@ -49,6 +60,25 @@ export function NeedsAttentionQueue({ data, error }: Props) {
           {items.length === 0 ? (
             <p className="mt-6 rounded-lg border bg-card p-4 text-sm text-ink">The queue is empty.</p>
           ) : (
+            phone ? (
+            <ul aria-label="Needs attention" className="mt-4 flex flex-col gap-3">
+              {shown.map((i) => (
+                <li key={`${i.kind}:${i.id}`} data-slot="queue-card" className="flex items-center gap-3 rounded-lg border bg-card p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-ink">{i.source}</span>
+                      <span className={cn(waitingIsAmber(i.since) ? 'font-medium text-warn-800' : 'text-ink-muted')}>{waitingWords(i.since)}</span>
+                    </p>
+                    <p className="mt-1 break-words font-bold text-ink">{i.title}</p>
+                    {i.detail && <p className="break-words text-sm text-ink-muted">{i.detail}</p>}
+                  </div>
+                  <Link to={i.href} className={cn('inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-md border px-4 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-focus', waitingIsAmber(i.since) ? 'border-brand-navy bg-brand-navy text-white' : 'bg-card text-ink')}>
+                    Open<span className="sr-only"> {i.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            ) : (
             <Table label="Needs attention" className="mt-4">
               <TableHeader>
                 <TableRow>
@@ -76,6 +106,7 @@ export function NeedsAttentionQueue({ data, error }: Props) {
                 ))}
               </TableBody>
             </Table>
+            )
           )}
         </>
       )}

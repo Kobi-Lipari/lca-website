@@ -487,6 +487,14 @@ const DECLARED = {
   pageHeaderSeal: true,
 
   /**
+   * The compact page header on a phone: below 640 pixels the standard page header (PageHero) draws no logo plate (the
+   * app bar above it already carries the association's mark) and keeps its back link, the title and the gold edge, with
+   * the words under the title held to one line and 12 pixels above and 14 below. From 640 pixels up nothing changes.
+   * It only matters while pageHeaderSeal is on. Site only: the server needs no switch.
+   */
+  phoneHeaderCompact: false,
+
+  /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
    * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
    * motion. It changes nothing unless newLive is on as well.
