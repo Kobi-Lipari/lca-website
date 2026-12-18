@@ -6,9 +6,10 @@ import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { PageHero } from '@/components/PageHero'
 import { SocialFeed } from '@/components/SocialFeed'
+import { AssociationPosts } from '@/components/news/AssociationPosts'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
-import { HoldFooter } from '@/components/layout/PageHold'
+import { HoldFooter, PageHold } from '@/components/layout/PageHold'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { getPosts, type ApiPost } from '@/lib/api'
@@ -117,6 +118,9 @@ export function NewsPage() {
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
 
+      {FEATURES.newsLead ? (
+        <NewsLeadBody posts={posts} instagramOn={instagramOn} />
+      ) : (
       <section className="mx-auto max-w-6xl px-6 py-10">
         {/* ── Club news + Facebook ──
             "From the clubs" is temporarily commented out until club news
@@ -204,6 +208,32 @@ export function NewsPage() {
         </div>
         )}
       </section>
+      )}
     </div>
+  )
+}
+
+/**
+ * The page with newsLead on: the association's own posts first, then a short list from Facebook. Nothing is drawn under
+ * the hero until the association's posts have answered (the Facebook list is asked at the same time, out of sight), so the
+ * list never moves down when a block arrives above it. With no post showing, "From the association" is left out.
+ */
+function NewsLeadBody({ posts, instagramOn }: { posts: ApiPost[] | null; instagramOn: boolean }) {
+  const loaded = posts !== null
+  return (
+    <>
+      {!loaded && <PageHold><p className="mx-auto max-w-3xl px-6 py-10 text-sm text-ink-muted" role="status">Loading posts…</p></PageHold>}
+      <section hidden={!loaded} className="mx-auto max-w-3xl px-6 py-10">
+        {loaded && posts.length > 0 && <AssociationPosts posts={posts} />}
+        <div data-slot="from-facebook">
+          <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <FacebookIcon className="size-4 text-ink-muted" />
+            {instagramOn && <InstagramIcon className="size-4 text-ink-muted" />}
+            {instagramOn ? 'From our Facebook and Instagram pages' : 'From our Facebook page'}
+          </h2>
+          <SocialFeed variant="list" />
+        </div>
+      </section>
+    </>
   )
 }

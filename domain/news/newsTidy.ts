@@ -153,3 +153,13 @@ export function thinLine(thin: ReadonlyArray<Pick<SocialPost, 'source' | 'images
   const places = (['facebook', 'instagram'] as const).filter((s) => thin.some((p) => p.source === s)).map(sourceName)
   return `${n} ${kind} ${n === 1 ? 'is' : 'are'} on ${places.join(' and ')}.`
 }
+
+// ── The short list under the association's own posts (the newsLead switch) ────────────────────────────────────────
+
+/** The words of a row in the short list: the post's first sentence, else a shared link's title, else what the post is. */
+export function listTitle(post: Pick<SocialPost, 'text' | 'linkTitle' | 'video' | 'images'>): string {
+  const own = cardTitle(post.text).title
+  if (own) return own
+  if (post.linkTitle) return post.linkTitle
+  return post.video ? 'Video post' : 'Photo post'
+}
