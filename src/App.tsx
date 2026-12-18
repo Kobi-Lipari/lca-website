@@ -9,6 +9,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { BottomDock, DockProvider } from '@/components/layout/BottomDock'
 import { Footer } from '@/components/layout/Footer'
+import { DonateOnAddress, DONATE_QUERY } from '@/components/DonateOnAddress'
 import { Navbar } from '@/components/layout/Navbar'
 import { HomePage } from '@/pages/HomePage'
 import { AnnouncementBanner } from '@/components/AnnouncementBanner'
@@ -252,6 +253,7 @@ function App() {
       <ImpersonationBanner />
       <AnnouncementBanner />
       <Navbar />
+      <DonateOnAddress />
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
         <FamilyViewBanner />
@@ -314,6 +316,9 @@ function App() {
             <Route path="/donate/success" element={FEATURES.newMembership ? <RedirectKeepingQuery to="/give/thanks" /> : <DonationSuccessPage />} />
             {FEATURES.newMembership && <Route path="/donate" element={<RedirectKeepingQuery to="/give" />} />}
             {FEATURES.newMembership && <Route path="/give" element={<GivePage />} />}
+            {/* With newMembership off, /donate and /give open the home page with the Donate dialog up (src/components/DonateFromAddress.tsx). */}
+            {!FEATURES.newMembership && <Route path="/donate" element={<Navigate to={`/?${DONATE_QUERY}=1`} replace />} />}
+            {!FEATURES.newMembership && <Route path="/give" element={<Navigate to={`/?${DONATE_QUERY}=1`} replace />} />}
             {FEATURES.newMembership && <Route path="/give/thanks" element={<GiveThanksPage />} />}
             {/* The two pages a link in optional email opens (WS16), routed whatever the switches say, so a link in
                 mail already sent keeps opening its page. Each draws nothing in the main area, as an unknown path
