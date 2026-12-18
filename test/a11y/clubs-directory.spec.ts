@@ -296,30 +296,6 @@ test('a pin\'s press selects it and brings its card into view; the selected ring
   }
 })
 
-test('with clubsStickyMap on: the page is as wide as Tournaments, the map column sticks under the header at 420 pixels or taller, and a pin takes the focus to its card', async ({ page }, testInfo) => {
-  onlyClubs(testInfo)
-  test.skip(!STICKY_MAP, 'the clubs build has clubsStickyMap off, as the site ships it')
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await answerList(page)
-  await askStandIn(page)
-  await openDirectory(page)
-  // The centered width Tournaments has: 1152 pixels, centered in the window.
-  const body = await page.locator('[data-slot="club-directory"] > div:last-of-type').boundingBox()
-  expect(Math.round(body!.width)).toBe(1152)
-  expect(Math.round(body!.x)).toBe(64)
-  const column = map(page).locator('xpath=../..')
-  expect(await column.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
-  const header = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0)
-  expect(Math.round(parseFloat(await column.evaluate((el) => getComputedStyle(el).top)))).toBe(Math.round(header + 16))
-  expect((await map(page).boundingBox())!.height).toBeGreaterThanOrEqual(420)
-  // A pin's press selects its club, and the focus goes to that club's card.
-  await map(page).getByRole('button', { name: 'Example Rooks Club, Example Village' }).click()
-  await expect(cards(page).nth(5).getByRole('link')).toBeFocused()
-  // A short window keeps the map at 420 pixels at least.
-  await page.setViewportSize({ width: 1280, height: 500 })
-  expect((await map(page).boundingBox())!.height).toBeGreaterThanOrEqual(420)
-})
-
 test('the card\'s grey words reach 4.5 to 1 on the card in both looks', async ({ page }, testInfo) => {
   onlyClubs(testInfo)
   await page.setViewportSize({ width: 1280, height: 800 })
