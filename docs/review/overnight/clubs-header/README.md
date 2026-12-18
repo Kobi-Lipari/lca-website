@@ -50,9 +50,9 @@ Where State champions is still linked, so no page is left without a way to it:
 
 - The footer's Play column, on every page that has the site footer (`W34-after-footer-1280.png`).
 - The phone Menu sheet and the 820 px drawer, which list it after News on their own (they do not use the bar's list, so they are unchanged).
-- The Home page's champions band, and the "Champions since 1915" card.
-- The governance pages' side list ("State Champions") on wide screens.
-- The About pages' tabs, only once `aboutChampions` is on. That switch is off today, so the tab is not there yet. If you want a tab on the About pages when the bar drops Champions, turn that switch on with this one.
+- The governance pages (Board, Bylaws, Minutes, Annual meeting): a side list on wide screens and a row of tabs on narrow ones, both with "State Champions" last.
+- The Home page's champions band, where the Home page shows it.
+- The newer About pages' own tabs, only once `aboutChampions` is on. That switch is off today, so that tab is not there yet. If you want a Champions tab on the About pages when the bar drops it, turn that switch on with this one.
 
 I did not add it to the About menu, as asked (`W34-after-about-menu-1280.png`).
 
