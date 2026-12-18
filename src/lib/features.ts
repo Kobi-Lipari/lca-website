@@ -676,6 +676,14 @@ const DECLARED = {
   sitePhotos: true,
 
   /**
+   * The phone's tab bar with five tabs: Home, Tournaments, Clubs, Scholastic and Menu for someone signed out, and
+   * My LCA in the place of Scholastic for someone signed in. Log in is then only the top button of the Menu sheet.
+   * Each tab is a fifth of the width and at least 44 pixels tall. Off, the bar keeps its four tabs: Tournaments,
+   * Clubs, Log in (My LCA once signed in) and Menu. It shows only when newNav and newLook are on as well. Site only.
+   */
+  tabBarHome: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

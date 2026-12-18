@@ -39,7 +39,7 @@ import { ruledLinks, type PlacedLink } from '@/components/layout/mastheadParts'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { useReflowFallback, useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
-import { headerUtilities, navEntry, navLabel, pathIsUnder, searchOn, sectionFor } from '@/lib/nav'
+import { BAR_CHAMPIONS_LABEL, headerUtilities, navEntry, navLabel, pathIsUnder, searchOn, sectionFor } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
@@ -209,15 +209,17 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
   )
 
   const sections = (
-    <nav aria-label="Main" data-slot="family-sections" className={cn('flex flex-none items-center', tall ? 'flex-wrap justify-center gap-x-5' : 'gap-x-3')}>
+    <nav aria-label="Main" data-slot="family-sections" className={cn('flex flex-none items-center', tall ? 'flex-wrap justify-center gap-x-5' : 'gap-x-2')}>
       {rowLinks.map((link) => {
         const current = here === link.id
         if (link.id === 'about') {
           return <AboutMenu key={link.id} current={current} buttonClassName={sectionClass(current, size)} onDonate={openDonate} label={link.label} />
         }
+        // In the condensed bar the champions link reads Champions, so the row fits; its name for a screen reader stays the page's.
+        const short = !tall && link.id === 'stateChampions'
         return (
-          <Link key={link.id} to={link.href} aria-current={current ? 'page' : undefined} className={sectionClass(current, size)}>
-            {link.label}
+          <Link key={link.id} to={link.href} aria-current={current ? 'page' : undefined} aria-label={short ? link.label : undefined} className={sectionClass(current, size)}>
+            {short ? BAR_CHAMPIONS_LABEL : link.label}
           </Link>
         )
       })}
@@ -297,7 +299,8 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
       ) : (
         <div ref={rowRef} data-slot="family-row" className="mx-auto flex h-[66px] max-w-6xl items-center gap-5 px-6">
           {brand}
-          <div className="mx-auto flex min-w-0 items-center">{sections}</div>
+          {/* Never narrower than its links: the name measures the room from this width, so a row that is too full hides the name and never runs the links under Search. */}
+          <div className="mx-auto flex flex-none items-center">{sections}</div>
           <div className="flex flex-none items-center gap-2">
             {search && <SearchTrigger form="masthead-icon" className="justify-center" />}
             {accountPart}

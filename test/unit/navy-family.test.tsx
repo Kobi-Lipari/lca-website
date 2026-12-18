@@ -45,6 +45,8 @@ const visitor = {
 } as unknown as AuthContextValue
 
 const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About']
+/** The condensed bar words the champions link Champions, so the row fits; its name for a screen reader is still the page's (W01). */
+const BAR_SECTIONS = SECTIONS.map((words) => (words === 'State champions' ? 'Champions' : words))
 
 function draw(node: React.ReactNode, path = '/tournaments') {
   return render(
@@ -118,7 +120,9 @@ describe('the navy header, with navyFamily on', () => {
     const header = headers[0] as HTMLElement
     expect(header.getAttribute('data-slot')).toBe('family-header')
     expect(header.getAttribute('data-size')).toBe('bar')
-    expect(rowWords(header)).toEqual(SECTIONS)
+    expect(rowWords(header)).toEqual(BAR_SECTIONS)
+    // Same page, same name: the link still says State champions to a screen reader, and goes to the champions page.
+    expect(within(header).getByRole('link', { name: 'State champions' }).textContent).toBe('Champions')
     expect(within(header).getByRole('link', { name: 'Log in' })).toBeTruthy()
     expect(within(header).getByRole('link', { name: /^Join/ })).toBeTruthy()
     expect(within(header).getByRole('link', { name: 'Louisiana Chess Association, home' })).toBeTruthy()

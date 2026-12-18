@@ -63,7 +63,7 @@
 // PW_CHROMIUM_PATH to its executable to use that one instead.
 import { defineConfig, devices } from '@playwright/test'
 import { join } from 'node:path'
-import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_HOME_VARIANT, A11Y_LIVE_VARIANT, A11Y_MASTHEAD_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_NEWS_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, A11Y_TOURNAMENTS_VARIANT, A11Y_VARIANTS, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
+import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_NAVY_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_HOME_VARIANT, A11Y_LIVE_VARIANT, A11Y_MASTHEAD_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_NEWS_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, A11Y_TOURNAMENTS_VARIANT, A11Y_VARIANTS, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
 
 /** The clubs pages' own spec files, which only the a11y-clubs project runs. */
 const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
@@ -82,6 +82,9 @@ const FOLLOWS_SPECS = /(^|[\\/])follows-[^\\/]*\.spec\.ts$/
 
 /** The Membership and Give pages' own spec files, which only the a11y-membership project runs. */
 const MEMBERSHIP_SPECS = /(^|[\\/])give-membership-[^\\/]*\.spec\.ts$/
+
+/** The navy header's and the phone tab bar with Home's own spec files, which only the a11y-navy project runs. */
+const NAVY_SPECS = /(^|[\\/])navy-[^\\/]*\.spec\.ts$/
 
 /** The tucked masthead's own spec files, which only the a11y-masthead project runs. */
 const MASTHEAD_SPECS = /(^|[\\/])masthead-[^\\/]*\.spec\.ts$/
@@ -201,8 +204,8 @@ export default defineConfig({
       // build with no switches on runs it. The clubs build runs the clubs
       // pages' own specs and nothing else; the two builds run every spec but
       // those.
-      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS, CLS_SPEC] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === A11Y_HOME_VARIANT.name ? [HOME_SPECS, CLS_SPEC] : variant.name === A11Y_NEWS_VARIANT.name ? [NEWS_SPECS, CLS_SPEC] : variant.name === A11Y_LIVE_VARIANT.name ? [LIVE_SPECS] : variant.name === A11Y_MEMBERSHIP_VARIANT.name ? [MEMBERSHIP_SPECS] : variant.name === A11Y_MASTHEAD_VARIANT.name ? [MASTHEAD_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === A11Y_SCHOLASTIC_VARIANT.name ? [SCHOLASTIC_SPECS] : variant.name === A11Y_TOURNAMENTS_VARIANT.name ? [TOURNAMENTS_SPECS] : variant.name === A11Y_FOLLOWS_VARIANT.name ? [FOLLOWS_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
-      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || variant.name === A11Y_HOME_VARIANT.name || variant.name === A11Y_NEWS_VARIANT.name || SEAL_NAMES.includes(variant.name) || variant.name === A11Y_SCHOLASTIC_VARIANT.name || variant.name === A11Y_LIVE_VARIANT.name || variant.name === A11Y_TOURNAMENTS_VARIANT.name || variant.name === A11Y_FOLLOWS_VARIANT.name || variant.name === A11Y_MEMBERSHIP_VARIANT.name || variant.name === A11Y_MASTHEAD_VARIANT.name ? [] : [CLUBS_SPECS, EMAIL_SPECS, HOME_SPECS, SEAL_SPECS, SCHOLASTIC_SPECS, NEWS_SPECS, LIVE_SPECS, TOURNAMENTS_ONLY, FOLLOWS_SPECS, MEMBERSHIP_SPECS, MASTHEAD_SPECS],
+      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS, CLS_SPEC] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === A11Y_HOME_VARIANT.name ? [HOME_SPECS, CLS_SPEC] : variant.name === A11Y_NEWS_VARIANT.name ? [NEWS_SPECS, CLS_SPEC] : variant.name === A11Y_LIVE_VARIANT.name ? [LIVE_SPECS] : variant.name === A11Y_MEMBERSHIP_VARIANT.name ? [MEMBERSHIP_SPECS] : variant.name === A11Y_MASTHEAD_VARIANT.name ? [MASTHEAD_SPECS] : variant.name === A11Y_NAVY_VARIANT.name ? [NAVY_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === A11Y_SCHOLASTIC_VARIANT.name ? [SCHOLASTIC_SPECS] : variant.name === A11Y_TOURNAMENTS_VARIANT.name ? [TOURNAMENTS_SPECS] : variant.name === A11Y_FOLLOWS_VARIANT.name ? [FOLLOWS_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
+      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || variant.name === A11Y_HOME_VARIANT.name || variant.name === A11Y_NEWS_VARIANT.name || SEAL_NAMES.includes(variant.name) || variant.name === A11Y_SCHOLASTIC_VARIANT.name || variant.name === A11Y_LIVE_VARIANT.name || variant.name === A11Y_TOURNAMENTS_VARIANT.name || variant.name === A11Y_FOLLOWS_VARIANT.name || variant.name === A11Y_MEMBERSHIP_VARIANT.name || variant.name === A11Y_MASTHEAD_VARIANT.name || variant.name === A11Y_NAVY_VARIANT.name ? [] : [CLUBS_SPECS, EMAIL_SPECS, HOME_SPECS, SEAL_SPECS, SCHOLASTIC_SPECS, NEWS_SPECS, LIVE_SPECS, TOURNAMENTS_ONLY, FOLLOWS_SPECS, MEMBERSHIP_SPECS, MASTHEAD_SPECS, NAVY_SPECS],
       use: { baseURL: `http://127.0.0.1:${variant.port}` },
     })),
     {
