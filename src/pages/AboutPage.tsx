@@ -1,6 +1,7 @@
 // src/pages/AboutPage.tsx
 import { Link } from 'react-router-dom'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
+import { HistoryStrip } from '@/areas/governance/components/HistoryStrip'
 import { RecordsList } from '@/areas/governance/components/RecordsList'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { LcaLogo } from '@/components/LcaLogo'
@@ -17,7 +18,7 @@ export function AboutPage() {
   const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'minutes', 'treasurer'] : null)
   return (
     <GovLayout page="about" title={PAGES.about.name} subtitle="The Louisiana Chess Association" updated={updatedLine(FEATURES.newAbout, stamp)}>
-      <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
+      <div className="space-y-8 text-base leading-relaxed text-ink">
         {/* Under the new look the official logo heads the page's words (decision
             D1 gives it the About and history pages), framed on the surface:
             white, and cream in the heritage look. With the page header seal on,
@@ -31,6 +32,7 @@ export function AboutPage() {
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
           <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
+          <HistoryStrip />
         </div>
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Our mission</h2>
@@ -46,11 +48,6 @@ export function AboutPage() {
             <li>Represent Louisiana in national US Chess governance</li>
           </ul>
         </div>
-        <div>
-          <h2 className="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
-          <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
-        </div>
-        {FEATURES.newAbout && <RecordsList />}
         {ornaments && <ThickThinRule />}
         <div className="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
           <h3 className="mb-2 font-semibold">Get involved</h3>
@@ -60,6 +57,11 @@ export function AboutPage() {
             <Link to="/contact" className="rounded-md border border-white/25 px-4 py-2 text-sm text-white hover:bg-white/10">Contact us</Link>
           </div>
         </div>
+        <div>
+          <h2 className="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
+          <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
+        </div>
+        {FEATURES.newAbout && <RecordsList />}
       </div>
     </GovLayout>
   )
