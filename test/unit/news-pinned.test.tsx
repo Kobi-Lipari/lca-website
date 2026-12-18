@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newLook: true } }
+  return { ...real, FEATURES: { ...real.FEATURES, orgNews: true, newLook: true } }
 })
 const api = vi.hoisted(() => ({ getPosts: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))

@@ -1225,7 +1225,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the News page\'s megaphone put back in brand gold on the page',
       { file: 'src/pages/NewsPage.tsx', from: '<Megaphone className="size-4 text-gold-ink" />', to: `<Megaphone className="size-4 ${GOLD_TEXT}" />` },
-      'src/pages/NewsPage.tsx:166 ', // 163 until Site settings' import and its Instagram switch above it
+      'src/pages/NewsPage.tsx:169 ', // 166 until the orgNews switch's lines above it, 163 until Site settings' import and its Instagram switch above it
       'left to rewrite',
     ],
     [
@@ -1314,8 +1314,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     const entry: GoldAllowEntry = { file: change.file, class: GOLD_TEXT, count: 1, ground: 'navy', reason: 'A planted entry for a use on the page, for this test only.' }
     const problems = goldGuard(copy(change), { allowlist: [...GOLD_ALLOWLIST, entry] }).problems
     expect(problems).toHaveLength(2)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:166 ') && p.includes('left to rewrite'))).toHaveLength(1)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:166 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:169 ') && p.includes('left to rewrite'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:169 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
   }, 60_000)
 })
 

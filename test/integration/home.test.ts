@@ -13,6 +13,9 @@ import { seedTournament } from './factories'
 import { day, freezeClock, thawClock } from './homeClock'
 import { expectContract, invoke, resetHarness } from './harness'
 
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
+
 // The runtime's edge cache outlives a test, so every case but the caching one reads the rows: with no cache.
 // Nothing listed to start with: the migrations' own events and partner rows are cleared, and each case adds its own.
 beforeEach(async () => {

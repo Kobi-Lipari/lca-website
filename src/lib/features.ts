@@ -684,6 +684,15 @@ const DECLARED = {
   clubsStickyMap: false,
 
   /**
+   * The association's own news posts, the ones it writes on the site (Admin, News posts), shown to the public: on the News
+   * page and the home page's news band, at /news/<post> (with it off the address answers as a missing page), in search, in
+   * the RSS feed and in the link preview. Off, the public sees none of them and the News page is the association's social
+   * posts alone; Admin, where the posts are written, is the same either way. Held equal to ORG_NEWS_ON in
+   * functions/utils/news/orgNews.ts (test/unit/org-news-switch.test.ts). Site and server, with no other switch.
+   */
+  orgNews: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

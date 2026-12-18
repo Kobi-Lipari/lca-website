@@ -55,7 +55,8 @@ export function NewHome() {
   const auth = useAuth()
   const [events, setEvents] = useState<UnifiedTournament[] | null>(null)
   const [eventsFailed, setEventsFailed] = useState(false)
-  const [posts, setPosts] = useState<ApiPost[] | null>(null)
+  // With orgNews off there is nothing to wait for: the band is the social feed alone.
+  const [posts, setPosts] = useState<ApiPost[] | null>(FEATURES.orgNews ? null : [])
   // Null while a list loads, and for good if it fails: a part that needs it then leaves its figure or card out.
   const [champions, setChampions] = useState<ApiChampion[] | null>(null)
   const [clubs, setClubs] = useState<ApiClubListItem[] | null>(null)
@@ -76,7 +77,8 @@ export function NewHome() {
       .catch(() => { setEvents([]); setEventsFailed(true) })
     const limit = homeNewsV2 ? POSTS_V2 : POSTS_OLD
     // The lighter page has no News band, so it asks for no posts.
-    if (!lighter) getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
+    // With orgNews off the association's own posts are not shown, so none is asked for: the band is the social feed alone.
+    if (!lighter && FEATURES.orgNews) getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
     if (needChampions) getChampions().then((d) => setChampions(d.champions)).catch(() => setChampions(null))
     if (needClubs) getClubs().then(setClubs).catch(() => setClubs(null))
   }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar])

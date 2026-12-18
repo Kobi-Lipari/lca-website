@@ -16,7 +16,7 @@
 // Every name here is made up. Days are counted from today in Louisiana, so
 // the cases hold whatever day they run.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addNewsDays } from '../../domain/news/activeWindow'
 import { onRequestGet as adminList, onRequestPost as adminCreate } from '../../functions/api/admin/posts'
 import { onRequestGet as adminGetOne, onRequestPatch as adminPatch } from '../../functions/api/admin/posts/[id]'
@@ -31,6 +31,9 @@ import { readClubNews } from '../../functions/utils/news/feed'
 import { seedAdmin, seedClub, seedMember } from './factories'
 import { invoke, resetHarness } from './harness'
 import { clearPosts, seedPost } from './helpers/news'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 type AdminPost = { id: string; slug: string; status: string; published_at: string | null; active_until: string | null; expired: boolean }
 type ClubNews = { id: string; title: string; news_date: string; active_until: string | null; expired?: boolean }

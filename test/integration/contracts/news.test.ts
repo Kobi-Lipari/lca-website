@@ -4,7 +4,7 @@
 // /api/results, Admin's News list, and Promote, Hide and Put back; a refusal
 // keeps the error body's. Every title and name here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema } from '../../../domain/contracts'
 import { onRequestGet as adminNewsGet } from '../../../functions/api/admin/news'
 import { onRequestPost as hidePost } from '../../../functions/api/admin/news/[id]/hide'
@@ -15,6 +15,9 @@ import { onRequestGet as resultsGet } from '../../../functions/api/results'
 import { seedAdmin, seedClub } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 import { clearEvents, clearPosts, seedFinishedEvent, seedPost } from '../helpers/news'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 beforeEach(async () => {
   resetHarness()

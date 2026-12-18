@@ -4,7 +4,7 @@
 // GET /api/posts, GET /api/posts/:slug, the /news/:slug link-preview route,
 // search and the RSS feed. A promoted post has its page and says where it was
 // first posted. Every title and address here is made up.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { onRequestGet as listGet } from '../../functions/api/posts'
 import { onRequestGet as oneGet } from '../../functions/api/posts/[slug]'
@@ -14,6 +14,9 @@ import { onRequestGet as rssGet } from '../../functions/news/rss.xml'
 import type { Env } from '../../functions/types'
 import { invoke, resetHarness } from './harness'
 import { clearPosts, seedPost } from './helpers/news'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 beforeEach(async () => {
   resetHarness()
