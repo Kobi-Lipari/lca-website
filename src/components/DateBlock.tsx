@@ -37,6 +37,8 @@ interface DateBlockProps {
   className?: string
   /** 14-pixel weekday and month words in a wider tile, for a list a player reads to choose an event. */
   large?: boolean
+  /** Let the tile of a range grow to fit its two weekdays, where the fixed width would cut them off (a phone's list rows). Off, every tile is one width. */
+  fitRange?: boolean
 }
 
 /** formatDate's words in their parts: weekday, month, day and the year when asked for. */
@@ -63,7 +65,7 @@ function joined(first: string, last: string) {
   )
 }
 
-export function DateBlock({ value, endValue, year = false, stored, className, large = false }: DateBlockProps) {
+export function DateBlock({ value, endValue, year = false, stored, className, large = false, fitRange = false }: DateBlockProps) {
   if (value === null || value === undefined || value === '') return null
   const words = formatDate(value, { year, stored })
   const day = calendarDay(value, stored)
@@ -72,10 +74,19 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
   if (!parts) return <time dateTime={day} className={className}>{words}</time>
 
   const small = cn(large ? 'text-sm' : 'text-xs', 'font-semibold tracking-wider text-ink-muted uppercase')
-  const base = 'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface py-2 text-center leading-none text-ink'
-  const tile = cn(base, 'px-0.5', large ? 'w-[4.75rem]' : 'w-16', className)
-  // A range holds two weekdays and two days in the one tile ("MON–TUE"): it grows to fit them and is never narrower than the one-date tile.
-  const rangeTile = cn(base, large ? 'min-w-[4.75rem] px-2' : 'min-w-16 px-1', className)
+  const tile = cn(
+    'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface px-0.5 py-2 text-center leading-none text-ink',
+    large ? 'w-[4.75rem]' : 'w-16',
+    className,
+  )
+  // With fitRange, a range holds two weekdays and two days ("MON–TUE") in a tile that grows to fit them and is never narrower than the one-date tile.
+  const rangeTile = fitRange
+    ? cn(
+      'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface py-2 text-center leading-none text-ink',
+      large ? 'min-w-[4.75rem] px-2' : 'min-w-16 px-1',
+      className,
+    )
+    : tile
 
   const endDay = endValue !== null && endValue !== undefined && endValue !== '' ? calendarDay(endValue, stored) : null
   const endParts = endDay && endDay > day ? PARTS.exec(formatDate(endValue as DateInput, { year, stored })) : null
