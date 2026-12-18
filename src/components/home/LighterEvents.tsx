@@ -27,7 +27,7 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 // shares with the lazy pages) stays out of the first load. The list is drawn after the calendar loads, so the wait is one row's height.
 const EventRow = lazy(() => import('@/components/EventRow').then((m) => ({ default: m.EventRow })))
 
-const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-gold-ink hover:underline'
+const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-ink underline underline-offset-4'
 
 /** The shared event row (the eventRow switch): the same facts as the row below, drawn as one design on every page. */
 function SharedRow({ t }: { t: UnifiedTournament }) {

@@ -83,18 +83,19 @@ describe('GOLD_BUTTON stays as it was', () => {
     const importers = tsxFiles(ROOT).filter((file) => /import \{[^}]*\bGOLD_BUTTON\b[^}]*\} from '@\/lib\/brand'/.test(read(file)))
     // The contact, support and club pages' gold actions read it since decision 119.
     // 21 since the Contact page's send button became the one navy primary button (PRIMARY_BUTTON in src/components/forms/formErrorRules.ts).
-    expect(importers).toHaveLength(21)
+    // 18 since the Board, Scholastic and Support pages took their roles as variants (do, outline) and stopped reading the string (the button roles).
+    expect(importers).toHaveLength(18)
     expect(importers).not.toContain('src/components/ui/button.tsx')
     expect(read('src/components/ui/button.tsx')).toMatch(/import \{ GOLD_BUTTON \} from "@\/lib\/brand"/)
   })
 })
 
 describe('the six variants the Button had keep their classes to the letter', () => {
-  it('has exactly them and the gold one', () => {
+  it('has exactly them, the gold one and the two role names the button roles added (do, and commit, which draws the gold one)', () => {
     const source = read('src/components/ui/button.tsx')
     const block = source.slice(source.indexOf('variant: {'), source.indexOf('size: {'))
     const names = [...block.matchAll(/^ {8}([a-z]+):/gm)].map((m) => m[1])
-    expect(names).toEqual(['default', 'outline', 'secondary', 'ghost', 'destructive', 'link', 'gold'])
+    expect(names).toEqual(['default', 'do', 'outline', 'secondary', 'ghost', 'destructive', 'link', 'commit', 'gold'])
   })
 
   it.each(Object.entries(VARIANTS))('%s draws what it drew', (variant, classes) => {

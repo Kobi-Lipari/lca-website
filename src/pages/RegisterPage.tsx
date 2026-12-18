@@ -20,7 +20,7 @@ import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
 import { joinName } from '@domain/members/nameParts'
-import { ACTION_SIZE } from '@/lib/brand'
+import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, errorId, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
@@ -311,7 +311,7 @@ export function RegisterPage() {
                   Already have an account?{' '}
                   <Link
                     to="/login"
-                    className="font-medium text-ink hover:underline"
+                    className={TEXT_LINK}
                   >
                     Log in
                   </Link>

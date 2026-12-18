@@ -128,7 +128,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {regOpen && !isPast && (
-          <Button asChild size="sm" className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
+          <Button asChild size="sm" variant="commit" className={cn('min-h-11', z.button)}>
             <Link to={`/tournaments/${t.id}`}>Register</Link>
           </Button>
         )}
@@ -309,7 +309,7 @@ function RightColumn({ lcaClubs, lcaDirectCount, selection, onSelect, otherLaCou
  * rather than as one more filter.
  */
 const VIEW_BUTTON = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
-const VIEW_ON = 'bg-lca-gold text-brand-navy'
+const VIEW_ON = 'bg-card text-ink shadow-[inset_0_-2px_0_var(--color-lca-gold)]'
 const VIEW_OFF = 'text-white/70 hover:text-white'
 
 /** A month on the calendar, and the filters it was chosen under. */
@@ -676,7 +676,7 @@ function TodaysTournamentsPage() {
               {banner.city ? ` · ${banner.city}` : ''}
             </span>
           </div>
-          <Button asChild size="sm" className="ml-3 min-h-11 flex-shrink-0 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Button asChild size="sm" variant={banner.registration_status === 'open' ? 'commit' : 'outline'} className="ml-3 min-h-11 flex-shrink-0 text-xs">
             <Link to={`/tournaments/${banner.id}`}>
               {banner.registration_status === 'open' ? 'Register now' : 'View details'}
             </Link>

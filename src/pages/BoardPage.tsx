@@ -30,7 +30,7 @@ import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
-import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { LCA } from '@/lib/brand'
 
 /** What the board does, in a paragraph before the names (governanceTidy). */
 const BOARD_DOES =
@@ -556,7 +556,7 @@ export function BoardPage() {
                       link a member account in Admin → Board seats.
                     </p>
                     <div className="flex gap-2">
-                      <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
+                      <Button type="button" variant="do" className="min-h-11" size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
                       <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(false)}>Cancel</Button>
                     </div>
                   </div>
@@ -576,7 +576,7 @@ export function BoardPage() {
             <p className="mt-2 text-sm text-white/65">
               Send it as a general inquiry and we'll route it to the right person. Every message opens a ticket you can follow.
             </p>
-            <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
+            <Button asChild variant="outline" className="mt-4 min-h-11">
               <Link to="/contact">Contact us</Link>
             </Button>
           </div>

@@ -9,7 +9,14 @@ import { cn } from "@/lib/utils"
 // token is the half-strength --ring this glow always drew; under the new look
 // src/index.css draws a 2px --focus ring with a 2px gap instead.
 //
-// The gold variant is the primary action's gold button: navy words on a gold
+// Three roles (docs/style/buttons.md): commit is the gold button (Join, Renew,
+// Register, Give, Pay; at most one on a screen below the header), do is the
+// navy one (Search, Send, Log in, Find clubs, Save) and outline is for the rest
+// (Back, Cancel, Directions, Share, Details). The older name gold still draws
+// the commit button, so the pages that already say it keep working; new code
+// says commit.
+//
+// The commit variant is the primary action's gold button: navy words on a gold
 // fill (6.51:1), never white on gold. It takes GOLD_BUTTON from
 // src/lib/brand.ts, the same classes the pages that style a link or a plain
 // element as the gold button use, so the two never drift apart. Its gold and
@@ -21,6 +28,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        do: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -30,6 +38,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        commit: GOLD_BUTTON,
         gold: GOLD_BUTTON,
       },
       size: {

@@ -43,6 +43,13 @@ export const GOLD_BUTTON =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 /**
+ * A link inside a sentence: ink words, always underlined, so it is found
+ * without hovering (docs/style/buttons.md). The gold arrow link is for a
+ * "See all" line at the end of a list, never for a link in a sentence.
+ */
+export const TEXT_LINK = 'font-medium text-ink underline underline-offset-4 decoration-1 hover:decoration-2'
+
+/**
  * The one size of a page's own actions: 44 pixels high, the primary action
  * and the secondary beside it alike, on a Button of the default size or a
  * link styled as one (decision 119). The header, the footer and the menu
