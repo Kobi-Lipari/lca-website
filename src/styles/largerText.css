@@ -1,0 +1,87 @@
+/*
+ * Larger text on a phone (the largerText switch, work list entry W28).
+ *
+ * With the switch on, src/lib/typeSwitches.ts writes data-larger-text on <html> and every rule here reads it, so with the
+ * switch off no rule matches anything. Below 640 pixels, in the page body (inside <main>):
+ *
+ *   text-sm  (14 px)                              -> 16 px, the size of a paragraph or a list item
+ *   text-xs and the 10 to 13 px sizes (12 px ...)  -> 14 px, a supporting line
+ *   the same sizes on a pill, a tag (a badge, a status tag, a filter chip, a date block) or an uppercase label -> 13 px, the floor
+ *
+ * The status tag also may wrap its words. The line height a leading utility sets is kept; where none is set the line is 1.5 (16 px) or 1.45 (14 px) tall.
+ *
+ * Left at the size they have: one line strips that truncate their words (a longer size only cuts more of them), headings, buttons and anything inside one (the Tournaments phone list's rows are buttons, and
+ * their opened details have their own hook), tabs, form controls and their labels, tables, the page header's navy panel, and
+ * the circles and pills at 14 pixels. The site header, tab bar and footer are outside <main>. From 640 pixels nothing changes.
+ * The class names are read as the page writes them, as src/styles/serifTitles.css does.
+ */
+
+@media (max-width: 639.98px) {
+  /* 14 px -> 16 px */
+  :root[data-larger-text] main [class~="text-sm"]:not(
+    h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="badge"], [data-slot="status-badge"], [data-slot="filter-chip"], [data-slot="date-block"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate, :has(.truncate),
+    .rounded-full,
+    :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="badge"], [data-slot="status-badge"], [data-slot="filter-chip"], [data-slot="date-block"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate) *
+  ) {
+    font-size: 1rem;
+    line-height: var(--tw-leading, 1.5);
+  }
+
+  /* 10 to 13 px -> 14 px */
+  :root[data-larger-text] main :is([class~="text-xs"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"], [class~="text-[12.5px]"], [class~="text-[13px]"]):not(
+    h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="badge"], [data-slot="status-badge"], [data-slot="filter-chip"], [data-slot="date-block"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate, :has(.truncate),
+    .rounded-full, .uppercase,
+    :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="badge"], [data-slot="status-badge"], [data-slot="filter-chip"], [data-slot="date-block"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate) *
+  ) {
+    font-size: 0.875rem;
+    line-height: var(--tw-leading, 1.45);
+  }
+
+  /* Pills, tags and uppercase labels under 13 px -> 13 px */
+  :root[data-larger-text] main :is([class~="text-xs"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"], [class~="text-[12.5px]"]):is(.rounded-full, .uppercase, [data-slot="badge"], [data-slot="filter-chip"], [data-slot="date-block"]):not(
+    h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate, :has(.truncate),
+    :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate) *
+  ) {
+    font-size: 0.8125rem;
+  }
+
+  /* The status tag (src/components/StatusBadge.tsx): 13 px like the other tags, and its words may wrap, so a long tag does not
+     push a page past the window at a large text size: in a row that wraps it takes a line of its own before it shrinks. One line it is the 24 px tag it always was. */
+  :root[data-larger-text] main [data-slot="status-badge"]:not(
+    h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate, :has(.truncate),
+    :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, table, nav, svg,
+      [role="button"], [role="tab"], [role="tablist"], [role="menu"], [role="listbox"], [role="combobox"],
+      [data-slot="button"], [data-slot="row-details"],
+      section.bg-brand-navy.border-lca-gold, .truncate) *
+  ) {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    height: auto;
+    min-height: 1.5rem;
+    padding-block: 0.25rem;
+    white-space: normal;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+}
