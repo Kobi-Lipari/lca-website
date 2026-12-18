@@ -927,7 +927,7 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  * test/unit/site-header-menus.test.tsx holds the menu to it.
  */
 const ABOUT_ROWS = [
-  ['About LCA', '/about'],
+  ['Governance', '/about/board'],
   ['Scoresheet scanner', '/scanner'],
   ['Contact', '/contact'],
   ['Website help', '/support'],
@@ -1166,7 +1166,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its seven rows in their groups, About LCA and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its seven rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1206,12 +1206,12 @@ test.describe('the new desktop header with the chrome on', () => {
       expect(box.right, `${scheme}: inside the window`).toBeLessThanOrEqual(box.window)
       for (const height of box.rows) expect(height, `${scheme}: a row's height`).toBeGreaterThanOrEqual(44)
       await expect(panel.locator('[data-slot="about-menu-group"]'), `${scheme}: the group headings`).toHaveText([...ABOUT_GROUPS])
-      expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['About LCA'])
+      expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['Governance'])
       const facebook = panel.getByRole('link', { name: FACEBOOK_ROW[0] })
       await expect(facebook).toHaveAttribute('href', FACEBOOK_ROW[1])
       await expect(facebook).toHaveAttribute('target', '_blank')
       // The current row's name is its title alone: "You are here" is for the eye, and aria-current says it to a screen reader.
-      await expect(panel.getByRole('link', { name: 'About LCA', exact: true })).toHaveAttribute('aria-current', 'page')
+      await expect(panel.getByRole('link', { name: 'Governance', exact: true })).toHaveAttribute('aria-current', 'page')
       const here = await panel.locator('[aria-current="page"]').evaluate((row) => {
         const words = row.querySelector('[aria-hidden="true"]')!
         const s = getComputedStyle(words)

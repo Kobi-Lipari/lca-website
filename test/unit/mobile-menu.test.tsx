@@ -414,7 +414,7 @@ describe('the section rows', () => {
     }
   })
 
-  it('opens a second level from Tournaments and Clubs, each a button, and goes straight to the page from the others, About\'s to About LCA at /about, and Champions to its page', () => {
+  it('opens a second level from Tournaments and Clubs, each a button, and goes straight to the page from the others, About\'s to Governance, and Champions to its page', () => {
     draw('/')
     expect(tiles().map((tile) => [tile.getAttribute('data-section'), tile.tagName, tile.getAttribute('href')])).toEqual([
       ['tournaments', 'BUTTON', null],
@@ -423,7 +423,7 @@ describe('the section rows', () => {
       ['news', 'A', '/news'],
       ['champions', 'A', '/champions'],
       ['membership', 'A', '/membership'],
-      ['about', 'A', '/about'],
+      ['about', 'A', '/governance/board'],
     ])
   })
 
@@ -529,17 +529,17 @@ describe('the second levels', () => {
     }
   })
 
-  it.each(['/about', '/about/board', '/governance/board', '/governance/minutes', '/meeting', '/champions', '/contact'])('goes straight to About LCA from the About tile, a link and not a button, current as before at %s', (path) => {
+  it.each(['/about', '/about/board', '/governance/board', '/governance/minutes', '/meeting', '/champions', '/contact'])('goes straight to Governance from the About tile, a link and not a button, current as before at %s', (path) => {
     const { onOpenChange } = draw(path)
     const tile = tileOf('about')
     expect(tile.tagName).toBe('A')
-    expect(tile.getAttribute('href')).toBe('/about')
+    expect(tile.getAttribute('href')).toBe('/governance/board')
     // On Champions' own page the Champions row is the marked one, and About's is not.
     expect(tile.getAttribute('aria-current')).toBe(path === '/champions' ? null : 'true')
     expect(tileWords(tile)).toEqual(['About LCA'])
     expect(sheet().getAttribute('data-level')).toBe('top')
     fireEvent.click(tile)
-    expect(where()).toBe('/about from nothing')
+    expect(where()).toBe('/governance/board from nothing')
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 

@@ -150,15 +150,16 @@ test('the champions link reads Champions in the bar and is named State champions
   await expect(header.getByRole('link', { name: 'State champions' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('the About menu opens on About LCA, and holds Become a sponsor under Donate', async ({ page }) => {
+test('the About menu keeps Governance first, opening the board page, and holds Become a sponsor under Donate', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/clubs')
   await page.locator('[data-slot="family-header"]').getByRole('button', { name: 'About' }).click()
   const menu = page.locator('[data-slot="about-menu"]')
   await expect(menu).toBeVisible()
   const rows = menu.locator('a, button')
-  await expect(rows.first()).toHaveText('About LCA')
-  await expect(rows.first()).toHaveAttribute('href', '/about')
+  await expect(rows.first()).toHaveText('Governance')
+  // This build has newAbout on, so the board page is the About page's tab.
+  await expect(rows.first()).toHaveAttribute('href', '/about/board')
   const words = await rows.allTextContents()
   expect(words.indexOf('Become a sponsor')).toBe(words.indexOf('Donate') + 1)
   await menu.getByRole('link', { name: 'Become a sponsor' }).click()

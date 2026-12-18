@@ -422,13 +422,12 @@ export function headerUtilities(account: NavAccount): NavId[] {
 // The More menu (the desktop header's About menu until decision 121)
 
 /**
- * The More menu's page rows, in order: About LCA is the one row for the
- * governance pages (decision 123 had it worded Governance and opening Board
- * and regions; W15 words it About LCA and opens /about,
- * whose side tabs reach the rest). The sheet's About tile goes straight to
- * About LCA (decision 125 sent it to Governance), so the sheet has no About level.
+ * The More menu's page rows, in order: Governance is the one row for the
+ * governance pages, since its tabs reach About LCA, Annual Meeting and State
+ * Champions (decision 123). The sheet's About tile goes straight to
+ * Governance (decision 125), so the sheet has no About level.
  */
-export const ABOUT_ROWS = ['aboutLca', 'contact'] as const satisfies readonly NavId[]
+export const ABOUT_ROWS = ['governance', 'contact'] as const satisfies readonly NavId[]
 
 /** The More menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
@@ -443,17 +442,18 @@ export interface AboutGroup {
 }
 
 /**
- * The More menu's groups (decision 123): About LCA and Scoresheet Scanner
+ * The More menu's groups (decision 123): Governance and Scoresheet Scanner
  * (decision 113) at the top under no heading, then Get in Touch (Contact,
  * Website Help), and Support LCA with Donate, which the header's bar does not
  * hold (decision 68), so the bar fits its window at any text size, and Become
- * a sponsor under it while becomeSponsor is on. The social links follow as the
- * last group, under ABOUT_FOOTER_TITLE. About LCA is one row that opens /about
- * (decision 121's Governance row, reworded and re-aimed by W15); the governance pages' own side tabs reach Board and regions, Annual
- * Meeting and State Champions, so the menu does not repeat them.
+ * a sponsor under it while becomeSponsor is on. The social
+ * links follow as the last group, under ABOUT_FOOTER_TITLE. Governance is one
+ * row that opens Board & Regions; the governance pages' own side tabs reach
+ * About LCA, Annual Meeting and State Champions, so the menu does not repeat
+ * them.
  */
 export const ABOUT_GROUPS: readonly AboutGroup[] = [
-  { title: null, rows: ['aboutLca', 'scanner'] },
+  { title: null, rows: ['governance', 'scanner'] },
   { title: 'Get in Touch', rows: ['contact', 'websiteHelp'] },
   { title: 'Support LCA', rows: ['donate', 'becomeSponsor'] },
 ]
@@ -468,7 +468,7 @@ export const ABOUT_GROUPS: readonly AboutGroup[] = [
 export function rowAddresses(id: NavId, features: Features = FEATURES): string[] {
   const entry = navEntry(id, features)
   if (entry.href === null) return []
-  if (id === 'governance' || id === 'aboutLca') return ['/about', '/meeting', ...(features.newAbout ? [] : ['/governance']), ...(features.newNews ? [] : ['/champions'])]
+  if (id === 'governance') return ['/about', '/meeting', ...(features.newAbout ? [] : ['/governance']), ...(features.newNews ? [] : ['/champions'])]
   return [entry.href.split(/[?#]/)[0]]
 }
 
@@ -689,7 +689,7 @@ const MORE_ROWS: readonly NavId[] = ['donate', 'becomeSponsor', 'contact', 'webs
  * The rows of each section's second level, before the live check: the
  * section's own page first, then its pages. Scholastic, News and Membership
  * have none, so their tiles go straight to their pages, and so does About's,
- * to About LCA, so its list is empty too.
+ * to Governance (decision 125), so its list is empty too.
  */
 const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   tournaments: [
@@ -713,12 +713,11 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
 /**
  * The page a tile with no second level goes to, when it is not the section's
  * own entry: About, a menu with no page of its own, goes straight to
- * About LCA (decision 125 chose Governance; W15 moved it),
- * whose side tabs reach the rest of the section.
+ * Governance (decision 125), whose side tabs reach the rest of the section.
  */
-const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'aboutLca' }
+const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'governance' }
 
-/** The entry a section's tile links to: the section itself, but About, which links to About LCA. */
+/** The entry a section's tile links to: the section itself, but About, which links to Governance. */
 export function tileEntry(section: SectionId, features: Features = FEATURES): NavEntry {
   return navEntry(TILE_LINKS[section] ?? section, features)
 }

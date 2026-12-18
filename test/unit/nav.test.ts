@@ -363,7 +363,7 @@ describe('sections, the header and the sheet', () => {
     expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner', 'Results'])
     expect(rows(ALL_OFF, 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club'])
     expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club'])
-    // About has no level: its tile goes straight to About LCA (decision 125 chose Governance; W15 moved it), so it holds no rows.
+    // About has no level: its tile goes straight to Governance (decision 125), so it holds no rows.
     expect(rows(ALL_OFF, 'about')).toEqual([])
     expect(rows(ALL_ON, 'about')).toEqual([])
     const sheetIds = (sheet: ReturnType<typeof navSheet>) => [...sheet.utilities, ...sheet.join, ...sheet.sections.flatMap((s) => s.rows.map((r) => r.entry)), ...sheet.roles, ...sheet.more, ...sheet.logOut]
@@ -373,10 +373,10 @@ describe('sections, the header and the sheet', () => {
     }
     // Scholastic, News and Membership have no rows: their tiles go straight to their pages.
     for (const section of ['scholastic', 'news', 'membership']) expect(rows(ALL_ON, section), section).toEqual([])
-    // The tiles with no level link to their own page, About's to About LCA at /about, with newAbout off and on.
+    // The tiles with no level link to their own page, About's to Governance (decision 125), with newAbout off and on.
     for (const features of [ALL_OFF, withOn('newAbout'), ALL_ON]) {
-      expect(tileEntry('about', features).href).toBe('/about')
-      expect(tileEntry('about', features).label).toBe('About LCA')
+      expect(tileEntry('about', features).href).toBe(navEntry('governance', features).href)
+      expect(tileEntry('about', features).label).toBe('Governance')
       for (const section of ['tournaments', 'clubs', 'scholastic', 'news', 'membership'] as const) expect(tileEntry(section, features).id).toBe(section)
     }
     // "All of" is built from the entry of the level's own page, its section's title, not stored as a second label.
@@ -594,10 +594,10 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('groups its rows, About LCA and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and Become a sponsor under it while becomeSponsor is on, and LCA on Facebook below them under Follow LCA (decision 123)', () => {
+  it('groups its rows, Governance and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and Become a sponsor under it while becomeSponsor is on, and LCA on Facebook below them under Follow LCA (decision 123)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
-      [null, ['About LCA', 'Scoresheet scanner']],
+      [null, ['Governance', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate', 'Become a sponsor']],
     ])
@@ -606,12 +606,10 @@ describe('the About menu and Donate', () => {
     // Become a sponsor waits for its switch; without it the group is Donate alone, as before.
     expect(aboutMenu(ALL_OFF).groups.find((g) => g.title === 'Support LCA')!.rows).toEqual(['donate'])
     expect(aboutMenu(ALL_OFF).rows.at(-1)).toBe('donate')
-    // The first row opens /about, whichever way newAbout and newNews are set.
-    for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), ALL_ON]) expect(navEntry(aboutMenu(features).rows[0], features).href).toBe('/about')
     expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
     expect(ABOUT_FOOTER_TITLE).toBe('Follow LCA')
-    // No other page the governance pages' side tabs reach is a row of its own: State champions and Annual meeting (decision 123).
-    for (const id of ['stateChampions', 'annualMeeting'] as const) expect(menu.rows, id).not.toContain(id)
+    // No page the governance pages' side tabs reach is a row of its own: About LCA, State champions and Annual meeting (decision 123).
+    for (const id of ['aboutLca', 'stateChampions', 'annualMeeting'] as const) expect(menu.rows, id).not.toContain(id)
     // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website help, Donate and Become a sponsor.
     expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
     expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['scanner', 'websiteHelp', 'donate', 'becomeSponsor'])

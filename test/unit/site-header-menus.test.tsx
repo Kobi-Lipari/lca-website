@@ -16,7 +16,7 @@
 //   go to the ends, Esc closes it and gives the focus back to the button,
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
-// - the About menu's rows in their groups (About LCA and Scoresheet scanner,
+// - the About menu's rows in their groups (Governance and Scoresheet scanner,
 //   then Get in Touch, Support LCA and Follow LCA under their headings, each
 //   list named by its heading), LCA on Facebook ↗ last, from src/lib/nav.ts,
 //   with newAbout and newNews off and on, Donate the Support LCA group's one
@@ -123,7 +123,7 @@ describe('the About menu by mouse', () => {
     expect(about.hasAttribute('aria-controls')).toBe(false)
     expect(about.hasAttribute('aria-haspopup')).toBe(false)
     expect(header().querySelector('[data-slot="about-menu"]')).toBeNull()
-    expect(within(header()).queryByRole('link', { name: 'About LCA' })).toBeNull()
+    expect(within(header()).queryByRole('link', { name: 'Governance' })).toBeNull()
   })
 
   it('opens on a click, naming its panel, on the look\'s raised ground with its ink and the look\'s own ring', () => {
@@ -169,8 +169,8 @@ describe('the About menu by mouse', () => {
     draw()
     const about = button('More')
     fireEvent.click(about)
-    fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'About LCA' }))
-    expect(where()).toBe('/about')
+    fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'Governance' }))
+    expect(where()).toBe('/governance/board')
     expect(about.getAttribute('aria-expanded')).toBe('false')
   })
 
@@ -194,7 +194,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['About LCA', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['Governance', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -281,15 +281,15 @@ describe('the About menu\'s rows', () => {
   }
 
   it.each([
-    [false, false],
-    [true, false],
-    [false, true],
-    [true, true],
-  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, About LCA at /about whichever way they are set, Donate a button, Become a sponsor under it, and LCA on Facebook last in a new tab (decision 123, W05 and W15)', (newAbout, newNews) => {
+    [false, false, '/governance/board'],
+    [true, false, '/about/board'],
+    [false, true, '/governance/board'],
+    [true, true, '/about/board'],
+  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, Governance the one that moves, Donate a button, Become a sponsor under it (W05), and LCA on Facebook last in a new tab (decision 123)', (newAbout, newNews, moved) => {
     Object.assign(flags, { newAbout, newNews })
     const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
-      ['About LCA', '/about'],
+      ['Governance', moved],
       ['Scoresheet scanner', '/scanner'],
       ['Contact', '/contact'],
       ['Website help', '/support'],
@@ -298,13 +298,13 @@ describe('the About menu\'s rows', () => {
     ])
     // Each group after the first under its heading, which names its list; the first has none.
     expect(groups).toEqual([
-      [null, ['About LCA', 'Scoresheet scanner']],
+      [null, ['Governance', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate', 'Become a sponsor']],
       ['Follow LCA', ['LCA on Facebook ↗']],
     ])
-    // Annual meeting and State champions are the governance pages' tabs, not the menu's (decision 123).
-    for (const name of ['Annual meeting', 'State champions']) expect(rows.map(([words]) => words), name).not.toContain(name)
+    // The rows About LCA, Annual meeting and State champions are the governance pages' tabs, not the menu's (decision 123).
+    for (const name of ['About LCA', 'Annual meeting', 'State champions']) expect(rows.map(([words]) => words), name).not.toContain(name)
     // Donate opens the donation dialog, a button, the one among the rows (decision 68).
     expect(buttons).toEqual(['Donate'])
     expect(footer.getAttribute('target')).toBe('_blank')
@@ -312,29 +312,29 @@ describe('the About menu\'s rows', () => {
   })
 
   it.each([
-    // About LCA, the one governance row, is current on every governance page and every page its side tabs reach (decisions 121 and 123, W15).
-    ['/about', 'About LCA'],
-    ['/governance/board', 'About LCA'],
-    ['/governance/bylaws', 'About LCA'],
-    ['/governance/minutes', 'About LCA'],
+    // Governance is current on every governance page and every page its side tabs reach (decisions 121 and 123).
+    ['/about', 'Governance'],
+    ['/governance/board', 'Governance'],
+    ['/governance/bylaws', 'Governance'],
+    ['/governance/minutes', 'Governance'],
     ['/scanner', 'Scoresheet scanner'],
-    ['/meeting', 'About LCA'],
-    ['/champions', 'About LCA'],
+    ['/meeting', 'Governance'],
+    ['/champions', 'Governance'],
     ['/contact', 'Contact'],
     // Website help, in the Get in Touch group since the chrome design review that followed decision 118.
     ['/support', 'Website help'],
     // In any letter case, as the router reads the address, since WS02 step 8.
-    ['/Governance/Minutes', 'About LCA'],
-    ['/CHAMPIONS', 'About LCA'],
+    ['/Governance/Minutes', 'Governance'],
+    ['/CHAMPIONS', 'Governance'],
   ] as const)('at %s, "You are here" on %s alone, with aria-current', (path, current) => {
     const { current: marked, here } = at(path)
     expect(marked).toEqual([current])
     expect(here).toEqual([YOU_ARE_HERE])
   })
 
-  it('with newAbout and newNews on, About LCA is the one current row under /about, and on /meeting', () => {
+  it('with newAbout and newNews on, Governance is the one current row under /about, and on /meeting', () => {
     Object.assign(flags, { newAbout: true, newNews: true })
-    for (const path of ['/about/board', '/about/champions', '/about/minutes', '/about', '/meeting']) expect(at(path).current, path).toEqual(['About LCA'])
+    for (const path of ['/about/board', '/about/champions', '/about/minutes', '/about', '/meeting']) expect(at(path).current, path).toEqual(['Governance'])
   })
 
   it('marks no row on a page no row opens, and outside the About section', () => {
@@ -349,10 +349,10 @@ describe('the About menu\'s rows', () => {
     draw('/governance/minutes')
     fireEvent.click(button('More'))
     // The row is named by its title alone: aria-current="page" says it is the page a visitor is on.
-    const row = within(header()).getByRole('link', { name: 'About LCA' })
+    const row = within(header()).getByRole('link', { name: 'Governance' })
     expect(row.getAttribute('aria-current')).toBe('page')
     const [title, label] = [...row.querySelectorAll('span')]
-    expect(title.textContent).toBe('About LCA')
+    expect(title.textContent).toBe('Governance')
     expect(label.textContent?.trim()).toBe(YOU_ARE_HERE)
     expect(label.getAttribute('aria-hidden')).toBe('true')
     expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[13px]', 'font-semibold']))
