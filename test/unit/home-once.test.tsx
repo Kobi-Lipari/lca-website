@@ -29,7 +29,7 @@ vi.mock('@/areas/events/api', async (importOriginal) => ({
 vi.mock('@/areas/clubs/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/areas/clubs/api')>()), getClubs: api.clubs }))
 
 import { NewHome } from '@/components/home/NewHome'
-import { ONCE_WORDS, SAME_WEEKEND_ROWS, heroEventOf, listRowsAfter, sameWeekendRows } from '@/components/home/homeOnceData'
+import { ONCE_WORDS, SAME_WEEKEND_ROWS, heroEventOf, listRowsAfter, sameWeekendRows, sponsorTopOn, tournamentSideOn } from '@/components/home/homeOnceData'
 import { DECLARED_SWITCHES, homeOnceOn, homeV2Parts, type Features } from '@/lib/features'
 import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -103,6 +103,23 @@ describe('homeOnce, as plain functions', () => {
   })
 })
 
+describe('homeOnce, the sponsor rule', () => {
+  it('a sponsor shows at the top exactly when the settings hold at least one active sponsor', () => {
+    expect(sponsorTopOn(null)).toBe(false)
+    expect(sponsorTopOn(undefined)).toBe(false)
+    expect(sponsorTopOn({ items: [] })).toBe(false)
+    expect(sponsorTopOn({ items: [{}] })).toBe(true)
+  })
+
+  it('the tournament side needs homeOnce on the lighter page and no sponsor; the club strip needs homeOnce alone', () => {
+    setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
+    expect(tournamentSideOn(null)).toBe(true)
+    expect(tournamentSideOn({ items: [{}] })).toBe(false)
+    setSwitches({ homeV2: true, homeLighter: true })
+    expect(tournamentSideOn(null)).toBe(false)
+  })
+})
+
 describe('homeOnce, the page', () => {
   it('on: the hero card lists "Same weekend" under its button, the list reads "After that" and starts with the following event', async () => {
     setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
@@ -156,13 +173,53 @@ describe('homeOnce, the page', () => {
     expect(band.textContent).toContain('$')
   })
 
-  it('on, with a sponsor active: the list is as it was, "Coming up" with the hero event', async () => {
-    state.sponsors = { items: [{ name: 'Sponsor', label: 'Sponsor', logo: 'x.png', link: 'https://example.org', message: '' }] }
+  const SPONSOR = { items: [{ name: 'Sponsor', label: 'Sponsor', logo: 'x.png', link: 'https://example.org', message: '' }] }
+  // No tournament on the coming weekend, so the weekend card shows its "Next tournament" line when it keeps it.
+  const LATER = EVENTS.filter((e) => !['a', 'b', 'c'].includes(e.id))
+
+  it('on, no sponsor, nothing this weekend: the weekend card has no Next tournament line and still holds the finder', async () => {
+    api.clearinghouse.mockResolvedValue({ tournaments: LATER })
     setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
     draw()
+    await waitFor(() => expect(screen.getByRole('group', { name: 'This weekend' })).toBeTruthy())
+    expect(screen.queryByText(/Next tournament:/)).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'This weekend' })).getByRole('search', { name: 'Find a club' })).toBeTruthy()
+  })
+
+  it('on, with a sponsor at the top: the tournament side is as on main (no Same weekend rows, Coming up with the hero event, Next tournament kept)', async () => {
+    state.sponsors = SPONSOR
+    api.clearinghouse.mockResolvedValue({ tournaments: LATER })
+    setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
+    const { container } = draw()
     const heading = await screen.findByRole('heading', { name: ONCE_WORDS.comingUp, level: 2 })
-    const names = rowNames(heading.closest('section') as HTMLElement)
-    expect(names.slice(0, 2)).toEqual(['Hero Open', 'Blitz at the Hero'])
+    expect(screen.queryByRole('heading', { name: ONCE_WORDS.afterThat })).toBeNull()
+    expect(rowNames(heading.closest('section') as HTMLElement).slice(0, 2)).toEqual(['January Meet', 'Late January Meet'])
+    expect(container.querySelector('[data-slot="same-weekend"]')).toBeNull()
+    await waitFor(() => expect(screen.getByText(/Next tournament:/)).toBeTruthy())
+  })
+
+  it('on, with a sponsor at the top: no Same weekend rows even when the hero event has side events, and the list keeps the hero event', async () => {
+    state.sponsors = SPONSOR
+    setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
+    const { container } = draw()
+    const heading = await screen.findByRole('heading', { name: ONCE_WORDS.comingUp, level: 2 })
+    expect(container.querySelector('[data-slot="same-weekend"]')).toBeNull()
+    expect(rowNames(heading.closest('section') as HTMLElement).slice(0, 2)).toEqual(['Hero Open', 'Blitz at the Hero'])
+  })
+
+  it('on, with a sponsor at the top: the club strip and the membership band change all the same', async () => {
+    state.sponsors = SPONSOR
+    setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
+    draw()
+    await waitFor(() => expect(screen.getByRole('group', { name: 'This weekend' })).toBeTruthy())
+    const finders = screen.getAllByRole('search', { name: 'Find a club' })
+    expect(finders).toHaveLength(1)
+    expect(screen.getByRole('group', { name: 'This weekend' }).contains(finders[0])).toBe(true)
+    expect(screen.queryByText('Find a club near you')).toBeNull()
+    expect(screen.getByRole('button', { name: ONCE_WORDS.nearMe })).toBeTruthy()
+    const band = screen.getByRole('heading', { name: 'Join the Louisiana Chess Association' }).closest('section') as HTMLElement
+    expect(within(band).getByRole('link', { name: ONCE_WORDS.seeMembership })).toBeTruthy()
+    expect(within(band).queryByRole('link', { name: 'Join LCA' })).toBeNull()
   })
 
   it('off: the page is as it was, "Coming up", "Near me", the separate finder bar, a Join LCA button in the band', async () => {

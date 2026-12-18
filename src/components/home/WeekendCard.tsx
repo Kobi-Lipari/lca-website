@@ -11,8 +11,11 @@ import { eventDaysWords, eventSpan } from '@domain/events/weekendCard'
 import { weekendHref, type WeekendData } from '@/components/home/sideCardData'
 import { ClubFinderLine } from '@/components/home/ClubFinderLine'
 
-/** With `once` (homeOnce) the card drops its "Next tournament" line, the hero card having said it, and ends with the club finder. */
-export function WeekendCard({ data, once = false }: { data: WeekendData; once?: boolean }) {
+/**
+ * With `finder` (homeOnce) the card ends with the club finder. With `dropNext` (homeOnce while no sponsor panel is at the top) it
+ * also drops its "Next tournament" line, the hero card having said it.
+ */
+export function WeekendCard({ data, finder = false, dropNext = false }: { data: WeekendData; finder?: boolean; dropNext?: boolean }) {
   const { main, others, clubs, next } = data
   if (main) {
     const place = placeLine(main)
@@ -31,7 +34,7 @@ export function WeekendCard({ data, once = false }: { data: WeekendData; once?: 
           </ul>
         )}
         <Link to={weekendHref()} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See the weekend →</Link>
-        {once && <ClubFinderLine inCard />}
+        {finder && <ClubFinderLine inCard />}
       </SideCard>
     )
   }
@@ -49,8 +52,8 @@ export function WeekendCard({ data, once = false }: { data: WeekendData; once?: 
           ))}
         </ul>
       )}
-      {!once && next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
-      {once && <ClubFinderLine inCard />}
+      {!dropNext && next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {finder && <ClubFinderLine inCard />}
     </SideCard>
   )
 }

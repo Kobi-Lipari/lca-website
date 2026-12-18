@@ -20,7 +20,7 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
-import { ONCE_WORDS, onceOn, sameWeekendRows } from '@/components/home/homeOnceData'
+import { ONCE_WORDS, onceOn, sameWeekendRows, tournamentSideOn } from '@/components/home/homeOnceData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_BADGE_STYLE, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
@@ -190,8 +190,9 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
   const end = event.end_date?.slice(0, 10)
   const link = eventLink(event)
   const countdown = countdownWords(daysAwayOf(event, now))
-  // homeOnce: the lighter card lists up to two more events from the same weekend and place under its button.
-  const once = lighter && onceOn()
+  // homeOnce: the lighter card lists up to two more events from the same weekend and place under its button, unless a sponsor
+  // panel is showing at the top (then the card is as it was).
+  const once = lighter && tournamentSideOn(sponsors)
   const sides = once ? sameWeekendRows(event, events ?? [], now) : lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
   // With "Same weekend" rows the card is a little tighter from 901 px, where it sits beside the headline column, so that it is no
   // taller than that column and the section keeps its height whether or not the calendar has side events.

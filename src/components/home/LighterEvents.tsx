@@ -14,7 +14,7 @@ import { eventLink, eventTags, placeLine, rowDates } from '@/components/home/eve
 import { listRows } from '@/components/home/homeRows'
 import { LIGHTER_EVENT_COUNT, LIGHTER_H2 } from '@/components/home/lighterData'
 import { sideData, type SideClub } from '@/components/home/sideCardData'
-import { ONCE_WORDS, listRowsAfter, onceOn } from '@/components/home/homeOnceData'
+import { ONCE_WORDS, listRowsAfter, onceOn, tournamentSideOn } from '@/components/home/homeOnceData'
 import { navEntry } from '@/lib/nav'
 import { useSponsors } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
@@ -64,12 +64,12 @@ export interface LighterEventsProps {
 export function LighterEvents({ events, clubs, loading, failed = false, now, hero = null }: LighterEventsProps) {
   const [clock] = useState(() => new Date())
   const at = now ?? clock
-  // homeOnce: the hero card owns the next event, so the list starts after it and its "Same weekend" rows. While the card takes
-  // turns with sponsors the hero card is not always the event, so the list is as it was.
+  // homeOnce: the club finder in the weekend card needs no sponsor rule. The tournament side (the hero card owns the next event, so
+  // the list starts after it and its "Same weekend" rows, and the weekend card drops "Next tournament") applies only while no
+  // sponsor panel is at the top, since then there may be no tournament there; with a sponsor the list is as it was.
   const once = onceOn()
   const sponsors = useSponsors()
-  const sponsorsOn = Boolean(sponsors && sponsors.items.length > 0)
-  const after = once && !sponsorsOn
+  const after = tournamentSideOn(sponsors)
   const rows = useMemo(() => (after ? listRowsAfter(events, hero, at.getTime(), LIGHTER_EVENT_COUNT) : listRows(events, centralDay(at)).slice(0, LIGHTER_EVENT_COUNT)), [after, events, hero, at])
   // "After that" while the calendar loads and when the hero shows an event; with no event in the hero there is nothing before it.
   const heading = after && (loading || hero !== null) ? ONCE_WORDS.afterThat : ONCE_WORDS.comingUp
@@ -114,7 +114,7 @@ export function LighterEvents({ events, clubs, loading, failed = false, now, her
                   <p className="mt-1 text-sm text-ink-muted">Try again in a moment.</p>
                   {once && <ClubFinderLine inCard />}
                 </SideCard>
-              ) : <WeekendCard data={weekend} once={once} />}
+              ) : <WeekendCard data={weekend} finder={once} dropNext={after} />}
             </div>
           )}
         </div>

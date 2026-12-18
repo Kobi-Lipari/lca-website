@@ -11,6 +11,20 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 /** True when the page says each thing once: homeOnce on, on top of the lighter homepage. */
 export const onceOn = (): boolean => homeOnceOn(FEATURES)
 
+/**
+ * Whether a sponsor panel is showing at the top: the site settings hold at least one active sponsor, so the Next up panel takes
+ * turns between the event and each sponsor (SponsorPanel). Then the top may show no tournament at all.
+ */
+export const sponsorTopOn = (sponsors: { items: readonly unknown[] } | null | undefined): boolean => Boolean(sponsors && sponsors.items.length > 0)
+
+/**
+ * The tournament side of homeOnce: the hero card's "Same weekend" rows, "After that" without the hero event, and the weekend card
+ * without its "Next tournament" line. It applies only with homeOnce on and no sponsor panel at the top; while a sponsor shows,
+ * these stay exactly as without the switch. The club strip (finder in the weekend card, no separate bar, "Clubs near me") and
+ * the membership band follow onceOn() alone.
+ */
+export const tournamentSideOn = (sponsors: { items: readonly unknown[] } | null | undefined): boolean => onceOn() && !sponsorTopOn(sponsors)
+
 /** The hero card lists at most this many more events from the same weekend and place, under its button. */
 export const SAME_WEEKEND_ROWS = 2
 
