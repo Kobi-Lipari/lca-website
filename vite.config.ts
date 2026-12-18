@@ -291,7 +291,7 @@ export default defineConfig({
             // React, the router and the small modules the first script and most pages share, as one file instead of fifteen:
             // a request costs a round trip on a slow line (scripts/check-chunks.ts keeps the count down). The Facebook and
             // Instagram marks are here too: the header, the footer and the news feed all draw them.
-            { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/]useNow|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge|ui[\\/](FacebookIcon|SocialIcons))|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
+            { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/](useNow|useColorScheme)|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge|ui[\\/](FacebookIcon|SocialIcons))|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
           ],
         },
