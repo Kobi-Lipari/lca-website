@@ -48,7 +48,7 @@ function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected:
           renderOpen && 'border-transparent',
         )}
       >
-        <DateBlock large value={row.start_date} endValue={row.end_date} className={lca ? undefined : 'opacity-90'} />
+        <DateBlock large fitRange value={row.start_date} endValue={row.end_date} className={lca ? undefined : 'opacity-90'} />
         <span className="min-w-0 flex-1">
           <span className={cn('block text-base leading-snug text-ink', lca ? 'font-semibold' : 'font-medium')}>{row.name}</span>
           {where && <span className="mt-0.5 block text-sm text-ink-muted">{where}</span>}

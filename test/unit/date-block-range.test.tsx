@@ -71,3 +71,20 @@ describe('DateBlock with an end date', () => {
     expect(container.querySelector('[data-range]')).toBeNull()
   })
 })
+
+describe('DateBlock fitRange', () => {
+  const classes = (fit: boolean, large = true) => {
+    cleanup()
+    const { container } = render(<DateBlock value="2027-01-11" endValue="2027-01-12" large={large} fitRange={fit} />)
+    return (container.firstElementChild as HTMLElement).className.split(' ')
+  }
+  it('keeps the fixed width of a range tile unless asked to fit', () => {
+    expect(classes(false)).toContain('w-[4.75rem]')
+    expect(classes(false, false)).toContain('w-16')
+  })
+  it('lets a range tile grow, never narrower than the one-date tile, when asked to fit', () => {
+    const fit = classes(true)
+    expect(fit).toContain('min-w-[4.75rem]')
+    expect(fit).not.toContain('w-[4.75rem]')
+  })
+})
