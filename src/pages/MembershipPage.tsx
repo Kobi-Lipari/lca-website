@@ -16,7 +16,8 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { useSiteNote } from '@/lib/siteSettings'
 import { DUES_FUND_LINE } from '@/areas/membership/components/WhatYourDuesDo'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
-import { isMembershipTier, MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
+import { isMembershipTier, MEMBERSHIP_TIER_PRICES, type MembershipTier as TierId } from '@domain/membership/tiers'
+import { pathTo, TIER_FACTS } from '@/areas/membership/joinPath'
 import { HouseholdLabel } from '@/areas/membership/components/HouseholdLabel'
 import { HOUSEHOLD_CARD } from '@/areas/membership/components/householdLook'
 
@@ -255,6 +256,82 @@ function JoinNowLink({ tier, primary }: { tier: string; primary: boolean }) {
         {FEATURES.newLook ? 'Join now' : 'Join Now'}
       </Link>
     </Button>
+  )
+}
+
+/**
+ * With membershipChooser on, a visitor who is not signed in sees the four memberships as one group of radio buttons, Adult
+ * chosen to start, and one gold button under them that names the choice and its price and opens the first question of the
+ * join form for it. On a phone each is a row (name, who it is for, the price at the right); from 640 pixels each is a short
+ * card with its full description and price, four side by side from lg, and none carries a button of its own. The words are the
+ * cards' own: the join path's facts for who it is for, each tier's description and the one price list.
+ */
+function TierChooser() {
+  const [chosenId, setChosenId] = useState('adult')
+  const chosen = tiers.find((tier) => tier.id === chosenId) ?? tiers[0]
+  const joinTo = FEATURES.joinPath ? pathTo('join', 'about', chosen.id as TierId) : '/register'
+  return (
+    <>
+      <fieldset className="mt-6 min-w-0">
+        <legend className="sr-only">Choose your membership</legend>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {tiers.map((tier) => {
+            const isChosen = tier.id === chosen.id
+            return (
+              <label
+                key={tier.id}
+                data-testid={`tier-${tier.id}`}
+                className={cn(
+                  'flex min-h-[4.5rem] cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-col sm:items-stretch sm:gap-0 sm:p-5',
+                  tier.id === 'family' && HOUSEHOLD_CARD,
+                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
+                )}
+              >
+                <span className="flex shrink-0 items-center gap-3 sm:mb-3">
+                  <input
+                    type="radio"
+                    name="membership-tier"
+                    value={tier.id}
+                    checked={isChosen}
+                    onChange={() => setChosenId(tier.id)}
+                    className="size-5 shrink-0 accent-ink"
+                  />
+                  {tier.id === 'family' && <HouseholdLabel className="ml-auto hidden sm:inline-flex" aria-hidden />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold text-ink sm:text-xl">
+                    <span className="sm:hidden">{tier.short}</span>
+                    <span className="hidden sm:inline">{tier.name}</span>
+                  </span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground sm:mt-2 sm:text-base">
+                    <span className="sm:hidden">{TIER_FACTS[tier.id as TierId].who}</span>
+                    <span className="hidden sm:inline">{tier.description}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 text-right sm:mt-auto sm:pt-4 sm:text-left">
+                  <span className="text-2xl font-bold text-ink sm:text-3xl">${tier.price}</span>{' '}
+                  <span className="block text-sm text-muted-foreground sm:inline sm:text-base">a year</span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+      <div className="mt-6">
+        <Button asChild variant="gold" className={cn('w-full sm:w-auto', ACTION_SIZE, 'text-base')}>
+          <Link to={joinTo} state={{ from: '/membership' }}>
+            Join as {chosen.short}, ${chosen.price}
+          </Link>
+        </Button>
+        <p className="mt-3 text-base text-ink">About 2 minutes. Have your US Chess ID ready if you have one.</p>
+        <p className="text-base text-ink">
+          Already a member?{' '}
+          <Link to={FEATURES.joinPath ? '/renew' : '/login'} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+            Renew
+          </Link>
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -506,6 +583,8 @@ export function MembershipPage() {
           </h2>
           {user ? (
             <TierChoice member={member} />
+          ) : FEATURES.membershipChooser ? (
+            <TierChooser />
           ) : (
             /* From lg each card shares the list's rows (subgrid), so the names, words, prices and buttons line up across the four (decision 119). */
             <ul className="mt-8 grid gap-3 lg:grid-cols-4 lg:gap-y-0">

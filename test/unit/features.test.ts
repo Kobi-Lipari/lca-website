@@ -74,6 +74,9 @@ const EVENT_DAY_CARD = ['eventDayCard'] as const
 /** The member card's signed QR: held off, with MEMBER_CARD_QR_ON in functions/utils/memberCard.ts held equal (test/unit/member-card-qr-switch.test.ts). */
 const MEMBER_CARD_QR = ['memberCardQr'] as const
 
+/** Membership as one chooser and one button (work list entry W23): off, a site only switch with no server constant. */
+const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
+
 /** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
 const HOME_SIDE_PANEL = ['homeSidePanel'] as const
 
@@ -315,6 +318,11 @@ describe('feature switches', () => {
   })
 
   it.each(MEMBER_CARD_QR)('%s exists, is a boolean and is off', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(MEMBERSHIP_CHOOSER)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
   })
