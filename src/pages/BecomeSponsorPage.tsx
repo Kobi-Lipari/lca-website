@@ -122,7 +122,7 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
   const lowest = ladderOrder(levels)
   return (
     <div>
-      <PageHero title={PAGES.sponsor.name} trail={pageTrail('sponsor')} subtitle="Help more people in Louisiana find a game." />
+      <PageHero photo="sponsor" title={PAGES.sponsor.name} trail={pageTrail('sponsor')} subtitle="Help more people in Louisiana find a game." />
 
       {ladder && (
         <div data-slot="sponsor-band" className="border-b border-border bg-card">

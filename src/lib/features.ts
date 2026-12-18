@@ -753,6 +753,17 @@ const DECLARED = {
   headerNoChampions: false,
 
   /**
+   * A photo from the site's own five hall photos behind each of five page headers: Scholastic, Membership, Become a sponsor,
+   * About LCA and State champions (a different photo for each, in src/lib/pageHeaderPhotos.ts, which also holds the crop and
+   * the strength of the navy shade). The photo is softened (a 1.4 pixel blur at 1280 pixels wide, scaled with the width) and
+   * lies under a navy shade that keeps every line of words at 4.5 to 1 or better: even across the header below 901 pixels,
+   * and from 901 pixels even to the end of the words and then falling to nothing at the right edge. The header does not get
+   * taller. The strengths were measured with pageHeaderSeal on and phoneHeaderCompact off, as the site ships. Off, every
+   * header is drawn exactly as it was. Site only, with no server constant.
+   */
+  pageHeaderPhotos: false,
+
+  /**
    * The association's own news posts, the ones it writes on the site (Admin, News posts), shown to the public: on the News
    * page and the home page's news band, at /news/<post> (with it off the address answers as a missing page), in search, in
    * the RSS feed and in the link preview. Off, the public sees none of them and the News page is the association's social

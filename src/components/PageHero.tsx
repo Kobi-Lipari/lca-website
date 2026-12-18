@@ -30,6 +30,9 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { HeroTrail, PageSeal, type TrailStep } from '@/components/PageSeal'
+import { PageHeaderPhoto } from '@/components/PageHeaderPhoto'
+import { LINE_ON_PHOTO } from '@/components/home/topStyle'
+import type { HeaderPhotoPage } from '@/lib/pageHeaderPhotos'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +62,8 @@ export interface PageHeroProps {
   headingRef?: Ref<HTMLHeadingElement>
   /** Cut a long title to three lines. The whole title stays in the page's text, so a screen reader still reads it; the caller shows it in full under the hero when it was cut. */
   clampTitle?: boolean
+  /** With pageHeaderPhotos on: the page whose hall photo (src/lib/pageHeaderPhotos.ts) lies behind the header. With the switch off, or none named, the header is drawn as before. */
+  photo?: HeaderPhotoPage
 }
 
 export function PageHero({
@@ -78,6 +83,7 @@ export function PageHero({
   className,
   headingRef,
   clampTitle = false,
+  photo,
 }: PageHeroProps) {
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
@@ -85,8 +91,13 @@ export function PageHero({
   // phoneHeaderCompact: below 640 px no plate, one line of words and tighter padding; from 640 px nothing changes.
   const compact = seal && FEATURES.phoneHeaderCompact
   const focusable = headingRef ? { ref: headingRef, tabIndex: -1 } : {}
+  // With a photo behind it, the header holds its layers (relative and isolated, so their negative stacking stays inside it) and the line under the title takes Home's soft line color.
+  const withPhoto = FEATURES.pageHeaderPhotos && photo !== undefined
+  const subtitleColor = withPhoto ? undefined : 'text-white/60'
+  const subtitleStyle = withPhoto ? { color: LINE_ON_PHOTO } : undefined
   return (
-    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
+    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', withPhoto && 'relative isolate overflow-hidden', className)}>
+      {withPhoto && photo && <PageHeaderPhoto page={photo} />}
       <div
         className={cn(
           wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
@@ -165,7 +176,7 @@ export function PageHero({
               <h1 {...focusable} data-heritage={hook('display')} className={cn('text-3xl font-bold tracking-tight sm:text-4xl', seal && 'break-words', seal && dense && 'text-2xl sm:text-3xl', headingRef && 'outline-none', clampTitle && 'line-clamp-3')}>{title}</h1>
             )}
             {!seal && subtitle && (
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>
+              <p className={cn('mt-2 max-w-xl text-sm leading-relaxed', subtitleColor)} style={subtitleStyle}>{subtitle}</p>
             )}
             {!seal && meta && (
               <div className="mt-2 flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:flex-wrap sm:gap-x-6">
@@ -174,7 +185,7 @@ export function PageHero({
             )}
           </div>
           {seal && subtitle && (
-            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')}>{subtitle}</p>
+            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', subtitleColor, 'sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')} style={subtitleStyle}>{subtitle}</p>
           )}
           {seal && meta && (
             <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
