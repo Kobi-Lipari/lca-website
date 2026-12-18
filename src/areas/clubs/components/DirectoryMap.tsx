@@ -43,7 +43,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import {
   LOUISIANA_BOUNDS,
   LOUISIANA_CENTER,
-  MAP_STYLES,
+  mapStyles,
   fitLouisiana,
   loadMapsScript,
 } from '@/areas/clubs/clubMap'
@@ -70,13 +70,16 @@ import {
   PIN_RING,
 } from '@/areas/clubs/directoryPins'
 import { LOAD_MAP, MAP_NAME, WHOLE_STATE } from '@/areas/clubs/directoryWords'
+import { useColorScheme } from '@/hooks/useColorScheme'
 import { LCA } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-// The pins are drawn on the map's paper, which stays light in every look,
-// so their colours are fixed values, written into the SVG as raw hex.
+// The pins are drawn over the map in either look, with a white edge, ring or fill that reaches 3:1 against the paper and
+// against the dark map's ground alike, so their colours are fixed values, written into the SVG as raw hex.
 const NAVY = LCA.navy
 const PAPER = '#f2efe6'
+/** The stand-in's sheet in the dark look: the dark map's land (--map-land in src/index.css). */
+const PAPER_DARK = '#1f2c4a'
 const WHITE = '#ffffff'
 
 /** A pin's size in pixels, wide by tall, for each of its states. */
@@ -290,6 +293,7 @@ function useMarks(props: DirectoryMapProps) {
 /** The stand-in: the pins over a plain sheet of the map's paper, for the accessibility test build. */
 function StandInMap(props: DirectoryMapProps) {
   const { pins, opened, frame: box, whole, view, onPin, open, zoomedTo, closeAll } = useMarks(props)
+  const { dark } = useColorScheme()
   // The sheet's size in pixels and the room All of Louisiana takes, measured before it is painted and again when either
   // changes, so a spread is worked out in pixels as on Google's map.
   const [size, setSize] = useState<{ width: number; height: number; clear: MarkFrame['clear'] }>({ width: 0, height: 0, clear: null })
@@ -322,7 +326,7 @@ function StandInMap(props: DirectoryMapProps) {
   return (
     <div ref={box} role="group" aria-label={MAP_NAME} data-map="stand-in" data-view={view} className="relative isolate overflow-hidden rounded-xl border" style={{ height: props.height ?? 480 }}>
       <svg aria-hidden="true" className="absolute inset-0 size-full" preserveAspectRatio="none" viewBox="0 0 100 100" focusable="false">
-        <rect data-map-paper="true" width="100" height="100" fill={PAPER} />
+        <rect data-map-paper="true" width="100" height="100" fill={dark ? PAPER_DARK : PAPER} />
       </svg>
       <MapMarks pins={pins} opened={opened} placeOf={placeOf} frame={markFrame} selectedId={props.selectedId} liftedId={props.liftedId} onPin={onPin} onCircle={open} />
       <button ref={whole} type="button" onClick={closeAll} className={WHOLE_BUTTON}>{WHOLE_STATE}</button>
@@ -333,6 +337,8 @@ function StandInMap(props: DirectoryMapProps) {
 /** Google's map, with the pins laid over it where the map puts their points. */
 function GoogleMap(props: DirectoryMapProps) {
   const { pins, opened, frame, whole, view, onPin, open, zoomedTo, closeAll } = useMarks(props)
+  // The provider's dark style while the site is dark; the map is styled again when Appearance changes while it is open.
+  const { dark } = useColorScheme()
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string
   const mapRef = useRef<HTMLDivElement>(null)
   const mapObj = useRef<google.maps.Map | null>(null)
@@ -395,7 +401,7 @@ function GoogleMap(props: DirectoryMapProps) {
     const map = new g.Map(mapRef.current, {
       center: LOUISIANA_CENTER,
       zoom: 7,
-      styles: MAP_STYLES,
+      styles: mapStyles(dark),
       mapTypeControl: false,
       streetViewControl: false,
       fullscreenControl: false,
@@ -417,7 +423,17 @@ function GoogleMap(props: DirectoryMapProps) {
     map.addListener('bounds_changed', moved)
     fitLouisiana(map)
     framed.current = 'state'
-  }, [loaded])
+    // The map is made once; a later change of look is the next effect's, which styles it again.
+  }, [loaded, dark])
+
+  // The style the map was last given, so only a change of look styles it again.
+  const styled = useRef<boolean | null>(null)
+  useEffect(() => {
+    const map = mapObj.current
+    if (!loaded || !map) return
+    if (styled.current !== null && styled.current !== dark) map.setOptions({ styles: mapStyles(dark) })
+    styled.current = dark
+  }, [dark, loaded])
 
   // A place the page takes moves the map to it and its nearest clubs; its going, or All of Louisiana, back to the whole state.
   const target = view === 'place' && props.focus ? props.focus.key : 'state'

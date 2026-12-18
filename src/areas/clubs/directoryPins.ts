@@ -645,9 +645,8 @@ export function mapSource(): MapSource {
 }
 
 /**
- * The selected pin's ring: the light look's gold ink, kept in every look
- * because the map under it stays light in every look, as the other light
- * islands keep their words (4.46:1 on the map's paper, 3.36:1 on its water).
- * Brand gold is never drawn on the map: 1.98:1 on its paper.
+ * The selected pin's ring: the light look's gold ink. It is drawn inside a white halo, which is what reaches 3:1 against
+ * the dark map's ground (and against the light map's paper and water); the gold ink alone is 4.46:1 on the paper and
+ * 3.36:1 on its water. Brand gold is never drawn on the light map: 1.98:1 on its paper.
  */
 export const PIN_RING = '#866a1e'
