@@ -11,6 +11,8 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { safeHtml } from '@/lib/safeHtml'
+import { FEATURES } from '@/lib/features'
+import { NotFoundPage } from '@/pages/NotFoundPage'
 
 /**
  * The post's own words, from the editor's HTML: paragraphs apart, headings
@@ -71,6 +73,8 @@ export function NewsPostPage() {
     return () => { cancelled = true }
   }, [slug])
 
+  // With orgNews off the association's own posts have no pages: the server answers 404 for each, and the address reads as any other missing page.
+  if (missing && !FEATURES.orgNews) return <NotFoundPage />
   if (missing) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16 text-center">

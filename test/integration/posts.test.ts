@@ -1,5 +1,5 @@
 // test/integration/posts.test.ts — LCA news posts written in the admin panel.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke, resetHarness } from './harness'
 import { seedAdmin, seedMember } from './factories'
@@ -12,6 +12,9 @@ import {
   onRequestPatch as adminPatch,
 } from '../../functions/api/admin/posts/[id]'
 import { onRequestPost as imageUpload } from '../../functions/api/admin/posts/[id]/image'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 beforeEach(resetHarness)
 

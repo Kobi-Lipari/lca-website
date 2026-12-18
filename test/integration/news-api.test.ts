@@ -3,12 +3,15 @@
 // Recent tournaments (at most three finished LCA events, newest first, each with
 // the link to the event's own results page) and From the clubs. Every title,
 // club and name here is made up.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { onRequestGet } from '../../functions/api/news'
 import { seedClub } from './factories'
 import { invoke, resetHarness } from './harness'
 import { clearEvents, clearPosts, seedFinishedEvent, seedPost } from './helpers/news'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads the feed with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 interface Feed {
   news: Array<{ id: string }>

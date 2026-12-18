@@ -44,6 +44,9 @@ import { SEARCH_READ_LIMIT, answerSearch, readSearchRows, searchCacheKey, search
 import { seedAdmin, seedClub, seedMember, seedTournament, seedTournamentDirector } from './factories'
 import { expectContract, flushWaitUntil, invoke, resetHarness } from './harness'
 
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
+
 /** Noon on Sunday, November 1, 2026 in Louisiana. */
 const NOON = '2026-11-01T18:00:00.000Z'
 /** The address every request of the harness is made on. */

@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // newLook and newNav are on since decision 117; held off here, so this file keeps testing the look with newLook off.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+  return { ...real, FEATURES: { ...real.FEATURES, orgNews: true, newLook: false, newNav: false } }
 })
 
 const api = vi.hoisted(() => ({ getPosts: vi.fn() }))

@@ -168,8 +168,8 @@ describe('playwright.config.ts as Playwright loads it', () => {
     expect(servers).toHaveLength(2)
 
     const [on, off] = servers
-    expect(on.command).toContain('pages dev dist-a11y-on')
-    expect(off.command).toContain('pages dev dist-a11y-off')
+    expect(on.command).toMatch(/pages dev \S*dist-a11y-on /)
+    expect(off.command).toMatch(/pages dev \S*dist-a11y-off /)
     const port = (cmd: string) => cmd.match(/--port (\d+)/)?.[1]
     const inspector = (cmd: string) => cmd.match(/--inspector-port (\d+)/)?.[1]
     expect(port(on.command as string)).not.toBe(port(off.command as string))
@@ -184,8 +184,8 @@ describe('playwright.config.ts as Playwright loads it', () => {
     // Two servers on one SQLite file locked each other out now and then
     // ("database is locked: SQLITE_BUSY"), so each has a folder of its own.
     const persist = (cmd: string) => cmd.match(/--persist-to (\S+)/)?.[1]
-    expect(persist(on.command as string)).toBe('.wrangler/a11y/on')
-    expect(persist(off.command as string)).toBe('.wrangler/a11y/off')
+    expect(persist(on.command as string)).toMatch(/(^|\/)\.wrangler\/a11y\/on$/)
+    expect(persist(off.command as string)).toMatch(/(^|\/)\.wrangler\/a11y\/off$/)
     for (const server of servers) {
       const command = server.command as string
       expect(command.match(/--persist-to /g)).toHaveLength(1)
