@@ -57,4 +57,4 @@ export const SPONSORS_ON = true
  * 404 before anything else, nothing reads a row and every page draws its built-in picture. test/unit/site-settings-switch.test.ts
  * holds the two equal.
  */
-export const SITE_PHOTOS_ON = false
+export const SITE_PHOTOS_ON = true

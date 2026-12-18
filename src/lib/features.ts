@@ -673,7 +673,7 @@ const DECLARED = {
    * test/unit/site-settings-switch.test.ts holds the two equal. Needs siteSettings. No migration: a place is a row of
    * site_settings.
    */
-  sitePhotos: false,
+  sitePhotos: true,
 
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
