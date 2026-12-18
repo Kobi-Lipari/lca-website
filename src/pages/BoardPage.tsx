@@ -262,6 +262,9 @@ const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encode
  */
 const PEOPLE_GRID = 'grid gap-4 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2'
 
+/** The same with the President's card first and across the row: the cards after it pair up, so it is an even last card that runs the full width. */
+const PEOPLE_GRID_AFTER_WIDE = 'grid gap-4 sm:grid-cols-2 sm:[&>li:last-child:nth-child(even)]:col-span-2'
+
 /** The photo's box on a card, 72 pixels square for every card, the same for a photo, the initials and an open seat. */
 const TILE_PHOTO = 'size-[72px] flex-shrink-0 rounded-md'
 
@@ -313,7 +316,7 @@ function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
   const first = people.filter(isPresident)
   const ordered = [...first, ...people.filter((p) => !first.includes(p))]
   return (
-    <ul className={PEOPLE_GRID}>
+    <ul className={first.length > 0 ? PEOPLE_GRID_AFTER_WIDE : PEOPLE_GRID}>
       {ordered.map((p) => <OfficerTile key={p.key} person={p} wide={first.length > 0 && p === first[0]} />)}
     </ul>
   )

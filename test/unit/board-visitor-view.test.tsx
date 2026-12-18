@@ -122,7 +122,10 @@ describe('the Board page for a visitor', () => {
     await draw()
     const officer = screen.getByText('Player Three').closest('li')!
     const rep = screen.getByText('Player Five').closest('li')!
-    expect(rep.parentElement!.className).toBe(officer.parentElement!.className)
+    // The same grid; only the rule for a last card running the full row differs, as the President's card before the others counts as one.
+    expect(rep.parentElement!.className.split(' ').slice(0, 3)).toEqual(officer.parentElement!.className.split(' ').slice(0, 3))
+    expect(officer.parentElement!.className).toContain('nth-child(even)')
+    expect(rep.parentElement!.className).toContain('nth-child(odd)')
     expect(roleBefore('Player Five').className).toBe(roleBefore('Player Three').className)
     expect(screen.getByText('Player Five').className).toBe(screen.getByText('Player Three').className)
     expect(within(rep).getByText('Typed for the seat.').className).toBe(within(officer).getByText('Rated since 2009.').className)

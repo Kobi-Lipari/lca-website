@@ -32,7 +32,7 @@ export interface DrawnToday {
 export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
   'about visitor newLook off': { length: 5955, sha256: '034e6d589fa14a88733fd1f86bdb53416bbc9894a90caa793b7c89e50e3223fc' },
   'about admin newLook off': { length: 5955, sha256: '034e6d589fa14a88733fd1f86bdb53416bbc9894a90caa793b7c89e50e3223fc' },
-  'board visitor newLook off': { length: 11332, sha256: '536ca3042a1eee4cf38545651e813faf959c33027c207938f2e42fff83ffcac9' },
+  'board visitor newLook off': { length: 11333, sha256: '07a97f8c74092a4ee341c75ac1e93274ecd3605cb35e01cbc0942dc08623388e' },
   'board admin newLook off': { length: 22676, sha256: 'e09330fbb58746835581d0574a29d3d834675fd8ca50952aa6804a8298a82953' },
   'bylaws visitor newLook off': { length: 6658, sha256: '01b877e4fb043617024a5bb193b914d6023ddee5b90bf5838d320a9f68d3787b' },
   'bylaws admin newLook off': { length: 11961, sha256: 'df4b1a31fb4b39aee68aae8eb43376449f77beca749a0df51af3da8193388d9b' },
@@ -44,7 +44,7 @@ export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
   'champions admin newLook off': { length: 14435, sha256: '7f22f732fc337db10a0f4c33cd6347feb1b7565780186d38be663c325b51dee3' },
   'about visitor newLook on': { length: 6205, sha256: '25293dad8b7f090f7f4b7bbede11f6b44a9f133a3481f5a88d7df040cb73640a' },
   'about admin newLook on': { length: 6205, sha256: '25293dad8b7f090f7f4b7bbede11f6b44a9f133a3481f5a88d7df040cb73640a' },
-  'board visitor newLook on': { length: 11332, sha256: '536ca3042a1eee4cf38545651e813faf959c33027c207938f2e42fff83ffcac9' },
+  'board visitor newLook on': { length: 11333, sha256: '07a97f8c74092a4ee341c75ac1e93274ecd3605cb35e01cbc0942dc08623388e' },
   'board admin newLook on': { length: 22676, sha256: 'e09330fbb58746835581d0574a29d3d834675fd8ca50952aa6804a8298a82953' },
   'bylaws visitor newLook on': { length: 6658, sha256: '01b877e4fb043617024a5bb193b914d6023ddee5b90bf5838d320a9f68d3787b' },
   'bylaws admin newLook on': { length: 11961, sha256: 'df4b1a31fb4b39aee68aae8eb43376449f77beca749a0df51af3da8193388d9b' },
