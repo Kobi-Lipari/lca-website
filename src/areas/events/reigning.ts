@@ -2,7 +2,7 @@
 //
 // The reigning champions of each state title, for the headline cards of the
 // champions page and of the Champions tab (WS14).
-import type { ApiChampion } from './api'
+import type { ApiChampion, ApiChampionshipEvent } from './api'
 import { groupByPerson, personSlug, type ChampionEntry } from './champions'
 
 /** One title's reigning champion(s): the latest year's winners, each with their entry on the state list. */
@@ -30,3 +30,12 @@ export function reigningOf(champions: readonly ApiChampion[], stateEntries: read
 
 /** The state entries of a list of rows, for reigningOf. */
 export const stateEntriesOf = (champions: ApiChampion[]): ChampionEntry[] => groupByPerson(champions, 'state')
+
+/**
+ * The soonest championship that has not ended, from the page's own list of them (soonest first), or null where none is
+ * listed. An event still marked upcoming whose last day has gone by is not "next".
+ */
+export function nextChampionship(upcoming: readonly ApiChampionshipEvent[], now: Date = new Date()): ApiChampionshipEvent | null {
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  return upcoming.find((t) => (t.end_date ?? t.date).slice(0, 10) >= today) ?? null
+}

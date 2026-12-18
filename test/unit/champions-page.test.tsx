@@ -18,7 +18,7 @@
 // - Inside the heritage layout, under the new look, the entries are drawn
 //   the same.
 // - Nothing warns in the console.
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiChampion, ApiChampionshipEvent } from '@/lib/api'
@@ -106,7 +106,7 @@ async function draw(champions: ApiChampion[], inLayout = false) {
       </MemoryRouter>,
     )
   })
-  await screen.findAllByText('Winner of a year')
+  await screen.findAllByRole('tab')
   await settle()
 }
 
@@ -205,7 +205,10 @@ describe('the reigning champion\'s card', () => {
     const name = nameIn(card())
     expect(name.textContent).toBe('Player One')
     expect(name.children).toHaveLength(0)
-    expect(name.nextElementSibling).toBeNull()
+    // Under the name, with one title: that it is the first, and no list of years.
+    const facts = name.nextElementSibling!
+    expect(facts.tagName).toBe('DL')
+    expect(seen(facts)).toBe('TitlesFirst title')
   })
 })
 
@@ -241,12 +244,15 @@ describe('the two lists as tabs, by decade (decision 119)', () => {
     expect(document.getElementById('scholastic-champions')!.hidden).toBe(false)
   })
 
-  it('groups each list by the decade of the latest win, newest first, with a row of decades to jump to', async () => {
+  it('groups each list by the decade of the latest win, newest first, with one menu to jump to a decade', async () => {
     await draw(MANY)
     const panel = document.getElementById('state-champions')!
     expect([...panel.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['2020s', '1970s'])
-    const decades = within(panel).getByRole('navigation', { name: 'State champions by decade' })
-    expect(within(decades).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#state-2020s', '#state-1970s'])
+    const menu = within(panel).getByRole('combobox', { name: 'Jump to a decade' })
+    expect(within(menu).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([['', 'Choose a decade'], ['2020', '2020s'], ['1970', '1970s']])
+    // The old year menu and the row of decade chips are gone: one menu is the only way to jump by decade.
+    expect(within(panel).queryByRole('combobox', { name: 'Winner of a year' })).toBeNull()
+    expect(within(panel).queryByRole('navigation', { name: 'State champions by decade' })).toBeNull()
   })
 
   it('says a single title by its year alone, with no line that repeats it', async () => {
@@ -255,62 +261,27 @@ describe('the two lists as tabs, by decade (decision 119)', () => {
   })
 })
 
-describe('the row of decades, one line that scrolls sideways (spot-check, Friday, December 11, 2026)', () => {
-  /** Twelve champions, one a decade from the 2020s back to the 1910s, so the row has more decades than a phone shows. */
+describe('the "Jump to a decade" menu (spot-check, Friday, December 18, 2026)', () => {
+  /** Twelve champions, one a decade from the 2020s back to the 1910s. */
   const CENTURY: ApiChampion[] = Array.from({ length: 12 }, (_, i) => win(2025 - i * 10, `Player ${i + 1}`))
 
-  /** Gives the row the widths a narrow screen would, scrolled to left, and tells it so. */
-  async function narrow(row: HTMLElement, left: number) {
-    Object.defineProperty(row, 'clientWidth', { configurable: true, value: 300 })
-    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 900 })
-    row.scrollLeft = left
-    await act(async () => { row.dispatchEvent(new Event('scroll')) })
-  }
-
-  it('keeps every decade on one line in a row that scrolls sideways, with no wrap', async () => {
+  it('lists every decade newest first, and takes the page to the one chosen, then goes back to its first row', async () => {
     await draw(CENTURY)
-    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
-    const row = nav.querySelector<HTMLElement>('[data-more-after]')!
-    expect(row.className).toContain('overflow-x-auto')
-    expect(row.className).not.toContain('flex-wrap')
-    const links = within(nav).getAllByRole('link')
-    expect(links.map((a) => a.textContent)).toEqual(['2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s', '1940s', '1930s', '1920s', '1910s'])
-    for (const link of links) expect(link.className).toMatch(/\bshrink-0\b.*\bwhitespace-nowrap\b/)
+    const menu = screen.getByRole('combobox', { name: 'Jump to a decade' }) as HTMLSelectElement
+    expect(within(menu).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a decade', '2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s', '1940s', '1930s', '1920s', '1910s'])
+    const heading = document.getElementById('state-1910s')!
+    heading.scrollIntoView = vi.fn()
+    await act(async () => { fireEvent.change(menu, { target: { value: '1910' } }) })
+    expect(heading.scrollIntoView).toHaveBeenCalled()
+    expect(document.activeElement).toBe(heading)
+    expect(menu.value).toBe('')
   })
 
-  it('shows an arrow toward each side that has more decades, which scrolls the row and takes no Tab stop of its own', async () => {
+  it('is 44 pixels tall at least and has no menu where the list has one decade', async () => {
     await draw(CENTURY)
-    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
-    const row = nav.querySelector<HTMLElement>('[data-more-after]')!
-    expect(within(nav).queryAllByRole('button')).toEqual([])
-
-    await narrow(row, 0)
-    expect(row.dataset.moreBefore).toBe('false')
-    expect(row.dataset.moreAfter).toBe('true')
-    const older = within(nav).getByRole('button', { name: 'Scroll to older decades' })
-    expect(older.tabIndex).toBe(-1)
-    expect(within(nav).queryByRole('button', { name: 'Scroll to newer decades' })).toBeNull()
-
-    const scrollBy = vi.fn()
-    row.scrollBy = scrollBy as unknown as typeof row.scrollBy
-    await act(async () => older.click())
-    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 204 }))
-
-    await narrow(row, 300)
-    expect(within(nav).getByRole('button', { name: 'Scroll to newer decades' }).tabIndex).toBe(-1)
-    expect(within(nav).getByRole('button', { name: 'Scroll to older decades' })).toBeTruthy()
-
-    await narrow(row, 600)
-    expect(within(nav).queryByRole('button', { name: 'Scroll to older decades' })).toBeNull()
-  })
-
-  it('brings a decade into view when the keyboard reaches it', async () => {
-    await draw(CENTURY)
-    const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
-    const last = within(nav).getByRole('link', { name: '1910s' })
-    const into = vi.fn()
-    last.scrollIntoView = into
-    await act(async () => last.focus())
-    expect(into).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+    expect(screen.getByRole('combobox', { name: 'Jump to a decade' }).className).toContain('h-11')
+    cleanup()
+    await draw(PLAIN)
+    expect(screen.queryByRole('combobox', { name: 'Jump to a decade' })).toBeNull()
   })
 })
