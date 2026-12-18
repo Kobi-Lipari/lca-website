@@ -780,6 +780,17 @@ const DECLARED = {
    * Create account as the cards' buttons do). Site only: no server constant.
    */
   membershipChooser: false,
+
+  /**
+   * One event row on Home, Tournaments and Scholastic (design review item R3, work list entry W24): the date tile with the
+   * month on top and the days of a range on one line, the name with text tags ("Run by LCA", "Scholastic", "Blitz"), one line
+   * with the town and who runs it, and one action at the right. A partner event's action is an outline "Register" button with an
+   * outside arrow that says it opens the organizer's site in a new tab; an LCA event's is the gold button. The colored dot and its
+   * legend go. Dates are written one way ("Sat, Jan 16", "Sat, Jan 16 to Mon, Jan 18, 2027"). Draws the lighter homepage's
+   * list, the live Tournaments list, the built Tournaments list (newTournaments) and both Scholastic pages. Off until checked on
+   * a preview. Site only: no server constant.
+   */
+  eventRow: false,
 } as const
 
 /** The name of one switch. */
