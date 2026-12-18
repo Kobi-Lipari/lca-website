@@ -50,6 +50,7 @@ import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { useDock } from '@/components/layout/dockParts'
 import { HOME_NAME, MENU_BUTTON, useClosedOnPageChange, useHeaderHeight, useOnDemandPart } from '@/components/layout/headerParts'
+import { useAuth } from '@/contexts/auth-context'
 import { useReflowFallback } from '@/hooks/useWideScreen'
 import { SearchTrigger } from '@/components/layout/SearchTrigger'
 import { currentTab, navEntry, navLabel, searchOn, sectionFor } from '@/lib/nav'
@@ -66,6 +67,7 @@ const NO_BAR: RefObject<HTMLElement | null> = { current: null }
 
 export function MobileAppBar() {
   const dock = useDock()
+  const auth = useAuth()
   const location = useLocation()
   const headerRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
@@ -81,7 +83,7 @@ export function MobileAppBar() {
   const tabBar = dock?.tabBar ?? false
   const menuButton = !tabBar || menuHeld
   // The section the Menu tab stands for, beside the tab bar.
-  const section = tabBar && currentTab(location.pathname) === 'menu' ? sectionFor(location.pathname) : null
+  const section = tabBar && currentTab(location.pathname, !auth.loading && !!auth.user) === 'menu' ? sectionFor(location.pathname) : null
 
   useHeaderHeight(reflow ? NO_BAR : headerRef)
   useClosedOnPageChange(ownSheet)

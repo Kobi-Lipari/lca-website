@@ -37,7 +37,7 @@ describe('the tucked masthead build', () => {
   it('is a build of its own, the a11y-on build\'s switches and mastheadTucked, footerColophon and donatePresets, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_MASTHEAD_VARIANT.flags).toBe(`${on.flags},mastheadTucked,footerColophon,donatePresets`)
-    expect(A11Y_ALL_VARIANTS.at(-1)).toBe(A11Y_MASTHEAD_VARIANT)
+    expect(A11Y_ALL_VARIANTS.at(-2)).toBe(A11Y_MASTHEAD_VARIANT)
   })
 
   it('has its own folder, port, inspector port and database, shared with no other build', () => {

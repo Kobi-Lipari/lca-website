@@ -453,7 +453,7 @@ describe('the footer and the trust line', () => {
   it('has four columns of entries by id, adding Calendar, Results and Suggest a club only while they are live', () => {
     const columns = (features: Features) => footerColumns(features).map((c) => [c.title, labels(c.links)])
     expect(columns(ALL_OFF)).toEqual([
-      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner']],
+      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
       ['Governance', ['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
@@ -461,8 +461,8 @@ describe('the footer and the trust line', () => {
     ])
     for (const features of [ALL_OFF, ALL_ON]) expect(footerColumns(features).flatMap((c) => c.links), 'no Donate in a column').not.toContain('donate')
     const play = (features: Features) => labels(footerColumns(features)[0].links)
-    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Calendar'])
-    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Results'])
+    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Calendar'])
+    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Results'])
     expect(labels(footerColumns(withOn('newClubs'))[1].links)).toEqual(['Clubs', 'Club map', 'List or update your club', 'Suggest a club', 'News', 'LCA on Facebook ↗'])
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })
@@ -594,22 +594,25 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('groups its rows, Governance and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them under Follow LCA (decision 123)', () => {
+  it('groups its rows, Governance and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and Become a sponsor under it while becomeSponsor is on, and LCA on Facebook below them under Follow LCA (decision 123)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
       [null, ['Governance', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
-      ['Support LCA', ['Donate']],
+      ['Support LCA', ['Donate', 'Become a sponsor']],
     ])
     expect(menu.rows).toEqual(menu.groups.flatMap((g) => g.rows))
-    expect(menu.rows.at(-1)).toBe('donate')
+    expect(menu.rows.at(-1)).toBe('becomeSponsor')
+    // Become a sponsor waits for its switch; without it the group is Donate alone, as before.
+    expect(aboutMenu(ALL_OFF).groups.find((g) => g.title === 'Support LCA')!.rows).toEqual(['donate'])
+    expect(aboutMenu(ALL_OFF).rows.at(-1)).toBe('donate')
     expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
     expect(ABOUT_FOOTER_TITLE).toBe('Follow LCA')
     // No page the governance pages' side tabs reach is a row of its own: About LCA, State champions and Annual meeting (decision 123).
     for (const id of ['aboutLca', 'stateChampions', 'annualMeeting'] as const) expect(menu.rows, id).not.toContain(id)
-    // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website help and Donate.
+    // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website help, Donate and Become a sponsor.
     expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
-    expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['scanner', 'websiteHelp', 'donate'])
+    expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['scanner', 'websiteHelp', 'donate', 'becomeSponsor'])
     // No governance page but the one row, and the other pages are the governance page's own side navigation (decision 121).
     for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(menu.rows).not.toContain(id)
   })
@@ -626,7 +629,8 @@ describe('the About menu and Donate', () => {
     // alone; the About menu's last row is Donate, its Support LCA group, as the bar holds none (decision 68).
     expect(FOOTER_BRAND_ACTIONS).toContain('donate')
     expect(footerColumns(ALL_OFF).flatMap((c) => c.links)).not.toContain('donate')
-    expect(aboutMenu().rows.at(-1)).toBe('donate')
+    expect(aboutMenu(ALL_OFF).rows.at(-1)).toBe('donate')
+    expect(aboutMenu().rows.slice(-2)).toEqual(['donate', 'becomeSponsor'])
   })
 })
 

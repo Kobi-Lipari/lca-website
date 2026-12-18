@@ -932,6 +932,8 @@ const ABOUT_ROWS = [
   ['Contact', '/contact'],
   ['Website help', '/support'],
 ] as const
+/** The row under Donate, in the Support LCA group, while becomeSponsor is on (W05): a link to the Become a sponsor page. */
+const SPONSOR_ROW = ['Become a sponsor', '/sponsor'] as const
 /** The About menu's group headings, in order. */
 const ABOUT_GROUPS = ['Get in Touch', 'Support LCA', 'Follow LCA'] as const
 /** The About menu's last row, in its own group under Follow LCA: the association's Facebook page, in a new tab. */
@@ -1164,7 +1166,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its seven rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1189,9 +1191,9 @@ test.describe('the new desktop header with the chrome on', () => {
       expect(await about.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'))
       const rows = await rowsOf(panel)
       // The rows in their groups, every one a link, then Donate, the Support LCA group's one row, a button that opens the donation dialog.
-      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null], [...FACEBOOK_ROW]])
+      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null], [...SPONSOR_ROW], [...FACEBOOK_ROW]])
       expect(rows.filter((r) => r.kind !== 'a').map((r) => r.words), `${scheme}: Donate the one button among the rows`).toEqual([NEW_NAMES.donate])
-      expect(rows.at(-2), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
+      expect(rows.at(-3), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
       // The panel's box: 272 pixels, its right edge on the button's, inside the window, every row a 44 pixel target.
       const box = await panel.evaluate((el) => {
         const r = el.getBoundingClientRect()
@@ -1289,9 +1291,12 @@ test.describe('the new desktop header with the chrome on', () => {
     await expect(about, 'Esc gives the focus back to About').toBeFocused()
     await page.keyboard.press('ArrowUp')
     await expect(last, 'ArrowUp opens it on its last row').toBeFocused()
-    // The row above the Facebook row is Donate, the Support LCA group's one: About, then ArrowUp twice.
+    // The row above the Facebook row is Become a sponsor (W05) and the one above that Donate, the Support LCA group's two: About, then ArrowUp thrice.
     await page.keyboard.press('ArrowUp')
-    await expect(panel.getByRole('button', { name: NEW_NAMES.donate }), 'a second ArrowUp reaches Donate').toBeFocused()
+    await expect(panel.getByRole('link', { name: SPONSOR_ROW[0], exact: true }), 'a second ArrowUp reaches Become a sponsor').toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(panel.getByRole('button', { name: NEW_NAMES.donate }), 'a third ArrowUp reaches Donate').toBeFocused()
+    await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
     await expect(last).toBeFocused()
     await page.keyboard.press('Tab')
@@ -1314,8 +1319,8 @@ test.describe('the new desktop header with the chrome on', () => {
       const panel = aboutPanel(page)
       await expect(panel).toBeVisible()
       const rows = await rowsOf(panel)
-      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate, FACEBOOK_ROW[0]])
-      expect(rows.at(-2)?.kind, at).toBe('button')
+      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate, SPONSOR_ROW[0], FACEBOOK_ROW[0]])
+      expect(rows.at(-3)?.kind, at).toBe('button')
       await expect(panel.getByRole('link', { name: FACEBOOK_ROW[0] })).toBeVisible()
       await panel.getByRole('button', { name: NEW_NAMES.donate }).click()
       const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
@@ -1483,7 +1488,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280: Donate, the About menu\'s Support LCA row and in no other place in the bar, reached by the keyboard with About and ArrowUp twice, opens today\'s donation dialog on Enter, drawn once, and Esc closes it with nothing sent and the focus back on About', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280: Donate, the About menu\'s Support LCA row and in no other place in the bar, reached by the keyboard with About and ArrowUp thrice, opens today\'s donation dialog on Enter, drawn once, and Esc closes it with nothing sent and the focus back on About', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s Donate')
     const sent: string[] = []
@@ -1495,7 +1500,8 @@ test.describe('the new desktop header with the chrome on', () => {
     await expect(siteHeader(page).getByRole('link', { name: NEW_NAMES.donate }), 'no Donate in the bar').toHaveCount(0)
     const about = aboutButton(page)
     await keyboardFocus(page, about)
-    // ArrowUp opens the menu on its last row, LCA on Facebook ↗; the row above it is Donate.
+    // ArrowUp opens the menu on its last row, LCA on Facebook ↗; the row above it is Become a sponsor, and the one above that is Donate.
+    await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
     const donate = aboutPanel(page).getByRole('button', { name: NEW_NAMES.donate })
@@ -1984,7 +1990,7 @@ const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Sug
 /** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
 const SHEET_TILES = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About LCA'] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
-const SHEET_MORE = ['Donate', 'Contact', 'Website help', 'LCA on Facebook']
+const SHEET_MORE = ['Donate', 'Become a sponsor', 'Contact', 'Website help', 'LCA on Facebook']
 
 /**
  * The control that opens the Menu sheet: the bordered Menu button of the
@@ -2519,7 +2525,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       }
       expect(rows.roles, 'the role rows and the Admin row the person holds').toEqual(person.myLcaMenuRows.slice(1, -1))
       expect(rows.more.at(-1)).toBe(NEW_NAMES.logOut)
-      expect(rows.more.slice(0, 4)).toEqual(SHEET_MORE)
+      expect(rows.more.slice(0, 5)).toEqual(SHEET_MORE)
       // The header shows no name, so the sheet shows none: the letters of the round mark alone, and never the email.
       const words = await sheet.evaluate((el) => el.textContent ?? '')
       expect(words).not.toContain(person.user!.email)
@@ -2990,7 +2996,7 @@ const EMAIL = 'LouisianaChess@gmail.com'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Glossary', '/glossary']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],

@@ -1047,8 +1047,9 @@ describe('the More card\'s links', () => {
   it('adds LCA on Instagram under LCA on Facebook while the instagram switch is on, in a new tab', () => {
     flags.instagram = true
     draw('/')
-    expect(cardRows('menu-sheet-more').slice(0, 5)).toEqual([
+    expect(cardRows('menu-sheet-more').slice(0, 6)).toEqual([
       'Donate',
+      'Become a sponsor',
       'Contact',
       'Website help',
       'LCA on Facebook (opens in a new tab)',
