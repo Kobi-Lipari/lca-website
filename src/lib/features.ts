@@ -694,6 +694,14 @@ const DECLARED = {
   sitePhotos: true,
 
   /**
+   * The Clubs directory on a wide screen (1024 pixels and up) with the page held to the same centered width as
+   * Tournaments, the map column sticky under the header and as tall as the window allows (at least 420 pixels), the list
+   * column 380 to 420 pixels wide, a club row's hover or focus lighting its pin, and a pin chosen on the map scrolling its
+   * row into view and moving the focus to it. Off, the page is as it was. Reads newClubs and newLook (clubPagesOn).
+   */
+  clubsStickyMap: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

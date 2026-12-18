@@ -44,6 +44,9 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 test.use({ reducedMotion: 'reduce' })
 
+/** Whether the clubs build has clubsStickyMap on (the build's own list of switches says so): the list column is then 380 to 420 pixels wide, not 460. */
+const STICKY_MAP = A11Y_CLUBS_VARIANT.flags.split(',').includes('clubsStickyMap')
+
 function onlyClubs(testInfo: TestInfo) {
   test.skip(testInfo.project.name !== A11Y_CLUBS_VARIANT.name, 'the directory is drawn on the clubs build alone')
 }
@@ -157,7 +160,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }] a
       const list = await page.getByRole('list', { name: 'Clubs, A to Z' }).boundingBox()
       const drawn = await map(page).boundingBox()
       if (size.width >= 1024) {
-        expect(Math.round(list!.width)).toBe(460)
+        if (STICKY_MAP) {
+          expect(Math.round(list!.width)).toBeGreaterThanOrEqual(380)
+          expect(Math.round(list!.width)).toBeLessThanOrEqual(420)
+        } else {
+          expect(Math.round(list!.width)).toBe(460)
+        }
         expect(drawn!.x).toBeGreaterThan(list!.x + list!.width)
       } else {
         // On a phone the list is in the sheet, which rises from the window's foot over the map (WS09 step 35).

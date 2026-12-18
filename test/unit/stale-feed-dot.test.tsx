@@ -27,6 +27,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 const { StaleFeedDot } = await import('@/components/StaleFeedDot')
 const { FacebookFeed } = await import('@/components/FacebookFeed')
 const { InstagramFeed } = await import('@/components/InstagramFeed')
+const { SocialFeed } = await import('@/components/SocialFeed')
 
 const SAVED = '2026-11-28 00:13:46'
 const NOTE = "Showing saved posts from Friday, November 27. The live feed isn't updating."
@@ -144,6 +145,28 @@ async function drawn(node: React.ReactNode) {
   render(node)
   await act(async () => {})
 }
+
+describe('the dot with words', () => {
+  it('carries its words beside the dot, and the words are the name of the button', () => {
+    render(<StaleFeedDot feed="facebook" cachedAt={SAVED} label="Facebook posts may be out of date" />)
+    const button = screen.getByRole('button', { name: 'Facebook posts may be out of date' })
+    expect(button.textContent).toBe('Facebook posts may be out of date')
+    expect(button.getAttribute('aria-label')).toBeNull()
+    expect(button.className).toContain('min-h-11')
+  })
+
+  it('is what the News page\'s feed draws beside its links while it shows saved posts, and nothing while the feed is live', async () => {
+    const posts = [{ id: 'fx-fb-1', message: 'A made-up post for tests: club night moves to Thursday this week, 7:00 PM.', createdAt: '2026-11-20T15:30:00Z', permalinkUrl: 'https://example.org/fb1', imageUrl: null }]
+    answers({ '/api/facebook-posts': { status: 200, body: { posts, stale: true, cachedAt: SAVED } } })
+    await drawn(<SocialFeed variant="full" limit={9} />)
+    expect(screen.getByRole('button', { name: 'Facebook posts may be out of date' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'This feed is not updating' })).toBeNull()
+    cleanup()
+    answers({ '/api/facebook-posts': { status: 200, body: { posts } } })
+    await drawn(<SocialFeed variant="full" limit={9} />)
+    expect(screen.queryByRole('button', { name: /out of date/ })).toBeNull()
+  })
+})
 
 describe('the feeds draw the dot only while they show saved posts, with the switch on', () => {
   it.each([

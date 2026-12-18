@@ -32,17 +32,19 @@ const { NewsPage } = await import('@/pages/NewsPage')
 const LONG = 'The fall scholastic championship drew more than two hundred players from across the state this weekend, with sections from kindergarten through high school. '.repeat(3).trim()
 
 const FACEBOOK = [
-  { id: 'fx-photo', message: 'Photos from club night at the library', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/photo', imageUrl: 'https://example.org/fb/photo.jpg', linkTitle: null, linkUrl: null },
-  { id: 'fx-album', message: 'Highlights from the state championship', createdAt: '2026-11-19T18:00:00+0000', permalinkUrl: 'https://example.org/fb/album', imageUrl: 'https://example.org/fb/a1.jpg', images: ['https://example.org/fb/a1.jpg', 'https://example.org/fb/a2.jpg', 'https://example.org/fb/a3.jpg'], linkTitle: null, linkUrl: null },
+  { id: 'fx-photo', message: 'Photos from club night at the library, where twenty players of every age and rating met over the boards', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/photo', imageUrl: 'https://example.org/fb/photo.jpg', linkTitle: null, linkUrl: null },
+  { id: 'fx-album', message: 'Highlights from the state championship, with three rounds of games from the open section and the scholastic room', createdAt: '2026-11-19T18:00:00+0000', permalinkUrl: 'https://example.org/fb/album', imageUrl: 'https://example.org/fb/a1.jpg', images: ['https://example.org/fb/a1.jpg', 'https://example.org/fb/a2.jpg', 'https://example.org/fb/a3.jpg'], linkTitle: null, linkUrl: null },
   { id: 'fx-video', message: '', createdAt: '2026-11-18T18:00:00+0000', permalinkUrl: 'https://example.org/fb/video', imageUrl: 'https://example.org/fb/video.jpg', video: true, linkTitle: null, linkUrl: null },
-  { id: 'fx-short', message: 'Club night moves to Thursday.', createdAt: '2026-11-17T18:00:00+0000', permalinkUrl: 'https://example.org/fb/short', imageUrl: null, linkTitle: null, linkUrl: null },
+  { id: 'fx-clip', message: 'Round five of the state championship, filmed from the main hall with a full replay of the last game', createdAt: '2026-11-17T20:00:00+0000', permalinkUrl: 'https://example.org/fb/clip', imageUrl: 'https://example.org/fb/clip.jpg', video: true, linkTitle: null, linkUrl: null },
+  { id: 'fx-thin', message: 'The fellas', createdAt: '2026-11-17T19:00:00+0000', permalinkUrl: 'https://example.org/fb/thin', imageUrl: 'https://example.org/fb/thin.jpg', linkTitle: null, linkUrl: null },
+  { id: 'fx-short', message: 'Club night moves to Thursday this week because the library is closed on Wednesday.', createdAt: '2026-11-17T18:00:00+0000', permalinkUrl: 'https://example.org/fb/short', imageUrl: null, linkTitle: null, linkUrl: null },
   { id: 'fx-long', message: LONG, createdAt: '2026-11-16T18:00:00+0000', permalinkUrl: 'https://example.org/fb/long', imageUrl: null, linkTitle: null, linkUrl: null },
-  { id: 'fx-link', message: 'Watch round five https://example.org/v', createdAt: '2026-11-15T18:00:00+0000', permalinkUrl: 'https://example.org/fb/link', imageUrl: null, linkTitle: 'Round five, live', linkUrl: 'https://www.example.org/v' },
+  { id: 'fx-link', message: 'Watch round five of the state championship live, with commentary from the board and a replay https://example.org/v', createdAt: '2026-11-15T18:00:00+0000', permalinkUrl: 'https://example.org/fb/link', imageUrl: null, linkTitle: 'Round five, live', linkUrl: 'https://www.example.org/v' },
   { id: 'fx-empty', message: 'https://example.org/nothing', createdAt: '2026-11-14T18:00:00+0000', permalinkUrl: 'https://example.org/fb/empty', imageUrl: null, linkTitle: 'This content isn\'t available right now', linkUrl: null },
 ]
 
 const INSTAGRAM = [
-  { id: 'fx-ig-1', caption: 'A made-up Instagram photo of the blitz finals', createdAt: '2026-11-21T18:00:00+0000', permalinkUrl: 'https://example.org/ig/1', imageUrl: 'https://example.org/ig/1.jpg', kind: 'image' },
+  { id: 'fx-ig-1', caption: 'A made-up Instagram photo of the blitz finals, taken just before the last round began on Sunday', createdAt: '2026-11-21T18:00:00+0000', permalinkUrl: 'https://example.org/ig/1', imageUrl: 'https://example.org/ig/1.jpg', kind: 'image' },
 ]
 
 type Answer = { status: number; body: unknown } | 'throw'
@@ -82,14 +84,14 @@ describe('the cards, by what each post has', () => {
     expect(album.querySelectorAll('img')).toHaveLength(3)
     expect(within(album).getByText('3 photos').className).toContain('sr-only')
 
-    const video = cardFor('https://example.org/fb/video')!
+    const video = cardFor('https://example.org/fb/clip')!
     expect(video.dataset.layout).toBe('photo')
     expect(within(video).getByText('Video').className).toContain('sr-only')
 
     const short = cardFor('https://example.org/fb/short')!
     expect(short.dataset.layout).toBe('text')
     expect(short.querySelector('img')).toBeNull()
-    expect(within(short).getByText('Club night moves to Thursday.').className).toContain('text-lg')
+    expect(within(short).getByText('Club night moves to Thursday this week because the library is closed on Wednesday.').className).toContain('text-lg')
     expect(within(short).queryByText(/Read more/)).toBeNull()
 
     const long = cardFor('https://example.org/fb/long')!
@@ -108,12 +110,25 @@ describe('the cards, by what each post has', () => {
     expect(cardFor('https://example.org/fb/empty')).toBeNull()
   })
 
+  it('draws no card for a post with fewer than 12 words of its own, and counts such posts in one line under the cards', async () => {
+    render(<SocialFeed variant="full" limit={9} />)
+    await waitFor(() => expect(cardFor('https://example.org/fb/photo')).not.toBeNull())
+    // A photo with a two word caption and a video with no words are not cards.
+    expect(cardFor('https://example.org/fb/thin')).toBeNull()
+    expect(cardFor('https://example.org/fb/video')).toBeNull()
+    const line = document.querySelector('[data-slot="thin-posts"]')!
+    expect(line.textContent).toBe('2 photo posts are on Facebook.')
+    // The line sits under the cards, before the link to the page.
+    const grid = document.querySelector('a[data-layout]')!.parentElement!
+    expect(grid.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('opens every card\'s post in a new tab, newest first', async () => {
     render(<SocialFeed variant="full" limit={9} />)
     await waitFor(() => expect(cardFor('https://example.org/fb/photo')).not.toBeNull())
     const cards = [...document.querySelectorAll<HTMLAnchorElement>('a[data-layout]')]
     expect(cards.map((a) => a.getAttribute('href'))).toEqual([
-      'https://example.org/fb/photo', 'https://example.org/fb/album', 'https://example.org/fb/video',
+      'https://example.org/fb/photo', 'https://example.org/fb/album', 'https://example.org/fb/clip',
       'https://example.org/fb/short', 'https://example.org/fb/long', 'https://example.org/fb/link',
     ])
     for (const a of cards) {

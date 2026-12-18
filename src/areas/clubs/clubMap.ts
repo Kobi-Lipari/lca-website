@@ -51,6 +51,39 @@ export const MAP_STYLES: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#8a90a0' }] },
 ]
 
+/**
+ * The same quiet map in the dark look: the colours of the site's own dark map (--map-* in src/index.css), deep navy
+ * water under slate land, the state's edge and its names in the gold the site uses on dark. Land and water stay dark
+ * enough that a white pin, circle or ring reaches 3:1 against every ground here, and the words reach 4.5:1 on the
+ * ground they sit on (test/unit/club-map-dark.test.ts).
+ */
+export const MAP_STYLES_DARK: google.maps.MapTypeStyle[] = [
+  { elementType: 'geometry', stylers: [{ color: '#1f2c4a' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#d3dbea' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#1f2c4a' }, { weight: 3 }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#1f2c4a' }] },
+  { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#243355' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0c1426' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#9fb2d4' }] },
+  { featureType: 'water', elementType: 'labels.text.stroke', stylers: [{ color: '#0c1426' }, { weight: 3 }] },
+  { featureType: 'road', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2b3c63' }, { visibility: 'simplified' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3a4d78' }, { weight: 0.8 }] },
+  { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#33456c' }] },
+  { featureType: 'road.local', stylers: [{ visibility: 'simplified' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#eef1f7' }] },
+  { featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{ color: '#d8bf6a' }, { weight: 1.6 }] },
+  { featureType: 'administrative.province', elementType: 'labels.text.fill', stylers: [{ color: '#d8bf6a' }] },
+  { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#8d9bbb' }] },
+]
+
+/** The style the map draws in: the dark one while the site is in dark mode. */
+export const mapStyles = (dark: boolean): google.maps.MapTypeStyle[] => (dark ? MAP_STYLES_DARK : MAP_STYLES)
+
 export const LOUISIANA_CENTER = { lat: 31.0, lng: -91.8 }
 /**
  * The area the whole-state view frames. Tuned by eye on the Clubs page:
