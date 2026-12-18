@@ -13,7 +13,7 @@
 //   date      a plain day with its weekday, "Saturday, December 12", with the year only when it is not this year
 //             or the next.
 import { LONG_MONTHS, LONG_WEEKDAYS, zonedParts } from '../format/date'
-import type { SocialPost, SocialSource } from './socialFeed'
+import { sourceName, type SocialPost, type SocialSource } from './socialFeed'
 
 /** A web address written without "https://": "facebook.com", "www.example.org/page". */
 const BARE_DOMAIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:\/\S*)?[.,;:!?)]*$/i
@@ -121,4 +121,35 @@ export function plainDay(createdAt: string, now: Date | number = Date.now()): st
 /** The small tag's words for a source, said to a screen reader; the tag itself shows the source's mark. */
 export function sourceTag(source: SocialSource): string {
   return source === 'facebook' ? 'Facebook' : 'Instagram'
+}
+
+// ── Posts with too few words to be a card ────────────────────────────────────────────────────────────────────────
+
+/** The fewest words of its own a post needs to be drawn as a card on the News page. */
+export const MIN_CARD_WORDS = 12
+
+/** The words of a post's own text, not counting a bare web address or the title of a link it shares. */
+export function wordCount(post: Pick<SocialPost, 'text'>): number {
+  const words = ownWords(post.text)
+  return words === '' ? 0 : words.split(/\s+/).length
+}
+
+/** Whether a post has too few words of its own to stand as a card: a photo with a caption of a few words, or a bare title. */
+export function isThin(post: Pick<SocialPost, 'text'>): boolean {
+  return wordCount(post) < MIN_CARD_WORDS
+}
+
+/** The posts to draw as cards and the posts that are left out of the cards, each in the order given. */
+export function splitThin<T extends Pick<SocialPost, 'text'>>(posts: readonly T[]): { cards: T[]; thin: T[] } {
+  return { cards: posts.filter((p) => !isThin(p)), thin: posts.filter(isThin) }
+}
+
+/** The one line under the cards that says how many posts are only on their own site: "2 photo posts are on Facebook." */
+export function thinLine(thin: ReadonlyArray<Pick<SocialPost, 'source' | 'images' | 'video'>>): string {
+  const n = thin.length
+  if (n === 0) return ''
+  const pictures = thin.every((p) => p.images.length > 0 || p.video)
+  const kind = `${pictures ? 'photo' : 'short'} ${n === 1 ? 'post' : 'posts'}`
+  const places = (['facebook', 'instagram'] as const).filter((s) => thin.some((p) => p.source === s)).map(sourceName)
+  return `${n} ${kind} ${n === 1 ? 'is' : 'are'} on ${places.join(' and ')}.`
 }

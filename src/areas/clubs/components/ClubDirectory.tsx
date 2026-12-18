@@ -76,6 +76,7 @@ import {
 import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
 import { PageHero } from '@/components/PageHero'
+import { FEATURES } from '@/lib/features'
 import { pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
@@ -149,8 +150,8 @@ const CLUBS_TRAIL = pageTrail('clubs')
  * The title strip: the page's one heading and the line under it, in the
  * site's navy page hero with its trail, as wide as the directory under it.
  */
-function TitleStrip({ line, className, dense }: { line: string; className?: string; dense?: boolean }) {
-  return <PageHero size="compact" wide dense={dense} title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} className={className} />
+function TitleStrip({ line, className, dense, wide = true }: { line: string; className?: string; dense?: boolean; wide?: boolean }) {
+  return <PageHero size="compact" wide={wide} dense={dense} title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} className={className} />
 }
 
 /**
@@ -243,6 +244,9 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const whyId = useId()
   const orderId = useId()
   const source = mapSource()
+  // clubsStickyMap: on a wide screen the page is held to Tournaments' centered width, the list column is 380 to 420 pixels, and the
+  // map column is sticky under the header and as tall as the window allows, never under 420 pixels.
+  const sticky = FEATURES.clubsStickyMap
   // The phone layout (WS09 step 35): below the wide layout's width, with a map to draw.
   const narrow = useNarrowScreen()
   const phone = narrow && source !== null && clubs.length > 0
@@ -331,7 +335,10 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
       raise()
       return
     }
-    cards.current.get(id)?.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' })
+    const card = cards.current.get(id)
+    // With clubsStickyMap the focus goes to the card's link as well, so a visitor who chose a pin is at its club.
+    if (sticky) card?.querySelector('a')?.focus({ preventScroll: true })
+    card?.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' })
   }
 
   /**
@@ -687,9 +694,9 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const wide = !phone && source !== null
   return (
     <div data-slot="club-directory" data-address={writeDirectoryAddress(address)}>
-      {!phone && <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} />}
-      <div className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6">
-        <div ref={layout} data-layout={phone ? 'phone' : undefined} className={wide ? 'grid grid-cols-1 gap-6 lg:grid-cols-[460px_minmax(0,1fr)]' : undefined}>
+      {!phone && <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} wide={!sticky} />}
+      <div className={cn('mx-auto px-4 py-6 sm:px-6', sticky ? 'max-w-6xl' : 'max-w-[1480px]')}>
+        <div ref={layout} data-layout={phone ? 'phone' : undefined} className={wide ? cn('grid grid-cols-1 gap-6', sticky ? 'lg:grid-cols-[minmax(380px,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[460px_minmax(0,1fr)]') : undefined}>
           {phone && <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} className={STRIP_IN_LAYOUT} dense />}
           <div className={phone ? undefined : 'min-w-0'}>
             <div ref={band} className={phone ? cn('min-w-0', CLEAR_OF_SHEET) : undefined}>{controls}</div>
@@ -713,8 +720,8 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
               className={phone ? cn('-mx-4 mt-3 min-w-0 scroll-mt-20 outline-none sm:-mx-6', CLEAR_OF_SHEET) : 'min-w-0 scroll-mt-20 outline-none'}
               style={phone ? { height: `calc(100dvh - var(--header-h, 0px) - var(--bottom-chrome-h, 0px) - ${LOW_HEIGHT})`, minHeight: '14rem' } : undefined}
             >
-              <div className={phone ? 'h-full' : 'lg:sticky lg:top-20'}>
-                <div className={phone ? 'h-full' : 'h-[420px] lg:h-[min(780px,calc(100vh-7rem))]'}>
+              <div className={phone ? 'h-full' : sticky ? 'lg:sticky lg:top-[calc(var(--header-h,4rem)+1rem)]' : 'lg:sticky lg:top-20'}>
+                <div className={phone ? 'h-full' : sticky ? 'h-[420px] lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-5rem))]' : 'h-[420px] lg:h-[min(780px,calc(100vh-7rem))]'}>
                   {theMap}
                 </div>
                 {!phone && <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>}

@@ -17,9 +17,9 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 const { SocialFeed } = await import('@/components/SocialFeed')
 
 const FACEBOOK = [
-  { id: 'a', message: 'Club night at the library', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/a', imageUrl: 'https://example.org/fb/a.jpg' },
+  { id: 'a', message: 'Club night at the library, where twenty players of every age and rating met over the boards', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/a', imageUrl: 'https://example.org/fb/a.jpg' },
   { id: 'b', message: '', createdAt: '2026-11-19T18:00:00+0000', permalinkUrl: 'https://example.org/fb/b', imageUrl: 'https://example.org/fb/b.jpg' },
-  { id: 'c', message: 'Highlights', createdAt: '2026-11-18T18:00:00+0000', permalinkUrl: 'https://example.org/fb/c', imageUrl: 'https://example.org/fb/c1.jpg', images: ['https://example.org/fb/c1.jpg', 'https://example.org/fb/c2.jpg'] },
+  { id: 'c', message: 'Highlights from the state championship, with three rounds of games from the open section and the scholastic room', createdAt: '2026-11-18T18:00:00+0000', permalinkUrl: 'https://example.org/fb/c', imageUrl: 'https://example.org/fb/c1.jpg', images: ['https://example.org/fb/c1.jpg', 'https://example.org/fb/c2.jpg'] },
 ]
 
 beforeEach(() => {
@@ -32,13 +32,13 @@ const card = (id: string) => document.querySelector(`a[href="https://example.org
 const img = (src: string) => document.querySelector(`img[src="${src}"]`) as HTMLImageElement
 
 describe('a picture that fails to load', () => {
-  it('leaves a text-only card in the full feed, drops a photo-only post, and keeps a gallery\'s other pictures', async () => {
+  it('leaves a text-only card in the full feed, draws no card for a photo with no words, and keeps a gallery\'s other pictures', async () => {
     render(<SocialFeed variant="full" limit={9} />)
     await waitFor(() => expect(card('a')).not.toBeNull())
-    expect(card('b')).not.toBeNull()
+    // A photo with no words is no card to begin with (it is counted in the line under the cards).
+    expect(card('b')).toBeNull()
 
     fireEvent.error(img('https://example.org/fb/a.jpg'))
-    fireEvent.error(img('https://example.org/fb/b.jpg'))
     fireEvent.error(img('https://example.org/fb/c1.jpg'))
 
     await waitFor(() => expect(card('a')!.dataset.layout).toBe('text'))

@@ -28,16 +28,17 @@
 import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   LOUISIANA_CENTER,
-  MAP_STYLES,
   clubLocation,
   directionsUrl,
   findPinByName,
   fitLouisiana,
   loadMapsScript,
+  mapStyles,
   type MapPoint,
   type PlacePoint,
 } from '@/areas/clubs/clubMap'
 import type { DirectoryMapProps } from '@/areas/clubs/directoryPins'
+import { useColorScheme } from '@/hooks/useColorScheme'
 import { LCA } from '@/lib/brand'
 import { escapeHtml } from '@domain/format/html'
 
@@ -180,6 +181,8 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
   const singleMarkerRef = useRef<google.maps.Marker | null>(null)
   const userMarkerRef = useRef<google.maps.Marker | null>(null)
   const [loaded, setLoaded] = useState(false)
+  // The map is drawn in the provider's dark style while the site is dark, and drawn again when Appearance changes.
+  const { dark } = useColorScheme()
 
   const isAll = props.mode === 'all'
   const height = props.height ?? (isAll ? 480 : 240)
@@ -222,7 +225,7 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
     mapObj.current = new g.Map(mapRef.current, {
       center: !isAll && singlePin ? { lat: singlePin.lat, lng: singlePin.lng } : LOUISIANA_CENTER,
       zoom: isAll ? 7 : 14,
-      styles: MAP_STYLES,
+      styles: mapStyles(dark),
       mapTypeControl: false,
       streetViewControl: false,
       fullscreenControl: isAll,
@@ -272,6 +275,14 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
   useEffect(() => {
     if (loaded) makeMap()
   }, [loaded])
+  // The style the map was last given, so only a change of look styles it again.
+  const styled = useRef<boolean | null>(null)
+  useEffect(() => {
+    const map = mapObj.current
+    if (!loaded || !map) return
+    if (styled.current !== null && styled.current !== dark) map.setOptions({ styles: mapStyles(dark) })
+    styled.current = dark
+  }, [dark, loaded])
 
   // Rebuild markers when the shown clubs change, and frame them all: when
   // the set of clubs or the frame changes, as before, reading the clubs of
@@ -415,7 +426,7 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
   if (props.mode === 'single' && !singlePin) return null
 
   return (
-    <div className="relative overflow-hidden rounded-xl border bg-[#f2efe6]" style={{ height }}>
+    <div className="relative overflow-hidden rounded-xl border bg-[#f2efe6]" style={dark ? { height, backgroundColor: 'var(--map-land)' } : { height }}>
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
       {props.mode === 'single' && singlePin && props.directions !== false && (
         <a
@@ -437,9 +448,16 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
         </button>
       )}
       {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-veil-on-light/30">
-          <p className="text-sm text-muted-on-light">Loading map...</p>
-        </div>
+        dark ? (
+          // The map's own land colour and name colour in dark mode (--map-* in src/index.css), 4.5:1 or better.
+          <div className="absolute inset-0 flex items-center justify-center">
+            <p className="text-sm" style={{ color: 'var(--map-town-name)' }}>Loading map...</p>
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-veil-on-light/30">
+            <p className="text-sm text-muted-on-light">Loading map...</p>
+          </div>
+        )
       )}
     </div>
   )
