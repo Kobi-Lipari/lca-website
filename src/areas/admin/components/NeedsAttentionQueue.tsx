@@ -49,7 +49,26 @@ export function NeedsAttentionQueue({ data, error }: Props) {
           {items.length === 0 ? (
             <p className="mt-6 rounded-lg border bg-card p-4 text-sm text-ink">The queue is empty.</p>
           ) : (
-            <Table label="Needs attention" className="mt-4">
+            <>
+            {/* Below 640 pixels each row is a card; from 640 the table stays. Both draw the same rows. */}
+            <ul aria-label="Needs attention" className="mt-4 flex flex-col gap-3 sm:hidden">
+              {shown.map((i) => (
+                <li key={`${i.kind}:${i.id}`} data-slot="queue-card" className="flex items-center gap-3 rounded-lg border bg-card p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-ink">{i.source}</span>
+                      <span className={cn(waitingIsAmber(i.since) ? 'font-medium text-warn-800' : 'text-ink-muted')}>{waitingWords(i.since)}</span>
+                    </p>
+                    <p className="mt-1 break-words font-bold text-ink">{i.title}</p>
+                    {i.detail && <p className="break-words text-sm text-ink-muted">{i.detail}</p>}
+                  </div>
+                  <Link to={i.href} className={cn('inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-md border px-4 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-focus', waitingIsAmber(i.since) ? 'border-brand-navy bg-brand-navy text-white' : 'bg-card text-ink')}>
+                    Open<span className="sr-only"> {i.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Table label="Needs attention" className="mt-4" containerClassName="hidden sm:block">
               <TableHeader>
                 <TableRow>
                   <TableHead>Source</TableHead>
@@ -76,6 +95,7 @@ export function NeedsAttentionQueue({ data, error }: Props) {
                 ))}
               </TableBody>
             </Table>
+            </>
           )}
         </>
       )}
