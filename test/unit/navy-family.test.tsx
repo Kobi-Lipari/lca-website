@@ -207,11 +207,11 @@ describe('the one footer, with navyFamily on', () => {
     expect(footer.querySelectorAll('[data-slot="lca-mark"]')).toHaveLength(0)
   })
 
-  it('draws the logo at 128 pixels on a phone', () => {
+  it('draws the logo at 64 pixels on a phone', () => {
     windowOf(390)
     const { container } = draw(<Footer />, '/')
     const logo = container.querySelector('[data-slot="footer-logo"] img')!
-    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['128', '128'])
+    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['64', '64'])
   })
 })
 

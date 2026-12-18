@@ -82,14 +82,26 @@ export function PageHero({
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
   const seal = FEATURES.pageHeaderSeal
+  // phoneHeaderCompact: below 640 px no plate, one line of words and tighter padding; from 640 px nothing changes.
+  const compact = seal && FEATURES.phoneHeaderCompact
   const focusable = headingRef ? { ref: headingRef, tabIndex: -1 } : {}
   return (
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div
         className={cn(
           wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
-          seal ? (dense ? 'pt-4' : size === 'compact' ? 'pt-6' : 'pt-8') : size === 'compact' ? 'pt-8' : 'pt-10',
-          children ? 'pb-0' : seal ? (dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8') : size === 'compact' ? 'pb-8' : 'pb-10',
+          seal
+            ? compact
+              ? cn('pt-3 sm:pt-8', dense ? 'sm:pt-4' : size === 'compact' && 'sm:pt-6')
+              : dense ? 'pt-4' : size === 'compact' ? 'pt-6' : 'pt-8'
+            : size === 'compact' ? 'pt-8' : 'pt-10',
+          children
+            ? 'pb-0'
+            : seal
+              ? compact
+                ? cn('pb-3.5 sm:pb-8', dense ? 'sm:pb-4' : size === 'compact' && 'sm:pb-6')
+                : dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8'
+              : size === 'compact' ? 'pb-8' : 'pb-10',
         )}
       >
         {backTo && !(seal && trail && trail.length > 1) && (
@@ -116,7 +128,8 @@ export function PageHero({
           className={cn(
             seal
               ? cn(
-                  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7',
+                  'grid items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7',
+                  compact ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[auto_minmax(0,1fr)]',
                   (eyebrow || backTo) && 'mt-2',
                 )
               : cn(
@@ -128,7 +141,7 @@ export function PageHero({
                 ),
           )}
         >
-          {seal && <div className="self-center"><PageSeal small={dense} /></div>}
+          {seal && <div className={cn('self-center', compact && 'hidden sm:block')}><PageSeal small={dense} /></div>}
           {/* With the seal, the trail, the title and the words under it are one
               column beside the plate from 640 pixels, centred on it, so the
               column stands about as tall as the plate. On a phone the column
@@ -161,7 +174,7 @@ export function PageHero({
             )}
           </div>
           {seal && subtitle && (
-            <p className="col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2">{subtitle}</p>
+            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')}>{subtitle}</p>
           )}
           {seal && meta && (
             <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
