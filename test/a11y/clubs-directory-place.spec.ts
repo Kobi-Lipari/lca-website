@@ -24,6 +24,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page, TestInfo } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 import { A11Y_CLUBS_VARIANT } from './global-setup'
+import { SHEET_GONE, SHEET_GONE_WHY } from './listFirst'
 
 /** The page's words, as src/areas/clubs/directoryWords.ts writes them (test/unit/place-field.test.tsx reads them from there). */
 const FIELD_LABEL = 'City, ZIP or club name'
@@ -296,6 +297,7 @@ test('the filters narrow the list and the pins together, live in the address and
 
 test('/clubs at 320 by 568 with the filters open and a place known does not scroll sideways, with nothing for axe', async ({ page }, testInfo) => {
   onlyClubs(testInfo)
+  test.skip(SHEET_GONE(320), SHEET_GONE_WHY)
   await page.setViewportSize({ width: 320, height: 568 })
   await openDirectory(page, '/clubs?near=70808')
   await expect(page.getByText('Near you: Baton Rouge 70808', { exact: true })).toBeVisible()

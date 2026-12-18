@@ -147,6 +147,22 @@ export function filtersButton(on: number): string {
   return on === 0 ? 'Filters' : `Filters · ${on} on`
 }
 
+/** How many filters are on: the region and each tick. */
+export function filtersOn(filters: { region: string | null; weekends: boolean; scholastic: boolean }): number {
+  return (filters.region === null ? 0 : 1) + (filters.weekends ? 1 : 0) + (filters.scholastic ? 1 : 0)
+}
+
+/** With clubsListFirst, on a phone: the menu's button ("A to Z · Filters", "Nearest · Filters · 2 on") and its sheet's title. */
+export function orderMenuButton(order: string, on: number): string {
+  return `${order} · ${filtersButton(on)}`
+}
+export const ORDER_MENU_TITLE = 'Order and filters'
+
+/** With clubsListFirst, on a phone: the two views' group and chips. */
+export const VIEW_LABEL = 'Show clubs as'
+export const LIST_VIEW = 'List'
+export const MAP_VIEW = 'Map'
+
 /** The panel's parts. */
 export const REGION = 'Region'
 export const OWN_WORD = 'Only clubs that say so themselves'

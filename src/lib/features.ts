@@ -713,12 +713,28 @@ const DECLARED = {
   clubsStickyMap: false,
 
   /**
+   * The Clubs directory on a phone (below 640 pixels) opening on the list: one row with the search field and Near me, one
+   * row with List and Map and, at the right, one menu for the order (A to Z, Nearest) and the filters. Map shows the map
+   * at full height with the same controls above it. The line "Press Near me, or type a place" shows only while Nearest is
+   * chosen and no place is set. Off, the phone keeps the map with the sheet along its foot. Reads newClubs and newLook
+   * (clubPagesOn). Site only, with no server constant.
+   */
+  clubsListFirst: false,
+
+  /**
    * The phone's tab bar with five tabs: Home, Tournaments, Clubs, Scholastic and Menu for someone signed out, and
    * My LCA in the place of Scholastic for someone signed in. Log in is then only the top button of the Menu sheet.
    * Each tab is a fifth of the width and at least 44 pixels tall. Off, the bar keeps its four tabs: Tournaments,
    * Clubs, Log in (My LCA once signed in) and Menu. It shows only when newNav and newLook are on as well. Site only.
    */
   tabBarHome: false,
+
+  /**
+   * The navy header's bar without the State champions link: Tournaments, Clubs, Scholastic, News, Membership and About,
+   * then Search. The page stays reachable from the footer, the About pages' side links and tabs, the Menu sheet and the
+   * Home champions band. Off, the bar lists Champions after News. Site only, with no server constant.
+   */
+  headerNoChampions: false,
 
   /**
    * The association's own news posts, the ones it writes on the site (Admin, News posts), shown to the public: on the News

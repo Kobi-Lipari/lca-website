@@ -38,6 +38,7 @@ import type { Page, TestInfo } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 import { SITE, dock, siteFooter } from './chrome'
 import { A11Y_CLUBS_VARIANT } from './global-setup'
+import { SHEET_GONE, SHEET_GONE_WHY } from './listFirst'
 
 /** The flag that asks the build for the stand-in map, as src/areas/clubs/directoryPins.ts names it. */
 const STAND_IN_FLAG = 'lcaMapStandIn'
@@ -254,6 +255,7 @@ test.describe('on a phone (WS09 step 35)', () => {
 
   test('Tab meets the field, Near me, the orders, Filters, Skip to the list, the pins in the list\'s order, then the sheet\'s button and the cards; Skip to the list moves the focus to the sheet', async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(390), SHEET_GONE_WHY)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page)
     await page.locator('body').click({ position: { x: 1, y: 1 } })
@@ -294,6 +296,7 @@ test.describe('on a phone (WS09 step 35)', () => {
 
   test('at 320 by 568, Tab from the field to Skip to the list keeps each control and the link clear of the low sheet', async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(320), SHEET_GONE_WHY)
     await page.setViewportSize({ width: 320, height: 568 })
     await openDirectory(page)
     await page.getByRole('textbox', { name: 'City, ZIP or club name' }).focus()
@@ -314,6 +317,7 @@ test.describe('on a phone (WS09 step 35)', () => {
 
   test('the Filters sheet is named, keeps the focus inside it, and Escape and Done give it back to the Filters button', async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(390), SHEET_GONE_WHY)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page)
     const button = page.getByRole('button', { name: /^Filters/ })
@@ -368,6 +372,7 @@ test.describe('the phone\'s sheet (WS09 step 35)', () => {
 
   test('at 390: the map with the sheet low, its caption and first card; Show the list and Map move it; the dock is never covered', async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(390), SHEET_GONE_WHY)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page)
     await expect(map(page)).toBeVisible()
@@ -422,6 +427,7 @@ test.describe('the phone\'s sheet (WS09 step 35)', () => {
 
   test('at 390: a pin\'s press raises the sheet to its card, marks it and gives it the focus; the focus back on the map lowers it', async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(390), SHEET_GONE_WHY)
     await page.setViewportSize({ width: 390, height: 844 })
     await openDirectory(page)
     // The pins come in the list's order.
@@ -461,6 +467,7 @@ test.describe('the phone\'s sheet (WS09 step 35)', () => {
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }] as const) {
   test(`Not here? at ${size.width}: three tiles under the list, two leading to the forms they name and one sentence, naming no one`, async ({ page }, testInfo) => {
     onlyClubs(testInfo)
+    test.skip(SHEET_GONE(size.width), SHEET_GONE_WHY)
     await page.setViewportSize(size)
     await openDirectory(page)
     const tiles = page.getByRole('region', { name: 'Not here?' })
@@ -529,6 +536,7 @@ test.describe('two neighbouring towns at the whole state\'s view', () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     test(`at ${size.width}: their clubs join into one circle on the middle of their points, whose press draws each pin apart, the middle of each pin's box its own button`, async ({ page }, testInfo) => {
       onlyClubs(testInfo)
+      test.skip(SHEET_GONE(size.width), SHEET_GONE_WHY)
       await page.setViewportSize(size)
       await openDirectory(page, true, [...CLUBS, ...NEIGHBOURS])
       await expect(map(page)).toHaveAttribute('data-view', 'state')
