@@ -863,7 +863,7 @@ describe('the gold guard on the tree', () => {
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
       ...[19, 20, 26, 34, 35, 36, 37, 38, 39].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
-      ...[118, 135, 154].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
+      ...[126, 143, 162].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.

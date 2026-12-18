@@ -241,7 +241,7 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-white px-3 text-sm font-semibold text-ink focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-hairline bg-surface px-3 text-sm font-semibold text-ink focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
           >
             {count === null ? 'Show tournaments' : `Show ${countWords}`}
           </button>
