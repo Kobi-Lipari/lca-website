@@ -36,3 +36,7 @@ The work list asked for a new `tournamentsPhoneList` switch only if the built pa
 
 - Whether the Table view should stay reachable on a phone. The button is left off a phone's row (the work list names List, Calendar and Map), but an address that names it still draws the table.
 - Whether an opened row should also link to the event's own page on this site (for a partner event, the page the built page already has at /tournaments/p/ and the work list calls W35). The work list says one button, so a partner row's only button goes to the organizer's site, and the on-site page is not linked from a phone row.
+
+## One difference from the code
+
+The `filters` pictures were taken before the last small change: the "Show N tournaments" button was a plain white fill and is now the page surface color with a thin border (so it follows light and dark). Nothing else moved.
