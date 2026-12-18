@@ -1,0 +1,102 @@
+header-home-masthead-1280-light | Home masthead (larger header variant)
+footer-1280-light | Footer
+button-gold-1280-light | Gold button (header)
+button-gold-large-1280-light | Gold button with outside link icon (hero)
+button-navy-find-clubs-1280-light | Navy filled button
+button-outline-near-me-1280-light | Outline button with icon
+chips-hero-1280-light | Hero pill chips on photo
+card-door-1280-light | Home door card
+date-block-1280-light | FAILED TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 4000ms exceeded.
+Call log:
+event-row-home-1280-light | Home Coming up band: event rows and weekend panel
+search-field-hero-1280-light | Hero search field with button
+club-finder-line-1280-light | Find a club bar (home)
+champions-band-1280-light | Honor roll band
+membership-band-1280-light | Home membership band, price list
+trust-strip-1280-light | Trust strip
+appearance-control-1280-light | Appearance (light, dark, automatic) control in footer
+header-inner-bar-1280-light | Inner page navy header bar
+page-hero-standard-1280-light | placeholder
+filter-bar-tournaments-1280-light | Tournaments filter bar: search, filter chip, dropdowns, view toggle
+list-tournaments-1280-light | Tournament list with legend and rows
+calendar-1280-light | Month calendar
+page-hero-eyebrow-1280-light | Page header with Since 1915 eyebrow and seal
+side-menu-governance-1280-light | Governance side menu
+card-cta-navy-1280-light | Navy call to action card with gold button and outline button
+card-tier-primary-1280-light | Membership tier card, primary
+card-tier-family-1280-light | Membership tier card with Household badge
+card-benefit-1280-light | Benefit card
+controls-clubs-1280-light | Clubs search, order toggle, filters
+club-row-1280-light | Club list row
+club-row-nosched-1280-light | Club row with Schedule not listed
+map-clubs-1280-light | Club map
+club-page-header-1280-light | Club page header
+club-actions-1280-light | Club title block actions and tabs
+heading-leftbar-1280-light | Left bar section heading (club page)
+form-contact-1280-light | Contact form (fields, select, textarea, button)
+form-register-1280-light | Create account form
+form-suggest-club-1280-light | Suggest a club form
+accordion-faq-1280-light | FAQ accordion
+card-event-row-scholastic-1280-light | Scholastic events rows with outline Details buttons
+tabs-champions-1280-light | Tabs, search, year select, decade chips
+card-reigning-champion-1280-light | Reigning champion card
+list-minutes-1280-light | Minutes page main area
+bylaws-top-1280-light | Bylaws main (top part only)
+card-news-1280-light | News card (Facebook item)
+chips-search-popular-1280-light | Search page popular place chips
+join-picker-1280-light | Join: pick a membership
+join-adult-1280-light | Join as Adult
+form-login-1280-light | Log in page body
+card-sponsor-level-1280-light | Sponsor level card
+glossary-top-1280-light | Glossary main (top)
+header-home-masthead-1280-dark | Home masthead (larger header variant)
+footer-1280-dark | Footer
+button-gold-1280-dark | Gold button (header)
+button-gold-large-1280-dark | Gold button with outside link icon (hero)
+button-navy-find-clubs-1280-dark | Navy filled button
+button-outline-near-me-1280-dark | Outline button with icon
+chips-hero-1280-dark | Hero pill chips on photo
+card-door-1280-dark | Home door card
+date-block-1280-dark | FAILED TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 4000ms exceeded.
+Call log:
+event-row-home-1280-dark | Home Coming up band: event rows and weekend panel
+search-field-hero-1280-dark | Hero search field with button
+club-finder-line-1280-dark | Find a club bar (home)
+champions-band-1280-dark | Honor roll band
+membership-band-1280-dark | Home membership band, price list
+trust-strip-1280-dark | Trust strip
+appearance-control-1280-dark | Appearance (light, dark, automatic) control in footer
+header-inner-bar-1280-dark | Inner page navy header bar
+page-hero-standard-1280-dark | placeholder
+filter-bar-tournaments-1280-dark | Tournaments filter bar: search, filter chip, dropdowns, view toggle
+list-tournaments-1280-dark | Tournament list with legend and rows
+calendar-1280-dark | Month calendar
+page-hero-eyebrow-1280-dark | Page header with Since 1915 eyebrow and seal
+side-menu-governance-1280-dark | Governance side menu
+card-cta-navy-1280-dark | Navy call to action card with gold button and outline button
+card-tier-primary-1280-dark | Membership tier card, primary
+card-tier-family-1280-dark | Membership tier card with Household badge
+card-benefit-1280-dark | Benefit card
+controls-clubs-1280-dark | Clubs search, order toggle, filters
+club-row-1280-dark | Club list row
+club-row-nosched-1280-dark | Club row with Schedule not listed
+map-clubs-1280-dark | Club map
+club-page-header-1280-dark | Club page header
+club-actions-1280-dark | Club title block actions and tabs
+heading-leftbar-1280-dark | Left bar section heading (club page)
+form-contact-1280-dark | Contact form (fields, select, textarea, button)
+form-register-1280-dark | Create account form
+form-suggest-club-1280-dark | Suggest a club form
+accordion-faq-1280-dark | FAQ accordion
+card-event-row-scholastic-1280-dark | Scholastic events rows with outline Details buttons
+tabs-champions-1280-dark | Tabs, search, year select, decade chips
+card-reigning-champion-1280-dark | Reigning champion card
+list-minutes-1280-dark | Minutes page main area
+bylaws-top-1280-dark | Bylaws main (top part only)
+card-news-1280-dark | News card (Facebook item)
+chips-search-popular-1280-dark | Search page popular place chips
+join-picker-1280-dark | Join: pick a membership
+join-adult-1280-dark | Join as Adult
+form-login-1280-dark | Log in page body
+card-sponsor-level-1280-dark | Sponsor level card
+glossary-top-1280-dark | Glossary main (top)

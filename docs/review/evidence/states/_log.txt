@@ -1,0 +1,80 @@
+donate-dialog-1280-light | Donate dialog open from the footer button
+tournaments-empty-1280-light | Tournaments search with no match
+search-no-results-1280-light | Search with no result
+clubs-empty-1280-light | Clubs search with a place that does not exist
+error-club-not-found-1280-light | Missing club address
+error-tournament-not-found-1280-light | Missing tournament address
+error-news-not-found-1280-light | Missing news post address
+contact-form-errors-1280-light | Contact form submitted empty
+login-form-errors-1280-light | Log in submitted empty
+register-form-errors-1280-light | Create account submitted empty
+focus-1-skip-link-1280-light | First Tab on Home (skip link)
+focus-5-1280-light | Fifth Tab stop on Home
+focus-form-field-1280-light | Keyboard focus in the contact form
+hover-button-gold-1280-light | Hover on the gold Join LCA button (cropped)
+hover-link-1280-light | Hover on a text link (cropped)
+hover-nav-1280-light | Hover on a main navigation link (cropped, top of page)
+menu-about-1280-light | About menu open (desktop)
+about-menu 1280-light | FAILED: TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('butt
+tournaments-selected-1280-light | A tournament selected (details panel)
+tournaments-map-view-1280-light | Map view of the Tournaments page
+tournaments-filter-open-1280-light | Type filter open
+donate-dialog-390-light | Donate dialog open from the footer button
+tournaments-empty-390-light | Tournaments search with no match
+search-no-results-390-light | Search with no result
+clubs-empty-390-light | Clubs search with a place that does not exist
+error-club-not-found-390-light | Missing club address
+error-tournament-not-found-390-light | Missing tournament address
+error-news-not-found-390-light | Missing news post address
+contact-form-errors-390-light | Contact form submitted empty
+login-form-errors-390-light | Log in submitted empty
+register-form-errors-390-light | Create account submitted empty
+focus-1-skip-link-390-light | First Tab on Home (skip link)
+focus-5-390-light | Fifth Tab stop on Home
+focus-form-field-390-light | Keyboard focus in the contact form
+mobile-home-top-390-light | Phone first screen with app bar and tab bar
+mobile-menu-sheet-390-light | Menu tab: sheet open
+mobile-clubs-top-390-light | Clubs on a phone, first screen
+mobile-tournaments-top-390-light | Tournaments on a phone, first screen
+donate-dialog-1280-dark | Donate dialog open from the footer button
+tournaments-empty-1280-dark | Tournaments search with no match
+search-no-results-1280-dark | Search with no result
+clubs-empty-1280-dark | Clubs search with a place that does not exist
+error-club-not-found-1280-dark | Missing club address
+error-tournament-not-found-1280-dark | Missing tournament address
+error-news-not-found-1280-dark | Missing news post address
+contact-form-errors-1280-dark | Contact form submitted empty
+login-form-errors-1280-dark | Log in submitted empty
+register-form-errors-1280-dark | Create account submitted empty
+focus-1-skip-link-1280-dark | First Tab on Home (skip link)
+focus-5-1280-dark | Fifth Tab stop on Home
+focus-form-field-1280-dark | Keyboard focus in the contact form
+hover-button-gold-1280-dark | Hover on the gold Join LCA button (cropped)
+hover-link-1280-dark | Hover on a text link (cropped)
+hover-nav-1280-dark | Hover on a main navigation link (cropped, top of page)
+menu-about-1280-dark | About menu open (desktop)
+about-menu 1280-dark | FAILED: TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('butt
+tournaments-selected-1280-dark | A tournament selected (details panel)
+tournaments-map-view-1280-dark | Map view of the Tournaments page
+tournaments-filter-open-1280-dark | Type filter open
+donate-dialog-390-dark | Donate dialog open from the footer button
+tournaments-empty-390-dark | Tournaments search with no match
+search-no-results-390-dark | Search with no result
+clubs-empty-390-dark | Clubs search with a place that does not exist
+error-club-not-found-390-dark | Missing club address
+error-tournament-not-found-390-dark | Missing tournament address
+error-news-not-found-390-dark | Missing news post address
+contact-form-errors-390-dark | Contact form submitted empty
+login-form-errors-390-dark | Log in submitted empty
+register-form-errors-390-dark | Create account submitted empty
+focus-1-skip-link-390-dark | First Tab on Home (skip link)
+focus-5-390-dark | Fifth Tab stop on Home
+focus-form-field-390-dark | Keyboard focus in the contact form
+mobile-home-top-390-dark | Phone first screen with app bar and tab bar
+mobile-menu-sheet-390-dark | Menu tab: sheet open
+mobile-clubs-top-390-dark | Clubs on a phone, first screen
+mobile-tournaments-top-390-dark | Tournaments on a phone, first screen

@@ -1,0 +1,4318 @@
+{
+ "home": {
+  "pageHeight": 4319,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 39,
+   "smallestAll": {
+    "w": 292,
+    "h": 36,
+    "tag": "input",
+    "label": "Search tournaments and clubs",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 292,
+    "h": 36,
+    "tag": "input",
+    "label": "Search tournaments and clubs",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 1,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 110,
+   "violations": 0,
+   "incompleteCount": 26,
+   "incompleteReasons": [
+    "bgImage/overlap",
+    "nonBmp"
+   ],
+   "incompleteSample": [
+    "Your next game",
+    "is closer than",
+    "you think.",
+    "#_r_2_"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 4.82,
+    "fg": "#866a1e",
+    "bg": "#f7f8fa",
+    "size": "9.0pt (12px)",
+    "weight": "bold",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "span[data-range=\"\"] > .tracking-wider.uppercase.font-bold"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 4.82,
+    "fg": "#866a1e",
+    "bg": "#f7f8fa",
+    "size": "9.0pt (12px)",
+    "weight": "bold",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "span[data-range=\"\"] > .tracking-wider.uppercase.font-bold"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 13.94,
+    "fg": "#1a2744",
+    "bg": "#f7f8fa",
+    "size": "18.0pt (24px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "#doors-heading"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.12,
+    "fg": "#866a1e",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".whitespace-nowrap.text-gold-ink[href$=\"tournaments\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 69,
+     "min": 5.12,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#866a1e"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 17,
+     "min": 9.97,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#f7f8fa",
+     "n": 16,
+     "min": 4.82,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#866a1e"
+    },
+    {
+     "bg": "#0d1322",
+     "n": 6,
+     "min": 12.69,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#cfd6e4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/",
+  "title": "Home | Louisiana Chess Association",
+  "h1": "Your next game is closer than you think.",
+  "shots": [
+   "home-390-light.webp"
+  ]
+ },
+ "tournaments": {
+  "pageHeight": 2432,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 71,
+   "smallestAll": {
+    "w": 124.9,
+    "h": 18,
+    "tag": "a",
+    "label": "State champions \u2192",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 86,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "button[aria-label=\"When: Any date\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.78,
+    "fg": "#5b6478",
+    "bg": "#fcfcfd",
+    "size": "7.5pt (10px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".z-10.bg-muted\\/40.tracking-wider:nth-child(1)"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.66,
+    "fg": "#1a2744",
+    "bg": "#fdfefe",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": ".bg-muted\\/20 > h2"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "button[aria-label=\"When: Any date\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 47,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#fcfbf6",
+     "n": 5,
+     "min": 5.72,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 4,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#f1e9d2",
+     "n": 3,
+     "min": 12.22,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/tournaments",
+  "title": "Tournaments | Louisiana Chess Association",
+  "h1": "Tournaments",
+  "shots": [
+   "tournaments-390-light.webp"
+  ]
+ },
+ "tournaments-map": {
+  "pageHeight": 2890,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 45,
+   "smallestAll": {
+    "w": 124.9,
+    "h": 18,
+    "tag": "a",
+    "label": "State champions \u2192",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 77,
+   "violations": 0,
+   "incompleteCount": 14,
+   "incompleteReasons": [
+    "bgImage/overlap"
+   ],
+   "incompleteSample": [
+    "Tournament map",
+    "12 tournaments in 5 towns",
+    "MISSISSIPPI",
+    "Shreveport"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "button[aria-label=\"When: Any date\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "11.3pt (15px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.text-\\[15px\\].gap-2:nth-child(1)"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": ".break-inside-avoid.px-1\\.5.pb-2:nth-child(1) > .pb-1 > .flex-shrink-0.text-xs.text-muted-foreground"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "button[aria-label=\"When: Any date\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 47,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 4,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#28344f",
+     "n": 2,
+     "min": 5.57,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a9aeb9"
+    },
+    {
+     "bg": "#f8f5e9",
+     "n": 2,
+     "min": 13.56,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/tournaments?view=map",
+  "title": "Tournaments | Louisiana Chess Association",
+  "h1": "Tournaments",
+  "shots": [
+   "tournaments-map-390-light.webp"
+  ]
+ },
+ "tournaments-weekend": {
+  "pageHeight": 1935,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 61,
+   "smallestAll": {
+    "w": 124.9,
+    "h": 18,
+    "tag": "a",
+    "label": "State champions \u2192",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 49,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".bg-white\\/6"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "p[aria-live=\"polite\"]"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.66,
+    "fg": "#1a2744",
+    "bg": "#fdfefe",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": ".bg-muted\\/20 > .text-foreground"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.57,
+    "fg": "#a9aeb9",
+    "bg": "#28344f",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".bg-white\\/6"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 21,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 20,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#343b45",
+     "n": 2,
+     "min": 7.54,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#f0d07a"
+    },
+    {
+     "bg": "#313d57",
+     "n": 1,
+     "min": 10.84,
+     "minText": "",
+     "minFg": "#ffffff"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/tournaments?when=weekend",
+  "title": "Tournaments | Louisiana Chess Association",
+  "h1": "Tournaments",
+  "shots": [
+   "tournaments-weekend-390-light.webp"
+  ]
+ },
+ "tournament-event": {
+  "pageHeight": 964,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 17,
+   "smallestAll": {
+    "w": 181.9,
+    "h": 32,
+    "tag": "a",
+    "label": "Back to tournaments",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 181.9,
+    "h": 32,
+    "tag": "a",
+    "label": "Back to tournaments",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 1,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 23,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 9.97,
+    "fg": "#d1d4da",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".min-h-\\[26px\\]:nth-child(1) > span"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#1a2744",
+    "bg": "#ffffff",
+    "size": "18.0pt (24px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 15,
+     "min": 9.97,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 6,
+     "min": 14.81,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/tournaments/louisiana-pro-am-2027-03-13",
+  "title": "Tournament | Louisiana Chess Association",
+  "h1": "Tournament not found",
+  "shots": [
+   "tournament-event-390-light.webp"
+  ]
+ },
+ "clubs": {
+  "pageHeight": 1926,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content",
+   "Skip to the list"
+  ],
+  "tap": {
+   "count": 52,
+   "smallestAll": {
+    "w": 24,
+    "h": 24,
+    "tag": "button",
+    "label": "Help: City, ZIP or club name",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 24,
+    "h": 24,
+    "tag": "button",
+    "label": "Help: City, ZIP or club name",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 1,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 123,
+   "violations": 0,
+   "incompleteCount": 1,
+   "incompleteReasons": [
+    "bgImage/overlap"
+   ],
+   "incompleteSample": [
+    "Not here?"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "#_r_k_"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "#_r_k_"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "18.0pt (24px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "a[data-card=\"casa-de-ajedrez\"] > .line-clamp-1.text-muted-foreground.break-words"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 103,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/clubs",
+  "title": "Clubs | Louisiana Chess Association",
+  "h1": "Clubs",
+  "shots": [
+   "clubs-390-light.webp"
+  ]
+ },
+ "club-page": {
+  "pageHeight": 3574,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 44,
+   "smallestAll": {
+    "w": 28.1,
+    "h": 11,
+    "tag": "a",
+    "label": "Terms (opens in new tab)",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 28.1,
+    "h": 11,
+    "tag": "a",
+    "label": "Terms (opens in new tab)",
+    "inline": false
+   },
+   "under24NonInline": 2,
+   "under44NonInline": 6,
+   "inlineCount": 0,
+   "smallList": [
+    {
+     "w": 86.8,
+     "h": 14,
+     "tag": "button",
+     "label": "Keyboard shortcuts",
+     "inline": false
+    },
+    {
+     "w": 28.1,
+     "h": 11,
+     "tag": "a",
+     "label": "Terms (opens in new tab)",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 66,
+   "violations": 0,
+   "incompleteCount": 2,
+   "incompleteReasons": [
+    "bgImage/overlap"
+   ],
+   "incompleteSample": [
+    "Goodwood Library (EBRPL)",
+    "7711 Goodwood Blvd, Baton Rouge, LA 70806"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.58,
+    "fg": "#5b6478",
+    "bg": "#f7f8fa",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-ink-muted.mt-3"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.58,
+    "fg": "#5b6478",
+    "bg": "#f7f8fa",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-ink-muted.mt-3"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 13.94,
+    "fg": "#1a2744",
+    "bg": "#f7f8fa",
+    "size": "18.0pt (24px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "#when-and-where > .sm\\:px-6.mx-auto.max-w-6xl > .text-2xl.gap-2\\.5.tracking-tight > .\\[overflow-wrap\\:anywhere\\].min-w-0"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 34,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#f7f8fa",
+     "n": 7,
+     "min": 5.58,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#f0f0ee",
+     "n": 3,
+     "min": 18.4,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#000000"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/clubs/baton-rouge-chess-club",
+  "title": "Baton Rouge Chess Club | Louisiana Chess Association",
+  "h1": "Baton Rouge Chess Club",
+  "shots": [
+   "club-page-390-light.webp"
+  ]
+ },
+ "club-page-2": {
+  "pageHeight": 3246,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 43,
+   "smallestAll": {
+    "w": 28.1,
+    "h": 11,
+    "tag": "a",
+    "label": "Terms (opens in new tab)",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 28.1,
+    "h": 11,
+    "tag": "a",
+    "label": "Terms (opens in new tab)",
+    "inline": false
+   },
+   "under24NonInline": 2,
+   "under44NonInline": 6,
+   "inlineCount": 0,
+   "smallList": [
+    {
+     "w": 86.8,
+     "h": 14,
+     "tag": "button",
+     "label": "Keyboard shortcuts",
+     "inline": false
+    },
+    {
+     "w": 28.1,
+     "h": 11,
+     "tag": "a",
+     "label": "Terms (opens in new tab)",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 62,
+   "violations": 0,
+   "incompleteCount": 1,
+   "incompleteReasons": [
+    "bgImage/overlap"
+   ],
+   "incompleteSample": [
+    "When and where Casa de Ajedrez meets"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.27,
+    "fg": "#a3a9b4",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".col-span-full"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 6.27,
+    "fg": "#a3a9b4",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".col-span-full"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 32,
+     "min": 14.81,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#f7f8fa",
+     "n": 5,
+     "min": 13.94,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#f0f0ee",
+     "n": 3,
+     "min": 18.4,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#000000"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/clubs/casa-de-ajedrez",
+  "title": "Casa de Ajedrez | Louisiana Chess Association",
+  "h1": "Casa de Ajedrez",
+  "shots": [
+   "club-page-2-390-light.webp"
+  ]
+ },
+ "clubs-suggest": {
+  "pageHeight": 1681,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 26,
+   "smallestAll": {
+    "w": 24,
+    "h": 24,
+    "tag": "button",
+    "label": "Help: Suggest a club or start one",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 24,
+    "h": 24,
+    "tag": "button",
+    "label": "Help: Suggest a club or start one",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 1,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 37,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.38,
+    "fg": "#705718",
+    "bg": "#fbf7e9",
+    "size": "9.8pt (13px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Suggest a club",
+    "target": ".border-gold-ink > .rounded-sm.h-full[data-slot=\"filter-chip-toggle\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 9.97,
+    "fg": "#d1d4da",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "US Chess state affiliate",
+    "target": ".min-h-\\[26px\\]:nth-child(1) > span"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Suggest a club",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.38,
+    "fg": "#705718",
+    "bg": "#fbf7e9",
+    "size": "9.8pt (13px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Suggest a club",
+    "target": ".border-gold-ink > .rounded-sm.h-full[data-slot=\"filter-chip-toggle\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 9.97,
+     "minText": "Clubs",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 16,
+     "min": 14.81,
+     "minText": "I'd like to",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#fbf7e9",
+     "n": 1,
+     "min": 6.38,
+     "minText": "Suggest a club",
+     "minFg": "#705718"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/clubs/suggest",
+  "title": "Suggest a club | Louisiana Chess Association",
+  "h1": "Suggest a club",
+  "shots": [
+   "clubs-suggest-390-light.webp"
+  ]
+ },
+ "scholastic": {
+  "pageHeight": 3873,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 37,
+   "smallestAll": {
+    "w": 120,
+    "h": 18,
+    "tag": "a",
+    "label": "See memberships",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 120,
+    "h": 18,
+    "tag": "a",
+    "label": "See memberships",
+    "inline": false
+   },
+   "under24NonInline": 2,
+   "under44NonInline": 2,
+   "inlineCount": 3,
+   "smallList": [
+    {
+     "w": 120,
+     "h": 18,
+     "tag": "a",
+     "label": "See memberships",
+     "inline": false
+    },
+    {
+     "w": 109.9,
+     "h": 18,
+     "tag": "a",
+     "label": "Contact the LCA",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 82,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "#next-scholastic-h"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "aside > .mt-1"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "#next-scholastic-h"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": "a[href$=\"glossary#sanctioned\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 59,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/scholastic",
+  "title": "Scholastic | Louisiana Chess Association",
+  "h1": "Scholastic",
+  "shots": [
+   "scholastic-390-light.webp"
+  ]
+ },
+ "news": {
+  "pageHeight": 1968,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 23,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 42,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": ".uppercase"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 6.27,
+    "fg": "#a3a9b4",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".col-span-full"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": ".uppercase"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "8.3pt (11px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".group.overflow-hidden[data-layout=\"text\"]:nth-child(1) > .p-4.block > .text-\\[11px\\].text-ink-muted.gap-2 > .py-0\\.5.rounded-full[data-slot=\"source-tag\"] > span"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 22,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/news",
+  "title": "News | Louisiana Chess Association",
+  "h1": "News",
+  "shots": [
+   "news-390-light.webp"
+  ]
+ },
+ "news-post": {
+  "pageHeight": 1343,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 19,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 27,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11.px-3[data-variant=\"gold\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 7.95,
+    "fg": "#babec7",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-white\\/70.gap-3.text-sm > .gap-1\\.5"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".h-11.px-3[data-variant=\"gold\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 7.95,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#babec7"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 6,
+     "min": 14.81,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/news/lca-website-now-live",
+  "title": "LCA website now live at louisianachess.org | Louisiana Chess Association",
+  "h1": "LCA website now live at louisianachess.org",
+  "shots": [
+   "news-post-390-light.webp"
+  ]
+ },
+ "membership": {
+  "pageHeight": 3518,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 22,
+   "smallestAll": {
+    "w": 100.5,
+    "h": 18,
+    "tag": "a",
+    "label": "Log in to renew",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 67,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.24,
+    "fg": "#5b6478",
+    "bg": "#eef1f6",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Covers you and up to 3 children. Add your children",
+    "target": ".border-brand-navy\\/30 > .mt-2"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.24,
+    "fg": "#5b6478",
+    "bg": "#eef1f6",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Covers you and up to 3 children. Add your children",
+    "target": ".border-brand-navy\\/30 > .mt-2"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 13.08,
+    "fg": "#1a2744",
+    "bg": "#eef1f6",
+    "size": "15.0pt (20px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "LCA Family Membership",
+    "target": ".border-brand-navy\\/30 > .text-xl"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".px-3[data-variant=\"gold\"][href$=\"membership\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 37,
+     "min": 5.93,
+     "minText": "For players 18 and up.",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 22,
+     "min": 6.27,
+     "minText": "Join the Louisiana Chess Association and support c",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#eef1f6",
+     "n": 4,
+     "min": 5.24,
+     "minText": "Covers you and up to 3 children. Add your children",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#fdfdfd",
+     "n": 1,
+     "min": 14.56,
+     "minText": "Membership tiers",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/membership",
+  "title": "Membership | Louisiana Chess Association",
+  "h1": "Membership",
+  "shots": [
+   "membership-390-light.webp"
+  ]
+ },
+ "join": {
+  "pageHeight": 1304,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 22,
+   "smallestAll": {
+    "w": 20,
+    "h": 20,
+    "tag": "input",
+    "label": "",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 20,
+    "h": 20,
+    "tag": "input",
+    "label": "",
+    "inline": false
+   },
+   "under24NonInline": 4,
+   "under44NonInline": 4,
+   "inlineCount": 0,
+   "smallList": [
+    {
+     "w": 20,
+     "h": 20,
+     "tag": "input",
+     "label": "",
+     "inline": false
+    },
+    {
+     "w": 20,
+     "h": 20,
+     "tag": "input",
+     "label": "",
+     "inline": false
+    },
+    {
+     "w": 20,
+     "h": 20,
+     "tag": "input",
+     "label": "",
+     "inline": false
+    },
+    {
+     "w": 20,
+     "h": 20,
+     "tag": "input",
+     "label": "",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 32,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "For anyone 18 and up",
+    "target": "label:nth-child(2) > .min-w-0 > .text-ink-muted.text-sm.block"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "For anyone 18 and up",
+    "target": "label:nth-child(2) > .min-w-0 > .text-ink-muted.text-sm.block"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#1a2744",
+    "bg": "#ffffff",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Which membership?",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".gap-1\\.5.h-11.px-3"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 15,
+     "min": 9.97,
+     "minText": "US Chess state affiliate",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 14,
+     "min": 5.93,
+     "minText": "For anyone 18 and up",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/join",
+  "title": "Pick a membership | Louisiana Chess Association",
+  "h1": "Which membership?",
+  "shots": [
+   "join-390-light.webp"
+  ]
+ },
+ "join-adult": {
+  "pageHeight": 1276,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 20,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 33,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Membership",
+    "target": ".uppercase"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Membership",
+    "target": ".uppercase"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#1a2744",
+    "bg": "#ffffff",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Join as Adult",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".gap-1\\.5.h-11.px-3"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 15,
+     "min": 9.97,
+     "minText": "US Chess state affiliate",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 15,
+     "min": 5.93,
+     "minText": "Membership",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/join?tier=adult",
+  "title": "Join as Adult | Louisiana Chess Association",
+  "h1": "Join as Adult",
+  "shots": [
+   "join-adult-390-light.webp"
+  ]
+ },
+ "about": {
+  "pageHeight": 2163,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 24,
+   "smallestAll": {
+    "w": 91.7,
+    "h": 38,
+    "tag": "a",
+    "label": "Join LCA",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 91.7,
+    "h": 38,
+    "tag": "a",
+    "label": "Join LCA",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 2,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 46,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"board\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".space-y-8 > div:nth-child(1) > p"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"board\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 23,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 20,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/about",
+  "title": "About LCA | Louisiana Chess Association",
+  "h1": "About LCA",
+  "shots": [
+   "about-390-light.webp"
+  ]
+ },
+ "board": {
+  "pageHeight": 3683,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 35,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 82,
+   "violations": 0,
+   "incompleteCount": 4,
+   "incompleteReasons": [
+    "bgImage/overlap"
+   ],
+   "incompleteSample": [
+    "AJ",
+    "AL",
+    "DR",
+    "KL"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40.px-3\\.5:nth-child(1)"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "div:nth-child(2) > .mb-4.gap-2 > .text-xs.text-muted-foreground"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40.px-3\\.5:nth-child(1)"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 48,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 30,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 4,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/governance/board",
+  "title": "Board and regions | Louisiana Chess Association",
+  "h1": "Board and regions",
+  "shots": [
+   "board-390-light.webp"
+  ]
+ },
+ "bylaws": {
+  "pageHeight": 9823,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 31,
+   "smallestAll": {
+    "w": 102.8,
+    "h": 18,
+    "tag": "a",
+    "label": "LCA-sanctioned",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 107,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Board and regions",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"board\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "By-Laws of the Louisiana Chess Association (est. 2",
+    "target": "#bylaws > .mt-1.text-muted-foreground.text-sm"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Bylaws and rules",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Board and regions",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"board\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 85,
+     "min": 5.93,
+     "minText": "Board and regions",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "The LCA constitution, amendments, and tournament r",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/governance/bylaws",
+  "title": "Bylaws and rules | Louisiana Chess Association",
+  "h1": "Bylaws and rules",
+  "shots": [
+   "bylaws-390-light.webp"
+  ]
+ },
+ "minutes": {
+  "pageHeight": 3282,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 37,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 82,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".hover\\:border-ink\\/40.rounded-full[href$=\"bylaws\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 6.27,
+    "fg": "#a3a9b4",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".col-span-full"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".hover\\:border-ink\\/40.rounded-full[href$=\"bylaws\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 60,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/governance/minutes",
+  "title": "Minutes | Louisiana Chess Association",
+  "h1": "Minutes",
+  "shots": [
+   "minutes-390-light.webp"
+  ]
+ },
+ "meeting": {
+  "pageHeight": 1728,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 20,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 30,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"bylaws\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 6.27,
+    "fg": "#a3a9b4",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".col-span-full"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".border-border.hover\\:border-ink\\/40[href$=\"bylaws\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 20,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 8,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/meeting",
+  "title": "Annual meeting | Louisiana Chess Association",
+  "h1": "Annual meeting",
+  "shots": [
+   "meeting-390-light.webp"
+  ]
+ },
+ "champions": {
+  "pageHeight": 8067,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 39,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 217,
+   "violations": 0,
+   "incompleteCount": 1,
+   "incompleteReasons": [
+    "hidden"
+   ],
+   "incompleteSample": [
+    "#scholastic-year"
+   ],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".py-1\\.5.border-border[href$=\"about\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": "#state-champions > .max-w-3xl"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".py-1\\.5.border-border[href$=\"about\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 196,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/champions",
+  "title": "State champions | Louisiana Chess Association",
+  "h1": "State champions",
+  "shots": [
+   "champions-390-light.webp"
+  ]
+ },
+ "contact": {
+  "pageHeight": 2021,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 26,
+   "smallestAll": {
+    "w": 178.8,
+    "h": 18,
+    "tag": "a",
+    "label": "[email]",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 178.8,
+    "h": 18,
+    "tag": "a",
+    "label": "[email]",
+    "inline": false
+   },
+   "under24NonInline": 1,
+   "under44NonInline": 2,
+   "inlineCount": 1,
+   "smallList": [
+    {
+     "w": 178.8,
+     "h": 18,
+     "tag": "a",
+     "label": "[email]",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 45,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.text-xs"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.text-xs"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.hover\\:underline"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 24,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/contact",
+  "title": "Contact | Louisiana Chess Association",
+  "h1": "Contact",
+  "shots": [
+   "contact-390-light.webp"
+  ]
+ },
+ "contact-club": {
+  "pageHeight": 2021,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 26,
+   "smallestAll": {
+    "w": 178.8,
+    "h": 18,
+    "tag": "a",
+    "label": "[email]",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 178.8,
+    "h": 18,
+    "tag": "a",
+    "label": "[email]",
+    "inline": false
+   },
+   "under24NonInline": 1,
+   "under44NonInline": 2,
+   "inlineCount": 1,
+   "smallList": [
+    {
+     "w": 178.8,
+     "h": 18,
+     "tag": "a",
+     "label": "[email]",
+     "inline": false
+    }
+   ]
+  },
+  "contrast": {
+   "checked": 45,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.text-xs"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.0pt (12px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.text-xs"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "(text omitted: page lists people)",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "(text omitted: page lists people)",
+    "target": ".text-muted-foreground.hover\\:underline"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 24,
+     "min": 5.93,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "(text omitted: page lists people)",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/contact?subject=club",
+  "title": "Contact | Louisiana Chess Association",
+  "h1": "Contact",
+  "shots": [
+   "contact-club-390-light.webp"
+  ]
+ },
+ "support": {
+  "pageHeight": 1846,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 32,
+   "smallestAll": {
+    "w": 110,
+    "h": 18,
+    "tag": "a",
+    "label": "Forgot password",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 6,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 39,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "No login needed. If your answer is not here, write",
+    "target": ".mb-8 > .mt-1.text-muted-foreground"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "No login needed. If your answer is not here, write",
+    "target": ".mb-8 > .mt-1.text-muted-foreground"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Website help",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".px-3.border-transparent[data-variant=\"gold\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "Get help from the LCA team with your account, a me",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 18,
+     "min": 5.93,
+     "minText": "No login needed. If your answer is not here, write",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/support",
+  "title": "Website help | Louisiana Chess Association",
+  "h1": "Website help",
+  "shots": [
+   "support-390-light.webp"
+  ]
+ },
+ "glossary": {
+  "pageHeight": 2828,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 17,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 50,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "The games count toward an official US Chess rating",
+    "target": "#rated > dd"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "The games count toward an official US Chess rating",
+    "target": "#rated > dd"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Chess words",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 30,
+     "min": 5.93,
+     "minText": "The games count toward an official US Chess rating",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "The words you will see on tournament and club page",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/glossary",
+  "title": "Chess words | Louisiana Chess Association",
+  "h1": "Chess words",
+  "shots": [
+   "glossary-390-light.webp"
+  ]
+ },
+ "search": {
+  "pageHeight": 1357,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 24,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 33,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Search tournaments, clubs and news, or start with ",
+    "target": ".text-ink-muted"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Search tournaments, clubs and news, or start with ",
+    "target": ".text-ink-muted"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Search",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "Tournaments, clubs, news and more.",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 12,
+     "min": 5.93,
+     "minText": "Search tournaments, clubs and news, or start with ",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/search",
+  "title": "Search | Louisiana Chess Association",
+  "h1": "Search",
+  "shots": [
+   "search-390-light.webp"
+  ]
+ },
+ "search-results": {
+  "pageHeight": 1480,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 31,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 44,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "4 results",
+    "target": "div[role=\"status\"]"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "4 results",
+    "target": "div[role=\"status\"]"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "heading",
+    "text": "Clubs",
+    "target": "#search-g-clubs"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "9.8pt (13px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Club region",
+    "target": ".rounded-none.py-1\\.5[href$=\"clubs\"] > .flex-1.flex-col.min-w-0 > .text-ink-muted.truncate.text-\\[13px\\]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 22,
+     "min": 5.93,
+     "minText": "4 results",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "Tournaments, clubs, news and more.",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#fbf7e9",
+     "n": 1,
+     "min": 6.38,
+     "minText": "All",
+     "minFg": "#705718"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/search?q=baton%20rouge",
+  "title": "Search | Louisiana Chess Association",
+  "h1": "Search",
+  "shots": [
+   "search-results-390-light.webp"
+  ]
+ },
+ "sponsor": {
+  "pageHeight": 4316,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 18,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 63,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Chess builds focus, patience and problem solving. ",
+    "target": "section[aria-labelledby=\"sponsor-why\"] > .mt-3.text-muted-foreground.leading-relaxed"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Chess builds focus, patience and problem solving. ",
+    "target": "section[aria-labelledby=\"sponsor-why\"] > .mt-3.text-muted-foreground.leading-relaxed"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Become a sponsor",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11.px-3[data-size=\"default\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 42,
+     "min": 5.93,
+     "minText": "Chess builds focus, patience and problem solving. ",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "Help more people in Louisiana find a game.",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/sponsor",
+  "title": "Become a sponsor | Louisiana Chess Association",
+  "h1": "Become a sponsor",
+  "shots": [
+   "sponsor-390-light.webp"
+  ]
+ },
+ "login": {
+  "pageHeight": 1475,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 21,
+   "smallestAll": {
+    "w": 71.4,
+    "h": 18,
+    "tag": "a",
+    "label": "Create one",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 33,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Enter your email and password to sign in to your a",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Enter your email and password to sign in to your a",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Log in",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".justify-end > .bg-lca-gold.text-brand-navy.hover\\:bg-lca-gold\\/90"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "Access your LCA member account to register for tou",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 13,
+     "min": 5.93,
+     "minText": "Enter your email and password to sign in to your a",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/login",
+  "title": "Log in | Louisiana Chess Association",
+  "h1": "Log in",
+  "shots": [
+   "login-390-light.webp"
+  ]
+ },
+ "register": {
+  "pageHeight": 1937,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 28,
+   "smallestAll": {
+    "w": 39.6,
+    "h": 18,
+    "tag": "a",
+    "label": "Log in",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 142,
+    "h": 40,
+    "tag": "input",
+    "label": "",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 2,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 48,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Create your LCA account. You can add or purchase m",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Create your LCA account. You can add or purchase m",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Create account",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".justify-end > .bg-lca-gold.text-brand-navy.hover\\:bg-lca-gold\\/90"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 27,
+     "min": 5.93,
+     "minText": "Create your LCA account. You can add or purchase m",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "Join the Louisiana Chess Association to register f",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 2,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/register",
+  "title": "Create account | Louisiana Chess Association",
+  "h1": "Create account",
+  "shots": [
+   "register-390-light.webp"
+  ]
+ },
+ "forgot-password": {
+  "pageHeight": 1288,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 19,
+   "smallestAll": {
+    "w": 39.6,
+    "h": 18,
+    "tag": "a",
+    "label": "Log in",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 292,
+    "h": 32,
+    "tag": "button",
+    "label": "Send reset link",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 2,
+   "inlineCount": 1,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 30,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "A reset link is sent to your email address.",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "A reset link is sent to your email address.",
+    "target": ".space-y-1\\.5 > .text-muted-foreground.text-sm"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Forgot password",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 17,
+     "min": 9.97,
+     "minText": "Enter your email. A link to set or reset your pass",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 10,
+     "min": 5.93,
+     "minText": "A reset link is sent to your email address.",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/forgot-password",
+  "title": "Forgot password | Louisiana Chess Association",
+  "h1": "Forgot password",
+  "shots": [
+   "forgot-password-390-light.webp"
+  ]
+ },
+ "scanner": {
+  "pageHeight": 1738,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 19,
+   "smallestAll": {
+    "w": 115.3,
+    "h": 32,
+    "tag": "a",
+    "label": "Log in to scan",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 115.3,
+    "h": 32,
+    "tag": "a",
+    "label": "Log in to scan",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 2,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 42,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "The scanner is free with an LCA account. Log in, t",
+    "target": ".mt-2"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "The scanner is free with an LCA account. Log in, t",
+    "target": ".mt-2"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Scoresheet scanner",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 19,
+     "min": 6.27,
+     "minText": "Photograph a handwritten scoresheet and get the ga",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 16,
+     "min": 5.93,
+     "minText": "The scanner is free with an LCA account. Log in, t",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#f7f2e4",
+     "n": 4,
+     "min": 13.24,
+     "minText": "1",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/scanner",
+  "title": "Scoresheet scanner | Louisiana Chess Association",
+  "h1": "Scoresheet scanner",
+  "shots": [
+   "scanner-390-light.webp"
+  ]
+ },
+ "run-a-tournament": {
+  "pageHeight": 2118,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 22,
+   "smallestAll": {
+    "w": 99,
+    "h": 21,
+    "tag": "a",
+    "label": "contact form",
+    "inline": true
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 4,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 50,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Have these ready:",
+    "target": ".text-ink-muted"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 5.93,
+    "fg": "#5b6478",
+    "bg": "#ffffff",
+    "size": "12.0pt (16px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "Have these ready:",
+    "target": ".text-ink-muted"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 13.94,
+    "fg": "#1a2744",
+    "bg": "#f7f8fa",
+    "size": "15.0pt (20px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Directing an LCA event?",
+    "target": "#directors-heading"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11.px-3[href$=\"membership\"]"
+   },
+   "byBackground": [
+    {
+     "bg": "#ffffff",
+     "n": 27,
+     "min": 5.93,
+     "minText": "Have these ready:",
+     "minFg": "#5b6478"
+    },
+    {
+     "bg": "#1a2744",
+     "n": 18,
+     "min": 6.27,
+     "minText": "How to get your event on the LCA calendar, so play",
+     "minFg": "#a3a9b4"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#f7f8fa",
+     "n": 2,
+     "min": 13.94,
+     "minText": "Directing an LCA event?",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/run-a-tournament",
+  "title": "Run a tournament | Louisiana Chess Association",
+  "h1": "Run a tournament",
+  "shots": [
+   "run-a-tournament-390-light.webp"
+  ]
+ },
+ "notfound": {
+  "pageHeight": 1119,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 19,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 26,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 9.97,
+    "fg": "#d1d4da",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "US Chess state affiliate",
+    "target": ".min-h-\\[26px\\]:nth-child(1) > span"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Page not found",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 16,
+     "min": 9.97,
+     "minText": "US Chess state affiliate",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 7,
+     "min": 14.81,
+     "minText": "The page you asked for is not here. It may have mo",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/this-page-does-not-exist",
+  "title": "Page not found | Louisiana Chess Association",
+  "h1": "Page not found",
+  "shots": [
+   "notfound-390-light.webp"
+  ]
+ },
+ "give-address": {
+  "pageHeight": 1119,
+  "viewportWidth": 390,
+  "hscroll": false,
+  "scrollWidth": 390,
+  "theme": {
+   "dark": false,
+   "look": "new"
+  },
+  "hiddenSkip": [
+   "Skip to content"
+  ],
+  "tap": {
+   "count": 19,
+   "smallestAll": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "smallestNonInline": {
+    "w": 44,
+    "h": 44,
+    "tag": "a",
+    "label": "Search",
+    "inline": false
+   },
+   "under24NonInline": 0,
+   "under44NonInline": 0,
+   "inlineCount": 0,
+   "smallList": []
+  },
+  "contrast": {
+   "checked": 26,
+   "violations": 0,
+   "incompleteCount": 0,
+   "incompleteReasons": [],
+   "incompleteSample": [],
+   "lowestAll": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "lowestBody": {
+    "kind": "passes",
+    "ratio": 9.97,
+    "fg": "#d1d4da",
+    "bg": "#1a2744",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "body",
+    "text": "US Chess state affiliate",
+    "target": ".min-h-\\[26px\\]:nth-child(1) > span"
+   },
+   "lowestHeading": {
+    "kind": "passes",
+    "ratio": 14.81,
+    "fg": "#ffffff",
+    "bg": "#1a2744",
+    "size": "22.5pt (30px)",
+    "weight": "bold",
+    "cat": "heading",
+    "text": "Page not found",
+    "target": "h1"
+   },
+   "lowestUi": {
+    "kind": "passes",
+    "ratio": 6.51,
+    "fg": "#1a2744",
+    "bg": "#c8a94a",
+    "size": "10.5pt (14px)",
+    "weight": "normal",
+    "cat": "ui",
+    "text": "Join LCA",
+    "target": ".h-11"
+   },
+   "byBackground": [
+    {
+     "bg": "#1a2744",
+     "n": 16,
+     "min": 9.97,
+     "minText": "US Chess state affiliate",
+     "minFg": "#d1d4da"
+    },
+    {
+     "bg": "#ffffff",
+     "n": 7,
+     "min": 14.81,
+     "minText": "The page you asked for is not here. It may have mo",
+     "minFg": "#1a2744"
+    },
+    {
+     "bg": "#c8a94a",
+     "n": 3,
+     "min": 6.51,
+     "minText": "Join LCA",
+     "minFg": "#1a2744"
+    }
+   ],
+   "violationList": []
+  },
+  "status": 200,
+  "finalPath": "/give",
+  "title": "Page not found | Louisiana Chess Association",
+  "h1": "Page not found",
+  "shots": [
+   "give-address-390-light.webp"
+  ]
+ }
+}

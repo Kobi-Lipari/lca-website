@@ -1,0 +1,210 @@
+{
+ "home": {
+  "path": "/",
+  "finalUrl": "https://www.louisianachess.org/",
+  "scores": {
+   "performance": 89,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.5 s",
+   "LCP": "3.2 s",
+   "TBT": "120 ms",
+   "CLS": "0.002",
+   "SI": "2.5 s",
+   "TTI": "3.2 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.68",
+   "largest-contentful-paint: 0.72",
+   "max-potential-fid: 0.84",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "forced-reflow-insight: 0",
+   "image-delivery-insight: 0",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ },
+ "tournaments": {
+  "path": "/tournaments",
+  "finalUrl": "https://www.louisianachess.org/tournaments",
+  "scores": {
+   "performance": 86,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.4 s",
+   "LCP": "3.7 s",
+   "TBT": "60 ms",
+   "CLS": "0.001",
+   "SI": "2.4 s",
+   "TTI": "3.7 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.69",
+   "largest-contentful-paint: 0.59",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "image-delivery-insight: 0.5",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ },
+ "clubs": {
+  "path": "/clubs",
+  "finalUrl": "https://www.louisianachess.org/clubs",
+  "scores": {
+   "performance": 88,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.1 s",
+   "LCP": "3.6 s",
+   "TBT": "80 ms",
+   "CLS": "0",
+   "SI": "2.4 s",
+   "TTI": "3.6 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.8",
+   "largest-contentful-paint: 0.6",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "image-delivery-insight: 0.5",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ },
+ "membership": {
+  "path": "/membership",
+  "finalUrl": "https://www.louisianachess.org/membership",
+  "scores": {
+   "performance": 86,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.4 s",
+   "LCP": "3.6 s",
+   "TBT": "100 ms",
+   "CLS": "0",
+   "SI": "2.4 s",
+   "TTI": "3.6 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.7",
+   "largest-contentful-paint: 0.61",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "image-delivery-insight: 0.5",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ },
+ "join": {
+  "path": "/join",
+  "finalUrl": "https://www.louisianachess.org/join",
+  "scores": {
+   "performance": 89,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.2 s",
+   "LCP": "3.3 s",
+   "TBT": "90 ms",
+   "CLS": "0",
+   "SI": "2.2 s",
+   "TTI": "3.3 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.78",
+   "largest-contentful-paint: 0.69",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "image-delivery-insight: 0.5",
+   "lcp-discovery-insight: 0",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ },
+ "give-address": {
+  "path": "/give",
+  "finalUrl": "https://www.louisianachess.org/give",
+  "scores": {
+   "performance": 90,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 100
+  },
+  "runWarnings": [],
+  "form": "mobile",
+  "throttling": "simulate",
+  "version": "13.5.0",
+  "metrics": {
+   "FCP": "2.1 s",
+   "LCP": "3.3 s",
+   "TBT": "80 ms",
+   "CLS": "0",
+   "SI": "2.2 s",
+   "TTI": "3.3 s"
+  },
+  "failedAudits": [
+   "first-contentful-paint: 0.8",
+   "largest-contentful-paint: 0.7",
+   "label-content-name-mismatch: 0",
+   "unused-javascript: 0",
+   "inspector-issues: 0",
+   "cache-insight: 0.5",
+   "image-delivery-insight: 0.5",
+   "lcp-discovery-insight: 0",
+   "legacy-javascript-insight: 0.5",
+   "network-dependency-tree-insight: 0",
+   "render-blocking-insight: 0"
+  ]
+ }
+}
