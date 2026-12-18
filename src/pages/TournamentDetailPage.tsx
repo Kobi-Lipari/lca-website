@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2, Clock, MapPin, Trophy, Users, X, ChevronRight,
+  ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2, Clock, MapPin, Users, X, ChevronRight,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import { describeRules, effectiveRules, eligibilityProblem, gradeRangeText, need
 import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
 import { useNow } from '@/hooks/useNow'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
@@ -326,7 +326,7 @@ export function TournamentDetailPage() {
   const [reminderRefusal, setReminderRefusal] = useState<string | null>(null)
   const [togglingReminder, setTogglingReminder] = useState(false)
 
-  usePageTitle(tournament?.name ?? 'Tournament')
+  usePageTitle(tournament?.name ?? (notFound ? 'Tournament not found' : 'Tournament'))
 
   // Back from Stripe's page: the site asks Stripe about this person's unpaid
   // entries here before the event is read, so a paid entry shows as paid even
@@ -508,13 +508,13 @@ export function TournamentDetailPage() {
   )
 
   if (notFound || !tournament) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
-      <Trophy className="mx-auto size-12 text-muted-foreground" />
-      <h1 className="mt-4 text-2xl font-bold text-ink">Tournament not found</h1>
-      <Button asChild className="mt-6" variant="outline">
-        <Link to="/tournaments"><ArrowLeft className="size-4" /> Back to tournaments</Link>
-      </Button>
-    </div>
+    <NotFoundBody
+      title="Tournament not found"
+      line="The tournament you asked for is not here. It may have moved, or the address may have a typo."
+      back={{
+        to: '/tournaments', label: 'Back to tournaments',
+      }}
+    />
   )
 
   // ── Derived values ───────────────────────────────────────────────────────

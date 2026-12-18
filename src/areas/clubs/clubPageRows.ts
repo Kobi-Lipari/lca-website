@@ -82,10 +82,9 @@ export function newsDate(value: string): string | null {
 
 type Nearest = ClubPageResponse['nearest'][number]
 
-/** The heading over the nearest clubs: "Chess clubs near {city}", or "Chess clubs nearby" for a club with no city. */
-export function nearbyHeading(city: string | null | undefined): string {
-  const town = (city ?? '').trim()
-  return town ? `Chess clubs near ${town}` : 'Chess clubs nearby'
+/** The heading over the nearest clubs: "Clubs nearby". The club's own city is in the page's header, so it is not said again. */
+export function nearbyHeading(): string {
+  return 'Clubs nearby'
 }
 
 /**

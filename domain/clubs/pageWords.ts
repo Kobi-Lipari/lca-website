@@ -25,13 +25,26 @@ export function cityLine(city: string | null | undefined, region: string | null 
   return area ? `${place} · ${area}` : place
 }
 
-/** About's heading: "About {club}". */
-export function aboutHeading(name: string): string {
+/**
+ * About's heading: "About". The club's name is in the page's title right above, so the heading does not repeat it; each
+ * section's aria-label may still carry the name (aboutLabel).
+ */
+export function aboutHeading(): string {
+  return 'About'
+}
+
+/** When and where's heading: "When and where". */
+export function whenAndWhereHeading(): string {
+  return 'When and where'
+}
+
+/** What a screen reader calls the About section: the heading with the club's name. */
+export function aboutLabel(name: string): string {
   return `About ${name}`
 }
 
-/** When and where's heading: "When and where {club} meets". */
-export function whenAndWhereHeading(name: string): string {
+/** What a screen reader calls the When and where section: the heading with the club's name. */
+export function whenAndWhereLabel(name: string): string {
   return `When and where ${name} meets`
 }
 

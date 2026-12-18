@@ -110,7 +110,7 @@ const PAGES: readonly MatrixPage[] = [
   ].map((club) => ({
     route: `/clubs/${club.slug}`,
     looks: [LIGHT, DARK, LIVE, HERITAGE, HERITAGE_DARK],
-    drawn: (page: Page) => [heading(page, club.name), page.getByRole('heading', { level: 2, name: `About ${club.name}`, exact: true })],
+    drawn: (page: Page) => [heading(page, club.name), page.getByRole('heading', { level: 2, name: 'About', exact: true })],
   })),
 ]
 

@@ -39,7 +39,16 @@ export function UpcomingChampionships({ upcoming }: { upcoming: readonly ApiCham
   )
 }
 
-export function ReigningChampions({ reigning, onEvery }: { reigning: readonly Reigning[]; onEvery: (entry: ChampionEntry) => void }) {
+/** "2026, 2023, 2019": the years of a champion's titles, newest first, as the honor roll has them. */
+const yearsOfTitles = (entry: ChampionEntry) => entry.wins.map((w) => w.year).join(', ')
+
+/**
+ * The reigning champion cards. Each puts the photo at the card's left edge, 150 pixels wide (96 on a phone narrower than
+ * 360 pixels, so the name has room), and beside it the name, how many titles the person holds and the years of them, from
+ * the honor roll itself. With a `next` championship (the soonest one the page lists, shown on the first card, the main
+ * title's) a last row says when it is, with a link to it; with none the row is left out.
+ */
+export function ReigningChampions({ reigning, onEvery, next = null }: { reigning: readonly Reigning[]; onEvery: (entry: ChampionEntry) => void; next?: ApiChampionshipEvent | null }) {
   const hook = useHeritageHook()
   if (reigning.length === 0) return null
   return (
@@ -48,32 +57,41 @@ export function ReigningChampions({ reigning, onEvery }: { reigning: readonly Re
         <Crown className="size-5 text-gold-ink" aria-hidden="true" /> Reigning {reigning.length === 1 && reigning[0].holders.length === 1 ? 'champion' : 'champions'}
       </h2>
       <div className="space-y-4">
-        {reigning.map((r) => (
+        {reigning.map((r, cardIndex) => (
           <div key={r.title} data-heritage={hook('card')}
-            className="rounded-2xl border border-lca-gold/50 border-l-[6px] border-l-lca-gold bg-card p-5 shadow-md sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gold-ink-badge">{r.title} · {r.year}</p>
-            <div className={cn('mt-3 grid gap-6', r.holders.length > 1 && 'sm:grid-cols-2')}>
-              {r.holders.map(({ row, entry }) => (
-                <div key={row.id} className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            className="overflow-hidden rounded-2xl border border-lca-gold/50 border-l-[6px] border-l-lca-gold bg-card shadow-md">
+            <div className={cn('grid', r.holders.length > 1 && 'sm:grid-cols-2')}>
+              {r.holders.map(({ row, entry }, holderIndex) => (
+                <div key={row.id} className="flex min-w-0">
                   {entry?.photoUrl ? (
                     <ChampionPhoto url={entry.photoUrl} alt={row.champion} size="lead" width={160} height={208} eager
-                      className="h-52 w-40 shrink-0 rounded-xl border border-lca-gold/50 bg-muted object-cover shadow-sm" />
+                      className="w-24 shrink-0 self-stretch bg-muted object-cover min-[360px]:w-[150px]" />
                   ) : (
-                    <div aria-hidden="true" className="flex h-52 w-40 shrink-0 items-center justify-center rounded-xl border border-lca-gold/50 bg-muted">
+                    <div aria-hidden="true" className="flex w-24 shrink-0 items-center justify-center self-stretch bg-muted min-[360px]:w-[150px]">
                       <Trophy className="size-10 text-muted-foreground" />
                     </div>
                   )}
-                  <div className="min-w-0">
-                    <p className="text-3xl font-bold tracking-tight text-ink">
+                  <div className="min-w-0 flex-1 p-4 sm:p-5">
+                    {holderIndex === 0 && <p className="text-xs font-semibold uppercase tracking-wide text-gold-ink-badge">{r.title} · {r.year}</p>}
+                    <p className={cn('break-words text-3xl font-bold tracking-tight text-ink max-[400px]:text-2xl', holderIndex === 0 && 'mt-2')}>
                       {entry?.chessTitle && <ChessTitleShort title={entry.chessTitle} />}{row.champion}
                     </p>
                     {row.notes && !chessTitleOf(row.notes) && <p className="mt-1 text-sm text-muted-foreground">{row.notes}</p>}
-                    {entry && (entry.wins.length > 1 || r.holders.length > 1) && (
-                      <p className="mt-2 text-sm text-ink">
-                        {entry.wins.length > 1 && <>{entry.wins.length} state titles, the first in {entry.firstYear}.</>}
-                        {r.holders.length > 1 && <> Shared this year.</>}
-                      </p>
+                    {entry && (
+                      <dl data-slot="champion-titles" className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                        <div>
+                          <dt className="text-muted-foreground">Titles</dt>
+                          <dd className="font-semibold text-ink">{entry.wins.length > 1 ? entry.wins.length : 'First title'}</dd>
+                        </div>
+                        {entry.wins.length > 1 && (
+                          <div>
+                            <dt className="text-muted-foreground">Years</dt>
+                            <dd className="font-semibold tabular-nums text-ink">{yearsOfTitles(entry)}</dd>
+                          </div>
+                        )}
+                      </dl>
                     )}
+                    {r.holders.length > 1 && <p className="mt-2 text-sm text-ink">Shared this year.</p>}
                     {entry && entry.wins.length > 1 && (
                       <a href={`#${entry.anchor}`} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4"
                         onClick={(e) => { e.preventDefault(); onEvery(entry) }}>
@@ -84,6 +102,14 @@ export function ReigningChampions({ reigning, onEvery }: { reigning: readonly Re
                 </div>
               ))}
             </div>
+            {cardIndex === 0 && next && (
+              <p data-slot="next-championship" className="flex flex-wrap items-center justify-between gap-x-4 border-t border-lca-gold/30 px-4 py-2 text-sm text-ink sm:px-5">
+                <span><span className="font-semibold">Next championship</span> · {fmtDate(next.date)}{next.end_date && next.end_date !== next.date ? ` to ${fmtDate(next.end_date)}` : ''}</span>
+                <Link to={`/tournaments/${next.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                  Details<span className="sr-only">: {next.name}</span>
+                </Link>
+              </p>
+            )}
           </div>
         ))}
       </div>

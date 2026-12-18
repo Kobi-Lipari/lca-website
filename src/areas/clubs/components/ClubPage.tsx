@@ -62,7 +62,7 @@ import { PAGES, SECTION_STEPS } from '@/lib/pageNames'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
 import { placePoints } from '@/areas/clubs/clubMap'
 import {
-  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, keeperFor, pageAddress, repOfThisClub, pageLink, photoSrc, type Keeper, type Said,
+  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, hasWords, keeperFor, pageAddress, repOfThisClub, pageLink, photoSrc, type Keeper, type Said,
 } from '@/areas/clubs/clubPage'
 import { AuthorLine } from '@/areas/clubs/components/AuthorLine'
 import { ClubAbout } from '@/areas/clubs/components/ClubAbout'
@@ -81,6 +81,7 @@ import { SuggestUpdateHost, SuggestUpdateLink } from '@/areas/clubs/components/S
 import { RepRequestHost, RepRequestLink } from '@/areas/clubs/components/RepRequestLink'
 import { SITE_NAME, clubPageTitle } from '@domain/clubs/pageMeta'
 import { cityLine } from '@domain/clubs/pageWords'
+import { repeatsStatement } from '@domain/clubs/sections'
 import type { ClubPageResponse } from '@domain/contracts'
 
 /** What one ask brought: the answer, or why there is none. */
@@ -231,7 +232,14 @@ export function ClubPageView({
   const people = answer.people ?? []
   // Only a photo at the server's own address is drawn, so Photos is never a block with nothing in it.
   const photos = (answer.photos ?? []).filter((photo) => photoSrc(photo.url) !== null)
+  // How the club meets is said once, in When and where: a description that is that very sentence is left out of About, and
+  // About itself is left out (and its link in the section nav) when nothing else is in it. The server's own answer
+  // already does this; the page does it too, so an answer from before that change reads the same.
+  const about = repeatsStatement(answer.about.text, answer.statement.text) ? { ...answer.about, text: null } : answer.about
+  const aboutFilled = hasWords(about.text) || hasWords(about.cost) || hasWords(about.welcome) || about.weekend_play || about.scholastic_friendly
+    || [about.facebook, about.website, about.other].some(hasWords)
   const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, photos: photos.length, people: people.length })
+    .filter((section) => section !== 'about' || aboutFilled)
   const { club } = answer
   const heroBox = useRef<HTMLDivElement>(null)
   const nameCut = useCut(heroBox)
@@ -312,7 +320,7 @@ export function ClubPageView({
       </div>
       <SectionNav sections={sections} />
       <div className={CONTROLS_CLEAR_OF_BARS}>
-        {sections.includes('about') && <ClubAbout id={SECTION_IDS.about} name={club.name} about={answer.about} />}
+        {sections.includes('about') && <ClubAbout id={SECTION_IDS.about} name={club.name} about={about} />}
         {sections.includes('when_and_where') && (
           <WhenAndWhere
             id={SECTION_IDS.when_and_where}
@@ -333,7 +341,7 @@ export function ClubPageView({
         {sections.includes('contact') && (
           <ClubContact id={SECTION_IDS.contact} address={club.slug} region={club.region} goesTo={answer.contact.goes_to} suggest={suggestLink} />
         )}
-        {answer.nearest.length > 0 && <NearbyClubs city={club.city} nearest={answer.nearest} />}
+        {answer.nearest.length > 0 && <NearbyClubs nearest={answer.nearest} />}
         {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} />}
         <ClubFootLine name={club.name} city={club.city} address={link} said={said} onCopy={() => { void copyFromFoot() }} />
       </div>

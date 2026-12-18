@@ -106,10 +106,10 @@ describe('a card\'s words', () => {
     expect(map.querySelector('[data-pin="c1"]')!.getAttribute('data-listed')).toBe('false')
   })
 
-  it('draws the thin card\'s words without a description line when the answer has none', () => {
+  it('draws the thin card\'s one gray line, and no other, when the answer has no description', () => {
     draw([row('c1', 'Example Chess Club', 'Example City', null, null, null)])
     expect(cardLinks()[0].textContent).toBe(`Example Chess Club · Example City${words.THIN_CARD}`)
-    expect(cardLinks()[0].querySelectorAll('span.text-muted-foreground')).toHaveLength(0)
+    expect(cardLinks()[0].querySelectorAll('span.text-muted-foreground')).toHaveLength(1)
   })
 
   it('holds a very long statement to two lines that break at any word, with no second link', () => {

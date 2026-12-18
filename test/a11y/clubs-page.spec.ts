@@ -146,7 +146,7 @@ for (const club of FIXTURE_CLUBS) {
       const read = apiBodies(page)
       await page.setViewportSize(size)
       const h1 = page.getByRole('heading', { level: 1, name: club.name, exact: true })
-      await openDrawn(page, `/clubs/${club.slug}`, [h1, page.getByRole('heading', { level: 2, name: `About ${club.name}`, exact: true })])
+      await openDrawn(page, `/clubs/${club.slug}`, [h1, page.getByRole('heading', { level: 2, name: 'About', exact: true })])
 
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(h1).toBeVisible()
@@ -155,7 +155,7 @@ for (const club of FIXTURE_CLUBS) {
       expect(new URL(page.url()).pathname).toBe(`/clubs/${club.slug}`)
 
       // About, with the cost, who is welcome and its tick, and the club's links.
-      const about = sectionOf(page, `About ${club.name}`)
+      const about = sectionOf(page, 'About')
       await expect(about.getByText(club.about, { exact: true })).toBeVisible()
       await expect(about.getByRole('heading', { level: 3, name: 'Cost', exact: true })).toBeVisible()
       await expect(about.getByText(club.cost, { exact: true })).toBeVisible()
@@ -171,7 +171,7 @@ for (const club of FIXTURE_CLUBS) {
       }
 
       // How the club meets, as the club wrote it; the told line; the places.
-      const where = sectionOf(page, `When and where ${club.name} meets`)
+      const where = sectionOf(page, 'When and where')
       await expect(where.getByText('How the club meets', { exact: true })).toBeVisible()
       await expect(where.locator('blockquote')).toHaveText(club.meets)
       await expect(where.getByText(TOLD, { exact: true })).toBeVisible()

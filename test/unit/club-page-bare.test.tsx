@@ -86,7 +86,7 @@ describe('a club with only the five basics', () => {
     // The nav lists the three sections, and the page draws those three and no other.
     const nav = screen.getByRole('navigation', { name: 'On this page' })
     expect(within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['About', '#about'], ['When and where', '#when-and-where'], ['Contact', '#contact']])
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Example Chess Club', 'When and where Example Chess Club meets', 'Contact'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About', 'When and where', 'Contact'])
     expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([])
     expect([...page.querySelectorAll('section')].map((s) => s.id)).toEqual(['about', 'when-and-where', 'contact'])
     // About is the one sentence; When and where the statement, the told line and the place.
