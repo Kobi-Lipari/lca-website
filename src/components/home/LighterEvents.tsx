@@ -3,9 +3,8 @@
 // "Coming up" on the lighter homepage: the next four events as dated rows (name, dates and place, and a Details link;
 // no Add to calendar, which stays on the event's own page), the one side card for this weekend, and the club finder
 // line. No chips, no count line: the heading and its one link, See all tournaments, say what is here and where the rest is.
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EventRow } from '@/components/EventRow'
 import { actionLabel } from '@/lib/eventRowWords'
 import { SubscribeCard } from '@/components/home/SubscribeCard'
 import { WeekendCard } from '@/components/home/WeekendCard'
@@ -24,6 +23,10 @@ import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 
+// The shared row is fetched only when the eventRow switch draws it, so it (with the button, the date tile and the arrow icon it
+// shares with the lazy pages) stays out of the first load. The list is drawn after the calendar loads, so the wait is one row's height.
+const EventRow = lazy(() => import('@/components/EventRow').then((m) => ({ default: m.EventRow })))
+
 const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-gold-ink hover:underline'
 
 /** The shared event row (the eventRow switch): the same facts as the row below, drawn as one design on every page. */
@@ -32,6 +35,7 @@ function SharedRow({ t }: { t: UnifiedTournament }) {
   const lca = t.source === 'lca'
   return (
     <li>
+      <Suspense fallback={<div aria-hidden="true" className="h-[7.25rem] bg-surface-2/60" />}>
       <EventRow
         name={t.name}
         start={t.start_date.slice(0, 10)}
@@ -41,6 +45,7 @@ function SharedRow({ t }: { t: UnifiedTournament }) {
         tags={eventTags(t)}
         action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : 'Register' } : null}
       />
+      </Suspense>
     </li>
   )
 }

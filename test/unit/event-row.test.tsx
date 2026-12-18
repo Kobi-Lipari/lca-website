@@ -4,7 +4,7 @@
 // line with the town and who runs it, and one action. A partner event gets the outline "Register" button with the outside arrow
 // and a screen reader line saying it opens the organizer's site in a new tab; an LCA event gets the gold button. No colored dot
 // and no legend. Dates are written one way. With the switch off every page draws what it drew. The data is made up.
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -118,9 +118,9 @@ describe('the pages that draw it', () => {
     { ...LCA_OPEN, start_date: day(20) },
   ] as UnifiedTournament[]
 
-  it('Home: the lighter list shows both kinds of event in the one row, and the old row with the switch off', () => {
+  it('Home: the lighter list shows both kinds of event in the one row (fetched on first use), and the old row with the switch off', async () => {
     const { container, unmount } = wrap(<LighterEvents events={EVENTS} clubs={[]} loading={false} />)
-    expect(container.querySelectorAll('[data-slot="event-row"]')).toHaveLength(2)
+    await waitFor(() => expect(container.querySelectorAll('[data-slot="event-row"]')).toHaveLength(2))
     expect(screen.getByRole('link', { name: /^Register for Sample Winter Open, opens the organizer's site in a new tab/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Register for Louisiana Sample Pro-Am' }).className).toMatch(/bg-lca-gold/)
     unmount()
