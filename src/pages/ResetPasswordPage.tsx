@@ -15,11 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
-
-const goldButtonClass =
-  'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 export function ResetPasswordPage() {
   usePageTitle('Reset password')
@@ -226,7 +222,8 @@ export function ResetPasswordPage() {
                 <CardFooter className="flex flex-col gap-4">
                   <Button
                     type="submit"
-                    className={cn('w-full', goldButtonClass)}
+                    variant="do"
+                    className="w-full"
                     disabled={submitting}
                   >
                     {submitting ? 'Updating...' : 'Update Password'}

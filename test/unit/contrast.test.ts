@@ -1097,8 +1097,7 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
       'src/components/home/HomeDateBlock.tsx',
       'src/components/home/HomeDateBlock.tsx',
       'src/components/home/HomeDateBlock.tsx',
-      'src/components/home/LighterEvents.tsx',
-      'src/components/home/LighterEvents.tsx',
+      // One since the button roles: the event rows' Details links are underlined ink links, so only "See all tournaments" stays gold.
       'src/components/home/LighterEvents.tsx',
       'src/components/home/MembershipBand.tsx',
       'src/components/home/MembershipBand.tsx',

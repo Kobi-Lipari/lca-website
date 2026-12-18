@@ -71,6 +71,14 @@ const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
 /** The layout shift guard, which the a11y-on build and the home, clubs and news builds each run for their own page. */
 const CLS_SPEC = /(^|[\\/])cls-guard\.spec\.ts$/
 
+/**
+ * The button rule's two specs (docs/style/buttons.md), over the public pages. The a11y-on build runs them for most pages;
+ * the membership build runs them for /join, which only it draws as visitors see it (the list in test/a11y/public-pages.ts
+ * says which). The a11y-off build is every redesign switch off, a look no visitor sees, so it leaves them out. The Home
+ * page visitors see is read by test/home-lighter/home-lighter.spec.ts.
+ */
+const BUTTON_SPECS = /(^|[\\/])(one-gold|links-underlined)\.spec\.ts$/
+
 /** The Email page's own spec files, which only the a11y-email project runs. */
 const EMAIL_SPECS = /(^|[\\/])email-[^\\/]*\.spec\.ts$/
 
@@ -204,8 +212,8 @@ export default defineConfig({
       // build with no switches on runs it. The clubs build runs the clubs
       // pages' own specs and nothing else; the two builds run every spec but
       // those.
-      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS, CLS_SPEC] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === A11Y_HOME_VARIANT.name ? [HOME_SPECS, CLS_SPEC] : variant.name === A11Y_NEWS_VARIANT.name ? [NEWS_SPECS, CLS_SPEC] : variant.name === A11Y_LIVE_VARIANT.name ? [LIVE_SPECS] : variant.name === A11Y_MEMBERSHIP_VARIANT.name ? [MEMBERSHIP_SPECS] : variant.name === A11Y_MASTHEAD_VARIANT.name ? [MASTHEAD_SPECS] : variant.name === A11Y_NAVY_VARIANT.name ? [NAVY_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === A11Y_SCHOLASTIC_VARIANT.name ? [SCHOLASTIC_SPECS] : variant.name === A11Y_TOURNAMENTS_VARIANT.name ? [TOURNAMENTS_SPECS] : variant.name === A11Y_FOLLOWS_VARIANT.name ? [FOLLOWS_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
-      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || variant.name === A11Y_HOME_VARIANT.name || variant.name === A11Y_NEWS_VARIANT.name || SEAL_NAMES.includes(variant.name) || variant.name === A11Y_SCHOLASTIC_VARIANT.name || variant.name === A11Y_LIVE_VARIANT.name || variant.name === A11Y_TOURNAMENTS_VARIANT.name || variant.name === A11Y_FOLLOWS_VARIANT.name || variant.name === A11Y_MEMBERSHIP_VARIANT.name || variant.name === A11Y_MASTHEAD_VARIANT.name || variant.name === A11Y_NAVY_VARIANT.name ? [] : [CLUBS_SPECS, EMAIL_SPECS, HOME_SPECS, SEAL_SPECS, SCHOLASTIC_SPECS, NEWS_SPECS, LIVE_SPECS, TOURNAMENTS_ONLY, FOLLOWS_SPECS, MEMBERSHIP_SPECS, MASTHEAD_SPECS, NAVY_SPECS],
+      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS, CLS_SPEC] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === A11Y_HOME_VARIANT.name ? [HOME_SPECS, CLS_SPEC] : variant.name === A11Y_NEWS_VARIANT.name ? [NEWS_SPECS, CLS_SPEC] : variant.name === A11Y_LIVE_VARIANT.name ? [LIVE_SPECS] : variant.name === A11Y_MEMBERSHIP_VARIANT.name ? [MEMBERSHIP_SPECS, BUTTON_SPECS] : variant.name === A11Y_MASTHEAD_VARIANT.name ? [MASTHEAD_SPECS] : variant.name === A11Y_NAVY_VARIANT.name ? [NAVY_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === A11Y_SCHOLASTIC_VARIANT.name ? [SCHOLASTIC_SPECS] : variant.name === A11Y_TOURNAMENTS_VARIANT.name ? [TOURNAMENTS_SPECS] : variant.name === A11Y_FOLLOWS_VARIANT.name ? [FOLLOWS_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
+      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || variant.name === A11Y_HOME_VARIANT.name || variant.name === A11Y_NEWS_VARIANT.name || SEAL_NAMES.includes(variant.name) || variant.name === A11Y_SCHOLASTIC_VARIANT.name || variant.name === A11Y_LIVE_VARIANT.name || variant.name === A11Y_TOURNAMENTS_VARIANT.name || variant.name === A11Y_FOLLOWS_VARIANT.name || variant.name === A11Y_MEMBERSHIP_VARIANT.name || variant.name === A11Y_MASTHEAD_VARIANT.name || variant.name === A11Y_NAVY_VARIANT.name ? [] : [CLUBS_SPECS, EMAIL_SPECS, HOME_SPECS, SEAL_SPECS, SCHOLASTIC_SPECS, NEWS_SPECS, LIVE_SPECS, TOURNAMENTS_ONLY, FOLLOWS_SPECS, MEMBERSHIP_SPECS, MASTHEAD_SPECS, NAVY_SPECS, ...(variant.name === 'a11y-off' ? [BUTTON_SPECS] : [])],
       use: { baseURL: `http://127.0.0.1:${variant.port}` },
     })),
     {

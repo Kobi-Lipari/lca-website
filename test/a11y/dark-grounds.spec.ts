@@ -22,8 +22,10 @@
 //
 // One more check runs on both builds: the "Create ticket" button on
 // /support. It was navy, with dark:text-white to keep its label light in dark
-// mode; since decision 119 it is the gold primary action, the brand's gold
-// with navy words, which stay the same in every look and in dark mode.
+// mode; under decision 119 it was the gold primary action. Since the button
+// roles (docs/style/buttons.md) it is navy again, the Do role: it sends a
+// message and commits to nothing. Its label must read at 4.5:1 in either
+// mode, and it must not be gold.
 import type { Page } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 
@@ -208,7 +210,7 @@ test.describe('Dark chosen in Appearance on a light device', () => {
   })
 })
 
-test('/support on a dark device: the gold Create ticket button keeps its navy label', async ({ page, external }, testInfo) => {
+test('/support on a dark device: the navy Create ticket button (the Do role) keeps its label readable and is not gold', async ({ page, external }, testInfo) => {
   await page.goto('/support')
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Continue as guest' }).click()
@@ -216,11 +218,18 @@ test('/support on a dark device: the gold Create ticket button keeps its navy la
   await expect(button).toBeVisible()
   const seen = await button.evaluate((el) => {
     const s = getComputedStyle(el)
-    return { color: s.color, background: s.backgroundColor, dark: document.documentElement.classList.contains('dark') }
+    // A colour may be written oklch() in the stylesheet; a canvas gives it back as red, green and blue.
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const rgbOf = (c: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]}, ${d[1]}, ${d[2]})` }
+    return { color: rgbOf(s.color), background: rgbOf(s.backgroundColor), dark: document.documentElement.classList.contains('dark') }
   })
   console.log(`/support Create ticket on ${testInfo.project.name}: ${seen.color} on ${seen.background}, .dark ${seen.dark}`)
   expect(seen.dark).toBe(testInfo.project.name === 'a11y-on')
-  expect(seen.background).toBe('rgb(200, 169, 74)')
-  expect(seen.color).toBe('rgb(26, 39, 68)')
+  // Create ticket sends a message, so it is the Do role (docs/style/buttons.md), never the gold of a commit.
+  expect(seen.background).not.toBe('rgb(200, 169, 74)')
+  const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number)
+  const lum = (c: number[]) => c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const [hi, lo] = [lum(rgb(seen.color)), lum(rgb(seen.background))].sort((x, y) => y - x)
+  expect((hi + 0.05) / (lo + 0.05), 'the label against the button').toBeGreaterThanOrEqual(4.5)
   expect(external, 'requests to hosts other than the local server').toEqual([])
 })

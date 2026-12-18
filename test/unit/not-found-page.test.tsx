@@ -5,7 +5,7 @@
 // chromeOn in src/lib/nav.ts):
 //
 // - src/pages/NotFoundPage.tsx on its own: the site's hero reading "Page not
-//   found", one plain line under it, then Home (to /, the gold primary) and
+//   found", one plain line under it, then Home (to /, the navy primary) and
 //   Tournaments (to /tournaments, outlined), each at least 44 pixels tall,
 //   and the page's title. A link to /search shows only with site search on
 //   (searchOn, siteSearch inside the chrome); with it off nothing about
@@ -23,7 +23,6 @@ import { useEffect } from 'react'
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
-import { GOLD_BUTTON } from '@/lib/brand'
 
 vi.setConfig({ testTimeout: 15000 })
 
@@ -142,14 +141,16 @@ describe('the Page not found page', () => {
     expect(document.title).toBe(TITLE)
   })
 
-  it('has two buttons, Home to / in the gold primary first and Tournaments to /tournaments outlined, each at least 44 pixels tall', () => {
+  it('has two buttons, Home to / in the navy primary first and Tournaments to /tournaments outlined, each at least 44 pixels tall', () => {
     page()
     const links = screen.getAllByRole('link')
     expect(links.map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([['Home', '/'], ['Tournaments', '/tournaments']])
     const [home, tournaments] = links
     expect(home.getAttribute('data-slot')).toBe('button')
-    // The gold primary: navy words on the brand gold, as GOLD_BUTTON in src/lib/brand.ts gives them.
-    expect(home.className.split(/\s+/)).toEqual(expect.arrayContaining(GOLD_BUTTON.split(' ')))
+    // The navy primary, the Do role of docs/style/buttons.md: going home commits to nothing, so it is not gold.
+    expect(home.getAttribute('data-variant')).toBe('do')
+    expect(home.className.split(/\s+/)).toEqual(expect.arrayContaining(['bg-primary', 'text-primary-foreground']))
+    expect(home.className).not.toContain('lca-gold')
     expect(tournaments.getAttribute('data-slot')).toBe('button')
     expect(tournaments.getAttribute('data-variant')).toBe('outline')
     for (const link of links) {

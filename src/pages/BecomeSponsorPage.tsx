@@ -101,7 +101,7 @@ function LadderBar({ contact, count, from }: { contact: string; count: number; f
         className="fixed inset-x-0 bottom-[var(--bottom-chrome-h,0px)] z-30 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2 md:hidden print:hidden"
       >
         <p className="text-sm font-semibold text-ink">From {dollars(from)} · {NUMBER_WORDS[count] ?? count} levels</p>
-        <Button asChild variant="gold" className="min-h-11 shrink-0">
+        <Button asChild variant="do" className="min-h-11 shrink-0">
           <Link to={contact}>Contact LCA</Link>
         </Button>
       </div>
@@ -129,7 +129,7 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4">
             <p className="text-lg font-bold text-ink">Talk to us about sponsoring</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Button asChild variant="gold" size="lg" className={ACTION_SIZE}>
+              <Button asChild variant="do" size="lg" className={ACTION_SIZE}>
                 <Link to={contact}>Contact LCA</Link>
               </Button>
               {pdf && (
@@ -198,7 +198,7 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
           <h2 id="sponsor-talk" className="text-2xl font-bold text-ink">Talk with us</h2>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">Send us a message and a board member will reply about the level and the events or programs you would like to support.</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Button asChild variant="gold" size="lg" className={ACTION_SIZE}>
+            <Button asChild variant="do" size="lg" className={ACTION_SIZE}>
               <Link to={contact}>Talk with us about sponsoring</Link>
             </Button>
             {pdf && (

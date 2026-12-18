@@ -30,7 +30,7 @@ import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
-import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { LCA } from '@/lib/brand'
 
 /** What the board does, in a paragraph before the names (governanceTidy). */
 const BOARD_DOES =
@@ -299,7 +299,7 @@ function FeaturedOfficer({ person }: { person: BoardPerson }) {
         <p className={ROLE}>{roleLabel(person.seat.role)}</p>
         <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
         {person.bio && <p className="mt-3 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground">{person.bio}</p>}
-        <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
+        <Button asChild variant="do" className="mt-4 min-h-11">
           <Link to={contactHrefOf(person.seat)}>
             <Mail aria-hidden className="mr-1.5 size-4" /> Message the {roleLabel(person.seat.role)}
           </Link>
@@ -583,7 +583,7 @@ export function BoardPage() {
                       link a member account in Admin → Board seats.
                     </p>
                     <div className="flex gap-2">
-                      <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
+                      <Button type="button" variant="do" className="min-h-11" size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
                       <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(false)}>Cancel</Button>
                     </div>
                   </div>
@@ -603,7 +603,7 @@ export function BoardPage() {
             <p className="mt-2 text-sm text-white/65">
               Send it as a general inquiry and we'll route it to the right person. Every message opens a ticket you can follow.
             </p>
-            <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
+            <Button asChild variant="outline" className="mt-4 min-h-11">
               <Link to="/contact">Contact us</Link>
             </Button>
           </div>

@@ -75,6 +75,7 @@ const membershipSpecs = specs.filter((f) => /give-membership-[^/]*\.spec\.ts$/.t
 const mastheadSpecs = specs.filter((f) => /masthead-[^/]*\.spec\.ts$/.test(f))
 const navySpecs = specs.filter((f) => /navy-[^/]*\.spec\.ts$/.test(f))
 const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
+const buttonRuleSpecs = specs.filter((f) => /(one-gold|links-underlined)\.spec\.ts$/.test(f))
 const tournamentsSpecs = specs.filter((f) => /(tournaments-new|manual-event-page)\.spec\.ts$/.test(f))
 
 describe('which project runs which file', () => {
@@ -103,7 +104,9 @@ describe('which project runs which file', () => {
       for (const file of navySpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of sealSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
       for (const file of tournamentsSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
-      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f) && !mastheadSpecs.includes(f) && !navySpecs.includes(f))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
+      for (const file of specs.filter((f) => !clubsSpecs.includes(f) && !emailSpecs.includes(f) && !homeSpecs.includes(f) && !sealSpecs.includes(f) && !scholasticSpecs.includes(f) && !newsSpecs.includes(f) && !liveSpecs.includes(f) && !followsSpecs.includes(f) && !tournamentsSpecs.includes(f) && !membershipSpecs.includes(f) && !mastheadSpecs.includes(f) && !navySpecs.includes(f) && !(name === 'a11y-off' && buttonRuleSpecs.includes(f)))) expect(runs(project, file), `${name} skips ${file}`).toBe(true)
+      // The button rule's specs read the look visitors see, so the a11y-off build (every redesign switch off) leaves them out.
+      if (name === 'a11y-off') for (const file of buttonRuleSpecs) expect(runs(project, file), `${name} runs ${file}`).toBe(false)
     }
   })
 
