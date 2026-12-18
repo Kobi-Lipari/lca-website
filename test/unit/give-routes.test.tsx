@@ -2,8 +2,8 @@
 //
 // The addresses of the new Membership and Give pages (WS12) in src/App.tsx:
 // with newMembership off, today's site: /membership is the old page,
-// /donate/success is today's thank-you page, and /give, /give/thanks and
-// /donate are not routes; with it on, /membership is the new page, /give and
+// /donate/success is today's thank-you page, /give/thanks is not a route, and
+// /give and /donate open the home page with the Donate dialog up; with it on, /membership is the new page, /give and
 // /give/thanks are the Give pages, and /donate and /donate/success redirect
 // to them, keeping the query so a payment's id survives.
 import { act, cleanup, render, screen } from '@testing-library/react'
@@ -33,6 +33,10 @@ vi.mock('@/pages/MembershipPage', () => ({ MembershipPage: () => <h1>The old mem
 vi.mock('@/pages/NewMembershipPage', () => ({ NewMembershipPage: () => <h1>The new membership page</h1> }))
 vi.mock('@/pages/GivePage', () => ({ GivePage: () => <h1>The give page</h1> }))
 vi.mock('@/pages/DonationSuccessPage', () => ({ DonationSuccessPage: () => <h1>The old thank-you page</h1> }))
+vi.mock('@/components/DonateButton', () => ({
+  DonateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Support the Louisiana Chess Association" /> : null),
+  DonateFromAddress: () => <div role="dialog" aria-label="Support the Louisiana Chess Association" />,
+}))
 vi.mock('@/pages/GiveThanksPage', () => ({
   GiveThanksPage: () => {
     const { search } = useLocation()
@@ -77,12 +81,32 @@ describe('with newMembership off, today\'s site', () => {
     expect(headings()).toEqual(['The old thank-you page'])
   })
 
-  it('has no Give page, no Give thank-you page and no /donate page', async () => {
-    for (const path of ['/give', '/give/thanks', '/donate']) {
+  it('has no Give page and no Give thank-you page: /give and /donate draw the home page, /give/thanks nothing', async () => {
+    for (const path of ['/give', '/donate']) {
       await at(path)
-      expect(headings(), path).toEqual([])
+      expect(headings(), path).toEqual(['Play. Compete. Connect.'])
       cleanup()
     }
+    await at('/give/thanks')
+    expect(headings(), '/give/thanks').toEqual([])
+  })
+
+  it('opens the Donate dialog on the home page for /donate and /give, and not for the Give thank-you address', async () => {
+    for (const path of ['/donate', '/give', '/donate?x=1']) {
+      await at(path)
+      expect(screen.queryByRole('dialog', { name: 'Support the Louisiana Chess Association' }), path).not.toBeNull()
+      cleanup()
+    }
+    await at('/give/thanks')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the dialog for /?donate=1 on the home page only', async () => {
+    await at('/?donate=1')
+    expect(screen.queryByRole('dialog')).not.toBeNull()
+    cleanup()
+    await at('/membership?donate=1')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 

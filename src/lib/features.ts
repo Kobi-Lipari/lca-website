@@ -664,6 +664,16 @@ const DECLARED = {
   becomeSponsor: true,
 
   /**
+   * The sponsor ladder on the Become a sponsor page: a band under the page header with Contact LCA and the package link,
+   * the seven levels as one list from the lowest price to the highest (each row's price, name and that level's own
+   * words, with "Adds:" in front of what a level adds to the one it names), a tag on the High School Chess Package, and,
+   * on a phone, a bar above the tab bar with the lowest price and the Contact LCA button. Off, the page draws its grid
+   * of level boxes as it does today. Off until the owner has read the shortened rows. Needs becomeSponsor. Site only:
+   * the server needs no switch.
+   */
+  sponsorLadder: false,
+
+  /**
    * Site photos: an Admin page at /admin/site-photos where an LCA admin, the holder of the President seat or the holder of
    * the Media manager seat (each with the second sign-in step) chooses the photos the site shows in named places, the home
    * page's top first, without a code change. Each place holds up to five photos with a description, a focus point, answers

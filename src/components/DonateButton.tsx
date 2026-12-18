@@ -18,12 +18,14 @@
 // changed their mind: when the answer comes, the tab stays where it is and
 // the button is theirs again. The same holds if the dialog leaves the page.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Heart } from 'lucide-react'
+import { Heart, X } from 'lucide-react'
+import { Link, useInRouterContext, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -34,8 +36,10 @@ import { FEATURES } from '@/lib/features'
 import {
   DONATE_AMOUNTS,
   DONATE_DEFAULT_AMOUNT,
+  DONATE_BUSINESS_LINE,
   DONATE_IMPACT_LINE,
   DONATE_LIMIT_WORDS,
+  DONATE_PAYMENT_LINE,
   checkOtherAmount,
   donateOtherProblem,
   giveLabel,
@@ -134,6 +138,7 @@ export function DonateDialog({ open, onOpenChange, trigger, returnFocus, handOff
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         className="sm:max-w-sm"
+        hideClose
         onCloseAutoFocus={(event) => {
           const to = returnFocus?.()
           if (!to || !to.isConnected) return
@@ -144,11 +149,11 @@ export function DonateDialog({ open, onOpenChange, trigger, returnFocus, handOff
           to.focus({ preventScroll: true })
         }}
       >
-        <DialogHeader>
-          <DialogTitle>Support the Louisiana Chess Association</DialogTitle>
+        <DialogHeader className="pr-9">
+          <DialogTitle className="leading-snug">Support the Louisiana Chess Association</DialogTitle>
         </DialogHeader>
         {FEATURES.donatePresets ? (
-          <PresetBody loading={loading} error={error} onGive={startCheckout} />
+          <PresetBody loading={loading} error={error} onGive={startCheckout} onLeave={() => changeOpen(false)} />
         ) : (
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
@@ -181,6 +186,11 @@ export function DonateDialog({ open, onOpenChange, trigger, returnFocus, handOff
             </Button>
           </div>
         )}
+        {/* The close button is a 44 pixel square, drawn here, with 8 pixels clear between it and the title, which may wrap; last in the dialog, as the shared one is, so the focus starts on the amounts. */}
+        <DialogClose className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+          <X aria-hidden="true" className="size-4" />
+          <span className="sr-only">Close</span>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   )
@@ -194,7 +204,7 @@ const CHOICE_BOX =
  * Other), a box for Other, one line on what a gift pays for, and a button
  * that says the amount. Whole dollars, $1 to $10,000, as the checkout takes.
  */
-function PresetBody({ loading, error, onGive }: { loading: boolean; error: string | null; onGive: (dollars: number) => void }) {
+function PresetBody({ loading, error, onGive, onLeave }: { loading: boolean; error: string | null; onGive: (dollars: number) => void; onLeave: () => void }) {
   const groupName = useId()
   const otherId = useId()
   const helpId = useId()
@@ -236,7 +246,7 @@ function PresetBody({ loading, error, onGive }: { loading: boolean; error: strin
       <p className="text-sm text-muted-foreground">{DONATE_IMPACT_LINE}</p>
       <fieldset className="min-w-0">
         <legend className="text-sm font-semibold text-ink">Amount</legend>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
           {DONATE_AMOUNTS.map((value) => (
             <label key={value} className={CHOICE_BOX}>
               <input
@@ -285,10 +295,10 @@ function PresetBody({ loading, error, onGive }: { loading: boolean; error: strin
             />
           </div>
           <p id={helpId} className="mt-1 text-sm text-muted-foreground">{DONATE_LIMIT_WORDS}</p>
-          <p id={problemId} role="alert" className="mt-1 min-h-5 text-sm font-medium text-destructive">{problem}</p>
+          {problem && <p id={problemId} role="alert" className="mt-1 text-sm font-medium text-destructive">{problem}</p>}
         </div>
       )}
-      <p role="alert" className="min-h-5 text-sm font-medium text-destructive">{error}</p>
+      {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       <Button
         type="submit"
         className="min-h-11 w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90"
@@ -296,8 +306,43 @@ function PresetBody({ loading, error, onGive }: { loading: boolean; error: strin
       >
         {loading ? 'Starting checkout…' : amount === null ? 'Give' : giveLabel(amount)}
       </Button>
+      <p className="text-center text-sm text-muted-foreground">{DONATE_PAYMENT_LINE}</p>
+      {FEATURES.becomeSponsor && (
+        <p className="border-t border-hairline pt-3 text-center text-sm text-muted-foreground">
+          {DONATE_BUSINESS_LINE} <SponsorLink onLeave={onLeave} />
+        </p>
+      )}
     </form>
   )
+}
+
+const SPONSOR_LINK_CLASS = 'inline-flex min-h-11 items-center px-1 font-semibold text-ink underline underline-offset-4 hover:no-underline'
+
+/** The link to the Become a sponsor page; a plain link where the dialog is drawn outside a router, as a test may. */
+function SponsorLink({ onLeave }: { onLeave: () => void }) {
+  const inRouter = useInRouterContext()
+  if (!inRouter) return <a href="/sponsor" className={SPONSOR_LINK_CLASS}>Become a sponsor</a>
+  return <Link to="/sponsor" className={SPONSOR_LINK_CLASS} onClick={onLeave}>Become a sponsor</Link>
+}
+
+/** The query that asks for the dialog, as /?donate=1. */
+export const DONATE_QUERY = 'donate'
+
+/**
+ * The dialog opened by the address /?donate=1, which /donate and /give go to while the Give page is off (newMembership).
+ * Closing it takes the mark off the address, so a reload or the Back button does not bring it up again. It is drawn
+ * by src/App.tsx only while the address asks, so the dialog's code is fetched only then.
+ */
+export function DonateFromAddress() {
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  function close() {
+    const next = new URLSearchParams(search)
+    next.delete(DONATE_QUERY)
+    const rest = next.toString()
+    navigate({ pathname: '/', search: rest ? `?${rest}` : '' }, { replace: true })
+  }
+  return <DonateDialog open onOpenChange={(open) => { if (!open) close() }} />
 }
 
 export function DonateButton() {
