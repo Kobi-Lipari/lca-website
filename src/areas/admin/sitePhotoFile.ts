@@ -37,6 +37,9 @@ function encode(canvas: HTMLCanvasElement, type: 'image/webp' | 'image/jpeg', qu
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
+/** The smallest blur, in pixels, that the browser's canvas filter really draws; a smaller one is drawn on a larger canvas (drawSoftened). */
+const MIN_FILTER_SIGMA = 1.2
+
 /** How a blur is drawn: with the canvas filter when the browser has one, and by drawing small and back up when it has not. */
 export function hasCanvasFilter(ctx: CanvasRenderingContext2D): boolean {
   return 'filter' in ctx
@@ -57,9 +60,25 @@ export function drawSoftened(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   const dw = width + pad * 2
   const dh = height + pad * 2
   if (hasCanvasFilter(ctx)) {
-    ctx.filter = `blur(${sigma}px)`
-    ctx.drawImage(bitmap, -pad, -pad, dw, dh)
-    ctx.filter = 'none'
+    // The browser's canvas blur does nothing under about a pixel (Chromium draws a blur of 0.7 pixels as no blur at all), and the
+    // smallest stored size gets under that at Light. So a blur that small is drawn on a canvas made larger, where it is wide enough to
+    // work, and that canvas is drawn back down to the size of the file.
+    const scale = sigma < MIN_FILTER_SIGMA ? Math.ceil(MIN_FILTER_SIGMA / sigma) : 1
+    if (scale === 1) {
+      ctx.filter = `blur(${sigma}px)`
+      ctx.drawImage(bitmap, -pad, -pad, dw, dh)
+      ctx.filter = 'none'
+      return
+    }
+    const big = document.createElement('canvas')
+    big.width = width * scale
+    big.height = height * scale
+    const bctx = big.getContext('2d')
+    if (!bctx) throw new Error(PHOTO_WORDS.broken)
+    bctx.imageSmoothingQuality = 'high'
+    bctx.filter = `blur(${sigma * scale}px)`
+    bctx.drawImage(bitmap, -pad * scale, -pad * scale, dw * scale, dh * scale)
+    ctx.drawImage(big, 0, 0, big.width, big.height, 0, 0, width, height)
     return
   }
   // No canvas filter: draw at a fraction of the size, which loses the detail a blur of that size would, and back up smoothly.

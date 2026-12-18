@@ -233,13 +233,14 @@ describe('privacy softening', () => {
     expect(r).toEqual({ error: PHOTO_WORDS.softening })
     expect(PHOTO_WORDS.softening).toMatch(/shows people is softened at least a little/)
   })
-  it('gives Light 2.5 pixels and Medium 6 at the width the picture is shown at, and scales the blur with each stored size', () => {
+  it('gives Light 1.4 pixels and Medium 4.2 at the width the picture is shown at, and scales the blur with each stored size', () => {
     expect(SOFTENING_WIDTH).toBe(1280)
-    expect(SOFTENING_BLUR).toEqual({ none: 0, light: 2.5, medium: 6 })
-    expect(blurFor('light', 1280)).toBe(2.5)
-    expect(blurFor('light', 640)).toBe(1.25)
-    expect(blurFor('light', 1600)).toBe(3.13)
-    expect(blurFor('medium', 1024)).toBe(4.8)
+    expect(SOFTENING_BLUR).toEqual({ none: 0, light: 1.4, medium: 4.2 })
+    expect(blurFor('light', 1280)).toBe(1.4)
+    expect(blurFor('light', 640)).toBe(0.7)
+    expect(blurFor('light', 1600)).toBe(1.75)
+    expect(blurFor('medium', 1280)).toBe(4.2)
+    expect(blurFor('medium', 1024)).toBe(3.36)
     expect(blurFor('none', 1600)).toBe(0)
   })
   it('says a change of softening in the log without any content', () => {

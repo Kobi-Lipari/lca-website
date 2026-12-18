@@ -283,7 +283,7 @@ test.describe('Admin, Site photos', () => {
   })
 
   test('the sizes sent are the softened ones: never the chosen file, softer for Light and softer again for Medium, and the preview is the held picture', async ({ page }) => {
-    const chosen = makeChecker(1700, 700, 6)
+    const chosen = makeChecker(1700, 700, 12)
     const state = await open(page, SIZES[0], 'light')
     const bodies: Record<string, Array<{ width: number; type: string; bytes: Buffer }>> = {}
     for (const level of ['none', 'light', 'medium'] as const) {
@@ -319,9 +319,11 @@ test.describe('Admin, Site photos', () => {
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!
       ctx.drawImage(bitmap, 0, 0)
       const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-      let sum = 0
-      for (let y = 0; y < canvas.height; y += 3) for (let x = 0; x < canvas.width - 1; x++) sum += Math.abs(d[(y * canvas.width + x) * 4] - d[(y * canvas.width + x + 1) * 4])
-      return sum / ((canvas.height / 3) * (canvas.width - 1))
+      // The steepest steps between neighbouring pixels (the 99th percentile): a blur spreads an edge over more pixels, so the steepest step falls.
+      const steps: number[] = []
+      for (let y = 0; y < canvas.height; y += 3) for (let x = 0; x < canvas.width - 1; x++) steps.push(Math.abs(d[(y * canvas.width + x) * 4] - d[(y * canvas.width + x + 1) * 4]))
+      steps.sort((a, b) => a - b)
+      return steps[Math.floor(steps.length * 0.99)]
     }, b.toString('base64'))
     for (const i of [0, 1, 2]) {
       const none = await roughness(bodies.none[i].bytes)
