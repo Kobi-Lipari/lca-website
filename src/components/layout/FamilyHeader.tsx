@@ -297,7 +297,7 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
           <div className="border-t border-white/15 py-1.5">{sections}</div>
         </div>
       ) : (
-        <div ref={rowRef} data-slot="family-row" className="mx-auto flex h-[66px] max-w-6xl items-center gap-5 px-6">
+        <div ref={rowRef} data-slot="family-row" className="mx-auto flex h-[66px] max-w-6xl items-center gap-4 px-6">
           {brand}
           {/* Never narrower than its links: the name measures the room from this width, so a row that is too full hides the name and never runs the links under Search. */}
           <div className="mx-auto flex flex-none items-center">{sections}</div>

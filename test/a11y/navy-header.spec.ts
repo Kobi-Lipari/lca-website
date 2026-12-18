@@ -43,6 +43,36 @@ async function boxes(header: Locator): Promise<Box[]> {
   )
 }
 
+/**
+ * Waits until the header has stopped moving. The row's widths follow the fonts: the page first draws in a fallback face
+ * and moves when the association's own face arrives (the name can even hide or come back), and a check that measured
+ * or pressed in between would read a row that is no longer there. The header counts as still when its links' boxes are
+ * the same in ten reads, 100 ms apart, taken after the fonts the page asked for have loaded.
+ */
+async function settled(page: import('@playwright/test').Page): Promise<void> {
+  await page.evaluate(() => document.fonts.ready)
+  let last = ''
+  let same = 0
+  await expect
+    .poll(
+      async () => {
+        const now = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-slot="family-header"] a, [data-slot="family-header"] button')]
+            .map((el) => {
+              const r = el.getBoundingClientRect()
+              return `${Math.round(r.left * 10)}:${Math.round(r.right * 10)}`
+            })
+            .join(','),
+        )
+        same = now === last ? same + 1 : 0
+        last = now
+        return same
+      },
+      { message: 'the header stops moving', intervals: [100], timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(10)
+}
+
 for (const width of WIDTHS) {
   for (const path of PAGES) {
     test(`the header's controls overlap nowhere at ${width} on ${path}`, async ({ page }) => {
@@ -51,7 +81,7 @@ for (const width of WIDTHS) {
       const header = page.locator('[data-slot="family-header"]')
       await expect(header).toBeVisible()
       await expect(header.getByRole('button', { name: 'About' })).toBeVisible()
-      await page.evaluate(() => document.fonts.ready)
+      await settled(page)
       const all = await boxes(header)
       expect(all.length).toBeGreaterThanOrEqual(8)
       for (let i = 0; i < all.length; i++) {
@@ -83,8 +113,8 @@ for (const width of WIDTHS) {
     await expect(search).toBeVisible()
     const arrow = about.locator('svg')
     await expect(arrow).toBeVisible()
-    // The page's fonts are in, so the row has its final widths, and every box is read in one pass.
-    await page.evaluate(() => document.fonts.ready)
+    // The row has its final widths, and every box is read in one pass.
+    await settled(page)
     const [a, arrowBox, s] = await page.evaluate(() => {
       const header = document.querySelector('[data-slot="family-header"]')!
       const read = (el: Element) => {
@@ -99,7 +129,7 @@ for (const width of WIDTHS) {
     expect(arrowBox.x + arrowBox.width).toBeLessThanOrEqual(a.x + a.width + 0.5)
     expect(s.x - (a.x + a.width)).toBeGreaterThanOrEqual(MIN_GAP)
     // And Search's tap area never reaches the arrow: a press on the arrow's middle opens About's menu, not Search.
-    await page.mouse.click(arrowBox.x + arrowBox.width / 2, arrowBox.y + arrowBox.height / 2)
+    await arrow.click()
     await expect(page.locator('[data-slot="about-menu"]')).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0)
   })
