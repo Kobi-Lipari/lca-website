@@ -264,10 +264,11 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     // put Donate in the desktop header's row for a while; it is the menu's last group, Support LCA, again, so no bar
     // draws it (decision 68) and the row fits its window at 200 percent text. Decision 121 made the button More,
     // took the governance pages out for one Governance row and added the scanner (decision 113).
+    // Become a sponsor (W05) joined the Support LCA group, under Donate, while becomeSponsor is on.
     const menu = aboutMenu()
-    expect(menu.rows.at(-1)).toBe('donate')
+    expect(menu.rows.slice(-2)).toEqual(['donate', 'becomeSponsor'])
     expect(menu.groups.map((group) => group.title)).toEqual([null, 'Get in Touch', 'Support LCA'])
-    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
+    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate', 'becomeSponsor'].sort())
     expect(menu.footer).toBe(ABOUT_FOOTER_ROW)
     const header = code('src/components/layout/SiteHeader.tsx')
     expect(header).not.toContain('data-slot="site-header-donate"')

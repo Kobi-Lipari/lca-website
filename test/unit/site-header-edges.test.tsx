@@ -367,7 +367,7 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
     fireEvent.click(about)
     const aboutPanel = panelOf(about)!
     expect(panelFaults(aboutPanel)).toEqual([])
-    expect(hexesIn(aboutPanel)).toEqual(['bg-[#f3eedc] on GovernanceYou are here', 'text-[#705718] on You are here'])
+    expect(hexesIn(aboutPanel)).toEqual(['bg-[#f3eedc] on About LCAYou are here', 'text-[#705718] on You are here'])
     cleanup()
     // The My LCA menu is the tablet's row alone since decision 121.
     draw('/governance/minutes', visitor({ status: 'active', end: dayFrom(200) }), 'tablet')
@@ -393,7 +393,7 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
   it('gives the current About row its dark ground and words as plain tokens, with no opacity form, so dark mode needs no colour mixing', () => {
     draw('/champions')
     fireEvent.click(bar().getByRole('button', { name: 'More' }))
-    const row = bar().getByRole('link', { name: 'Governance' })
+    const row = bar().getByRole('link', { name: 'About LCA' })
     const dark = [row, ...row.querySelectorAll('*')].flatMap((el) => classesOf(el).filter((c) => c.startsWith('dark:')))
     expect(dark.sort()).toEqual(['dark:bg-muted', 'dark:text-ink'])
   })
@@ -428,10 +428,10 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
   })
 
   it.each([
-    ['/governance/minutes?year=2025#march', 'More', 'Governance'],
-    ['/about/', 'More', 'Governance'],
-    ['/champions#records', 'More', 'Governance'],
-    ['/meeting/', 'More', 'Governance'],
+    ['/governance/minutes?year=2025#march', 'More', 'About LCA'],
+    ['/about/', 'More', 'About LCA'],
+    ['/champions#records', 'More', 'About LCA'],
+    ['/meeting/', 'More', 'About LCA'],
     ['/contact?subject=club', 'More', 'Contact'],
     ['/tournaments?when=weekend#list', 'Tournaments', null],
     ['/clubs#map', 'Clubs', null],
@@ -444,7 +444,7 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
     for (const path of ['/governance/board', '/governance/minutes', '/champions']) {
       expect(marksAt(path), path).toEqual({ section: 'More', aboutCurrent: true, row: null, here: 0 })
     }
-    expect(marksAt('/about/bylaws/2024')).toEqual({ section: 'More', aboutCurrent: true, row: 'Governance', here: 1 })
+    expect(marksAt('/about/bylaws/2024')).toEqual({ section: 'More', aboutCurrent: true, row: 'About LCA', here: 1 })
   })
 
   it('never marks Donate, the About menu\'s last row, as the page a visitor is on, even on /give with newMembership on', () => {

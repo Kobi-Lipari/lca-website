@@ -259,8 +259,8 @@ describe('each page under one section', () => {
       }
       // The More menu holds every page of the About section, the Scoresheet scanner (decision 113), which Tournaments owns, Website help, which no section owns, and Donate, its
       // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
-      // About's then either.
-      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
+      // About's then either, and Become a sponsor under it (W05), at /sponsor, which no section owns.
+      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate', 'becomeSponsor'].sort())
       for (const id of ABOUT_ROWS) expect(sectionFor(pathOf(navEntry(id, features).href!)), id).toBe('about')
       expect(sectionFor(pathOf(navEntry('websiteHelp', features).href!))).toBeNull()
       // Donate's page, once it has one, is Membership's.
@@ -354,14 +354,14 @@ describe('the word Workspace once myLcaRail is on', () => {
 })
 
 describe('the sheet\'s About tile', () => {
-  it('has no level, and goes where the More menu\'s Governance row goes, with newAbout and newNews each off and on', () => {
+  it('has no level, and goes where the More menu\'s About LCA row goes, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // Governance is the one About page of the More menu the tile reaches; the tabs of its pages reach the rest (decisions 123 and 125).
+      // About LCA is the one About page of the More menu the tile reaches; the tabs of its pages reach the rest (decisions 123 and 125, and W15).
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows, pathname).toEqual([])
         expect(about.current, pathname).toBe(pathname !== '/')
-        expect(tileEntry('about', features).href, pathname).toBe(navEntry('governance', features).href)
+        expect(tileEntry('about', features).href, pathname).toBe(navEntry('aboutLca', features).href)
       }
       const menu = aboutMenu().rows.map((id) => navEntry(id, features).href)
       expect(menu).toContain(tileEntry('about', features).href)

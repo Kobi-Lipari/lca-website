@@ -38,7 +38,7 @@ describe('the Membership and Give build', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     // joinPath, the guided join and renew path the Membership page's Join leads into, is read on this build too.
     expect(A11Y_MEMBERSHIP_VARIANT.flags).toBe(`${on.flags},newMembership,joinPath`)
-    expect(A11Y_ALL_VARIANTS.at(-2)).toBe(A11Y_MEMBERSHIP_VARIANT)
+    expect(A11Y_ALL_VARIANTS.at(-3)).toBe(A11Y_MEMBERSHIP_VARIANT)
   })
 
   it('has its own folder, port, inspector port and database, shared with no other build', () => {

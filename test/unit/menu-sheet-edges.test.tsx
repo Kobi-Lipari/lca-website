@@ -290,7 +290,7 @@ describe('what the sheet marks as current', () => {
     ['newAbout and newNews on', { newAbout: true, newNews: true }],
   ] as const
 
-  it.each(MIXES)('has the About tile current, a link to Governance and never a level, at every About page, with %s', (mix, switches) => {
+  it.each(MIXES)('has the About tile current, a link to About LCA and never a level, at every About page, with %s', (mix, switches) => {
     Object.assign(flags, A11Y_ON, switches)
     for (const path of ABOUT_PATHS) {
       draw(path)
@@ -299,7 +299,7 @@ describe('what the sheet marks as current', () => {
       const onChampions = path === champions || path.startsWith(`${champions}/`)
       expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(onChampions ? ['State champions page'] : ['About LCA true'])
       const tile = tileOf('about')
-      expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', navEntry('governance', FEATURES).href])
+      expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', '/about'])
       expect(level(), `${path}, ${mix}`).toBeNull()
       cleanup()
     }

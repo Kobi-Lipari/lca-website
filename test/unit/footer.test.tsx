@@ -351,9 +351,9 @@ describe('one label per destination', () => {
     )
     const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
     const inSheet = words(sheet)
-    // Since decision 125 the About tile is a link straight to Governance, so the sheet has no second level to open.
+    // Since decision 125 the About tile is a link straight to one page, About LCA at /about since W15, so the sheet has no second level to open.
     const aboutTile = sheet.querySelector('[data-slot="menu-sheet-row"][data-section="about"]') as HTMLAnchorElement
-    expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/governance/board')
+    expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/about')
     for (const id of IDS) {
       const label = navLabel(id)
       expect(inFooter, `footer: ${label}`).toContain(label)
@@ -366,9 +366,10 @@ describe('one label per destination', () => {
     expect(inFooter, 'footer: State champions').toContain(navLabel('stateChampions'))
     expect(holds(inHeader, navLabel('stateChampions')), 'header: State champions').toBe(false)
     expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State champions').toBe(true)
-    // Governance is the menus' one row; the footer's column lists the pages it opens (decisions 121 and 123).
-    expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
-    // The sheet's About tile opens Governance itself (decision 125), so the word Governance is not drawn there.
+    // About LCA is the menus' one row since W15 (decisions 121 and 123 had it Governance); the footer's column lists the pages its tabs reach.
+    expect(holds(inHeader, navLabel('aboutLca')), 'header: About LCA').toBe(true)
+    expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(false)
+    // The sheet's About tile reads About LCA and opens it, so the word Governance is not drawn there.
     expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(false)
     for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
   })

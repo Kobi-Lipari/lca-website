@@ -101,7 +101,7 @@ export type NavKind = 'page' | 'account' | 'menu' | 'action' | 'control' | 'face
 export type NavAction = 'donate-dialog' | 'sign-out' | 'open-sheet' | 'appearance' | 'hide-event-bar'
 
 /** The name of a tab's or a sheet tile's icon; the part that draws it maps the name to the icon. */
-export type NavIcon = 'trophy' | 'users' | 'user' | 'menu' | 'graduation-cap' | 'newspaper' | 'id-card' | 'landmark'
+export type NavIcon = 'trophy' | 'users' | 'user' | 'menu' | 'graduation-cap' | 'newspaper' | 'id-card' | 'landmark' | 'house'
 
 interface EntryDef {
   readonly label: string
@@ -128,6 +128,9 @@ export const INSTAGRAM_URL = 'https://www.instagram.com/chesslouisiana/'
 export const LCA_EMAIL = 'LouisianaChess@gmail.com'
 
 const ENTRIES = {
+  // The phone's Home tab (tabBarHome): the site's front page, never a section and never a search result.
+  home: { label: PAGES.home.name, kind: 'page', href: '/', liveWith: 'tabBarHome' },
+
   // The six sections. About is a menu with no page of its own.
   tournaments: { label: PAGES.tournaments.name, kind: 'page', href: '/tournaments' },
   clubs: { label: PAGES.clubs.name, kind: 'page', href: '/clubs' },
@@ -357,6 +360,13 @@ export function sectionTitle(section: SectionId): string {
  */
 export const MORE_LABEL = 'More'
 
+/**
+ * The words of the State champions link in the header's condensed bar: Champions, so the row of
+ * sections fits its width and About's arrow stays clear of Search. The page, the footer and the menus
+ * keep the entry's label, State champions.
+ */
+export const BAR_CHAMPIONS_LABEL = 'Champions'
+
 /** The words beside the current section in the sheet and the current row of the More menu. */
 export const YOU_ARE_HERE = 'You are here'
 
@@ -412,12 +422,13 @@ export function headerUtilities(account: NavAccount): NavId[] {
 // The More menu (the desktop header's About menu until decision 121)
 
 /**
- * The More menu's page rows, in order: Governance is the one row for the
- * governance pages, since its tabs reach About LCA, Annual Meeting and State
- * Champions (decision 123). The sheet's About tile goes straight to
- * Governance (decision 125), so the sheet has no About level.
+ * The More menu's page rows, in order: About LCA is the one row for the
+ * governance pages (decision 123 had it worded Governance and opening Board
+ * and regions; W15 words it About LCA and opens /about,
+ * whose side tabs reach the rest). The sheet's About tile goes straight to
+ * About LCA (decision 125 sent it to Governance), so the sheet has no About level.
  */
-export const ABOUT_ROWS = ['governance', 'contact'] as const satisfies readonly NavId[]
+export const ABOUT_ROWS = ['aboutLca', 'contact'] as const satisfies readonly NavId[]
 
 /** The More menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
@@ -432,19 +443,19 @@ export interface AboutGroup {
 }
 
 /**
- * The More menu's groups (decision 123): Governance and Scoresheet Scanner
+ * The More menu's groups (decision 123): About LCA and Scoresheet Scanner
  * (decision 113) at the top under no heading, then Get in Touch (Contact,
  * Website Help), and Support LCA with Donate, which the header's bar does not
- * hold (decision 68), so the bar fits its window at any text size. The social
- * links follow as the last group, under ABOUT_FOOTER_TITLE. Governance is one
- * row that opens Board & Regions; the governance pages' own side tabs reach
- * About LCA, Annual Meeting and State Champions, so the menu does not repeat
- * them.
+ * hold (decision 68), so the bar fits its window at any text size, and Become
+ * a sponsor under it while becomeSponsor is on. The social links follow as the
+ * last group, under ABOUT_FOOTER_TITLE. About LCA is one row that opens /about
+ * (decision 121's Governance row, reworded and re-aimed by W15); the governance pages' own side tabs reach Board and regions, Annual
+ * Meeting and State Champions, so the menu does not repeat them.
  */
 export const ABOUT_GROUPS: readonly AboutGroup[] = [
-  { title: null, rows: ['governance', 'scanner'] },
+  { title: null, rows: ['aboutLca', 'scanner'] },
   { title: 'Get in Touch', rows: ['contact', 'websiteHelp'] },
-  { title: 'Support LCA', rows: ['donate'] },
+  { title: 'Support LCA', rows: ['donate', 'becomeSponsor'] },
 ]
 
 /**
@@ -457,7 +468,7 @@ export const ABOUT_GROUPS: readonly AboutGroup[] = [
 export function rowAddresses(id: NavId, features: Features = FEATURES): string[] {
   const entry = navEntry(id, features)
   if (entry.href === null) return []
-  if (id === 'governance') return ['/about', '/meeting', ...(features.newAbout ? [] : ['/governance']), ...(features.newNews ? [] : ['/champions'])]
+  if (id === 'governance' || id === 'aboutLca') return ['/about', '/meeting', ...(features.newAbout ? [] : ['/governance']), ...(features.newNews ? [] : ['/champions'])]
   return [entry.href.split(/[?#]/)[0]]
 }
 
@@ -548,7 +559,7 @@ export function myLcaRows(person: MyLcaPerson, features: Features = FEATURES): M
 // The phone's tabs
 
 /** The id of one tab. */
-export type TabId = 'tournaments' | 'clubs' | 'account' | 'menu'
+export type TabId = 'home' | 'tournaments' | 'clubs' | 'scholastic' | 'account' | 'menu'
 
 /** One tab of the phone's tab bar. */
 export interface NavTab {
@@ -563,8 +574,21 @@ export interface NavTab {
  * LCA (the same icon in the same place either way), and Menu, which keeps
  * its word while the sheet is open and shows as the current tab then; the
  * sheet's own close control is the one Close (decision 118).
+ *
+ * With tabBarHome on there are five: Home, Tournaments, Clubs, then
+ * Scholastic for someone signed out and My LCA for someone signed in, and
+ * Menu. Log in is then the top button of the Menu sheet and nowhere in the bar.
  */
-export function navTabs(signedIn: boolean): NavTab[] {
+export function navTabs(signedIn: boolean, features: Features = FEATURES): NavTab[] {
+  if (features.tabBarHome) {
+    return [
+      { id: 'home', entry: 'home', icon: 'house' },
+      { id: 'tournaments', entry: 'tournaments', icon: 'trophy' },
+      { id: 'clubs', entry: 'clubs', icon: 'users' },
+      signedIn ? { id: 'account', entry: 'myLca', icon: 'user' } : { id: 'scholastic', entry: 'scholastic', icon: 'graduation-cap' },
+      { id: 'menu', entry: 'menu', icon: 'menu' },
+    ]
+  }
   return [
     { id: 'tournaments', entry: 'tournaments', icon: 'trophy' },
     { id: 'clubs', entry: 'clubs', icon: 'users' },
@@ -576,11 +600,21 @@ export function navTabs(signedIn: boolean): NavTab[] {
 /**
  * The tab that is current on a path: Tournaments and Clubs for their
  * sections, the third tab on /login and /dashboard, and Menu on the pages of
- * the other four sections, which live in the sheet.
+ * the other four sections, which live in the sheet. With tabBarHome on, Home
+ * is current on the front page, Scholastic on its section (for someone signed
+ * out, and Menu's when signed in, as there is no Scholastic tab then), My LCA
+ * on /dashboard for someone signed in, no tab on /login (Log in is in the
+ * sheet), and the other sections are still Menu's.
  */
-export function currentTab(pathname: string): TabId | null {
+export function currentTab(pathname: string, signedIn = false, features: Features = FEATURES): TabId | null {
   const section = sectionFor(pathname)
   if (section === 'tournaments' || section === 'clubs') return section
+  if (features.tabBarHome) {
+    if (pathname === '/') return 'home'
+    if (section === 'scholastic' && !signedIn) return 'scholastic'
+    if (section) return 'menu'
+    return signedIn && pathIsUnder(pathname, '/dashboard') ? 'account' : null
+  }
   if (section) return 'menu'
   if (pathIsUnder(pathname, '/login') || pathIsUnder(pathname, '/dashboard')) return 'account'
   return null
@@ -649,13 +683,13 @@ export interface SheetInput extends NavAccount {
 const live = (ids: readonly NavId[], features: Features) => ids.filter((id) => isLive(id, features))
 
 /** The More card's rows, before the live check. */
-const MORE_ROWS: readonly NavId[] = ['donate', 'contact', 'websiteHelp', 'facebook', 'instagram']
+const MORE_ROWS: readonly NavId[] = ['donate', 'becomeSponsor', 'contact', 'websiteHelp', 'facebook', 'instagram']
 
 /**
  * The rows of each section's second level, before the live check: the
  * section's own page first, then its pages. Scholastic, News and Membership
  * have none, so their tiles go straight to their pages, and so does About's,
- * to Governance (decision 125), so its list is empty too.
+ * to About LCA, so its list is empty too.
  */
 const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   tournaments: [
@@ -679,11 +713,12 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
 /**
  * The page a tile with no second level goes to, when it is not the section's
  * own entry: About, a menu with no page of its own, goes straight to
- * Governance (decision 125), whose side tabs reach the rest of the section.
+ * About LCA (decision 125 chose Governance; W15 moved it),
+ * whose side tabs reach the rest of the section.
  */
-const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'governance' }
+const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'aboutLca' }
 
-/** The entry a section's tile links to: the section itself, but About, which links to Governance. */
+/** The entry a section's tile links to: the section itself, but About, which links to About LCA. */
 export function tileEntry(section: SectionId, features: Features = FEATURES): NavEntry {
   return navEntry(TILE_LINKS[section] ?? section, features)
 }
@@ -759,7 +794,7 @@ export interface FooterColumn {
  * followed decision 118 asked: no item twice in the footer.
  */
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
-  { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results', 'glossary'] },
+  { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'runTournament', 'calendar', 'results', 'glossary'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'Governance', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'] },
@@ -806,7 +841,7 @@ export function hidesTabBar(pathname: string): boolean {
 
 /** The pages search matches on the device: every live entry that is a page anyone can open, but Governance, which is the way in to Board and regions and has no page of its own to find. */
 export function searchPages(features: Features = FEATURES): NavId[] {
-  return NAV_IDS.filter((id) => ENTRIES[id].kind === 'page' && id !== 'governance' && isLive(id, features))
+  return NAV_IDS.filter((id) => ENTRIES[id].kind === 'page' && id !== 'governance' && id !== 'home' && isLive(id, features))
 }
 
 /**
