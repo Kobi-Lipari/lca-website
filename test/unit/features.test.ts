@@ -76,6 +76,8 @@ const MEMBER_CARD_QR = ['memberCardQr'] as const
 
 /** Membership as one chooser and one button (work list entry W23): off, a site only switch with no server constant. */
 const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
+/** One event row on Home, Tournaments and Scholastic (work list entry W24): off, a site only switch with no server constant. */
+const EVENT_ROW = ['eventRow'] as const
 /** The association's own news posts shown to the public: held off, with ORG_NEWS_ON in functions/utils/news/orgNews.ts held equal (test/unit/org-news-switch.test.ts). */
 const ORG_NEWS = ['orgNews'] as const
 /** The phone's tab bar with Home and Scholastic (five tabs): off until the owner has seen it on a phone. Site only. */
@@ -325,6 +327,14 @@ describe('feature switches', () => {
 
 
   it.each(ORG_NEWS)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
+  })
+
+
+  it.each(EVENT_ROW)('%s exists, is a boolean, is declared off and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(DECLARED_SWITCHES[key]).toBe(false)

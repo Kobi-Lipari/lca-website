@@ -17,12 +17,14 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
+import { ScholasticTodayRow } from '@/areas/events/components/ScholasticEventRows'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
 import { ParentQuestions } from '@/areas/events/components/ParentQuestions'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
 
 function ScholasticCard({ t }: { t: UnifiedTournament }) {
+  if (FEATURES.eventRow) return <ScholasticTodayRow t={t} />
   const isLca = t.is_lca === 1
   const status = TOURNAMENT_STATUS[t.status ?? 'upcoming'] ?? TOURNAMENT_STATUS.upcoming
   const sections = t.sections ?? []
