@@ -75,7 +75,7 @@ import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { PlaceField, type DeviceAnswer } from '@/areas/clubs/components/PlaceField'
 import { mapSource, pinsInOrder, type MapFocus } from '@/areas/clubs/directoryPins'
 import {
-  A_TO_Z, DIRECTORY_TITLE, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, LIST_VIEW, MAP_KEY, MAP_VIEW, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
+  A_TO_Z, DIRECTORY_TITLE, FIELD_HELP, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, LIST_VIEW, MAP_KEY, MAP_VIEW, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
   NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, ORDER_MENU_TITLE, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
   SUGGEST_A_CLUB, SUGGEST_HINT, TOO_LONG, TYPING_PAUSE_MS, VIEW_LABEL, filtersOn, listCaption, nearestCaption, noClubIn, orderMenuButton, regionsWithClubs, stripLine, townWords,
 } from '@/areas/clubs/directoryWords'
@@ -754,6 +754,8 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
             close()
           }}
         />
+        {/* The one-row field has no Help mark beside it, so what it says about a place is kept here. */}
+        <p data-slot="field-help" className="mt-3 text-sm text-muted-foreground">{FIELD_HELP}</p>
       </div>
     )
     return (

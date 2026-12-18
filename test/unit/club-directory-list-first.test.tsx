@@ -117,6 +117,8 @@ describe('clubsListFirst on, below 640 pixels', () => {
     expect(within(sheet).getByRole('button', { name: 'A to Z' }).getAttribute('aria-pressed')).toBe('true')
     expect(within(sheet).getByRole('button', { name: 'Nearest' })).toBeTruthy()
     expect(within(sheet).getByText('Region')).toBeTruthy()
+    // The field's Help sentence, which the one-row field has no mark for, is in the menu.
+    expect(within(sheet).getByText(/never leaves it/)).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('button', { name: /North Louisiana/ }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     expect(await screen.findByRole('button', { name: 'A to Z · Filters · 1 on' })).toBeTruthy()
