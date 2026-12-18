@@ -56,7 +56,7 @@ export const NOTE_MAX = 200
  */
 export type Softening = 'none' | 'light' | 'medium'
 export const SOFTENINGS: readonly Softening[] = ['none', 'light', 'medium']
-export const SOFTENING_BLUR: Record<Softening, number> = { none: 0, light: 2.5, medium: 6 }
+export const SOFTENING_BLUR: Record<Softening, number> = { none: 0, light: 1.4, medium: 4.2 }
 export const SOFTENING_WIDTH = 1280
 export const SOFTENING_WORDS: Record<Softening, string> = { none: 'None', light: 'Light', medium: 'Medium' }
 export const isSoftening = (value: unknown): value is Softening => typeof value === 'string' && (SOFTENINGS as readonly string[]).includes(value)
