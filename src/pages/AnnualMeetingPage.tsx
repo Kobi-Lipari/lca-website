@@ -15,6 +15,8 @@ import { DEFAULT_MEETING_INTRO, DEFAULT_MEETING_TITLE, digitsOf, meetingWindow, 
 import { getMeetingDetails } from '@/lib/api'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
 import { NextMeetingCard } from '@/areas/governance/components/NextMeetingCard'
+import { MeetingBasics } from '@/areas/governance/components/MeetingBasics'
+import { MEETING_CARDS, MEETING_MINUTES_ROW } from './annualMeetingWords'
 import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { Button } from '@/components/ui/button'
@@ -121,6 +123,8 @@ export function AnnualMeetingPage() {
       {/* Room for the page held at a window's height, as the About tabs hold theirs, so the footer sits below the fold whether or not details are posted and does not rise into view as the page arrives. */}
       <div className="min-h-[40rem] max-w-3xl">
         {FEATURES.governanceTidy && <NextMeetingCard />}
+        {/* Three short cards of what is true every year, and the newest minutes; the words are a draft in annualMeetingWords.ts. */}
+        {FEATURES.governanceTidy && <MeetingBasics cards={MEETING_CARDS} minutesRow={MEETING_MINUTES_ROW} />}
         {/* ── Join ── With governanceTidy on, the card shows only once join details are posted; the next meeting card above says what is known. */}
         {!(FEATURES.governanceTidy && details !== undefined && !hasAny) && (
         <div data-heritage={hook('card')} className="rounded-xl border bg-card p-5 shadow-sm">
