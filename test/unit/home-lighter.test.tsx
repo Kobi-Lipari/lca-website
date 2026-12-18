@@ -34,7 +34,8 @@ import { LIGHTER_LEAVES_OUT, itemsAtWidth, trustItems } from '@/components/home/
 import { DECLARED_SWITCHES, homeV2Parts, type Features } from '@/lib/features'
 
 // heroLook and heroPhoto ship on; these cases are the page's top as it was before them, so both are held off here (the new top is in test/unit/home-hero-look.test.tsx).
-const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false, homeLighter: false, navyFamily: false, heroLook: false, heroPhoto: false } as Features
+// The band's posts are read as they show with orgNews on; test/unit/news-org-off.test.tsx reads the page and the band with it off.
+const REAL_OFF = { ...DECLARED_SWITCHES, orgNews: true, homeV2: false, homeLighter: false, navyFamily: false, heroLook: false, heroPhoto: false } as Features
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 const EVENT = (id: string, n: number, name = `Fixture open ${id}`) => ({ id, name, source: 'lca', start_date: day(n), end_date: day(n), city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1 })
 const CHAMPION = (year: number) => ({ id: `c${year}`, year, title: 'Louisiana State Champion', champion: `Sample Champion ${year}`, notes: null, tournament_id: null, tournament_name: null, kind: 'state', photo_url: null })

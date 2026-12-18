@@ -126,10 +126,16 @@ test.describe('the seed, through the API', () => {
     expect(mine[0].year).toBeGreaterThan(mine[1].year)
   })
 
-  test('the pinned post comes first, and only published posts are listed', async ({ request }) => {
+  test('the pinned post comes first, and only published posts are listed', async ({ request }, testInfo) => {
     const { posts } = (await (await request.get('/api/posts')).json()) as { posts: Array<{ id: string; pinned: number; status: string }> }
-    expect(posts[0]).toMatchObject({ id: 'fx-post-pinned', pinned: 1 })
-    expect(posts.filter((p) => p.pinned === 1)).toHaveLength(1)
+    // The association's own posts, the pinned one among them, show on the builds that hold orgNews on; a11y-off holds it off.
+    if (testInfo.project.name === 'a11y-off') {
+      expect(posts.map((p) => p.id)).not.toContain('fx-post-pinned')
+      expect(posts.filter((p) => p.pinned === 1)).toHaveLength(0)
+    } else {
+      expect(posts[0]).toMatchObject({ id: 'fx-post-pinned', pinned: 1 })
+      expect(posts.filter((p) => p.pinned === 1)).toHaveLength(1)
+    }
     for (const p of posts) expect(p.status).toBe('published')
   })
 
@@ -258,12 +264,18 @@ test.describe('the pages that show it', () => {
     }
   })
 
-  test('the news page lists the pinned notice first', async ({ page }) => {
+  test('the news page lists the pinned notice first', async ({ page }, testInfo) => {
     await page.goto('/news')
     await page.waitForLoadState('networkidle')
     const text = await page.locator('main').innerText()
     const pinned = text.indexOf('Fixture notice: the annual meeting moves online')
     const recap = text.indexOf('Fixture Summer Championship recap')
+    if (testInfo.project.name === 'a11y-off') {
+      // With orgNews off the association's own posts are not shown (test/a11y/association-posts-off.spec.ts reads the page whole).
+      expect(pinned).toBe(-1)
+      expect(recap).toBe(-1)
+      return
+    }
     expect(pinned).toBeGreaterThanOrEqual(0)
     expect(recap).toBeGreaterThan(pinned)
   })

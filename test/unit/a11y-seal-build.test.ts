@@ -88,7 +88,7 @@ describe('the seal projects', () => {
     const { projects, webServer } = await configFor('a11y-seal,a11y-seal-event')
     expect(projects.find((p) => p.name === 'a11y-seal')!.use?.baseURL).toBe('http://127.0.0.1:8807')
     expect(projects.find((p) => p.name === 'a11y-seal-event')!.use?.baseURL).toBe('http://127.0.0.1:8808')
-    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8807/')!.command).toContain('pages dev dist-a11y-seal ')
+    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8807/')!.command).toContain(`pages dev ${join(ROOT, 'dist-a11y-seal')} `) // by its full path, since its server runs from its copy of functions/
     expect(webServer.find((s) => s.url === 'http://127.0.0.1:8808/')!.command).toContain('pages dev dist-a11y-seal-event ')
   })
 })

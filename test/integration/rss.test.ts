@@ -3,12 +3,15 @@
 // stories, newest first, as RSS 2.0 that a reader can parse. A hidden post, a
 // draft and a mirrored post with no page are never in it. Every title here is
 // made up.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { onRequestGet } from '../../functions/news/rss.xml'
 import { buildRss, rfc822, xmlText } from '../../functions/utils/news/rss'
 import { resetHarness } from './harness'
 import { clearPosts, seedPost } from './helpers/news'
+
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
 
 beforeEach(async () => {
   resetHarness()

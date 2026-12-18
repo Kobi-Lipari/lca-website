@@ -13,6 +13,9 @@ import { answerSearch } from '../../../functions/utils/search'
 import { seedClub, seedTournament } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
+
 beforeEach(() => {
   resetHarness()
   vi.useFakeTimers({ toFake: ['Date'] })

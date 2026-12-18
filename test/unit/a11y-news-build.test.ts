@@ -50,7 +50,8 @@ describe('the News build', () => {
       expect(v.inspectorPort).not.toBe(inspectorPort)
       expect(v.persist).not.toBe(persist)
     }
-    expect('serveFrom' in A11Y_NEWS_VARIANT).toBe(false)
+    // Its server runs from its own copy of functions/ with ORG_NEWS_ON set, as test/unit/a11y-org-news-build.test.ts holds.
+    expect(A11Y_NEWS_VARIANT.serveFrom).toBe(`${A11Y_PERSIST}/org-news-news-server`)
   })
 
   it('has its own spec files, and its project runs them and nothing else', async () => {
@@ -79,10 +80,10 @@ describe('the News build', () => {
     expect(seed).not.toMatch(/\bDELETE\b/i)
   })
 
-  it('starts its server, from the tree\'s functions/, only when its project is asked for', async () => {
+  it('starts its server, from its copy of functions/, only when its project is asked for', async () => {
     expect((await configFor('a11y-on,a11y-off')).webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8810/')
     const asked = (await configFor('a11y-on,a11y-off,a11y-news')).webServer.find((s) => s.url === 'http://127.0.0.1:8810/')
-    expect(asked?.cwd).toBe(ROOT)
+    expect(asked?.cwd).toBe(join(ROOT, A11Y_NEWS_VARIANT.serveFrom!))
   })
 
   it('is on the test:a11y script', () => {

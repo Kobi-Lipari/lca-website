@@ -225,7 +225,7 @@ function tidyWords(post: SocialPost): { title: string; text: string; cut: boolea
   return { title, ...trimText(rest, limit) }
 }
 
-const CARD_LOOK = 'group block overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
+const CARD_LOOK = 'group block scroll-mt-2 overflow-hidden rounded-xl border border-hairline bg-surface shadow-sm transition-shadow hover:shadow-md'
 /** Today's feed is laid out in columns, each card its own height; with newsTidy the cards stand in rows of equal height (the grid gives the gap), so no column ends short of its neighbours. */
 const card = () => (FEATURES.newsTidy ? CARD_LOOK : `${CARD_LOOK} mb-4 break-inside-avoid`)
 

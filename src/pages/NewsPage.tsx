@@ -100,14 +100,17 @@ export function NewsPage() {
   // news/newsLoading state + the getNews() fetch removed along with
   // ClubNewsFeed above — restore both together when re-enabling.
 
-  const [posts, setPosts] = useState<ApiPost[] | null>(null)
+  // With orgNews off the association's own posts are not shown, so none is asked for and the page is the social feed alone.
+  const orgNews = FEATURES.orgNews
+  const [posts, setPosts] = useState<ApiPost[] | null>(orgNews ? null : [])
   useEffect(() => {
+    if (!orgNews) return
     let cancelled = false
     getPosts(24)
       .then((list) => { if (!cancelled) setPosts(list) })
       .catch(() => { if (!cancelled) setPosts([]) })
     return () => { cancelled = true }
-  }, [])
+  }, [orgNews])
 
   return (
     <div>

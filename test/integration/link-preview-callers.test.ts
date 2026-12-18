@@ -18,6 +18,9 @@ import { onRequestGet as newsGet } from '../../functions/news/[slug]'
 import { onRequestGet as tournamentGet } from '../../functions/tournaments/[id]'
 import { onRequestGet as clubRouteGet } from '../../functions/clubs/[id]'
 
+// These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads them with it off.
+vi.mock('../../functions/utils/news/orgNews', () => ({ ORG_NEWS_ON: true }))
+
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
