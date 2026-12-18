@@ -733,6 +733,17 @@ const DECLARED = {
    * band above the words, which sit on solid navy. Off, the photo is as it was. Site only. Works on its own and with heroLook.
    */
   heroPhoto: true,
+
+  /**
+   * Membership as one chooser and one button (work list entry W23). Signed out, the Membership page draws the four memberships
+   * as one group of selectable rows on a phone (name, who it is for, price at the right) and as four short cards side by side
+   * from 640 pixels, Adult chosen to start, with no Join button in any of them. One gold button under them names the choice
+   * and its price ("Join as Adult, $15 a year") and opens step 1 of the join form, with "Already a member? Renew" under it.
+   * The "Join as Adult" start page is no longer on the way: /join?tier=adult opens step 1 as well, and /join with no
+   * membership keeps its chooser. A signed-in member's choice is not changed. Works with joinPath (off, the button goes to
+   * Create account as the cards' buttons do). Site only: no server constant.
+   */
+  membershipChooser: false,
 } as const
 
 /** The name of one switch. */

@@ -14,6 +14,10 @@
 // signing in afterwards comes straight back to the payment for the same
 // membership.
 //
+// With membershipChooser on, the Membership page's one button opens the first question straight away: the start page is no longer on the
+// way (/join?tier=adult opens "About you" as well), and what it said (who the membership is for, what to have ready, how long it takes,
+// for Family what to do after paying) is said under the membership line on "About you". /join with no membership keeps its chooser.
+//
 // Renewing, or joining while signed in: the check page with the membership
 // filled in, then the payment. Signed out, /renew goes straight to Log in and
 // comes back here.
@@ -334,6 +338,17 @@ function StartScreen({ tier }: { tier: MembershipTier }) {
   )
 }
 
+/** With membershipChooser on: what the start page said, under the membership line on the first question. */
+function FirstFacts({ tier }: { tier: MembershipTier }) {
+  const facts = TIER_FACTS[tier]
+  return (
+    <p className="mb-5 text-base text-ink">
+      {facts.who}. About 2 minutes. Have your US Chess ID ready if you have one.
+      {tier === 'family' && ' After you pay, add your children in My LCA and they are covered.'}
+    </p>
+  )
+}
+
 function AboutScreen({ tier, answers, onSave, back }: { tier: MembershipTier; answers: JoinAnswers; onSave: (a: Pick<JoinAnswers, 'firstName' | 'lastName' | 'email'>) => void; back: { to: string } }) {
   const ref = useStepFocus()
   usePageTitle('About you')
@@ -356,6 +371,7 @@ function AboutScreen({ tier, answers, onSave, back }: { tier: MembershipTier; an
     <Column>
       <StepTop back={back} step="about" />
       <TierLine tier={tier} change={pathTo('join', 'tier', tier)} />
+      {FEATURES.membershipChooser && <FirstFacts tier={tier} />}
       <form onSubmit={submit} noValidate>
         <ErrorSummary errors={errors} labels={{ firstName: 'First name', lastName: 'Last name', email: 'Email' }} />
         <h1 ref={ref} className="text-3xl font-bold text-ink">About you</h1>
@@ -792,7 +808,12 @@ function SignedOutJoin({ tier, step, fromCheck }: { tier: MembershipTier | null;
 
   // The screen after this one: the check page when the person came from it with Change, else the next question.
   const go = (from: JoinStep, t: MembershipTier) => navigate(pathTo('join', fromCheck ? 'check' : nextStep(from), t))
-  const backTo = (here: JoinStep, t: MembershipTier) => ({ to: fromCheck ? pathTo('join', 'check', t) : pathTo('join', previousStep(here), t) })
+  // With the chooser on, the first question's Back is the Membership page, where the choice was made, as the start page's was.
+  const backTo = (here: JoinStep, t: MembershipTier) => ({
+    to: fromCheck
+      ? pathTo('join', 'check', t)
+      : here === 'about' && FEATURES.membershipChooser ? '/membership' : pathTo('join', previousStep(here), t),
+  })
 
   if (!tier || step === 'tier') {
     return (
@@ -800,12 +821,14 @@ function SignedOutJoin({ tier, step, fromCheck }: { tier: MembershipTier | null;
         mode="join"
         tier={tier}
         back={fromCheck && tier ? { to: pathTo('join', 'check', tier) } : { to: '/membership' }}
-        onPick={(t) => navigate(pathTo('join', fromCheck ? 'check' : 'start', t))}
+        onPick={(t) => navigate(pathTo('join', fromCheck ? 'check' : FEATURES.membershipChooser ? 'about' : 'start', t))}
       />
     )
   }
-  const current: JoinStep = step ?? 'start'
-  if (current === 'start') return <StartScreen tier={tier} />
+  const current: JoinStep = step ?? (FEATURES.membershipChooser ? 'about' : 'start')
+  if (current === 'start') {
+    return FEATURES.membershipChooser ? <Navigate to={pathTo('join', 'about', tier)} replace /> : <StartScreen tier={tier} />
+  }
   if (current === 'email') return <EmailScreen tier={tier} email={answers.email} />
 
   // A question opened before the ones it needs goes back to the first one still to answer.
