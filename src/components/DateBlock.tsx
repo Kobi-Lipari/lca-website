@@ -72,11 +72,10 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
   if (!parts) return <time dateTime={day} className={className}>{words}</time>
 
   const small = cn(large ? 'text-sm' : 'text-xs', 'font-semibold tracking-wider text-ink-muted uppercase')
-  const tile = cn(
-    'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface px-0.5 py-2 text-center leading-none text-ink',
-    large ? 'w-[4.75rem]' : 'w-16',
-    className,
-  )
+  const base = 'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface py-2 text-center leading-none text-ink'
+  const tile = cn(base, 'px-0.5', large ? 'w-[4.75rem]' : 'w-16', className)
+  // A range holds two weekdays and two days in the one tile ("MON–TUE"): it grows to fit them and is never narrower than the one-date tile.
+  const rangeTile = cn(base, large ? 'min-w-[4.75rem] px-2' : 'min-w-16 px-1', className)
 
   const endDay = endValue !== null && endValue !== undefined && endValue !== '' ? calendarDay(endValue, stored) : null
   const endParts = endDay && endDay > day ? PARTS.exec(formatDate(endValue as DateInput, { year, stored })) : null
@@ -84,7 +83,7 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
     const endWords = formatDate(endValue as DateInput, { year, stored })
     const sameMonth = parts[2] === endParts[2]
     return (
-      <span data-slot="date-block" data-range="" className={tile}>
+      <span data-slot="date-block" data-range="" className={rangeTile}>
         <span className="sr-only">
           <time dateTime={day}>{words}</time> to <time dateTime={endDay}>{endWords}</time>
         </span>

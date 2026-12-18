@@ -9,6 +9,10 @@
 // grid is a real grid for a keyboard: arrow keys move by a day or a week,
 // Home and End to the week's ends, PageUp and PageDown by a month, one cell
 // in the tab order. The list is its text alternative.
+//
+// On a phone (W21) the month runs the width of the screen, a day is chosen
+// (not only moved to), and under the month sits just that day's events, in the
+// same rows as the List view, each opening in place.
 import { useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
@@ -32,6 +36,10 @@ interface CalendarViewProps {
   today: string
   selectedKey: string | null
   onSelect: (row: EventRow) => void
+  /** A phone: the month, then the chosen day's events under it. */
+  phone?: boolean
+  /** On a phone: what a picked row shows in place. */
+  renderOpen?: (row: EventRow, id: string) => React.ReactNode
 }
 
 /** Every day an event runs, first to last, capped so a bad end date cannot draw a year of marks. */
@@ -42,12 +50,14 @@ function daysOf(row: EventRow): string[] {
   return days
 }
 
-export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarViewProps) {
+export function CalendarView({ rows, today, selectedKey, onSelect, phone = false, renderOpen }: CalendarViewProps) {
   const first = rows.find((r) => eventKey(r) === selectedKey) ?? rows[0]
   const start = (first?.start_date ?? today).slice(0, 7)
   const [month, setMonth] = useState(start.length === 7 ? start : today.slice(0, 7))
   const [focusDay, setFocusDay] = useState<string>(today.slice(0, 7) === month ? today : `${month}-01`)
   const grid = useRef<HTMLDivElement>(null)
+  // A phone's chosen day: the picked event's first day, else the first listed event's.
+  const [chosen, setChosen] = useState<string>((first?.start_date ?? today).slice(0, 10))
 
   const byDay = useMemo(() => {
     const map = new Map<string, EventRow[]>()
@@ -83,6 +93,10 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
   }
 
   function pick(day: string) {
+    if (phone) {
+      setChosen(day)
+      return
+    }
     const events = byDay.get(day)
     if (!events?.length) return
     const el = document.querySelector<HTMLButtonElement>(`[data-event-row="${eventKey(events[0])}"]`)
@@ -90,9 +104,10 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
     el?.focus()
   }
 
+  const dayRows = byDay.get(chosen) ?? []
   return (
     <div className="grid gap-6 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
-      <div className="self-start rounded-xl border border-hairline bg-surface p-3">
+      <div className={cn('self-start rounded-xl border border-hairline bg-surface p-3', phone && '-mx-4 rounded-none border-x-0 px-0')}>
         <div className="mb-2 flex items-center justify-between">
           <button type="button" aria-label="Previous month" onClick={() => go(addMonths(firstOfMonth, -1))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-focus">
             <ChevronLeft className="size-4" aria-hidden="true" />
@@ -113,13 +128,14 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
                 const events = byDay.get(day) ?? []
                 const lca = events.some((e) => e.source === 'lca')
                 const isToday = day === today
-                const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}`
+                const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}${phone && day === chosen ? ', chosen' : ''}`
                 return (
                   <div key={j} role="gridcell" className="flex justify-center">
                     <button
                       type="button"
                       data-day={day}
                       aria-label={label}
+                      aria-pressed={phone ? day === chosen : undefined}
                       tabIndex={day === focusDay ? 0 : -1}
                       onClick={() => { setFocusDay(day); pick(day) }}
                       onKeyDown={(e) => onKey(e, day)}
@@ -127,6 +143,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
                         'inline-flex size-11 items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
                         dayTone(events.length, lca),
                         isToday && 'ring-2 ring-gold-ink ring-offset-1 ring-offset-surface',
+                        phone && day === chosen && 'outline-2 outline-offset-2 outline-ink',
                       )}
                     >
                       {Number(day.slice(8))}
@@ -146,10 +163,23 @@ export function CalendarView({ rows, today, selectedKey, onSelect }: CalendarVie
           <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full ring-2 ring-gold-ink" /> Today</span>
         </p>
       </div>
+      {phone ? (
+        <div>
+          <h3 className="mb-2 text-base font-semibold text-ink" aria-live="polite">
+            {formatEventDate(chosen)} <span className="font-normal text-ink-muted">· {dayRows.length} {dayRows.length === 1 ? 'tournament' : 'tournaments'}</span>
+          </h3>
+          {dayRows.length === 0 ? (
+            <p className="rounded-lg border border-hairline bg-surface px-4 py-6 text-center text-base text-ink-muted">No tournaments on this day. Pick a marked day.</p>
+          ) : (
+            <ListView rows={dayRows} selectedKey={selectedKey} onSelect={onSelect} groupBy="none" renderOpen={renderOpen} />
+          )}
+        </div>
+      ) : (
       <div>
         <p className="mb-2 text-base text-ink-muted">{inMonth.length} {inMonth.length === 1 ? 'tournament' : 'tournaments'} in {monthLabel(month)}. The full list follows, by week.</p>
         <ListView rows={rows} selectedKey={selectedKey} onSelect={onSelect} groupBy="week" />
       </div>
+      )}
     </div>
   )
 }

@@ -47,7 +47,11 @@ function mediaStore(media: string) {
   }
 }
 
+/** A phone: under 640 pixels, where the Tournaments page lists its events in one column and opens a row in place. */
+export const PHONE_QUERY = '(max-width: 639.98px)'
+
 const wide = mediaStore(WIDE_QUERY)
+const phone = mediaStore(PHONE_QUERY)
 const tablet = mediaStore(TABLET_QUERY)
 const reflow = mediaStore(REFLOW_QUERY)
 
@@ -64,4 +68,9 @@ export function useTabletScreen(): boolean {
 /** True while the window is in the reflow fallback: under 480 pixels tall, or under 300 wide. */
 export function useReflowFallback(): boolean {
   return useSyncExternalStore(reflow.subscribe, reflow.matches, reflow.server)
+}
+
+/** True while the window is under 640 pixels wide. */
+export function usePhoneScreen(): boolean {
+  return useSyncExternalStore(phone.subscribe, phone.matches, phone.server)
 }
