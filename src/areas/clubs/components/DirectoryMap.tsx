@@ -75,8 +75,10 @@ import { useColorScheme } from '@/hooks/useColorScheme'
 import { LCA } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-// The pins are drawn over the map in either look, with a white edge, ring or fill that reaches 3:1 against the paper and
-// against the dark map's ground alike, so their colours are fixed values, written into the SVG as raw hex.
+// The pins are drawn over the map in either look, so their colours are fixed values, written into the SVG as raw hex. On the
+// light map a pin that states its times is solid navy and one that does not is an outline; on the dark map the two swap
+// their inks (a solid white pin and a white outline) so solid still reads as solid, and each reaches 3:1 against the
+// dark map's ground. The count circle is white with a navy edge in both.
 const NAVY = LCA.navy
 const PAPER = '#f2efe6'
 /** The stand-in's sheet in the dark look: the dark map's land (--map-land in src/index.css). */
@@ -104,11 +106,11 @@ function PinShape({ listed, state, dark }: { listed: boolean; state: PinState; d
       )}
       <path
         d="M12 1C7.3 1 3.5 4.8 3.5 9.5c0 6.6 8.5 21.5 8.5 21.5s8.5-14.9 8.5-21.5C20.5 4.8 16.7 1 12 1z"
-        fill={listed ? NAVY : WHITE}
-        stroke={listed ? WHITE : NAVY}
+        fill={listed ? (dark ? WHITE : NAVY) : dark ? 'none' : WHITE}
+        stroke={listed ? (dark ? NAVY : WHITE) : dark ? WHITE : NAVY}
         strokeWidth={listed ? 1.5 : 2.4}
       />
-      {listed && <circle cx="12" cy="9.5" r="3.2" fill={WHITE} />}
+      {listed && <circle cx="12" cy="9.5" r="3.2" fill={dark ? NAVY : WHITE} />}
     </svg>
   )
 }

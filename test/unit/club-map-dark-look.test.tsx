@@ -139,4 +139,20 @@ describe('the stand-in sheet and the selected pin\'s ring', () => {
     fireEvent.click(within(map).getByRole('button', { name: 'Example Anvil Club, Example Village' }))
     expect(map.querySelector('[data-ring]')!.getAttribute('stroke')).toBe(ring)
   })
+  it.each([
+    [false, ['#1a2744', '#ffffff'], ['#ffffff', '#1a2744']],
+    [true, ['#ffffff', '#1a2744'], ['none', '#ffffff']],
+  ] as const)('with dark %s a pin that states its times is drawn %j and one that does not %j, so solid still reads as solid', async (dark, [solidFill, solidStroke], [hollowFill, hollowStroke]) => {
+    look.dark = dark
+    const rows = [
+      club('c-a', 'Example Anvil Club', 'Example Village', [32.5, -92.1]),
+      { ...club('c-b', 'Example Bishops Club', 'Example Port', [30.45, -91.18]), statement: null, description: 'A made-up club.' },
+    ]
+    render(<MemoryRouter initialEntries={['/clubs']}><ClubDirectory clubs={rows} /></MemoryRouter>)
+    const map = await screen.findByRole('group', { name: 'Map of the clubs' })
+    const solid = map.querySelector('[data-pin="c-a"] path')!
+    const hollow = map.querySelector('[data-pin="c-b"] path')!
+    expect([solid.getAttribute('fill'), solid.getAttribute('stroke')]).toEqual([solidFill, solidStroke])
+    expect([hollow.getAttribute('fill'), hollow.getAttribute('stroke')]).toEqual([hollowFill, hollowStroke])
+  })
 })
