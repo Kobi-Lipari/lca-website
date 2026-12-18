@@ -221,10 +221,10 @@ function MemberCard({
 
 // ── The visitor's Board page ──────────────────────────────────────────────────
 // One entry per person: each holder of a shared seat has their own, with the
-// seat's role. The first officer with someone in the seat is featured, with
-// a large photo and their short bio; the other officers and the regional
-// representatives follow as cards of one size in the same grid, a small
-// square photo beside the words, so no seat looks lesser. A person with no
+// seat's role. Every officer and every regional representative is the same
+// card, a 72 pixel square photo beside the words and the person's short bio,
+// so no seat looks lesser. The President's card comes first and runs the full
+// width of the row; its photo is the same size as the rest. A person with no
 // photo yet shows their initials in gold on navy at the photo's size, and an
 // open seat the rook in a dashed square of that size. The grid is one column
 // on a phone and two from a small tablet up, and when the count is odd the
@@ -262,8 +262,11 @@ const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encode
  */
 const PEOPLE_GRID = 'grid gap-4 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2'
 
-/** The photo's box on a card, the same for a photo, the initials and an open seat. */
-const TILE_PHOTO = 'size-20 flex-shrink-0 rounded-md sm:size-24'
+/** The same with the President's card first and across the row: the cards after it pair up, so it is an even last card that runs the full width. */
+const PEOPLE_GRID_AFTER_WIDE = 'grid gap-4 sm:grid-cols-2 sm:[&>li:last-child:nth-child(even)]:col-span-2'
+
+/** The photo's box on a card, 72 pixels square for every card, the same for a photo, the initials and an open seat. */
+const TILE_PHOTO = 'size-[72px] flex-shrink-0 rounded-md'
 
 /** The role over each name: bold capitals in the ink colour. */
 const ROLE = 'text-[0.8125rem] font-bold uppercase leading-snug tracking-wide text-ink'
@@ -281,38 +284,10 @@ function PersonLinks({ person }: { person: BoardPerson }) {
   )
 }
 
-function FeaturedOfficer({ person }: { person: BoardPerson }) {
-  const hook = useHeritageHook()
-  // A photo is stored square, so it is shown in a round frame with the thin
-  // gold ring the smaller photos have, the whole photo and no zoom (a round
-  // photo put up with white corners loses them), and never wider than its
-  // own pixels allow (capToPhoto), so it is not stretched into a blur. With
-  // no photo yet the initials take the same round frame.
-  const portrait = person.photoUrl
-    ? 'aspect-square w-48 max-w-full rounded-full ring-2 ring-lca-gold/40'
-    : 'aspect-square w-32 rounded-full sm:w-40'
-  return (
-    <article data-heritage={hook('card')}
-      className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
-      <OfficerPortrait eager capToPhoto name={person.name ?? ''} photoUrl={person.photoUrl} className={portrait} />
-      <div className="min-w-0">
-        <p className={ROLE}>{roleLabel(person.seat.role)}</p>
-        <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
-        {person.bio && <p className="mt-3 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground">{person.bio}</p>}
-        <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
-          <Link to={contactHrefOf(person.seat)}>
-            <Mail aria-hidden className="mr-1.5 size-4" /> Message the {roleLabel(person.seat.role)}
-          </Link>
-        </Button>
-      </div>
-    </article>
-  )
-}
-
-function OfficerTile({ person }: { person: BoardPerson }) {
+function OfficerTile({ person, wide = false }: { person: BoardPerson; wide?: boolean }) {
   const hook = useHeritageHook()
   return (
-    <li data-heritage={hook('card')} className="flex min-w-0 items-start gap-4 rounded-xl border bg-card p-4 shadow-sm">
+    <li data-heritage={hook('card')} className={cn('flex min-w-0 items-start gap-4 rounded-xl border bg-card p-4 shadow-sm', wide && 'sm:col-span-2')}>
       {person.name ? (
         <OfficerPortrait name={person.name} photoUrl={person.photoUrl} className={TILE_PHOTO} />
       ) : (
@@ -332,20 +307,18 @@ function OfficerTile({ person }: { person: BoardPerson }) {
   )
 }
 
-/** The officers as a visitor sees them: the first one in a seat featured, the rest in a grid. */
+/** The President's seat: its card comes first and runs the width of the row. */
+const isPresident = (p: BoardPerson) => /^president$/i.test(roleLabel(p.seat.role).trim())
+
+/** The officers as a visitor sees them: one card for each person, the President's first and across the row. */
 function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
   const people = officers.flatMap(peopleOf)
-  const featured = people.find((p) => p.name !== null)
-  const rest = people.filter((p) => p !== featured)
+  const first = people.filter(isPresident)
+  const ordered = [...first, ...people.filter((p) => !first.includes(p))]
   return (
-    <div className="space-y-6">
-      {featured && <FeaturedOfficer person={featured} />}
-      {rest.length > 0 && (
-        <ul className={PEOPLE_GRID}>
-          {rest.map((p) => <OfficerTile key={p.key} person={p} />)}
-        </ul>
-      )}
-    </div>
+    <ul className={first.length > 0 ? PEOPLE_GRID_AFTER_WIDE : PEOPLE_GRID}>
+      {ordered.map((p) => <OfficerTile key={p.key} person={p} wide={first.length > 0 && p === first[0]} />)}
+    </ul>
   )
 }
 

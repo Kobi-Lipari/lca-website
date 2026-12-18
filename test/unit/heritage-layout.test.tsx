@@ -162,8 +162,8 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
 const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }> = {
   // One rule, before the call to join (decision 119 took the one under the heading band out).
   about: { hooks: ['h1 display'], rules: 1, opens: false },
-  // The featured officer's card and, since decision 119, a card for each other officer and representative in the grid; rules between officers and representatives and before the closing note (none under the band since decision 119).
-  board: { hooks: ['h1 display', 'article card', 'li card', 'li card', 'li card'], rules: 2, opens: false },
+  // One card for each officer and representative, all the same, the President's first and across the row (the featured card went when every card took one size); rules between officers and representatives and before the closing note (none under the band since decision 119).
+  board: { hooks: ['h1 display', 'li card', 'li card', 'li card', 'li card'], rules: 2, opens: false },
   // The bylaws document's card and the two empty lists' boxes, which a visitor no longer sees beside a filled list (decision 119), so no rule parts them; one rule, before the rules (none under the band since decision 119).
   bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 1, opens: false },
   // The two documents' cards; one rule, between the two lists (none under the band since decision 119).

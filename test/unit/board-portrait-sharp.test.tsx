@@ -38,11 +38,11 @@ describe('the featured officer\'s photo', () => {
     expect(img.getAttribute('data-photo-width')).toBeNull()
   })
 
-  it('is round and whole on the Board page, not a taller frame that would enlarge it', async () => {
+  it('is one 72 pixel square on the Board page for every card, not a taller frame that would enlarge it', async () => {
     const { readFileSync } = await import('node:fs')
     const page = readFileSync('src/pages/BoardPage.tsx', 'utf8')
-    expect(page).toContain("'aspect-square w-48 max-w-full rounded-full ring-2 ring-lca-gold/40'")
-    expect(page).toContain('<OfficerPortrait eager capToPhoto ')
+    expect(page).toContain("'size-[72px] flex-shrink-0 rounded-md'")
+    expect(page).not.toContain('<OfficerPortrait eager capToPhoto ')
     expect(page).not.toContain('aspect-[4/5]')
   })
 })
