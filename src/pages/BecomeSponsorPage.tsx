@@ -12,8 +12,9 @@ import { usePageMeta } from '@/hooks/usePageTitle'
 import { ACTION_SIZE } from '@/lib/brand'
 import { navEntry } from '@/lib/nav'
 import { PAGES, pageTrail } from '@/lib/pageNames'
+import { FEATURES } from '@/lib/features'
 import { useSponsorPackage } from '@/lib/siteSettings'
-import { SPONSOR_LEVELS, dollars, type SponsorLevelId } from '@domain/settings/sponsorLevels'
+import { SPONSOR_LEVELS, dollars, type LevelWords, type SponsorLevelId } from '@domain/settings/sponsorLevels'
 
 const SUPPORT = [
   { icon: Package, title: 'Equipment', words: 'Boards, pieces and clocks for tournaments, school clubs and community events.' },
@@ -23,7 +24,7 @@ const SUPPORT = [
 ] as const
 
 /** One line for each level, in the order of the list, as the sponsorship package words it. */
-const LEVEL_LINES: Record<Exclude<SponsorLevelId, 'other'>, string> = {
+const LEVEL_LINES: Record<LevelRow, string> = {
   grandmaster: 'Everything in Champion Partner, plus presenting sponsor of a signature LCA event of the year, your banner at LCA events all year, and a monthly sponsor spotlight on LCA social media.',
   champion: 'Everything in Statewide Partner, plus named sponsor of one LCA tournament, your logo on louisianachess.org for 12 months, and a feature in the LCA newsletter.',
   statewide: 'Regional Partner recognition plus a featured acknowledgment at the supported event.',
@@ -35,6 +36,81 @@ const LEVEL_LINES: Record<Exclude<SponsorLevelId, 'other'>, string> = {
 
 const CARD = 'rounded-xl border border-border bg-card p-5'
 
+type LevelRow = Exclude<SponsorLevelId, 'other'>
+
+/**
+ * The part of a level's line that says what the level adds, when the line begins by naming another level: after
+ * "Everything in X, plus" or "X recognition plus". Null for a line that stands on its own. The High School Chess
+ * Package is a different kind of gift and keeps its full text.
+ */
+function addedWords(id: LevelRow, line: string): string | null {
+  if (id === 'highSchool') return null
+  const lead = /^(?:Everything in .+?, plus |.+? recognition plus )/.exec(line)
+  return lead ? line.slice(lead[0].length) : null
+}
+
+/** The levels from the lowest price to the highest. */
+function ladderOrder<T extends { price: number | null }>(levels: readonly T[]): T[] {
+  return [...levels].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
+}
+
+/** The sponsor ladder's list: one row for each level, lowest price first. */
+function Ladder({ levels }: { levels: readonly LevelWords[] }) {
+  return (
+    <ol className="mt-5 list-none divide-y divide-border overflow-hidden rounded-xl border border-border bg-card p-0">
+      {levels.map((level) => {
+        const line = LEVEL_LINES[level.id as LevelRow]
+        const added = addedWords(level.id as LevelRow, line)
+        return (
+          <li key={level.id} data-level={level.id} className="grid gap-x-6 gap-y-1 p-5 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+            <p className="text-lg font-bold tabular-nums text-ink">{dollars(level.price ?? 0)}</p>
+            <div>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 className="text-lg font-bold text-ink">{level.name}</h3>
+                {level.id === 'highSchool' && (
+                  <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-sm font-semibold text-ink">Equips one school club</span>
+                )}
+              </div>
+              {added === null ? (
+                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">{line}</p>
+              ) : (
+                <>
+                  <p aria-hidden="true" className="mt-1.5 text-base leading-relaxed text-muted-foreground"><span className="font-semibold text-ink">Adds:</span> {added}</p>
+                  <p className="sr-only">{line}</p>
+                </>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/**
+ * The phone's bar above the tab bar: the lowest price, and the button to the Contact page. It stands on the dock's
+ * height (--bottom-chrome-h, unset where no dock is drawn), and from 768 pixels up, where the dock goes, so does the bar:
+ * the band under the page header is the action there. A space of its own after the page keeps the last line clear of it.
+ */
+function LadderBar({ contact, count, from }: { contact: string; count: number; from: number }) {
+  return (
+    <>
+      <div aria-hidden="true" className="h-16 md:hidden print:hidden" />
+      <div
+        data-slot="sponsor-bar"
+        className="fixed inset-x-0 bottom-[var(--bottom-chrome-h,0px)] z-30 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2 md:hidden print:hidden"
+      >
+        <p className="text-sm font-semibold text-ink">From {dollars(from)} · {NUMBER_WORDS[count] ?? count} levels</p>
+        <Button asChild variant="gold" className="min-h-11 shrink-0">
+          <Link to={contact}>Contact LCA</Link>
+        </Button>
+      </div>
+    </>
+  )
+}
+
+const NUMBER_WORDS: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' }
+
 /** `packageUrl` is for a test or a fixture; the page reads the address from the site settings when it is left out. */
 export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }) {
   usePageMeta('sponsor')
@@ -42,9 +118,33 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
   const read = useSponsorPackage()
   const pdf = packageUrl === undefined ? read : packageUrl
   const levels = SPONSOR_LEVELS.filter((l) => l.id !== 'other')
+  const ladder = FEATURES.sponsorLadder
+  const lowest = ladderOrder(levels)
   return (
     <div>
       <PageHero title={PAGES.sponsor.name} trail={pageTrail('sponsor')} subtitle="Help more people in Louisiana find a game." />
+
+      {ladder && (
+        <div data-slot="sponsor-band" className="border-b border-border bg-card">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4">
+            <p className="text-lg font-bold text-ink">Talk to us about sponsoring</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button asChild variant="gold" size="lg" className={ACTION_SIZE}>
+                <Link to={contact}>Contact LCA</Link>
+              </Button>
+              {pdf && (
+                <Button asChild variant="outline" size="lg" className={ACTION_SIZE}>
+                  <a href={pdf} target="_blank" rel="noopener noreferrer">
+                    Package (PDF)
+                    <ArrowUpRight aria-hidden="true" className="size-4" />
+                    <span className="sr-only">, opens in a new tab</span>
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-5xl space-y-14 px-6 py-10">
         <section aria-labelledby="sponsor-why" className="max-w-3xl">
@@ -69,17 +169,21 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
 
         <section aria-labelledby="sponsor-levels">
           <h2 id="sponsor-levels" className="text-2xl font-bold text-ink">Choose your level</h2>
-          <ul className="mt-5 grid list-none gap-4 p-0 md:grid-cols-2">
-            {levels.map((level) => (
-              <li key={level.id} data-level={level.id} className={CARD}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h3 className="text-lg font-bold text-ink">{level.name}</h3>
-                  <p className="text-lg font-bold tabular-nums text-ink">{dollars(level.price ?? 0)}</p>
-                </div>
-                <p className="mt-2 text-base leading-relaxed text-muted-foreground">{LEVEL_LINES[level.id as Exclude<SponsorLevelId, 'other'>]}</p>
-              </li>
-            ))}
-          </ul>
+          {ladder ? (
+            <Ladder levels={lowest} />
+          ) : (
+            <ul className="mt-5 grid list-none gap-4 p-0 md:grid-cols-2">
+              {levels.map((level) => (
+                <li key={level.id} data-level={level.id} className={CARD}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h3 className="text-lg font-bold text-ink">{level.name}</h3>
+                    <p className="text-lg font-bold tabular-nums text-ink">{dollars(level.price ?? 0)}</p>
+                  </div>
+                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">{LEVEL_LINES[level.id as LevelRow]}</p>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Recognition is coordinated for the event or program supported and depends on production deadlines and available space. Final benefits are confirmed with each partner.
           </p>
@@ -107,6 +211,7 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
           </div>
         </section>
       </div>
+      {ladder && <LadderBar contact={contact} count={lowest.length} from={lowest[0].price ?? 0} />}
     </div>
   )
 }
