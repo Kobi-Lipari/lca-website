@@ -118,6 +118,7 @@ function ScholasticPageToday() {
     <div>
       {/* ── Hero ── */}
       <PageHero
+        photo="scholastic"
         title={PAGES.scholastic.name}
         trail={pageTrail('scholastic')}
         subtitle="Tournaments, programs, and resources for players in kindergarten through grade 12, and the educators who support them."
