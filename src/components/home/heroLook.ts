@@ -65,9 +65,34 @@ export const HERO_LOOK_PANEL_PHONE = 'max-[600px]:p-4 max-[600px]:min-h-[14.5rem
 export const HERO_LOOK_TEXT_SHADOW = '[text-shadow:0_0_6px_rgba(13,19,34,0.8),0_1px_2px_rgba(13,19,34,0.7)]'
 
 const CHIP_BASE = 'inline-flex min-h-8 items-center rounded-full px-3 py-[7px]'
-/** A chip's drawn pill (inside its 44 pixel link). With heroLook it is outline only: no fill, a light line, a soft halo behind the words. */
+
+/**
+ * The navy behind a hero chip's label, as red, green, blue and opacity. With the photo showing through, a chip's white
+ * label was only 2.8 to 3.2 to 1 over the light floor and the blue cooler, so each chip gets this backing inside its outline.
+ * At this opacity white words hold 4.5 to 1 even over a pure white photo (the worst case), so a photo an admin chooses in
+ * Site photos cannot take them under; test/unit/home-hero-chip-contrast.test.ts measures that.
+ */
+export const HERO_CHIP_BACKING = { rgb: [13, 19, 34], alpha: 0.6 } as const
+
+/** The "In 4 weeks" badge's own backing, lighter since it sits on the Next up panel's glass. */
+export const HERO_BADGE_BACKING = { rgb: [13, 19, 34], alpha: 0.35 } as const
+/** The Next up panel's glass at its lightest, 55 percent navy (the panel never goes under it). */
+export const HERO_PANEL_GLASS_LEAST = 0.55
+
+/** The "In 4 weeks" badge: white words on its navy backing, in the same gold outline as before. */
+export const HERO_BADGE_STYLE: CSSProperties = {
+  background: `rgba(${HERO_BADGE_BACKING.rgb.join(',')},${HERO_BADGE_BACKING.alpha})`,
+  color: '#FFFFFF',
+  border: '1px solid rgba(226,200,115,0.45)',
+}
+
+/**
+ * A chip's drawn pill (inside its 44 pixel link). With heroLook it is outline only on a phone, where the photo is a dark band
+ * behind it. From 601 pixels the outline is 2 px and the pill has the navy backing (HERO_CHIP_BACKING, written out in the class
+ * below because Tailwind reads whole class names; the unit test holds the two equal), with a soft halo behind the words.
+ */
 export function chipSpan(look: boolean): string {
-  return look ? `${CHIP_BASE} ${HERO_LOOK_TEXT_SHADOW} !border-white/60 min-[601px]:!border-[1.5px] min-[601px]:!border-white/72` : CHIP_BASE
+  return look ? `${CHIP_BASE} ${HERO_LOOK_TEXT_SHADOW} !border-white/60 min-[601px]:!border-2 min-[601px]:!border-white/72 min-[601px]:bg-[rgba(13,19,34,0.6)]` : CHIP_BASE
 }
 
 

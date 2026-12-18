@@ -14,6 +14,7 @@ import { joinSlotOf } from '@/components/layout/headerParts'
 import { BAND_PAD, BAND_WIDTH, CAPS_LABEL, HEADING_FONT } from '@/components/home/bandsStyle'
 import { MEMBERSHIP_BENEFITS, navTo } from '@/components/home/bandsData'
 import { LIGHTER_H2, lighterOn } from '@/components/home/lighterData'
+import { ONCE_WORDS, onceOn } from '@/components/home/homeOnceData'
 
 const TIERS = [
   { name: 'Adult', price: MEMBERSHIP_TIER_PRICES.adult },
@@ -76,19 +77,29 @@ function CompactMembership() {
  * benefits live on the Membership page.
  */
 function LighterMembership() {
+  const once = onceOn()
+  const renew = <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
+  const more = <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{once ? <>{ONCE_WORDS.seeMembership} <span aria-hidden="true">→</span></> : 'See everything membership includes →'}</Link>
   return (
     <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
       <div className={`${BAND_WIDTH} grid items-center gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[901px]:gap-12`}>
         <div>
           <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Membership</p>
           <h2 id="membership-heading" style={HEADING_FONT} className={`mb-3 mt-1.5 text-ink ${LIGHTER_H2}`}>Join the Louisiana Chess Association</h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Button asChild className={ACTION_SIZE}>
-              <Link to={navTo('joinLca')}>Join LCA</Link>
-            </Button>
-            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
-          </div>
-          <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See everything membership includes →</Link>
+          {once ? (
+            // homeOnce: the strip under the hero holds the page's one gold Join button, so here the way in is a link.
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{more}{renew}</div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Button asChild className={ACTION_SIZE}>
+                  <Link to={navTo('joinLca')}>Join LCA</Link>
+                </Button>
+                {renew}
+              </div>
+              {more}
+            </>
+          )}
         </div>
         <div>
           <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />

@@ -812,7 +812,7 @@ describe('the gold guard on the tree', () => {
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
     // The home hero's pill sat at line 77 until the sponsors switch put three import lines above it, which move it to 80.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:107', 'src/components/home/HomeHero.tsx:80'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:107', 'src/components/home/HomeHero.tsx:81']) // 80 until the homeOnce import went in above it
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())

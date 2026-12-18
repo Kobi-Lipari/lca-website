@@ -9,8 +9,10 @@ import { Link } from 'react-router-dom'
 import { SideCard, SideCardTitle } from '@/components/home/SideCard'
 import { eventDaysWords, eventSpan } from '@domain/events/weekendCard'
 import { weekendHref, type WeekendData } from '@/components/home/sideCardData'
+import { ClubFinderLine } from '@/components/home/ClubFinderLine'
 
-export function WeekendCard({ data }: { data: WeekendData }) {
+/** With `once` (homeOnce) the card drops its "Next tournament" line, the hero card having said it, and ends with the club finder. */
+export function WeekendCard({ data, once = false }: { data: WeekendData; once?: boolean }) {
   const { main, others, clubs, next } = data
   if (main) {
     const place = placeLine(main)
@@ -29,6 +31,7 @@ export function WeekendCard({ data }: { data: WeekendData }) {
           </ul>
         )}
         <Link to={weekendHref()} className="mt-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See the weekend →</Link>
+        {once && <ClubFinderLine inCard />}
       </SideCard>
     )
   }
@@ -46,7 +49,8 @@ export function WeekendCard({ data }: { data: WeekendData }) {
           ))}
         </ul>
       )}
-      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {!once && next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {once && <ClubFinderLine inCard />}
     </SideCard>
   )
 }

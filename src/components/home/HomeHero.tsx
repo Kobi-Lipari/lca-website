@@ -20,9 +20,10 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
+import { ONCE_WORDS, onceOn, sameWeekendRows } from '@/components/home/homeOnceData'
 import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
-import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
+import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_BADGE_STYLE, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
 import heroAvif1024 from '@/assets/generated/LCA_Slide_3-1024.avif'
 import heroWebp640 from '@/assets/generated/LCA_Slide_3-640.webp'
@@ -189,7 +190,12 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
   const end = event.end_date?.slice(0, 10)
   const link = eventLink(event)
   const countdown = countdownWords(daysAwayOf(event, now))
-  const sides = lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
+  // homeOnce: the lighter card lists up to two more events from the same weekend and place under its button.
+  const once = lighter && onceOn()
+  const sides = once ? sameWeekendRows(event, events ?? [], now) : lighter ? [] : sideEventsOf(event, events ?? [], now).slice(0, SIDE_EVENT_ROWS)
+  // With "Same weekend" rows the card is a little tighter from 901 px, where it sits beside the headline column, so that it is no
+  // taller than that column and the section keeps its height whether or not the calendar has side events.
+  const rows = once && sides.length > 0
   const place = event.city ?? ''
   const kind = nextUpKind(event)
   const line = [weekdayRangeWords(start, end), place, kind].filter(Boolean).join(' · ')
@@ -203,19 +209,19 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           <span
             data-slot="countdown"
             className="rounded-full px-2.5 py-0.5 text-xs font-medium"
-            style={{ background: 'rgba(200,169,74,0.18)', color: '#F1DC9A', border: '1px solid rgba(226,200,115,0.45)' }}
+            style={HERO_BADGE_STYLE}
           >
             {countdown}
           </span>
         )}
       </div>
-      <p className={cn('mt-3.5 text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums', tight && 'max-[600px]:mt-3 max-[600px]:text-[30px]')}>
+      <p className={cn('mt-3.5 text-[36px] leading-none font-bold tracking-[-0.03em] tabular-nums', tight && 'max-[600px]:mt-3 max-[600px]:text-[30px]', rows && 'min-[901px]:mt-3')}>
         <span aria-hidden="true">{dateRangeWords(start, end)}</span>
         <span className="sr-only">{eventDates(event)}</span>
       </p>
-      <h2 className={cn('mt-2.5', titleSize, tight && 'max-[600px]:mt-2')} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
-      <p className="mt-1.5 text-sm" style={{ color: LINE_ON_PHOTO }}>{line}</p>
-      {sides.length > 0 && (
+      <h2 className={cn('mt-2.5', titleSize, tight && 'max-[600px]:mt-2', rows && 'min-[901px]:mt-2')} style={{ ...HEADING_FONT, color: '#FFFFFF' }}>{event.name}</h2>
+      <p className={cn('mt-1.5 text-sm', rows && 'min-[901px]:mt-1')} style={{ color: LINE_ON_PHOTO }}>{line}</p>
+      {!once && sides.length > 0 && (
         <div className="mt-[18px]">
           <p id="home-side-events" className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#AAB4C8' }}>Also that weekend</p>
           <ul aria-labelledby="home-side-events" className="mt-1.5 m-0 list-none p-0 text-sm" style={{ color: LINE_ON_PHOTO }}>
@@ -228,7 +234,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           </ul>
         </div>
       )}
-      <div className={cn('mt-5 flex flex-wrap items-center gap-x-5 gap-y-2', tight && 'max-[600px]:mt-4')}>
+      <div className={cn('mt-5 flex flex-wrap items-center gap-x-5 gap-y-2', tight && 'max-[600px]:mt-4', rows && 'min-[901px]:mt-4')}>
         {link?.external ? (
           <a href={link.href} target="_blank" rel="noopener noreferrer" className={PANEL_BUTTON} style={PANEL_BUTTON_STYLE}>
             See the event<ArrowUpRight aria-hidden="true" className="ml-1 size-4" /><span className="sr-only"> (opens in a new tab)</span>
@@ -242,6 +248,19 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           </Link>
         )}
       </div>
+      {once && sides.length > 0 && (
+        <div data-slot="same-weekend" className="mt-5 pt-3.5 min-[901px]:mt-3.5 min-[901px]:pt-2.5" style={{ borderTop: hairline(0.15) }}>
+          <p id="home-same-weekend" className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: LINE_ON_PHOTO }}>{ONCE_WORDS.sameWeekend}</p>
+          <ul aria-labelledby="home-same-weekend" className="m-0 mt-1 list-none p-0 text-sm min-[901px]:mt-0" style={{ color: '#FFFFFF' }}>
+            {sides.map((e, i) => (
+              <li key={e.id} className="flex items-baseline justify-between gap-3 py-2 min-[901px]:py-1" style={i > 0 ? { borderTop: hairline(0.15) } : undefined}>
+                <span className="min-w-0">{e.name}</span>
+                <span className="flex-none tabular-nums">{shortDayWords(e.start_date.slice(0, 10))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   )
 
@@ -311,6 +330,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
             {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
           </p>
   )
+  const once = lighter && onceOn()
   const search = <HomeHeroSearch round={look} />
   const chips = (
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
@@ -319,8 +339,8 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
               {lighter ? LIGHTER_CHIPS.map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
-                    <button type="button" aria-label={`${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
-                      <span className={chipSpan(look)} style={{ border: hairline(0.4) }}>{chip.label}</span>
+                    <button type="button" aria-label={once ? undefined : `${chip.label}, clubs near you`} onClick={() => goNearMe(navigate)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
+                      <span className={chipSpan(look)} style={{ border: hairline(0.4) }}>{once ? ONCE_WORDS.nearMe : chip.label}</span>
                     </button>
                   ) : (
                     <Link to={chipAddress(chip.filters)} className={look ? 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-white' : 'inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-white'} style={{ color: '#FFFFFF' }}>
