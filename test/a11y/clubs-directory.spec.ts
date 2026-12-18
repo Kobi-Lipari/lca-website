@@ -32,7 +32,7 @@ import { A11Y_CLUBS_VARIANT } from './global-setup'
 /** The page's words, as src/areas/clubs/directoryWords.ts writes them (test/unit/club-directory.test.tsx reads them from there). */
 const MAP_KEY = 'Solid pin: meeting times listed · Hollow pin: not listed yet · Circle: clubs close together'
 const NO_MAP = 'There is no map on this page. Every club is in the list below.'
-const THIN_CARD = 'Schedule not listed · Know when they meet? Suggest an update'
+const THIN_CARD = 'Meeting times not listed yet'
 const WHOLE_STATE = 'All of Louisiana'
 /** The flag that asks the build for the stand-in map, as src/areas/clubs/directoryPins.ts names it. */
 const STAND_IN_FLAG = 'lcaMapStandIn'
@@ -43,6 +43,9 @@ const SHOW_LIST = 'Show the list'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 test.use({ reducedMotion: 'reduce' })
+
+/** Whether the clubs build has clubsStickyMap on (the build's own list of switches says so): the list column is then 380 to 420 pixels wide, not 460. */
+const STICKY_MAP = A11Y_CLUBS_VARIANT.flags.split(',').includes('clubsStickyMap')
 
 function onlyClubs(testInfo: TestInfo) {
   test.skip(testInfo.project.name !== A11Y_CLUBS_VARIANT.name, 'the directory is drawn on the clubs build alone')
@@ -157,7 +160,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }] a
       const list = await page.getByRole('list', { name: 'Clubs, A to Z' }).boundingBox()
       const drawn = await map(page).boundingBox()
       if (size.width >= 1024) {
-        expect(Math.round(list!.width)).toBe(460)
+        if (STICKY_MAP) {
+          expect(Math.round(list!.width)).toBeGreaterThanOrEqual(380)
+          expect(Math.round(list!.width)).toBeLessThanOrEqual(420)
+        } else {
+          expect(Math.round(list!.width)).toBe(460)
+        }
         expect(drawn!.x).toBeGreaterThan(list!.x + list!.width)
       } else {
         // On a phone the list is in the sheet, which rises from the window's foot over the map (WS09 step 35).

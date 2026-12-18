@@ -20,6 +20,7 @@ import { ACCEPTED_UPLOAD_TYPES, stripDocumentExtension } from '@/lib/documentUpl
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { previewSnippet } from '@/areas/governance/previewText'
+import { yearOf, yearsWords } from '@/areas/governance/governanceYears'
 import { safeHtml } from '@/lib/safeHtml'
 
 /**
@@ -176,17 +177,35 @@ function DocumentCard({
   )
 }
 
+/**
+ * The years between two neighboring documents that no document in the list covers, as one plain line (the Minutes list
+ * puts it where those years would be). Read from the documents' own years; nothing is said when no year is missing.
+ */
+function YearsNotPosted({ docs, from, to }: { docs: readonly ApiGovernanceDocument[]; from: ApiGovernanceDocument; to: ApiGovernanceDocument }) {
+  const a = yearOf(from)
+  const b = yearOf(to)
+  if (a === null || b === null) return null
+  const have = new Set(docs.map(yearOf))
+  const missing: number[] = []
+  for (let y = Math.min(a, b) + 1; y < Math.max(a, b); y++) if (!have.has(y)) missing.push(y)
+  if (missing.length === 0) return null
+  return <p data-slot="missing-years" className="rounded-md border border-border bg-card p-3 text-sm text-ink">Minutes for these years are not posted here: {yearsWords(missing)}.</p>
+}
+
 export function GovernanceDocuments({
   category,
   title,
   isAdmin,
   layout = 'accordion',
   onCount,
+  gaps = false,
 }: {
   category: ApiGovernanceDocument['category']
   title: string
   isAdmin: boolean
   layout?: 'accordion' | 'preview'
+  /** Says, in the list, where years have no document: one plain line between the two documents it falls between. */
+  gaps?: boolean
   /** Told how many documents the list holds once it has loaded, and again whenever that changes. */
   onCount?: (count: number) => void
 }) {
@@ -408,15 +427,17 @@ export function GovernanceDocuments({
             <p className="text-sm italic text-muted-foreground">No documents yet.</p>
           </div>
         ) : (
-          docs.map((doc) => (
-            <DocumentCard
-              key={doc.id}
-              doc={doc}
-              isAdmin={isAdmin}
-              layout={layout}
-              onEdit={() => startEdit(doc)}
-              onDelete={() => handleDelete(doc.id)}
-            />
+          docs.map((doc, i) => (
+            <Fragment key={doc.id}>
+              <DocumentCard
+                doc={doc}
+                isAdmin={isAdmin}
+                layout={layout}
+                onEdit={() => startEdit(doc)}
+                onDelete={() => handleDelete(doc.id)}
+              />
+              {gaps && i + 1 < docs.length && <YearsNotPosted docs={docs} from={doc} to={docs[i + 1]} />}
+            </Fragment>
           ))
         )}
       </div>
@@ -428,6 +449,8 @@ export function GovernanceDocuments({
 export interface GovernanceSection {
   category: ApiGovernanceDocument['category']
   title: string
+  /** Say, between the two documents it falls between, which years have none. */
+  gaps?: boolean
 }
 
 /**
@@ -490,5 +513,5 @@ function SectionCounter({ section, isAdmin, layout, report }: {
   report: (category: string, count: number) => void
 }) {
   const onCount = useCallback((count: number) => report(section.category, count), [report, section.category])
-  return <GovernanceDocuments category={section.category} title={section.title} isAdmin={isAdmin} layout={layout} onCount={onCount} />
+  return <GovernanceDocuments category={section.category} title={section.title} isAdmin={isAdmin} layout={layout} onCount={onCount} gaps={section.gaps} />
 }

@@ -264,10 +264,11 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     // put Donate in the desktop header's row for a while; it is the menu's last group, Support LCA, again, so no bar
     // draws it (decision 68) and the row fits its window at 200 percent text. Decision 121 made the button More,
     // took the governance pages out for one Governance row and added the scanner (decision 113).
+    // Become a sponsor (W05) joined the Support LCA group, under Donate, while becomeSponsor is on.
     const menu = aboutMenu()
-    expect(menu.rows.at(-1)).toBe('donate')
+    expect(menu.rows.slice(-2)).toEqual(['donate', 'becomeSponsor'])
     expect(menu.groups.map((group) => group.title)).toEqual([null, 'Get in Touch', 'Support LCA'])
-    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
+    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate', 'becomeSponsor'].sort())
     expect(menu.footer).toBe(ABOUT_FOOTER_ROW)
     const header = code('src/components/layout/SiteHeader.tsx')
     expect(header).not.toContain('data-slot="site-header-donate"')
@@ -427,9 +428,9 @@ describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what t
       'leaves it for Log in', 'goes to About, or to Menu at 1023', '`squeezed={false}` dropped', 'from six to five', 'from seven stops to six', 'the row\'s steps from two to one',
       'stay at 74, 104, 154 and 183', 'No record test\'s pin moves',
     ]) expect(pins, words).toContain(words)
-    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs and again with decisions 121 and 123, when the page came to be drawn inside the governance layout and the layout gained its Annual Meeting tab.
+    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs and again with decisions 121 and 123, when the page came to be drawn inside the governance layout and the layout gained its Annual Meeting tab, and again when the reigning champion's card took its photo at the left edge and the lists' two ways of finding a year became one "Jump to a decade" menu.
     const fixture = code('test/unit/fixtures/heritage-pages-today.ts').split('\n')
-    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 14599, sha256: '8d710e6b07525b69cc3e19b4eb09a7caec5288ebb42806f076889b352bfcef92' }")
+    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 14435, sha256: '7f22f732fc337db10a0f4c33cd6347feb1b7565780186d38be663c325b51dee3' }")
   })
 
   it('says the build, the lint and the browser run as done here or owed to the gate, with the baseline\'s sha256, and gives the pull request\'s text', () => {

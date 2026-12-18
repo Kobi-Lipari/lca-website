@@ -259,8 +259,8 @@ describe('each page under one section', () => {
       }
       // The More menu holds every page of the About section, the Scoresheet scanner (decision 113), which Tournaments owns, Website help, which no section owns, and Donate, its
       // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
-      // About's then either.
-      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
+      // About's then either, and Become a sponsor under it (W05), at /sponsor, which no section owns.
+      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate', 'becomeSponsor'].sort())
       for (const id of ABOUT_ROWS) expect(sectionFor(pathOf(navEntry(id, features).href!)), id).toBe('about')
       expect(sectionFor(pathOf(navEntry('websiteHelp', features).href!))).toBeNull()
       // Donate's page, once it has one, is Membership's.

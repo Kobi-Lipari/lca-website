@@ -201,10 +201,10 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: the head and the body', () => 
     const body = rootOf(html)
     for (const piece of [
       '<h1>Example Chess Club Full</h1>', '<p>Chess club in Example City, Louisiana · Example Region</p>', '<p>Tuesdays at 7:00 PM in the reading room</p>',
-      '<h2>About Example Chess Club Full</h2>', '<p>We are a made up club for players of every level.</p><p>Bring a board if you have one.</p>',
+      '<h2>About</h2>', '<p>We are a made up club for players of every level.</p><p>Bring a board if you have one.</p>',
       '<h3>Cost</h3><p>Free for everyone</p>', '<h3>Who is welcome</h3><p>Players of every level</p><ul><li>The club plays on weekends</li><li>Scholastic friendly</li></ul>',
       '<h3>Find us online</h3>', '>Facebook</a>', '>Website: example.org</a>', '>example.org</a>',
-      '<h2>When and where Example Chess Club Full meets</h2>', '<p>Example Library</p><p>1 Example Street</p><p>Room past the front desk</p>', '<p>Example Hall</p><p>2 Example Avenue</p>',
+      '<h2>When and where</h2>', '<p>Example Library</p><p>1 Example Street</p><p>Room past the front desk</p>', '<p>Example Hall</p><p>2 Example Avenue</p>',
       '<h2>Events</h2>', '>Example Winter Open</a></h3><p>Sat, Dec 12, 2026 to Sun, Dec 13, 2026</p>',
     ]) expect(body, piece).toContain(piece)
     expect(body).not.toContain('Example Hidden Draft')
@@ -222,8 +222,8 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: the head and the body', () => 
     const html = await served({ part: club.slug ?? '' })
     expect(plainOf(rootOf(html))).toBe([
       '<main><h1>Example Chess Club Bare</h1><p>Chess club in Example City, Louisiana</p><p>Tuesdays at 7:00 PM</p>',
-      '<section id="about"><h2>About Example Chess Club Bare</h2><p>A friendly made up club.</p></section>',
-      '<section id="when-and-where"><h2>When and where Example Chess Club Bare meets</h2><ul><li><p>Example Library</p></li></ul></section>',
+      '<section id="about"><h2>About</h2><p>A friendly made up club.</p></section>',
+      '<section id="when-and-where"><h2>When and where</h2><ul><li><p>Example Library</p></li></ul></section>',
       '<section><h2>Contact</h2><p>You can send the club a message through this site. Its address stays private.</p></section></main>',
     ].join(''))
     for (const word of ['Events', 'News', 'Cost', 'Who is welcome', 'Find us online', 'not listed', 'Contact P.']) expect(rootOf(html), word).not.toContain(word)

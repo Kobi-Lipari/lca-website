@@ -38,6 +38,7 @@ import {
 } from '../../../domain/clubs/pageWords'
 import { clubDescription } from '../../../domain/clubs/description'
 import { isFacebookAddress } from '../../../domain/clubs/facebook'
+import { repeatsStatement } from '../../../domain/clubs/sections'
 import type { ClubPageResponse } from '../../../domain/contracts/clubPage'
 import { escapeHtml } from '../../../domain/format/html'
 
@@ -194,7 +195,8 @@ function statementOf(words: string): string[] {
 /** About: the club's words, then Cost, Who is welcome and Find us online, each only when the club filled it in. */
 function aboutHtml(answer: ClubPageResponse): string[] {
   const { about } = answer
-  const parts = hasWords(about.text) ? paragraphsOf(about.text) : []
+  // How the club meets is said once, in When and where, so a description that is that sentence is left out here.
+  const parts = hasWords(about.text) && !repeatsStatement(about.text, answer.statement.text) ? paragraphsOf(about.text) : []
   if (hasWords(about.cost)) parts.push(`<h3>${ABOUT_LABELS.cost}</h3>`, ...paragraphsOf(about.cost))
   const ticks: string[] = []
   if (about.weekend_play) ticks.push(ABOUT_TICKS.weekendPlay)
@@ -210,7 +212,7 @@ function aboutHtml(answer: ClubPageResponse): string[] {
     parts.push(`<h3>${ABOUT_LABELS.online}</h3>`, `<ul>${items.join('')}</ul>`)
   }
   if (parts.length === 0) return []
-  return [`<section id="${PAGE_SECTION_IDS.about}"><h2>${escapeHtml(aboutHeading(answer.club.name))}</h2>${parts.join('')}</section>`]
+  return [`<section id="${PAGE_SECTION_IDS.about}"><h2>${escapeHtml(aboutHeading())}</h2>${parts.join('')}</section>`]
 }
 
 /** When and where: the club's places, each with its street and its note where it has them. */
@@ -222,7 +224,7 @@ function placesHtml(answer: ClubPageResponse): string[] {
     if (hasWords(place.note)) lines.push(...paragraphsOf(place.note))
     return `<li>${lines.join('')}</li>`
   })
-  return [`<section id="${PAGE_SECTION_IDS.when_and_where}"><h2>${escapeHtml(whenAndWhereHeading(answer.club.name))}</h2><ul>${rows.join('')}</ul></section>`]
+  return [`<section id="${PAGE_SECTION_IDS.when_and_where}"><h2>${escapeHtml(whenAndWhereHeading())}</h2><ul>${rows.join('')}</ul></section>`]
 }
 
 /** Events: each of the club's events, its name a link to its page here and its dates with the weekday and year. */

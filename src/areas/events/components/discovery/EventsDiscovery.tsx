@@ -6,7 +6,9 @@
 // the view, with the rail or the preview in one 400px column beside it at 1280px
 // and wider. Every choice lives in the address bar, so back and forward
 // restore it and the address is the link: there is no "Copy link" control.
-// Keyboard: J and K move through the rows, Esc closes the preview and returns
+// On a phone (under 640 pixels, W21) the list is the page: the header says how many are coming up, a row opens
+// in place (one at a time; tapping it again closes it; the address keeps it, so a shared link opens it), the Calendar
+// is a month with the chosen day's events under it, and there is no pane or drawer. Keyboard: J and K move through the rows, Esc closes the preview and returns
 // the rail. The filters keep decision 120's x button on each filter in force.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -14,6 +16,8 @@ import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { useResultsButton } from '@/lib/siteSettings'
+import { usePhoneScreen } from '@/hooks/useWideScreen'
+import { STATE_OPTIONS } from '@/areas/events/tournamentFilters'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
@@ -24,6 +28,7 @@ import { ListView } from './ListView'
 import { MapView } from './MapView'
 import { PreviewPane } from './PreviewPane'
 import { Rail } from './Rail'
+import { RowDetails } from './RowDetails'
 import { TableView } from './TableView'
 import { eventKey, feedAddress } from './eventsView'
 import { allPageFiltersOff, keepsRow, needsOutsideStates, pageQueryString, parsePageQuery, type PageQuery } from './pageQuery'
@@ -73,6 +78,7 @@ function EmptyBody({ narrowed, results, onClear }: { narrowed: boolean; results:
 
 export function EventsDiscovery() {
   usePageMeta('tournaments')
+  const phone = usePhoneScreen()
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => parsePageQuery(params), [params])
   const query = page.events
@@ -90,6 +96,9 @@ export function EventsDiscovery() {
 
   const selected = rows.find((r) => eventKey(r) === query.event) ?? null
   const selectedKey = selected ? eventKey(selected) : null
+  const view: View = query.view
+  // A phone opens a row in place in the List and the Calendar; the Table and the Map keep the panel they draw.
+  const inPlace = phone && (view === 'list' || view === 'calendar')
 
   const goPage = useCallback((next: PageQuery, replace = false) => {
     setParams(new URLSearchParams(pageQueryString(next)), { replace })
@@ -97,9 +106,14 @@ export function EventsDiscovery() {
   const go = useCallback((next: typeof query, replace = false) => goPage({ events: next, filters }, replace), [goPage, filters])
 
   const select = useCallback((row: EventRow | null) => {
+    // On a phone the row opens in place and the same tap closes it; the focus stays on the row.
+    if (inPlace) {
+      go({ ...query, event: row && eventKey(row) !== query.event ? eventKey(row) : null })
+      return
+    }
     go({ ...query, event: row ? eventKey(row) : null })
     if (row) requestAnimationFrame(() => document.getElementById('preview-name')?.focus())
-  }, [go, query])
+  }, [go, query, inPlace])
 
   const close = useCallback(() => {
     const key = selectedKey
@@ -134,15 +148,32 @@ export function EventsDiscovery() {
     return () => document.removeEventListener('keydown', onKey)
   }, [rows, selectedKey, query, close, go])
 
+  // A shared link that names an event opens it, and a phone scrolls it into view once.
+  const scrolledTo = useRef<string | null>(null)
+  useEffect(() => {
+    if (!inPlace || !selectedKey || scrolledTo.current !== null) return
+    scrolledTo.current = selectedKey
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-event-row="${selectedKey}"]`)?.scrollIntoView?.({ block: 'start' }))
+  }, [inPlace, selectedKey])
+
   const count = loading && answer.rows.length === 0 ? null : rows.length
+  const openInPlace = inPlace ? (row: EventRow, id: string) => <RowDetails row={row} id={id} /> : undefined
+  // The phone's header line: "12 coming up in Louisiana", or what the filters narrow it to.
+  const whereWords = filters.region ?? (filters.state === 'all' ? '' : STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? '')
+  const otherFilters = query.q !== '' || query.when !== 'any' || query.type !== null || filters.city !== '' || filters.type !== 'all' || filters.lcaOnly || filters.partnerOnly || filters.rated || filters.here
+  const countLine = count === null
+    ? '\u00a0'
+    : query.tab === 'results'
+      ? `${count} finished${whereWords ? ` in ${whereWords}` : ''}`
+      : `${count} ${otherFilters ? (count === 1 ? 'tournament matches' : 'tournaments match') : 'coming up'}${whereWords ? ` in ${whereWords}` : ''}`
   const fitKey = JSON.stringify({ ...page, events: { ...query, event: null, view: null } })
-  const preview = selected ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[query.view]} /> : null
+  const preview = selected && !inPlace ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[view]} /> : null
   // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List and Table
   // views, and only from 1280 pixels, where they keep a comfortable width (the Table is four columns, to fit the
   // 680 pixels beside it). The Calendar has a month beside its list, and the Map has its own list: there the blocks
   // stay below, and a picked event opens as a panel.
-  const sidePane = (query.view === 'list' || query.view === 'table') && (query.tab === 'upcoming' || selected)
-  const overlayPreview = query.view === 'calendar' && selected
+  const sidePane = !inPlace && (query.view === 'list' || query.view === 'table') && (query.tab === 'upcoming' || selected)
+  const overlayPreview = !inPlace && query.view === 'calendar' && selected
   const narrowed = pageQueryString({ events: { ...query, tab: 'upcoming', view: 'list', sort: 'soonest', event: null }, filters }) !== ''
   const clearAll = () => goPage(allPageFiltersOff(page))
   const firstLoad = loading && answer.rows.length === 0
@@ -163,7 +194,11 @@ export function EventsDiscovery() {
       <PageHero
         title={PAGES.tournaments.name}
         trail={pageTrail('tournaments')}
-        subtitle="LCA events and Gulf South tournaments from outside organizers, in one list."
+        subtitle={
+          phone
+            ? <span data-slot="tournaments-count" role="status" className="text-white/90">{countLine}</span>
+            : 'LCA events and Gulf South tournaments from outside organizers, in one list.'
+        }
       >
         <FilterBar page={page} onChange={(next) => goPage({ ...next, events: { ...next.events, event: null } })} count={count} hasLca={answer.rows.some((r) => r.source === 'lca')} q={query.q} onQ={(q) => go({ ...query, q }, true)} onView={(view) => go({ ...query, view })} resultsOn={resultsOn} />
       </PageHero>
@@ -183,14 +218,14 @@ export function EventsDiscovery() {
                   <LoadingBody />
                 ) : rows.length === 0 ? (
                   <EmptyBody narrowed={narrowed} results={query.tab === 'results'} onClear={clearAll} />
-                ) : query.view === 'calendar' && query.tab === 'upcoming' ? (
-                  <CalendarView rows={rows} today={answer.today} selectedKey={selectedKey} onSelect={select} />
-                ) : query.view === 'map' && query.tab === 'upcoming' ? (
+                ) : view === 'calendar' && query.tab === 'upcoming' ? (
+                  <CalendarView rows={rows} today={answer.today} selectedKey={selectedKey} onSelect={select} phone={inPlace} renderOpen={openInPlace} />
+                ) : view === 'map' && query.tab === 'upcoming' ? (
                   <MapView rows={rows} frameState={filters.state === 'all' || filters.state === 'out-of-state' ? null : filters.state} fitKey={fitKey} selectedKey={selectedKey} onSelect={select} details={preview} onClearFilters={clearAll} />
-                ) : query.view === 'table' && query.tab === 'upcoming' ? (
+                ) : view === 'table' && query.tab === 'upcoming' ? (
                   <TableView rows={rows} selectedKey={selectedKey} onSelect={select} sort={query.sort} onSort={(sort) => go({ ...query, sort })} />
                 ) : (
-                  <ListView rows={rows} selectedKey={selectedKey} onSelect={select} />
+                  <ListView rows={rows} selectedKey={selectedKey} onSelect={select} renderOpen={openInPlace} />
                 )}
               </div>
               {sidePane && (

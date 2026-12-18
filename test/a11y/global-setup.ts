@@ -140,7 +140,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant | A11yTournamentsVariant | A11yFollowsVariant | A11yMembershipVariant | A11yMastheadVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yScholasticVariant | A11yNewsVariant | A11yLiveVariant | A11yTournamentsVariant | A11yFollowsVariant | A11yMembershipVariant | A11yMastheadVariant | A11yNavyVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -379,8 +379,28 @@ export const A11Y_MASTHEAD_VARIANT: A11yMastheadVariant = {
   persist: `${A11Y_PERSIST}/masthead`,
 }
 
-/** All fourteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, the follow star's build, then the Membership and Give build, then the tucked masthead build. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_MASTHEAD_VARIANT]
+/** The navy header and phone tab bar build's type, apart from A11yVariant for the same reason as the clubs build's. */
+export interface A11yNavyVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-navy'
+}
+
+/**
+ * The build for the navy header's row of sections and the phone's tab bar with Home alone (W01 and W07 of the visual
+ * review): the a11y-on build's switches, navyFamily (which every other build holds off, so the specs keep reading the
+ * header they were written for; the app ships it on) and tabBarHome, nothing else, on its own port, inspector port and
+ * database, served from the tree's functions/. Only test/a11y/navy-*.spec.ts runs on it.
+ */
+export const A11Y_NAVY_VARIANT: A11yNavyVariant = {
+  name: 'a11y-navy',
+  dist: 'dist-a11y-navy',
+  flags: `${a11yOnFlags()},navyFamily,tabBarHome`,
+  port: 8831,
+  inspectorPort: 9261,
+  persist: `${A11Y_PERSIST}/navy`,
+}
+
+/** All fifteen builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, the Scholastic build, the tournaments build, the News build, the live pages build, the follow star's build, then the Membership and Give build, then the tucked masthead build, then the navy header and tab bar build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SCHOLASTIC_VARIANT, A11Y_TOURNAMENTS_VARIANT, A11Y_NEWS_VARIANT, A11Y_LIVE_VARIANT, A11Y_FOLLOWS_VARIANT, A11Y_MEMBERSHIP_VARIANT, A11Y_MASTHEAD_VARIANT, A11Y_NAVY_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

@@ -15,10 +15,10 @@
 // Cut words end with "Read more on Facebook" (or Instagram); the whole card
 // opens the post there, in a new tab.
 //
-// variant="full" lays the cards in columns, each card its own height, so a
-// short post is never stretched to the height of a photo beside it. With
-// newsTidy the cards stand in rows of equal height instead, so the columns
-// never end at different heights.
+// variant="full" lays the cards out, each card as tall as its own content, so a
+// short post is never stretched to the height of a photo beside it. A post
+// with fewer than 12 words of its own is not drawn as a card; one line under
+// the cards says how many there are and where they are.
 // variant="compact" is the narrow column beside the site's own news: one row
 // a post, with a small picture when it has one.
 //
@@ -53,7 +53,7 @@ import {
   type SocialPost,
   withoutBroken,
 } from '@domain/news/socialFeed'
-import { cardTitle, plainDay, sourceTag, tidyFeed } from '@domain/news/newsTidy'
+import { cardTitle, plainDay, sourceTag, splitThin, thinLine, tidyFeed } from '@domain/news/newsTidy'
 import { useSiteSwitch } from '@/lib/siteSettings'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -335,12 +335,13 @@ function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: stri
   )
 }
 
-function StaleDots({ savedAt }: { savedAt: FeedState['savedAt'] }) {
+/** The dot beside a feed's links. With `labeled` it carries words, so a visitor reads what it reports. */
+function StaleDots({ savedAt, labeled = false }: { savedAt: FeedState['savedAt']; labeled?: boolean }) {
   if (!FEATURES.feedStaleNote) return null
   return (
     <>
-      {savedAt.facebook && <StaleFeedDot feed="facebook" cachedAt={savedAt.facebook} />}
-      {FEATURES.instagram && savedAt.instagram && <StaleFeedDot feed="instagram" cachedAt={savedAt.instagram} />}
+      {savedAt.facebook && <StaleFeedDot feed="facebook" cachedAt={savedAt.facebook} label={labeled ? 'Facebook posts may be out of date' : undefined} />}
+      {FEATURES.instagram && savedAt.instagram && <StaleFeedDot feed="instagram" cachedAt={savedAt.instagram} label={labeled ? 'Instagram posts may be out of date' : undefined} />}
     </>
   )
 }
@@ -362,6 +363,8 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
   const onBroken = useCallback((src: string) => setBroken((before) => (before.has(src) ? before : new Set(before).add(src))), [])
   const posts = useMemo(() => (fetched ? withoutBroken(fetched, broken) : null), [fetched, broken])
   const instagram = useSiteSwitch('instagram')
+  // A post with fewer than 12 words of its own is not a card: it is counted in one line under the cards.
+  const { cards, thin } = useMemo(() => splitThin(posts ?? []), [posts])
 
   if (variant === 'compact') {
     return (
@@ -419,9 +422,14 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
       ) : posts.length === 0 ? (
         <p className="text-sm text-ink-muted">No recent posts.</p>
       ) : (
-        <div className={FEATURES.newsTidy ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'gap-4 sm:columns-2 lg:columns-3'}>
-          {posts.map((post) => <SocialCard key={post.key} post={post} onBroken={onBroken} />)}
-        </div>
+        <>
+          {cards.length > 0 && (
+            <div className={FEATURES.newsTidy ? 'grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'gap-4 sm:columns-2 lg:columns-3'}>
+              {cards.map((post) => <SocialCard key={post.key} post={post} onBroken={onBroken} />)}
+            </div>
+          )}
+          {thin.length > 0 && <p data-slot="thin-posts" className="mt-4 text-sm text-ink-muted">{thinLine(thin)}</p>}
+        </>
       )}
 
       <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6">
@@ -443,7 +451,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
             Follow us on Instagram <ArrowRight className="size-4" aria-hidden="true" />
           </a>
         )}
-        {posts && posts.length > 0 && <StaleDots savedAt={savedAt} />}
+        {posts && posts.length > 0 && <StaleDots savedAt={savedAt} labeled />}
       </div>
     </div>
   )

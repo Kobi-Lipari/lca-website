@@ -4,9 +4,7 @@ import { GovernanceSections, type GovernanceSection } from '@/areas/governance/c
 import { GovernanceSearch } from '@/areas/governance/components/GovernanceSearch'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
-import { useEffect, useState } from 'react'
-import { getGovernanceDocuments } from '@/lib/api'
-import { missingYears, yearsWords } from '@/areas/governance/governanceYears'
+import { useState } from 'react'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -14,25 +12,12 @@ import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
 import { canEditGovernance } from '@/areas/admin/roles'
 
-const MINUTES_SECTIONS: readonly GovernanceSection[] = [
-  { category: 'minutes', title: 'Meeting minutes' },
+// With governanceTidy on, the Minutes list says in its own place, between the two years it falls between, which years
+// have no minutes posted (read from the documents themselves).
+const minutesSections = (): readonly GovernanceSection[] => [
+  { category: 'minutes', title: 'Meeting minutes', gaps: FEATURES.governanceTidy },
   { category: 'treasurer', title: "Treasurer's reports" },
 ]
-
-/**
- * With governanceTidy on: a plain line naming the years between the oldest and the newest minutes that have none, from
- * the documents themselves. Nothing is said while the list loads or when no year is missing.
- */
-function MissingYears() {
-  const [years, setYears] = useState<number[]>([])
-  useEffect(() => {
-    let live = true
-    getGovernanceDocuments('minutes').then((docs) => { if (live) setYears(missingYears(docs)) }, () => {})
-    return () => { live = false }
-  }, [])
-  if (years.length === 0) return null
-  return <p data-slot="missing-years" className="rounded-md border border-border bg-card p-3 text-sm text-ink">Minutes for these years are not posted here: {yearsWords(years)}.</p>
-}
 
 export function MinutesPage() {
   usePageMeta('minutes')
@@ -44,13 +29,14 @@ export function MinutesPage() {
   const stamp = useLastStamp(FEATURES.newAbout ? ['minutes', 'treasurer'] : null)
   // With a search or a year on, the search's rows stand in for the lists.
   const [searching, setSearching] = useState(false)
+  // Read on every draw, so a switch set late is the one seen.
+  const sections = minutesSections()
   return (
     <GovLayout page="minutes" title={PAGES.minutes.name} subtitle="Board meeting records and treasurer's reports" updated={updatedLine(FEATURES.newAbout, stamp)}>
       {FEATURES.newAbout && <GovernanceSearch onActive={setSearching} />}
       <div className="space-y-8" hidden={searching}>
-        {FEATURES.governanceTidy && <MissingYears />}
         {/* An empty list never opens the page above a filled one (decision 119). */}
-        <GovernanceSections sections={MINUTES_SECTIONS} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} />
+        <GovernanceSections sections={sections} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} />
       </div>
     </GovLayout>
   )

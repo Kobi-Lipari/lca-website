@@ -162,6 +162,17 @@ const DECLARED = {
    */
   homeLighter: true,
 
+  /**
+   * The lighter homepage says each thing once (design review item R4, work list entry W17). The hero's event card lists up to
+   * two more events on the same dates and place as "Same weekend" rows under its button; "Coming up" becomes "After that" and
+   * leaves out the hero's event and those rows (unchanged while the card takes turns with sponsors); the "This weekend" card
+   * drops its "Next tournament" line and holds the club finder, so the separate "Find a club near you" bar goes; the chip
+   * "Near me" reads "Clubs near me"; and the membership band's Join button becomes a "See membership" link, so the strip under
+   * the hero holds the page's one gold Join button. Changes nothing unless the lighter homepage is on as well. Off until checked
+   * on a preview. Site only, with no server constant.
+   */
+  homeOnce: false,
+
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
 
@@ -487,6 +498,14 @@ const DECLARED = {
   pageHeaderSeal: true,
 
   /**
+   * The compact page header on a phone: below 640 pixels the standard page header (PageHero) draws no logo plate (the
+   * app bar above it already carries the association's mark) and keeps its back link, the title and the gold edge, with
+   * the words under the title held to one line and 12 pixels above and 14 below. From 640 pixels up nothing changes.
+   * It only matters while pageHeaderSeal is on. Site only: the server needs no switch.
+   */
+  phoneHeaderCompact: false,
+
+  /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
    * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
    * motion. It changes nothing unless newLive is on as well.
@@ -664,6 +683,16 @@ const DECLARED = {
   becomeSponsor: true,
 
   /**
+   * The sponsor ladder on the Become a sponsor page: a band under the page header with Contact LCA and the package link,
+   * the seven levels as one list from the lowest price to the highest (each row's price, name and that level's own
+   * words, with "Adds:" in front of what a level adds to the one it names), a tag on the High School Chess Package, and,
+   * on a phone, a bar above the tab bar with the lowest price and the Contact LCA button. Off, the page draws its grid
+   * of level boxes as it does today. Off until the owner has read the shortened rows. Needs becomeSponsor. Site only:
+   * the server needs no switch.
+   */
+  sponsorLadder: false,
+
+  /**
    * Site photos: an Admin page at /admin/site-photos where an LCA admin, the holder of the President seat or the holder of
    * the Media manager seat (each with the second sign-in step) chooses the photos the site shows in named places, the home
    * page's top first, without a code change. Each place holds up to five photos with a description, a focus point, answers
@@ -674,6 +703,22 @@ const DECLARED = {
    * site_settings.
    */
   sitePhotos: true,
+
+  /**
+   * The Clubs directory on a wide screen (1024 pixels and up) with the page held to the same centered width as
+   * Tournaments, the map column sticky under the header and as tall as the window allows (at least 420 pixels), the list
+   * column 380 to 420 pixels wide, a club row's hover or focus lighting its pin, and a pin chosen on the map scrolling its
+   * row into view and moving the focus to it. Off, the page is as it was. Reads newClubs and newLook (clubPagesOn).
+   */
+  clubsStickyMap: false,
+
+  /**
+   * The phone's tab bar with five tabs: Home, Tournaments, Clubs, Scholastic and Menu for someone signed out, and
+   * My LCA in the place of Scholastic for someone signed in. Log in is then only the top button of the Menu sheet.
+   * Each tab is a fifth of the width and at least 44 pixels tall. Off, the bar keeps its four tabs: Tournaments,
+   * Clubs, Log in (My LCA once signed in) and Menu. It shows only when newNav and newLook are on as well. Site only.
+   */
+  tabBarHome: false,
 
   /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
@@ -715,6 +760,17 @@ const DECLARED = {
    * band above the words, which sit on solid navy. Off, the photo is as it was. Site only. Works on its own and with heroLook.
    */
   heroPhoto: true,
+
+  /**
+   * Membership as one chooser and one button (work list entry W23). Signed out, the Membership page draws the four memberships
+   * as one group of selectable rows on a phone (name, who it is for, price at the right) and as four short cards side by side
+   * from 640 pixels, Adult chosen to start, with no Join button in any of them. One gold button under them names the choice
+   * and its price ("Join as Adult, $15 a year") and opens step 1 of the join form, with "Already a member? Renew" under it.
+   * The "Join as Adult" start page is no longer on the way: /join?tier=adult opens step 1 as well, and /join with no
+   * membership keeps its chooser. A signed-in member's choice is not changed. Works with joinPath (off, the button goes to
+   * Create account as the cards' buttons do). Site only: no server constant.
+   */
+  membershipChooser: false,
 } as const
 
 /** The name of one switch. */
@@ -743,6 +799,11 @@ export function homeV2Parts(features: Features, except: ReadonlySet<string> = ne
 /** Whether the page is the lighter homepage: homeLighter on, on top of the new homepage (homeV2 with the new look). */
 export function lighterHomeOn(features: Features): boolean {
   return features.homeLighter && features.homeV2 && features.newLook
+}
+
+/** Whether the lighter homepage says each thing once: homeOnce on, on top of the lighter homepage. */
+export function homeOnceOn(features: Features): boolean {
+  return features.homeOnce && lighterHomeOn(features)
 }
 
 /** The switches exactly as declared above, before homeV2 brings its parts with it. */

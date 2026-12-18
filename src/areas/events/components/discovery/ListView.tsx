@@ -20,29 +20,35 @@ interface ListViewProps {
   rows: readonly EventRow[]
   selectedKey: string | null
   onSelect: (row: EventRow) => void
-  /** Months in the List view; weeks, Monday first, beside the Calendar's month. */
-  groupBy?: 'month' | 'week'
+  /** Months in the List view; weeks, Monday first, beside the Calendar's month; none for one day's events under a phone's month. */
+  groupBy?: 'month' | 'week' | 'none'
+  /** On a phone: what a picked row shows in place, under itself, in place of a pane. The row then says whether it is open. */
+  renderOpen?: (row: EventRow, id: string) => React.ReactNode
 }
 
-function Row({ row, selected, onSelect }: { row: EventRow; selected: boolean; onSelect: (row: EventRow) => void }) {
+function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected: boolean; onSelect: (row: EventRow) => void; renderOpen?: ListViewProps['renderOpen'] }) {
   const lca = row.source === 'lca'
   const registered = registeredWords(row)
   const fill = fillPercent(row)
   const price = priceWords(row)
   const where = [placeOf(row), row.organizer].filter(Boolean).join(' · ')
-  return (
-    <li>
-      <button
+  const detailsId = `details-${eventKey(row)}`
+  const open = renderOpen !== undefined && selected
+  const rowButton = (
+    <button
         type="button"
         data-event-row={eventKey(row)}
         aria-current={selected ? 'true' : undefined}
+        aria-expanded={renderOpen ? open : undefined}
+        aria-controls={open ? detailsId : undefined}
         onClick={() => onSelect(row)}
         className={cn(
           'flex min-h-20 w-full items-start gap-3 rounded-lg border bg-surface px-3 py-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-focus',
-          selected ? 'border-gold-ink ring-2 ring-gold-ink' : 'border-hairline hover:border-field',
+          selected && !renderOpen ? 'border-gold-ink ring-2 ring-gold-ink' : !renderOpen && 'border-hairline hover:border-field',
+          renderOpen && 'border-transparent',
         )}
       >
-        <DateBlock large value={row.start_date} endValue={row.end_date} className={lca ? undefined : 'opacity-90'} />
+        <DateBlock large fitRange value={row.start_date} endValue={row.end_date} className={lca ? undefined : 'opacity-90'} />
         <span className="min-w-0 flex-1">
           <span className={cn('block text-base leading-snug text-ink', lca ? 'font-semibold' : 'font-medium')}>{row.name}</span>
           {where && <span className="mt-0.5 block text-sm text-ink-muted">{where}</span>}
@@ -69,13 +75,31 @@ function Row({ row, selected, onSelect }: { row: EventRow; selected: boolean; on
           <span className="mt-2 block"><EventStatus row={row} /></span>
         </span>
       </button>
-    </li>
   )
+  // A row that opens in place is one bordered card: the row, then its facts under it.
+  if (renderOpen) {
+    return (
+      <li className={cn('overflow-hidden rounded-lg border bg-surface', open ? 'border-gold-ink ring-2 ring-gold-ink' : 'border-hairline')}>
+        {rowButton}
+        {open && renderOpen(row, detailsId)}
+      </li>
+    )
+  }
+  return <li>{rowButton}</li>
 }
 
-export function ListView({ rows, selectedKey, onSelect, groupBy = 'month' }: ListViewProps) {
+export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', renderOpen }: ListViewProps) {
   if (rows.length === 0) {
     return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
+  }
+  if (groupBy === 'none') {
+    return (
+      <ul className="space-y-2">
+        {rows.map((row) => (
+          <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} />
+        ))}
+      </ul>
+    )
   }
   return (
     <div>
@@ -86,7 +110,7 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month' }: Lis
           </h2>
           <ul className="space-y-2">
             {group.rows.map((row) => (
-              <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} />
+              <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} />
             ))}
           </ul>
         </section>

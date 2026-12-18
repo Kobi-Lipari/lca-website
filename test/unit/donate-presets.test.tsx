@@ -55,6 +55,36 @@ describe('the donation dialog with amount buttons', () => {
     expect(screen.queryByLabelText('Other amount, in dollars')).toBeNull()
   })
 
+  it('draws the amounts as one row of four from 360 pixels, two rows of two below, and no blank band above Give', () => {
+    render(<Open handOff={vi.fn()} />)
+    const grid = screen.getByRole('group', { name: 'Amount' }).querySelector('div')!
+    expect(grid.className).toContain('grid-cols-2')
+    expect(grid.className).toContain('min-[360px]:grid-cols-4')
+    const form = screen.getByRole('button', { name: 'Give $25' }).closest('form')!
+    // Nothing between the amounts and the button holds space while there is no problem to say.
+    expect(form.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('says under the button how the card payment is handled, then asks a business or school to become a sponsor', () => {
+    render(<Open handOff={vi.fn()} />)
+    expect(screen.getByText('Card payment is handled by Stripe.')).toBeTruthy()
+    expect(screen.getByText(/A business or school\?/)).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'Become a sponsor' })
+    expect(link.getAttribute('href')).toBe('/sponsor')
+    const give = screen.getByRole('button', { name: 'Give $25' })
+    expect(give.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('draws its own 44 pixel close button, clear of the title, that closes the dialog', () => {
+    const onClose = vi.fn()
+    render(<Open handOff={vi.fn()} onClose={onClose} />)
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close.className).toContain('size-11')
+    expect(screen.getByRole('heading', { name: 'Support the Louisiana Chess Association' }).parentElement?.className).toContain('pr-9')
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('shows the one line about a gift from its constant', () => {
     render(<Open handOff={vi.fn()} />)
     expect(screen.getByText(parts.DONATE_IMPACT_LINE)).toBeTruthy()
@@ -138,7 +168,7 @@ describe('the donation dialog with amount buttons', () => {
 })
 
 describe('every Donate entry point opens this one dialog', () => {
-  it('has no second donation form: only the dialog and the Give page post to the checkout, and the six bars and footers each load the one dialog', () => {
+  it('has no second donation form: only the dialog and the Give page post to the checkout, and the six bars and footers, with the address /donate, each load the one dialog', () => {
     const files: string[] = []
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -157,6 +187,7 @@ describe('every Donate entry point opens this one dialog', () => {
     ])
     const hosts = files.filter((f) => /import\('@\/components\/DonateButton'\)/.test(readFileSync(f, 'utf8'))).map(rel).sort()
     expect(hosts).toEqual([
+      'src/components/DonateOnAddress.tsx',
       'src/components/layout/ColophonFooter.tsx',
       'src/components/layout/FamilyHeader.tsx',
       'src/components/layout/Masthead.tsx',

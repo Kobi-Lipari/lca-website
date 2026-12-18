@@ -29,7 +29,7 @@ import { Navigation, X } from 'lucide-react'
 
 import { nearestZip } from '@domain/clubs/nearZip'
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
-import { CLEAR_PLACE, DEVICE_WAIT_MS, FIELD_HELP, FIELD_LABEL, NEAR_ME, nearYou } from '@/areas/clubs/directoryWords'
+import { CLEAR_PLACE, DEVICE_WAIT_MS, FIELD_HELP, FIELD_HINT, FIELD_LABEL, NEAR_ME, nearYou } from '@/areas/clubs/directoryWords'
 
 /** A point the device gives that lies farther than this from every ZIP code area's point is outside Louisiana, in miles. */
 export const FARTHEST_MILES = 25
@@ -153,6 +153,7 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
           autoComplete="off"
           enterKeyHint="search"
           spellCheck={false}
+          placeholder={FIELD_HINT}
           onChange={(event) => onText(event.target.value)}
           className="min-h-11 min-w-0 flex-1 basis-48 rounded-md border border-field bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-focus"
         />

@@ -74,6 +74,13 @@ const EVENT_DAY_CARD = ['eventDayCard'] as const
 /** The member card's signed QR: held off, with MEMBER_CARD_QR_ON in functions/utils/memberCard.ts held equal (test/unit/member-card-qr-switch.test.ts). */
 const MEMBER_CARD_QR = ['memberCardQr'] as const
 
+/** Membership as one chooser and one button (work list entry W23): off, a site only switch with no server constant. */
+const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
+/** The phone's tab bar with Home and Scholastic (five tabs): off until the owner has seen it on a phone. Site only. */
+const TAB_BAR_HOME = ['tabBarHome'] as const
+/** The Clubs directory's sticky map, centered width and linked pins and rows on a wide screen: held off until checked on a preview. Site only, with no server constant. */
+const CLUBS_STICKY_MAP = ['clubsStickyMap'] as const
+
 /** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
 const HOME_SIDE_PANEL = ['homeSidePanel'] as const
 
@@ -98,6 +105,9 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
  * word "no need to restrict this feature" (decision 56, answer 7).
  */
 const SHIPPED_ON = ['mailSendWiden', 'mailLater', 'sponsors', 'mailArchive', 'becomeSponsor'] as const
+
+/** The sponsor ladder on the Become a sponsor page: off until the owner has read the shortened rows. */
+const SPONSOR_LADDER = ['sponsorLadder'] as const
 
 /** WS09, clubs as living listings: no switch of it is still off. */
 const WS09 = [] as const
@@ -200,6 +210,9 @@ const PARENT_GUIDE = ['parentGuide'] as const
  */
 const GOVERNANCE_TIDY = ['governanceTidy'] as const
 
+/** The compact page header on a phone (no logo plate, one line of words, tighter padding): off until the owner has seen it. Site only. */
+const PHONE_HEADER_COMPACT = ['phoneHeaderCompact'] as const
+
 /** The page of chess words in plain English at /glossary, its footer link and the links to it: on, declared and shipped. Site only. */
 const GLOSSARY = ['glossary'] as const
 
@@ -215,7 +228,18 @@ const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 /** The lighter homepage: not one of homeV2's parts, so homeV2 does not bring it on; on since the association chose it (December 14). */
 const HOME_LIGHTER = ['homeLighter'] as const
 
+/** The lighter homepage saying each thing once: off until checked on a preview. Site only, with no server constant. */
+const HOME_ONCE = ['homeOnce'] as const
+
 describe('feature switches', () => {
+  it.each(HOME_ONCE)('%s exists, is a boolean, is declared off and is not one of homeV2\'s parts', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
+    expect(HOME_V2_PART_KEYS as readonly string[]).not.toContain(key)
+  })
+
   it.each(HOME_LIGHTER)('%s exists, is a boolean and is on, declared and shipped, and homeV2 does not bring it on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -261,6 +285,13 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
+  it.each(PHONE_HEADER_COMPACT)('%s exists, is a boolean and is declared off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(CLUB_PAGE_HEADER)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -274,6 +305,19 @@ describe('feature switches', () => {
     expect(DECLARED_SWITCHES[key]).toBe(true)
     expect(FEATURES[key]).toBe(true)
   })
+
+  it.each(TAB_BAR_HOME)('%s exists, is a boolean and is declared off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(TAB_BAR_HOME)('%s exists, is a boolean and is declared off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
 
   it.each(GLOSSARY)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
@@ -309,6 +353,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(SPONSOR_LADDER)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(EVENT_DAY_CARD)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
@@ -316,6 +366,18 @@ describe('feature switches', () => {
 
   it.each(MEMBER_CARD_QR)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(MEMBERSHIP_CHOOSER)('%s exists, is a boolean and is off', (key) => {
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(CLUBS_STICKY_MAP)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(false)
   })
 
@@ -474,7 +536,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...TAB_BAR_HOME]))
   })
 
   it('runs in node, the default test environment', () => {

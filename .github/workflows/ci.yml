@@ -117,7 +117,7 @@ jobs:
             projects: a11y-email,a11y-seal,a11y-seal-event
             shard: ''
           - part: news, home and masthead
-            projects: a11y-news,a11y-home,a11y-masthead
+            projects: a11y-news,a11y-home,a11y-masthead,a11y-navy
             shard: ''
           - part: live, scholastic, membership and follows
             projects: a11y-live,a11y-scholastic,a11y-membership,a11y-follows

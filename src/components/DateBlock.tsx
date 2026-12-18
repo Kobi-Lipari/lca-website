@@ -37,6 +37,8 @@ interface DateBlockProps {
   className?: string
   /** 14-pixel weekday and month words in a wider tile, for a list a player reads to choose an event. */
   large?: boolean
+  /** Let the tile of a range grow to fit its two weekdays, where the fixed width would cut them off (a phone's list rows). Off, every tile is one width. */
+  fitRange?: boolean
 }
 
 /** formatDate's words in their parts: weekday, month, day and the year when asked for. */
@@ -63,7 +65,7 @@ function joined(first: string, last: string) {
   )
 }
 
-export function DateBlock({ value, endValue, year = false, stored, className, large = false }: DateBlockProps) {
+export function DateBlock({ value, endValue, year = false, stored, className, large = false, fitRange = false }: DateBlockProps) {
   if (value === null || value === undefined || value === '') return null
   const words = formatDate(value, { year, stored })
   const day = calendarDay(value, stored)
@@ -77,6 +79,14 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
     large ? 'w-[4.75rem]' : 'w-16',
     className,
   )
+  // With fitRange, a range holds two weekdays and two days ("MON–TUE") in a tile that grows to fit them and is never narrower than the one-date tile.
+  const rangeTile = fitRange
+    ? cn(
+      'inline-flex min-h-16 flex-none flex-col items-center justify-center gap-1 rounded-lg border border-hairline bg-surface py-2 text-center leading-none text-ink',
+      large ? 'min-w-[4.75rem] px-2' : 'min-w-16 px-1',
+      className,
+    )
+    : tile
 
   const endDay = endValue !== null && endValue !== undefined && endValue !== '' ? calendarDay(endValue, stored) : null
   const endParts = endDay && endDay > day ? PARTS.exec(formatDate(endValue as DateInput, { year, stored })) : null
@@ -84,7 +94,7 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
     const endWords = formatDate(endValue as DateInput, { year, stored })
     const sameMonth = parts[2] === endParts[2]
     return (
-      <span data-slot="date-block" data-range="" className={tile}>
+      <span data-slot="date-block" data-range="" className={rangeTile}>
         <span className="sr-only">
           <time dateTime={day}>{words}</time> to <time dateTime={endDay}>{endWords}</time>
         </span>

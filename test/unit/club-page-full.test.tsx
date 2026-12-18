@@ -155,7 +155,7 @@ describe('When and where', () => {
   it('quotes the statement, draws the told line as given, and a row per place with its note and Directions where it has a point', async () => {
     await draw()
     const where = document.getElementById('when-and-where')!
-    expect(within(where).getByRole('heading', { level: 2 }).textContent).toBe('When and where Example Chess Club meets')
+    expect(within(where).getByRole('heading', { level: 2 }).textContent).toBe('When and where')
     expect(where.querySelector('figure blockquote')?.textContent).toBe(STATEMENT_LONG)
     expect(where.querySelector('figcaption')?.textContent).toBe('How the club meets')
     expect(within(where).getByText('Last checked Oct 2026')).toBeTruthy()
@@ -196,7 +196,7 @@ describe('the cover', () => {
     // Contact the club leads to the page's own form (WS09 step 26), which closes the page's sections.
     expect(screen.getByRole('link', { name: 'Contact the club' }).getAttribute('href')).toBe('#contact')
     expect(screen.queryByRole('button', { name: /Follow/ })).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Example Chess Club', 'When and where Example Chess Club meets', 'Events', 'Club news', 'Contact'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About', 'When and where', 'Events', 'Club news', 'Contact'])
   })
 
   it('shares through the visitor\'s own share sheet where the browser has one, and says what happened', async () => {
@@ -391,7 +391,7 @@ describe('the photos (WS09 step 36)', () => {
     const nav = screen.getByRole('navigation', { name: 'On this page' })
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['About', 'When and where', 'Events', 'News', 'Photos', 'Contact'])
     expect(within(nav).getByRole('link', { name: 'Photos' }).getAttribute('href')).toBe('#photos')
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Example Chess Club', 'When and where Example Chess Club meets', 'Events', 'Club news', 'Photos', 'Contact'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About', 'When and where', 'Events', 'Club news', 'Photos', 'Contact'])
     const section = document.getElementById('photos') as HTMLElement
     const images = within(section).getAllByRole('img')
     expect(images.map((img) => [img.getAttribute('alt'), img.getAttribute('src'), img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('loading')])).toEqual([

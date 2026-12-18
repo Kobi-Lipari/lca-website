@@ -253,7 +253,7 @@ describe('a block with only part of its content', () => {
   it('draws About with Cost alone, as a box under the heading, with no empty words above it and no other box', () => {
     const page = drawView(answerWith({ about: { text: null, cost: 'Free to play.' } }))
     const about = page.querySelector('#about')!
-    expect(within(about as HTMLElement).getByRole('heading', { level: 2 }).textContent).toBe('About Example Chess Club')
+    expect(within(about as HTMLElement).getByRole('heading', { level: 2 }).textContent).toBe('About')
     expect([...about.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Cost'])
     expect(about.querySelector('p:empty')).toBeNull()
     expect(about.textContent).toContain('Free to play.')
@@ -390,7 +390,7 @@ describe('the club\'s own words', () => {
 
   it('are kept whole when they are long, with a word too long for the screen allowed to break', () => {
     const long = `Example${'x'.repeat(120)}`
-    const page = drawView(answerWith({ club: { name: long, city: `${long}City` }, about: { text: long }, statement: { text: long }, places: [place(long, { street: long, note: long })] }))
+    const page = drawView(answerWith({ club: { name: long, city: `${long}City` }, about: { text: long }, statement: { text: `${long} on Tuesdays` }, places: [place(long, { street: long, note: long })] }))
     expect(page.textContent).toContain(long)
     for (const el of [page.querySelector('h1'), page.querySelector('#about p'), page.querySelector('blockquote'), page.querySelector('#when-and-where li div')]) {
       expect(el!.className).toMatch(/break-words/)

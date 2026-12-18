@@ -194,7 +194,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['Governance', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['Governance', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -285,7 +285,7 @@ describe('the About menu\'s rows', () => {
     [true, false, '/about/board'],
     [false, true, '/governance/board'],
     [true, true, '/about/board'],
-  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, Governance the one that moves, Donate a button, and LCA on Facebook last in a new tab (decision 123)', (newAbout, newNews, moved) => {
+  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, Governance the one that moves, Donate a button, Become a sponsor under it (W05), and LCA on Facebook last in a new tab (decision 123)', (newAbout, newNews, moved) => {
     Object.assign(flags, { newAbout, newNews })
     const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
@@ -293,13 +293,14 @@ describe('the About menu\'s rows', () => {
       ['Scoresheet scanner', '/scanner'],
       ['Contact', '/contact'],
       ['Website help', '/support'],
+      ['Become a sponsor', '/sponsor'],
       ['LCA on Facebook ↗', FACEBOOK_URL],
     ])
     // Each group after the first under its heading, which names its list; the first has none.
     expect(groups).toEqual([
       [null, ['Governance', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
-      ['Support LCA', ['Donate']],
+      ['Support LCA', ['Donate', 'Become a sponsor']],
       ['Follow LCA', ['LCA on Facebook ↗']],
     ])
     // The rows About LCA, Annual meeting and State champions are the governance pages' tabs, not the menu's (decision 123).

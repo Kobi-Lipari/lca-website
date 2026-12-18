@@ -6,7 +6,7 @@
 import { cleanup, render, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DECLARED_SWITCHES } from '@/lib/features'
-import { cardTitle, hasRealText, isBareDomain, ownWords, plainDay, tidyFeed, unshout } from '@domain/news/newsTidy'
+import { cardTitle, hasRealText, isBareDomain, isThin, ownWords, plainDay, splitThin, thinLine, tidyFeed, unshout, wordCount } from '@domain/news/newsTidy'
 import { pictureExpired, pictureExpiresAt } from '@domain/news/pictureExpiry'
 import { fromFacebook, type SocialPost } from '@domain/news/socialFeed'
 import { withoutExpiredPictures } from '../../functions/api/facebook-posts'
@@ -27,6 +27,36 @@ const { SocialFeed } = await import('@/components/SocialFeed')
 const post = (over: Partial<SocialPost>): SocialPost => ({
   key: 'facebook:x', source: 'facebook', text: 'Club night moves to Thursday this week.', createdAt: '2026-12-12T18:00:00+0000',
   permalinkUrl: 'https://example.org/fb/x', images: [], video: false, linkTitle: null, linkUrl: null, ...over,
+})
+
+describe('posts with too few words to be a card', () => {
+  const twelve = 'one two three four five six seven eight nine ten eleven twelve'
+  it('counts the words of the post\'s own text, leaving out a bare web address', () => {
+    expect(wordCount(post({ text: twelve }))).toBe(12)
+    expect(wordCount(post({ text: `${twelve} facebook.com` }))).toBe(12)
+    expect(wordCount(post({ text: '' }))).toBe(0)
+  })
+  it('is thin below 12 words and a card from 12', () => {
+    expect(isThin(post({ text: 'one two three four five six seven eight nine ten eleven' }))).toBe(true)
+    expect(isThin(post({ text: twelve }))).toBe(false)
+  })
+  it('splits a feed in its own order', () => {
+    const a = post({ key: 'facebook:a', text: twelve })
+    const b = post({ key: 'facebook:b', text: 'The fellas' })
+    const c = post({ key: 'facebook:c', text: `${twelve} more` })
+    const { cards, thin } = splitThin([a, b, c])
+    expect(cards.map((p) => p.key)).toEqual(['facebook:a', 'facebook:c'])
+    expect(thin.map((p) => p.key)).toEqual(['facebook:b'])
+  })
+  it('says how many there are and where, in one plain line', () => {
+    const photo = post({ images: ['https://example.org/1.jpg'] })
+    const words = post({ text: 'Short one' })
+    expect(thinLine([])).toBe('')
+    expect(thinLine([photo, photo])).toBe('2 photo posts are on Facebook.')
+    expect(thinLine([photo])).toBe('1 photo post is on Facebook.')
+    expect(thinLine([photo, words])).toBe('2 short posts are on Facebook.')
+    expect(thinLine([photo, post({ source: 'instagram', images: ['https://example.org/2.jpg'] })])).toBe('2 photo posts are on Facebook and Instagram.')
+  })
 })
 
 describe('the switch', () => {
@@ -123,9 +153,9 @@ describe('pictures that have expired', () => {
 const FEED = [
   { id: 'a', message: 'THE FELLAS!!!! Club night was a blast. Thanks to all who came.', createdAt: '2026-12-12T18:00:00+0000', permalinkUrl: 'https://example.org/fb/a', imageUrl: null },
   { id: 'b', message: 'facebook.com', createdAt: '2026-12-13T18:00:00+0000', permalinkUrl: 'https://example.org/fb/b', imageUrl: null },
-  { id: 'c', message: 'Photos from the library', createdAt: '2026-12-11T18:00:00+0000', permalinkUrl: 'https://example.org/fb/c', imageUrl: 'https://scontent.xx.fbcdn.net/v/c.jpg?oe=60000000' },
+  { id: 'c', message: 'Photos from the library, where players of every age took part in the monthly rapid event on Saturday', createdAt: '2026-12-11T18:00:00+0000', permalinkUrl: 'https://example.org/fb/c', imageUrl: 'https://scontent.xx.fbcdn.net/v/c.jpg?oe=60000000' },
   { id: 'd', message: '', createdAt: '2026-12-14T18:00:00+0000', permalinkUrl: 'https://example.org/fb/d', imageUrl: 'https://example.org/d.jpg' },
-  { id: 'e', message: 'Watch round five', createdAt: '2026-12-14T19:00:00+0000', permalinkUrl: 'https://example.org/fb/e', imageUrl: null, linkTitle: 'Round five, live', linkUrl: 'https://example.org/v' },
+  { id: 'e', message: 'Watch round five of the state championship live, with commentary from the board and a replay afterward', createdAt: '2026-12-14T19:00:00+0000', permalinkUrl: 'https://example.org/fb/e', imageUrl: null, linkTitle: 'Round five, live', linkUrl: 'https://example.org/v' },
 ]
 
 beforeEach(() => {
@@ -148,6 +178,12 @@ describe('the feed on the page, with newsTidy on', () => {
     expect([...document.querySelectorAll<HTMLAnchorElement>('a[data-layout]')].map((a) => a.getAttribute('href'))).toEqual([
       'https://example.org/fb/a', 'https://example.org/fb/c', 'https://example.org/fb/e',
     ])
+  })
+  it('lets each card be as tall as its own words, and says nothing under the cards when no post was left out for being short', async () => {
+    render(<SocialFeed variant="full" limit={9} />)
+    await waitFor(() => expect(cardFor('https://example.org/fb/a')).not.toBeNull())
+    expect(cardFor('https://example.org/fb/a')!.parentElement!.className).toContain('items-start')
+    expect(document.querySelector('[data-slot="thin-posts"]')).toBeNull()
   })
   it('shows each card\'s own first sentence as its title, softened', async () => {
     render(<SocialFeed variant="full" limit={9} />)
@@ -186,6 +222,8 @@ describe('the feed with newsTidy off', () => {
     await waitFor(() => expect(cardFor('https://example.org/fb/a')).not.toBeNull())
     expect(cardFor('https://example.org/fb/a')!.textContent).toContain('Facebook')
     expect(cardFor('https://example.org/fb/a')!.querySelector('[data-slot="source-tag"]')).toBeNull()
-    expect(cardFor('https://example.org/fb/d')).not.toBeNull()
+    // A photo with no words, and a post that is only a web address, are no cards, with the tidier feed off as on: they are counted in the line under the cards.
+    expect(cardFor('https://example.org/fb/d')).toBeNull()
+    expect(document.querySelector('[data-slot="thin-posts"]')!.textContent).toBe('2 short posts are on Facebook.')
   })
 })

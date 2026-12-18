@@ -428,10 +428,10 @@ describe('the squeeze, from the row\'s natural width', () => {
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(0)
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
   })
 
-  it('hides the two-line name when the row is tight, the link keeping its name, the one part that gives way: Donate stays the About menu\'s last row and nothing else leaves the bar', () => {
+  it('hides the two-line name when the row is tight, the link keeping its name, the one part that gives way: Donate stays in the About menu, above Become a sponsor, and nothing else leaves the bar', () => {
     const watchers = stubResizeObserver()
     const room = stubWidths(NATURAL[0] - 1)
     draw()
@@ -442,7 +442,7 @@ describe('the squeeze, from the row\'s natural width', () => {
     expect(header().querySelector('[data-slot="site-header-donate"]')).toBeNull()
     expect(bar().queryByRole('button', { name: 'Donate' })).toBeNull()
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
     // No section, Log in or Join LCA ever leaves the bar, at the last level even with no room at all.
     room(10)
     act(() => watchers.forEach((w) => w.resized()))
@@ -450,7 +450,7 @@ describe('the squeeze, from the row\'s natural width', () => {
     expect(sections().getAllByRole('link').map((a) => a.textContent)).toEqual(SECTIONS.slice(0, 5))
     expect(sections().getByRole('button', { name: 'More' })).toBeTruthy()
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
   })
 
   it.each([
@@ -488,7 +488,7 @@ describe('the squeeze, from the row\'s natural width', () => {
     expect(levelShown()).toBe(1)
   })
 
-  it('draws no Donate in the bar at any room, in either form, signed out or in, with newMembership off or on, and in the desktop form the About menu ends with Donate above LCA on Facebook ↗ at every room (decision 68)', () => {
+  it('draws no Donate in the bar at any room, in either form, signed out or in, with newMembership off or on, and in the desktop form the About menu ends with Donate and Become a sponsor above LCA on Facebook ↗ at every room (decision 68)', () => {
     const people = [['signed out', visitor()], ['an expired member', visitor({ status: 'expired', endsIn: -20 })]] as const
     for (const newMembership of [false, true]) {
       flags.newMembership = newMembership
@@ -511,7 +511,7 @@ describe('the squeeze, from the row\'s natural width', () => {
             expect(header().querySelector('[data-slot="site-header-donate"]'), at).toBeNull()
             expect(bar().queryAllByRole('button', { name: 'Donate' }), at).toEqual([])
             expect(bar().queryAllByRole('link', { name: 'Donate' }), at).toEqual([])
-            if (form === 'desktop') expect(aboutRows().slice(-3), at).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+            if (form === 'desktop') expect(aboutRows().slice(-3), at).toEqual(['Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
             else expect(bar().queryByRole('button', { name: 'More' }), `${at}: no About menu at this width`).toBeNull()
           }
           cleanup()

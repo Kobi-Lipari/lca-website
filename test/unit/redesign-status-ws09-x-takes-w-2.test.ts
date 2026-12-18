@@ -97,7 +97,7 @@ const MET = {
 }
 /** The files whose pins moved, each with its count of cases. */
 const MOVED: ReadonlyArray<readonly [string, number]> = [
-  ['test/unit/club-pages-five-regions-words.test.ts', 5], ['test/integration/club-fixtures-page.test.ts', 12], ['test/unit/club-page-review-fixes.test.tsx', 13],
+  ['test/unit/club-pages-five-regions-words.test.ts', 5], ['test/integration/club-fixtures-page.test.ts', 12], ['test/unit/club-page-review-fixes.test.tsx', 14],
   ['test/unit/migration-0071-rate-limits.test.ts', 7], ['test/unit/redesign-status-ws09-step25.test.ts', 23], ['test/unit/redesign-status-ws09-step26.test.ts', 21],
   ['test/unit/redesign-status-ws09-step27.test.ts', 21], ['test/unit/redesign-status-ws09-x-takes-w.test.ts', 8], ['test/unit/redesign-status-ws09-help-marks.test.ts', 16],
   ['test/unit/redesign-status-ws09-w-review.test.ts', 16], ['test/unit/redesign-status-ws09-w-takes-main.test.ts', 9], ['test/unit/redesign-status-ws09-step1.test.ts', 33],

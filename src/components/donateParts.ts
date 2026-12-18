@@ -20,6 +20,12 @@ export const DONATE_DEFAULT_AMOUNT = 25
  */
 export const DONATE_IMPACT_LINE = 'Your gift helps pay for scholastic programs and tournaments for players across Louisiana.'
 
+/** The line under the Give button on how a card payment is taken. */
+export const DONATE_PAYMENT_LINE = 'Card payment is handled by Stripe.'
+
+/** The lead-in to the Become a sponsor link, for a business or a school. */
+export const DONATE_BUSINESS_LINE = 'A business or school?'
+
 /** The limits, in plain words, shown under the Other box. */
 export const DONATE_LIMIT_WORDS = `Any whole-dollar amount from $${GIVE_MIN} to $${GIVE_MAX.toLocaleString('en-US')}. For a larger gift, please write to the board.`
 

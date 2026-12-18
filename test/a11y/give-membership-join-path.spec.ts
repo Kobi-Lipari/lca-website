@@ -133,7 +133,7 @@ test('/renew signed out goes to Log in, which says it comes back to pay', async 
   test.skip(testInfo.project.name !== PROJECT, 'the path draws on the a11y-membership build only')
   await page.goto('/renew?tier=family')
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByText("Sign in to finish your membership. You'll come straight back to pay.")).toBeVisible()
+  await expect(page.getByText("Log in to renew your membership. You'll come straight back to pay.")).toBeVisible()
   await clean(page, 'log in, from renew')
   expect(external, 'requests to other hosts').toEqual([])
 })

@@ -116,7 +116,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments?view=calendar', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('grid')] },
   { route: '/tournaments?view=map', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), words(page, 'Fixture Fall Open')] },
   { route: '/tournaments/p/fx-partner-1', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Fixture Gulf Coast Open'), page.locator('main').getByRole('region', { name: 'Facts' })] },
-  { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] },
+  { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), (page.viewportSize()?.width ?? 1280) < 640 ? page.locator('main [data-slot="row-details"]') : page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] }, // a phone opens the row in place
   // The admin home and its Needs attention queue, drawn from made-up data on fixture pages until the test servers can
   // sign in (WS08 criterion 28).
   { route: '/__fixtures/admin-home', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Open the queue'), words(page, 'Automations · 2 needs a look')] },

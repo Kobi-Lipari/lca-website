@@ -42,6 +42,7 @@ import { MembershipBand, MembershipBandGate } from '@/components/home/Membership
 import { stateChampionCount, type TrustFigures } from '@/components/home/trustFigures'
 import { LighterEvents } from '@/components/home/LighterEvents'
 import { lighterOn } from '@/components/home/lighterData'
+import { heroEventOf, onceOn } from '@/components/home/homeOnceData'
 
 /** The pick the new top section draws while the calendar is on its way: no event, and nothing says so. */
 const WAITING = selectHomeHero<UnifiedTournament>([])
@@ -82,6 +83,9 @@ export function NewHome() {
   }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar])
 
   const pick = useMemo(() => (events ? selectHomeHero(events) : null), [events])
+  // The page's clock, read once, so the hero and the list agree on which event is the hero's (homeOnce).
+  const [clock] = useState(() => Date.now())
+  const heroEvent = useMemo(() => (onceOn() ? heroEventOf(pick, events, clock) : null), [pick, events, clock])
   const rows = useMemo(() => upcomingRows(events ?? [], pick?.event ? [pick.event.id] : []), [events, pick])
   const figures = useMemo<TrustFigures>(() => ({ champions: stateChampionCount(champions), clubs: clubs ? clubs.length : null }), [champions, clubs])
 
@@ -103,7 +107,7 @@ export function NewHome() {
       <div>
         {hero}
         <DoorsBand />
-        <LighterEvents events={events ?? []} clubs={clubs ?? []} loading={events === null} failed={eventsFailed} />
+        <LighterEvents events={events ?? []} clubs={clubs ?? []} loading={events === null} failed={eventsFailed} hero={heroEvent} />
         <ChampionsBand rows={champions ?? []} />
         <MembershipBandGate />
       </div>

@@ -210,8 +210,10 @@ describe('the reigning champions and the upcoming championships on the tab', () 
     answer.upcoming = [{ id: 'fx-t-next', name: 'Fixture State championship', date: '2027-03-06', end_date: '2027-03-07', location: 'Baton Rouge, LA', status: 'upcoming' }]
     await page()
     expect(screen.getByRole('heading', { name: 'Upcoming state championships' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Fixture State championship/ }).getAttribute('href')).toBe('/tournaments/fx-t-next')
+    // The upcoming block's card, and the reigning card's "Next championship" row, which names the same event.
+    expect(screen.getAllByRole('link', { name: /Fixture State championship/ }).map((a) => a.getAttribute('href'))).toEqual(['/tournaments/fx-t-next', '/tournaments/fx-t-next'])
     expect(screen.getByRole('heading', { name: /Reigning champions?/ })).toBeTruthy()
+    expect(document.querySelector('[data-slot="next-championship"]')!.textContent).toContain('Next championship')
     answer.upcoming = []
   })
 

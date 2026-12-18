@@ -15,7 +15,11 @@ import { useSiteAllows } from '@/lib/siteSettings'
 
 type Sending = 'idle' | 'sending' | 'told' | 'failed'
 
-export function StaleFeedDot({ feed, cachedAt }: { feed: FeedName; cachedAt: string }) {
+/**
+ * With `label` the button carries those words beside the dot, so what it reports is read, not guessed; without it the
+ * dot stands alone, named for a screen reader only (the home page's header).
+ */
+export function StaleFeedDot({ feed, cachedAt, label }: { feed: FeedName; cachedAt: string; label?: string }) {
   // Admin's Site settings can take the note away while feedStaleNote is on (the server refuses the report then too).
   const noteOn = useSiteAllows('feedStaleNote')
   const [open, setOpen] = useState(false)
@@ -82,12 +86,13 @@ export function StaleFeedDot({ feed, cachedAt }: { feed: FeedName; cachedAt: str
         type="button"
         aria-expanded={open}
         aria-controls={noteId}
-        aria-label="This feed is not updating"
+        aria-label={label ? undefined : 'This feed is not updating'}
         onClick={onClick}
         onFocus={openBy}
-        className="-my-3 -mr-3 flex size-11 items-center justify-center rounded-full"
+        className={label ? 'flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-ink-muted' : '-my-3 -mr-3 flex size-11 items-center justify-center rounded-full'}
       >
-        <span aria-hidden="true" className="size-2.5 rounded-full border border-foreground/40 bg-lca-gold" />
+        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border border-foreground/40 bg-lca-gold" />
+        {label}
       </button>
       <div
         id={noteId}

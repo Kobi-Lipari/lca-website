@@ -4,24 +4,24 @@
 // photo, upcoming state championships, then two lists, the state champions since 1915 and the
 // scholastic section winners since 2009. Each list names every person once,
 // ordered by their latest win so the reigning champion is first, with every
-// title under their name, and has a "winner of a year" lookup so nobody
-// scrolls a century to answer one question. Entered by admins (Admin → State
+// title under their name, and has one "Jump to a decade" menu so nobody
+// scrolls a century to reach a year. Entered by admins (Admin → State
 // champions).
 import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { ChampionsLoading } from '@/areas/events/components/ChampionsLoading'
 import { PageHold } from '@/components/layout/PageHold'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Search, Trophy } from 'lucide-react'
+import { Search, Trophy } from 'lucide-react'
 
 import { championsTabOn } from '@/areas/governance/aboutTabs'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
-import { reigningOf } from '@/areas/events/reigning'
+import { nextChampionship, reigningOf } from '@/areas/events/reigning'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
-import { chessTitleOf, groupByPerson, winnersOfYear, yearsWon, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
+import { chessTitleOf, groupByPerson, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
@@ -119,7 +119,7 @@ function ChampionsHonorRollPage() {
 
         {ornaments && upcoming.length > 0 && reigning.length > 0 && <ThickThinRule />}
 
-        <ReigningChampions reigning={reigning} onEvery={(entry) => jump(entry.anchor)} />
+        <ReigningChampions reigning={reigning} onEvery={(entry) => jump(entry.anchor)} next={nextChampionship(upcoming)} />
 
         {ornaments && champions.length > 0 && <ThickThinRule />}
 
@@ -234,65 +234,21 @@ function ChampionTabs({ tabs, current, onSelect }: {
 /** The decade a year falls in, as its first year: 1987 is 1980. */
 const decadeOf = (year: number) => Math.floor(year / 10) * 10
 
-/** Whether the visitor asked for less motion, so a scroll jumps rather than glides. */
-const lessMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 /**
- * The row of decades above a list, newest first: always one line, scrolling
- * sideways when the decades do not fit. Each side with more beyond it fades
- * out and shows an arrow button that scrolls a screenful that way, so the row
- * plainly goes on; a phone swipes it and a keyboard tabs along it, the
- * focused decade kept clear of the fade.
+ * One menu over a list, "Jump to a decade", newest first: choosing a decade moves to its heading (and puts the keyboard
+ * focus there), then the menu goes back to its first row, so the same decade can be chosen again.
  */
-function DecadeRow({ label, kind, decades }: { label: string; kind: ChampionKind; decades: number[] }) {
-  const row = useRef<HTMLDivElement>(null)
-  const [more, setMore] = useState({ before: false, after: false })
-  useEffect(() => {
-    const el = row.current
-    if (!el) return
-    const read = () => setMore({ before: el.scrollLeft > 4, after: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
-    read()
-    el.addEventListener('scroll', read, { passive: true })
-    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', read)
-    const observer = new ResizeObserver(read)
-    observer.observe(el)
-    return () => {
-      el.removeEventListener('scroll', read)
-      observer.disconnect()
-    }
-  }, [])
-  const scroll = (way: 1 | -1) => {
-    const el = row.current
-    if (el?.scrollBy) el.scrollBy({ left: way * Math.max(el.clientWidth - 96, 96), behavior: lessMotion() ? 'auto' : 'smooth' })
-  }
-  const fade = `linear-gradient(to right, ${more.before ? 'transparent, black 48px' : 'black, black'}, ${more.after ? 'black calc(100% - 48px), transparent' : 'black, black'})`
-  // The arrows are for a pointer: a keyboard reaches every decade by Tab, so they take no stop of their own.
-  const arrow = 'absolute top-1/2 z-10 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border bg-card text-ink shadow-sm hover:border-ink/40'
+function DecadeMenu({ label, kind, decades }: { label: string; kind: ChampionKind; decades: number[] }) {
+  const id = `${kind}-decade`
   return (
-    <nav aria-label={label} className="relative mt-4" data-decade-row="">
-      <div ref={row} data-more-before={more.before} data-more-after={more.after}
-        className="flex snap-x snap-proximity scroll-px-12 gap-1.5 overflow-x-auto overscroll-x-contain p-1 [&::-webkit-scrollbar]:hidden"
-        style={{ scrollbarWidth: 'none', maskImage: fade, WebkitMaskImage: fade }}>
-        {decades.map((d) => (
-          <a key={d} href={`#${kind}-${d}s`}
-            onClick={(e) => { e.preventDefault(); goToEntry(`${kind}-${d}s`) }}
-            onFocus={(e) => e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}
-            className="inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border bg-card px-3.5 text-sm font-medium text-ink tabular-nums hover:border-ink/40">
-            {d}s
-          </a>
-        ))}
-      </div>
-      {more.before && (
-        <button type="button" tabIndex={-1} aria-label="Scroll to newer decades" onClick={() => scroll(-1)} className={cn(arrow, 'left-0')}>
-          <ChevronLeft aria-hidden className="size-5" />
-        </button>
-      )}
-      {more.after && (
-        <button type="button" tabIndex={-1} aria-label="Scroll to older decades" onClick={() => scroll(1)} className={cn(arrow, 'right-0')}>
-          <ChevronRight aria-hidden className="size-5" />
-        </button>
-      )}
-    </nav>
+    <div data-decade-menu="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <label htmlFor={id} className="text-sm font-medium text-ink">{label}</label>
+      <select id={id} value="" onChange={(e) => { if (e.target.value) goToEntry(`${kind}-${e.target.value}s`) }}
+        className="h-11 rounded-md border bg-background px-3 text-sm text-ink">
+        <option value="">Choose a decade</option>
+        {decades.map((d) => <option key={d} value={d}>{d}s</option>)}
+      </select>
+    </div>
   )
 }
 
@@ -306,9 +262,6 @@ function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook,
   frameHook: string | undefined
   hidden: boolean
 }) {
-  const [year, setYear] = useState('')
-  const years = useMemo(() => yearsWon(champions, kind), [champions, kind])
-  const picked = year ? winnersOfYear(champions, kind, Number(year)) : []
   // On a list with one title the win lines name only the year; on one with
   // several (the scholastic sections) each win names its section.
   const manyTitles = new Set(champions.filter((c) => c.kind === kind).map((c) => c.title)).size > 1
@@ -329,34 +282,8 @@ function HonorRoll({ kind, heading, intro, champions, entries, query, frameHook,
       <h2 id={`${kind}-champions-heading`} className="sr-only">{heading}</h2>
       <p className="max-w-3xl text-sm text-muted-foreground">{intro}</p>
 
-      {/* The year lookup in one row, with its answer beside it. */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <label htmlFor={`${kind}-year`} className="text-sm font-medium text-ink">Winner of a year</label>
-        <select id={`${kind}-year`} value={year} onChange={(e) => setYear(e.target.value)}
-          className="h-11 rounded-md border bg-background px-3 text-sm text-ink">
-          <option value="">Choose a year</option>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        <p role="status" aria-live="polite" className="text-sm text-ink">
-          {year && picked.length === 0 && <>No champion is recorded for {year}.</>}
-          {year && picked.length > 0 && (
-            <>
-              <span className="font-semibold">{year}:</span>{' '}
-              {picked.map((w, i) => (
-                <span key={`${w.anchor}-${w.title}`}>
-                  {i > 0 && '; '}
-                  {manyTitles && <>{w.title}: </>}
-                  <a href={`#${w.anchor}`} className="font-medium underline underline-offset-4"
-                    onClick={(e) => { e.preventDefault(); goToEntry(w.anchor) }}>{w.name}</a>
-                </span>
-              ))}
-            </>
-          )}
-        </p>
-      </div>
-
       {decades.length > 1 && (
-        <DecadeRow label={`${heading} by decade`} kind={kind} decades={decades.map(([d]) => d)} />
+        <DecadeMenu label="Jump to a decade" kind={kind} decades={decades.map(([d]) => d)} />
       )}
 
       {shown.length === 0 ? (
