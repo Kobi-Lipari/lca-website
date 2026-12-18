@@ -91,7 +91,7 @@ describe('the rest of the page, from the one answer', () => {
     const order = ['#events', '#news', '#contact', '[data-slot="nearby-clubs"]', '[data-slot="club-foot"]'].map((s) => page.querySelector(s)!)
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'About Example Chess Club', 'When and where Example Chess Club meets', 'Events', 'Club news', 'Contact', 'Chess clubs near Example City',
+      'About', 'When and where', 'Events', 'Club news', 'Contact', 'Clubs nearby',
     ])
     expect(asked).toEqual([`/api/clubs/${CLUB_SLUG}/page`])
   })
@@ -139,7 +139,7 @@ describe('the nearest clubs', () => {
   it('names up to three, each a link to its page by its slug, with its city, the distance as given, and its statement quoted or "Schedule not listed"', async () => {
     const page = await draw()
     const block = page.querySelector<HTMLElement>('[data-slot="nearby-clubs"]')!
-    expect(within(block).getByRole('heading', { level: 2 }).textContent).toBe('Chess clubs near Example City')
+    expect(within(block).getByRole('heading', { level: 2 }).textContent).toBe('Clubs nearby')
     const items = [...block.querySelectorAll('li')]
     expect(items.map((li) => [li.querySelector('a')!.textContent, li.querySelector('a')!.getAttribute('href'), li.querySelector('p')!.textContent])).toEqual([
       ['Example Pawns Club', '/clubs/example-pawns-club', 'Example City · less than 1 mi · “Sundays at 2:00 PM at Example Hall.”'],
@@ -151,7 +151,7 @@ describe('the nearest clubs', () => {
     expect(within(block).queryByRole('link', { name: /^All .* clubs$/ })).toBeNull()
     // Not a section of the answer, so no link in the nav.
     expect(block.tagName).not.toBe('SECTION')
-    expect([...page.querySelectorAll('nav[aria-label="On this page"] a')].map((a) => a.textContent)).not.toContain('Chess clubs near Example City')
+    expect([...page.querySelectorAll('nav[aria-label="On this page"] a')].map((a) => a.textContent)).not.toContain('Clubs nearby')
   })
 
   it('draws the distance as the server words it, never worked out, and no "null" in any address for a club with no region or city', async () => {
@@ -161,7 +161,7 @@ describe('the nearest clubs', () => {
     })
     const page = await draw()
     const block = page.querySelector<HTMLElement>('[data-slot="nearby-clubs"]')!
-    expect(within(block).getByRole('heading', { level: 2 }).textContent).toBe('Chess clubs nearby')
+    expect(within(block).getByRole('heading', { level: 2 }).textContent).toBe('Clubs nearby')
     expect(block.querySelector('li p')!.textContent).toBe('about 12 mi · Schedule not listed')
     for (const a of page.querySelectorAll('a')) expect(a.getAttribute('href') ?? '', a.textContent ?? '').not.toMatch(/null|undefined/)
     expect(wordsOf(page)).not.toMatch(/\bnull\b|\bundefined\b|· ·/)

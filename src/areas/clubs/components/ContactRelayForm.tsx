@@ -135,9 +135,8 @@ export function ClubContact({
     <h2
       id={CONTACT_HEADING_ID}
       tabIndex={-1}
-      className="flex items-center gap-2.5 break-words rounded-sm text-2xl font-bold tracking-tight text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
+      className="break-words rounded-sm text-2xl font-bold tracking-tight text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
     >
-      <span aria-hidden="true" className="h-6 w-1.5 shrink-0 rounded-full bg-ink" />
       {CONTACT_HEADING}
     </h2>
   )

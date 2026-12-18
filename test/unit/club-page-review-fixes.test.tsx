@@ -147,14 +147,15 @@ describe('a long run with no space in it never widens the page', () => {
     }
   })
 
-  it('a section heading\'s words sit in a span that can shrink and break anywhere, beside the bar', () => {
+  it('a section heading\'s words sit in a span that can shrink and break anywhere, with no bar before them', () => {
     for (const compact of [false, true]) {
-      const { container } = render(<SectionHeading compact={compact}>About Example Chess Club</SectionHeading>)
+      const { container } = render(<SectionHeading compact={compact}>About</SectionHeading>)
       const heading = container.querySelector(compact ? 'p' : 'h2')!
-      expect(heading.textContent).toBe('About Example Chess Club')
-      const [bar, words] = [...heading.children]
-      expect(bar.getAttribute('aria-hidden')).toBe('true')
-      expect(words.textContent).toBe('About Example Chess Club')
+      expect(heading.textContent).toBe('About')
+      expect(heading.children).toHaveLength(1)
+      expect(heading.querySelector('[aria-hidden]')).toBeNull()
+      const [words] = [...heading.children]
+      expect(words.textContent).toBe('About')
       expect(classesOf(words)).toEqual(expect.arrayContaining(['min-w-0', '[overflow-wrap:anywhere]']))
       cleanup()
     }
@@ -177,7 +178,7 @@ describe('a long run with no space in it never widens the page', () => {
     const { container } = render(
       <MemoryRouter>
         <ClubEvents id="events" events={[{ ...answer().events[0], name: run }]} />
-        <NearbyClubs city="Example City" nearest={[{ name: run, city: 'Example Town', slug: 'example-town-chess-club', statement: null, distance: 'about 12 mi' }]} />
+        <NearbyClubs nearest={[{ name: run, city: 'Example Town', slug: 'example-town-chess-club', statement: null, distance: 'about 12 mi' }]} />
       </MemoryRouter>,
     )
     const named = [...container.querySelectorAll('a')].filter((a) => a.textContent === run)
@@ -197,8 +198,8 @@ describe('the written page\'s sections carry the drawn page\'s ids', () => {
     expect(withPeople).toContain(`<section id="${SECTION_IDS.people}"><h2>People who run the club</h2>`)
     expect(withPeople.match(/<section[^>]*>/g)).toEqual(['<section id="about">', '<section id="when-and-where">', '<section id="events">', '<section id="people">', '<section>'])
     const body = clubPageBody(answer())
-    expect(body).toContain(`<section id="${SECTION_IDS.about}"><h2>About Example Chess Club</h2>`)
-    expect(body).toContain(`<section id="${SECTION_IDS.when_and_where}"><h2>When and where Example Chess Club meets</h2>`)
+    expect(body).toContain(`<section id="${SECTION_IDS.about}"><h2>About</h2>`)
+    expect(body).toContain(`<section id="${SECTION_IDS.when_and_where}"><h2>When and where</h2>`)
     expect(body).toContain(`<section id="${SECTION_IDS.events}"><h2>Events</h2>`)
     // Since checkpoint X took checkpoint W in, the written page also writes Contact, as WS09 step 26 built it: with no id.
     expect(body).toContain('<section><h2>Contact</h2>')

@@ -47,11 +47,21 @@ export interface ClubPageContent {
 /** True for text with something in it once its spaces are taken off. */
 export const filled = (text: string | null | undefined): boolean => typeof text === 'string' && text.trim() !== ''
 
+/**
+ * True when the club's description is the sentence that says how it meets, word for word (spaces and capitals aside).
+ * How the club meets is said once, in When and where, so About leaves such a description out.
+ */
+export function repeatsStatement(aboutText: string | null | undefined, statement: string | null | undefined): boolean {
+  if (!filled(aboutText) || !filled(statement)) return false
+  const squash = (words: string) => words.trim().replace(/\s+/g, ' ').toLowerCase()
+  return squash(aboutText as string) === squash(statement as string)
+}
+
 /** The sections a club page has, in the nav's order. */
 export function clubPageSections(content: ClubPageContent): ClubPageSection[] {
   const has: Record<ClubPageSection, boolean> = {
     about:
-      filled(content.aboutText) || filled(content.costText) || filled(content.welcomeText)
+      (filled(content.aboutText) && !repeatsStatement(content.aboutText, content.statement)) || filled(content.costText) || filled(content.welcomeText)
       || content.links.some(filled) || content.weekendPlay || content.scholasticFriendly,
     when_and_where: filled(content.statement) || content.places > 0,
     events: content.events > 0,

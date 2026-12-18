@@ -59,10 +59,10 @@ describe('the words the server\'s page shares with the app\'s', () => {
   it('are read by the app\'s three sections from the shared file, with no copy of their own', () => {
     const C = 'src/areas/clubs/components/'
     const about = codeOf(`${C}ClubAbout.tsx`)
-    expect(about).toContain('import { ABOUT_LABELS, ABOUT_TICKS, aboutHeading } from \'@domain/clubs/pageWords\'')
+    expect(about).toContain('import { ABOUT_LABELS, ABOUT_TICKS, aboutHeading, aboutLabel } from \'@domain/clubs/pageWords\'')
     expect(about).not.toMatch(/'Who is welcome'|'Find us online'|"Cost"|`About \$\{name\}`/)
     const where = codeOf(`${C}WhenAndWhere.tsx`)
-    expect(where).toContain('import { STATEMENT_LABEL, whenAndWhereHeading } from \'@domain/clubs/pageWords\'')
+    expect(where).toContain('import { STATEMENT_LABEL, whenAndWhereHeading, whenAndWhereLabel } from \'@domain/clubs/pageWords\'')
     expect(where).not.toMatch(/`When and where \$\{name\} meets`|'How the club meets'/)
     expect(codeOf(`${C}ClubEvents.tsx`)).toContain('<SectionHeading compact={false}>{EVENTS_HEADING}</SectionHeading>')
     // The shared file is plain code the site's bundle can carry: no zod and nothing from the site or the server.
@@ -87,8 +87,8 @@ describe('the server\'s page in strings', () => {
   it('writes the bare club\'s own sections and nothing else: no News, no told line, and Contact\'s heading and line (WS09 step 26)', () => {
     const body = plainOf(clubPageBody(bare()))
     expect(body).toBe('<main><h1>Example Chess Club</h1><p>Chess club in Example City, Louisiana</p><p>Tuesdays at 7:00 PM</p>'
-      + '<section id="about"><h2>About Example Chess Club</h2><p>A made up club.</p></section>'
-      + '<section id="when-and-where"><h2>When and where Example Chess Club meets</h2><ul><li><p>Example Library</p></li></ul></section>'
+      + '<section id="about"><h2>About</h2><p>A made up club.</p></section>'
+      + '<section id="when-and-where"><h2>When and where</h2><ul><li><p>Example Library</p></li></ul></section>'
       + '<section><h2>Contact</h2><p>You can send the club a message through this site. Its address stays private.</p></section>' + '</main>')
   })
 
