@@ -1,9 +1,11 @@
 // src/areas/admin/components/AdminHome.tsx
 //
-// The admin home (WS08, Work-J): the title with its weekday date, a shortcuts row, the Needs attention card with the
-// five rows that rank first and Open the queue, and beside it the health of the automations and the latest audit
-// lines with Open the audit log. At 1024 the columns stack with the queue first. Empty: "The queue is empty."
+// The admin home (WS08, Work-J): the weekday date (the page draws the title, "Admin home"), the common jobs as a grid of
+// buttons with icons, two to a row on a phone, ending with "How do I…?", which opens the guide (W26), the Needs
+// attention card with the five rows that rank first and Open the queue, and beside it the health of the automations and
+// the latest audit lines with Open the audit log. At 1024 the columns stack with the queue first. Empty: "The queue is empty."
 import { useEffect, useState } from 'react'
+import { CircleHelp, Download, LogIn, Mail, Megaphone, Trophy, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { adminGetAuditLog, type ApiAuditEntry } from '@/areas/admin/api'
@@ -13,13 +15,18 @@ import type { AdminQueueState } from '@/areas/admin/useAdminQueue'
 import { formatDate, formatTime } from '@domain/format'
 import { cn } from '@/lib/utils'
 
-const SHORTCUTS: { to: string; label: string }[] = [
-  { to: '/admin/tournaments', label: 'New tournament' },
-  { to: '/admin/announcements', label: 'Post a site banner' },
-  { to: '/admin/email', label: 'Email a group' },
-  { to: '/admin/members', label: 'Log in as a member' },
-  { to: '/admin/members', label: 'Export members' },
+const SHORTCUTS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/admin/tournaments', label: 'New tournament', icon: Trophy },
+  { to: '/admin/announcements', label: 'Post a site banner', icon: Megaphone },
+  { to: '/admin/email', label: 'Email a group', icon: Mail },
+  { to: '/admin/members', label: 'Log in as a member', icon: LogIn },
+  { to: '/admin/members', label: 'Export members', icon: Download },
 ]
+
+/** The sixth button, for everyone, a view-only role included. */
+const GUIDE_BUTTON = { to: '/admin/guide', label: 'How do I…?', icon: CircleHelp }
+
+const BUTTON = 'flex min-h-14 items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-sm font-medium text-ink outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
 
 const LINK = 'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus'
 
@@ -46,14 +53,18 @@ export function AdminHome({ state, canMark, viewOnly, audit: given }: Props) {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-ink">Admin home</h2>
-      <p className="mt-0.5 text-sm text-ink-muted">{today}</p>
+      <p className="text-sm text-ink-muted">{today}</p>
 
-      {!viewOnly && (
-        <ul aria-label="Shortcuts" className="mt-4 flex flex-wrap gap-x-2">
-          {SHORTCUTS.map((s) => <li key={s.label}><Link to={s.to} className={LINK}>{s.label}</Link></li>)}
-        </ul>
-      )}
+      <ul aria-label="Common jobs" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[...(viewOnly ? [] : SHORTCUTS), GUIDE_BUTTON].map((s) => (
+          <li key={s.label}>
+            <Link to={s.to} className={BUTTON}>
+              <s.icon className="size-5 shrink-0 text-ink" aria-hidden="true" />
+              <span>{s.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="home-queue-heading" className="rounded-lg border bg-card p-4">

@@ -17,6 +17,7 @@ import {
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { formatDate, formatTime } from '@/lib/format'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 
 const statusColors: Record<string, string> = {
   open: 'bg-info-100 text-info-800',
@@ -154,9 +155,9 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
           {embedded
             ? <h2 className="text-xl font-bold text-ink">Support tickets</h2>
             : <h1 className="text-3xl font-bold text-ink">Support Tickets</h1>}
-          <p className="text-muted-foreground mt-1">
-            Manage member support requests
-          </p>
+          {embedded
+            ? <PageHelp id="support" fallback={<p className="text-muted-foreground mt-1">Manage member support requests</p>} />
+            : <p className="text-muted-foreground mt-1">Manage member support requests</p>}
         </div>
         <Button variant="outline" className="min-h-11" onClick={loadTickets}>
           <RefreshCw className="size-4 mr-2" />

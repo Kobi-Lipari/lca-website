@@ -119,7 +119,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), (page.viewportSize()?.width ?? 1280) < 640 ? page.locator('main [data-slot="row-details"]') : page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] }, // a phone opens the row in place
   // The admin home and its Needs attention queue, drawn from made-up data on fixture pages until the test servers can
   // sign in (WS08 criterion 28).
-  { route: '/__fixtures/admin-home', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Open the queue'), words(page, 'Automations · 2 needs a look')] },
+  { route: '/__fixtures/admin-home', heritage: false, drawn: (page) => [heading(page, 'Admin home'), words(page, 'Open the queue'), words(page, 'Automations · 2 needs a look')] },
   { route: '/__fixtures/admin-queue', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Wrong date on a partner listing'), words(page, 'Monthly club check emails')] },
 ]
 

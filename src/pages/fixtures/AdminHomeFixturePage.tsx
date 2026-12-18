@@ -9,7 +9,10 @@
 import { homeGroups } from '@/areas/admin/adminGroups'
 import { AdminHome } from '@/areas/admin/components/AdminHome'
 import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
+import { AdminGuide } from '@/areas/admin/components/AdminGuide'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
+import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import type { ApiAuditEntry } from '@/areas/admin/api'
 import type { AutomationsResponse, QueueResponse } from '@domain/contracts'
@@ -50,19 +53,33 @@ const AUDIT: ApiAuditEntry[] = [
 
 const noop = async () => undefined
 
-export function AdminHomeFixture({ queue: queuePage }: { queue: boolean }) {
+/** The screens the guide describes, for the fixture: the rows homeGroups draws below, and the two pages without a row. */
+const GUIDE_AVAILABLE = new Set<string>([...homeGroups('Group email', true, true, true, true, true).flatMap((g) => g.items.map((i) => i.id)), 'newsletter', 'site-settings'])
+
+export function AdminHomeFixture({ view }: { view: 'home' | 'queue' | 'guide' | 'jobs' }) {
   const state = { queue: QUEUE, automations: AUTOMATIONS, error: null, reload: noop }
-  const groups = homeGroups('Group email', true)
+  const groups = homeGroups('Group email', true, true, true, true, true)
+  const current = view === 'queue' ? 'needs-attention' : view === 'guide' ? 'guide' : view === 'jobs' ? 'site' : 'home'
   return (
     <div>
-      <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold text-ink sm:px-6">Admin panel</h1>
+      <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold text-ink sm:px-6">{view === 'home' ? 'Admin home' : 'Admin panel'}</h1>
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:py-8">
-      <AdminSidebar groups={groups} current={queuePage ? 'needs-attention' : 'home'} needsAttention={QUEUE.total} />
+      <AdminSidebar groups={groups} current={current} needsAttention={QUEUE.total} />
       <div className="min-w-0">
-        {queuePage ? (
+        {view === 'queue' ? (
           <>
             <NeedsAttentionQueue data={QUEUE} error={null} />
             <div className="mt-6"><AutomationHealth data={AUTOMATIONS} onChanged={() => undefined} /></div>
+          </>
+        ) : view === 'guide' ? (
+          <AdminGuide available={GUIDE_AVAILABLE} />
+        ) : view === 'jobs' ? (
+          <>
+            <div className="mb-5">
+              <h2 className="text-xl font-bold text-ink">Scheduled jobs</h2>
+              <AdminHelpContext.Provider value><PageHelp id="site" /></AdminHelpContext.Provider>
+            </div>
+            <AutomationHealth data={AUTOMATIONS} onChanged={() => undefined} />
           </>
         ) : (
           <AdminHome state={state} canMark viewOnly={false} audit={AUDIT} />
