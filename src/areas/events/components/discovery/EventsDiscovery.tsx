@@ -232,7 +232,7 @@ export function EventsDiscovery() {
                 <div
                   className={
                     selected
-                      ? 'fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:shadow-2xl xl:static xl:z-auto xl:w-auto xl:overflow-visible xl:bg-transparent xl:p-0 xl:shadow-none'
+                      ? 'fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:border-l-2 sm:border-ink sm:shadow-[-12px_0_32px_-6px_rgb(0_0_0/0.28)] xl:static xl:z-auto xl:w-auto xl:overflow-visible xl:border-l-0 xl:bg-transparent xl:p-0 xl:shadow-none'
                       : 'hidden xl:block'
                   }
                 >
@@ -244,7 +244,7 @@ export function EventsDiscovery() {
             {/* Below the list wherever the column is not drawn: phones and tablets, the Table, the Calendar and the Map. */}
             {feedHref && <div className={sidePane ? 'mt-6 xl:hidden' : 'mt-6'}><FeedBlock href={feedHref} /></div>}
             {overlayPreview && (
-              <div className="fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:shadow-2xl">{preview}</div>
+              <div className="fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:border-l-2 sm:border-ink sm:shadow-[-12px_0_32px_-6px_rgb(0_0_0/0.28)]">{preview}</div>
             )}
           </>
         )}

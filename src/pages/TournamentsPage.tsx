@@ -726,7 +726,7 @@ function TodaysTournamentsPage() {
                   >
                     <X className="size-3.5" aria-hidden="true" /> Show every date
                   </button>
-                ) : (
+                ) : FEATURES.eventRow ? null : (
                   <div className="flex items-center gap-3" aria-hidden="true">
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span className="size-2 rounded-full bg-lca-gold" /> Run by LCA

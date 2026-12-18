@@ -93,6 +93,13 @@ const HERITAGE_CSS = /\/assets\/heritage-[\w-]+\.css(?:\?.*)?$/
 const SERIF_FONTS = /\/assets\/(?:libre-caslon-display|source-serif-4)-[\w-]+\.woff2?(?:\?.*)?$/
 /** How a computed family in the site's own sans face begins, which the heritage scope's face tokens name since decision 119. */
 const SITE_FAMILY = '"Geist Variable"'
+/**
+ * The face of a page title of 20 pixels or more. It is the site's sans as decision 119 has it, and, in a build that holds serifTitles
+ * on (VITE_FLAGS names it; src/styles/serifTitles.css), the homepage's Fraunces at weight 600. Every other text stays in the sans.
+ */
+const SERIF_FAMILY = '"Fraunces Variable"'
+const serifTitlesOn = (page: Page) => page.evaluate(() => document.documentElement.hasAttribute('data-serif-titles'))
+const titleFace = (serif: boolean) => (serif ? SERIF_FAMILY : SITE_FAMILY)
 const LOADING = 'Loading…'
 /** The longest the layout holds a page for its stylesheet, in milliseconds (HOLD_AT_MOST_MS in src/lib/scopeStylesheets.ts). */
 const HOLD_MS = 3000
@@ -285,7 +292,7 @@ test.describe('the layout shift on two heritage pages', () => {
           if (on) {
             // The stylesheet was in place when the heading entered the page, which painted first in the site's sans.
             expect(seen.heading).toMatchObject({ hook: 'display', sheet: true })
-            expect(seen.heading!.family.startsWith(SITE_FAMILY), seen.heading!.family).toBe(true)
+            expect(seen.heading!.family.startsWith(titleFace(await serifTitlesOn(page))), seen.heading!.family).toBe(true)
           } else {
             expect(seen.heading).toMatchObject({ hook: null, sheet: false })
           }
@@ -323,7 +330,7 @@ test.describe('the heritage stylesheet on its way', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'About LCA' })).toBeVisible()
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: true })
-    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
+    expect(heading!.family.startsWith(titleFace(await serifTitlesOn(page))), heading!.family).toBe(true)
     expect(external).toEqual([])
   })
 
@@ -350,14 +357,14 @@ test.describe('the heritage stylesheet on its way', () => {
     // Not before the layout's wait had run out, which began after the navigation did; with its hook, in the base type, and no stylesheet yet.
     expect(first!.at).toBeGreaterThanOrEqual(HOLD_MS)
     expect(first).toMatchObject({ hook: 'display', sheet: false })
-    expect(first!.family.startsWith(SITE_FAMILY), first!.family).toBe(true)
+    expect(first!.family.startsWith(titleFace(await serifTitlesOn(page))), first!.family).toBe(true)
     await expect(page.getByRole('heading', { level: 2, name: 'Who we are' })).toBeVisible()
     const scopeFace = () => page.locator('[data-layout="heritage"]').evaluate((el) => getComputedStyle(el).getPropertyValue('--font-display').trim())
     expect(await scopeFace(), 'the scope has no face token before its file').toBe('')
     // The file arrives: the scope takes its face tokens, which name the site's sans, so the heading keeps its face.
     release()
     await expect.poll(scopeFace).toMatch(/Geist Variable/)
-    expect((await heading.evaluate((h) => getComputedStyle(h).fontFamily)).startsWith(SITE_FAMILY)).toBe(true)
+    expect((await heading.evaluate((h) => getComputedStyle(h).fontFamily)).startsWith(titleFace(await serifTitlesOn(page)))).toBe(true)
     expect(asked).toHaveLength(1)
     expect(external).toEqual([])
   })
@@ -379,7 +386,7 @@ test.describe('the heritage stylesheet on its way', () => {
     expect(asked[1].url).toBe(`${asked[0].url}?retry=1`)
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: true })
-    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
+    expect(heading!.family.startsWith(titleFace(await serifTitlesOn(page))), heading!.family).toBe(true)
     // The fresh link took the place of the one that failed.
     const links = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
       .map((link) => new URL(link.href))
@@ -407,7 +414,7 @@ test.describe('the heritage stylesheet on its way', () => {
     expect(asked[1]).toBe(`${asked[0]}?retry=1`)
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: false })
-    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
+    expect(heading!.family.startsWith(titleFace(await serifTitlesOn(page))), heading!.family).toBe(true)
     expect(await page.evaluate(() => document.querySelectorAll('link[rel="stylesheet"][href*="/assets/heritage-"]').length)).toBe(0)
     expect(errors).toEqual([])
     expect(external).toEqual([])
@@ -624,7 +631,14 @@ function readPage(site: SiteSelectors) {
   const scope = document.querySelector('[data-layout="heritage"]')
   const own = scope ? [...scope.querySelectorAll('*')].filter((el) => el.closest('[data-theme]') === scope) : []
   const family = (el: Element) => getComputedStyle(el).fontFamily
-  const serif = own.filter((el) => /Caslon|Source Serif|Georgia|serif$/.test(family(el)) && !/sans-serif$/.test(family(el)))
+  // With serifTitles on, a heading of 20 pixels or more is the one serif there may be in the scope (src/styles/serifTitles.css).
+  const titlesOn = document.documentElement.hasAttribute('data-serif-titles')
+  // The heading itself, or an icon or a span inside it, which only inherits the heading's face.
+  const aTitle = (el: Element) => {
+    const h = el.closest('h1, h2, h3, h4, h5, h6')
+    return titlesOn && h !== null && parseFloat(getComputedStyle(h).fontSize) >= 20 && /Fraunces/.test(family(h))
+  }
+  const serif = own.filter((el) => /Caslon|Source Serif|Georgia|serif$/.test(family(el)) && !/sans-serif$/.test(family(el)) && !aTitle(el))
   const heading = document.querySelector('main h1')
   const main = document.querySelector('main')
   return {
@@ -637,6 +651,7 @@ function readPage(site: SiteSelectors) {
     headingInScope: scope !== null && heading?.closest('[data-theme]') === scope,
     headingHook: heading?.getAttribute('data-heritage') ?? null,
     headingFamily: heading ? family(heading) : '',
+    titlesOn,
     accent: own.filter((el) => /Instrument Serif/i.test(family(el))).map(describe),
     serif: serif.map(describe),
     hooks: [...document.querySelectorAll('[data-heritage]')].map((el) => el.getAttribute('data-heritage')),
@@ -668,7 +683,7 @@ test.describe('the six pages in the heritage scope', () => {
         expect([r.scopeTag, r.mains, r.inMain]).toEqual(['DIV', 1, true])
         expect([r.headerOutside, r.footerOutside], 'the header and the footer keep the base look').toEqual([true, true])
         expect([r.headingInScope, r.headingHook]).toEqual([true, 'display'])
-        expect(r.headingFamily.startsWith(SITE_FAMILY), r.headingFamily).toBe(true)
+        expect(r.headingFamily.startsWith(titleFace(r.titlesOn)), r.headingFamily).toBe(true)
         expect(r.accent, 'the base look\'s accent face').toEqual([])
         expect(r.serif, 'a serif face in the scope (decision 119)').toEqual([])
         expectRules(r.rules, p.route, p.route)
@@ -989,6 +1004,7 @@ function readOrnaments() {
     seals: scope.querySelectorAll('[data-slot="seal"]').length,
     corners,
     headingFamily: heading ? family(getComputedStyle(heading).fontFamily) : '',
+    titlesOn: document.documentElement.hasAttribute('data-serif-titles'),
     displayToken: family(display),
   }
 }
@@ -1020,9 +1036,9 @@ test.describe('the ornaments and the cards as drawn', () => {
         expect(drawn.marks, where).toEqual([{ words: 'Since 1915', shown: true, band: NAVY, inBand: true, overTitle: true, line: { colour: GOLD, height: '1px', hidden: 'true' } }])
         expect(drawn.corners.length, where).toBeGreaterThan(0)
         for (const corner of drawn.corners) expect(corner, where).not.toMatch(/^\w+ 2px 2px 2px 2px$/)
-        // The heading's face is --font-display, which names the site's sans since decision 119.
+        // The face token is --font-display, which names the site's sans since decision 119; the title takes Fraunces only with serifTitles on.
         expect(drawn.displayToken, where).toMatch(/^"Geist Variable", /)
-        expect(drawn.headingFamily.startsWith(SITE_FAMILY), where).toBe(true)
+        expect(drawn.headingFamily.startsWith(titleFace(drawn.titlesOn)), where).toBe(true)
       }
       expect(external).toEqual([])
     })

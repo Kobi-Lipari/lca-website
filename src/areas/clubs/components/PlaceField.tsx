@@ -28,6 +28,7 @@ import { useEffect, useId, useRef, type RefObject } from 'react'
 import { Navigation, X } from 'lucide-react'
 
 import { nearestZip } from '@domain/clubs/nearZip'
+import { cn } from '@/lib/utils'
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import { CLEAR_PLACE, DEVICE_WAIT_MS, FIELD_HELP, FIELD_HINT, FIELD_LABEL, NEAR_ME, nearYou } from '@/areas/clubs/directoryWords'
 
@@ -45,7 +46,7 @@ export type DeviceAnswer =
 
 const BUTTON = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-hairline bg-surface px-3 text-sm font-semibold text-ink outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
 
-export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevice, asking, fieldRef }: {
+export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevice, asking, fieldRef, compact = false }: {
   /** What is in the field. */
   text: string
   onText: (text: string) => void
@@ -59,6 +60,8 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
   /** True while the directory still waits on the device: once a typed or cleared place takes its place, the ask is let go. */
   asking: boolean
   fieldRef: RefObject<HTMLInputElement | null>
+  /** One row of the field and Near me, the label kept for a screen reader and the Help left to the page's own menu (clubsListFirst). */
+  compact?: boolean
 }) {
   const id = useId()
   // The ask that is on its way, by its number, so a late answer to an earlier ask is let go; and the timer that stops the wait.
@@ -132,14 +135,18 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
 
   return (
     <div className="relative">
-      <div className="flex items-end">
-        <label htmlFor={id} className="text-sm font-semibold text-ink">{FIELD_LABEL}</label>
-        <HelpMark name={FIELD_LABEL} entries={[[FIELD_LABEL, FIELD_HELP]]} tight />
-      </div>
+      {compact ? (
+        <label htmlFor={id} className="sr-only">{FIELD_LABEL}</label>
+      ) : (
+        <div className="flex items-end">
+          <label htmlFor={id} className="text-sm font-semibold text-ink">{FIELD_LABEL}</label>
+          <HelpMark name={FIELD_LABEL} entries={[[FIELD_LABEL, FIELD_HELP]]} tight />
+        </div>
+      )}
       <form
         role="search"
         aria-label={FIELD_LABEL}
-        className="mt-1 flex flex-wrap items-center gap-2"
+        className={cn('flex flex-wrap items-center gap-2', !compact && 'mt-1')}
         onSubmit={(event) => {
           event.preventDefault()
           onEnter()
@@ -155,7 +162,7 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
           spellCheck={false}
           placeholder={FIELD_HINT}
           onChange={(event) => onText(event.target.value)}
-          className="min-h-11 min-w-0 flex-1 basis-48 rounded-md border border-field bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-focus"
+          className={cn('min-h-11 min-w-0 flex-1 rounded-md border border-field bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-focus', compact ? 'basis-40' : 'basis-48')}
         />
         <button type="button" onClick={nearMe} className={BUTTON}>
           <Navigation className="size-4" aria-hidden="true" />

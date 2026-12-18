@@ -39,3 +39,8 @@ function lcaStatus(status: EventRow['status']) {
     default: return <StatusBadge tone="muted" on="light" className="text-sm">Completed</StatusBadge>
   }
 }
+
+/** An LCA event's state in words, for a row that draws its own tags (the eventRow switch). */
+export function LcaStatusTag({ status }: { status: EventRow['status'] }) {
+  return lcaStatus(status)
+}

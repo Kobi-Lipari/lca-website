@@ -22,6 +22,7 @@ import { getChampions, getClearinghouse, type ApiChampion } from '@/areas/events
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { eventStatus, placesLeft, scholasticEvents } from '@/areas/events/scholasticEvents'
 import { FAMILY_PRICE, GRADE_BANDS, KEPT_ABOUT_CHILD, QUESTIONS, SCHOLASTIC_PRICE } from '@/areas/events/scholasticGuide'
+import { ScholasticParentsRow } from '@/areas/events/components/ScholasticEventRows'
 import { AskAPerson } from '@/areas/events/components/AskAPerson'
 import { DayTimeline } from '@/areas/events/components/DayTimeline'
 import { Glossary } from '@/areas/events/components/Glossary'
@@ -52,6 +53,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 function EventRow({ t }: { t: UnifiedTournament }) {
+  if (FEATURES.eventRow) return <ScholasticParentsRow t={t} />
   const lca = t.is_lca === 1
   const left = lca ? placesLeft(t) : null
   const place = t.city ?? t.venue

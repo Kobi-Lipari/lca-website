@@ -13,8 +13,11 @@ import { ExternalLink } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { DateBlock } from '@/components/DateBlock'
 import { cn } from '@/lib/utils'
-import { EventStatus } from './EventStatus'
-import { eventKey, fillPercent, groupByMonth, groupByWeek, monthLabel, placeOf, priceWords, registeredWords, typeWords, weekLabel } from './eventsView'
+import { EventRow as SharedEventRow } from '@/components/EventRow'
+import { actionLabel } from '@/lib/eventRowWords'
+import { FEATURES } from '@/lib/features'
+import { EventStatus, LcaStatusTag } from './EventStatus'
+import { eventKey, eventPath, fillPercent, groupByMonth, groupByWeek, monthLabel, placeOf, priceWords, registeredWords, typeWords, weekLabel } from './eventsView'
 
 interface ListViewProps {
   rows: readonly EventRow[]
@@ -34,6 +37,39 @@ function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected:
   const where = [placeOf(row), row.organizer].filter(Boolean).join(' · ')
   const detailsId = `details-${eventKey(row)}`
   const open = renderOpen !== undefined && selected
+  // The shared row (the eventRow switch): the same facts, drawn as the one event row of Home and Scholastic. The row's own button
+  // picks it; its action is a link of its own, so a partner's outside page and an LCA event's page are one tap from the list.
+  if (FEATURES.eventRow) {
+    const typeTag = row.type === 'classical' ? [] : [typeWords(row)]
+    return (
+      <li className={cn('overflow-hidden rounded-lg border bg-surface', selected ? 'border-gold-ink ring-2 ring-gold-ink' : 'border-hairline')}>
+        <SharedEventRow
+          name={row.name}
+          start={row.start_date}
+          end={row.end_date}
+          lca={lca}
+          meta={[placeOf(row), lca ? null : (row.organizer ? `Run by ${row.organizer}` : null), price]}
+          tags={typeTag}
+          action={lca
+            ? { href: eventPath(row), external: false, label: actionLabel(row.status === 'open') }
+            : row.external_url ? { href: row.external_url, external: true, label: 'Register' } : { href: eventPath(row), external: false, label: 'Details' }}
+          onSelect={() => onSelect(row)}
+          selected={selected}
+          expanded={renderOpen ? open : undefined}
+          controls={open ? detailsId : undefined}
+          rowKey={eventKey(row)}
+        >
+          {lca && (registered || row.status !== 'open') && (
+            <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {registered && <span className="text-sm text-ink">{registered}</span>}
+              {row.status !== 'open' && <LcaStatusTag status={row.status} />}
+            </span>
+          )}
+        </SharedEventRow>
+        {open && renderOpen && renderOpen(row, detailsId)}
+      </li>
+    )
+  }
   const rowButton = (
     <button
         type="button"

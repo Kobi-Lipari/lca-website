@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { useReflowFallback, useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { BAR_CHAMPIONS_LABEL, headerUtilities, navEntry, navLabel, pathIsUnder, searchOn, sectionFor } from '@/lib/nav'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
@@ -79,7 +80,8 @@ const UTILITY = 'inline-flex min-h-11 items-center whitespace-nowrap px-2 text-s
 /** Which of the row's links is the page's: Champions on the champions pages, About elsewhere in its section, else the section's. */
 function currentLink(pathname: string, links: readonly PlacedLink[]): PlacedLink['id'] | null {
   const champions = links.find((link) => link.id === 'stateChampions')
-  const onChampions = [...CHAMPIONS_ADDRESSES, ...(champions ? [champions.href] : [])].some((address) => pathIsUnder(pathname, address))
+  // With headerNoChampions the bar has no Champions link, so the champions pages fall under About, their section.
+  const onChampions = champions && [...CHAMPIONS_ADDRESSES, champions.href].some((address) => pathIsUnder(pathname, address))
   if (onChampions) return 'stateChampions'
   const section = sectionFor(pathname)
   return section && links.some((link) => link.id === section) ? section : null
@@ -168,7 +170,8 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
   const donate = navEntry('donate')
   const from = logInFrom(location)
   const search = searchOn()
-  const links = ruledLinks()
+  // headerNoChampions: the bar leaves the State champions link out; the footer, the Menu sheet and the About pages keep theirs.
+  const links = ruledLinks().filter((link) => !(FEATURES.headerNoChampions && link.id === 'stateChampions'))
   const here = currentLink(location.pathname, links)
   const tabBar = dock?.tabBar ?? false
   // The Menu button: the tablet's bar, and the phone's where no tab bar holds the Menu tab (or while it holds the focus).
