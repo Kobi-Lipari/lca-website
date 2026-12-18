@@ -76,6 +76,8 @@ const MEMBER_CARD_QR = ['memberCardQr'] as const
 
 /** Membership as one chooser and one button (work list entry W23): off, a site only switch with no server constant. */
 const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
+/** The Clubs directory's sticky map, centered width and linked pins and rows on a wide screen: held off until checked on a preview. Site only, with no server constant. */
+const CLUBS_STICKY_MAP = ['clubsStickyMap'] as const
 
 /** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
 const HOME_SIDE_PANEL = ['homeSidePanel'] as const
@@ -343,6 +345,13 @@ describe('feature switches', () => {
 
   it.each(MEMBERSHIP_CHOOSER)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(CLUBS_STICKY_MAP)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
     expect(FEATURES[key]).toBe(false)
   })
 
