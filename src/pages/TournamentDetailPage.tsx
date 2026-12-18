@@ -268,7 +268,7 @@ function ByeRoundsEditor({
         })}
       </div>
       {saveError && <p className="text-xs text-destructive">{saveError}</p>}
-      <Button type="button" size="sm" className={cn('min-h-11', goldBtn)} onClick={handleSave} disabled={saving}>
+      <Button type="button" size="sm" variant="do" className="min-h-11" onClick={handleSave} disabled={saving}>
         {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
       </Button>
     </div>
@@ -1250,7 +1250,7 @@ export function TournamentDetailPage() {
                     )}
                     {reminderRefusal && <p role="alert" className="text-sm text-destructive">{reminderRefusal}</p>}
                     {!user && (
-                      <Button asChild size="lg" className={cn('min-h-11 w-full', goldBtn)}>
+                      <Button asChild size="lg" variant="do" className="min-h-11 w-full">
                         <Link to="/login" state={{ from: location.pathname }}>
                           Log in to get notified
                         </Link>

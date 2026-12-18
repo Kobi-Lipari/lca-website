@@ -765,7 +765,8 @@ describe('the gold guard on the tree', () => {
     // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
     // The Menu sheet's sections became rows with no icon chips, which takes its two tile icons away: 113.
     // The contact page's mailing address and Board and regions rows add two icons on light grounds: 115.
-    expect(ink.length).toBe(115)
+    // The homepage's event rows' Details link is an underlined ink link, not gold (the button roles), which takes one away: 114.
+    expect(ink.length).toBe(114)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -876,7 +877,7 @@ describe('the gold guard on the tree', () => {
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:73 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:72 <StatusBadge> on=light -> light', // 73 until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
       'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy', // moved up one line when the glossary's switch-on took the US Chess rated chip's link, and its import line, out of the page
       'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
@@ -1258,7 +1259,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'a style colour of #c8a94a on the support page',
       { file: 'src/pages/SupportPage.tsx', from: '<MessageSquare className="mt-0.5 size-6 shrink-0 text-gold-ink" aria-hidden="true" />', to: `<MessageSquare className="mt-0.5 size-6 shrink-0" aria-hidden="true" style={{ color: '${c('#c8a9', '4a')}' }} />` },
       // Line 224 until decision 119 drew the page under the standard hero.
-      'src/pages/SupportPage.tsx:258 ', // 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
+      'src/pages/SupportPage.tsx:259 ', // 258 until the New ticket button took its role as a variant (the button roles), 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
       'can be brand gold, as text on a light ground',
     ],
     [
@@ -1289,7 +1290,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:73 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:72 ', // 73 until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       'is drawn with on="navy" on a light ground',
     ],
     [

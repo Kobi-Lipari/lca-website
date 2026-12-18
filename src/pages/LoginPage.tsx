@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
 import { FEATURES } from '@/lib/features'
-import { ACTION_SIZE } from '@/lib/brand'
+import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
@@ -279,7 +279,7 @@ export function LoginPage() {
                   Don&apos;t have an account?{' '}
                   <Link
                     to="/register"
-                    className="font-medium text-ink hover:underline"
+                    className={TEXT_LINK}
                   >
                     Create one
                   </Link>

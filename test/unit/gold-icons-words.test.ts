@@ -89,8 +89,7 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
       'src/components/home/DoorRows.tsx <span>',
       'src/components/home/HomeDateBlock.tsx <span>',
       'src/components/home/HomeDateBlock.tsx <span>',
-      'src/components/home/LighterEvents.tsx <a>',
-      'src/components/home/LighterEvents.tsx <Link>',
+      // The event rows' Details links are underlined ink links since the button roles, so only the "See all tournaments" line stays gold.
       'src/components/home/LighterEvents.tsx <Link>',
       'src/components/home/MembershipBand.tsx <span>',
       'src/components/home/MembershipBand.tsx <Link>',

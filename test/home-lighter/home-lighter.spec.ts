@@ -12,11 +12,13 @@
 //   and the page loads no map
 // - the founding year is written once in the page's content
 // - every control the page adds is 44 pixels high, and the page does not move while it loads
+// - the button rule (docs/style/buttons.md): one gold button below the header, and links in sentences underlined
 //
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../a11y/support'
+import { goldButtons, plainLinksInText } from '../a11y/public-pages'
 import { openHome } from './metrics'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -152,6 +154,14 @@ test.describe('the lighter homepage', () => {
       expect(external).toEqual([])
     })
   })
+
+  for (const width of [390, 1280] as const) {
+    test(`has one gold button below the header, and underlined links in text, at ${width}`, async ({ page }) => {
+      await openHome(page, width, heightFor(width))
+      expect(await goldButtons(page), 'gold buttons below the header').toHaveLength(1)
+      expect(await plainLinksInText(page), 'links in text with no underline').toEqual([])
+    })
+  }
 
   test('draws every control the page adds at 44 pixels high', async ({ page }) => {
     for (const width of [1440, 390]) {

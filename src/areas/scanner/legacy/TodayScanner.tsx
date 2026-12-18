@@ -99,7 +99,7 @@ function SignInPrompt() {
         you'll have the game on a board in under a minute.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button asChild className={GOLD_BUTTON}>
+        <Button asChild variant="do">
           <Link to="/login" state={{ from: '/scanner' }}>
             Log in to scan
           </Link>

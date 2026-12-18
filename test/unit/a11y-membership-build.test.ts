@@ -32,6 +32,8 @@ const runs = (project: Project, file: string) =>
 
 const specs = readdirSync(A11Y).filter((f) => /\.spec\.ts$/.test(f)).map((f) => join(A11Y, f))
 const own = specs.filter((f) => /give-membership-[^/]*\.spec\.ts$/.test(f))
+// The button rule's two specs read /join here, the one page only this build draws as the site has it (test/a11y/public-pages.ts).
+const buttonRule = specs.filter((f) => /(one-gold|links-underlined)\.spec\.ts$/.test(f))
 
 describe('the Membership and Give build', () => {
   it('is a build of its own, the a11y-on build\'s switches, newMembership and joinPath, nothing else', () => {
@@ -56,7 +58,7 @@ describe('the Membership and Give build', () => {
     expect(own.length).toBeGreaterThanOrEqual(1)
     const { projects } = await configFor('a11y-on,a11y-off,a11y-membership')
     const project = projects.find((p) => p.name === 'a11y-membership')!
-    expect(specs.filter((f) => runs(project, f)).sort()).toEqual([...own].sort())
+    expect(specs.filter((f) => runs(project, f)).sort()).toEqual([...own, ...buttonRule].sort())
     expect(project.use?.baseURL).toBe('http://127.0.0.1:8814')
     for (const name of ['a11y-on', 'a11y-off']) {
       const other = projects.find((p) => p.name === name)!

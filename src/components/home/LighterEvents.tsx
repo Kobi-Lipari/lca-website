@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 
-const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-gold-ink hover:underline'
+const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-ink underline underline-offset-4'
 
 function LighterRow({ t }: { t: UnifiedTournament }) {
   const link = eventLink(t)

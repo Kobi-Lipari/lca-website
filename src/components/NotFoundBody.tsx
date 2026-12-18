@@ -31,7 +31,7 @@ export function NotFoundBody({ title, line, back }: { title: string; line: strin
         <div className="mt-6 flex flex-wrap gap-3">
           {back ? (
             <>
-              <Button asChild variant="gold" className="min-h-11 px-4">
+              <Button asChild variant="do" className="min-h-11 px-4">
                 <Link to={back.to}>
                   <ArrowLeft aria-hidden="true" />
                   {back.label}
@@ -46,7 +46,7 @@ export function NotFoundBody({ title, line, back }: { title: string; line: strin
             </>
           ) : (
             <>
-              <Button asChild variant="gold" className="min-h-11 px-4">
+              <Button asChild variant="do" className="min-h-11 px-4">
                 <Link to="/">
                   <Home aria-hidden="true" />
                   Home

@@ -7,7 +7,7 @@ import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { createMembershipCheckout, type ApiMember } from '@/lib/api'
-import { ACTION_SIZE } from '@/lib/brand'
+import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
@@ -697,7 +697,7 @@ export function MembershipPage() {
           {!user && (
             <p className="mt-6 text-sm text-muted-foreground">
               Already a member?{' '}
-              <Link to={FEATURES.joinPath ? '/renew' : '/login'} className="font-medium text-ink hover:underline">
+              <Link to={FEATURES.joinPath ? '/renew' : '/login'} className={TEXT_LINK}>
                 Log in to renew
               </Link>{' '}
               or manage your account.

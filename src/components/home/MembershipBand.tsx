@@ -64,7 +64,7 @@ function CompactMembership() {
             <Button asChild className={ACTION_SIZE}>
               <Link to={navTo('joinLca')}>Join LCA</Link>
             </Button>
-            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
+            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink underline underline-offset-4">Renew</Link></span>
           </div>
         </div>
       </div>
@@ -78,7 +78,7 @@ function CompactMembership() {
  */
 function LighterMembership() {
   const once = onceOn()
-  const renew = <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink hover:underline">Renew</Link></span>
+  const renew = <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink underline underline-offset-4">Renew</Link></span>
   const more = <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{once ? <>{ONCE_WORDS.seeMembership} <span aria-hidden="true">→</span></> : 'See everything membership includes →'}</Link>
   return (
     <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
