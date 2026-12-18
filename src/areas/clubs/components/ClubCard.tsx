@@ -4,11 +4,9 @@
 // one link to the club's page at its short address, and nothing else in it
 // can be pressed. At most three lines: the club's name and town (and "about
 // N mi" once the page knows a place, which step 34 passes), then how the club
-// meets in its own words, held to two lines, or, for a club with none,
-// "Schedule not listed · Know when they meet? Suggest an update" as plain
-// words and the club's description in grey, as the list's answer gives it.
-// The words "Suggest an update" are not a link: the form opens from the
-// club's page. No colour of the club's, logo, initials, keeper or address.
+// meets in its own words, held to two lines, or, for a club with none, one
+// gray line, "Meeting times not listed yet", and nothing else. Where to
+// suggest an update is said once above the list, not in the row. No colour of the club's, logo, initials, keeper or address.
 // The pointer over the card or the focus on it lifts its pin on the map.
 import { Link } from 'react-router-dom'
 
@@ -38,7 +36,6 @@ export function ClubCard({ club, distance, selected = false, onLift }: {
   const name = plainText(club.name)
   const town = plainText(club.city)
   const meets = plainText(club.statement)
-  const said = plainText(club.description)
   const line = [town, distance ?? ''].filter(Boolean).join(' · ')
   return (
     <Link
@@ -61,10 +58,7 @@ export function ClubCard({ club, distance, selected = false, onLift }: {
       {meets ? (
         <span className="line-clamp-2 block break-words">{meets}</span>
       ) : (
-        <>
-          <span className="block">{THIN_CARD}</span>
-          {said && <span className="line-clamp-1 block break-words text-muted-foreground">{said}</span>}
-        </>
+        <span className="block text-muted-foreground">{THIN_CARD}</span>
       )}
     </Link>
   )

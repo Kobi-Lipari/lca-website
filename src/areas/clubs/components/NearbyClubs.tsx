@@ -1,7 +1,7 @@
 // src/areas/clubs/components/NearbyClubs.tsx
 //
-// The new club page's nearest clubs (WS09 step 22): "Chess clubs near
-// {city}" with up to the three the answer gives, each a link to its own
+// The new club page's nearest clubs (WS09 step 22): "Clubs nearby"
+// with up to the three the answer gives, each a link to its own
 // page by its slug, with its city, the distance as the server words it
 // ("about 12 mi", "less than 1 mi"), never worked out or mended here, and
 // how it meets in its own words, in quotation marks, or "Schedule not
@@ -18,11 +18,11 @@ import { nearbyHeading, nearbyLine } from '@/areas/clubs/clubPageRows'
 import { SectionHeading } from '@/areas/clubs/components/ClubAbout'
 import type { ClubPageResponse } from '@domain/contracts'
 
-export function NearbyClubs({ city, nearest }: { city: string; nearest: ClubPageResponse['nearest'] }) {
+export function NearbyClubs({ nearest }: { nearest: ClubPageResponse['nearest'] }) {
   return (
     <div data-slot="nearby-clubs" className="py-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading compact={false}>{nearbyHeading(city)}</SectionHeading>
+        <SectionHeading compact={false}>{nearbyHeading()}</SectionHeading>
         <ul className="mt-2">
           {nearest.slice(0, 3).map((club) => (
             <li key={club.slug} className="border-b border-hairline py-2 last:border-b-0">

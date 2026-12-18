@@ -71,7 +71,7 @@ import { mapSource, pinsInOrder, type MapFocus } from '@/areas/clubs/directoryPi
 import {
   A_TO_Z, DIRECTORY_TITLE, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, MAP_KEY, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
   NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
-  SUGGEST_A_CLUB, TOO_LONG, TYPING_PAUSE_MS, listCaption, nearestCaption, noClubIn, regionsWithClubs, stripLine, townWords,
+  SUGGEST_A_CLUB, SUGGEST_HINT, TOO_LONG, TYPING_PAUSE_MS, listCaption, nearestCaption, noClubIn, regionsWithClubs, stripLine, townWords,
 } from '@/areas/clubs/directoryWords'
 import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
@@ -641,6 +641,8 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
         )}
         {captionLine()}
       </div>
+      {/* Said once, here, and not in each row of a club with no times. */}
+      {view.rows.length > 0 && <p data-slot="suggest-hint" className="mt-1 text-sm text-ink">{SUGGEST_HINT}</p>}
       {source === null && <p className="mt-1 text-sm text-muted-foreground">{NO_MAP}</p>}
       <ul aria-label={nearestOn ? LIST_NEAREST : LIST_A_TO_Z} data-cards="true" className="mt-3 space-y-2">
         {view.rows.map(({ club, distance }, index) => (

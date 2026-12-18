@@ -160,7 +160,7 @@ describe('ties and repeats', () => {
 describe('what the answer carries beyond what the page draws', () => {
   it('draws no more than three nearest clubs, even from an answer that carried more', () => {
     const four = [...NEAREST, { name: 'Example Bishops Club', city: 'Example Hamlet', slug: 'example-bishops-club', statement: null, distance: 'about 40 mi' }]
-    const view = render(<MemoryRouter><NearbyClubs city="Example City" nearest={four} /></MemoryRouter>)
+    const view = render(<MemoryRouter><NearbyClubs nearest={four} /></MemoryRouter>)
     expect([...view.container.querySelectorAll('li a')].map((a) => a.getAttribute('href'))).toEqual([
       '/clubs/example-pawns-club', '/clubs/example-knights-club', '/clubs/example-rooks-club',
     ])

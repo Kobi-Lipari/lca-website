@@ -56,7 +56,8 @@ export function CurrentBylaws() {
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
-          {current.content && <div className="prose prose-sm mt-4 max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(current.content) }} />}
+          {current.content && <p className="mt-4 text-sm text-muted-foreground" data-slot="bylaws-initials">Where the bylaws name the national federation by its older initials, they mean US Chess.</p>}
+          {current.content && <div className="prose prose-sm mt-3 max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(current.content) }} />}
         </section>
       )}
 

@@ -218,7 +218,9 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the parts against t
     for (const piece of [`"${stripLine(8, 5)}"`, `"${listCaption(8)}"`, `"${NO_CLUBS}"`, `"${FAILED}"`, `"${SLOW}"`, '`REGIONS`', '`readDirectoryAddress`']) expect(list, piece).toContain(piece)
     expect(listCaption(8)).toContain(CONFIRM_FIRST)
     const cards = bullet(block, '- **Cards and pins.**')
-    for (const piece of [`"${THIN_CARD}"`, `"${MAP_KEY}"`, '`aria-pressed`', '"All of Louisiana"', '"Skip to the map"', 'with no number']) expect(cards, piece).toContain(piece)
+    // The history file is frozen at the card's first words; the card now says THIN_CARD ("Meeting times not listed yet"), held by the directory's own tests.
+    expect(THIN_CARD).toBe('Meeting times not listed yet')
+    for (const piece of ['"Schedule not listed · Know when they meet? Suggest an update"', `"${MAP_KEY}"`, '`aria-pressed`', '"All of Louisiana"', '"Skip to the map"', 'with no number']) expect(cards, piece).toContain(piece)
     expect(bullet(block, '- **With no map.**')).toContain(`"${NO_MAP}"`)
   })
 

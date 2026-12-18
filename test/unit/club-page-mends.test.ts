@@ -126,10 +126,10 @@ describe('how the rows are said', () => {
   })
 
   it('names the town in the nearest clubs\' heading and the foot line, and leaves it out, with no "null", when there is none', () => {
-    expect(nearbyHeading('Example City')).toBe('Chess clubs near Example City')
+    expect(nearbyHeading('Example City')).toBe('Clubs nearby')
     expect(footPlace('Example City')).toBe('Example City, Louisiana')
     for (const none of [null, undefined, '', '   ']) {
-      expect(nearbyHeading(none)).toBe('Chess clubs nearby')
+      expect(nearbyHeading(none)).toBe('Clubs nearby')
       expect(footPlace(none)).toBe('Louisiana')
     }
   })

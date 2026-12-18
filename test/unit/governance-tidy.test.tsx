@@ -131,6 +131,14 @@ describe('the Bylaws page top', () => {
     expect(heading.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('says above the adopted text that the older initials mean US Chess, and leaves the text as it is', async () => {
+    held.bylaws = [doc('b', 'bylaws', 'Sample bylaws', '2016-09-01', '<p>Members of the Federation.</p>')]
+    render(<CurrentBylaws />)
+    const line = await screen.findByText('Where the bylaws name the national federation by its older initials, they mean US Chess.')
+    const text = screen.getByText('Members of the Federation.')
+    expect(line.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('offers the document\'s own PDF as a download when it has one at an https address', async () => {
     held.bylaws = [doc('b', 'bylaws', 'Sample bylaws', '2016-09-01', null, 'https://example.org/bylaws.pdf')]
     render(<CurrentBylaws />)
@@ -166,6 +174,20 @@ describe('the Minutes page', () => {
     held.minutes = minutes([2025, 2024, 2023, 2018, 2017])
     draw()
     await waitFor(() => expect(screen.getByText(/Minutes for these years are not posted here: 2019 to 2022\./)).toBeTruthy())
+  })
+
+  it('puts that line in the list, between the 2023 and the 2018 minutes, and not at the top of the page', async () => {
+    held.minutes = minutes([2025, 2024, 2023, 2018, 2017])
+    draw()
+    const line = await screen.findByText(/Minutes for these years are not posted here: 2019 to 2022\./)
+    // The titles are headings inside each document's button, so they are read as text.
+    const titles = [...document.querySelectorAll('h4')].map((h) => h.textContent)
+    expect(titles).toEqual(['Sample minutes 2025', 'Sample minutes 2024', 'Sample minutes 2023', 'Sample minutes 2018', 'Sample minutes 2017'])
+    const before = screen.getByText('Sample minutes 2023')
+    const after = screen.getByText('Sample minutes 2018')
+    expect(before.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByText(/not posted here/)).toHaveLength(1)
   })
 
   it('says nothing when no year is missing, or with the switch off', async () => {

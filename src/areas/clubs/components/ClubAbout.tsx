@@ -18,7 +18,7 @@ import { Check, ExternalLink } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { CLEAR_OF_BARS, WORD_LINK, hasWords, oneSentence, paragraphs, siteOf, webLink } from '@/areas/clubs/clubPage'
-import { ABOUT_LABELS, ABOUT_TICKS, aboutHeading } from '@domain/clubs/pageWords'
+import { ABOUT_LABELS, ABOUT_TICKS, aboutHeading, aboutLabel } from '@domain/clubs/pageWords'
 import { isFacebookAddress } from '@domain/clubs/facebook'
 import type { ClubPageResponse } from '@domain/contracts'
 
@@ -107,7 +107,7 @@ export function ClubAbout({
     )
   }
 
-  const heading = aboutHeading(name)
+  const heading = aboutHeading()
   const words = single ? (
     <p className={cn('break-words text-ink', compact ? 'text-base' : 'text-xl leading-normal @3xl:text-[21px]')}>{text}</p>
   ) : text ? (
@@ -117,7 +117,7 @@ export function ClubAbout({
   ) : null
 
   return (
-    <section id={id} className={cn(compact ? 'px-3 py-3' : cn(CLEAR_OF_BARS, 'py-8'))}>
+    <section id={id} aria-label={aboutLabel(name)} className={cn(compact ? 'px-3 py-3' : cn(CLEAR_OF_BARS, 'py-8'))}>
       <div className={cn('mx-auto max-w-6xl', !compact && 'px-4 sm:px-6')}>
         <SectionHeading compact={compact}>{heading}</SectionHeading>
         {single || !words ? (
@@ -137,16 +137,14 @@ export function ClubAbout({
 }
 
 /**
- * A section's heading, with the club's bar before it, as the boards draw one;
- * words in the preview. The words sit in a span that can shrink and break
- * anywhere, so a club's name with a long run in it never widens the page.
+ * A section's heading, in the plain heading style the site's other pages use (no bar before it); words in the
+ * preview. The words sit in a span that can shrink and break anywhere, so a long run in a heading never widens the page.
  */
 export function SectionHeading({ compact, children }: { compact: boolean; children: ReactNode }) {
-  const bar = <span aria-hidden="true" className={cn('shrink-0 rounded-full bg-ink', compact ? 'h-4 w-1' : 'h-6 w-1.5')} />
   const words = <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
   return compact ? (
-    <p className="flex items-center gap-2 break-words text-base font-bold text-ink">{bar}{words}</p>
+    <p className="break-words text-base font-bold text-ink">{words}</p>
   ) : (
-    <h2 className="flex items-center gap-2.5 break-words text-2xl font-bold tracking-tight text-ink">{bar}{words}</h2>
+    <h2 className="break-words text-2xl font-bold tracking-tight text-ink">{words}</h2>
   )
 }

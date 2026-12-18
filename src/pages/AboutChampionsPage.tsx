@@ -15,7 +15,7 @@ import { ChampionsLoading } from '@/areas/events/components/ChampionsLoading'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
-import { reigningOf, stateEntriesOf } from '@/areas/events/reigning'
+import { nextChampionship, reigningOf, stateEntriesOf } from '@/areas/events/reigning'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
@@ -63,7 +63,7 @@ export function AboutChampionsPage() {
           <div className="space-y-10">
             <UpcomingChampionships upcoming={upcoming} />
             {champions.length > 0 && (
-              <ReigningChampions reigning={reigning} onEvery={(entry) => {
+              <ReigningChampions reigning={reigning} next={nextChampionship(upcoming)} onEvery={(entry) => {
                 setQuery(entry.name)
                 onTitle('state')
                 document.getElementById('honor-roll')?.scrollIntoView?.({ block: 'start' })

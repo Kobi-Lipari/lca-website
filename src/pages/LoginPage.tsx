@@ -22,7 +22,7 @@ import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formEr
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES, pageTrail } from '@/lib/pageNames'
+import { PAGES } from '@/lib/pageNames'
 
 export function LoginPage() {
   usePageMeta('login')
@@ -156,14 +156,16 @@ export function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-xl text-ink">
-                {challengeFactorId ? 'Enter your code' : 'Member login'}
+                {challengeFactorId ? 'Enter your code' : PAGES.login.name}
               </CardTitle>
               <CardDescription>
                 {challengeFactorId
                   ? 'Open your authenticator app and enter the six-digit code for LCA.'
-                  : FEATURES.joinPath && /^\/(renew|join)(\?|$)/.test(redirectTo)
-                    ? "Sign in to finish your membership. You'll come straight back to pay."
-                    : 'Enter your email and password to sign in to your account.'}
+                  : FEATURES.joinPath && /^\/renew(\?|$)/.test(redirectTo)
+                    ? "Log in to renew your membership. You'll come straight back to pay."
+                    : FEATURES.joinPath && /^\/join(\?|$)/.test(redirectTo)
+                      ? "Sign in to finish your membership. You'll come straight back to pay."
+                      : 'Enter your email and password to sign in to your account.'}
               </CardDescription>
             </CardHeader>
 
