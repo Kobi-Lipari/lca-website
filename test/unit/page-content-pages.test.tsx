@@ -269,7 +269,7 @@ describe('the Board page', () => {
     const without = box('Player Three')
     expect(withPhoto.className).toBe(without.className)
     expect(box('Player Four').className).toBe(without.className)
-    expect(without.className).toMatch(/size-20/)
+    expect(without.className).toContain('size-[72px]')
     expect(without.className).toMatch(/rounded-md/)
     expect(without.className).toMatch(/ring-2/)
     expect(without.textContent).toBe('PT')
