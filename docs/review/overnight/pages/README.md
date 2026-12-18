@@ -1,6 +1,6 @@
 # Before and after pictures: W10, W11, W12 and W16
 
-Code branch: `claude/ov-pages`. Each picture pair shows the same thing from the current main code (before) and from that branch (after). File names read `<entry>-<part>-<before or after>-<width>[-dark].webp`. Width is 1280, 820 or 390. Light is the default; `-dark` is dark mode.
+The changes are on the code branch `ov-pages`. Each picture pair shows the same thing from the current main code (before) and from that branch (after). File names read `<entry>-<part>-<before or after>-<width>[-dark].webp`. Width is 1280, 820 or 390. Light is the default; `-dark` is dark mode.
 
 Every club, event, person and document in the pictures is made up. The same made up answers were used for before and after, so only the change shows. Where a picture is a close crop (a card or one section), it is the thing that changed and nothing around it.
 
