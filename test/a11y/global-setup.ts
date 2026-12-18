@@ -105,6 +105,8 @@ export interface A11yVariant {
    * other's lock.
    */
   persist: string
+  /** Set for the builds whose server runs from its own copy of functions/ with ORG_NEWS_ON set (A11Y_ORG_NEWS_SERVERS). */
+  serveFrom?: string
 }
 
 /**
@@ -115,7 +117,7 @@ export interface A11yVariant {
 export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
-  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on` },
+  { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy,orgNews', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on`, serveFrom: `${A11Y_PERSIST}/org-news-on-server` },
   { name: 'a11y-off', dist: 'dist-a11y-off', flags: A11Y_OFF_FLAGS, port: 8802, inspectorPort: 9232, persist: `${A11Y_PERSIST}/off` },
 ]
 
@@ -221,6 +223,7 @@ export const A11Y_SEAL_VARIANT: A11ySealVariant = {
   port: 8807,
   inspectorPort: 9237,
   persist: `${A11Y_PERSIST}/seal`,
+  serveFrom: `${A11Y_PERSIST}/org-news-seal-server`,
 }
 
 /** The seventh build: the sixth's switches and newEventPage, so the new event page's band wears the seal too. Same spec files. */
@@ -275,6 +278,7 @@ export const A11Y_NEWS_VARIANT: A11yNewsVariant = {
   port: 8810,
   inspectorPort: 9240,
   persist: `${A11Y_PERSIST}/news`,
+  serveFrom: `${A11Y_PERSIST}/org-news-news-server`,
   extraSeeds: ['scripts/seed/news-fixtures.sql'],
 }
 
@@ -693,6 +697,72 @@ export function makeClubsServer(): void {
   console.log(`[a11y setup] make ${A11Y_CLUBS_SERVER}: done in ${((Date.now() - started) / 1000).toFixed(1)} s`)
 }
 
+/** The one file of functions/ the News servers' copies change, by its path inside functions/. */
+export const ORG_NEWS_FILE = 'utils/news/orgNews.ts'
+
+/** The line of that file the copies change, as the tree holds it, and as a copy holds it. */
+export const ORG_NEWS_LINE = { tree: 'export const ORG_NEWS_ON = false', copy: 'export const ORG_NEWS_ON = true' } as const
+
+/**
+ * The text of orgNews.ts with the one ORG_NEWS_ON line set. Throws unless the line is there exactly once, unset: the
+ * tree ships it off, and a server that reads it on is a copy.
+ */
+export function setOrgNewsLine(text: string): string {
+  const lines = text.split('\n')
+  const unset = lines.filter((line) => line === ORG_NEWS_LINE.tree).length
+  if (unset !== 1 || lines.some((line) => line === ORG_NEWS_LINE.copy)) {
+    throw new Error(`[a11y setup] functions/${ORG_NEWS_FILE} holds the line "${ORG_NEWS_LINE.tree}" ${unset} times, not once, so the News servers cannot be made. Stopping.`)
+  }
+  lines[lines.indexOf(ORG_NEWS_LINE.tree)] = ORG_NEWS_LINE.copy
+  return lines.join('\n')
+}
+
+/**
+ * The builds whose server shows the association's own posts: each runs from a copy of functions/ with ORG_NEWS_ON set
+ * (makeOrgNewsServers), and its build turns orgNews on (the a11y-on build's switches hold it, so the News and seal builds
+ * have it too). Every other build, a11y-off among them, runs from the tree's functions/ with the constant off, so
+ * test/a11y/association-posts-off.spec.ts reads the site as it ships.
+ */
+export function orgNewsVariants(): AnyA11yVariant[] {
+  return A11Y_ALL_VARIANTS.filter((variant) => 'serveFrom' in variant && variant.serveFrom?.includes('/org-news-'))
+}
+
+/**
+ * Makes the folder of each build in `variants`, afresh: a copy of functions/ with the one ORG_NEWS_ON line set, and a link
+ * to each of A11Y_CLUBS_LINKS, as the clubs server's folder is made. Stops with a plain error unless the copy differs
+ * from functions/ in that one line alone. The tree's functions/ is only read.
+ */
+export function makeOrgNewsServers(variants: readonly AnyA11yVariant[]): void {
+  for (const variant of variants) {
+    const where = variant.serveFrom
+    if (!where || !where.startsWith(`${A11Y_PERSIST}/`)) throw new Error(`[a11y setup] ${String(where)} is not inside ${A11Y_PERSIST}.`)
+    const started = Date.now()
+    const folder = join(ROOT, where)
+    console.log(`[a11y setup] make ${where}: functions/ copied with ORG_NEWS_ON set`)
+    rmSync(folder, { recursive: true, force: true })
+    mkdirSync(folder, { recursive: true })
+    cpSync(join(ROOT, 'functions'), join(folder, 'functions'), { recursive: true })
+    const file = join(folder, 'functions', ORG_NEWS_FILE)
+    writeFileSync(file, setOrgNewsLine(readFileSync(file, 'utf8')))
+    const tree = filesUnder(join(ROOT, 'functions'))
+    const copy = filesUnder(join(folder, 'functions'))
+    const problems = [
+      ...tree.filter((path) => !copy.includes(path)).map((path) => `${path} is missing from the copy`),
+      ...copy.filter((path) => !tree.includes(path)).map((path) => `${path} is in the copy and not in functions/`),
+      ...tree.filter((path) => path !== ORG_NEWS_FILE && copy.includes(path) && !readFileSync(join(ROOT, 'functions', path)).equals(readFileSync(join(folder, 'functions', path)))).map((path) => `${path} differs`),
+    ]
+    if (problems.length > 0) throw new Error(`[a11y setup] the copy of functions/ in ${where} is not the tree's with one line set: ${problems.join('; ')}. Stopping.`)
+    const unlinked = reachedOutside(folder).filter((name) => !(A11Y_CLUBS_LINKS as readonly string[]).includes(name))
+    if (unlinked.length > 0) throw new Error(`[a11y setup] the functions import from ${unlinked.join(', ')}, which ${where} does not link. Stopping.`)
+    for (const name of A11Y_CLUBS_LINKS) {
+      const target = join(ROOT, name)
+      if (!existsSync(target)) throw new Error(`[a11y setup] ${name} is missing. Run npm ci first.`)
+      symlinkSync(target, join(folder, name), statSync(target).isDirectory() ? 'dir' : 'file')
+    }
+    console.log(`[a11y setup] make ${where}: done in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+  }
+}
+
 /**
  * The builds a run asks for, by the project names in LCA_PW_PROJECTS, a
  * comma separated list as playwright.config.ts keeps it, so CI can give each
@@ -740,6 +810,7 @@ export default async function globalSetup(): Promise<void> {
   rmSync(join(ROOT, A11Y_PERSIST), { recursive: true, force: true })
   for (const variant of built) buildDatabase(variant)
   if (chosen.includes(A11Y_CLUBS_VARIANT)) makeClubsServer()
+  makeOrgNewsServers(orgNewsVariants().filter((variant) => built.includes(variant)))
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href

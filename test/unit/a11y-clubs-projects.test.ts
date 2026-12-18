@@ -122,7 +122,8 @@ describe('which servers a run starts', () => {
   it('starts the two servers of the two builds, as before, when only the two are asked for', async () => {
     const { webServer } = await configFor('a11y-on,a11y-off')
     expect(webServer.map((s) => s.url)).toEqual(['http://127.0.0.1:8801/', 'http://127.0.0.1:8802/'])
-    for (const server of webServer) expect(server.cwd).toBe(ROOT)
+    // a11y-on runs from its copy of functions/ with ORG_NEWS_ON set (test/unit/a11y-org-news-build.test.ts); a11y-off from the tree's.
+    expect(webServer.map((s) => s.cwd)).toEqual([join(ROOT, '.wrangler/a11y/org-news-on-server'), ROOT])
   })
 
   it('adds the clubs server, from its copy of functions/, when the clubs project is asked for', async () => {
