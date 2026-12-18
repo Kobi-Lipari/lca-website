@@ -1,6 +1,6 @@
 # Header, menus and tab bar: before and after
 
-Pictures for four changes on the code branch `claude/ov-header`. "Before" is the current main build, "after" is that branch. Both were built with the switches the site ships with today (the new header and footer, the lighter home page, the guided join path and so on), served on this machine with the seeded test data, and taken at twice the pixel density. The only switch that differs is `tabBarHome`, which is new, ships off, and is on in the after build so the tab bar can be seen.
+Pictures for three changes (W15 was dropped, below) on the code branch `claude/ov-header`. "Before" is the current main build, "after" is that branch. Both were built with the switches the site ships with today (the new header and footer, the lighter home page, the guided join path and so on), served on this machine with the seeded test data, and taken at twice the pixel density. The only switch that differs is `tabBarHome`, which is new, ships off, and is on in the after build so the tab bar can be seen.
 
 ## W01. Header: stop About and Search overlapping
 
@@ -15,9 +15,9 @@ Not pictured: dark mode (the bar is the same navy in both) and phones and tablet
 
 What changed: "Become a sponsor" is under Donate in the About menu and the first row of the More group in the phone Menu sheet (with a handshake icon), and "Run a tournament" is in the footer's Play column.
 
-- `W15-before-1280-about-menu.png`, `W15-after-1280-about-menu.png` (and `-dark`): the About menu at 1280 (also shows the W15 change).
+- `W05-before-1280-about-menu.png`, `W05-after-1280-about-menu.png` (and `-dark`): the About menu at 1280.
 - `W05-before-390-menu-sheet-more.png`, `W05-after-390-menu-sheet-more.png` (and `-dark`): the phone Menu sheet scrolled to the More group.
-- `W15-before-820-drawer.webp`, `W15-after-820-drawer.webp`: the tablet drawer at 820, which holds the same rows (scrolled to the top; the More group is in the same picture).
+- `W05-before-820-drawer.webp`, `W05-after-820-drawer.webp`: the tablet drawer at 820, which holds the same rows (the More group is in the same picture).
 - `W05-before-1280-footer-play.png`, `W05-after-1280-footer-play.png`: the footer's Play column at 1280.
 - `W05-before-390-footer-play.png`, `W05-after-390-footer-play.png`: the same column opened on a phone.
 
@@ -32,13 +32,7 @@ What changed (behind the new switch `tabBarHome`, off): the bar has five tabs, H
 
 ## W15. About menu: first row opens About LCA
 
-What changed: the first row of the About menu reads "About LCA" and opens `/about` (it read "Governance" and opened the Board page); in the phone sheet the About row opens `/about` too.
-
-- `W15-before-1280-about-menu.png`, `W15-after-1280-about-menu.png` (and `-dark`): the menu at 1280.
-- `W15-before-390-menu-sheet.png`, `W15-after-390-menu-sheet.png` (and `-dark`): the phone sheet. The row already read "About LCA" here, so the two pictures look alike; only where the row goes changed (`/about` now, the Board page before), which a picture cannot show.
-- `W15-before-820-drawer.webp`, `W15-after-820-drawer.webp`: the tablet drawer at 820.
-
-This changes what decisions 121 and 125 chose (one "Governance" row, and the About tile going straight to it): name them if this is merged.
+Dropped. The first row of the About menu stays "Governance" and opens the board members page, and the phone sheet's About row stays as it is on main. There are no pictures for W15.
 
 ## What could not be checked
 
