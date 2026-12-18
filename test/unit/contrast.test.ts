@@ -880,7 +880,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
     // The admin home's sidebar (WS08, adminHome) marks its current row with the soon tint and words, as a chip that is on does.
     expect(found).toEqual([
       'src/areas/admin/components/AdminSidebar.tsx:55 text-status-soon',
-      'src/areas/events/components/AgendaList.tsx:131 text-status-open',
+      'src/areas/events/components/AgendaList.tsx:151 text-status-open',
       'src/components/StatusBadge.tsx:59 text-status-open',
       'src/components/StatusBadge.tsx:60 text-status-soon',
       'src/components/StatusBadge.tsx:61 text-status-full',
@@ -1084,7 +1084,10 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     // Gold-ink words: the word beside the News page's pin, and the homepage's event list and side cards, whose links
     // and month names are gold ink words on the light grounds (the date blocks' month twice, the list's All tournaments,
     // Details twice and the show-all button, and one link at the foot of each of four side cards), and the Start here band and News section (homeDoorsV2, homeNewsV2), and the honour roll's years and compact membership band's ticks and links (homeChampionsV2, homeMembershipV2), under the new look.
+    // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month, drawn in two elements.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
+      'src/components/DateBlock.tsx',
+      'src/components/DateBlock.tsx',
       'src/components/home/ChampionCard.tsx',
       'src/components/home/ChampionsBand.tsx',
       'src/components/home/ChampionsBand.tsx',

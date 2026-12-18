@@ -21,7 +21,7 @@
 // (the tile itself is a span, since a <time> holds no other <time>). An end
 // date that is not after the start, or cannot be read, leaves the one-date
 // tile: the block never draws a range it cannot stand behind.
-import { zonedParts, type DateInput, type StoredAs } from '@domain/format/date'
+import { formatEventDates, zonedParts, type DateInput, type StoredAs } from '@domain/format/date'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -39,6 +39,12 @@ interface DateBlockProps {
   large?: boolean
   /** Let the tile of a range grow to fit its two weekdays, where the fixed width would cut them off (a phone's list rows). Off, every tile is one width. */
   fitRange?: boolean
+  /**
+   * The event row's tile (the eventRow switch): the month on top in gold ink, the day or the days of a range on one line
+   * ("16–18"), the weekday or weekdays under it ("Sat–Mon") and the year last, only when it is not this year. The tile
+   * grows to fit a range. A screen reader hears the words formatEventDates writes, each day in a <time> of its own.
+   */
+  monthFirst?: boolean
 }
 
 /** formatDate's words in their parts: weekday, month, day and the year when asked for. */
@@ -65,13 +71,15 @@ function joined(first: string, last: string) {
   )
 }
 
-export function DateBlock({ value, endValue, year = false, stored, className, large = false, fitRange = false }: DateBlockProps) {
+export function DateBlock({ value, endValue, year = false, stored, className, large = false, fitRange = false, monthFirst = false }: DateBlockProps) {
   if (value === null || value === undefined || value === '') return null
   const words = formatDate(value, { year, stored })
   const day = calendarDay(value, stored)
   if (!day) return <span className={className}>{words}</span>
   const parts = PARTS.exec(words)
   if (!parts) return <time dateTime={day} className={className}>{words}</time>
+
+  if (monthFirst) return <MonthFirstTile value={value} endValue={endValue} stored={stored} className={className} day={day} parts={parts} />
 
   const small = cn(large ? 'text-sm' : 'text-xs', 'font-semibold tracking-wider text-ink-muted uppercase')
   const tile = cn(
@@ -117,6 +125,42 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
       <span aria-hidden="true" className="text-xl font-bold tabular-nums">{parts[3]}</span>
       <span aria-hidden="true" className={small}>{parts[2]}</span>
       {parts[4] && <span aria-hidden="true" className={cn(large ? 'text-sm' : 'text-xs', 'text-ink-muted tabular-nums')}>{parts[4]}</span>}
+    </time>
+  )
+}
+
+const ROW_TILE = 'inline-flex min-h-16 min-w-16 flex-none flex-col items-center justify-center gap-1 rounded-[10px] border border-hairline bg-surface-2 px-1.5 py-2 text-center leading-none text-ink'
+const ROW_MONTH = 'text-[13px] font-bold uppercase tracking-wider text-gold-ink'
+const ROW_WEEKDAY = 'text-[13px] text-ink-muted'
+const ROW_DAY = 'text-xl font-bold tabular-nums'
+
+/** The row tile of the eventRow switch (see monthFirst above). `day` and `parts` are the start's, already read. */
+function MonthFirstTile({ value, endValue, stored, className, day, parts }: { value: DateInput; endValue?: DateInput | null; stored?: StoredAs; className?: string; day: string; parts: RegExpExecArray }) {
+  const endDay = endValue !== null && endValue !== undefined && endValue !== '' ? calendarDay(endValue, stored) : null
+  const endParts = endDay && endDay > day ? PARTS.exec(formatDate(endValue as DateInput, { stored })) : null
+  const words = formatEventDates(value, endParts ? endValue : null, { stored })
+  const year = /(\d{4})$/.exec(words)?.[1]
+  const yearLine = year ? <span aria-hidden="true" className="text-[13px] text-ink-muted tabular-nums">{year}</span> : null
+  if (endDay && endParts) {
+    const [first, last] = words.split(' to ')
+    const sameMonth = parts[2] === endParts[2]
+    return (
+      <span data-slot="date-block" data-range="" className={cn(ROW_TILE, className)}>
+        <span className="sr-only"><time dateTime={day}>{first}</time> to <time dateTime={endDay}>{last}</time></span>
+        <span aria-hidden="true" className={ROW_MONTH}>{sameMonth ? parts[2] : joined(parts[2], endParts[2])}</span>
+        <span aria-hidden="true" className={ROW_DAY}>{joined(parts[3], endParts[3])}</span>
+        <span aria-hidden="true" className={ROW_WEEKDAY}>{joined(parts[1], endParts[1])}</span>
+        {yearLine}
+      </span>
+    )
+  }
+  return (
+    <time dateTime={day} data-slot="date-block" className={cn(ROW_TILE, className)}>
+      <span className="sr-only">{words}</span>
+      <span aria-hidden="true" className={ROW_MONTH}>{parts[2]}</span>
+      <span aria-hidden="true" className={ROW_DAY}>{parts[3]}</span>
+      <span aria-hidden="true" className={ROW_WEEKDAY}>{parts[1]}</span>
+      {yearLine}
     </time>
   )
 }

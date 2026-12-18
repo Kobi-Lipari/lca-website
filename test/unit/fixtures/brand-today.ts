@@ -17,7 +17,7 @@
 // page shown aria-current, and the tab of the page shown an underline.
 // The About page's words were changed here on Thursday, December 3, 2026,
 // when the page came to say US Chess, never USCF, and again on Friday,
-// December 4, 2026, when its words lost their long and short dashes.
+// December 4, 2026, when its words lost their long and short dashes. It was changed again when the page's words took the size and color of the Board page's opening paragraph and "Get involved" moved above "US Chess affiliation", with the history strip's room kept under "Who we are" while its rows arrive.
 
 /** Today's markup, one tag a line, joined back into one string. */
 export const markup = (literal: string) => literal.replace(/\n\s*/g, '')
@@ -214,10 +214,11 @@ export const ABOUT_TODAY = `
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/champions" data-discover="true">State Champions</a>
           </div>
         </nav>
-        <div class="space-y-8 text-sm leading-relaxed text-muted-foreground">
+        <div class="space-y-8 text-base leading-relaxed text-ink">
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Who we are</h2>
             <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
+            <div aria-hidden="true" class="mt-6 min-h-[24rem] lg:min-h-[11rem]"></div>
           </div>
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Our mission</h2>
@@ -233,10 +234,6 @@ export const ABOUT_TODAY = `
               <li>Represent Louisiana in national US Chess governance</li>
             </ul>
           </div>
-          <div>
-            <h2 class="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
-            <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
-          </div>
           <div class="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
             <h3 class="mb-2 font-semibold">Get involved</h3>
             <p class="text-sm text-white/65">Whether you want to play in tournaments, join a club, or help grow chess in Louisiana, we'd love to have you.</p>
@@ -244,6 +241,10 @@ export const ABOUT_TODAY = `
               <a class="rounded-md bg-lca-gold px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-lca-gold/90" href="/membership" data-discover="true">Join LCA</a>
               <a class="rounded-md border border-white/25 px-4 py-2 text-sm text-white hover:bg-white/10" href="/contact" data-discover="true">Contact us</a>
             </div>
+          </div>
+          <div>
+            <h2 class="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
+            <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
           </div>
         </div>
       </main>

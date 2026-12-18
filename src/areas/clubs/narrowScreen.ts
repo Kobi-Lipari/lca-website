@@ -25,3 +25,20 @@ const matches = (): boolean => (typeof window.matchMedia === 'function' ? window
 export function useNarrowScreen(): boolean {
   return useSyncExternalStore(subscribe, matches, () => false)
 }
+
+/** Below 640 pixels, Tailwind's sm: the width at which, with clubsListFirst, the directory opens on the list. */
+export const PHONE_QUERY = '(max-width: 639.98px)'
+
+function subscribePhone(changed: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => {}
+  const list = window.matchMedia(PHONE_QUERY)
+  list.addEventListener('change', changed)
+  return () => list.removeEventListener('change', changed)
+}
+
+const phoneMatches = (): boolean => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY).matches : false)
+
+/** True while the window is narrower than 640 pixels. */
+export function usePhoneWidth(): boolean {
+  return useSyncExternalStore(subscribePhone, phoneMatches, () => false)
+}

@@ -834,6 +834,9 @@ describe('fonts', () => {
       '@fontsource/instrument-serif/400.css',
       // The home page's Heritage look (Fraunces and the data-home-heritage scope), for the tucked masthead and the colophon footer.
       './styles/homeHeritage.css',
+      // Serif page titles and larger phone text (serifTitles and largerText): rules under an attribute on <html>, so with the switches off they match nothing.
+      './styles/serifTitles.css',
+      './styles/largerText.css',
     ])
     const pkg = JSON.parse(read('package.json'))
     expect(pkg.dependencies['@fontsource-variable/geist-mono']).toBe('5.3.0')
