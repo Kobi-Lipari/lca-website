@@ -215,7 +215,18 @@ const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 /** The lighter homepage: not one of homeV2's parts, so homeV2 does not bring it on; on since the association chose it (December 14). */
 const HOME_LIGHTER = ['homeLighter'] as const
 
+/** The lighter homepage saying each thing once: off until checked on a preview. Site only, with no server constant. */
+const HOME_ONCE = ['homeOnce'] as const
+
 describe('feature switches', () => {
+  it.each(HOME_ONCE)('%s exists, is a boolean, is declared off and is not one of homeV2\'s parts', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
+    expect(HOME_V2_PART_KEYS as readonly string[]).not.toContain(key)
+  })
+
   it.each(HOME_LIGHTER)('%s exists, is a boolean and is on, declared and shipped, and homeV2 does not bring it on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
