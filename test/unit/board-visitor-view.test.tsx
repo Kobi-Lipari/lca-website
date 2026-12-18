@@ -2,10 +2,10 @@
 //
 // The Board page as a visitor sees it with the boardBios switch on (Option B
 // of the governance photo review; with it off the page is drawn as before,
-// which test/unit/heritage-layout.test.tsx holds to the attribute): the first officer with someone in the seat featured, with a large
-// photo, their short bio and a Message button for the seat; the other
-// officers in a grid of square photos, one entry for each holder of a shared
-// seat; the regional representatives in the same grid, with the same photo,
+// which test/unit/heritage-layout.test.tsx holds to the attribute): every
+// officer a card with a 72 pixel square photo, their short bio and a Message
+// link for the seat, the President's first and across the row; one entry for
+// each holder of a shared seat; the regional representatives in the same grid, with the same photo,
 // role label and room for a bio, so they carry the officers' weight. Each entry
 // names its role first, above the name, in bold capitals in the ink colour,
 // so it is told apart by its place, weight and capitals as well as colour.
@@ -62,13 +62,32 @@ async function draw() {
 const roleBefore = (name: string) => screen.getByText(name).previousElementSibling as HTMLElement
 
 describe('the Board page for a visitor', () => {
-  it('features the first officer in a seat: role over the name, the bio and a Message button for the seat', async () => {
+  it('puts the President first, across the row, with the same card as everyone: role over the name, the bio and a Message link for the seat', async () => {
     await draw()
-    const featured = screen.getByText('Player One').closest('article')!
-    expect(within(featured).getByText('President')).toBe(roleBefore('Player One'))
-    expect(within(featured).getByText('Plays the Saturday open.')).toBeTruthy()
-    expect(within(featured).getByRole('link', { name: /Message the President/ }).getAttribute('href')).toBe('/contact?to=president')
-    expect(featured.querySelector('img')!.getAttribute('src')).toBe('/photos/p1.jpg')
+    const first = screen.getByText('Player One').closest('li')!
+    expect(first.parentElement!.firstElementChild).toBe(first)
+    expect(first.className).toContain('sm:col-span-2')
+    expect(within(first).getByText('President')).toBe(roleBefore('Player One'))
+    expect(within(first).getByText('Plays the Saturday open.')).toBeTruthy()
+    expect(within(first).getByRole('link', { name: /Message the President/ }).getAttribute('href')).toBe('/contact?to=president')
+    expect(first.querySelector('img')!.getAttribute('src')).toBe('/photos/p1.jpg')
+  })
+
+  it('draws every photo, initials tile and open seat at 72 pixels, the President\'s included', async () => {
+    await draw()
+    const boxes = screen.getAllByRole('listitem').map((li) => li.firstElementChild as HTMLElement).filter((el) => el.matches('span'))
+    expect(boxes.length).toBeGreaterThan(3)
+    for (const el of boxes) {
+      const box = el.className
+      expect(box).toContain('size-[72px]')
+      expect(box).not.toMatch(/size-(20|24)|w-(32|40|48)/)
+    }
+    expect((screen.getByText('Player One').closest('li')!.firstElementChild as HTMLElement).className).toContain('size-[72px]')
+  })
+
+  it('does not span the row for any other card but the President\'s', async () => {
+    await draw()
+    expect(screen.getAllByRole('listitem').filter((el) => el.className.includes('sm:col-span-2'))).toHaveLength(1)
   })
 
   it('names every role first in bold capitals in the ink colour, never by colour alone', async () => {
@@ -103,7 +122,10 @@ describe('the Board page for a visitor', () => {
     await draw()
     const officer = screen.getByText('Player Three').closest('li')!
     const rep = screen.getByText('Player Five').closest('li')!
-    expect(rep.parentElement!.className).toBe(officer.parentElement!.className)
+    // The same grid; only the rule for a last card running the full row differs, as the President's card before the others counts as one.
+    expect(rep.parentElement!.className.split(' ').slice(0, 3)).toEqual(officer.parentElement!.className.split(' ').slice(0, 3))
+    expect(officer.parentElement!.className).toContain('nth-child(even)')
+    expect(rep.parentElement!.className).toContain('nth-child(odd)')
     expect(roleBefore('Player Five').className).toBe(roleBefore('Player Three').className)
     expect(screen.getByText('Player Five').className).toBe(screen.getByText('Player Three').className)
     expect(within(rep).getByText('Typed for the seat.').className).toBe(within(officer).getByText('Rated since 2009.').className)

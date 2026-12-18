@@ -51,3 +51,9 @@ export function yearsWords(years: readonly number[]): string {
   }
   return runs.length <= 2 ? runs.join(' and ') : `${runs.slice(0, -1).join(', ')} and ${runs[runs.length - 1]}`
 }
+
+/** The newest minutes: the latest date, else the latest year. Null when there are none. */
+export function newestMinutes<T extends Doc>(minutes: readonly T[]): T | null {
+  const sorted = [...minutes].sort(byNewest)
+  return sorted[0] ?? null
+}
