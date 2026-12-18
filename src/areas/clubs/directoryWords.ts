@@ -33,8 +33,11 @@ export function listCaption(clubs: number): string {
   return `${clubs === 1 ? 'The 1 club' : `All ${clubs} clubs`}, A to Z. ${CONFIRM_FIRST}`
 }
 
-/** A card's words for a club that states no meeting time. The words are plain: the form opens from the club's page. */
-export const THIN_CARD = 'Schedule not listed · Know when they meet? Suggest an update'
+/** A card's one gray line for a club that states no meeting time. The words are plain, and no link is in the row. */
+export const THIN_CARD = 'Meeting times not listed yet'
+
+/** Once above the list, after the count line: where a visitor who knows a club's times can say so. */
+export const SUGGEST_HINT = 'Know when a club meets? Open its page and press Suggest an update.'
 
 /** The one line where there is no map, and the list stands alone. */
 export const NO_MAP = 'There is no map on this page. Every club is in the list below.'
@@ -75,6 +78,9 @@ export const SLOW_AFTER_MS = 8000
 
 /** The one field's label. */
 export const FIELD_LABEL = 'City, ZIP or club name'
+
+/** The hint inside the search field while it is empty. */
+export const FIELD_HINT = 'Town, ZIP or club name'
 
 /** What the field's small question mark says: how the field is used, and what becomes of a place. */
 export const FIELD_HELP = 'Type a city or ZIP to list the nearest clubs first, or part of a club\'s name to find it. Near me finds the nearest ZIP on this device: your device\'s exact position never leaves it, and only that ZIP is kept in the page\'s address.'

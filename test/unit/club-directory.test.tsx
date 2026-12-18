@@ -134,12 +134,14 @@ describe('the cards', () => {
     }
   })
 
-  it('the thin card\'s words: plain words and the club\'s description in grey, and the statement for a club with one', () => {
+  it('the thin card\'s words: one gray line, no description and no link in the row, and the statement for a club with one', () => {
     draw()
     const thin = cards()[1]
-    expect(thin.textContent).toBe(`Example Knights Club · Example City${THIN_CARD}A made-up club for players of every strength.`)
+    expect(thin.textContent).toBe(`Example Knights Club · Example City${THIN_CARD}`)
+    expect(THIN_CARD).toBe('Meeting times not listed yet')
     expect(within(thin).getByText(THIN_CARD).tagName).toBe('SPAN')
-    expect(within(thin).getByText('A made-up club for players of every strength.').className).toContain('text-muted-foreground')
+    expect(within(thin).getByText(THIN_CARD).className).toContain('text-muted-foreground')
+    expect(thin.textContent).not.toMatch(/Suggest an update|Know when/)
     const full = cards()[0]
     expect(full.textContent).toBe('Example Bishops Club · Example CityTuesdays at 7:00 PM.')
     expect(within(full).getByText('Tuesdays at 7:00 PM.').className).toContain('line-clamp-2')
