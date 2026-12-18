@@ -22,14 +22,20 @@ Notes:
 
 ## W17. Home: say each thing once
 
-With `homeOnce` on: the hero card lists up to two more events from the same weekend and place under its button; "Coming up" becomes "After that" and starts after the hero event and those rows; the "This weekend" card drops its "Next tournament" line and holds the club finder (the separate bar is gone); the chip reads "Clubs near me"; the membership band has a "See membership" link in place of a second Join button.
+With `homeOnce` on there are two groups of changes.
 
-- `W17-before-1280-events.png`, `W17-after-1280-events.png` (also `-820`, `-390`, `-dark`): the list and the "This weekend" card.
-- `W17-before-1280-membership.png`, `W17-after-1280-membership.png` (also `-820`, `-390`, `-dark`): the membership band.
-- The top of the page for W17 is in the `W02-*` pictures above.
+Club strip and membership, always (no sponsor rule): the club finder (Town or ZIP and Find clubs) sits at the foot of the "This weekend" card and the separate "Find a club near you" bar is gone; the chip reads "Clubs near me"; the membership band has a "See membership" link in place of its Join button.
+
+Tournament side, only while no sponsor panel is at the top: the hero card lists up to two more events from the same weekend and place under its button as "Same weekend"; "Coming up" becomes "After that" and leaves out the hero event and those rows; the "This weekend" card drops its "Next tournament" line. While a sponsor shows at the top (the site settings hold at least one active sponsor, so the Next up panel takes turns between the event and each sponsor) these three stay exactly as on main.
+
+Pictures are named `W17-{before,after}-{nosponsor,sponsor}-{width}[-dark]-{hero,events,membership}.png`. Membership is shown for the no sponsor case only, since a sponsor does not change it.
+
+- `nosponsor`: no active sponsor. After shows "Same weekend", "After that", no "Next tournament" and the finder in the card. `W17-*-nosponsor-1280-hero.png` against `W17-*-nosponsor-1280-events.png` is the quickest comparison.
+- `sponsor`: one made up sponsor, set through the site settings answer in the browser (the panel opens on the event card; `W17-after-sponsor-card-1280.png` and `-390` show the sponsor card). After shows the hero card without rows, "Coming up" with the hero event, and still has the finder in the card, "Clubs near me" and the "See membership" link.
+- The sample data has two partner events on the same weekend and place as the hero event, so the rows show. Both builds use the same data.
 
 Notes:
 
-- The sample data has two partner events on the same weekend and place as the hero event, so the "Same weekend" rows show. Both builds use the same data.
 - At 1280 the hero card is tightened a little when it has the rows, so it is no taller than the headline column and the section keeps its height (layout shift 0.005, same as before). On a phone and at 820 the card grows by the height of the rows when the calendar arrives with side events (layout shift about 0.03, under the 0.1 limit).
-- Not verified: the card taking turns with a sponsor in a browser (covered by a unit test: the list is left as it was). Not done: nothing marked "owner decides" is in these two entries.
+- The rule used for "a sponsor shows at the top": the public site settings answer carries at least one active sponsor (`items.length > 0`), the same test the Next up panel uses to draw its carousel. While the settings are still loading the page draws as with no sponsor, then the tournament side switches back when a sponsor arrives.
+- Not verified: a real sponsor logo, and the carousel after it moves on to a sponsor card (the page rule does not change as it rotates).
