@@ -765,7 +765,8 @@ describe('the gold guard on the tree', () => {
     // The mixed Facebook and Instagram feed (the news work, which merged to main after these) adds five source marks on light cards and headings: 108, and the lighter homepage's bands (homeLighter) add seven more: 115.
     // The Menu sheet's sections became rows with no icon chips, which takes its two tile icons away: 113.
     // The contact page's mailing address and Board and regions rows add two icons on light grounds: 115.
-    expect(ink.length).toBe(115)
+    // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month's gold ink words: 116.
+    expect(ink.length).toBe(116)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -859,7 +860,8 @@ describe('the gold guard on the tree', () => {
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
-      ...[70, 79].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[40, 67].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[72, 81].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
       ...[19, 20, 26, 34, 35, 36, 37, 38, 39].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
@@ -876,7 +878,7 @@ describe('the gold guard on the tree', () => {
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:73 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:75 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
       'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy', // moved up one line when the glossary's switch-on took the US Chess rated chip's link, and its import line, out of the page
       'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
@@ -1289,7 +1291,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:73 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:75 ', // 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       'is drawn with on="navy" on a light ground',
     ],
     [

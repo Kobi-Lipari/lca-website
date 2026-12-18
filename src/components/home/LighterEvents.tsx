@@ -5,6 +5,8 @@
 // line. No chips, no count line: the heading and its one link, See all tournaments, say what is here and where the rest is.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EventRow } from '@/components/EventRow'
+import { actionLabel } from '@/lib/eventRowWords'
 import { SubscribeCard } from '@/components/home/SubscribeCard'
 import { WeekendCard } from '@/components/home/WeekendCard'
 import { SideCard, SideCardTitle, HOME_HEADING } from '@/components/home/SideCard'
@@ -15,6 +17,7 @@ import { listRows } from '@/components/home/homeRows'
 import { LIGHTER_EVENT_COUNT, LIGHTER_H2 } from '@/components/home/lighterData'
 import { sideData, type SideClub } from '@/components/home/sideCardData'
 import { ONCE_WORDS, listRowsAfter, onceOn, tournamentSideOn } from '@/components/home/homeOnceData'
+import { FEATURES } from '@/lib/features'
 import { navEntry } from '@/lib/nav'
 import { useSponsors } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
@@ -23,7 +26,27 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 
 const DETAILS = 'inline-flex min-h-11 items-center -my-3 text-sm font-semibold text-gold-ink hover:underline'
 
+/** The shared event row (the eventRow switch): the same facts as the row below, drawn as one design on every page. */
+function SharedRow({ t }: { t: UnifiedTournament }) {
+  const link = eventLink(t)
+  const lca = t.source === 'lca'
+  return (
+    <li>
+      <EventRow
+        name={t.name}
+        start={t.start_date.slice(0, 10)}
+        end={t.end_date?.slice(0, 10)}
+        lca={lca}
+        meta={[placeLine(t), !lca && t.organizer ? `Run by ${t.organizer}` : null]}
+        tags={eventTags(t)}
+        action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : 'Register' } : null}
+      />
+    </li>
+  )
+}
+
 function LighterRow({ t }: { t: UnifiedTournament }) {
+  if (FEATURES.eventRow) return <SharedRow t={t} />
   const link = eventLink(t)
   const place = placeLine(t)
   const tags = eventTags(t)
