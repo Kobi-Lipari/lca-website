@@ -1,8 +1,7 @@
 // test/integration/home-page.test.ts
-// The page function for `/` (functions/index.ts): in a rung that draws the hall
-// photo, the first HTML names the hero picture through a preload built from
-// the files the build wrote down; in every other rung, or with no such file, it
-// serves the shell untouched. Every name is made up.
+// The page function for `/` (functions/index.ts): the first HTML names the hero picture, the hall photo the live hero draws in
+// every rung, through a preload built from the files the build wrote down, with the sizes the hero draws it with; with no such
+// file it serves the shell untouched. Every name is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as homePage } from '../../functions/index'
@@ -20,7 +19,7 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); thawClock() })
 
 const SHELL = '<!doctype html><html><head><title>LCA</title></head><body><div id="root"></div></body></html>'
-const MANIFEST = { avif: [{ src: '/assets/LCA_Slide_1-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_1-1600-def.avif', width: 1600 }] }
+const MANIFEST = { avif: [{ src: '/assets/LCA_Slide_3-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_3-1024-def.avif', width: 1024 }] }
 
 async function open(assets: Env['ASSETS'] | undefined, shell = new Response(SHELL, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) {
   const context = {
@@ -40,11 +39,11 @@ const assetsWith = (body: unknown, type = 'application/json'): Env['ASSETS'] => 
 }) as unknown as Env['ASSETS']
 
 describe('the first HTML of /', () => {
-  it('names the hero picture in a rung that draws the hall photo', async () => {
+  it('names the hero picture, the files and the sizes the hero draws', async () => {
     await seedTournament({ name: 'Sample Fall Open', date: day(10) })
     const { html } = await open(assetsWith(MANIFEST))
-    expect(html).toContain('<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/LCA_Slide_1-640-abc.avif 640w, /assets/LCA_Slide_1-1600-def.avif 1600w"')
-    expect(html).toContain('imagesizes="(max-width: 695px) 696px, 100vw"')
+    expect(html).toContain('<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/LCA_Slide_3-640-abc.avif 640w, /assets/LCA_Slide_3-1024-def.avif 1024w"')
+    expect(html).toContain('imagesizes="100vw"')
     expect(html.indexOf('<link rel="preload"')).toBeLessThan(html.indexOf('</head>'))
   })
 
@@ -56,10 +55,20 @@ describe('the first HTML of /', () => {
     expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
   })
 
-  it('writes nothing in the quiet and clubs rungs, which draw no hall photo', async () => {
-    expect((await open(assetsWith(MANIFEST))).html).toBe(SHELL)
+  it('writes the sizes the build names, so a build that draws the older still hero is preloaded for that hero', async () => {
+    const still = { avif: [{ src: '/assets/LCA_Slide_1-640-abc.avif', width: 640 }, { src: '/assets/LCA_Slide_1-1600-def.avif', width: 1600 }], sizes: '(max-width: 695px) 696px, 100vw' }
+    const { html } = await open(assetsWith(still))
+    expect(html).toContain('imagesrcset="/assets/LCA_Slide_1-640-abc.avif 640w, /assets/LCA_Slide_1-1600-def.avif 1600w"')
+    expect(html).toContain('imagesizes="(max-width: 695px) 696px, 100vw"')
+    // A file with no sizes, or sizes that are not words, gets the live hero's.
+    expect((await open(assetsWith({ avif: still.avif }))).html).toContain('imagesizes="100vw"')
+    expect((await open(assetsWith({ ...still, sizes: 5 }))).html).toContain('imagesizes="100vw"')
+  })
+
+  it('writes it in the quiet and clubs rungs too, which draw the same photo, and without asking the calendar', async () => {
+    expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
     await seedTournament({ date: day(100) })
-    expect((await open(assetsWith(MANIFEST))).html).toBe(SHELL)
+    expect((await open(assetsWith(MANIFEST))).html).toContain('rel="preload"')
   })
 
   it('serves the shell untouched when the build wrote no file, a file that is not JSON, or no list', async () => {

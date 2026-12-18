@@ -664,6 +664,18 @@ const DECLARED = {
   becomeSponsor: true,
 
   /**
+   * Site photos: an Admin page at /admin/site-photos where an LCA admin, the holder of the President seat or the holder of
+   * the Media manager seat (each with the second sign-in step) chooses the photos the site shows in named places, the home
+   * page's top first, without a code change. Each place holds up to five photos with a description, a focus point, answers
+   * about the people in it and the right to use it, an order or a random pick for each page load, and a measured dark
+   * cover that keeps words readable on any photo. Off, no page, no route and no row of Your tools: every page draws its
+   * built-in picture. The server reads the same switch as SITE_PHOTOS_ON in functions/utils/siteSettingsSwitch.ts, and
+   * test/unit/site-settings-switch.test.ts holds the two equal. Needs siteSettings. No migration: a place is a row of
+   * site_settings.
+   */
+  sitePhotos: false,
+
+  /**
    * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
    * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
    * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of

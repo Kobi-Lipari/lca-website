@@ -178,8 +178,8 @@ describe('REDESIGN_STATUS.md, step 27: the step block', () => {
 
   it('says where the fixture page draws the sample crosstable, and that the gold guard\'s lines stay', () => {
     const page = bullet('- **The fixture page.**', HEADING)
-    expect(page).toContain('(114 to 116, 213, 217 and 218)')
-    for (const at of [114, 115, 116, 213, 217, 218]) expect(fixture.split('\n')[at - 1], String(at)).toContain('<StatusBadge')
+    expect(page).toContain('(115 to 117, 214, 218 and 219)')
+    for (const at of [115, 116, 117, 214, 218, 219]) expect(fixture.split('\n')[at - 1], String(at)).toContain('<StatusBadge')
     expect(fixture).toMatch(/<ChessData \/>\n {4}<\/>\n {2}\)\n\}/)
     expect(page).toContain('"Sample crosstable"')
   })

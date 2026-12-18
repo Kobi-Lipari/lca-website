@@ -188,14 +188,16 @@ export interface A11yHomeVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /**
- * The fifth build, for the new home page alone: the a11y-on build's seven switches and newHome, nothing else, on its own
- * port, inspector port and database, served from the tree's functions/. Only test/a11y/home-new.spec.ts runs on it.
- * newHome ships on in the app itself, so this build's flag changes nothing; it is kept so the build stays named for the page.
+ * The fifth build, for the new home page alone: the a11y-on build's seven switches, newHome, homeV2 and sitePhotos, nothing else, on its own
+ * port, inspector port and database, served from the tree's functions/. Only test/a11y/home-new.spec.ts, home-v2.spec.ts and
+ * home-site-photo.spec.ts run on it. newHome ships on in the app itself, so this build's flag changes nothing; it is kept so the build
+ * stays named for the page. sitePhotos is off in the app, and on here so the home top can draw a photo an admin chose (the server's own
+ * twin stays off, so the page's request for the photos answers 404 and the built-in photo is drawn, as the other home specs expect).
  */
 export const A11Y_HOME_VARIANT: A11yHomeVariant = {
   name: 'a11y-home',
   dist: 'dist-a11y-home',
-  flags: `${a11yOnFlags()},newHome,homeV2`,
+  flags: `${a11yOnFlags()},newHome,homeV2,sitePhotos`,
   port: 8805,
   inspectorPort: 9235,
   persist: `${A11Y_PERSIST}/home`,

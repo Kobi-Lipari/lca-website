@@ -49,6 +49,8 @@ const EXCLUDED: Record<string, string> = {
     "Serves one of a newsletter letter's pictures, the JPEG from the bucket, not JSON.",
   'GET /api/sponsor-logos/[file]':
     "Serves a sponsor's uploaded logo, a PNG, JPEG or WebP from the bucket, not JSON (sponsors).",
+  'GET /api/site-photos/[file]':
+    "Serves one stored size of a site photo, a JPEG or WebP from the bucket, not JSON (sitePhotos).",
   'GET /api/admin/mail-archive/[id]/download':
     "Serves one archived message's original .eml file from the bucket as a download (mailArchive), not JSON.",
   'GET /api/admin/mail-archive/[id]/attachment/[index]':
@@ -197,7 +199,7 @@ describe('contract coverage', () => {
     // a newsletter letter's picture, a scoresheet's photo (WS15) and a sponsor's uploaded logo (sponsors).
     // WS04's calendar feed, GET /api/events/feed, answers with text/calendar, so it is left out the same way, its reason saying it is not the site's HTML.
     // The mail archive's download (mailArchive) answers with the stored .eml file, so it is left out the same way, its reason saying so.
-    const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]', 'GET /api/games/[id]/photos/[page]', 'GET /api/sponsor-logos/[file]']
+    const pictures = ['GET /api/clubs/[id]/photos/[photoId]', 'GET /api/letter-images/[name]', 'GET /api/games/[id]/photos/[page]', 'GET /api/sponsor-logos/[file]', 'GET /api/site-photos/[file]']
     // The same holds for one attachment of an archived message (mailArchive): it answers with the file, so it is left out, its reason saying so.
     const mail = 'GET /api/admin/mail-archive/[id]/download'
     const attachment = 'GET /api/admin/mail-archive/[id]/attachment/[index]'

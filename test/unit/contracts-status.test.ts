@@ -44,7 +44,8 @@ describe('REDESIGN_STATUS.md, step 7', () => {
     // A sponsor's logo, GET /api/sponsor-logos/[file], answers with the image, so it is the fifth.
     // The mail archive's download, GET /api/admin/mail-archive/[id]/download, answers with the stored .eml file, so it is the sixth.
     // One attachment of an archived message, GET /api/admin/mail-archive/[id]/attachment/[index], answers with the file, so it is the seventh.
-    const pictures = 7
+    // One size of a site photo, GET /api/site-photos/[file], answers with the image, so it is the eighth.
+    const pictures = 8
     expect(contracted + PENDING_COUNT + pictures).toBe(apiMethods.length)
   })
 

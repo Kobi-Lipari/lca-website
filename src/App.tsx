@@ -80,6 +80,7 @@ const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => (
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const AdminHouseholdOrdersPage = lazy(() => import('@/pages/AdminHouseholdOrdersPage').then(m => ({ default: m.AdminHouseholdOrdersPage })))
 const AdminPaymentsPage = lazy(() => import('@/pages/AdminPaymentsPage').then(m => ({ default: m.AdminPaymentsPage })))
+const AdminSitePhotosPage = lazy(() => import('@/pages/AdminSitePhotosPage').then(m => ({ default: m.AdminSitePhotosPage })))
 const AdminSiteSettingsPage = lazy(() => import('@/pages/AdminSiteSettingsPage').then(m => ({ default: m.AdminSiteSettingsPage })))
 const HouseholdCheckoutPage = lazy(() => import('@/pages/HouseholdCheckoutPage').then(m => ({ default: m.HouseholdCheckoutPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
@@ -397,6 +398,7 @@ function App() {
             {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by
                 allowSponsorSeats, the holders of the President and Media manager seats; the server decides, with the second sign-in step. */}
             {FEATURES.sponsors && <Route path="/admin/sponsors" element={<RoleProtectedRoute roles={['lca_admin']} allowSponsorSeats fallbackToToolsHome><AdminSponsorsPage /></RoleProtectedRoute>} />}
+            {FEATURES.siteSettings && FEATURES.sitePhotos && <Route path="/admin/site-photos" element={<RoleProtectedRoute roles={['lca_admin']} allowSitePhotos fallbackToToolsHome><AdminSitePhotosPage /></RoleProtectedRoute>} />}
             {FEATURES.siteSettings && <Route path="/admin/site-settings" element={<RoleProtectedRoute roles={['lca_admin']}><AdminSiteSettingsPage /></RoleProtectedRoute>} />}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
