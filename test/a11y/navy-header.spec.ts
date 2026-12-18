@@ -16,6 +16,10 @@
 import type { Locator } from '@playwright/test'
 import { siteFooter } from './chrome'
 import { expect, test } from './support'
+import { A11Y_NAVY_VARIANT } from './global-setup'
+
+/** Whether the navy build has headerNoChampions on (the build's own list of switches says so): the bar then has no Champions link (navy-header-no-champions.spec.ts). */
+const NO_CHAMPIONS = A11Y_NAVY_VARIANT.flags.split(',').includes('headerNoChampions')
 
 const WIDTHS = [1024, 1280, 1440] as const
 const PAGES = ['/clubs', '/tournaments', '/scholastic', '/contact'] as const
@@ -136,6 +140,7 @@ for (const width of WIDTHS) {
 }
 
 test('the champions link reads Champions in the bar and is named State champions', async ({ page }) => {
+  test.skip(NO_CHAMPIONS, 'the navy build has headerNoChampions on, so the bar has no champions link')
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/clubs')
   const header = page.locator('[data-slot="family-header"]')

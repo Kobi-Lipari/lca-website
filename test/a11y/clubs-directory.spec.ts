@@ -28,6 +28,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 import { A11Y_CLUBS_VARIANT } from './global-setup'
+import { SHEET_GONE, SHEET_GONE_WHY } from './listFirst'
 
 /** The page's words, as src/areas/clubs/directoryWords.ts writes them (test/unit/club-directory.test.tsx reads them from there). */
 const MAP_KEY = 'Solid pin: meeting times listed · Hollow pin: not listed yet · Circle: clubs close together'
@@ -146,6 +147,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }] a
   for (const scheme of ['light', 'dark'] as const) {
     test(`/clubs at ${size.width} by ${size.height} in the ${scheme} look: every club A to Z, the map beside or under the list, one h1, and nothing for axe`, async ({ page, external }, testInfo) => {
       onlyClubs(testInfo)
+      test.skip(SHEET_GONE(size.width), SHEET_GONE_WHY)
       await page.setViewportSize(size)
       await page.emulateMedia({ colorScheme: scheme })
       await answerList(page)

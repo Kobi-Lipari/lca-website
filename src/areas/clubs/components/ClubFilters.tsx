@@ -28,18 +28,18 @@
 // button stays the same button, and the focus goes to it when it was in the
 // choices; when it was anywhere else (the wide panel stays open while the
 // visitor types in the field), it stays where it was.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 import { NO_FILTERS, regionChoices, type DirectoryFilters, type FilteredClub } from '@domain/clubs/order'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { FilterChip } from '@/components/ui/filter-chip'
-import { CLEAR, CLOSE, DONE, FILTERS_TITLE, OWN_WORD, REGION, SCHOLASTIC, WEEKENDS, filtersButton } from '@/areas/clubs/directoryWords'
+import { CLEAR, CLOSE, DONE, FILTERS_TITLE, OWN_WORD, REGION, SCHOLASTIC, WEEKENDS, filtersButton, filtersOn } from '@/areas/clubs/directoryWords'
 import { cn } from '@/lib/utils'
 
-/** How many filters are on: the region and each tick. */
-function filtersOn(filters: DirectoryFilters): number {
-  return (filters.region === null ? 0 : 1) + (filters.weekends ? 1 : 0) + (filters.scholastic ? 1 : 0)
+/** What the sheet holds above the filters: the caller's own parts, given the way to close the sheet. */
+function Lead({ render, close }: { render: (close: () => void) => ReactNode; close: () => void }) {
+  return <>{render(close)}</>
 }
 
 const BUTTON = 'inline-flex min-h-11 items-center gap-2 rounded-md border border-hairline bg-surface px-3 text-sm font-semibold text-ink outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
@@ -57,12 +57,18 @@ const SHEET_BOX = cn(
   'max-lg:data-[state=closed]:slide-out-to-left-0 max-lg:data-[state=closed]:slide-out-to-top-0 max-lg:data-[state=closed]:zoom-out-100 max-lg:data-[state=closed]:slide-out-to-bottom',
 )
 
-export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
+export function ClubFilters({ clubs, filters, onChange, sheet = false, label, title, lead }: {
   clubs: ReadonlyArray<FilteredClub>
   filters: DirectoryFilters
   onChange: (filters: DirectoryFilters) => void
   /** Draws the choices as a sheet of their own, as on a phone. */
   sheet?: boolean
+  /** With clubsListFirst: the button's own words in place of "Filters" ("A to Z · Filters"). Only with `sheet`. */
+  label?: string
+  /** With clubsListFirst: the sheet's title in place of "Filters" ("Order and filters"). Only with `sheet`. */
+  title?: string
+  /** With clubsListFirst: what the sheet holds above the filters (the order), given a function that closes the sheet. Only with `sheet`. */
+  lead?: (close: () => void) => ReactNode
 }) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -100,7 +106,8 @@ export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
 
   const choices = (
     <>
-      <fieldset>
+      {sheet && lead && <Lead render={lead} close={close} />}
+      <fieldset className={cn(sheet && lead && 'mt-3')}>
         <legend className="text-sm font-semibold text-ink">{REGION}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {regions.map(({ region, count }) => (
@@ -139,7 +146,7 @@ export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
       onClick={() => setOpen((now) => !now)}
       className={cn(BUTTON, 'ml-auto')}
     >
-      {filtersButton(filtersOn(filters))}
+      {(sheet && label) || filtersButton(filtersOn(filters))}
       <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', open && !sheet && 'rotate-180')} aria-hidden="true" />
     </button>
   )
@@ -161,7 +168,7 @@ export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
             }}
           >
             <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 pt-3 pb-2">
-              <DialogTitle className="text-lg font-bold text-ink">{FILTERS_TITLE}</DialogTitle>
+              <DialogTitle className="text-lg font-bold text-ink">{title ?? FILTERS_TITLE}</DialogTitle>
               <DialogClose className={cn(BUTTON, '-mr-1 shrink-0')}>{CLOSE}</DialogClose>
             </div>
             <div className="px-4 pt-3 pb-4">{choices}</div>

@@ -53,6 +53,12 @@
 //   - Under the list at every width, "Not here?": three tiles, to Suggest a
 //     club, to Start a club, and one sentence on how a club's own page takes
 //     an update.
+//   - With clubsListFirst, below 640 pixels, the phone layout above is not drawn and the page opens on the list: one row
+//     with the field and Near me, one row with the List and Map chips and, at the right, one menu button ("A to Z · Filters")
+//     that opens a sheet of the order and the filters (ClubFilters, `sheet`, `lead`). Map shows the map at a height of its
+//     own under the same controls, drawn only while it is chosen, so it is never made in a box with no size; a pin's press
+//     goes back to the list at its card. The line "Press Near me, or type a place" shows only while Nearest is chosen and no
+//     place is set. From 640 to 1023 pixels the layout is the one above.
 // Nothing here names who keeps a club, a region's representative or a seat,
 // and no address of a club is shown (decision 12).
 import { startTransition, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
@@ -69,11 +75,11 @@ import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { PlaceField, type DeviceAnswer } from '@/areas/clubs/components/PlaceField'
 import { mapSource, pinsInOrder, type MapFocus } from '@/areas/clubs/directoryPins'
 import {
-  A_TO_Z, DIRECTORY_TITLE, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, MAP_KEY, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
-  NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
-  SUGGEST_A_CLUB, SUGGEST_HINT, TOO_LONG, TYPING_PAUSE_MS, listCaption, nearestCaption, noClubIn, regionsWithClubs, stripLine, townWords,
+  A_TO_Z, DIRECTORY_TITLE, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, LIST_VIEW, MAP_KEY, MAP_VIEW, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
+  NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, ORDER_MENU_TITLE, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
+  SUGGEST_A_CLUB, SUGGEST_HINT, TOO_LONG, TYPING_PAUSE_MS, VIEW_LABEL, filtersOn, listCaption, nearestCaption, noClubIn, orderMenuButton, regionsWithClubs, stripLine, townWords,
 } from '@/areas/clubs/directoryWords'
-import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
+import { useNarrowScreen, usePhoneWidth } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
 import { PageHero } from '@/components/PageHero'
 import { FEATURES } from '@/lib/features'
@@ -249,7 +255,21 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const sticky = FEATURES.clubsStickyMap
   // The phone layout (WS09 step 35): below the wide layout's width, with a map to draw.
   const narrow = useNarrowScreen()
-  const phone = narrow && source !== null && clubs.length > 0
+  // clubsListFirst: below 640 pixels the page opens on the list, with the map one chip away.
+  const phoneWidth = usePhoneWidth()
+  const listFirst = FEATURES.clubsListFirst && phoneWidth && clubs.length > 0
+  const phone = narrow && source !== null && clubs.length > 0 && !listFirst
+  const mapAsked = source !== null && hash === '#map'
+  const [shown, setShown] = useState<'list' | 'map'>(mapAsked ? 'map' : 'list')
+  // The footer's Club map link brings the map up each time it is followed.
+  const [askedAt, setAskedAt] = useState(arrival)
+  if (askedAt !== arrival) {
+    setAskedAt(arrival)
+    if (mapAsked) setShown('map')
+  }
+  // Nearest chosen before a place is known: the list stays A to Z, and the line that says what to press is shown.
+  const [wantNearest, setWantNearest] = useState(false)
+  const controlsRow = useRef<HTMLDivElement>(null)
   const [rest, setRest] = useState<Rest>('low')
   // The sheet starts at its low rest each time the phone layout is drawn, a crossing of the width among them.
   const [phoneBefore, setPhoneBefore] = useState(phone)
@@ -294,12 +314,21 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
     : null
 
   // The footer's Club map link (/clubs#map) brings the map into view, as on today's page.
-  const mapAsked = source !== null && hash === '#map'
   useEffect(() => {
     if (mapAsked) mapWrap.current?.scrollIntoView({ block: 'start' })
   }, [mapAsked, arrival])
 
   useEffect(() => () => window.clearTimeout(pause.current), [])
+
+  // Choosing Map brings the controls up under the site's header, so the map under them is in sight whole.
+  const firstView = useRef(true)
+  useEffect(() => {
+    if (firstView.current) {
+      firstView.current = false
+      return
+    }
+    if (listFirst && shown === 'map') controlsRow.current?.scrollIntoView({ block: 'start' })
+  }, [listFirst, shown])
 
   // While the directory is drawn, the page's own requests carry this site's origin alone as their referrer, never the
   // address with its ZIP code (near=); on leaving, the policy that was there is put back.
@@ -329,6 +358,12 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   function select(id: string | null) {
     setSelectedId(id)
     if (!id) return
+    // With clubsListFirst a pin's press goes back to the list at its card, which takes the focus once it is drawn.
+    if (listFirst) {
+      raiseTo.current = id
+      setShown('list')
+      return
+    }
     // On a phone a pin's press raises the sheet to its card, and the card takes the focus once it is drawn there.
     if (phone) {
       raiseTo.current = id
@@ -409,7 +444,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   useEffect(() => {
     measure.current()
     const id = raiseTo.current
-    if (id === null || !phone || rest !== 'full') return
+    if (id === null || !(listFirst ? shown === 'list' : phone && rest === 'full')) return
     raiseTo.current = null
     const li = cards.current.get(id)
     li?.querySelector('a')?.focus({ preventScroll: true })
@@ -557,7 +592,10 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
 
   function clearPlace() {
     asking.current = 'no'
-    go({ near: null, sort: 'az' }, () => setNote(null))
+    go({ near: null, sort: 'az' }, () => {
+      setNote(null)
+      setWantNearest(false)
+    })
     field.current?.focus()
   }
 
@@ -687,6 +725,97 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const sheetPlace: CSSProperties = rest === 'low'
     ? { position: 'sticky', bottom: 'var(--bottom-chrome-h, 0px)', height: LOW_HEIGHT, overflowAnchor: 'none' }
     : { position: 'fixed', left: 0, right: 0, top: 'var(--sheet-top, var(--header-h, 0px))', bottom: 'var(--bottom-chrome-h, 0px)', margin: 0, overflowAnchor: 'none' }
+
+  // clubsListFirst, below 640 pixels: the page opens on the list. Two rows of controls (the field and Near me; List, Map and one
+  // menu for the order and the filters), then the list, or the map at a height of its own with the same controls above it.
+  if (listFirst) {
+    const nearestChosen = place !== null ? nearestOn : wantNearest
+    // The one line that says what to press: only while Nearest is chosen and no place is set.
+    const needsPlace = nearestChosen && place === null
+    const noteWords = note ? (note.kind === 'no_club' ? noClubIn(note.town) : NOTE_WORDS[note.kind]) : null
+    const orderLead = (close: () => void) => (
+      <div role="group" aria-labelledby={orderId} className="flex flex-wrap items-center gap-2">
+        <span id={orderId} className="text-sm font-semibold text-ink">{ORDER_LABEL}</span>
+        <OrderButton
+          label={A_TO_Z}
+          pressed={!nearestChosen}
+          onPress={() => {
+            setWantNearest(false)
+            go({ sort: 'az' }, dropNote)
+            close()
+          }}
+        />
+        <OrderButton
+          label={NEAREST}
+          pressed={nearestChosen}
+          onPress={() => {
+            if (place) go({ sort: 'nearest' }, dropNote)
+            else setWantNearest(true)
+            close()
+          }}
+        />
+      </div>
+    )
+    return (
+      <div data-slot="club-directory" data-layout="list-first" data-view={shown} data-address={writeDirectoryAddress(address)}>
+        <TitleStrip line={stripLine(clubs.length, regionsWithClubs(clubs))} />
+        <div className="mx-auto max-w-[1480px] px-4 py-6">
+          <div ref={controlsRow} className="scroll-mt-2">
+            <PlaceField
+              compact
+              text={text}
+              onText={typed}
+              onEnter={() => read(text)}
+              place={place ? { town: place.town, zip: place.zip } : null}
+              onClearPlace={clearPlace}
+              onDevice={device}
+              asking={note?.kind === 'finding'}
+              fieldRef={field}
+            />
+            <div className="mt-3 flex items-center gap-2">
+              {source !== null && (
+                <div role="group" aria-label={VIEW_LABEL} className="flex items-center gap-2">
+                  <OrderButton label={LIST_VIEW} pressed={shown === 'list'} onPress={() => setShown('list')} />
+                  <OrderButton label={MAP_VIEW} pressed={shown === 'map'} onPress={() => setShown('map')} />
+                </div>
+              )}
+              <ClubFilters
+                clubs={clubs}
+                filters={filters}
+                onChange={setFilters}
+                sheet
+                title={ORDER_MENU_TITLE}
+                label={orderMenuButton(nearestChosen ? NEAREST : A_TO_Z, filtersOn(filters))}
+                lead={orderLead}
+              />
+            </div>
+            {needsPlace && <p data-slot="nearest-hint" className="mt-2 text-sm text-muted-foreground">{NEAREST_WHY}</p>}
+          </div>
+          {shown === 'list' || source === null ? (
+            <>
+              {listBody}
+              <NotHere />
+            </>
+          ) : (
+            <>
+              {/* The list's caption is not drawn over the map, so the live region says each change in words alone. */}
+              <div role="status" className="sr-only">{noteWords}{' '}{view.caption ?? (nearestOn ? nearestCaption(clubs.length) : listCaption(clubs.length))}</div>
+              <div
+                id="map"
+                ref={mapWrap}
+                tabIndex={-1}
+                className="mt-3 min-w-0 scroll-mt-20 outline-none"
+                style={{ height: 'max(20rem, calc(100dvh - var(--header-h, 0px) - var(--bottom-chrome-h, 0px) - 8.5rem))' }}
+              >
+                {theMap}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   // The three layouts are one tree (checkpoint Y's review): the controls, Near me's ask in flight, an open Filters and the map
   // keep their place and their elements when the window crosses the wide layout's width, whichever way, and only the list's
