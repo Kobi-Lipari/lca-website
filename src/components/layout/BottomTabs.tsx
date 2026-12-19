@@ -89,9 +89,9 @@ export function BottomTabs() {
               <Icon aria-hidden="true" className={cn('size-5 flex-none', shown && 'text-gold-ink')} />
               {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge.
                   Five tabs are equal fifths, 64 pixels at 320, and Tournaments in bold at 11 pixels is 70 wide (77 at 12 pixels in a 72 pixel
-                  tab), so with five tabs the letters sit a little closer, 0.05em and 0.065em under 360 (62 and 70 pixels wide), which keeps
+                  tab), so with five tabs the letters sit closer, 0.09em under 360 (59 pixels wide) and 0.07em from 360 (67), 4 or more pixels of room, which keeps
                   every label on one line inside its tab at the text's own size; a larger text size wraps it there. */}
-              <span className={cn('max-w-full text-center [overflow-wrap:anywhere] hyphens-auto', five && 'tracking-[-0.05em] max-[360px]:tracking-[-0.065em]')}>{words}</span>
+              <span className={cn('max-w-full text-center [overflow-wrap:anywhere] hyphens-auto', five && 'tracking-[-0.07em] max-[360px]:tracking-[-0.09em]')}>{words}</span>
             </>
           )
           if (tab.id === 'menu') {
