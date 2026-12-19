@@ -307,7 +307,7 @@ describe('the tab bar', () => {
     expect(tabBar().getAttribute('data-slot')).toBe('tab-bar')
     expect(tabBar().className.split(/\s+/)).toEqual(expect.arrayContaining(['border-t', 'border-hairline', 'bg-surface', 'text-ink', 'pb-[env(safe-area-inset-bottom)]']))
     const list = tabBar().querySelector('ul')!
-    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'min-h-14', 'grid-cols-5']))
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'min-h-14', 'grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]']))
     expect(list.children).toHaveLength(5)
     expect(tabs().map(nameOf)).toEqual(navTabs(false).map((tab) => navLabel(tab.entry)))
     expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])

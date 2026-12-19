@@ -34,6 +34,16 @@
 @font-face {
   font-family: 'Baloo 2 Fallback';
   src: local('Arial'), local('Liberation Sans'), local('Arimo'), local('Helvetica');
+  size-adjust: 100.9%;
+  ascent-override: 118.8%;
+  descent-override: 39.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Baloo 2 Fallback';
+  font-weight: 600 800;
+  src: local('Arial Bold'), local('Liberation Sans Bold'), local('Arimo Bold'), local('Helvetica Bold');
   size-adjust: 94%;
   ascent-override: 127.5%;
   descent-override: 42.5%;

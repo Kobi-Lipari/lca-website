@@ -101,7 +101,7 @@ describe('the bar', () => {
     flags.tabBarHome = true
     draw('/clubs')
     expect(words()).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])
-    expect(bar().querySelector('ul')!.className).toContain('grid-cols-5')
+    expect(bar().querySelector('ul')!.className).toContain('grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]')
     expect(links()).toEqual([['Home', '/'], ['Tournaments', '/tournaments'], ['Clubs', '/clubs'], ['Scholastic', '/scholastic']])
     expect(within(bar()).queryByText('Log in')).toBeNull()
     // Every tab is at least 44 pixels tall (2.75rem) and 44 pixels wide (written in pixels, so five fit at twice the text size) by its class.

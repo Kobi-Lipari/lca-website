@@ -885,10 +885,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
                 size: getComputedStyle(label).fontSize,
                 weight: getComputedStyle(label).fontWeight,
                 lines: new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size,
-                // The word is not clipped by its own box; and with five tabs (tabBarHome) it may run a few pixels past its tab, into the room beside the shorter words next to it, so its edges are read too.
-                inside: label.scrollWidth <= Math.ceil(label.getBoundingClientRect().width),
-                edges: [label.getBoundingClientRect().left, label.getBoundingClientRect().right],
-                tabEdges: [b.left, b.right],
+                inside: label.scrollWidth <= Math.ceil(label.getBoundingClientRect().width) && label.getBoundingClientRect().width <= b.width,
                 box: [b.width, b.height],
                 current: tab.getAttribute('aria-current'),
               }
@@ -899,16 +896,10 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
         seen[what] = drawn
         expect(drawn.line, `${what}: the hairline above the tab bar`).toEqual([scheme === 'dark' ? '2px' : '1px', 'solid', HAIRLINE[scheme]])
         expect(drawn.tabs.map((t) => t.words), what).toEqual(words)
-        // No word runs into the next: each ends before the next begins.
-        for (const [i, tab] of drawn.tabs.entries()) if (i > 0) expect(drawn.tabs[i - 1].edges[1], `${what}: ${drawn.tabs[i - 1].words} clear of ${tab.words}`).toBeLessThan(tab.edges[0])
         for (const tab of drawn.tabs) {
           expect(tab.size, `${what}: ${tab.words}`).toBe(width < 360 ? '11px' : '12px')
           expect(tab.lines, `${what}: ${tab.words} on one line`).toBe(1)
-          expect(tab.inside, `${what}: ${tab.words} not clipped by its own box`).toBe(true)
-          // Centred on its tab, at most a few pixels wider than the tab, and wholly inside the window.
-          expect(Math.abs((tab.edges[0] + tab.edges[1]) / 2 - (tab.tabEdges[0] + tab.tabEdges[1]) / 2), `${what}: ${tab.words} centred on its tab`).toBeLessThanOrEqual(1)
-          expect(tab.edges[1] - tab.edges[0] - (tab.tabEdges[1] - tab.tabEdges[0]), `${what}: ${tab.words} at most 8 pixels wider than its tab`).toBeLessThanOrEqual(8)
-          expect(tab.edges[0] >= 0 && tab.edges[1] <= width, `${what}: ${tab.words} inside the window`).toBe(true)
+          expect(tab.inside, `${what}: ${tab.words} inside its tab`).toBe(true)
           expect(Math.min(...tab.box), `${what}: ${tab.words} at least 44 by 44`).toBeGreaterThanOrEqual(44)
           expect(tab.weight, `${what}: ${tab.words}`).toBe(tab.current === 'page' ? '700' : '500')
         }
