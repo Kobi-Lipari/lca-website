@@ -221,7 +221,7 @@ test.describe('the phone\'s bars with the text at 200 percent', () => {
     await frames(page)
     const room = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: window.innerHeight }))
     const seen = await wordsIn(page, labels)
-    expect(seen.map((l) => l.words)).toEqual(['Tournaments', 'Clubs', 'Log in', 'Menu'])
+    expect(seen.map((l) => l.words)).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])
     for (const label of seen) {
       const where = `${label.words} from ${Math.round(label.left)} to ${Math.round(label.right)}, ${Math.round(label.top)} to ${Math.round(label.bottom)}`
       expect(label.left, where).toBeGreaterThanOrEqual(-0.5)

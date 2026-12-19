@@ -50,7 +50,8 @@ describe('the page', () => {
     ])
     const h3 = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(h3.slice(0, 4)).toEqual(['Equipment', 'Youth and schools', 'Learning', 'Access'])
-    expect(h3.slice(4)).toEqual(['Grandmaster Partner', 'Champion Partner', 'Statewide Partner', 'High School Chess Package', 'Regional Partner', 'Event Partner', 'Community Partner'])
+    // With sponsorLadder on the levels run from the lowest price up.
+    expect(h3.slice(4)).toEqual(['Community Partner', 'Event Partner', 'Regional Partner', 'High School Chess Package', 'Statewide Partner', 'Champion Partner', 'Grandmaster Partner'])
   })
 
   it('says why chess and where the support goes, in the words of the package', () => {
@@ -63,15 +64,16 @@ describe('the page', () => {
     expect(screen.getByText('Tournament space and support that bring chess into more communities.')).toBeTruthy()
   })
 
-  it('lists the seven levels with their prices, in order, each with its line', () => {
+  it('lists the seven levels with their prices, lowest first (sponsorLadder), each with its line', () => {
     draw()
     const items = [...document.querySelectorAll<HTMLElement>('[data-level]')]
-    expect(items.map((li) => li.getAttribute('data-level'))).toEqual(['grandmaster', 'champion', 'statewide', 'highSchool', 'regional', 'event', 'community'])
-    expect(items.map((li) => within(li).getByText(/^\$[\d,]+$/).textContent)).toEqual(['$10,000', '$5,000', '$2,500', '$1,500', '$1,000', '$500', '$250'])
-    expect(within(items[1]).getByText(/your logo on louisianachess\.org for 12 months/)).toBeTruthy()
+    expect(items.map((li) => li.getAttribute('data-level'))).toEqual(['community', 'event', 'regional', 'highSchool', 'statewide', 'champion', 'grandmaster'])
+    expect(items.map((li) => within(li).getByText(/^\$[\d,]+$/).textContent)).toEqual(['$250', '$500', '$1,000', '$1,500', '$2,500', '$5,000', '$10,000'])
+    // With the ladder a row shows what the level adds, and holds the full line for a screen reader's order in a hidden copy.
+    expect(within(items[5]).getAllByText(/your logo on louisianachess\.org for 12 months/).length).toBeGreaterThan(0)
     expect(within(items[3]).getByText(/10 tournament sets with carrying cases, 10 digital clocks, 10 scorebooks, a demonstration board/)).toBeTruthy()
     expect(within(items[3]).getByText(/10 US Chess youth memberships/)).toBeTruthy()
-    expect(within(items[6]).getByText('Your name listed in a sponsor thank you after the supported event.')).toBeTruthy()
+    expect(within(items[0]).getByText('Your name listed in a sponsor thank you after the supported event.')).toBeTruthy()
   })
 
   it('carries the footnote and the in kind gifts line', () => {

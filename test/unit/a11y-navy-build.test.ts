@@ -36,7 +36,7 @@ const own = specs.filter((f) => /navy-[^/]*\.spec\.ts$/.test(f))
 describe('the navy header and tab bar build', () => {
   it('is a build of its own, the a11y-on build\'s switches and navyFamily and tabBarHome, nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
-    expect(A11Y_NAVY_VARIANT.flags).toBe(`${on.flags},navyFamily,tabBarHome`)
+    expect(A11Y_NAVY_VARIANT.flags).toBe(`${on.flags},navyFamily,tabBarHome,headerNoChampions`)
     expect(A11Y_ALL_VARIANTS.at(-1)).toBe(A11Y_NAVY_VARIANT)
   })
 

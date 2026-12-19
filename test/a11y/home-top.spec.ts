@@ -88,7 +88,8 @@ test.describe('the new top of the homepage', () => {
         const t = await trust(page)
         // The design checked every width but the narrowest edge of each step. There the text can run a few pixels
         // longer than the design's, and the rule is to drop the lowest priority item rather than wrap.
-        if (width === 601 || width === 901 || width === 1200) {
+        // At 360 the larger text on a phone (largerText) leaves the third item no room, so the narrowest phone drops it as well.
+        if (width === 360 || width === 601 || width === 901 || width === 1200) {
           expect(t.keys, `the items at ${width}`).toEqual(TRUST_AT[width].slice(0, t.keys.length))
           expect(t.keys.length).toBeGreaterThanOrEqual(TRUST_AT[width].length - 1)
         } else expect(t.keys, `the items at ${width}`).toEqual(TRUST_AT[width])

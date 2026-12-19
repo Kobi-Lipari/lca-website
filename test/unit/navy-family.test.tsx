@@ -44,9 +44,9 @@ const visitor = {
   memberLoading: false, registrations: [], signOut: async () => {},
 } as unknown as AuthContextValue
 
-const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'State champions', 'Membership', 'About']
-/** The condensed bar words the champions link Champions, so the row fits; its name for a screen reader is still the page's (W01). */
-const BAR_SECTIONS = SECTIONS.map((words) => (words === 'State champions' ? 'Champions' : words))
+/** The bar's links with headerNoChampions on: the State champions link is left out of the bar (the footer, the Menu sheet and the About pages keep theirs). */
+const SECTIONS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'About']
+const BAR_SECTIONS = SECTIONS
 
 function draw(node: React.ReactNode, path = '/tournaments') {
   return render(
@@ -121,8 +121,8 @@ describe('the navy header, with navyFamily on', () => {
     expect(header.getAttribute('data-slot')).toBe('family-header')
     expect(header.getAttribute('data-size')).toBe('bar')
     expect(rowWords(header)).toEqual(BAR_SECTIONS)
-    // Same page, same name: the link still says State champions to a screen reader, and goes to the champions page.
-    expect(within(header).getByRole('link', { name: 'State champions' }).textContent).toBe('Champions')
+    // headerNoChampions: the bar has no State champions link.
+    expect(within(header).queryByRole('link', { name: /champions/i })).toBeNull()
     expect(within(header).getByRole('link', { name: 'Log in' })).toBeTruthy()
     expect(within(header).getByRole('link', { name: /^Join/ })).toBeTruthy()
     expect(within(header).getByRole('link', { name: 'Louisiana Chess Association, home' })).toBeTruthy()
@@ -140,15 +140,15 @@ describe('the navy header, with navyFamily on', () => {
     expect(container.querySelector('[data-slot="masthead"]')).toBeNull()
   })
 
-  it('marks the section the page is in, and Champions on the champions page', () => {
+  it('marks the section the page is in, and About on the champions page, which has no link of its own in the bar', () => {
     windowOf(1280)
     draw(<Navbar />, '/tournaments')
     expect(screen.getByRole('link', { name: 'Tournaments' }).getAttribute('aria-current')).toBe('page')
     cleanup()
     const champions = ruledLinks().find((link) => link.id === 'stateChampions')!
     draw(<Navbar />, champions.href)
-    expect(screen.getByRole('link', { name: 'State champions' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('button', { name: 'About' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'State champions' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'About' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('keeps the first two sections and adds Menu in the tablet form', () => {

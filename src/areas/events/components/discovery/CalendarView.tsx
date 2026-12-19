@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { formatEventDate } from '@/lib/format'
 import { ListView } from './ListView'
 import { eventKey, monthLabel } from './eventsView'
+import { rowFocusTarget } from './rowFocus'
 
 /** A day's look: filled for an LCA event, hollow for a partner's alone, plain with none. */
 const DAY_PLAIN = 'text-ink'
@@ -99,7 +100,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
     }
     const events = byDay.get(day)
     if (!events?.length) return
-    const el = document.querySelector<HTMLButtonElement>(`[data-event-row="${eventKey(events[0])}"]`)
+    const el = rowFocusTarget(eventKey(events[0]))
     el?.scrollIntoView?.({ block: 'nearest' })
     el?.focus()
   }
