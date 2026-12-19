@@ -30,6 +30,11 @@ function placeOf(t: UnifiedTournament): string {
   return `${town}, ${t.state}`
 }
 
+/** The Open pill of today's look: an event whose registration is open. */
+function OpenPill({ className }: { className: string }) {
+  return <span className={cn('rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open', className)}>Open</span>
+}
+
 interface AgendaListProps {
   tournaments: UnifiedTournament[]
   selectedKey: string | null
@@ -104,7 +109,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                     that is not over; in today's look the Open pill for an event whose registration is open. */}
                 {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && <StatusDot regStatus={t.registration_status} className="mt-1.5" />}
                 {t.is_lca === 1 && t.registration_status === 'open' && !FEATURES.newLook && (
-                  <span className="mt-1.5 inline-block rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open">Open</span>
+                  <OpenPill className="mt-1.5 inline-block" />
                 )}
               </EventRow>
             ) : (
@@ -155,9 +160,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 />
               )}
               {t.is_lca === 1 && t.registration_status === 'open' && !FEATURES.newLook && (
-                <span className="col-start-3 row-start-1 mt-0.5 flex-shrink-0 rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open">
-                  Open
-                </span>
+                <OpenPill className="col-start-3 row-start-1 mt-0.5 flex-shrink-0" />
               )}
             </button>
             )}
