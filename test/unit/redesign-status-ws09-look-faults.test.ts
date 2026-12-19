@@ -190,9 +190,9 @@ describe('REDESIGN_STATUS.md, the new look\'s faults: the faults against the fil
     const tabs = item('The tab bar\'s "Tournaments" label')
     for (const piece of ['390 by 844', '200 percent', '-24 to 122', '`max-w-full text-center hyphens-auto [overflow-wrap:anywhere]`', '`min-h-14`', '`h-14`', 'nothing is truncated', '56 pixels', '`test/unit/bottom-dock.test.tsx`']) expect(tabs, piece).toContain(piece)
     const bar = read('src/components/layout/BottomTabs.tsx')
-    // The four-tab bar wraps its label inside its tab as it always did; tabBarHome's five tabs keep one line each (W07), so the two classes are now chosen by the tab count.
-    expect(bar).toContain("<span className={cn('text-center', five ? 'whitespace-nowrap' : 'max-w-full hyphens-auto [overflow-wrap:anywhere]')}>{words}</span>")
-    expect(bar).toContain("<ul className={cn('grid min-h-14', five ? 'grid-cols-5' : 'grid-cols-4')}>")
+    // The label wraps inside its tab at any text size (with five tabs the columns are weighted by the words, so at the text's own size it never needs to).
+    expect(bar).toContain('<span className="max-w-full text-center [overflow-wrap:anywhere] hyphens-auto">{words}</span>')
+    expect(bar).toContain("<ul className={cn('grid min-h-14', five ? 'grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid-cols-4')}>")
     const app = item('The phone app bar\'s name')
     for (const piece of ['320 by 568', '322 pixels', '`whitespace-nowrap`', '`min-h-14`', '`test/unit/mobile-app-bar.test.tsx`']) expect(app, piece).toContain(piece)
     const code = read('src/components/layout/MobileAppBar.tsx')

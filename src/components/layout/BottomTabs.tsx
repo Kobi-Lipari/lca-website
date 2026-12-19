@@ -18,7 +18,7 @@
 //   which opens the Menu sheet and keeps its word while the sheet is open,
 //   when a press on it closes the sheet: the sheet's own close control is
 //   the one Close (decision 118);
-// - with tabBarHome on, five tabs in fifths of the width: Home, Tournaments,
+// - with tabBarHome on, five tabs in columns weighted by their words: Home, Tournaments,
 //   Clubs, Scholastic (My LCA once signed in) and Menu, and Log in is only the
 //   Menu sheet's top button;
 // - the current tab (currentTab), its label bold, its icon in the gold-ink
@@ -74,22 +74,24 @@ export function BottomTabs() {
   return (
     <nav aria-label="Main" data-slot="tab-bar" className="border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] text-ink">
       {/* At least 56 pixels, and taller where a larger text size wraps a label, so no label runs out of the bar. */}
-      <ul className={cn('grid min-h-14', five ? 'grid-cols-5' : 'grid-cols-4')}>
+      <ul className={cn('grid min-h-14', five ? 'grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid-cols-4')}>
         {tabs.map((tab) => {
           const here = current === tab.id
           // Drawn as current: the page's tab, or Menu alone while the sheet is open.
           const shown = open ? tab.id === 'menu' : here
           const Icon = NAV_ICONS[tab.icon]
           const words = navLabel(tab.entry)
-          const look = cn(TAB, shown ? 'font-bold' : 'font-medium dark:text-ink-muted')
+          // Five tabs hold their 44 pixel least width in pixels, not rem: at twice the text size five of 2.75rem would be wider than a phone.
+          const look = cn(TAB, five && 'min-w-[44px]', shown ? 'font-bold' : 'font-medium dark:text-ink-muted')
           const inside = (
             <>
               {shown && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
               <Icon aria-hidden="true" className={cn('size-5 flex-none', shown && 'text-gold-ink')} />
               {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge.
-                  Five tabs are 64 pixels each at 320, narrower than Tournaments at 11 pixels, so there each label stays on one line and
-                  is centred on its tab, a few pixels wider at most, into the free room beside the short words next to it. */}
-              <span className={cn('text-center', five ? 'whitespace-nowrap' : 'max-w-full hyphens-auto [overflow-wrap:anywhere]')}>{words}</span>
+                  Five tabs are not equal: the columns are weighted by the length of the words (Home 1, Tournaments 1.9, Clubs 1, Scholastic
+                  1.6, Menu 1), so at the text's own size every label has room to spare in its own tab at every width from 320, even in a
+                  wider fallback face, and wraps only where a larger text size leaves it none. */}
+              <span className="max-w-full text-center [overflow-wrap:anywhere] hyphens-auto">{words}</span>
             </>
           )
           if (tab.id === 'menu') {

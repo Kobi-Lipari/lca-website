@@ -12,10 +12,10 @@ import { applyTypeSwitches, isStaffPath } from '@/lib/typeSwitches'
 const read = (path: string) => readFileSync(join(__dirname, '..', '..', path), 'utf8')
 
 describe('type switches', () => {
-  it('serifTitles and largerText are declared off and are off', () => {
+  it('serifTitles and largerText are declared on and are on', () => {
     for (const key of ['serifTitles', 'largerText'] as const) {
-      expect(DECLARED_SWITCHES[key]).toBe(false)
-      expect(FEATURES[key]).toBe(false)
+      expect(DECLARED_SWITCHES[key]).toBe(true)
+      expect(FEATURES[key]).toBe(true)
     }
   })
 

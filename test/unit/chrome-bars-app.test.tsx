@@ -14,7 +14,7 @@
 //   skip link, then the brand link, named for the home page, then the bar's
 //   own controls in the order each bar has them, which for the app bar
 //   beside the phone's tab bar is none, since WS02 step 7: the tab bar's
-//   four tabs come right after the page's own, before the footer's, since
+//   five tabs come right after the page's own, before the footer's, since
 //   WS02 step 8, and the bar draws no Menu button while they are there.
 //   The stand-in for matchMedia answers the
 //   width queries alone, so the reflow fallback's query answers false;
@@ -131,9 +131,9 @@ describe('with the chrome on, each width\'s bar inside the page frame, and the p
     [1023, 'tablet', '64px', ['Tournaments', 'Clubs', 'Log in', 'Menu'], []],
     [900, 'tablet', '64px', ['Tournaments', 'Clubs', 'Log in', 'Menu'], []],
     [768, 'tablet', '64px', ['Tournaments', 'Clubs', 'Log in', 'Menu'], []],
-    [767, 'app bar', '56px', [], ['Tournaments', 'Clubs', 'Log in', 'Menu']],
-    [390, 'app bar', '56px', [], ['Tournaments', 'Clubs', 'Log in', 'Menu']],
-    [320, 'app bar', '56px', [], ['Tournaments', 'Clubs', 'Log in', 'Menu']],
+    [767, 'app bar', '56px', [], ['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu']],
+    [390, 'app bar', '56px', [], ['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu']],
+    [320, 'app bar', '56px', [], ['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu']],
   ] as const
 
   beforeEach(() => {
@@ -141,7 +141,7 @@ describe('with the chrome on, each width\'s bar inside the page frame, and the p
     flags.newLook = true
   })
 
-  it.each(WIDTHS)('at %i pixels, the %s: one header after the skip link and before the main, the skip link then the brand link first, then the bar\'s own controls, and --header-h %s; below 768 the tab bar\'s four tabs right after the main\'s, before the footer\'s', async (width, bar, height, controls, tabs) => {
+  it.each(WIDTHS)('at %i pixels, the %s: one header after the skip link and before the main, the skip link then the brand link first, then the bar\'s own controls, and --header-h %s; below 768 the tab bar\'s five tabs right after the main\'s, before the footer\'s', async (width, bar, height, controls, tabs) => {
     stubWidth(width)
     barHeights()
     const container = await site()

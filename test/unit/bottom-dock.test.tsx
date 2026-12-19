@@ -301,16 +301,16 @@ describe('the dock', () => {
 // ── The tab bar ────────────────────────────────────────────────────────────
 
 describe('the tab bar', () => {
-  it('is one nav named Main on the look\'s surface with its hairline above, holding four tabs in navTabs\' order, each word from src/lib/nav.ts and always shown, each icon hidden from screen readers', () => {
+  it('is one nav named Main on the look\'s surface with its hairline above, holding five tabs in navTabs\' order, each word from src/lib/nav.ts and always shown, each icon hidden from screen readers', () => {
     draw('/support')
     expect(screen.getAllByRole('navigation', { name: 'Main' })).toEqual([tabBar()])
     expect(tabBar().getAttribute('data-slot')).toBe('tab-bar')
     expect(tabBar().className.split(/\s+/)).toEqual(expect.arrayContaining(['border-t', 'border-hairline', 'bg-surface', 'text-ink', 'pb-[env(safe-area-inset-bottom)]']))
     const list = tabBar().querySelector('ul')!
-    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'min-h-14', 'grid-cols-4']))
-    expect(list.children).toHaveLength(4)
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'min-h-14', 'grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)]']))
+    expect(list.children).toHaveLength(5)
     expect(tabs().map(nameOf)).toEqual(navTabs(false).map((tab) => navLabel(tab.entry)))
-    expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'Log in', 'Menu'])
+    expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])
     for (const tab of tabs()) {
       const icons = tab.querySelectorAll('svg')
       expect(icons, nameOf(tab)).toHaveLength(1)
@@ -319,21 +319,22 @@ describe('the tab bar', () => {
       expect(tab.hasAttribute('aria-label')).toBe(false)
       expect(tab.querySelector('.sr-only')).toBeNull()
       const classes = tab.className.split(/\s+/)
-      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11', 'h-full', 'w-full', 'flex-col', 'text-xs', 'max-[360px]:text-[11px]']))
+      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'min-w-[44px]', 'h-full', 'w-full', 'flex-col', 'text-xs', 'max-[360px]:text-[11px]']))
     }
-    expect(tabs().map((tab) => tab.getAttribute('href'))).toEqual(['/tournaments', '/clubs', '/login', null])
+    expect(tabs().map((tab) => tab.getAttribute('href'))).toEqual(['/', '/tournaments', '/clubs', '/scholastic', null])
   })
 
-  it('reuses the Tournaments and Clubs entries, reads Log in or My LCA in the third place with the same icon, and gives the Menu tab no other words while the sheet is open, the words the browser specs write out', () => {
+  it('reuses the Home, Tournaments and Clubs entries, reads Scholastic (My LCA once signed in) in the fourth place, and gives the Menu tab no other words while the sheet is open, the words the browser specs write out', () => {
     expect(navTabs(false).map((tab) => [tab.id, tab.entry, tab.icon])).toEqual([
+      ['home', 'home', 'house'],
       ['tournaments', 'tournaments', 'trophy'],
       ['clubs', 'clubs', 'users'],
-      ['account', 'logIn', 'user'],
+      ['scholastic', 'scholastic', 'graduation-cap'],
       ['menu', 'menu', 'menu'],
     ])
-    expect(navTabs(true)[2]).toEqual({ id: 'account', entry: 'myLca', icon: 'user' })
-    expect(navTabs(false)[3]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
-    expect(['tournaments', 'clubs', 'logIn', 'myLca', 'menu'].map((id) => navLabel(id as Parameters<typeof navLabel>[0]))).toEqual(['Tournaments', 'Clubs', 'Log in', 'My LCA', 'Menu'])
+    expect(navTabs(true)[3]).toEqual({ id: 'account', entry: 'myLca', icon: 'user' })
+    expect(navTabs(false)[4]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
+    expect(['home', 'tournaments', 'clubs', 'scholastic', 'myLca', 'menu'].map((id) => navLabel(id as Parameters<typeof navLabel>[0]))).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'My LCA', 'Menu'])
   })
 
   it.each([
@@ -342,20 +343,20 @@ describe('the tab bar', () => {
     ['/scanner', 'Tournaments'],
     ['/clubs', 'Clubs'],
     ['/clubs/fx-club-north', 'Clubs'],
-    ['/login', 'Log in'],
-    ['/scholastic', 'Menu'],
+    ['/login', null],
+    ['/scholastic', 'Scholastic'],
     ['/news', 'Menu'],
     ['/membership', 'Menu'],
     ['/about', 'Menu'],
     ['/governance/minutes', 'Menu'],
     ['/contact', 'Menu'],
-    ['/', null],
+    ['/', 'Home'],
     ['/support', null],
     // The router matches a route whatever its letters' case, and so does the current mark since WS02 step 8.
     ['/Clubs', 'Clubs'],
     ['/TOURNAMENTS/fx-open-2026', 'Tournaments'],
-    ['/SCHOLASTIC', 'Menu'],
-    ['/Login', 'Log in'],
+    ['/SCHOLASTIC', 'Scholastic'],
+    ['/Login', null],
   ] as const)('at %s marks %s as the current tab: aria-current="page", its label bold and its bar across its top', (path, current) => {
     draw(path)
     const marked = tabs().filter((tab) => tab.hasAttribute('aria-current'))
@@ -381,8 +382,8 @@ describe('the tab bar', () => {
 
   it('marks My LCA as the current tab under /dashboard for someone signed in, a link to /dashboard that hands nothing on', () => {
     draw('/dashboard', visitor(true))
-    expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'My LCA', 'Menu'])
-    const account = tabs()[2]
+    expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'My LCA', 'Menu'])
+    const account = tabs()[3]
     expect(account.getAttribute('href')).toBe('/dashboard')
     expect(account.getAttribute('aria-current')).toBe('page')
     fireEvent.click(account)
@@ -397,9 +398,9 @@ describe('the tab bar', () => {
   })
 })
 
-describe('Log in from the tab', () => {
-  /** Follows the Log in tab, and reads what /login was handed. */
-  function follow(path: string, state: unknown = null) {
+describe('Log in from the Menu sheet (the tab bar has no Log in tab with tabBarHome on)', () => {
+  /** Opens the Menu sheet from the Menu tab, follows its Log in, and reads what /login was handed. */
+  async function follow(path: string, state: unknown = null) {
     function Login() {
       return <output data-testid="handed">{JSON.stringify(useLocation().state ?? null)}</output>
     }
@@ -407,6 +408,7 @@ describe('Log in from the tab', () => {
       <AuthContext.Provider value={visitor()}>
         <MemoryRouter initialEntries={[{ pathname: path.split(/[?#]/)[0], search: /\?[^#]*/.exec(path)?.[0] ?? '', hash: /#.*/.exec(path)?.[0] ?? '', state }]}>
           <DockProvider>
+            <Navbar />
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="*" element={<p>A page</p>} />
@@ -416,20 +418,21 @@ describe('Log in from the tab', () => {
         </MemoryRouter>
       </AuthContext.Provider>,
     )
-    fireEvent.click(within(tabBar()).getByRole('link', { name: 'Log in' }))
+    fireEvent.click(menuTab())
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Log in' }))
     return JSON.parse(screen.getByTestId('handed').textContent ?? 'null') as unknown
   }
 
-  it('hands /login the page the person is on as one string, its path, query and hash', () => {
-    expect(follow('/tournaments', null)).toEqual({ from: '/tournaments' })
+  it('hands /login the page the person is on as one string, its path, query and hash', async () => {
+    expect(await follow('/tournaments', null)).toEqual({ from: '/tournaments' })
     cleanup()
-    expect(follow('/tournaments?when=weekend#list')).toEqual({ from: '/tournaments?when=weekend#list' })
+    expect(await follow('/tournaments?when=weekend#list')).toEqual({ from: '/tournaments?when=weekend#list' })
   })
 
-  it.each(['/login', '/forgot-password', '/reset-password', '/Login', '/login/'])('on %s hands on the page that page was handed, or nothing, never the page itself', (path) => {
-    expect(follow(path, { from: '/clubs?near=me#map' })).toEqual({ from: '/clubs?near=me#map' })
+  it.each(['/login', '/forgot-password', '/reset-password', '/Login', '/login/'])('on %s hands on the page that page was handed, or nothing, never the page itself', async (path) => {
+    expect(await follow(path, { from: '/clubs?near=me#map' })).toEqual({ from: '/clubs?near=me#map' })
     cleanup()
-    expect(follow(path, null)).toEqual({ from: undefined })
+    expect(await follow(path, null)).toEqual({ from: undefined })
   })
 })
 
@@ -471,7 +474,7 @@ describe('the Menu tab', () => {
   })
 
   it('is current on the pages of the sections the sheet holds, a button with aria-current="page"', () => {
-    draw('/scholastic')
+    draw('/news')
     expect(menuTab().getAttribute('aria-current')).toBe('page')
   })
 })
@@ -812,7 +815,6 @@ describe('the app bar beside the tab bar', () => {
   })
 
   it.each([
-    ['/scholastic', 'Scholastic'],
     ['/news', 'News'],
     ['/news/fx-post', 'News'],
     ['/membership', 'Membership'],
@@ -821,7 +823,7 @@ describe('the app bar beside the tab bar', () => {
     ['/governance/board', 'About'],
     ['/contact', 'About'],
     // In any letter case, as the router reads the address, since WS02 step 8.
-    ['/SCHOLASTIC', 'Scholastic'],
+    ['/NEWS', 'News'],
   ] as const)('at %s names the section the Menu tab stands for, %s, in the bar\'s white at the row\'s end', (path, words) => {
     drawBars(path)
     const named = banner().querySelectorAll('[data-slot="app-bar-section"]')
@@ -833,7 +835,7 @@ describe('the app bar beside the tab bar', () => {
     expect(menuTab().getAttribute('aria-current')).toBe('page')
   })
 
-  it.each(['/tournaments', '/clubs', '/', '/support', '/login', '/dashboard'])('at %s names no section, the Menu tab not standing for the page', (path) => {
+  it.each(['/tournaments', '/clubs', '/', '/support', '/login', '/dashboard', '/scholastic', '/SCHOLASTIC'])('at %s names no section, the Menu tab not standing for the page (Scholastic has a tab of its own for a visitor who is signed out)', (path) => {
     drawBars(path)
     expect(banner().querySelector('[data-slot="app-bar-section"]')).toBeNull()
   })

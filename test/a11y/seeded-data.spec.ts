@@ -288,6 +288,7 @@ test.describe('the pages that show it', () => {
     const main = page.locator('main')
     await expect(main).toContainText('Fixture Gulf Coast Open')
     await expect(main).not.toContainText(/spots filled|\d+ registered/)
-    await expect(main.locator('a[href="https://example.org/fixture-gulf-coast-open"]')).toHaveCount(1)
+    // Two links to the organizer's page: the shared event row's own Register (eventRow on) and the details beside the list.
+    await expect(main.locator('a[href="https://example.org/fixture-gulf-coast-open"]')).toHaveCount(2)
   })
 })

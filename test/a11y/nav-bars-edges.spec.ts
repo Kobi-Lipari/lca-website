@@ -19,7 +19,7 @@
 //   screen readers, a press in it reaches it, and it scrolls under the wheel.
 // - The keyboard alone, from the top of the page, at 390 and at 900 pixels:
 //   the skip link, the brand link and each bar's own controls in their order,
-//   and at 390 the tab bar's four tabs (WS02 step 7) right after the page's
+//   and at 390 the tab bar's five tabs (WS02 step 7) right after the page's
 //   own controls and before the footer's, since WS02 step 8 put the dock
 //   before the footer; Enter or Space on Menu opening the sheet on its close
 //   control; a section's disclosure opened and closed with Enter; Esc closing
@@ -210,7 +210,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
 
   for (const width of [390, 900] as const) {
     const tablet = width >= 768
-    test(`a11y-on at ${width} by 844, the keyboard alone from the top of the page: the skip link, the brand link and the ${tablet ? 'tablet header\'s controls in their order' : 'app bar\'s controls, then the page, and right after it the tab bar\'s four tabs, before the footer'}; ${tablet ? 'Space' : 'Enter'} on Menu opens the sheet on its close control, Tab goes on through the band's buttons to the Tournaments tile, whose level opens on Enter with the focus on Back and closes on Enter with the focus back on the tile, and Esc closes the sheet with the focus back on Menu and the page where it was`, async ({ page, external }, testInfo) => {
+    test(`a11y-on at ${width} by 844, the keyboard alone from the top of the page: the skip link, the brand link and the ${tablet ? 'tablet header\'s controls in their order' : 'app bar\'s controls, then the page, and right after it the tab bar\'s five tabs, before the footer'}; ${tablet ? 'Space' : 'Enter'} on Menu opens the sheet on its close control, Tab goes on through the band's buttons to the Tournaments tile, whose level opens on Enter with the focus on Back and closes on Enter with the focus back on the tile, and Esc closes the sheet with the focus back on Menu and the page where it was`, async ({ page, external }, testInfo) => {
       only(testInfo, ON, 'the new chrome\'s bars come with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [width], `the ${tablet ? 'tablet header and its drawer' : 'app bar and its sheet'}`)
       await page.setViewportSize({ width, height: 844 })
@@ -238,11 +238,11 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
         expect(reached.slice(0, 3)).toEqual([`a ${SKIP}`, `a ${NEW_NAMES.home}`, 'a Search'])
         expect(parts.slice(1, 3)).toEqual(['bar', 'bar'])
         expect(parts.slice(3).includes('bar'), 'no other control of the app bar').toBe(false)
-        expect(reached.slice(-4)).toEqual(['a Tournaments', `a ${CHROME_NAMES.clubs}`, `a ${CHROME_NAMES.logIn}`, `button ${NEW_NAMES.menu}`])
-        expect(parts.slice(-4)).toEqual(['tab bar', 'tab bar', 'tab bar', 'tab bar'])
-        expect(parts.at(-5), 'the stop before the tabs is the page\'s').toBe('page')
+        expect(reached.slice(-5)).toEqual(['a Home', 'a Tournaments', `a ${CHROME_NAMES.clubs}`, 'a Scholastic', `button ${NEW_NAMES.menu}`])
+        expect(parts.slice(-5)).toEqual(['tab bar', 'tab bar', 'tab bar', 'tab bar', 'tab bar'])
+        expect(parts.at(-6), 'the stop before the tabs is the page\'s').toBe('page')
         expect(parts.includes('footer'), 'no stop of the footer before the tabs').toBe(false)
-        expect(parts.slice(0, -4).includes('tab bar'), 'the tab bar reached right after the main, before the footer').toBe(false)
+        expect(parts.slice(0, -5).includes('tab bar'), 'the tab bar reached right after the main, before the footer').toBe(false)
       }
       const menu = menuButton(page)
       await expect(menu).toBeFocused()
@@ -637,7 +637,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(drawn.row, 'its row below the status bar').toEqual({ top: 47, bottom: 103, height: 56 })
     expect(drawn.dock, 'the dock, the tab bar\'s line, its row and the home indicator\'s 34').toEqual({ top: 753, bottom: 844, height: 91 })
     expect(drawn.tabs, 'the row of tabs, whole, under the hairline and above the home indicator').toEqual({ top: 754, bottom: 810, height: 56 })
-    expect(drawn.each, 'each tab the row\'s height').toEqual(Array(4).fill({ top: 754, bottom: 810, height: 56 }))
+    expect(drawn.each, 'each tab the row\'s height').toEqual(Array(5).fill({ top: 754, bottom: 810, height: 56 }))
     expect(await roomNow(page)).toEqual({ written: ['103px', '91px'], padding: ['103px', '91px'] })
     // The skip link, the first stop of Tab, inside the safe area at the window's top left.
     await page.keyboard.press('Tab')
@@ -861,7 +861,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
   test('a11y-on on /tournaments at 320, 359, 360 and 390 by 844, light and dark: the tab bar\'s words at 11 pixels under 360 and at 12 from it, the same words, each on one line inside its tab, the current one bold; every tab at least 44 by 44; and the line above the tab bar the look\'s hairline, 1 pixel, never the board\'s #d9d8d1', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [320, 359, 360, 390], 'the tab bar beside the app bar')
-    const words = ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, NEW_NAMES.menu]
+    const words = ['Home', 'Tournaments', CHROME_NAMES.clubs, 'Scholastic', NEW_NAMES.menu]
     /** The look's hairline as the browser computes it, light and dark; the board's line, #d9d8d1, would be rgb(217, 216, 209). */
     const HAIRLINE = { light: 'rgb(229, 231, 237)', dark: 'rgb(118, 134, 170)' } as const
     const seen: Record<string, unknown> = {}
@@ -958,7 +958,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
   })
 
   for (const [width, height] of [[390, 844], [320, 568]] as const) {
-    test(`a11y-on at ${width} by ${height}, Shift+Tab from the page's last control, the footer's, back up to the top of the page through the tab bar's four tabs, with the tab bar alone and with an action bar of 64 pixels planted in the dock: every control of the page the focus lands on is clear of the app bar and of the dock; with no room kept at the page's top, one is left under the app bar`, async ({ page, external }, testInfo) => {
+    test(`a11y-on at ${width} by ${height}, Shift+Tab from the page's last control, the footer's, back up to the top of the page through the tab bar's five tabs, with the tab bar alone and with an action bar of 64 pixels planted in the dock: every control of the page the focus lands on is clear of the app bar and of the dock; with no room kept at the page's top, one is left under the app bar`, async ({ page, external }, testInfo) => {
       only(testInfo, ON, 'the dock comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [width], 'the app bar and the dock')
       test.setTimeout(120_000)
@@ -973,13 +973,13 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
         }
         // Since WS02 step 8 the dock comes after the main and before the footer, so a walk back from the Menu tab would
         // pass the main's controls alone; the walk starts from the page's last control, the footer's, so it passes every
-        // control of the footer and of the main, and the four tabs between them.
+        // control of the footer and of the main, and the five tabs between them.
         await lastControl(page).focus()
         const stops = await walkBack(page)
         const inPage = stops.filter((s) => s.part === 'page')
         seen[what] = stops.map((s) => `${s.part}: ${s.name} ${Math.round(s.box.top)} to ${Math.round(s.box.bottom)}`)
         expect(stops.at(-1)?.part, `${what}: the walk ends in the app bar`).toBe('bar')
-        expect(stops.filter((s) => s.part === 'dock').length, `${what}: the four tabs on the way`).toBe(4)
+        expect(stops.filter((s) => s.part === 'dock').length, `${what}: the five tabs on the way`).toBe(5)
         expect(inPage.length, `${what}: the page's controls`).toBeGreaterThan(20)
         for (const stop of inPage) {
           expect(!!stop.bar && overlap(stop.box, stop.bar), `${what}: ${stop.name} under the app bar`).toBe(false)
@@ -1045,14 +1045,14 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     await frames(page)
     const atMain = await scrolled()
     const tabs: string[] = []
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 5; n++) {
       await page.keyboard.press('Tab')
       const at = await stopNow(page)
       expect(at?.part, `Tab ${n + 1} from the main's last control`).toBe('dock')
       tabs.push(at!.name)
       expect(await scrolled(), `Tab onto ${at!.name}`).toBe(atMain)
     }
-    expect(tabs).toEqual(['a Tournaments', `a ${CHROME_NAMES.clubs}`, `a ${CHROME_NAMES.logIn}`, `button ${NEW_NAMES.menu}`])
+    expect(tabs).toEqual(['a Home', 'a Tournaments', `a ${CHROME_NAMES.clubs}`, 'a Scholastic', `button ${NEW_NAMES.menu}`])
     await testInfo.attach('tab-onto-the-bars.json', { body: JSON.stringify(record, null, 2), contentType: 'application/json' })
     expect(external).toEqual([])
   })
@@ -1084,7 +1084,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 and 320 by 844, signed in as a member whose membership has run out: the tab bar\'s third tab is My LCA, the account card says the membership has ended with Renew beside it over My LCA and My registrations, and Donate is the first row of the More card, two taps from the Menu tab once scrolled to; its dialog gives the focus back to the Menu tab as it closes', async ({ page, external, baseURL }, testInfo) => {
+  test('a11y-on at 390 and 320 by 844, signed in as a member whose membership has run out: the tab bar\'s fourth tab is My LCA, the account card says the membership has ended with Renew beside it over My LCA and My registrations, and Donate is the first row of the More card, two taps from the Menu tab once scrolled to; its dialog gives the focus back to the Menu tab as it closes', async ({ page, external, baseURL }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 320], 'the tab bar and the app bar\'s sheet for someone signed in')
     const visit = await signInAs(page, navPersona('expired-member'), baseURL!)
@@ -1093,7 +1093,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
       await page.goto('/clubs')
       await expect(siteHeader(page)).toBeVisible()
       await waitForMemberAnswers(visit)
-      await expect(tabBar(page).locator('a, button'), visit.notRead).toHaveText(['Tournaments', CHROME_NAMES.clubs, NEW_NAMES.myLca, NEW_NAMES.menu])
+      await expect(tabBar(page).locator('a, button'), visit.notRead).toHaveText(['Home', 'Tournaments', CHROME_NAMES.clubs, NEW_NAMES.myLca, NEW_NAMES.menu])
       const { sheet } = await openSheet(page)
       await expect(sheet.locator('[data-slot="menu-sheet-account"] .grid > a'), `${width}`).toHaveText([NEW_NAMES.myLca, 'My registrations'])
       await expect(sheet.locator('[data-slot="menu-sheet-membership"]'), `${width}`).toHaveText('Membership ended')

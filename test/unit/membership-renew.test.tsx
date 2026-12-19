@@ -263,51 +263,46 @@ afterEach(() => {
 })
 
 describe('the membership page for a visitor who is not signed in', () => {
-  it('is today\'s page: four cards, each with Join now into the guided path for its tier (joinPath on), no Most popular badge, and no choice to make', () => {
+  it('is the chooser (membershipChooser on): one group of four radios with Adult chosen and one Join as link into the guided path, no Join now cards, no Most popular badge', () => {
     renderPage({ user: false, who: null })
-    const joins = screen.getAllByRole('link', { name: 'Join now' })
-    expect(joins).toHaveLength(4)
-    expect(joins.map((link) => link.getAttribute('href'))).toEqual(TIERS.map((t) => `/join?tier=${t.id}`))
-    expect(screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)).toEqual(TIERS.map((t) => t.name))
-    for (const t of TIERS) expect(screen.getByRole('heading', { level: 3, name: t.name }).closest('li')!.textContent).toContain(`$${P[t.id]}per year`)
+    const radios = within(group()).getAllByRole('radio') as HTMLInputElement[]
+    expect(radios.map((r) => r.value)).toEqual(TIERS.map((t) => t.id))
+    expect(radios.filter((r) => r.checked)).toEqual([radios[0]])
+    expect(screen.queryAllByRole('link', { name: 'Join now' })).toEqual([])
+    const joins = screen.getAllByRole('link', { name: /^Join as / })
+    expect(joins).toHaveLength(1)
+    expect(joins[0].textContent).toBe(`Join as Adult, $${P.adult}`)
+    expect(joins[0].getAttribute('href')).toBe('/join?tier=adult&step=about')
+    for (const t of TIERS) expect(screen.getByTestId(`tier-${t.id}`).textContent).toContain(`$${P[t.id]}`)
     expect(screen.queryByText('Most popular')).toBeNull()
-    expect(screen.queryAllByRole('radio')).toEqual([])
-    expect(screen.queryByRole('group', { name: GROUP })).toBeNull()
-    expect(screen.queryAllByRole('button')).toEqual([])
     expect(screen.queryByText('Selected')).toBeNull()
   })
 
-  it('draws each of the four cards with the same words as before, Adult first and Family last under its Household label', () => {
+  it('draws each of the four tiers with the same words as before, Adult first and Family last under its Household label, as rows of one group and not cards with a button each', () => {
     renderPage({ user: false, who: null })
-    const cards = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.closest('li')!)
-    // Read from the page as it stood before the choice was added; the grades are written out now.
-    expect(cards.map((li) => li.textContent)).toEqual([
-      `LCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
-      `LCA Scholastic MembershipFor students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
-      `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
-      `HouseholdLCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin now`,
-    ])
-    // The cards are a plain list of four, not a form: no radio, no fieldset, no choice line, no checkout button.
-    expect(cards[0].parentElement!.tagName).toBe('UL')
-    expect(cards[0].parentElement!.children).toHaveLength(4)
-    expect(document.querySelector('fieldset')).toBeNull()
-    expect(document.querySelector('input')).toBeNull()
-    expect(document.body.textContent).not.toMatch(/Adult is chosen to start|Choose your membership|Selected/)
-    expect(document.body.textContent).not.toMatch(/(Join|Renew|Join or renew) as /)
-    // No card is marked with a gold ring: the page recommends none.
-    expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([false, false, false, false])
-    // Family alone takes the household look: its navy edge, apart from the tiers for one person.
-    expect(cards.map((li) => li.className.includes('border-brand-navy/30'))).toEqual([false, false, false, true])
-    // One primary button: Adult's Join now is gold, the other three are outlined.
-    const joins = cards.map((li) => li.querySelector('a[data-slot="button"]') as HTMLElement)
-    expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true, false, false, false])
+    const rows = TIERS.map((t) => screen.getByTestId(`tier-${t.id}`))
+    for (const row of rows) expect(row.parentElement).toBe(rows[0].parentElement)
+    expect(rows[0].textContent).toContain('LCA Adult Membership')
+    expect(rows[0].textContent).toContain('For players 18 and up.')
+    expect(rows[1].textContent).toContain('For students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.')
+    expect(rows[2].textContent).toContain('For members 65 and up. Full membership benefits at a reduced rate.')
+    expect(rows[3].textContent).toContain(`Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.`)
+    expect(rows[3].textContent).toContain('Household')
+    for (const [i, t] of TIERS.entries()) expect(rows[i].textContent, t.id).toContain(`$${P[t.id]}`)
+    // The rows are one choice, not a list of buttons: no link of their own in a row, and the one fieldset.
+    for (const row of rows) expect(within(row).queryByRole('link')).toBeNull()
+    expect(document.querySelectorAll('fieldset')).toHaveLength(1)
+    // The chosen row alone has the gold ring; Family alone takes the household look.
+    expect(rows.map((row) => row.className.includes('ring-lca-gold/30'))).toEqual([true, false, false, false])
+    expect(rows.map((row) => row.className.includes('border-brand-navy/30'))).toEqual([false, false, false, true])
+    // One primary button on the page: the gold Join as link.
+    expect(screen.getByRole('link', { name: /^Join as / }).className).toContain('bg-lca-gold')
   })
 
-  it('keeps the Adult card\'s Join now as the page\'s first Button, the one the accessibility baseline reads', () => {
+  it('keeps the Join as link as the only Button of the page body, the one the accessibility baseline reads', () => {
     renderPage({ user: false, who: null })
-    const first = document.querySelector('[data-slot="button"]')
-    expect(first).toBe(screen.getAllByRole('link', { name: 'Join now' })[0])
-    expect(first!.closest('li')!.textContent).toContain(ADULT.name)
+    const buttons = [...document.querySelectorAll('[data-slot="button"]')]
+    expect(buttons).toEqual([screen.getByRole('link', { name: /^Join as / })])
   })
 
   it('writes the grades as kindergarten through grade 12 and US Chess in full, with no dash anywhere on the page', () => {
@@ -1131,9 +1126,12 @@ describe('reading order and the choice line', () => {
 
   it('puts the Adult card first for a visitor who is not signed in too', () => {
     renderPage({ user: false, who: null })
-    const headings = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)
-    expect(headings).toEqual(TIERS.map((t) => t.name))
-    expect(screen.getAllByRole('link', { name: 'Join now' })[0].closest('li')!.textContent).toContain('LCA Adult Membership')
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    // The chooser draws the tiers as rows of one group, Adult first, and not as the headings of cards (membershipChooser on).
+    expect(headings).not.toContain(ADULT.name)
+    const rows = TIERS.map((t) => screen.getByTestId(`tier-${t.id}`))
+    expect(rows[0].textContent).toContain('LCA Adult Membership')
+    expect(within(group()).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(TIERS.map((t) => t.id))
   })
 
   it('names all four prices from the price list in the line above the cards, with Adult more than Scholastic and Senior', () => {
@@ -1156,7 +1154,8 @@ describe('the line "Already a member? Log in to renew" under How membership work
     const link = screen.getByRole('link', { name: 'Log in to renew' })
     expect(link.getAttribute('href')).toBe('/renew')
     expect(link.closest('p')!.textContent).toBe('Already a member? Log in to renew or manage your account.')
-    expect(screen.getAllByText(/^Already a member\?/)).toHaveLength(1)
+    // The chooser's own line ("Already a member? Renew") and this one under How membership works.
+    expect(screen.getAllByText(/^Already a member\?/)).toHaveLength(2)
   })
 
   const signedIn: Array<[string, ApiMember | null]> = [

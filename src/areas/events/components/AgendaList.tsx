@@ -99,7 +99,14 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 selected={isSelected}
                 rowKey={key}
                 className="border-b border-border last:border-b-0"
-              />
+              >
+                {/* The state in words under the line, as the list always said it: under the new look the dot with its words for an LCA event
+                    that is not over; in today's look the Open pill for an event whose registration is open. */}
+                {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && <StatusDot regStatus={t.registration_status} className="mt-1.5" />}
+                {t.is_lca === 1 && t.registration_status === 'open' && !FEATURES.newLook && (
+                  <span className="mt-1.5 inline-block rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open">Open</span>
+                )}
+              </EventRow>
             ) : (
             <button
               type="button"

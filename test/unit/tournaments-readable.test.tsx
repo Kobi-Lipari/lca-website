@@ -113,7 +113,7 @@ describe('the preview', () => {
 describe('the calendar', () => {
   it('draws 44 pixel days that say, in words, whether an LCA event is on them', () => {
     const rows = [lca(), partner({ start_date: '2026-10-30' })]
-    const { container } = render(<CalendarView rows={rows} today="2026-10-08" selectedKey={null} onSelect={() => {}} />)
+    const { container } = render(<MemoryRouter><CalendarView rows={rows} today="2026-10-08" selectedKey={null} onSelect={() => {}} /></MemoryRouter>)
     const day = (d: string) => container.querySelector(`[data-day="${d}"]`) as HTMLElement
     expect(day('2026-10-24').className).toContain('size-11')
     expect(day('2026-10-24').getAttribute('aria-label')).toBe('Sat, Oct 24, 1 tournament, with an LCA event')

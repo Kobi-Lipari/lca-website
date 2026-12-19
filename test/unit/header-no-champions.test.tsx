@@ -64,8 +64,8 @@ afterEach(() => {
 })
 
 describe('headerNoChampions', () => {
-  it('ships off', () => {
-    expect(DECLARED_SWITCHES.headerNoChampions).toBe(false)
+  it('ships on', () => {
+    expect(DECLARED_SWITCHES.headerNoChampions).toBe(true)
   })
 
   it('off, the bar lists Champions after News', () => {
