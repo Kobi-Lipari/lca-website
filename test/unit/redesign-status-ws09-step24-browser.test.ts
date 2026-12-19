@@ -155,7 +155,7 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the new club page in the browser', (
     const third = bullet(block, '- **The third build.**')
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs`)
+    expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs,clubsStickyMap,clubsListFirst`)
     expect(third).toContain(`\`${A11Y_CLUBS_VARIANT.name}\``)
     expect(third).toContain(`\`${A11Y_CLUBS_VARIANT.dist}\``)
     expect(third).toContain(`port ${A11Y_CLUBS_VARIANT.port} with inspector port ${A11Y_CLUBS_VARIANT.inspectorPort}`)

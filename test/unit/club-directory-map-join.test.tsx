@@ -96,6 +96,9 @@ describe('the focus, as marks join and split', () => {
     moved(5000)
     act(() => pin(map, 'c-bossier')!.focus())
     fireEvent.click(pin(map, 'c-bossier')!)
+    // With clubsStickyMap on, a pin's press puts the focus on its card's link; this case follows the focus a pin holds, so the pin takes it back.
+    expect(focused()).toBe('A')
+    act(() => pin(map, 'c-bossier')!.focus())
     moved(100)
     expect(pin(map, 'c-bossier')!.getAttribute('aria-pressed')).toBe('true')
     expect(focused()).toBe('c-bossier')

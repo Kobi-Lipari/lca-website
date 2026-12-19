@@ -295,7 +295,7 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the map, the deviations, t
     // What the sentence says is what the builds spec holds.
     const spec = read('test/a11y/builds.spec.ts')
     expect(spec).toContain('import { A11Y_CLUBS_VARIANT, A11Y_VARIANTS, ROOT } from \'./global-setup\'')
-    expect(spec).toContain('const CLUBS_SWITCHES_ON = [...SWITCHES_ON, \'newClubs\']')
+    expect(spec).toContain('const CLUBS_SWITCHES_ON = [...SWITCHES_ON, \'newClubs\', \'clubsStickyMap\', \'clubsListFirst\']')
   })
 })
 

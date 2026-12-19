@@ -14,7 +14,7 @@
 //   line of the main's or the footer's words or one of their controls, and
 //   the footer's last line ends where the dock begins, the room under it the
 //   footer's own padding since WS02 step 8; Tab through the long page, the
-//   tab bar's four tabs right after the main and the footer after them,
+//   tab bar's five tabs right after the main and the footer after them,
 //   leaves no control the focus lands on under the dock or the sticky bar;
 //   from 768 pixels up there is no dock, no tab bar and no place for a bar.
 // - Where it hides: on the three pages that hide the tab bar, each also in
@@ -98,7 +98,8 @@ const frames = (page: Page) =>
  * read only by checks marked as the new chrome's, since Menu is a name only
  * the new chrome gives.
  */
-const tabWords = () => ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, NEW_NAMES.menu]
+// With tabBarHome on the bar has five tabs; Log in is the top button of the Menu sheet, and Scholastic stands where My LCA stands once signed in.
+const tabWords = () => ['Home', 'Tournaments', CHROME_NAMES.clubs, 'Scholastic', NEW_NAMES.menu]
 
 // ── The pages ──────────────────────────────────────────────────────────────
 
@@ -379,16 +380,16 @@ test.describe('the dock\'s room on the page with the chrome on (WS02 step 7)', (
           const inPage = stops.filter((s) => s.part === 'page')
           seen[what] = stops.map((s) => `${s.part}: ${s.name} ${Math.round(s.box.top)} to ${Math.round(s.box.bottom)}`)
           expect(inPage.length, `${what}: the page's controls`).toBeGreaterThan(20)
-          // The footer's last control is the walk's last stop, and the tab bar's four tabs come right after the main's
+          // The footer's last control is the walk's last stop, and the tab bar's five tabs come right after the main's
           // controls, before the footer's (WS02 step 8).
           expect(stops.at(-1)?.part, `${what}: the last stop`).toBe('page')
           expect(stops.at(-1)?.inFooter, `${what}: the last stop the footer's`).toBe(true)
           const inDock = stops.flatMap((s, i) => (s.part === 'dock' ? [i] : []))
-          expect(inDock.length, `${what}: the tab bar's tabs`).toBe(drawn ? 4 : 0)
+          expect(inDock.length, `${what}: the tab bar's tabs`).toBe(drawn ? 5 : 0)
           if (drawn) {
             const firstInFooter = stops.findIndex((s) => s.inFooter)
-            expect(inDock, `${what}: the four tabs, one after another`).toEqual([inDock[0], inDock[0] + 1, inDock[0] + 2, inDock[0] + 3])
-            expect(inDock[3] + 1, `${what}: the footer right after the tabs`).toBe(firstInFooter)
+            expect(inDock, `${what}: the five tabs, one after another`).toEqual([inDock[0], inDock[0] + 1, inDock[0] + 2, inDock[0] + 3, inDock[0] + 4])
+            expect(inDock[4] + 1, `${what}: the footer right after the tabs`).toBe(firstInFooter)
             expect(stops.slice(0, inDock[0]).some((s) => s.inFooter), `${what}: no footer control before the tabs`).toBe(false)
           }
           for (const stop of inPage) {
@@ -793,8 +794,8 @@ test.describe('the tab bar\'s colours and rings with the chrome on (WS02 step 7)
         await page.emulateMedia({ colorScheme: scheme })
         await openPage(page, '/')
         const tabs = tabBar(page).locator('a, button')
-        await expect(tabs).toHaveCount(4)
-        for (let i = 0; i < 4; i++) {
+        await expect(tabs).toHaveCount(5)
+        for (let i = 0; i < 5; i++) {
           const tab = tabs.nth(i)
           await keyboardFocus(page, tab)
           const r = await tab.evaluate((el, site) => {

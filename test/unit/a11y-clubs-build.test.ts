@@ -44,10 +44,10 @@ describe('the three builds', () => {
     expect(A11Y_ALL_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off', 'a11y-clubs', 'a11y-email', 'a11y-home', 'a11y-seal', 'a11y-seal-event', 'a11y-scholastic', 'a11y-tournaments', 'a11y-news', 'a11y-live', 'a11y-follows', 'a11y-membership', 'a11y-masthead', 'a11y-navy'])
   })
 
-  it('the clubs build is the a11y-on build\'s switches and newClubs, nothing else', () => {
+  it('the clubs build is the a11y-on build\'s switches, newClubs and the two clubs switches that ship on (named so its specs read them on), nothing else', () => {
     const on = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')!
-    expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs`)
-    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(13) // 12 until the a11y-on build took orgNews
+    expect(A11Y_CLUBS_VARIANT.flags).toBe(`${on.flags},newClubs,clubsStickyMap,clubsListFirst`)
+    expect(A11Y_CLUBS_VARIANT.flags.split(',')).toHaveLength(15) // 13 until the clubs build named clubsStickyMap and clubsListFirst, 12 until the a11y-on build took orgNews
   })
 
   it('has its own folder, port, inspector port and database, inside the setup\'s folder, and runs from its copy of functions/', () => {

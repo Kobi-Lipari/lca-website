@@ -145,7 +145,7 @@
 //   champions, Scholastic and Contact each name one page, in the same words
 //   wherever the header, the sheet, the tab bar and the footer draw a link to
 //   it. AC13 at 390 by 844 on /, /tournaments and /about from a fresh load:
-//   Tab reaches "Skip to content" first, the tab bar's four tabs right after
+//   Tab reaches "Skip to content" first, the tab bar's five tabs right after
 //   the main's last control, then the footer's Join LCA and Donate, its four
 //   fold buttons, every one closed, and the three Appearance buttons; Enter opens each closed fold and Tab
 //   reaches each of its links, so every link of the footer is reached by
@@ -2855,7 +2855,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
  * marked as the new chrome's, since Menu is a name only the new chrome
  * gives.
  */
-const tabWords = () => ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, NEW_NAMES.menu] as const
+// With tabBarHome on the bar has five tabs; Log in is the top button of the Menu sheet.
+const tabWords = () => ['Home', 'Tournaments', CHROME_NAMES.clubs, 'Scholastic', NEW_NAMES.menu] as const
 
 /** The Menu tab as the page holds it, read through the helper's selector, since the open sheet hides it from assistive technology. */
 const tabState = (page: Page) =>
@@ -2889,8 +2890,8 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
         await openQuiet(page, '/')
         await expect(tabBar(page)).toHaveCount(1)
         await expect(tabBar(page).locator('a, button')).toHaveText([...tabWords()])
-        // On the home page no tab is the page's own.
-        expect(await tabState(page), `${scheme}: shut`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: [] })
+        // On the home page the Home tab is the page's own (tabBarHome).
+        expect(await tabState(page), `${scheme}: shut`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: ['Home'] })
         await expect(menuTab(page)).toHaveAttribute('aria-haspopup', 'dialog')
         const tab = menuTab(page)
         const sheet = menuSheet(page)
@@ -2920,7 +2921,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
           else await pressAt(page, tab)
           await expect(sheet, `${scheme}, ${way}`).toHaveCount(0)
           await expect(tab, `${scheme}, ${way}: the focus back on the Menu tab`).toBeFocused()
-          expect(await tabState(page), `${scheme}, ${way}: shut again`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: [] })
+          expect(await tabState(page), `${scheme}, ${way}: shut again`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: ['Home'] })
           await expect(page.getByRole('dialog')).toHaveCount(0)
         }
         seen[scheme] = await tabState(page)
@@ -2959,24 +2960,26 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 by 844, signed out: AC16, Log in on the tab bar on /tournaments?when=weekend#list hands /login that whole address, path, query and hash, and on /forgot-password no page of its own, never the password page', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844, signed out: AC16, Log in in the Menu sheet (the tab bar has no Log in tab with tabBarHome on) on /tournaments?when=weekend#list hands /login that whole address, path, query and hash, and on /forgot-password no page of its own, never the password page', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
-    onlyNew(testInfo, 'header', [390], 'the tab bar\'s Log in')
+    onlyNew(testInfo, 'header', [390], 'the Menu sheet\'s Log in')
     // The router keeps a location's state in the page's history entry, under usr.
     const handed = () => page.evaluate(() => ((window.history.state as { usr?: unknown } | null)?.usr ?? null))
-    const logIn = () => tabBar(page).getByRole('link', { name: CHROME_NAMES.logIn, exact: true })
+    /** Opens the Menu sheet from the Menu tab, and gives its Log in. */
+    const logIn = async () => (await openSheet(page)).sheet.getByRole('link', { name: CHROME_NAMES.logIn, exact: true })
     const address = '/tournaments?when=weekend#list'
     await page.setViewportSize({ width: 390, height: 844 })
     await openHeader(page, address)
-    await expect(logIn()).toHaveAttribute('href', '/login')
-    await pressAt(page, logIn())
+    const first = await logIn()
+    await expect(first).toHaveAttribute('href', '/login')
+    await pressAt(page, first)
     await expect(page).toHaveURL(/\/login$/)
     expect(await handed()).toEqual({ from: address })
-    // On /login the Log in tab is the current tab.
-    await expect(logIn()).toHaveAttribute('aria-current', 'page')
+    // On /login no tab is the current one: Log in is in the sheet, not in the bar.
+    await expect(tabBar(page).locator('[aria-current="page"]')).toHaveCount(0)
     // On a password page reached on its own, the tab hands /login no page, so signing in never brings the person back to a password form.
     await openHeader(page, '/forgot-password')
-    await pressAt(page, logIn())
+    await pressAt(page, await logIn())
     await expect(page).toHaveURL(/\/login$/)
     expect(((await handed()) as { from?: unknown } | null)?.from).toBeUndefined()
     expect(external).toEqual([])
@@ -3246,7 +3249,7 @@ async function walkFromTop(page: Page): Promise<WalkStop[]> {
 }
 
 /** A tab of the tab bar as the focus names it, by its place: the first three are links, and the Menu tab a button. */
-const asTabStop = (words: string, i: number) => `${i < 3 ? 'a' : 'button'} ${words}`
+const asTabStop = (words: string, i: number) => `${i < 4 ? 'a' : 'button'} ${words}`
 
 /** The footer's mark, the rook mark of the header, in its brand block. */
 const footerMark = (page: Page) => siteFooter(page).locator(`${SITE.footerBrand} ${SITE.mark}`)
@@ -3407,14 +3410,14 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
-    // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
-    // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
+    // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws one, to Scholastic
+    // (tabBarHome), and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
     // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State champions is
     // the footer's and the sheet's, which has its own row after News, the More menu leaving it to Governance's tabs
     // (decisions 123 and 125, and the sheet's row since the phone Menu sheet took the build spec's rows).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
-      'the tab bar at 390': [0, 0, 0],
+      'the tab bar at 390': [0, 1, 0],
       'the sheet at 390, at its top': [1, 1, 1],
       'the footer at 1280': [1, 1, 1],
       'the header at 1280, its About menu open': [0, 1, 1],
@@ -3432,7 +3435,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
   })
 
   for (const route of ['/', '/tournaments', '/about']) {
-    test(`a11y-on at 390 by 844, ${route} from a fresh load: AC13, Tab reaches "${SKIP}" first, the tab bar's four tabs right after the main's last control, then the footer's Join LCA, Donate, its four fold buttons, every one closed, and the three Appearance buttons; Enter opens each closed fold and Tab reaches each of its links, every control of the footer reached by keyboard and none under the dock`, async ({ page, external }, testInfo) => {
+    test(`a11y-on at 390 by 844, ${route} from a fresh load: AC13, Tab reaches "${SKIP}" first, the tab bar's five tabs right after the main's last control, then the footer's Join LCA, Donate, its four fold buttons, every one closed, and the three Appearance buttons; Enter opens each closed fold and Tab reaches each of its links, every control of the footer reached by keyboard and none under the dock`, async ({ page, external }, testInfo) => {
       only(testInfo, ON, 'the new footer and the tab bar come with the chrome, on a11y-on')
       onlyNew(testInfo, 'footer', [390], 'the new footer\'s fold')
       onlyNew(testInfo, 'header', [390], 'the app bar beside the tab bar')
@@ -3443,13 +3446,13 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       const at = (i: number) => `${route}, stop ${i + 1}: ${stops[i]?.name}`
       expect([stops[0]?.part, stops[0]?.name], 'the first stop').toEqual(['skip', `a ${SKIP}`])
       const inDock = stops.flatMap((s, i) => (s.part === 'dock' ? [i] : []))
-      expect(inDock.length, `${route}: the tab bar's tabs`).toBe(4)
+      expect(inDock.length, `${route}: the tab bar's tabs`).toBe(5)
       const first = inDock[0]
-      expect(inDock, `${route}: the four tabs, one after another`).toEqual([first, first + 1, first + 2, first + 3])
-      expect(stops.slice(first, first + 4).map((s) => s.name)).toEqual(tabWords().map(asTabStop))
+      expect(inDock, `${route}: the five tabs, one after another`).toEqual([first, first + 1, first + 2, first + 3, first + 4])
+      expect(stops.slice(first, first + 5).map((s) => s.name)).toEqual(tabWords().map(asTabStop))
       expect(stops[first - 1]?.part, `${at(first - 1)}, the stop before the tabs, the main's last control`).toBe('main')
       expect(stops.slice(0, first).filter((s) => s.part === 'footer').map((s) => s.name), `${route}: no stop of the footer before the tabs`).toEqual([])
-      const inFooter = stops.slice(first + 4)
+      const inFooter = stops.slice(first + 5)
       expect(inFooter.map((s) => s.part), `${route}: the footer's stops, right after the tabs, to the walk's end`).toEqual(inFooter.map(() => 'footer'))
       expect(inFooter.map((s) => [s.name, s.expanded]), `${route}: the footer's stops`).toEqual(FOLDED_ORDER)
       // Each fold button names its list.
@@ -3877,8 +3880,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await expect(page).toHaveURL(/\/clubs#map$/)
       await expect.poll(async () => (await mapAt())?.gap, `${width}: the map back under the header`).toBe(80)
       seen[`${width}, Club map pressed`] = await mapAt()
-      // /clubs alone stays at the top.
-      await openDrawn(page, '/clubs', [standIn])
+      // /clubs alone stays at the top. On a phone it opens on the list (clubsListFirst), with the map a chip away, so the list is what is waited for.
+      await openDrawn(page, '/clubs', [width < 640 ? page.locator('main').getByRole('list', { name: /^Clubs, / }) : standIn])
       await frames(page)
       await page.waitForTimeout(300)
       expect(await page.evaluate(() => window.scrollY), `${width}: /clubs alone`).toBe(0)
@@ -3900,7 +3903,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 by 844 on /: Tab from the main\'s last control reaches the tab bar\'s four tabs and then the footer\'s first control, Join LCA, and Shift+Tab goes back the same way', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 on /: Tab from the main\'s last control reaches the tab bar\'s five tabs and then the footer\'s first control, Join LCA, and Shift+Tab goes back the same way', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the dock and the new footer come with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390], 'the new footer after the dock')
     onlyNew(testInfo, 'header', [390], 'the app bar beside the tab bar')
@@ -3915,17 +3918,17 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     await keyboardFocus(page, page.locator('[data-fx-last]'))
     const last = await focused(page)
     const forward: string[] = []
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab')
       forward.push(await focused(page))
     }
-    expect(forward, 'the four tabs, then the footer\'s first control').toEqual([...tabWords().map(asTabStop), stopName(...FOOTER_BRAND[0])])
+    expect(forward, 'the five tabs, then the footer\'s first control').toEqual([...tabWords().map(asTabStop), stopName(...FOOTER_BRAND[0])])
     const back: string[] = []
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Shift+Tab')
       back.push(await focused(page))
     }
-    expect(back, 'back through the four tabs to the main\'s last control').toEqual([...tabWords().map(asTabStop).reverse(), last])
+    expect(back, 'back through the five tabs to the main\'s last control').toEqual([...tabWords().map(asTabStop).reverse(), last])
     expect(external).toEqual([])
   })
 
@@ -3955,7 +3958,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     await expect(menuControl(page)).toHaveAttribute('data-slot', 'menu-button')
     // The letter case: the router matches /Clubs and /SCHOLASTIC as /clubs and /scholastic, and so do the marks.
     await page.setViewportSize({ width: 390, height: 844 })
-    const phone = [['/clubs', 'clubs', null], ['/Clubs', 'clubs', null], ['/scholastic', 'menu', 'Scholastic'], ['/SCHOLASTIC', 'menu', 'Scholastic']] as const
+    // Scholastic has a tab of its own for a visitor who is signed out (tabBarHome), so the app bar names no section there.
+    const phone = [['/clubs', 'clubs', null], ['/Clubs', 'clubs', null], ['/scholastic', 'scholastic', null], ['/SCHOLASTIC', 'scholastic', null], ['/news', 'menu', 'News'], ['/NEWS', 'menu', 'News']] as const
     for (const [route, tab, section] of phone) {
       await openHeader(page, route)
       const current = tabBar(page).locator('[aria-current="page"]')

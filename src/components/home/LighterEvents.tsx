@@ -107,9 +107,9 @@ export function LighterEvents({ events, clubs, loading, failed = false, now, her
   return (
     <section aria-labelledby="events-heading" className="px-[18px] py-7 min-[601px]:px-7 min-[601px]:py-[34px] min-[1100px]:px-10 min-[1100px]:py-11">
       <div className="mx-auto max-w-[1120px]">
-        <div className="grid items-start gap-8 min-[1100px]:grid-cols-[2.2fr_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 min-[1100px]:grid-cols-[2.2fr_1fr]">
           <div className="min-w-0">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
               <h2 id="events-heading" className={cn(HOME_HEADING, LIGHTER_H2, 'text-ink')}>{heading}</h2>
               <Link to={tournaments} className="inline-flex min-h-11 items-center text-sm font-semibold whitespace-nowrap text-gold-ink hover:underline">See all tournaments <span aria-hidden="true">&nbsp;→</span></Link>
             </div>

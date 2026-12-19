@@ -58,7 +58,7 @@ describe('pageHeaderPhotos', () => {
         expect(c.querySelector('[data-slot="header-photo-shade"]')).toBeNull()
         expect(c.querySelector('section')!.className).toBe('border-b-[3px] border-lca-gold bg-brand-navy text-white')
         expect(c.querySelector('p.max-w-xl')!.getAttribute('style')).toBeNull()
-        expect(c.querySelector('p.max-w-xl')!.className).toBe(seal ? 'col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2' : 'mt-2 max-w-xl text-sm leading-relaxed text-white/60')
+        expect(c.querySelector('p.max-w-xl')!.className).toBe(seal ? 'col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:mt-2 line-clamp-1 sm:line-clamp-none' : 'mt-2 max-w-xl text-sm leading-relaxed text-white/60')
       })
 
       it('on, draws a header that names no page exactly as it was', () => {

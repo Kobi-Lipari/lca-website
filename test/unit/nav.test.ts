@@ -396,31 +396,39 @@ describe('sections, the header and the sheet', () => {
 })
 
 describe('the phone\'s tabs', () => {
-  it('makes the first two tabs the Tournaments and Clubs entries themselves, the first reading "Tournaments"', () => {
+  it('makes the Home tab the front page and the next two the Tournaments and Clubs entries themselves, the second reading "Tournaments"', () => {
     for (const signedIn of [false, true]) {
       const tabs = navTabs(signedIn)
-      expect(tabs.map((t) => t.id)).toEqual(['tournaments', 'clubs', 'account', 'menu'])
-      expect(tabs.slice(0, 2).map((t) => t.entry)).toEqual(headerSections().slice(0, 2))
-      expect(navLabel(tabs[0].entry)).toBe('Tournaments')
-      expect(navEntry(tabs[0].entry).href).toBe('/tournaments')
-      expect(navEntry(tabs[1].entry).href).toBe('/clubs')
-      expect(tabs.map((t) => t.icon)).toEqual(['trophy', 'users', 'user', 'menu'])
+      expect(tabs.map((t) => t.id)).toEqual(['home', 'tournaments', 'clubs', signedIn ? 'account' : 'scholastic', 'menu'])
+      expect(tabs.slice(1, 3).map((t) => t.entry)).toEqual(headerSections().slice(0, 2))
+      expect(navLabel(tabs[0].entry)).toBe('Home')
+      expect(navEntry(tabs[0].entry).href).toBe('/')
+      expect(navLabel(tabs[1].entry)).toBe('Tournaments')
+      expect(navEntry(tabs[1].entry).href).toBe('/tournaments')
+      expect(navEntry(tabs[2].entry).href).toBe('/clubs')
+      expect(tabs.map((t) => t.icon)).toEqual(['house', 'trophy', 'users', signedIn ? 'user' : 'graduation-cap', 'menu'])
     }
-    expect(navTabs(false)[2].entry).toBe('logIn')
-    expect(navTabs(true)[2].entry).toBe('myLca')
+    expect(navTabs(false)[3].entry).toBe('scholastic')
+    expect(navTabs(true)[3].entry).toBe('myLca')
+    // Log in is no tab: it is the top button of the Menu sheet.
+    for (const signedIn of [false, true]) expect(navTabs(signedIn).map((t) => t.entry)).not.toContain('logIn')
     // Menu keeps its word while the sheet is open (decision 118): the sheet's own close control is the one Close.
-    expect(navTabs(false)[3]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
+    expect(navTabs(false)[4]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
   })
 
-  it('marks the tab of the section a page is in, the third tab on Log in and My LCA, and Menu for the sections in the sheet', () => {
+  it('marks the tab of the section a page is in: Home on the front page, Scholastic on its pages for someone signed out, My LCA on /dashboard for someone signed in, no tab on /login, and Menu for the sections in the sheet', () => {
     const CURRENT: Array<[string, string | null]> = [
       ['/tournaments', 'tournaments'], ['/tournaments/fx-t-open', 'tournaments'], ['/scanner', 'tournaments'],
       ['/clubs', 'clubs'], ['/clubs/fx-club-north', 'clubs'],
-      ['/login', 'account'], ['/dashboard', 'account'],
-      ['/scholastic', 'menu'], ['/news', 'menu'], ['/membership', 'menu'], ['/about', 'menu'], ['/governance/board', 'menu'], ['/contact', 'menu'],
-      ['/', null], ['/support', null], ['/search', null], ['/workspace', null], ['/admin', null],
+      ['/login', null], ['/dashboard', null],
+      ['/scholastic', 'scholastic'], ['/news', 'menu'], ['/membership', 'menu'], ['/about', 'menu'], ['/governance/board', 'menu'], ['/contact', 'menu'],
+      ['/', 'home'], ['/support', null], ['/search', null], ['/workspace', null], ['/admin', null],
     ]
     for (const [pathname, tab] of CURRENT) expect(currentTab(pathname), pathname).toBe(tab)
+    // Signed in there is no Scholastic tab, so its pages are Menu's, and /dashboard is My LCA's.
+    expect(currentTab('/scholastic', true)).toBe('menu')
+    expect(currentTab('/dashboard', true)).toBe('account')
+    expect(currentTab('/login', true)).toBeNull()
   })
 
   it('reads a path in any letter case as the router does, so /Clubs and /SCHOLASTIC are the pages /clubs and /scholastic are (WS02 step 8)', () => {
@@ -432,11 +440,11 @@ describe('the phone\'s tabs', () => {
     expect(pathIsUnder('/', '/clubs')).toBe(false)
     const CAPITALS: Array<[string, string | null, string | null]> = [
       ['/Clubs', 'clubs', 'clubs'],
-      ['/SCHOLASTIC', 'scholastic', 'menu'],
+      ['/SCHOLASTIC', 'scholastic', 'scholastic'],
       ['/Tournaments/Fx-T-Open', 'tournaments', 'tournaments'],
       ['/Governance/Minutes', 'about', 'menu'],
-      ['/LOGIN', null, 'account'],
-      ['/Dashboard', null, 'account'],
+      ['/LOGIN', null, null],
+      ['/Dashboard', null, null],
       ['/Support', null, null],
     ]
     for (const [pathname, section, tab] of CAPITALS) {
@@ -445,7 +453,9 @@ describe('the phone\'s tabs', () => {
       // The same answer as the path in small letters.
       expect(sectionFor(pathname)).toBe(sectionFor(pathname.toLowerCase()))
       expect(currentTab(pathname)).toBe(currentTab(pathname.toLowerCase()))
+      expect(currentTab(pathname, true)).toBe(currentTab(pathname.toLowerCase(), true))
     }
+    expect(currentTab('/Dashboard', true)).toBe('account')
   })
 })
 

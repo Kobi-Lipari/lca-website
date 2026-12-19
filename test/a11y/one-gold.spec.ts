@@ -22,9 +22,10 @@ import { DEFAULT_BUILDS, PAGES, SIZES, goldButtons } from './public-pages'
  * commit to, or a page waiting on a work list entry. docs/style/buttons.md says the same.
  */
 const SEVERAL: Readonly<Record<string, { readonly most: number; readonly why: string }>> = {
-  // A list of events: each Register commits to a different event, and the banner above repeats the next one.
-  // The one event row (work list W21, switch eventRow) will give each LCA event one gold action and each partner event an outline one.
-  '/tournaments': { most: 2, why: 'a list of events: the next event\'s banner and its row each carry Register' },
+  // A list of events: each LCA row carries its own Register (or Details once registration is not open), which commits to a different
+  // event; the banner above repeats the next one and the preview beside the list has its own. The one event row (work list W24,
+  // switch eventRow, on) gives each LCA event one gold action and each partner event an outline one, so a list shows one for each LCA row.
+  '/tournaments': { most: 5, why: 'a list of events: each LCA row has its own gold action, the next event\'s banner and the preview repeat one' },
 }
 
 test.use({ colorScheme: 'light', reducedMotion: 'reduce' })
