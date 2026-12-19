@@ -154,7 +154,8 @@ export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant |
 export const A11Y_CLUBS_VARIANT: A11yClubsVariant = {
   name: 'a11y-clubs',
   dist: 'dist-a11y-clubs',
-  flags: `${a11yOnFlags()},newClubs`,
+  // The two clubs switches that ship on are named too, so the specs that read the build's own list know the page draws them (test/a11y/listFirst.ts).
+  flags: `${a11yOnFlags()},newClubs,clubsStickyMap,clubsListFirst`,
   port: 8803,
   inspectorPort: 9233,
   persist: `${A11Y_PERSIST}/clubs`,
@@ -397,7 +398,8 @@ export interface A11yNavyVariant extends Omit<A11yVariant, 'name'> {
 export const A11Y_NAVY_VARIANT: A11yNavyVariant = {
   name: 'a11y-navy',
   dist: 'dist-a11y-navy',
-  flags: `${a11yOnFlags()},navyFamily,tabBarHome`,
+  // headerNoChampions ships on, and is named so the navy header's specs read the bar without a champions link (navy-header-no-champions.spec.ts).
+  flags: `${a11yOnFlags()},navyFamily,tabBarHome,headerNoChampions`,
   port: 8831,
   inspectorPort: 9261,
   persist: `${A11Y_PERSIST}/navy`,

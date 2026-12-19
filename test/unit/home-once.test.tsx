@@ -34,7 +34,8 @@ import { DECLARED_SWITCHES, homeOnceOn, homeV2Parts, type Features } from '@/lib
 import { selectHomeHero } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 
-const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false, homeLighter: false, navyFamily: false, heroPhoto: false } as Features
+// homeOnce is held off here as the base: each case names it when it wants it on (it ships on, with eventRow and membershipChooser).
+const REAL_OFF = { ...DECLARED_SWITCHES, homeV2: false, homeLighter: false, homeOnce: false, navyFamily: false, heroPhoto: false } as Features
 const EV = (id: string, start: string, over: Record<string, unknown> = {}): UnifiedTournament => ({ id, name: `Fixture open ${id}`, source: 'lca', start_date: start, end_date: start, city: 'New Orleans', state: 'LA', status: 'open', registration_open: 1, ...over }) as unknown as UnifiedTournament
 // The clock is Monday noon, December 14, 2026 in Louisiana. The weekend is December 18 to 20.
 const NOW = new Date('2026-12-14T18:00:00Z').getTime()
@@ -54,8 +55,8 @@ function setSwitches(over: Partial<Record<keyof Features, boolean>>) {
   for (const k of Object.keys(state.features)) state.features[k] = (REAL_OFF as Record<string, boolean>)[k]
   Object.assign(state.features, homeV2Parts({ ...REAL_OFF, ...over } as Features))
 }
-/** The names of the list's rows: the third level headings that are not the side card's title. */
-const rowNames = (section: HTMLElement) => within(section).getAllByRole('heading', { level: 3 }).filter((h) => !h.closest('[role="group"]')).map((h) => h.textContent)
+/** The names of the list's rows: the shared event row's name (eventRow is on), outside the side card. */
+const rowNames = (section: HTMLElement) => [...section.querySelectorAll('[data-slot="event-row"]')].filter((row) => !row.closest('[role="group"]')).map((row) => row.querySelector('span.leading-snug')?.textContent)
 const draw = () => render(<AuthContext.Provider value={auth}><MemoryRouter><NewHome /></MemoryRouter></AuthContext.Provider>)
 
 beforeEach(() => {
@@ -70,8 +71,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 describe('homeOnce, the switch', () => {
-  it('is declared off, and changes nothing unless the lighter homepage is on as well', () => {
-    expect(DECLARED_SWITCHES.homeOnce).toBe(false)
+  it('is declared on, and changes nothing unless the lighter homepage is on as well', () => {
+    expect(DECLARED_SWITCHES.homeOnce).toBe(true)
     const on = { ...DECLARED_SWITCHES, homeOnce: true, homeLighter: true, homeV2: true, newLook: true }
     expect(homeOnceOn(on)).toBe(true)
     expect(homeOnceOn({ ...on, homeOnce: false })).toBe(false)
@@ -135,6 +136,7 @@ describe('homeOnce, the page', () => {
     expect(button.compareDocumentPosition(same) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The list leaves out the hero event and those rows.
     const section = screen.getByRole('heading', { name: ONCE_WORDS.afterThat }).closest('section') as HTMLElement
+    await waitFor(() => expect(rowNames(section).length).toBeGreaterThan(0))
     const names = rowNames(section)
     expect(names).toEqual(['January Meet', 'Late January Meet', 'February Meet', 'Later February Meet'])
     expect(screen.queryByRole('heading', { name: ONCE_WORDS.comingUp })).toBeNull()
@@ -152,6 +154,14 @@ describe('homeOnce, the page', () => {
     expect(within(finders[0]).getByRole('button', { name: 'Find clubs' })).toBeTruthy()
     expect(screen.queryByText('Find a club near you')).toBeNull()
     expect(screen.queryByText(/Next tournament:/)).toBeNull()
+  })
+
+  it('on: the events grid holds one column that may shrink under 1100 px, so the finder in the weekend card never makes the page wider than a 320 px phone', async () => {
+    setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
+    const { container } = draw()
+    await waitFor(() => expect(screen.getByRole('group', { name: 'This weekend' })).toBeTruthy())
+    const grid = (container.querySelector('section[aria-labelledby="events-heading"] .grid') as HTMLElement)
+    expect(grid.className).toContain('grid-cols-[minmax(0,1fr)]')
   })
 
   it('on: the chip reads "Clubs near me"', async () => {

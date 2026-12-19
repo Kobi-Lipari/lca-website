@@ -641,7 +641,7 @@ describe('the one sheet as the window widens straight into the desktop form', ()
 // ── The tab bar's parts ────────────────────────────────────────────────────
 
 describe('the account tab as the sign-in answer arrives', () => {
-  it('reads Log in while the answer is on its way, My LCA, a link to /dashboard that hands nothing on, once it says the person is signed in, and Log in again once they are signed out', () => {
+  it('reads Scholastic while the answer is on its way, My LCA, a link to /dashboard that hands nothing on, once it says the person is signed in, and Scholastic again once they are signed out', () => {
     const tree = (auth: AuthContextValue) => (
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={['/clubs']}>
@@ -655,22 +655,21 @@ describe('the account tab as the sign-in answer arrives', () => {
       </AuthContext.Provider>
     )
     const view = render(tree(visitor(true, true)))
-    expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'Log in', 'Menu'])
+    expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])
     view.rerender(tree(visitor(true)))
-    expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'My LCA', 'Menu'])
-    const account = tabs()[2]
+    expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'My LCA', 'Menu'])
+    const account = tabs()[3]
     expect(account.getAttribute('href')).toBe('/dashboard')
-    // The same icon in the same place either way.
     expect(account.querySelector('svg')!.getAttribute('class')).toContain('lucide-user')
     view.rerender(tree(visitor(false)))
-    expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'Log in', 'Menu'])
-    expect(tabs()[2].getAttribute('href')).toBe('/login')
+    expect(tabs().map(nameOf)).toEqual(['Home', 'Tournaments', 'Clubs', 'Scholastic', 'Menu'])
+    expect(tabs()[3].getAttribute('href')).toBe('/scholastic')
   })
 })
 
 describe('the tab bar\'s icons', () => {
   it('draws for each tab the lucide icon its name in src/lib/nav.ts stands for, one each, hidden from screen readers, signed out and signed in', () => {
-    const icons = { trophy: 'lucide-trophy', users: 'lucide-users', user: 'lucide-user', menu: 'lucide-menu' } as const
+    const icons = { house: 'lucide-house', trophy: 'lucide-trophy', users: 'lucide-users', 'graduation-cap': 'lucide-graduation-cap', user: 'lucide-user', menu: 'lucide-menu' } as const
     for (const signedIn of [false, true]) {
       render(
         <AuthContext.Provider value={visitor(signedIn)}>
@@ -682,7 +681,7 @@ describe('the tab bar\'s icons', () => {
         </AuthContext.Provider>,
       )
       const drawn = tabs()
-      expect(drawn).toHaveLength(4)
+      expect(drawn).toHaveLength(5)
       navTabs(signedIn).forEach((tab, i) => {
         const svgs = drawn[i].querySelectorAll('svg')
         expect(svgs, tab.id).toHaveLength(1)

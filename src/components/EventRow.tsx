@@ -52,7 +52,7 @@ export interface EventRowProps {
   className?: string
 }
 
-const TAG = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] leading-snug font-medium whitespace-nowrap'
+const TAG = 'inline-flex items-center rounded-full border px-2 py-0.5 text-sm leading-snug font-medium whitespace-nowrap'
 
 export function EventRow({ name, start, end, lca, meta, tags = [], action, children, onSelect, selected = false, expanded, controls, rowKey, className }: EventRowProps) {
   const line = meta.filter(Boolean).join(' · ')

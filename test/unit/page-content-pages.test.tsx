@@ -79,10 +79,14 @@ describe('Membership', () => {
   it('draws no "Most popular", the tiers in the home page\'s order, and one primary button', async () => {
     await draw('/membership', <MembershipPage />)
     expect(screen.queryByText(/Most popular/i)).toBeNull()
-    const names = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)
-    expect(names).toEqual(['LCA Adult Membership', 'LCA Scholastic Membership', 'LCA Senior Membership', 'LCA Family Membership'])
-    const joins = screen.getAllByRole('link', { name: 'Join now' })
-    expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true, false, false, false])
+    // membershipChooser on: the four tiers are the rows of one group, in the home page's order, with one gold Join as link.
+    const group = screen.getByRole('group', { name: 'Choose your membership' })
+    const rows = ['adult', 'scholastic', 'senior', 'family'].map((id) => screen.getByTestId(`tier-${id}`))
+    expect(rows.map((row) => within(group).getAllByRole('radio').indexOf(row.querySelector('input')!))).toEqual([0, 1, 2, 3])
+    expect(rows.map((row) => /LCA (Adult|Scholastic|Senior|Family) Membership/.exec(row.textContent ?? '')?.[0])).toEqual(['LCA Adult Membership', 'LCA Scholastic Membership', 'LCA Senior Membership', 'LCA Family Membership'])
+    const joins = screen.getAllByRole('link', { name: /^Join as / })
+    expect(joins.map((a) => a.className.includes('bg-lca-gold'))).toEqual([true])
+    expect(screen.queryAllByRole('link', { name: 'Join now' })).toEqual([])
   })
 
   it('says under "How membership works" how payment is made and what dues fund, in words the site already uses', async () => {

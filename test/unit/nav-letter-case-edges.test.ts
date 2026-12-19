@@ -9,7 +9,8 @@
 // - every address each section owns, written in capitals, in title case and
 //   in mixed case, alone, with a slash after it and with a page under it,
 //   gives the section and the tab the address in small letters gives;
-// - the sign-in page and the person's dashboard give the account tab in any
+// - the person's dashboard gives the account tab to someone signed in, and the
+//   sign-in page gives no tab (Log in is in the Menu sheet, tabBarHome), in any
 //   letter case;
 // - a word that only starts with a section's address is under no section,
 //   in any letter case;
@@ -47,11 +48,11 @@ describe('the current section and the current tab in any letter case', () => {
     }
   }
 
-  it.each(['/login', '/dashboard'])('%s in each spelling gives the account tab and no section', (address) => {
+  it.each([['/login', false, null], ['/login', true, null], ['/dashboard', true, 'account'], ['/dashboard', false, null]] as const)('%s in each spelling, signed in %s, gives the tab %s and no section', (address, signedIn, tab) => {
     for (const written of spellings(address)) {
       for (const after of AFTER) {
         expect(sectionFor(`${written}${after}`), `${written}${after}`).toBeNull()
-        expect(currentTab(`${written}${after}`), `${written}${after}`).toBe('account')
+        expect(currentTab(`${written}${after}`, signedIn), `${written}${after}`).toBe(tab)
       }
     }
   })
@@ -65,7 +66,9 @@ describe('the current section and the current tab in any letter case', () => {
         }
       }
     }
-    for (const path of ['/', '/SUPPORT', '/Search', '/Register', '/LoginX', '/DashboardX']) expect(currentTab(path), path).toBeNull()
+    // The front page is the Home tab's.
+    expect(currentTab('/')).toBe('home')
+    for (const path of ['/SUPPORT', '/Search', '/Register', '/LoginX', '/DashboardX']) expect(currentTab(path), path).toBeNull()
   })
 })
 

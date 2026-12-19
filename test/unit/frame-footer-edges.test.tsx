@@ -233,9 +233,9 @@ describe('the page\'s order for the keyboard', () => {
     expect(first('dock')).toBeGreaterThan(last('bar'))
     expect(first('footer')).toBeGreaterThan(last('dock'))
     expect(last('footer')).toBe(parts.length - 1)
-    // The tab bar's four, in a row.
-    expect(parts.filter((p) => p === 'dock')).toHaveLength(4)
-    expect(last('dock') - first('dock')).toBe(3)
+    // The tab bar's five, in a row.
+    expect(parts.filter((p) => p === 'dock')).toHaveLength(5)
+    expect(last('dock') - first('dock')).toBe(4)
   })
 
   it('takes no control out of the page\'s order with a tabindex above nothing, in the dock or in the footer', async () => {

@@ -371,7 +371,8 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
         if (file === 'test/a11y/builds.spec.ts' && name === 'newClubs') {
           for (const line of text.split('\n').filter((l) => l.includes(name))) {
             const comment = /^\s*(\/\/|\/\*\*|\*)/.test(line)
-            const list = line === 'const CLUBS_SWITCHES_ON = [...SWITCHES_ON, \'newClubs\']'
+            // The clubs build also names the two clubs switches that ship on, so its specs read them on.
+            const list = line === 'const CLUBS_SWITCHES_ON = [...SWITCHES_ON, \'newClubs\', \'clubsStickyMap\', \'clubsListFirst\']'
             // newClubs ships on since its switch-on change, so the shipped list names it as well, to hold it on.
             const shipped = line.startsWith('const SHIPPED_ON = [') && line.endsWith(", 'newClubs']")
             const title = /^\s*test\('the clubs build is the a11y-on build\\'s switches and newClubs, with a folder, ports and a database of its own', /.test(line)

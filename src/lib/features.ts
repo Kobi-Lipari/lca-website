@@ -171,7 +171,7 @@ const DECLARED = {
    * the hero holds the page's one gold Join button. Changes nothing unless the lighter homepage is on as well. Off until checked
    * on a preview. Site only, with no server constant.
    */
-  homeOnce: false,
+  homeOnce: true,
 
   /** The homepage hero that follows a round while it is being played. */
   homeLive: false,
@@ -503,7 +503,7 @@ const DECLARED = {
    * the words under the title held to one line and 12 pixels above and 14 below. From 640 pixels up nothing changes.
    * It only matters while pageHeaderSeal is on. Site only: the server needs no switch.
    */
-  phoneHeaderCompact: false,
+  phoneHeaderCompact: true,
 
   /**
    * Serif page titles and section headings (work list entry W27): every heading that draws at 20 pixels or larger, the
@@ -512,14 +512,14 @@ const DECLARED = {
    * look and the staff pages (Admin, the workspace and Manage) keep their own type. Site only: the server needs no
    * switch.
    */
-  serifTitles: false,
+  serifTitles: true,
 
   /**
    * Larger text on a phone (work list entry W28): below 640 pixels the page body's paragraph and list text is 16
    * pixels, supporting lines 14 and nothing is under 13. Headings, buttons, tabs, the header, the footer, tables and
    * the Tournaments phone list's rows are not changed. Site only: the server needs no switch.
    */
-  largerText: false,
+  largerText: true,
 
   /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
@@ -706,7 +706,7 @@ const DECLARED = {
    * of level boxes as it does today. Off until the owner has read the shortened rows. Needs becomeSponsor. Site only:
    * the server needs no switch.
    */
-  sponsorLadder: false,
+  sponsorLadder: true,
 
   /**
    * Site photos: an Admin page at /admin/site-photos where an LCA admin, the holder of the President seat or the holder of
@@ -726,7 +726,7 @@ const DECLARED = {
    * column 380 to 420 pixels wide, a club row's hover or focus lighting its pin, and a pin chosen on the map scrolling its
    * row into view and moving the focus to it. Off, the page is as it was. Reads newClubs and newLook (clubPagesOn).
    */
-  clubsStickyMap: false,
+  clubsStickyMap: true,
 
   /**
    * The Clubs directory on a phone (below 640 pixels) opening on the list: one row with the search field and Near me, one
@@ -735,7 +735,7 @@ const DECLARED = {
    * chosen and no place is set. Off, the phone keeps the map with the sheet along its foot. Reads newClubs and newLook
    * (clubPagesOn). Site only, with no server constant.
    */
-  clubsListFirst: false,
+  clubsListFirst: true,
 
   /**
    * The phone's tab bar with five tabs: Home, Tournaments, Clubs, Scholastic and Menu for someone signed out, and
@@ -743,14 +743,14 @@ const DECLARED = {
    * Each tab is a fifth of the width and at least 44 pixels tall. Off, the bar keeps its four tabs: Tournaments,
    * Clubs, Log in (My LCA once signed in) and Menu. It shows only when newNav and newLook are on as well. Site only.
    */
-  tabBarHome: false,
+  tabBarHome: true,
 
   /**
    * The navy header's bar without the State champions link: Tournaments, Clubs, Scholastic, News, Membership and About,
    * then Search. The page stays reachable from the footer, the About pages' side links and tabs, the Menu sheet and the
    * Home champions band. Off, the bar lists Champions after News. Site only, with no server constant.
    */
-  headerNoChampions: false,
+  headerNoChampions: true,
 
   /**
    * A photo from the site's own five hall photos behind each of five page headers: Scholastic, Membership, Become a sponsor,
@@ -822,7 +822,7 @@ const DECLARED = {
    * membership keeps its chooser. A signed-in member's choice is not changed. Works with joinPath (off, the button goes to
    * Create account as the cards' buttons do). Site only: no server constant.
    */
-  membershipChooser: false,
+  membershipChooser: true,
 
   /**
    * One event row on Home, Tournaments and Scholastic (design review item R3, work list entry W24): the date tile with the
@@ -833,7 +833,7 @@ const DECLARED = {
    * list, the live Tournaments list, the built Tournaments list (newTournaments) and both Scholastic pages. Off until checked on
    * a preview. Site only: no server constant.
    */
-  eventRow: false,
+  eventRow: true,
 } as const
 
 /** The name of one switch. */

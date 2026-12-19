@@ -202,11 +202,12 @@ describe('the model', () => {
 })
 
 describe('signed out, joining', () => {
-  it('opens on the tier picked on the Membership page, with its price', () => {
+  it('opens on the first question for the tier picked on the Membership page, with its price (membershipChooser on: the start page is gone)', () => {
     renderAt('/join?tier=senior')
-    expect(heading().textContent).toBe('Join as Senior')
+    expect(heading().textContent).toBe('About you')
+    expect(document.body.textContent).toContain('Senior')
     expect(document.body.textContent).toContain(`$${P.senior} a year`)
-    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/join?tier=senior&step=about')
+    expect(screen.queryByRole('link', { name: 'Start' })).toBeNull()
   })
 
   it('asks which membership when the address names none', () => {

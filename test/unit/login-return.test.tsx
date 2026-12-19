@@ -26,7 +26,7 @@
 //   that page was handed, or nothing, so the person comes back to where
 //   they came from, or to the dashboard, never to a password form;
 // - since WS02 step 7, Log in on the phone's tab bar, drawn in the dock
-//   beside the app bar as the page frame draws them, brings the person back
+//   beside the app bar as the page frame draws them (with tabBarHome on, in the sheet the Menu tab opens), brings the person back
 //   to the page the same way, its query and its hash included, and on a
 //   password page hands on the page that page was handed.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -231,7 +231,7 @@ describe('the page a person comes back to, from the password pages (WS02 step 6)
   }
 })
 
-describe('the page a person comes back to, from the tab bar (WS02 step 7)', () => {
+describe('the page a person comes back to, from the Menu tab\'s sheet (WS02 step 7, with tabBarHome on)', () => {
   /** The phone's bars as the page frame draws them with the chrome on: the app bar, the page and the dock with its tab bar, in one provider. */
   function drawTabs(path: string | { pathname: string; state?: unknown }) {
     return render(
@@ -249,9 +249,10 @@ describe('the page a person comes back to, from the tab bar (WS02 step 7)', () =
       </AuthContext.Provider>,
     )
   }
-  /** Presses Log in on the tab bar. */
+  /** Presses Log in where the phone gives it with tabBarHome on: in the Menu sheet the tab bar's Menu tab opens (the bar has no Log in tab). */
   async function pressTab() {
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Log in' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Menu' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeTruthy()
   }
 

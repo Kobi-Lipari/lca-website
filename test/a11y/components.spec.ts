@@ -426,22 +426,20 @@ test.describe('StatusDot', () => {
     }
   })
 
-  test('in the /tournaments list, says its words under the new look, readable on the row', async ({ page }, testInfo) => {
+  test('in the /tournaments list, says its words on the shared event row (eventRow), readable on the row', async ({ page }, testInfo) => {
     await page.goto('/tournaments')
     const row = page.getByRole('button', { name: /Fixture Fall Open/ }).first()
     await expect(row).toBeVisible()
+    // With eventRow on the list draws the shared row, not the status dot: an LCA event says "Run by LCA" in words, and an open
+    // one says it can be registered for by its Register action, which is a link of its own beside the row's button.
+    await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
+    const wrapper = row.locator('xpath=ancestor::*[@data-slot="event-row"]')
+    await expect(wrapper).toContainText('Run by LCA')
+    await expect(wrapper.getByRole('link', { name: /^Register for Fixture Fall Open/ })).toBeVisible()
     if (testInfo.project.name === ON) {
-      const dot = row.locator('[data-slot="status-dot"]')
-      await expect(dot).toHaveText('Registration open')
-      await expect(row).toContainText('Registration open')
-      const results = await new AxeBuilder({ page }).include('[data-slot="status-dot"]').withRules(['color-contrast']).analyze()
+      const results = await new AxeBuilder({ page }).include('[data-slot="event-row"]').withRules(['color-contrast']).analyze()
       expect(findings(results)).toEqual([])
       expect(results.passes.map((p) => p.id)).toContain('color-contrast')
-    } else {
-      // Today's look: the list is the Calendar view's since decision 116, whose Open pill says it in a word.
-      await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
-      await expect(row.getByText('Open', { exact: true })).toBeVisible()
-      await expect(row).not.toContainText('Registration open')
     }
   })
 })

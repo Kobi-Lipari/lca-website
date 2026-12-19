@@ -491,7 +491,8 @@ async function renderTournaments() {
  * being gone (decision 116), laid out for the wider left column.
  */
 const VIEW = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
-const ROW = 'grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30'
+/** The button of the shared event row (eventRow on), the same on every row of the list and the agenda; the current row is marked on its wrapper. Today's row, with the switch off, was a grid of its own. */
+const EVENT_ROW_BUTTON = 'flex min-w-0 items-start gap-3 min-h-11 w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-focus'
 
 describe('the other buttons on /tournaments that show which is picked say it, with the switch off and on, their look as before', () => {
   for (const on of [false, true]) {
@@ -518,12 +519,14 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       const rows = () => ['Fixture Bayou Open', 'Fixture Capital Quads', 'Fixture Delta Swiss'].map((name) => screen.getByRole('button', { name: new RegExp(name) }))
       // The first by date is shown until one is picked.
       expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual(['true', null, null])
-      expect(rows()[0].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
-      expect(rows()[1].className).toBe(ROW)
+      // With eventRow on the row is the shared event row: its button is the same for every row, and the current one is marked on the row's wrapper.
+      expect(rows().map((r) => r.className)).toEqual([EVENT_ROW_BUTTON, EVENT_ROW_BUTTON, EVENT_ROW_BUTTON])
+      const marked = () => rows().map((r) => r.closest('[data-slot="event-row"]')!.className.includes('bg-lca-gold/5'))
+      expect(marked()).toEqual([true, false, false])
       fireEvent.click(rows()[1])
       await waitFor(() => expect(rows()[1].getAttribute('aria-current')).toBe('true'))
       expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true', null])
-      expect(rows()[1].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
+      expect(marked()).toEqual([false, true, false])
       // The details beside the list are the current row's.
       expect(screen.getByRole('link', { name: 'Fixture Capital Quads' })).toBeTruthy()
     })
@@ -558,7 +561,8 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       fireEvent.click(agenda()[2])
       await waitFor(() => expect(agenda()[2].getAttribute('aria-current')).toBe('true'))
       expect(agenda().map((r) => r.getAttribute('aria-current'))).toEqual([null, null, 'true'])
-      expect(agenda()[2].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
+      expect(agenda().map((r) => r.className)).toEqual([EVENT_ROW_BUTTON, EVENT_ROW_BUTTON, EVENT_ROW_BUTTON])
+      expect(agenda().map((r) => r.closest('[data-slot="event-row"]')!.className.includes('bg-lca-gold/5'))).toEqual([false, false, true])
     })
 
     it(`the state filter: its button says whether its menu is open, and the state it is set to is pressed, ${label}`, async () => {
