@@ -6,6 +6,7 @@ import type { TrailStep } from '@/components/PageSeal'
 import { useHeritageOrnaments, useInHeritageLayout } from '@/contexts/heritage-layout'
 import { AboutTabs } from '@/areas/governance/components/AboutTabs'
 import { onAboutTab } from '@/areas/governance/aboutTabs'
+import { STRIP_ROW, stripTab } from '@/areas/governance/components/aboutStrip'
 import { FEATURES } from '@/lib/features'
 import { chromeOn, navLabel } from '@/lib/nav'
 import { PAGES, SECTION_STEPS, pageTrail, type PageKey } from '@/lib/pageNames'
@@ -112,20 +113,24 @@ function GovTabs() {
     else scroller.scrollLeft = left
   }, [pathname])
   return (
-    <nav ref={row} aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
-      <div className="flex w-max gap-2">
+    <nav ref={row} aria-label="Governance" data-slot={FEATURES.newAbout ? 'about-strip' : undefined} className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
+      <div className={FEATURES.newAbout ? STRIP_ROW : 'flex w-max gap-2'}>
         {govLinks().map((link) => (
           <Link
             key={link.href}
             to={link.href}
             ref={pathname === link.href ? current : undefined}
             aria-current={pathname === link.href ? 'page' : undefined}
-            className={cn(
-              'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
-              pathname === link.href
-                ? 'border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4'
-                : 'border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground',
-            )}
+            className={
+              FEATURES.newAbout
+                ? stripTab(pathname === link.href)
+                : cn(
+                    'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
+                    pathname === link.href
+                      ? 'border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4'
+                      : 'border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground',
+                  )
+            }
           >
             {link.label}
           </Link>
