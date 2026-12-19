@@ -119,8 +119,8 @@ for (const scheme of SCHEMES) {
           }
 
           // The plate: a picture with empty words (the title beside it names the page), the right size, inside the hero.
-          // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header; the event page's own hero (today's) keeps it.
-          const compact = phone && !p.name.includes('today')
+          // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header; the event pages' own heroes (today's and the new band) draw their own plate and keep it.
+          const compact = phone && !p.name.startsWith('an event page')
           const plate = hero.locator('[data-slot="page-seal"]')
           await expect(plate).toHaveCount(1)
           if (compact) await expect(plate).toBeHidden()
@@ -207,8 +207,8 @@ test.describe('forced colours', () => {
         expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
         const hero = page.locator('[data-slot="hero-trail"]').locator('xpath=ancestor::section[1]')
         const img = hero.locator('[data-slot="page-seal"] img')
-        // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header (the event page's own hero keeps it); from 640 pixels it stays drawn.
-        if (width < 640 && !p.name.includes('today')) {
+        // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header (the event pages' own heroes keep theirs); from 640 pixels it stays drawn.
+        if (width < 640 && !p.name.startsWith('an event page')) {
           await expect(hero.locator('[data-slot="page-seal"]')).toBeHidden()
         } else {
           await expect(img).toBeVisible()
