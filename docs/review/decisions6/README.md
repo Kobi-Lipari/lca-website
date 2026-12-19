@@ -46,3 +46,32 @@ Gold underline on the current tab with a small "4 sections" cue.
 Runner up: option 5, the "In this section" label. It is the most obvious to a first time visitor and adds the least at 1280 (4 px), but the pills are heavier and the label costs 26 px on a phone.
 
 If the phone scrolling is still missed, add the edge fade and chevron from option 7 to the winner (no extra height). Option 9 is the fully safe phone choice (nothing hidden) at 56 px.
+
+## Round 2: options 3, 8 and the combined 11, 11b, 12, 12b
+
+Same real About page with `newAbout` on, only the strip changed. Light theme, plus dark for 11 and 11b. Pixels added are measured before the first heading, compared with today's strip.
+
+| # | What it is | Added (1280 / 390) | Text | Marker |
+| --- | --- | --- | --- | --- |
+| 3 | Gold underline and "4 sections" cue, as before | 8 / 33 | 8.0 | 4.1 |
+| 8 | Breadcrumb line above navy underline tabs, as before | 33 / 33 | 8.0 | 14.8 |
+| 11 | Breadcrumb line, then gold underline tabs with the cue at the right of the tab row (own line on a phone) | 16 / 36 | 8.0 | 4.1 |
+| 11b | Breadcrumb at the left and the "4 sections" cue at the right on one line, gold underline tabs below | 16 / 16 | 8.0 | 4.1 |
+| 12 | Option 11 plus edge fade and round arrow, phone only | 16 / 36 | 8.0 | 4.1 |
+| 12b | Option 11b plus edge fade and round arrow, phone only | 16 / 16 | 8.0 | 4.1 |
+
+Dark theme: text 9.5 to 1, marker 9.2 to 1 for both 11 and 11b. All numbers meet the 4.5 to 1 (text) and 3 to 1 (marker) minimums. The fade and arrow add no height.
+
+Files:
+
+| File | What it shows |
+| --- | --- |
+| `cmp-strips-1280.webp`, `cmp-strips-390.webp` | Strip close ups with labels, pixels and contrast (390 also shows 12 and 12b) |
+| `cmp-full-1280-a-option3-vs-option8.webp`, `cmp-full-1280-b-option11-vs-option11b.webp` | Full pages at 1280 |
+| `cmp-full-390.webp` | Full pages of 3, 8, 11, 11b at 390 |
+| `cmp-dark-1280.webp`, `cmp-dark-390.webp` | 11 and 11b in the dark theme |
+| `cmp-board-page-1280.webp`, `cmp-board-page-390.webp` | 11 and 11b on the Board and regions page, where the breadcrumb names a different page |
+
+On the About page itself the breadcrumb reads "About LCA / About", which repeats the name; on the other pages it names the page.
+
+Recommendation: 11b. It keeps the gold underline and the section count of option 3 and adds the breadcrumb of option 8 for only 16 px at either width, because the breadcrumb and the cue share one line. Option 11 costs 20 px more on a phone for no extra information. If a cut off last tab on a phone is still missed, use 12b, which adds no height.
