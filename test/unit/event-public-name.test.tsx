@@ -48,10 +48,12 @@ const row = (over: Partial<EventRow>): EventRow => ({
 
 describe('the calendar key', () => {
   it('leaves out "LCA event" when no LCA event is in the list, and shows it when one is', () => {
-    const { container, rerender } = render(<CalendarView rows={[row({})]} today="2099-03-01" selectedKey={null} onSelect={() => {}} />)
+    // The agenda under the calendar draws the shared event row (eventRow), whose links need a router.
+    const view = (rows: EventRow[]) => <MemoryRouter><CalendarView rows={rows} today="2099-03-01" selectedKey={null} onSelect={() => {}} /></MemoryRouter>
+    const { container, rerender } = render(view([row({})]))
     expect(container.querySelector('[data-slot="legend-lca"]')).toBeNull()
     expect(screen.getAllByText('Outside organizer').length).toBeGreaterThan(0)
-    rerender(<CalendarView rows={[row({}), row({ id: 'e2', source: 'lca', city: 'Kenner', state: 'LA' })]} today="2099-03-01" selectedKey={null} onSelect={() => {}} />)
+    rerender(view([row({}), row({ id: 'e2', source: 'lca', city: 'Kenner', state: 'LA' })]))
     expect(container.querySelector('[data-slot="legend-lca"]')).not.toBeNull()
   })
 })

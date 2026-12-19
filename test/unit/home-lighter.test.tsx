@@ -191,12 +191,12 @@ describe('the page with homeLighter on', () => {
     return view
   }
 
-  it('draws five bands in order: the top, Start here, Coming up, the honour roll and membership', async () => {
+  it('draws five bands in order: the top, Start here, After that (homeOnce on), the honour roll and membership', async () => {
     const { container } = await lighter()
     const root = container.firstElementChild!
     const bands = Array.from(root.children).filter((c) => c.tagName === 'SECTION')
     expect(bands.map((b) => b.getAttribute('aria-label') ?? b.querySelector('h2')?.textContent)).toEqual([
-      'Find your next game', 'Where do you want to start?', 'Coming up', 'State champions', 'Join the Louisiana Chess Association',
+      'Find your next game', 'Where do you want to start?', 'After that', 'State champions', 'Join the Louisiana Chess Association',
     ])
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     expect(headingsIn(container)).not.toContain('News')
@@ -210,12 +210,14 @@ describe('the page with homeLighter on', () => {
     expect(api.clubs).toHaveBeenCalledTimes(1)
   })
 
-  it('lists the next four events, each with Details, without Add to calendar, count lines or filter chips', async () => {
+  it('lists the next four events after the hero event, each as the shared row (eventRow on) with one action, without Add to calendar, count lines or filter chips', async () => {
     const { container } = await lighter()
     const band = container.querySelector('section[aria-labelledby="events-heading"]') as HTMLElement
-    expect(band.querySelectorAll(':scope ul > li')).toBeTruthy()
-    expect(within(band).getAllByRole('heading', { level: 3 }).filter((h) => /Fixture open/.test(h.textContent ?? ''))).toHaveLength(4)
-    expect(within(band).getAllByRole('link', { name: /^Details/ })).toHaveLength(4)
+    // The rows are drawn by a lazily loaded component: wait for them.
+    await waitFor(() => expect(band.querySelectorAll('[data-slot="event-row"]')).toHaveLength(4))
+    const names = [...band.querySelectorAll('[data-slot="event-row"]')].map((row) => row.querySelector('span.leading-snug')?.textContent)
+    expect(names.filter((n) => /Fixture open/.test(n ?? ''))).toHaveLength(4)
+    expect(within(band).getAllByRole('link', { name: /^(Register|Details) for Fixture open/ })).toHaveLength(4)
     expect(container.textContent).not.toContain('Add to calendar')
     expect(container.textContent).not.toMatch(/\d+ events? ·/)
     expect(container.textContent).not.toMatch(/events? on the calendar/)
@@ -230,9 +232,9 @@ describe('the page with homeLighter on', () => {
   it('draws one row of three chips and no status line, and keeps the panel as the one statement of what is next', async () => {
     const { container } = await lighter()
     const chips = container.querySelectorAll('[data-slot="home-top-chips"] li')
-    // The chip draws only "Near me"; its accessible name says more, from an aria-label, so no stray words sit in the page's text.
-    expect(Array.from(chips).map((c) => c.textContent)).toEqual(['This weekend', 'Scholastic', 'Near me'])
-    expect(container.querySelector('[data-slot="home-top-chips"] button')!.getAttribute('aria-label')).toBe('Near me, clubs near you')
+    // With homeOnce on the chip reads "Clubs near me", which names itself, so it has no label of its own.
+    expect(Array.from(chips).map((c) => c.textContent)).toEqual(['This weekend', 'Scholastic', 'Clubs near me'])
+    expect(container.querySelector('[data-slot="home-top-chips"] button')!.hasAttribute('aria-label')).toBe(false)
     expect(container.querySelector('[data-slot="status-place"]')).toBeNull()
     expect(container.querySelectorAll('[data-slot="glass-panel"]')).toHaveLength(1)
     expect(container.querySelector('#home-side-events')).toBeNull()
@@ -267,13 +269,13 @@ describe('the page with homeLighter on', () => {
     expect(band.querySelectorAll('li')).toHaveLength(2)
   })
 
-  it('keeps the membership band to prices, Join and Renew and one link, with the benefits on the Membership page', async () => {
+  it('keeps the membership band to prices, Renew and one link, See membership (homeOnce on: the strip under the hero holds the page\'s one Join button), with the benefits on the Membership page', async () => {
     const { container } = await lighter()
     const band = container.querySelector('section[aria-labelledby="membership-heading"]') as HTMLElement
     expect(within(band).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(band).getByRole('link', { name: 'Join LCA' })).toBeTruthy()
+    expect(within(band).queryByRole('link', { name: 'Join LCA' })).toBeNull()
     expect(within(band).getByRole('link', { name: 'Renew' })).toBeTruthy()
-    expect(within(band).getByRole('link', { name: /See everything membership includes/ })).toBeTruthy()
+    expect(within(band).getByRole('link', { name: 'See membership' }).getAttribute('href')).toBe('/membership')
     expect(band.textContent).not.toContain('A vote in LCA board elections')
   })
 

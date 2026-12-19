@@ -85,13 +85,16 @@ describe('the new Tournaments page', () => {
     expect(calls.queries).toEqual([''])
   })
 
-  it('says "23 of 60 registered" and a price on an LCA row, and "Registers on the organizer\'s site" with no count on a partner row', async () => {
+  it('says "23 of 60 registered" and a price on an LCA row, and who runs it with a Register link to the organizer\'s site and no count on a partner row (eventRow on)', async () => {
     open()
-    const lcaRow = (await screen.findByText('Fall Open')).closest('button') as HTMLElement
+    const lcaRow = (await screen.findByText('Fall Open')).closest('[data-slot="event-row"]') as HTMLElement
     expect(within(lcaRow).getByText('23 of 60 registered')).toBeTruthy()
     expect(within(lcaRow).getByText(/From \$30, \$40 from/)).toBeTruthy()
-    const partnerRow = screen.getByText('Lafayette Open').closest('button') as HTMLElement
-    expect(within(partnerRow).getByText(/Registers on the organizer's site/)).toBeTruthy()
+    const partnerRow = screen.getByText('Lafayette Open').closest('[data-slot="event-row"]') as HTMLElement
+    expect(within(partnerRow).getByText(/Run by Example Partner Club/)).toBeTruthy()
+    const register = within(partnerRow).getByRole('link', { name: /^Register for Lafayette Open, opens the organizer's site in a new tab/ })
+    expect(register.getAttribute('href')).toBe('https://partner.example.org/entry')
+    expect(register.getAttribute('target')).toBe('_blank')
     expect(within(partnerRow).queryByText(/registered/)).toBeNull()
     expect(within(partnerRow).queryByText(/\$/)).toBeNull()
   })
@@ -207,7 +210,7 @@ describe('the new Tournaments page', () => {
     // The list beside it is grouped by week.
     expect(screen.getAllByRole('heading', { level: 2, name: /^Week of / }).length).toBeGreaterThan(0)
     fireEvent.click(within(grid).getByRole('button', { name: /Sat, Nov 14, 1 tournament/ }))
-    expect((document.activeElement as HTMLElement).getAttribute('data-event-row')).toBe('winter-quick')
+    expect((document.activeElement as HTMLElement).closest('[data-event-row]')?.getAttribute('data-event-row')).toBe('winter-quick')
   })
 
   it('draws the Map with the same events and the preview where the map draws its details', async () => {
@@ -232,7 +235,8 @@ describe('the new Tournaments page', () => {
   })
 })
 
-const shown = () => screen.getAllByRole('button').map((b) => b.getAttribute('data-event-row')).filter(Boolean)
+/** The rows the list draws, by key: each row is one element that carries its key (the shared event row, eventRow). */
+const shown = () => [...document.querySelectorAll('[data-event-row]')].map((row) => row.getAttribute('data-event-row'))
 
 describe('the live page\'s addresses on the new page', () => {
   it('a town from a homepage chip shows that town\'s events and names the filter, with a button that takes it off', async () => {
@@ -389,12 +393,13 @@ describe('what the page says when there is nothing to show', () => {
     expect(row.textContent).toContain('Sun, Oct 25')
   })
 
-  it('tags every event in words: LCA event, or Outside organizer', async () => {
+  it('tags every event in words: Run by LCA, or who runs it (eventRow on, no color alone)', async () => {
     open()
-    const lcaRow = (await screen.findByText('Fall Open')).closest('button') as HTMLElement
-    expect(within(lcaRow).getByText('LCA event')).toBeTruthy()
-    const partnerRow = screen.getByText('Lafayette Open').closest('button') as HTMLElement
-    expect(within(partnerRow).getByText('Outside organizer')).toBeTruthy()
+    const lcaRow = (await screen.findByText('Fall Open')).closest('[data-slot="event-row"]') as HTMLElement
+    expect(within(lcaRow).getByText('Run by LCA')).toBeTruthy()
+    const partnerRow = screen.getByText('Lafayette Open').closest('[data-slot="event-row"]') as HTMLElement
+    expect(within(partnerRow).queryByText('Run by LCA')).toBeNull()
+    expect(within(partnerRow).getByText(/Run by Example Partner Club/)).toBeTruthy()
   })
 })
 

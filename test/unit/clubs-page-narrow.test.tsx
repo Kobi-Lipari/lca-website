@@ -95,7 +95,9 @@ describe('the public Clubs page on a narrow phone', () => {
     expect(line.querySelector('svg')?.getAttribute('class')).toContain('mt-0.5 size-3 flex-shrink-0 text-gold-ink')
     expect(line.querySelector('svg')?.getAttribute('class')).toContain('lucide-calendar')
     // No line of the page is cut short with three dots.
-    expect(container.querySelectorAll('.truncate, .text-ellipsis, [class*="line-clamp"]')).toHaveLength(0)
+    // (The page header's one line of words is held to one line on a phone by phoneHeaderCompact, which is not a line of the clubs.)
+    const cut = [...container.querySelectorAll('.truncate, .text-ellipsis, [class*="line-clamp"]')].filter((el) => !el.closest('section.bg-brand-navy'))
+    expect(cut).toHaveLength(0)
     expect(PAGE_SOURCE).not.toMatch(/\btruncate\b/)
     // The meeting line is built as the line of city and region is.
     const place = screen.getByText('Example City, LA · Bayou Region')

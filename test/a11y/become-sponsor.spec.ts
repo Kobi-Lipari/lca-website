@@ -61,10 +61,11 @@ test.describe('the Become a sponsor page', () => {
     await open(page, SIZES[0], 'light')
     const levels = page.locator('[data-level]')
     await expect(levels).toHaveCount(7)
+    // With sponsorLadder on the levels run from the lowest price up.
     expect(await levels.evaluateAll((items) => items.map((li) => li.querySelector('h3')?.textContent))).toEqual([
-      'Grandmaster Partner', 'Champion Partner', 'Statewide Partner', 'High School Chess Package', 'Regional Partner', 'Event Partner', 'Community Partner',
+      'Community Partner', 'Event Partner', 'Regional Partner', 'High School Chess Package', 'Statewide Partner', 'Champion Partner', 'Grandmaster Partner',
     ])
-    expect(await levels.evaluateAll((items) => items.map((li) => li.querySelector('p.tabular-nums')?.textContent))).toEqual(['$10,000', '$5,000', '$2,500', '$1,500', '$1,000', '$500', '$250'])
+    expect(await levels.evaluateAll((items) => items.map((li) => li.querySelector('p.tabular-nums')?.textContent))).toEqual(['$250', '$500', '$1,000', '$1,500', '$2,500', '$5,000', '$10,000'])
     await expect(page.getByText('Final benefits are confirmed with each partner.')).toBeVisible()
   })
 

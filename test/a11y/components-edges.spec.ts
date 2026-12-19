@@ -438,33 +438,27 @@ test.describe('the date blocks for a screen reader', () => {
   })
 })
 
-test.describe('StatusDot in the /tournaments list, registration not open yet', () => {
+test.describe('the state in the /tournaments list, registration not open yet', () => {
   test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
-  test('says Opening soon under the new look, and shows nothing for it with newLook off', async ({ page }, testInfo) => {
+  test('says Opening soon in words on the shared event row (eventRow), in both looks', async ({ page }) => {
     await page.goto('/tournaments')
     const row = page.getByRole('button', { name: /Fixture Winter Swiss/ }).first()
     await expect(row).toBeVisible()
-    if (testInfo.project.name === ON) {
-      await expect(row.locator('[data-slot="status-dot"]')).toHaveText('Opening soon')
-      await expect(page.getByRole('button', { name: /Fixture Winter Swiss.*Opening soon/ }).first()).toBeVisible()
-      await expect(row.locator('[title]')).toHaveCount(0)
-    } else {
-      // Today's look: the list is the Calendar view's since decision 116, which marks only an open event, with its Open pill.
-      await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
-      await expect(row.locator('[title]')).toHaveCount(0)
-      await expect(row).not.toContainText('Opening soon')
-      await expect(row.getByText('Open', { exact: true })).toHaveCount(0)
-    }
+    // With eventRow on the list draws the shared row: the state is a text badge under the name, inside the row's own button, never a dot or a title.
+    await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
+    await expect(row.locator('[data-slot="status-badge"]')).toHaveText('Opening soon')
+    await expect(page.getByRole('button', { name: /Fixture Winter Swiss.*Opening soon/ }).first()).toBeVisible()
+    await expect(row.locator('[title]')).toHaveCount(0)
   })
 })
 
-test.describe('StatusDot\'s words on a selected row of the /tournaments list', () => {
+test.describe('the words on a selected row of the /tournaments list', () => {
   test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`reach 4.5:1 on the row's tint when it is selected, in ${scheme} mode`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== ON, 'the dot has words only under the new look')
+      test.skip(testInfo.project.name !== ON, 'the tint and its contrast are read under the new look')
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/tournaments')
       // A club's event and an LCA event, each selected in turn: the selected row takes the gold tint (decision 116).
@@ -472,9 +466,10 @@ test.describe('StatusDot\'s words on a selected row of the /tournaments list', (
         const row = page.getByRole('button', { name: new RegExp(name) }).first()
         await row.click()
         await expect(row).toHaveAttribute('aria-current', 'true')
-        const dot = row.locator('[data-slot="status-dot"]')
-        await expect(dot).toHaveText('Registration open')
-        const results = await new AxeBuilder({ page }).include(`[data-slot="status-dot"]`).withRules(['color-contrast']).analyze()
+        // With eventRow on the selected row is the shared row, marked by the gold tint on its wrapper; its words are the row's own.
+        const wrapper = row.locator('xpath=ancestor::*[@data-slot="event-row"]')
+        await expect(wrapper).toHaveClass(/bg-lca-gold\/5/)
+        const results = await new AxeBuilder({ page }).include('[data-slot="event-row"]').withRules(['color-contrast']).analyze()
         expect(findings(results), `${name}, ${scheme}`).toEqual([])
         expect(results.passes.map((p) => p.id), `${name}, ${scheme}`).toContain('color-contrast')
       }

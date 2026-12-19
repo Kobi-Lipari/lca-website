@@ -119,17 +119,22 @@ for (const scheme of SCHEMES) {
           }
 
           // The plate: a picture with empty words (the title beside it names the page), the right size, inside the hero.
+          // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header; the event page's own hero (today's) keeps it.
+          const compact = phone && !p.name.includes('today')
           const plate = hero.locator('[data-slot="page-seal"]')
           await expect(plate).toHaveCount(1)
-          await expect(plate).toBeVisible()
+          if (compact) await expect(plate).toBeHidden()
+          else await expect(plate).toBeVisible()
           const img = plate.locator('img')
           await expect(img).toHaveCount(1)
           await expect(img).toHaveAttribute('alt', '')
           expect(await plate.evaluate((el) => el.querySelectorAll('a, button, [tabindex]').length), 'nothing to tab to in the plate').toBe(0)
-          const size = (await plate.boundingBox())!
-          expect([Math.round(size.width), Math.round(size.height)], 'the plate').toEqual(phone ? [68, 68] : [124, 124])
-          expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), 'the picture loaded').toBe(true)
-          expect(size.x, 'the plate is left of the title').toBeLessThan((await hero.getByRole('heading', { level: 1 }).boundingBox())!.x)
+          const size = compact ? { x: 0, y: 0, width: 0, height: 0 } : (await plate.boundingBox())!
+          if (!compact) {
+            expect([Math.round(size.width), Math.round(size.height)], 'the plate').toEqual(phone ? [68, 68] : [124, 124])
+            expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), 'the picture loaded').toBe(true)
+            expect(size.x, 'the plate is left of the title').toBeLessThan((await hero.getByRole('heading', { level: 1 }).boundingBox())!.x)
+          }
           // From 640 pixels the trail is in the column beside the plate, above the title, not over the plate.
           if (!phone) {
             const crumbs = (await nav.boundingBox())!
@@ -202,18 +207,23 @@ test.describe('forced colours', () => {
         expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
         const hero = page.locator('[data-slot="hero-trail"]').locator('xpath=ancestor::section[1]')
         const img = hero.locator('[data-slot="page-seal"] img')
-        await expect(img).toBeVisible()
-        expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0 && getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1')).toBe(true)
-        // The plate still has an edge of its own that the browser keeps (its ring is a shadow, which forced colours drop),
-        // so the logo's white ground is told from the page by a border or outline, or the page itself is not white.
-        const edge = await hero.locator('[data-slot="page-seal"]').evaluate((el) => {
-          const s = getComputedStyle(el)
-          const bg = getComputedStyle(el.closest('section')!).backgroundColor
-          return { border: parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none', outline: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, heroBg: bg }
-        })
-        const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number)
-        const heroIsWhite = rgb(edge.heroBg).every((n) => n > 240)
-        expect(edge.border || edge.outline || !heroIsWhite, `${p.name}: the white plate has an edge on the hero's ground (${edge.heroBg})`).toBe(true)
+        // On a phone, phoneHeaderCompact (on) leaves the plate out of the standard page header (the event page's own hero keeps it); from 640 pixels it stays drawn.
+        if (width < 640 && !p.name.includes('today')) {
+          await expect(hero.locator('[data-slot="page-seal"]')).toBeHidden()
+        } else {
+          await expect(img).toBeVisible()
+          expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0 && getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1')).toBe(true)
+          // The plate still has an edge of its own that the browser keeps (its ring is a shadow, which forced colours drop),
+          // so the logo's white ground is told from the page by a border or outline, or the page itself is not white.
+          const edge = await hero.locator('[data-slot="page-seal"]').evaluate((el) => {
+            const s = getComputedStyle(el)
+            const bg = getComputedStyle(el.closest('section')!).backgroundColor
+            return { border: parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none', outline: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, heroBg: bg }
+          })
+          const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number)
+          const heroIsWhite = rgb(edge.heroBg).every((n) => n > 240)
+          expect(edge.border || edge.outline || !heroIsWhite, `${p.name}: the white plate has an edge on the hero's ground (${edge.heroBg})`).toBe(true)
+        }
         // The title and the trail's text are drawn in colours that differ from the hero's ground.
         const colours = await hero.evaluate((section) => {
           const bg = getComputedStyle(section).backgroundColor

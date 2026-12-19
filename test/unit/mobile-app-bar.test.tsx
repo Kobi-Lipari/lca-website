@@ -188,7 +188,8 @@ describe('the app bar and its brand link', () => {
 
   it('beside the tab bar, names the section of an address in any letter case as of the address in small letters, as the router reads it (WS02 step 8)', async () => {
     const { BottomDock, DockProvider } = await import('@/components/layout/BottomDock')
-    for (const [path, words] of [['/SCHOLASTIC', 'Scholastic'], ['/News/Fx-Post', 'News'], ['/Governance/Board', 'About'], ['/scholastic', 'Scholastic']] as const) {
+    // Scholastic has a tab of its own for a visitor who is signed out (tabBarHome), so the bar names no section there.
+    for (const [path, words] of [['/SCHOLASTIC', null], ['/News/Fx-Post', 'News'], ['/NEWS', 'News'], ['/Governance/Board', 'About'], ['/scholastic', null]] as const) {
       render(
         <AuthContext.Provider value={visitor()}>
           <MemoryRouter initialEntries={[path]}>
@@ -199,7 +200,7 @@ describe('the app bar and its brand link', () => {
           </MemoryRouter>
         </AuthContext.Provider>,
       )
-      expect(header().querySelector('[data-slot="app-bar-section"]')?.textContent, path).toBe(words)
+      expect(header().querySelector('[data-slot="app-bar-section"]')?.textContent, path).toBe(words ?? undefined)
       cleanup()
     }
   })

@@ -33,6 +33,7 @@ import { TableView } from './TableView'
 import { eventKey, feedAddress } from './eventsView'
 import { allPageFiltersOff, keepsRow, needsOutsideStates, pageQueryString, parsePageQuery, type PageQuery } from './pageQuery'
 import { useEvents } from './useEvents'
+import { rowFocusTarget } from './rowFocus'
 
 const VIEW_WORDS: Record<View, string> = { list: 'list', calendar: 'calendar', map: 'map', table: 'table' }
 
@@ -119,7 +120,7 @@ export function EventsDiscovery() {
     const key = selectedKey
     go({ ...query, event: null })
     // Focus returns to the row the preview was opened from.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-event-row="${key}"]`)?.focus())
+    requestAnimationFrame(() => (key ? rowFocusTarget(key) : null)?.focus())
   }, [go, query, selectedKey])
 
   // The row the keys last moved to, kept apart from the address so two presses in one breath step twice.
