@@ -1142,6 +1142,13 @@
     outline-offset: -4px;
 }
 
+/* The About area's row of section tabs (aboutStrip.ts) scrolls sideways, which clips what is drawn above and below it, so a ring set 2
+ * pixels outside a tab would show only its two sides. Each tab's ring is drawn just inside the tab instead, clear of the
+ * 3 pixel underline, whole and in view. */
+:root[data-look="new"] [data-slot="about-strip"] a:focus-visible {
+    outline-offset: -5px;
+}
+
 /* The phone's tab bar sits at the window's foot, where a ring set 2 pixels
  * outside a tab would be cut by the window's edge, so each tab's ring is
  * drawn just inside it, on the tab bar's own surface: the look's navy on
