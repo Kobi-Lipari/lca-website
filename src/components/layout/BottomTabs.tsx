@@ -81,15 +81,17 @@ export function BottomTabs() {
           const shown = open ? tab.id === 'menu' : here
           const Icon = NAV_ICONS[tab.icon]
           const words = navLabel(tab.entry)
-          const look = cn(TAB, shown ? 'font-bold' : 'font-medium dark:text-ink-muted')
+          // Five tabs hold their 44 pixel least width in pixels, not rem: at twice the text size five of 2.75rem would be wider than a phone.
+          const look = cn(TAB, five && 'min-w-[44px]', shown ? 'font-bold' : 'font-medium dark:text-ink-muted')
           const inside = (
             <>
               {shown && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
               <Icon aria-hidden="true" className={cn('size-5 flex-none', shown && 'text-gold-ink')} />
               {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge.
-                  Five tabs are 64 pixels each at 320, narrower than Tournaments at 11 pixels, so there each label stays on one line and
-                  is centred on its tab, a few pixels wider at most, into the free room beside the short words next to it. */}
-              <span className={cn('text-center', five ? 'whitespace-nowrap' : 'max-w-full hyphens-auto [overflow-wrap:anywhere]')}>{words}</span>
+                  Five tabs are equal fifths, 64 pixels at 320, and Tournaments in bold at 11 pixels is 70 wide (77 at 12 pixels in a 72 pixel
+                  tab), so with five tabs the letters sit a little closer, 0.05em and 0.065em under 360 (62 and 70 pixels wide), which keeps
+                  every label on one line inside its tab at the text's own size; a larger text size wraps it there. */}
+              <span className={cn('max-w-full text-center [overflow-wrap:anywhere] hyphens-auto', five && 'tracking-[-0.05em] max-[360px]:tracking-[-0.065em]')}>{words}</span>
             </>
           )
           if (tab.id === 'menu') {

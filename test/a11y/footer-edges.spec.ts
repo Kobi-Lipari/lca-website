@@ -10,7 +10,7 @@
 //
 // - On / at 390 by 844, with the scrollbar drawn: opening the Menu sheet
 //   from the Menu tab takes the page's scrollbar away while the sheet holds
-//   the page still, and the dock keeps its box and its four tabs theirs,
+//   the page still, and the dock keeps its box and its five tabs theirs,
 //   through the class the lock gives the scrollbar's width as a margin; the
 //   sheet and its scrim reach over the strip the scrollbar leaves, down to
 //   the dock's top, and beside the dock that strip shows the page's own
@@ -135,7 +135,7 @@ test.describe('the dock under the Menu sheet\'s scroll lock, with a classic scro
     expect(before.locked).toBe(false)
     expect(before.dock!.left).toBe(0)
     expect(before.dock!.width).toBe(before.window - before.scrollbar)
-    expect(before.tabs).toHaveLength(4)
+    expect(before.tabs).toHaveLength(5)
 
     await openSheet(page)
     const open = await layout(page)
@@ -144,7 +144,7 @@ test.describe('the dock under the Menu sheet\'s scroll lock, with a classic scro
     expect(open.locked).toBe(true)
     expect(open.scrollbar).toBe(0)
     expect(open.bodyMargin).toBe(`${before.scrollbar}px`)
-    // The dock and its four tabs where they were.
+    // The dock and its five tabs where they were.
     expect(open.dock).toEqual(before.dock)
     expect(open.tabs).toEqual(before.tabs)
     // The sheet and its scrim over the whole window above the dock, the strip the scrollbar left among it.

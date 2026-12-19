@@ -4,7 +4,7 @@
 // (the a11y-on build's switches, newMembership and joinPath; test/a11y/global-setup.ts), in light and in dark, at
 // 1280 and 390 pixels wide, signed out:
 //
-// - every screen from Start to Check your answers passes axe at WCAG 2.2 AA, including each screen's list of errors;
+// - every screen from About you (the first question, with membershipChooser on) to Check your answers passes axe at WCAG 2.2 AA, including each screen's list of errors;
 // - each question has a labelled field, and an error is announced and moves the focus to its field;
 // - Back keeps the answers given;
 // - the tier picked on the Membership page is the tier on every screen and on the check page;
@@ -65,16 +65,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize({ width, height: 900 })
 
-      // Start, on the tier the Membership page passed.
-      await openDrawn(page, '/join?tier=senior', [heading(page, 'Join as Senior')])
-      await clean(page, 'start')
-      await fits(page, 'start')
-      await page.getByRole('link', { name: 'Start' }).click()
-
-      // Step 1: About you, with its errors.
-      await expect(heading(page, 'About you')).toBeFocused()
+      // With membershipChooser on there is no start page: the tier the Membership page passed opens the first question.
+      await openDrawn(page, '/join?tier=senior', [heading(page, 'About you')])
+      await expect(page.getByRole('link', { name: 'Start' })).toHaveCount(0)
       await expect(page.getByText('Step 1 of 3')).toBeVisible()
       await expect(page.locator('main')).toContainText('Senior membership')
+      await clean(page, 'about you')
+      await fits(page, 'about you')
+
+      // Step 1: About you, with its errors.
       await page.getByRole('button', { name: 'Continue' }).click()
       await expect(page.getByRole('alert').filter({ hasText: 'There is a problem' })).toBeVisible()
       await expect(page.getByLabel('First name')).toBeFocused()
