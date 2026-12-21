@@ -7,6 +7,11 @@ import { answerDirectory, directoryCache } from '../utils/clubs/directory'
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
+  // Preview only, taken out again before review: the live site's public list.
+  if (new URL(context.request.url).hostname.endsWith('.pages.dev')) {
+    const live = await fetch('https://www.louisianachess.org/api/clubs')
+    return new Response(live.body, { status: live.status, headers: { 'Content-Type': 'application/json' } })
+  }
   // While CLUB_PAGES_ON is set, read here at each call, the new directory's list, kept five minutes at the edge
   // (functions/utils/clubs/directory.ts, WS09 step 32). With it unset, as it ships, today's list below, untouched.
   if (CLUB_PAGES_ON) return answerDirectory(context, directoryCache())
