@@ -530,7 +530,7 @@ const DECLARED = {
    * src/lib/calmSurfaces.ts writes only with this switch and newLook on. Off until checked on a preview. Site only: the
    * server needs no switch.
    */
-  calmSurfaces: false,
+  calmSurfaces: true,
 
   /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
