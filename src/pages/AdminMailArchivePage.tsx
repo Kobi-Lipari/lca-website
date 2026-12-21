@@ -243,6 +243,14 @@ function ListView({ filters, tab, notice, onApply, onTab, setParams }: {
   const [answeredKey, setAnsweredKey] = useState<string | null>(null)
   const key = JSON.stringify(filters)
   const busy = answeredKey !== key
+  // The tab shown is chosen in the page's own state, the moment a key or a click picks it, and follows the address after that. The
+  // address is router state, which React draws as a transition, a beat after the key: with the focus already on the new tab, a Tab
+  // pressed in that beat would go into the panel still shown and the panel would then be hidden under the focus. Drawing the panel
+  // with the key keeps the focus order true.
+  const [shown, setShown] = useState(tab)
+  const [addressTab, setAddressTab] = useState(tab)
+  if (tab !== addressTab) { setAddressTab(tab); setShown(tab) }
+  const chooseTab = (next: TabId) => { setShown(next); onTab(next) }
   const scroller = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -270,9 +278,9 @@ function ListView({ filters, tab, notice, onApply, onTab, setParams }: {
     <div className="space-y-4">
       {notice && <p role="status" className="rounded-md border border-border p-3 text-sm font-semibold text-ink">{notice}</p>}
       {error ? (needsSecondStep(error) ? <SecondStepNote /> : <p role="alert" className="text-sm text-destructive">{error instanceof Error ? error.message : 'The mail archive could not be loaded.'}</p>) : null}
-      <ArchiveTabs baseId={baseId} active={tab} onSelect={onTab} />
+      <ArchiveTabs baseId={baseId} active={shown} onSelect={chooseTab} />
 
-      <div role="tabpanel" id={`${baseId}-panel-messages`} aria-labelledby={`${baseId}-tab-messages`} hidden={tab !== 'messages'} className="space-y-4">
+      <div role="tabpanel" id={`${baseId}-panel-messages`} aria-labelledby={`${baseId}-tab-messages`} hidden={shown !== 'messages'} className="space-y-4">
         <Filters value={filters} addresses={data?.addresses ?? []} onApply={onApply} />
         <p role="status" aria-busy={busy} className="text-sm text-muted-foreground">{status}</p>
         {data && data.messages.length > 0 && (
@@ -297,7 +305,7 @@ function ListView({ filters, tab, notice, onApply, onTab, setParams }: {
         )}
       </div>
 
-      <div role="tabpanel" id={`${baseId}-panel-forwarding`} aria-labelledby={`${baseId}-tab-forwarding`} hidden={tab !== 'forwarding'} tabIndex={data && data.canEdit ? undefined : 0}>
+      <div role="tabpanel" id={`${baseId}-panel-forwarding`} aria-labelledby={`${baseId}-tab-forwarding`} hidden={shown !== 'forwarding'} tabIndex={data && data.canEdit ? undefined : 0}>
         {data ? <ForwardingAddresses routes={data.routes} canEdit={data.canEdit} onRoutes={(routes) => setData((d) => (d ? { ...d, routes } : d))} /> : !error && <p role="status" className="text-sm text-muted-foreground">Loading the forwarding addresses.</p>}
       </div>
     </div>

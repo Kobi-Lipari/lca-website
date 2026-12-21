@@ -481,6 +481,27 @@ test.describe('the Mail archive page', () => {
     await expect(SECTION(page).getByRole('button', { name: 'Change president@louisianachess.org' })).toBeFocused()
   })
 
+  test('a key that picks a tab shows its panel in the same moment, so the next Tab goes into it and never into the panel being left', async ({ page }) => {
+    await open(page, SIZES[0], 'light')
+    // The key is sent from inside the page and the panels are read once the page's own updates for a key have run (its microtasks), and no
+    // later: another keystroke is a task of its own and can arrive no sooner. The address changes a beat after that, as a transition.
+    const after = await page.evaluate(async () => {
+      const settle = async () => { for (let i = 0; i < 3; i++) await new Promise<void>((done) => queueMicrotask(done)) }
+      const tabs = document.querySelectorAll<HTMLElement>('[role="tab"]')
+      const panels = () => [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')].map((p) => p.hidden)
+      const send = (key: string, from: HTMLElement) => { from.focus(); from.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) }
+      send('End', tabs[0])
+      await settle()
+      const end = { hidden: panels(), focused: document.activeElement === tabs[1] }
+      send('Home', tabs[1])
+      await settle()
+      const home = { hidden: panels(), focused: document.activeElement === tabs[0] }
+      return { end, home }
+    })
+    expect(after.end, 'End: Forwarding addresses focused, its panel shown and the messages panel hidden').toEqual({ hidden: [true, false], focused: true })
+    expect(after.home, 'Home: Messages focused, its panel shown and the forwarding panel hidden').toEqual({ hidden: [false, true], focused: true })
+  })
+
   test('shows the tabs and the tab in use in the page, with a clear look for the one chosen', async ({ page }) => {
     await open(page, SIZES[0], 'light')
     const underline = (name: string) => page.getByRole('tab', { name }).evaluate((el) => getComputedStyle(el).borderBottomColor)
