@@ -34,7 +34,7 @@ import {
 import { lessMotion, useMapSurface } from '@/components/map/useMapSurface'
 import { cn } from '@/lib/utils'
 
-const BUTTON = 'inline-flex min-h-11 items-center rounded-md bg-surface px-3 text-sm font-semibold text-ink shadow-md ring-1 ring-black/5 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
+const BUTTON = 'inline-flex min-h-11 items-center rounded-md border border-hairline bg-surface px-3 text-sm font-semibold text-ink shadow-md outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
 
 const HINT = 'Drag or use the arrow keys to move the map, and the zoom buttons or plus and minus to zoom. Each pin is a button for a town: pressing it zooms in and lists the town\'s clubs, and pressing a pin for several nearby towns zooms in until each has its own pin. The same clubs are in the list on this page.'
 
