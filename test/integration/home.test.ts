@@ -10,6 +10,7 @@ import { contracts } from '../../domain/contracts'
 import { onRequestGet as homeGet, onRequestOptions as homeOptions } from '../../functions/api/home'
 import { answerHome } from '../../functions/utils/events/home'
 import { seedTournament } from './factories'
+import { clearPosts, seedPost } from './helpers/news'
 import { day, freezeClock, thawClock } from './homeClock'
 import { expectContract, invoke, resetHarness } from './harness'
 
@@ -140,6 +141,16 @@ describe('GET /api/home', () => {
     const { body } = await read()
     expect(body.news.map((n) => n.id)).toEqual(['d', 'c', 'b'])
     expect(body.news[0]).toMatchObject({ date: 'Sun, Oct 4, 2026', href: '/news/d' })
+  })
+
+  it('lists the same posts the News page may list: a hidden post and an unpromoted mirrored post are left out', async () => {
+    await clearPosts()
+    await seedPost({ slug: 'written-here', title: 'Written here', published: '2026-10-04' })
+    await seedPost({ slug: 'fb-701', source: 'facebook', facebookId: '701', title: 'Not given a page', published: '2026-10-05' })
+    await seedPost({ slug: 'hidden-one', hidden: true, title: 'Hidden one', published: '2026-10-06' })
+    await seedPost({ slug: 'shown-one', source: 'facebook', facebookId: '702', promoted: true, title: 'Shown one', published: '2026-10-03' })
+    const { body } = await read()
+    expect(body.news.map((n) => n.href)).toEqual(['/news/written-here', '/news/shown-one'])
   })
 
   it('sends the newest state and scholastic titles, and null once the newest is more than 13 months old', async () => {
