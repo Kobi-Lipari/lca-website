@@ -179,7 +179,7 @@ export function ClubPage({ address }: { address: string }) {
   // nothing in view: a cover's height of colour where the cover will be, and the status under it.
   return (
     <div className={cn(!failed && 'min-h-svh')}>
-      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={FEATURES.clubProfile ? 'h-[223px] bg-brand-navy sm:h-[187px]' : cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
+      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={FEATURES.clubProfile ? 'h-[223px] bg-brand-navy sm:h-[175px]' : cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
       <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
         {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
         {failed && (
