@@ -529,7 +529,7 @@ const DECLARED = {
    * reverses the plate of decision 127 and matters only while pageHeaderSeal is on; off, every header and the footer are as
    * they were. Site only: the server needs no switch.
    */
-  quietHeader: true,
+  quietHeader: false,
 
   /**
    * Gold means one thing (look and feel review change 8, option 1): gold is the main button. What is chosen (a filter, a menu
@@ -538,7 +538,7 @@ const DECLARED = {
    * under an attribute on <html> that src/lib/sharedLook.ts writes only with this switch and newLook on. Site only: the server
    * needs no switch.
    */
-  goldForAction: true,
+  goldForAction: false,
 
   /**
    * One loading look and no jump (look and feel review change 6, option 1): while a page's code or its list arrives, the page's
@@ -547,7 +547,7 @@ const DECLARED = {
    * src/components/layout/LoadingRows.tsx. The scrollbar's room is always kept, so the header does not shift sideways. Off,
    * each page waits as it did. Site only: the server needs no switch.
    */
-  loadingShapes: true,
+  loadingShapes: false,
 
   /**
    * Forms that fill a wide screen well (look and feel review change 14, option 1): Suggest a club and Contact set their form in
@@ -555,7 +555,7 @@ const DECLARED = {
    * page header for one centered card. How each form sends, and how signing in works, does not change. Site only: the server
    * needs no switch.
    */
-  centeredForms: true,
+  centeredForms: false,
 
   /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
@@ -797,7 +797,7 @@ const DECLARED = {
    * taller. The strengths were measured with pageHeaderSeal on and phoneHeaderCompact off, as the site ships. Off, every
    * header is drawn exactly as it was. Site only, with no server constant.
    */
-  pageHeaderPhotos: true,
+  pageHeaderPhotos: false,
 
   /**
    * The association's own news posts, the ones it writes on the site (Admin, News posts), shown to the public: on the News
