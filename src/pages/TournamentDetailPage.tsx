@@ -609,13 +609,14 @@ export function TournamentDetailPage() {
     : fromPrice(tournament.sections.length > 0 ? tournament.sections.map((s) => priceFor(s.name).amount) : [priceFor('').amount])
   // The bar shows only while the card below holds a form this visitor can send.
   const showBar = registerFirst && stage === 'open' && regStatus === 'open' && tournament.status === 'upcoming' && !myRegistration && !confirmation && !viewing
+  const formatLine = <>{tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}</>
   const factsCard = FEATURES.newEventPage ? (
     <EventFactsCard
       name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
       organizer={tournament.organizer ?? null}
       fees={feeLadder(tournament.sections, tournament, nowMs)}
       over={stage === 'live' || stage === 'finished'}
-      format={registerFirst ? <>{tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}</> : null}
+      format={registerFirst ? formatLine : null}
       timeControl={registerFirst && tournament.time_control ? spellTimeControl(tournament.time_control) : null}
     />
   ) : null
@@ -1007,7 +1008,7 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Format</dt>
                     <dd className="text-right font-medium">
-                      {tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}
+                      {formatLine}
                     </dd>
                   </div>
                   {tournament.time_control && (

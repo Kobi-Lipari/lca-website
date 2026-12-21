@@ -83,7 +83,7 @@ export function BoardTable({ name, games, started, people, query = '', activeId 
                 <td className={cn(CELL, 'text-center')}><ResultChip game={g} started={started} /></td>
                 <td className={CELL}>
                   {bye && !g.blackId
-                    ? <span className={mine ? 'text-ink' : 'text-ink-muted'}>{g.result === 'bye' ? 'Full-point bye' : g.result === 'bye-half' ? 'Half-point bye' : 'Not paired'}</span>
+                    ? <span className={cn(mine ? 'text-ink' : 'text-ink-muted')}>{g.result === 'bye' ? 'Full-point bye' : g.result === 'bye-half' ? 'Half-point bye' : 'Not paired'}</span>
                     : <Side name={g.blackName} rating={g.blackRating} query={query} strong={black} />}
                 </td>
               </tr>

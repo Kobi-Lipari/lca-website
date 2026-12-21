@@ -95,7 +95,8 @@ describe('the new components are drawn on the fixture page only', () => {
     // WS03 step 2: the new homepage's upcoming rows draw a tag each (LCA or Partner, and how full), drawn only with newHome and newLook on.
     // WS04 step 3: the new Tournaments page's rows and preview draw one each, drawn only with newTournaments on.
     // WS02 step 10: a search result's tag (Registration open, Opens soon, Partner event), drawn only with siteSearch on.
-    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/areas/events/components/ScholasticEventRows.tsx', 'src/areas/events/components/ScholasticParents.tsx', 'src/areas/events/components/discovery/EventStatus.tsx', 'src/components/home/UpcomingList.tsx', 'src/components/search/SearchResults.tsx', FIXTURE].sort())
+    // The event page's register card draws one at its head, drawn only with eventRegister on.
+    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/areas/events/components/ScholasticEventRows.tsx', 'src/areas/events/components/ScholasticParents.tsx', 'src/areas/events/components/discovery/EventStatus.tsx', 'src/areas/events/components/event/RegisterLead.tsx', 'src/components/home/UpcomingList.tsx', 'src/components/search/SearchResults.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages, the member delete window and the Page not found page draw the gold Button', () => {

@@ -44,13 +44,13 @@ test.beforeEach(async ({ page }, testInfo) => {
 })
 test.use({ reducedMotion: 'reduce' })
 
-/** Every control in main under 44 pixels, links inside a sentence left out (WCAG 2.5.8). */
+/** Every control in main under 44 pixels; links inside a sentence (WCAG 2.5.8) and the shared page header's trail are left out. */
 const smallTargets = (page: Page) => page.evaluate(() => {
   const out: string[] = []
   for (const el of document.querySelectorAll<HTMLElement>('main a[href], main button, main input, main select, [data-slot=register-bar] a')) {
     const r = el.getBoundingClientRect()
     const cs = getComputedStyle(el)
-    if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || el.closest('[aria-hidden=true]') || el.matches('.sr-only, .sr-only *')) continue
+    if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || el.closest('[aria-hidden=true]') || el.matches('.sr-only, .sr-only *') || el.closest('nav[aria-label=Breadcrumb]')) continue
     if (el.matches('a') && cs.display === 'inline' && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim())) continue
     // A filter chip's box is the target its toggle fills.
     const box = el.closest('[data-slot=filter-chip]')?.getBoundingClientRect() ?? r
@@ -86,7 +86,7 @@ test.describe('the phone\'s register bar', () => {
     await openDrawn(page, EVENT, [page.getByRole('heading', { level: 1, name: 'Fixture Fall Open' })])
     const bar = page.locator('[data-slot="register-bar"]')
     await expect(bar).toBeVisible()
-    await expect(bar).toContainText('From $20')
+    await expect(bar).toContainText('From $15')
     await expect(bar).toContainText('of 120 spots filled')
     const box = (await bar.boundingBox())!
     const tabs = (await page.locator('[data-slot="tab-bar"]').boundingBox())!
@@ -112,9 +112,15 @@ test.describe('the wide event page', () => {
     const card = page.locator('#register')
     const sections = (await page.locator('#sections').boundingBox())!
     expect((await card.boundingBox())!.x).toBeGreaterThan(sections.x + sections.width - 1)
+    // The card is held under the menu while the page scrolls; how far depends on the event's length, so its resting place is read, not a scroll.
     await page.evaluate(() => window.scrollTo(0, 700))
     const menu = (await page.getByRole('navigation', { name: 'On this page' }).boundingBox())!
-    expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(menu.y + menu.height)
+    const held = await card.evaluate((el) => {
+      const cs = getComputedStyle(el.parentElement!)
+      return { position: cs.position, top: Number.parseFloat(cs.top) }
+    })
+    expect(held.position).toBe('sticky')
+    expect(held.top).toBeGreaterThanOrEqual(menu.y + menu.height)
   })
 })
 

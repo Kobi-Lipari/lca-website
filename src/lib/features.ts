@@ -284,15 +284,6 @@ const DECLARED = {
   /** The new live pages: pairings, standings, My board, Find your board, the hall TV and the print kit. */
   newLive: false,
 
-  /**
-   * Pairings and standings as a scoreboard (look and feel review change 13, option 1): find your name and see your board
-   * or your place first, then the full table with its header held in view, results as small chips and your own row in
-   * pale gold. It changes today's pairings page at /tournaments/:id/pairings, and gives the live pages behind newLive the
-   * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
-   * server sends them. Off until checked on a preview. Site only: the server needs no switch.
-   */
-  scoreboard: false,
-
   /** Players report their own results from the pinned card, with the director's queue of reported results. */
   resultReports: false,
 
@@ -337,6 +328,15 @@ const DECLARED = {
 
   /** The new scoresheet scanner for active LCA members, with private drafts, My games and the printed kit. */
   scanner2: false,
+
+  /**
+   * Pairings and standings as a scoreboard (look and feel review change 13, option 1): find your name and see your board
+   * or your place first, then the full table with its header held in view, results as small chips and your own row in
+   * pale gold. It changes today's pairings page at /tournaments/:id/pairings, and gives the live pages behind newLive the
+   * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
+   * server sends them. Off until checked on a preview. Site only: the server needs no switch.
+   */
+  scoreboard: false,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on

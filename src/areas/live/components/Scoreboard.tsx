@@ -139,7 +139,7 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
             {VIEWS.map(([v, label]) => (
               <button
                 key={v} type="button" aria-pressed={view === v} onClick={() => set('view', v)}
-                className={cn('-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-focus', view === v ? 'border-gold-ink font-semibold text-ink' : 'border-transparent font-medium text-ink-muted hover:text-ink')}
+                className={cn('-mb-px inline-flex min-h-11 items-center border-b-2 px-2 sm:px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-focus', view === v ? 'border-gold-ink font-semibold text-ink' : 'border-transparent font-medium text-ink-muted hover:text-ink')}
               >
                 {label}
               </button>

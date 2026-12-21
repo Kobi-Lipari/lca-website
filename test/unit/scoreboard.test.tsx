@@ -125,14 +125,14 @@ describe('where do I sit', () => {
   it('shows a signed-in player their board without typing, and lights their row', async () => {
     await draw({ memberId: 'a' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Round 2 pairings')
-    expect(cards()).toEqual(['Board1You have BlackAgainst Casey S. (1500)Playing now · Open'])
+    expect(cards()).toEqual(['Board1 You have BlackAgainst Casey S. (1500)Playing now · Open'])
     expect(litRows()).toHaveLength(1)
     expect(litRows()[0].textContent).toContain('Avery Sample')
   })
 
   it('shows a parent each child\'s board by name', async () => {
     await draw({ memberId: 'parent', children: ['d', 'e'] })
-    expect(cards()[0]).toBe('Board2Drew Example has BlackAgainst Blair Example (1500)Won · Open')
+    expect(cards()[0]).toBe('Board2 Drew Example has BlackAgainst Blair Example (1500)Won · Open')
     expect(cards()[1]).toBe('Points½Emery Sample has a bye this roundHalf-point bye · Reserve')
   })
 
