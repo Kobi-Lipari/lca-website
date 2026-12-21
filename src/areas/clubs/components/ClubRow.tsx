@@ -10,8 +10,7 @@
 import { Link } from 'react-router-dom'
 
 import { plainText } from '@domain/clubs/pageMeta'
-import { ClubBadge } from '@/areas/clubs/components/ClubBadge'
-import { DayLabels } from '@/areas/clubs/components/DayLabels'
+import { ClubBadge, DayLabels } from '@/areas/clubs/components/ClubRowParts'
 import type { CardClub } from '@/areas/clubs/components/ClubCard'
 import { cn } from '@/lib/utils'
 

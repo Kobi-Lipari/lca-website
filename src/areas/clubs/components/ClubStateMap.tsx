@@ -23,7 +23,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Componen
 import { clubMarkName, townPins, type ClubTownMark } from '@/areas/clubs/clubTowns'
 import type { DirectoryMapProps, MapFocus } from '@/areas/clubs/directoryPins'
 import { MAP_NAME, STREET_MAP, WHOLE_STATE } from '@/areas/clubs/directoryWords'
-import { DayLabels } from '@/areas/clubs/components/DayLabels'
+import { DayLabels } from '@/areas/clubs/components/ClubRowParts'
 import { MapPopover } from '@/components/map/MapPopover'
 import { MapSurface } from '@/components/map/MapSurface'
 import { STATE_FRAMES } from '@/components/map/gulfMapData'
