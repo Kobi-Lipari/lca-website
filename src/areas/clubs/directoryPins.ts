@@ -605,6 +605,8 @@ export interface DirectoryMapProps {
   focus?: MapFocus | null
   /** All of Louisiana was pressed. With clubsOwnMap, the street map goes back to the site's own map of the state (ClubStateMap.tsx). */
   onWhole?: () => void
+  /** With clubsOwnMap: says when the street map is drawn in the state map's place (true), and when it goes (false), so the page's key fits the map. */
+  onStreets?: (drawn: boolean) => void
 }
 
 /**

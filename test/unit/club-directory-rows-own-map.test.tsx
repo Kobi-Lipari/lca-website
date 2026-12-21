@@ -147,10 +147,13 @@ describe('clubsOwnMap', () => {
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Clubs in Shreveport' })).getByRole('button', { name: 'Street map' }))
     const street = await map()
     expect(street.getAttribute('data-map')).toBe('stand-in')
+    // The key under the map is the one for the pins it draws.
+    expect(screen.getByText(/^Solid pin: meeting times listed/)).toBeTruthy()
     fireEvent.click(within(street).getByRole('button', { name: 'All of Louisiana' }))
     const own = await map()
     expect(own.closest('[data-map="own"]')).not.toBeNull()
     await waitFor(() => expect(own.contains(document.activeElement)).toBe(true))
+    expect(screen.getByText(/^Each number is how many clubs/)).toBeTruthy()
   })
 
   it('off, draws the map it drew before', async () => {

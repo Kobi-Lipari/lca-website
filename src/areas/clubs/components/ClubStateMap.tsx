@@ -84,6 +84,14 @@ export default function ClubStateMap({ street: Street, ...props }: ClubStateMapP
     setPlaceBefore(place)
     setOpened(null)
   }
+  // The page's key follows the map that is drawn.
+  const { onStreets } = props
+  const streets = Street !== null && opened !== null
+  useEffect(() => {
+    if (!streets) return
+    onStreets?.(true)
+    return () => onStreets?.(false)
+  }, [streets, onStreets])
   // Back from the street map, the focus goes to the state's map, since the button pressed is gone.
   useEffect(() => {
     if (opened || !cameBack.current) return

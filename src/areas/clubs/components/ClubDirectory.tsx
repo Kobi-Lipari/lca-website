@@ -262,7 +262,9 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   // clubsOwnMap: the site's own map of the state needs no maps key, so there is always a map.
   const ownMap = FEATURES.clubsOwnMap
   const source = ownMap ? 'own' : mapSource()
-  const mapKey = ownMap ? OWN_MAP_KEY : MAP_KEY
+  // The street map behind it has the pins that MAP_KEY explains.
+  const [streets, setStreets] = useState(false)
+  const mapKey = ownMap && !streets ? OWN_MAP_KEY : MAP_KEY
   // clubCards: a row to scan for each club, and the help over the list behind the field's Help.
   const scan = FEATURES.clubCards
   // clubsStickyMap: on a wide screen the page is held to Tournaments' centered width, the list column is 380 to 420 pixels, and the
@@ -731,7 +733,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
     </>
   )
 
-  const theMap = <LCAMap mode="directory" height="100%" pins={pins} selectedId={selectedId} liftedId={liftedId} onSelect={select} focus={focus} />
+  const theMap = <LCAMap mode="directory" height="100%" pins={pins} selectedId={selectedId} liftedId={liftedId} onSelect={select} focus={focus} onStreets={setStreets} />
 
   /**
    * The sheet on a phone. At the low rest it keeps to the window's foot while
