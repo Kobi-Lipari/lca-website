@@ -56,11 +56,6 @@ function notFound(headers: Record<string, string>): Response {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  // Preview only, taken out again before review: the live site's public answer.
-  if (new URL(context.request.url).hostname.endsWith('.pages.dev')) {
-    const live = await fetch(`https://www.louisianachess.org/api/clubs/${encodeURIComponent(String(context.params.id))}/page`)
-    return new Response(live.body, { status: live.status, headers: { 'Content-Type': 'application/json' } })
-  }
   const pagesOn = CLUB_PAGES_ON
   const keepersOn = CLUB_KEEPERS_ON
   const headers: Record<string, string> = pagesOn ? {} : { ...NOT_PUBLIC_HEADERS }
