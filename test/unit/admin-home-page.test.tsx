@@ -6,18 +6,18 @@
 // none of its own), and Needs attention's own table with its filter chips. With the switch off, /admin is today's
 // Members section with today's sidebar and the page's own main.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ adminHome: true }))
+const flags = vi.hoisted(() => ({ adminHome: true, mailOnePage: true }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-admin' } } }) } },
 }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (t, k) => (k === 'adminHome' ? flags.adminHome : Reflect.get(t, k)) }) }
+  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (t, k) => (k === 'adminHome' ? flags.adminHome : k === 'mailOnePage' ? flags.mailOnePage : Reflect.get(t, k)) }) }
 })
 
 const { AdminPage } = await import('@/pages/AdminPage')
@@ -44,11 +44,15 @@ const AUTOMATIONS = {
   jobs: [{ job: 'daily:emails', label: 'Daily emails', runId: 4, lastRunAt: days(0), outcome: 'partial', sentCount: 41, failedCount: 2, detail: null, seen: false, needsLook: true }],
 }
 
+/** What every other section's first read gets: nothing in each list a section may draw from. */
+const EMPTY = { posts: [], announcements: [], tickets: [], seats: [], holders: [], history: [], regionClubs: [], champions: [], tournaments: [], completed: [], clubs: [], entries: [], members: [], campaigns: [], messages: [] }
+
 beforeEach(() => {
   flags.adminHome = true
+  flags.mailOnePage = true
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const path = url.split('?')[0]
-    const body = path === '/api/admin/queue' ? QUEUE : path === '/api/admin/automations' ? AUTOMATIONS : path === '/api/admin/audit' ? { entries: [] } : path === '/api/admin/members' ? { members: [], total: 0, page: 1, pageSize: 50 } : {}
+    const body = path === '/api/admin/queue' ? QUEUE : path === '/api/admin/automations' ? AUTOMATIONS : path === '/api/admin/audit' ? { entries: [] } : path === '/api/admin/members' ? { members: [], total: 0, page: 1, pageSize: 50 } : EMPTY
     return new Response(JSON.stringify(body), { status: 200 })
   }))
 })
@@ -57,15 +61,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function open(address: string) {
-  const member = { id: 'm-admin', role: 'lca_admin', club_id: null, full_name: 'Avery Thibodeaux' }
-  const auth = { user: { id: 'm-admin' }, member, session: null, role: 'lca_admin', loading: false, memberLoading: false, assuranceLevel: 'aal2', seats: [], directedTournamentIds: [], directedTournaments: [], refreshMember: async () => {} } as unknown as AuthContextValue
+/** Where the router ended up, for the addresses that send on. */
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>
+}
+
+function open(address: string, role = 'lca_admin') {
+  const member = { id: 'm-admin', role, club_id: null, full_name: 'Avery Thibodeaux' }
+  const auth = { user: { id: 'm-admin' }, member, session: null, role, loading: false, memberLoading: false, assuranceLevel: 'aal2', seats: [], directedTournamentIds: [], directedTournaments: [], refreshMember: async () => {} } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[address]}>
         <Routes>
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/:section" element={<AdminPage />} />
+          <Route path="/admin" element={<><AdminPage /><Where /></>} />
+          <Route path="/admin/:section" element={<><AdminPage /><Where /></>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -168,6 +177,46 @@ describe('the admin home, job buttons, guide and labels (W26)', () => {
     expect(more.tagName).toBe('SUMMARY')
     expect(more.closest('details')?.hasAttribute('open')).toBe(false)
     expect(more.closest('details')?.textContent).toContain('What to check afterward')
+  })
+})
+
+describe('the admin home when it is the site\'s Admin', () => {
+  it('draws the Newsletter row beside Email, for the people who send, and opens no section of its own', async () => {
+    open('/admin')
+    const nav = await screen.findByRole('navigation', { name: 'Admin sections' })
+    const email = within(nav).getByRole('link', { name: 'Email' })
+    const news = within(nav).getByRole('link', { name: 'Newsletter' })
+    expect(news.getAttribute('href')).toBe('/admin/newsletter')
+    expect(email.closest('ul')).toBe(news.closest('ul'))
+  })
+
+  it('names the address an LCA Observer is refused in the phone picker, disabled, and says why', async () => {
+    flags.mailOnePage = false
+    open('/admin/email', 'lca_observer')
+    expect(await screen.findByText('Group email is limited to LCA admins, the president and the media manager.')).toBeTruthy()
+    const option = screen.getByRole('option', { name: 'Email' }) as HTMLOptionElement
+    expect(option.disabled).toBe(true)
+    expect((screen.getByLabelText('Section') as HTMLSelectElement).value).toBe('email')
+  })
+
+  it('keeps every older Admin address working: each opens its own section or lands where it always landed', async () => {
+    const stays = ['members', 'board-seats', 'tournaments', 'clubs', 'champions', 'news', 'announcements', 'meeting', 'support', 'activity']
+    for (const name of stays) {
+      open(`/admin/${name}`)
+      expect((await screen.findByTestId('where')).textContent, name).toBe(`/admin/${name}`)
+      cleanup()
+    }
+    for (const [old, now] of [['boardseats', '/admin/board-seats'], ['audit', '/admin/activity'], ['nowhere', '/admin']] as const) {
+      open(`/admin/${old}`)
+      expect((await screen.findByTestId('where')).textContent, old).toBe(now)
+      cleanup()
+    }
+  })
+
+  it('gives a view only officer the home with the guide button alone among the jobs, and no way to change anything', async () => {
+    open('/admin', 'lca_officer')
+    const jobs = await screen.findByRole('list', { name: 'Common jobs' })
+    expect(within(jobs).getAllByRole('link').map((l) => l.textContent)).toEqual(['How do I…?'])
   })
 })
 

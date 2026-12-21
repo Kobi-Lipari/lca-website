@@ -14,9 +14,11 @@ interface Props {
   current: HomeSection
   /** The queue's row count; null until it is read. */
   needsAttention: number | null
+  /** The address shown when it is no row the person may choose (Group email, for an LCA Observer it refuses): the phone's picker names it, disabled. */
+  refused?: { id: HomeSection; label: string }
 }
 
-export function AdminSidebar({ groups, current, needsAttention }: Props) {
+export function AdminSidebar({ groups, current, needsAttention, refused }: Props) {
   const navigate = useNavigate()
   const countWords = (id: HomeSection) => (id === 'needs-attention' && needsAttention !== null ? ` · ${needsAttention}` : '')
   return (
@@ -29,6 +31,7 @@ export function AdminSidebar({ groups, current, needsAttention }: Props) {
           value={current}
           onChange={(e) => navigate(homePath(e.target.value as HomeSection))}
         >
+          {refused && <option value={refused.id} disabled>{refused.label}</option>}
           {groups.map((g) => (
             <optgroup key={g.label} label={g.label}>
               {g.items.map((s) => <option key={s.id} value={s.id}>{s.label}{countWords(s.id)}</option>)}

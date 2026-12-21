@@ -240,6 +240,7 @@ describe('New tournament for the president on Admin › Tournaments', () => {
     expect(requestsTo(CREATION)).toEqual([])
     expect(requestsTo('/api/tournaments').map((s) => s.headers)).toEqual([{}])
     // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
-    expect(seen.map((s) => s.url).sort()).toEqual(['/api/clubs', '/api/tournaments?status=current'])
+    // With adminHome on, Admin's frame also reads its queue and its automations, as the home reads them.
+    expect(seen.map((s) => s.url).sort()).toEqual(['/api/admin/automations', '/api/admin/queue', '/api/clubs', '/api/tournaments?status=current'])
   })
 })

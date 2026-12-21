@@ -306,7 +306,7 @@ export function AdminPage() {
       />
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:py-8">
-        {homeMode && <AdminSidebar groups={homeList} current={section as HomeSection} needsAttention={queueState.queue?.total ?? null} />}
+        {homeMode && <AdminSidebar groups={homeList} current={section as HomeSection} needsAttention={queueState.queue?.total ?? null} refused={observerRefused ? { id: 'email', label: EMAIL_LABEL } : undefined} />}
         {/* Phone / tablet: a select instead of the sidebar */}
         {!homeMode && <div className="mb-6 lg:hidden">
           <Label htmlFor="admin-section" className="sr-only">Section</Label>

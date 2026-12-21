@@ -20,7 +20,7 @@
  * rows instead. Turned on with adminHome in src/lib/features.ts, in the same change;
  * test/unit/admin-home-switch.test.ts holds the two equal.
  */
-export const ADMIN_HOME_ON = false
+export const ADMIN_HOME_ON = true
 
 /** The sources, in the order the queue breaks a tie. */
 export const QUEUE_KINDS = [
