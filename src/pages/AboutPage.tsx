@@ -23,8 +23,9 @@ export function AboutPage() {
             D1 gives it the About and history pages), framed on the surface:
             white, and cream in the heritage look. With the page header seal on,
             the same logo already sits on the plate in the hero right above, so
-            the page draws it once, there. */}
-        {FEATURES.newLook && !FEATURES.pageHeaderSeal && (
+            the page draws it once, there; with quietHeader on there is no
+            plate, and this is the colour logo's one place on the site's pages. */}
+        {FEATURES.newLook && (!FEATURES.pageHeaderSeal || FEATURES.quietHeader) && (
           <div data-slot="lca-logo-mat" className="w-fit rounded-xl border border-hairline bg-surface p-3">
             <LcaLogo width={160} height={160} />
           </div>

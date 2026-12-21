@@ -10,6 +10,7 @@ import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { BottomDock, DockProvider } from '@/components/layout/BottomDock'
 import { Footer } from '@/components/layout/Footer'
 import { DonateOnAddress, DONATE_QUERY } from '@/components/DonateOnAddress'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 import { Navbar } from '@/components/layout/Navbar'
 import { HomePage } from '@/pages/HomePage'
 import { AnnouncementBanner } from '@/components/AnnouncementBanner'
@@ -259,7 +260,7 @@ function App() {
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
         <FamilyViewBanner />
-        <Suspense fallback={<LoadingLine tall={chrome} />}>
+        <Suspense fallback={chrome && FEATURES.loadingShapes ? <PagePlaceholder /> : <LoadingLine tall={chrome} />}>
           <Routes>
             {/* ── Public ── */}
             <Route path="/" element={<HomePage />} />

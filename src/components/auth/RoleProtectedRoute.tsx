@@ -9,6 +9,7 @@ import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
 import { FEATURES } from '@/lib/features'
 import { FINISH_PROFILE_PATH, profileStep } from '@/components/auth/profileStep'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 
 interface RoleProtectedRouteProps {
   children: ReactNode
@@ -81,6 +82,7 @@ interface RoleProtectedRouteProps {
 
 /** What the route shows while a session, or the media manager's answer, is on the way. */
 function StillLoading() {
+  if (FEATURES.loadingShapes) return <PagePlaceholder />
   return (
     <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
       <p className="text-muted-foreground">Loading...</p>

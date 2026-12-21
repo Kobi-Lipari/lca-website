@@ -837,6 +837,8 @@ describe('fonts', () => {
       // Serif page titles and larger phone text (serifTitles and largerText): rules under an attribute on <html>, so with the switches off they match nothing.
       './styles/serifTitles.css',
       './styles/largerText.css',
+      // The look and feel review's shared changes (quietHeader, goldForAction, loadingShapes): each rule under an attribute on <html>, so with the switches off they match nothing.
+      './styles/sharedLook.css',
     ])
     const pkg = JSON.parse(read('package.json'))
     expect(pkg.dependencies['@fontsource-variable/geist-mono']).toBe('5.3.0')
