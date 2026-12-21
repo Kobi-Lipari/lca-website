@@ -806,7 +806,7 @@ const DECLARED = {
    * address. Off, the page is exactly what it is today. Reads newClubs and newLook (clubPagesOn). Off until checked on a
    * preview. Site only: the server answers the same page either way, so it needs no switch.
    */
-  clubProfile: false,
+  clubProfile: true,
 
   /**
    * Club rows to scan in the Clubs directory (look and feel review change 10, option 1): each club's badge, name and town with
@@ -815,7 +815,7 @@ const DECLARED = {
    * into the field's Help. Off, the list draws the cards it draws today. Reads newClubs and newLook (clubPagesOn). Off until
    * checked on a preview. Site only: the server needs no switch.
    */
-  clubCards: false,
+  clubCards: true,
 
   /**
    * The site's own map of the state in the Clubs directory (look and feel review change 11, option 1): the drawing the
@@ -824,7 +824,7 @@ const DECLARED = {
    * street map from the start, as it does today. Reads newClubs and newLook (clubPagesOn). Off until checked on a preview.
    * Site only: the server needs no switch.
    */
-  clubsOwnMap: false,
+  clubsOwnMap: true,
 
   /**
    * The Community and energetic look for the top of the homepage (the owner's pick, 12B): the headline and the line under it
