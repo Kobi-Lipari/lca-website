@@ -161,3 +161,12 @@ describe('the Safety and "What LCA keeps about your child" words are left exactl
     await waitFor(() => expect(screen.queryByText('Loading events')).toBeNull())
   })
 })
+
+describe('a date range across two months fits its tile in the scholastic look', () => {
+  it('lets the range tile grow past 64 pixels inside the scholastic scope only, and leaves the base tile at 64', () => {
+    const css = read('src/styles/themes/scholastic.css')
+    expect(css).toContain(':root[data-look="new"] [data-theme="scholastic"] [data-slot="date-block"][data-range] {\n  width: auto;\n  min-width: 4rem;')
+    // The tile itself still says w-16 (the base look's width, held by components.spec.ts).
+    expect(read('src/components/DateBlock.tsx')).toContain("large ? 'w-[4.75rem]' : 'w-16'")
+  })
+})

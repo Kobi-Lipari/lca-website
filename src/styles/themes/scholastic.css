@@ -68,3 +68,15 @@
 :root[data-look="new"] [data-theme="scholastic"] :is(h1, h2, h3, .font-heading) {
   font-family: var(--font-heading);
 }
+
+/*
+ * A date range across two months ("OCT to NOV") in the plain date tile is 64
+ * pixels wide, which Geist's words fill. Nunito is wider, so in the scholastic
+ * look the tile grows to fit its words, as the Tournaments list's tile does
+ * (DateBlock's fitRange), and never draws its words over its own border.
+ */
+:root[data-look="new"] [data-theme="scholastic"] [data-slot="date-block"][data-range] {
+  width: auto;
+  min-width: 4rem;
+  padding-inline: 0.375rem;
+}
