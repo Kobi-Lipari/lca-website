@@ -146,11 +146,11 @@
   --removed-body-scroll-bar-size: 0px;
 }
 
-:root[data-look="new"][data-loading-shapes] [data-loading-bar] {
+:root[data-look="new"][data-loading-shapes] [data-loading-bar=""] {
   background-color: var(--hairline);
 }
 
-:root[data-look="new"][data-loading-shapes].dark [data-loading-bar] {
+:root[data-look="new"][data-loading-shapes].dark [data-loading-bar=""] {
   background-color: var(--raised);
 }
 
