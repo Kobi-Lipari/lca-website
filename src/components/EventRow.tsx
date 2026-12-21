@@ -49,12 +49,14 @@ export interface EventRowProps {
   controls?: string
   /** The attribute the pages' scripts find a row by. */
   rowKey?: string
+  /** An LCA event's action drawn as the outline button, so a list holds one gold button and not one per row (the Tournaments list). */
+  quiet?: boolean
   className?: string
 }
 
 const TAG = 'inline-flex items-center rounded-full border px-2 py-0.5 text-sm leading-snug font-medium whitespace-nowrap'
 
-export function EventRow({ name, start, end, lca, meta, tags = [], action, children, onSelect, selected = false, expanded, controls, rowKey, className }: EventRowProps) {
+export function EventRow({ name, start, end, lca, meta, tags = [], action, children, onSelect, selected = false, expanded, controls, rowKey, quiet = false, className }: EventRowProps) {
   const line = meta.filter(Boolean).join(' · ')
   const allTags = lca ? [RUN_BY_LCA, ...tags] : [...tags]
   const body = (
@@ -102,7 +104,7 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
       )}
       {action && (
         <div className="max-[479px]:col-start-1 max-[479px]:row-start-2 max-[479px]:pl-[calc(4rem+0.75rem)] min-[480px]:self-center">
-          {lca ? (
+          {lca && !quiet ? (
             <Button asChild variant="gold" className="h-11 min-w-11 px-4 text-sm">
               <Link to={action.href} aria-label={`${action.label} for ${name}`}>{action.label}</Link>
             </Button>

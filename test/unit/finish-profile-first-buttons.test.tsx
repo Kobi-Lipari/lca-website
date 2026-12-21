@@ -20,13 +20,14 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMember, ApiTournamentDetail } from '@/lib/api'
 import { PAST_MEMBER_NAME } from '@domain/members/pastMember'
 
+// newTournaments is held off: the Notify me buttons read here are the older list's (the page keeps it behind that switch, on since its switch-on change).
 const flags = vi.hoisted(() => ({ memberImport: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'memberImport' ? flags.memberImport : Reflect.get(target, key)),
+      get: (target, key) => (key === 'memberImport' ? flags.memberImport : key === 'newTournaments' ? false : Reflect.get(target, key)),
     }),
   }
 })

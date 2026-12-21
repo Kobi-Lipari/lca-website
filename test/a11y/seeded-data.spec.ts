@@ -200,14 +200,15 @@ test.describe('role safety: nobody signs in against the fake service', () => {
 })
 
 test.describe('the pages that show it', () => {
-  test('/tournaments lists the fixture events by name, with no script error and no outside request', async ({ page, external }) => {
+  test('/tournaments lists the fixture events by name, with no script error and no outside request', async ({ page, external }, testInfo) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/tournaments')
     await page.waitForLoadState('networkidle')
     const main = page.locator('main')
     for (const name of ['Fixture Saturday Quads', 'Fixture Fall Open', 'Fixture Winter Swiss']) await expect(main).toContainText(name)
-    await expect(main).toContainText('3 of 120 spots filled')
+    // The new list (newTournaments, on in the a11y-on build) says "registered"; today's list, on a11y-off, says "spots filled".
+    await expect(main).toContainText(testInfo.project.name === 'a11y-on' ? '3 of 120 registered' : '3 of 120 spots filled')
     expect(errors).toEqual([])
     expect(external).toEqual([])
   })
@@ -280,15 +281,22 @@ test.describe('the pages that show it', () => {
     expect(recap).toBeGreaterThan(pinned)
   })
 
-  test('a regional event shows its link to the organizer and no spot count', async ({ page }) => {
+  test('a regional event shows its link to the organizer and no spot count', async ({ page }, testInfo) => {
+    const newPage = testInfo.project.name === 'a11y-on'
     await page.goto('/tournaments')
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: /Louisiana \(3\)/ }).click()
-    await page.getByText('Mississippi (1)').last().click()
+    if (newPage) {
+      await page.getByRole('button', { name: /^Where: Louisiana/ }).click()
+      await page.getByRole('button', { name: 'Mississippi', exact: true }).click()
+    } else {
+      await page.getByRole('button', { name: /Louisiana \(3\)/ }).click()
+      await page.getByText('Mississippi (1)').last().click()
+    }
     const main = page.locator('main')
     await expect(main).toContainText('Fixture Gulf Coast Open')
     await expect(main).not.toContainText(/spots filled|\d+ registered/)
-    // Two links to the organizer's page: the shared event row's own Register (eventRow on) and the details beside the list.
-    await expect(main.locator('a[href="https://example.org/fixture-gulf-coast-open"]')).toHaveCount(2)
+    // The new list has one link to the organizer's page, the shared event row's own Register (its preview is not open); today's list has
+    // two, that row's Register and the details beside the list.
+    await expect(main.locator('a[href="https://example.org/fixture-gulf-coast-open"]')).toHaveCount(newPage ? 1 : 2)
   })
 })
