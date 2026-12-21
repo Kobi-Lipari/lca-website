@@ -38,10 +38,11 @@ async function findings(page: Page): Promise<string[]> {
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.map(String).join(' ')}`))
 }
 
-test('the Calendar view loads no map code, and the Map view draws the map from the site alone', async ({ page, external }) => {
+test('the Calendar view loads no map code, and the Map view draws the map from the site alone', async ({ page, external }, testInfo) => {
   const scripts: string[] = []
   page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname) })
-  await openDrawn(page, '/tournaments', [page.getByRole('heading', { name: 'Upcoming tournaments' })])
+  // The page opens on the Calendar view; the new page (newTournaments, on in the a11y-on build) opens on its List, which loads no map code either.
+  await openDrawn(page, '/tournaments', [testInfo.project.name === 'a11y-on' ? page.getByRole('main').getByText('Fixture Fall Open').first() : page.getByRole('heading', { name: 'Upcoming tournaments' })])
   expect(scripts.filter((s) => /TournamentMap/.test(s)), 'map code on the Calendar view').toEqual([])
   await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Tournament map' })).toBeVisible()
@@ -77,7 +78,7 @@ test('the map names each town\'s pin with its count, every pin a 44 pixel target
   await expect(page.getByText('Not shown on the map')).toHaveCount(0)
 })
 
-test('a pin\'s popover opens from the keyboard, picks an event for the details, and Escape closes it with the focus back on the pin', async ({ page }) => {
+test('a pin\'s popover opens from the keyboard, picks an event for the details, and Escape closes it with the focus back on the pin', async ({ page }, testInfo) => {
   await openDrawn(page, '/tournaments?view=map', [map(page).locator('[data-pin]')])
   const monroe = pin(page, 'Monroe, LA, 1 tournament')
   await monroe.focus()
@@ -100,7 +101,11 @@ test('a pin\'s popover opens from the keyboard, picks an event for the details, 
   // The event's date says its weekday.
   await expect(first).toContainText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}/)
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Selected tournament' }).locator('..').locator('..')).toContainText('Fixture Saturday Quads')
+  // The details: the page's "Selected tournament" panel, or, on the new page (newTournaments, on in the a11y-on build), its preview.
+  const details = testInfo.project.name === 'a11y-on'
+    ? page.getByRole('complementary', { name: /Fixture Saturday Quads, preview/ })
+    : page.getByRole('heading', { name: 'Selected tournament' }).locator('..').locator('..')
+  await expect(details).toContainText('Fixture Saturday Quads')
   await first.focus()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

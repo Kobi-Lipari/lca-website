@@ -9,7 +9,7 @@ export function FeedBlock({ href }: { href: string }) {
       <h2 className="mb-2 text-base font-semibold text-ink">Calendar feed</h2>
       <div className="space-y-2 text-sm text-ink-muted">
         <p>Add these tournaments to Apple Calendar, Outlook or another calendar app. The list updates itself.</p>
-        <p><a href={href} className="font-medium text-ink underline underline-offset-2 hover:no-underline">Subscribe to this list</a></p>
+        <p><a href={href} className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2 hover:no-underline">Subscribe to this list</a></p>
       </div>
     </section>
   )
