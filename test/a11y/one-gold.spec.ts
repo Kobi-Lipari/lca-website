@@ -22,10 +22,8 @@ import { DEFAULT_BUILDS, PAGES, SIZES, goldButtons } from './public-pages'
  * commit to, or a page waiting on a work list entry. docs/style/buttons.md says the same.
  */
 const SEVERAL: Readonly<Record<string, { readonly most: number; readonly why: string }>> = {
-  // A list of events: each LCA row carries its own Register (or Details once registration is not open), which commits to a different
-  // event; the banner above repeats the next one and the preview beside the list has its own. The one event row (work list W24,
-  // switch eventRow, on) gives each LCA event one gold action and each partner event an outline one, so a list shows one for each LCA row.
-  '/tournaments': { most: 5, why: 'a list of events: each LCA row has its own gold action, the next event\'s banner and the preview repeat one' },
+  // The Tournaments list holds one gold button: the first LCA event open for registration, or, once a row is picked, the Register button of
+  // the pane (or of the row opened in place). Every other row's action is the outline button (ListView), so the page needs no entry.
 }
 
 test.use({ colorScheme: 'light', reducedMotion: 'reduce' })

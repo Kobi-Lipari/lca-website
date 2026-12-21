@@ -431,10 +431,12 @@ test.describe('StatusDot', () => {
     const row = page.getByRole('button', { name: /Fixture Fall Open/ }).first()
     await expect(row).toBeVisible()
     if (testInfo.project.name === ON) {
-      const dot = row.locator('[data-slot="status-dot"]')
-      await expect(dot).toHaveText('Registration open')
-      await expect(row).toContainText('Registration open')
-      const results = await new AxeBuilder({ page }).include('[data-slot="status-dot"]').withRules(['color-contrast']).analyze()
+      // The new list (newTournaments, on): an open LCA event's row carries its Register action and no tag; its words, "Registration open",
+      // are the preview's StatusBadge, which has to read on the preview's ground.
+      await row.click()
+      const badge = page.getByRole('complementary', { name: /Fixture Fall Open, preview/ }).locator('[data-slot="status-badge"][data-status="open"]')
+      await expect(badge).toHaveText('Registration open')
+      const results = await new AxeBuilder({ page }).include('[data-slot="status-badge"][data-status="open"]').withRules(['color-contrast']).analyze()
       expect(findings(results)).toEqual([])
       expect(results.passes.map((p) => p.id)).toContain('color-contrast')
     } else {
