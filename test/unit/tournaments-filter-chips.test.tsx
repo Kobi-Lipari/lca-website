@@ -27,6 +27,12 @@ import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { DEFAULT_QUERY, activeFilters, allFiltersOff, parseTournamentQuery, tournamentQueryString, withoutFilter } from '@/areas/events/tournamentFilters'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+// The page these tests read is the older single list, which the app keeps behind newTournaments (on since its switch-on change): the
+// switch is held off here so that page is still read, as it is with the switch off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newTournaments: false } }
+})
 const { TournamentsPage } = await import('@/pages/TournamentsPage')
 
 beforeAll(() => {

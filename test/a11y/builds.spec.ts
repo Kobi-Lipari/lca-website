@@ -33,7 +33,7 @@ import { A11Y_EMAIL_VARIANT } from './global-setup'
 const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'newAbout', 'scanner2', 'aboutChampions', 'governanceTidy', 'orgNews']
 
 /** The switches src/lib/features.ts itself ships on, and so on in both builds, each since the change that turned it on. */
-const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailArchive', 'sponsors', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos', 'dashboardTabs', 'dashboardRail', 'mailOnePage', 'mailRequestsTab', 'newHome', 'newEventPage', 'pageHeaderSeal', 'newLook', 'themeHeritage', 'newNav', 'siteSearch', 'rosterShortNames', 'donatePresets', 'glossary', 'newsTidy', 'clubPageHeader', 'heroLook', 'heroPhoto', 'becomeSponsor', 'sitePhotos', 'sponsorLadder', 'tabBarHome', 'phoneHeaderCompact', 'homeOnce', 'membershipChooser', 'clubsStickyMap', 'clubsListFirst', 'headerNoChampions', 'eventRow', 'serifTitles', 'largerText', 'newAbout', 'aboutChampions', 'adminHome', 'newClubs']
+const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailArchive', 'sponsors', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos', 'dashboardTabs', 'dashboardRail', 'mailOnePage', 'mailRequestsTab', 'newHome', 'newEventPage', 'pageHeaderSeal', 'newLook', 'themeHeritage', 'newNav', 'siteSearch', 'rosterShortNames', 'donatePresets', 'glossary', 'newsTidy', 'clubPageHeader', 'heroLook', 'heroPhoto', 'becomeSponsor', 'sitePhotos', 'sponsorLadder', 'tabBarHome', 'phoneHeaderCompact', 'homeOnce', 'membershipChooser', 'clubsStickyMap', 'clubsListFirst', 'headerNoChampions', 'eventRow', 'serifTitles', 'largerText', 'newAbout', 'aboutChampions', 'newTournaments', 'adminHome', 'newClubs']
 
 /** The switches the clubs build turns on: the a11y-on build's and newClubs, nothing else. */
 const CLUBS_SWITCHES_ON = [...SWITCHES_ON, 'newClubs', 'clubsStickyMap', 'clubsListFirst']
@@ -70,7 +70,7 @@ test.describe('which build is served', () => {
     const on = flags.filter((f) => !f.startsWith('-'))
     const off = flags.filter((f) => f.startsWith('-')).map((f) => f.slice(1))
     expect(on).toEqual(testInfo.project.name === 'a11y-on' ? SWITCHES_ON : [])
-    expect(off).toEqual(testInfo.project.name === 'a11y-on' ? [] : ['newLook', 'themeHeritage', 'newNav', 'mailOnePage', 'mailRequestsTab', 'newAbout', 'aboutChampions', 'adminHome'])
+    expect(off).toEqual(testInfo.project.name === 'a11y-on' ? [] : ['newLook', 'themeHeritage', 'newNav', 'mailOnePage', 'mailRequestsTab', 'newAbout', 'aboutChampions', 'newTournaments', 'adminHome'])
     for (const [name, value] of Object.entries(switches!)) {
       expect(value, `${name} in ${testInfo.project.name}`).toBe(!off.includes(name) && (on.includes(name) || SHIPPED_ON.includes(name)))
     }

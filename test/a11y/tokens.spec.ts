@@ -385,13 +385,13 @@ test.describe('newLook on: Appearance', () => {
       await page.goto('/tournaments')
       await page.waitForLoadState('networkidle')
       const hero = page.locator('main section.bg-brand-navy').first()
-      const filter = hero.getByRole('button', { name: /^Louisiana \(\d+\)$/ })
+      const filter = hero.getByRole('button', { name: /^Where: Louisiana/ })
       await keyboardFocus(page, filter)
       // The filter itself sits on the navy hero and keeps the gold ring.
       expect((await ringOf(filter)).outlineColor, scheme).toBe(GOLD)
       await page.keyboard.press('Enter')
       // The menu is drawn inside the hero, so the band's gold rule reaches it; the menu's own rule wins.
-      const option = hero.getByRole('button', { name: /^Mississippi \(\d+\)$/ })
+      const option = hero.getByRole('button', { name: 'Mississippi', exact: true })
       await expect(option, scheme).toBeVisible()
       await keyboardFocus(page, option)
       const ring = await ringOf(option)

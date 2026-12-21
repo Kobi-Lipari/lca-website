@@ -446,9 +446,13 @@ test.describe('StatusDot in the /tournaments list, registration not open yet', (
     const row = page.getByRole('button', { name: /Fixture Winter Swiss/ }).first()
     await expect(row).toBeVisible()
     if (testInfo.project.name === ON) {
-      await expect(row.locator('[data-slot="status-dot"]')).toHaveText('Opening soon')
-      await expect(page.getByRole('button', { name: /Fixture Winter Swiss.*Opening soon/ }).first()).toBeVisible()
-      await expect(row.locator('[title]')).toHaveCount(0)
+      // The new list (newTournaments, on) draws the state as a StatusBadge tag in the event's row: "Opens soon", in words, with no title.
+      const eventRow = page.locator('[data-slot="event-row"]').filter({ hasText: 'Fixture Winter Swiss' })
+      await expect(eventRow.locator('[data-slot="status-badge"][data-status="soon"]')).toHaveText('Opens soon')
+      await expect(eventRow.locator('[title]')).toHaveCount(0)
+      const results = await new AxeBuilder({ page }).include('[data-slot="status-badge"][data-status="soon"]').withRules(['color-contrast']).analyze()
+      expect(findings(results)).toEqual([])
+      expect(results.passes.map((p) => p.id)).toContain('color-contrast')
     } else {
       // Today's look: the list is the Calendar view's since decision 116, which marks only an open event, with its Open pill.
       await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
@@ -464,7 +468,7 @@ test.describe('StatusDot\'s words on a selected row of the /tournaments list', (
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`reach 4.5:1 on the row's tint when it is selected, in ${scheme} mode`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== ON, 'the dot has words only under the new look')
+      test.skip(testInfo.project.name !== ON, 'the tag has words only under the new look')
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/tournaments')
       // A club's event and an LCA event, each selected in turn: the selected row takes the gold tint (decision 116).
@@ -472,9 +476,10 @@ test.describe('StatusDot\'s words on a selected row of the /tournaments list', (
         const row = page.getByRole('button', { name: new RegExp(name) }).first()
         await row.click()
         await expect(row).toHaveAttribute('aria-current', 'true')
-        const dot = row.locator('[data-slot="status-dot"]')
-        await expect(dot).toHaveText('Registration open')
-        const results = await new AxeBuilder({ page }).include(`[data-slot="status-dot"]`).withRules(['color-contrast']).analyze()
+        // The new list (newTournaments, on) says an open event's state in the preview's StatusBadge, beside the row whose tint it is read on.
+        const badge = page.getByRole('complementary', { name: new RegExp(`${name}, preview`) }).locator('[data-slot="status-badge"][data-status="open"]')
+        await expect(badge).toHaveText('Registration open')
+        const results = await new AxeBuilder({ page }).include('[data-slot="status-badge"][data-status="open"]').withRules(['color-contrast']).analyze()
         expect(findings(results), `${name}, ${scheme}`).toEqual([])
         expect(results.passes.map((p) => p.id), `${name}, ${scheme}`).toContain('color-contrast')
       }
