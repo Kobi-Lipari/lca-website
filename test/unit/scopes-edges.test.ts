@@ -11,7 +11,7 @@
 //   heritage layout's scope div are exactly the three of the nine the layout
 //   draws, on the build that turns themeHeritage on; its five readings are
 //   the ones the stylesheet calls for (live has one ground on any device,
-//   heritage a ground of its own on each, scholastic none for dark), each
+//   heritage a ground of its own on each, scholastic one that follows the device), each
 //   look's ground in the spec is the token the stylesheet gives it, both
 //   widths and the suite's tags are read, nothing is turned off or left out,
 //   and it holds the 52 tests and 104 cells the records give it.
@@ -142,7 +142,7 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(tournament('fx-t-open')).toContain('"name":"Under 1600"')
   })
 
-  it('reads the four looks five ways, as the stylesheet calls for: live has one ground on any device, heritage one on each, scholastic none for dark', () => {
+  it('reads the four looks five ways, as the stylesheet calls for: live has one ground on any device, heritage one on each, scholastic one that follows the device', () => {
     expect(LOOKS).toEqual([
       { name: 'light', scheme: 'light', theme: 'base' },
       { name: 'dark', scheme: 'dark', theme: 'base' },
@@ -157,8 +157,9 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(rules.some((r) => r.selectors.includes(':root[data-look="new"] [data-theme="live"]') && r.decls.get('color-scheme') === 'dark')).toBe(true)
     expect(ground('heritage', false)).not.toBe(ground('heritage', true))
     expect(ground('base', false)).not.toBe(ground('base', true))
-    expect(ground('scholastic', false)).toBe(ground('scholastic', true))
-    expect(rules.some((r) => r.selectors.some((s) => s.includes('.dark [data-theme="scholastic"]')))).toBe(false)
+    // Scholastic follows the Light, Dark or Automatic choice: cream on a light device, the dark look's navy on a dark one.
+    expect(ground('scholastic', false)).not.toBe(ground('scholastic', true))
+    expect(rules.some((r) => r.selectors.some((s) => s.includes('.dark [data-theme="scholastic"]')))).toBe(true)
   })
 
   it('checks each look against the ground the stylesheet gives it', () => {
@@ -169,6 +170,7 @@ describe('the AC1 matrix reads what the criterion names', () => {
       rgbOf(theme === 'base' ? (rootTokens(rules, { look: true, dark }).get('--background') as string) : (scopeTokens(rules, { look: true, dark }, theme).get('--background') as string))
     for (const theme of ['base', 'live', 'heritage']) expect(pair(theme), theme).toEqual([token(theme, false), token(theme, true)])
     expect(constant('FIXTURE')).toContain(`ground: '${token('scholastic', false)}'`)
+    expect(constant('FIXTURE')).toContain(`darkGround: '${token('scholastic', true)}'`)
     // The check runs before axe, and a wrong ground fails the test.
     expect(matrix).toContain('if (worn.ground !== GROUNDS[look.theme][look.scheme]) wrong.push(')
     expect(matrix).toContain('expect(wrong, \'the look is not the one asked for\').toEqual([])')

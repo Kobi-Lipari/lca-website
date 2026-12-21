@@ -88,7 +88,7 @@ describe('--gold-ink in each scope (src/index.css)', () => {
 describe('the gold words tokens in each scope (step 25)', () => {
   const BADGE = ['--gold-ink-badge', '--gold-ink-badge-club']
 
-  it('the dark gold of badges is #705718 in base, heritage and scholastic, and brand gold in live, #d8bf6a in dark mode', () => {
+  it('the dark gold of badges is #705718 in base, heritage and scholastic, and brand gold in live, #d8bf6a in dark mode, scholastic too', () => {
     const heritage = scopeTokens(rules, LIGHT, 'heritage')
     for (const name of BADGE) {
       expect(rootTokens(rules, LIGHT).get(name), name).toBe('#705718')
@@ -98,9 +98,9 @@ describe('the gold words tokens in each scope (step 25)', () => {
       expect(scopeTokens(rules, LIGHT, 'live').get(name), name).toBe('#c8a94a')
       expect(rootTokens(rules, DARK).get(name), name).toBe('#d8bf6a')
       expect(scopeTokens(rules, DARK, 'heritage').get(name), name).toBe('#d8bf6a')
-      // Scholastic is light in dark mode too, and live dark on a light device:
-      // each sets its own, so neither takes the device's from <html>.
-      expect(scopeTokens(rules, DARK, 'scholastic').get(name), name).toBe('#705718')
+      // Scholastic follows the site's Light, Dark or Automatic choice and takes the dark look's gold in dark mode,
+      // and live is dark on a light device: each sets its own, so neither takes the device's from <html>.
+      expect(scopeTokens(rules, DARK, 'scholastic').get(name), name).toBe('#d8bf6a')
       // A base reset inside heritage gives the base value back.
       expect(nestedTokens(heritage, LIGHT, '').get(name), name).toBe('#705718')
     }

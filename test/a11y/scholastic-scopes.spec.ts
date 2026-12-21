@@ -5,8 +5,8 @@
 // file): axe with the WCAG A and AA tags at 1280 and 390 pixels, on the
 // a11y-scholastic build, where the page draws its own scholastic scope.
 //
-// The looks: scholastic (as drawn) on a light and on a dark device (the look
-// is light on both), and the scope's data-theme set to base on a light and a
+// The looks: scholastic (as drawn) on a light device (cream) and on a dark one (the dark look's navy, since the page
+// follows the site's Light, Dark or Automatic choice), and the scope's data-theme set to base on a light and a
 // dark device, to live, and to heritage, as the AC1 matrix does for the pages
 // that draw a scope of their own. The ground each look paints is checked
 // before axe runs. Every finding fails the test whatever its impact. Reads
@@ -20,7 +20,7 @@ const WIDTHS = [1280, 390] as const
 
 const LOOKS = [
   { name: 'scholastic', scheme: 'light', theme: 'scholastic', ground: 'rgb(255, 250, 241)' },
-  { name: 'scholastic on a dark device', scheme: 'dark', theme: 'scholastic', ground: 'rgb(255, 250, 241)' },
+  { name: 'scholastic on a dark device', scheme: 'dark', theme: 'scholastic', ground: 'rgb(19, 28, 49)' },
   { name: 'base', scheme: 'light', theme: '', ground: 'rgb(255, 255, 255)' },
   { name: 'base on a dark device', scheme: 'dark', theme: '', ground: 'rgb(19, 28, 49)' },
   { name: 'live', scheme: 'light', theme: 'live', ground: 'rgb(7, 11, 20)' },

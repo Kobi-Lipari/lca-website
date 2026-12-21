@@ -5,10 +5,11 @@
 // clearinghouse feed for the upcoming events and the champions list for the
 // honor roll, and sends Ask a person through the board contact. The look
 // (Bright Scholastic) is put on by the page that draws this, never here.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
+import { GlossaryLink } from '@/areas/glossary'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -41,6 +42,51 @@ const JUMPS = [
 ] as const
 
 const SEASON = '2026 to 2027'
+
+/** Below this width (Tailwind's sm) a long block folds behind its heading. */
+const PHONE = '(max-width: 639px)'
+
+function subscribePhone(onChange: () => void) {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+  const query = window.matchMedia(PHONE)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+/** True on a phone. Read before the first paint, so the page does not move when it settles. */
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches,
+    () => false,
+  )
+}
+
+/**
+ * One block of "Your child's first tournament": a heading with its words under it, and on a phone the same heading
+ * as the summary of a details element that opens in place, closed to begin with, its summary 44 pixels tall. The
+ * words stay drawn while it is closed, so a block that keeps state (the packing list's ticks) keeps it.
+ */
+function Fold({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const phone = usePhone()
+  if (!phone) {
+    return (
+      <div>
+        <h3 className="mb-2 text-2xl font-bold text-ink">{title}</h3>
+        {children}
+      </div>
+    )
+  }
+  return (
+    <details data-fold={id} className="group rounded-2xl border border-hairline bg-surface">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus">
+        <h3 className="text-2xl font-bold text-ink">{title}</h3>
+        <span aria-hidden="true" className="text-ink-muted group-open:rotate-45">+</span>
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
+  )
+}
 const FIRST_SHOWN = 4
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -163,15 +209,13 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
 
       <Section id="first-tournament" title="Your child's first tournament">
         <div className="space-y-8">
-          <div>
-            <h3 className="mb-2 text-2xl font-bold text-ink">The day</h3>
+          <Fold id="the-day" title="The day">
             <DayTimeline />
-          </div>
-          <div>
-            <h3 className="mb-2 text-2xl font-bold text-ink">What to bring</h3>
+          </Fold>
+          <Fold id="what-to-bring" title="What to bring">
             <WhatToBring />
             {afterBring}
-          </div>
+          </Fold>
           <div>
             <h3 className="mb-2 text-2xl font-bold text-ink">Chess words, in plain English</h3>
             <Glossary />
@@ -253,6 +297,36 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
 
       <Section id="honor-roll" title="Honor roll">
         <HonorRollByBand champions={champions} allYearsTo={FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
+      </Section>
+
+      <Section id="programs" title="Scholastic programs">
+        <div className="space-y-4">
+          <div className={card}>
+            <h3 className="text-xl font-bold text-ink">Rated play, kindergarten through grade 12</h3>
+            <p className="mt-2 text-base leading-relaxed text-ink-muted">
+              <GlossaryLink id="sanctioned">LCA-sanctioned</GlossaryLink> scholastic tournaments are <GlossaryLink id="rated">US Chess rated</GlossaryLink> and open to players
+              from kindergarten through grade 12. <GlossaryLink id="section">Sections</GlossaryLink> are set by grade, so children play others close to their own age.
+            </p>
+          </div>
+          <div className={card}>
+            <h3 className="text-xl font-bold text-ink">National recognition</h3>
+            <p className="mt-2 text-base leading-relaxed text-ink-muted">
+              LCA helps players in kindergarten through grade 12 earn a place in national tournaments. Watch for our Tournament of Champions qualifying events.
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      <Section id="get-involved" title="Get involved">
+        <div className={card}>
+          <p className="text-base leading-relaxed text-ink">
+            Interested in bringing chess to your school, starting a scholastic club,
+            or sponsoring youth chess in Louisiana? We'd love to hear from you.
+          </p>
+          <Button asChild variant="outline" className="mt-4 min-h-11">
+            <Link to="/contact">Contact LCA about scholastic chess</Link>
+          </Button>
+        </div>
       </Section>
 
       <Section id="ask" title="Still unsure? Ask a person">
