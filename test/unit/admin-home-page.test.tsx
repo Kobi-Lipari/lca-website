@@ -233,3 +233,16 @@ describe('Admin with adminHome off', () => {
     expect(asked.some((u) => u.includes('/api/admin/queue') || u.includes('/api/admin/automations'))).toBe(false)
   })
 })
+
+describe('the help line on a page that keeps its own opening line', () => {
+  it('draws "More about this page" alone under it, and nothing with adminHome off', async () => {
+    const { PageHelp } = await import('@/areas/admin/components/PageHelp')
+    render(<PageHelp id="mail-archive" moreOnly />)
+    expect(screen.getByText('More about this page')).toBeTruthy()
+    expect(screen.queryByText(/keeps every message sent to an LCA address/)).toBeNull()
+    cleanup()
+    flags.adminHome = false
+    render(<PageHelp id="mail-archive" moreOnly />)
+    expect(screen.queryByText('More about this page')).toBeNull()
+  })
+})

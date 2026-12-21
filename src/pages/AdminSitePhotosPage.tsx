@@ -24,12 +24,11 @@ export function AdminSitePhotosPage() {
       <header className="space-y-2">
         <p className="text-sm text-muted-foreground"><Link to="/admin" className="underline underline-offset-2">Admin</Link> › Site photos</p>
         <h1 className="text-3xl font-bold tracking-tight text-ink">Site photos</h1>
-        <PageHelp id="site-photos" fallback={(
-          <p className="max-w-[70ch] text-muted-foreground">
-            Change the pictures the site shows in its top bands without touching code. Each place has a name. Take every photo down and the site goes back to its built-in picture.
-            Every change is written to Admin activity.
-          </p>
-        )} />
+        <p className="max-w-[70ch] text-muted-foreground">
+          Change the pictures the site shows in its top bands without touching code. Each place has a name. Take every photo down and the site goes back to its built-in picture.
+          Every change is written to Admin activity.
+        </p>
+        <PageHelp id="site-photos" moreOnly />
       </header>
       <SitePhotosManager />
       <section aria-labelledby="photos-elsewhere" className="space-y-2 rounded-lg border border-border bg-card p-4">
