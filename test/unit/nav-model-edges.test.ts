@@ -311,7 +311,7 @@ describe('no row opens a page src/App.tsx lacks', () => {
     const off = applyFlagOverrides(FEATURES, 'a11y', variant('a11y-off').flags)
     // The new homepage's parts follow the new look (homeV2Parts), so they go back to how they are declared (off) with it.
     const parts = Object.fromEntries(HOME_V2_PART_KEYS.map((key) => [key, DECLARED_SWITCHES[key]]))
-    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, mailOnePage: false, mailRequestsTab: false, newAbout: false, aboutChampions: false, pageHeaderPhotos: false, ...parts })
+    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, mailOnePage: false, mailRequestsTab: false, newAbout: false, aboutChampions: false, newTournaments: false, pageHeaderPhotos: false, ...parts })
     expect([chromeOn(off), chromeOn(FEATURES)]).toEqual([false, true])
   })
 })

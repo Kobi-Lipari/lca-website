@@ -1983,8 +1983,8 @@ const SHEET_HERE_ROW = 'rgb(251, 250, 246)'
 const CLOSE_MENU = 'Close menu'
 /** The sheet's list, the region that scrolls inside it. */
 const SHEET_LIST = 'Sections and links'
-/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments and newNews); Suggest a club is drawn since newClubs ships on. */
-const WAITING_ROWS = ['This weekend', 'Results']
+/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newNews); Suggest a club is drawn since newClubs ships on, and This weekend since newTournaments does. */
+const WAITING_ROWS = ['Results']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
 /** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
@@ -2492,7 +2492,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
-      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner', 'This weekend'])
       expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2999,7 +2999,7 @@ const EMAIL = 'LouisianaChess@gmail.com'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Glossary', '/glossary']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Calendar', '/tournaments?view=calendar'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],
@@ -3025,9 +3025,9 @@ const ONE_LABEL = [
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
 ] as const
-/** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for. */
-const FOOTER_WAITING = ['Calendar', 'Results'] as const
-const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/about/champions', '/give'] as const
+/** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for (Calendar is drawn since newTournaments ships on). */
+const FOOTER_WAITING = ['Results'] as const
+const NOT_BUILT = ['/results', '/about/champions', '/give'] as const
 /** The Clubs page's map as the page draws it (decision 120): its own labelled group, drawn from the page's code with no map service. */
 const MAP_NAME = 'Club map'
 /** The new Clubs page's map (the clubs pages ship on with the new look): the same page code drawn over a plain sheet, which the page asks for with this flag in the browser tests. */
