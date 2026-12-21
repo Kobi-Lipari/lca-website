@@ -54,14 +54,14 @@ describe('the minutes row', () => {
     draw()
     await waitFor(() => expect(screen.getByText('September 2025 minutes')).toBeTruthy())
     const row = document.querySelector('[data-slot="meeting-minutes-row"]') as HTMLAnchorElement
-    expect(row.getAttribute('href')).toBe('/governance/minutes')
+    expect(row.getAttribute('href')).toBe('/about/minutes')
     expect(row.textContent).toContain('Read the minutes')
   })
 
   it('still opens the Minutes page with no minutes posted', async () => {
     draw()
     const row = document.querySelector('[data-slot="meeting-minutes-row"]') as HTMLAnchorElement
-    expect(row.getAttribute('href')).toBe('/governance/minutes')
+    expect(row.getAttribute('href')).toBe('/about/minutes')
     expect(row.textContent).toContain(MEETING_MINUTES_ROW.fallbackTitle)
   })
 

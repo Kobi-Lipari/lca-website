@@ -315,7 +315,7 @@ const DECLARED = {
   myLcaRail: false,
 
   /** The new tabbed About page and its redirects; the new menus read it for their governance rows too. */
-  newAbout: false,
+  newAbout: true,
 
   /** The new scoresheet scanner for active LCA members, with private drafts, My games and the printed kit. */
   scanner2: false,
@@ -541,7 +541,7 @@ const DECLARED = {
    * when newAbout is on as well. /champions stays as it is until the News
    * work moves it (newNews).
    */
-  aboutChampions: false,
+  aboutChampions: true,
 
   /**
    * The member's event-day card and digital membership card, at

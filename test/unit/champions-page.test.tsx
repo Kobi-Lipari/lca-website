@@ -30,6 +30,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since the Champions tab's switch-on, when this address leads to the tab; held off here, so the page is the honor roll's own.
+      // test/unit/about-champions.test.tsx draws the tab, and test/unit/loading-pattern.test.tsx the address leading to it.
+      aboutChampions: false,
       get newLook() {
         return flags.newLook
       },

@@ -23,7 +23,7 @@ function Page() {
   const navigate = useNavigate()
   return (
     <GovLayout title="Annual meeting" subtitle="Open to all">
-      <button type="button" onClick={() => navigate('/champions')}>Go to champions</button>
+      <button type="button" onClick={() => navigate('/about/champions')}>Go to champions</button>
     </GovLayout>
   )
 }

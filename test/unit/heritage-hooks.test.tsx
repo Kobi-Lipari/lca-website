@@ -36,6 +36,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since the About page's switch-on (newAbout, aboutChampions); held off here, so the six pages are as they were: the governance addresses draw their own pages and /champions the honor roll. test/unit/about-tabs.test.tsx holds the tabbed pages with them on.
+      newAbout: false,
+      aboutChampions: false,
       get newLook() {
         return flags.newLook
       },

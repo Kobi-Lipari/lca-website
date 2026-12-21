@@ -115,8 +115,8 @@ describe('the plain parts', () => {
       ['News', '/news'],
       ['State champions', '/champions'],
       ['Membership', '/membership'],
-      ['Board and regions', '/governance/board'],
-      ['Bylaws and rules', '/governance/bylaws'],
+      ['Board and regions', '/about/board'],
+      ['Bylaws and rules', '/about/bylaws'],
       ['Contact', '/contact'],
       ['Donate', null],
     ])
