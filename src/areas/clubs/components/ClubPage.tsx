@@ -49,6 +49,11 @@
 // the sheet it opens gives the focus back to it. With either off, or to a
 // person who is already the club's rep, the page draws nothing of it, and it
 // never says who keeps the club.
+//
+// With clubProfile on, the same answer is drawn as a profile in place of all
+// of the above from the cover down (ClubProfile.tsx): one header with the
+// club's badge, a facts card, and no section nav and no foot line. The page
+// still decides what is drawn, who the reader is and the two sheets.
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
@@ -72,6 +77,7 @@ import { ClubFootLine } from '@/areas/clubs/components/ClubFootLine'
 import { ClubNews } from '@/areas/clubs/components/ClubNews'
 import { ClubPeople } from '@/areas/clubs/components/ClubPeople'
 import { ClubPhotos } from '@/areas/clubs/components/ClubPhotos'
+import { ClubProfile } from '@/areas/clubs/components/ClubProfile'
 import { ClubContact } from '@/areas/clubs/components/ContactRelayForm'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
@@ -173,7 +179,7 @@ export function ClubPage({ address }: { address: string }) {
   // nothing in view: a cover's height of colour where the cover will be, and the status under it.
   return (
     <div className={cn(!failed && 'min-h-svh')}>
-      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
+      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={FEATURES.clubProfile ? 'h-[223px] bg-brand-navy sm:h-[187px]' : cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
       <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
         {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
         {failed && (
@@ -280,6 +286,32 @@ export function ClubPageView({
     repReturnTo.current.focus()
     repReturnTo.current = null
   }, [repFrom])
+  // The two sheets, each drawn only while it is open.
+  const sheets = (
+    <>
+      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} />}
+      <SuggestUpdateHost from={suggestFrom} onClose={closeSuggest} clubName={club.name} address={club.slug} goesTo={answer.suggestion.goes_to} region={club.region} />
+    </>
+  )
+  if (FEATURES.clubProfile) {
+    return (
+      <>
+        <ClubProfile
+          answer={{ ...answer, about }}
+          sections={sections}
+          photos={photos}
+          pins={pins}
+          keeper={keeper}
+          headingRef={headingRef}
+          said={said.words}
+          say={(words) => setSaid({ words, from: 'cover' })}
+          update={suggestLink}
+          rep={askRep ? <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} /> : null}
+        />
+        {sheets}
+      </>
+    )
+  }
   return (
     <div data-slot="club-page" className="@container bg-ground text-ink">
       <div className={CONTROLS_CLEAR_OF_BARS}>
@@ -345,8 +377,7 @@ export function ClubPageView({
         {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} />}
         <ClubFootLine name={club.name} city={club.city} address={link} said={said} onCopy={() => { void copyFromFoot() }} />
       </div>
-      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} />}
-      <SuggestUpdateHost from={suggestFrom} onClose={closeSuggest} clubName={club.name} address={club.slug} goesTo={answer.suggestion.goes_to} region={club.region} />
+      {sheets}
     </div>
   )
 }

@@ -29,7 +29,7 @@ import { Navigation, X } from 'lucide-react'
 
 import { nearestZip } from '@domain/clubs/nearZip'
 import { cn } from '@/lib/utils'
-import { HelpMark } from '@/areas/clubs/components/HelpMark'
+import { HelpMark, type HelpEntry } from '@/areas/clubs/components/HelpMark'
 import { CLEAR_PLACE, DEVICE_WAIT_MS, FIELD_HELP, FIELD_HINT, FIELD_LABEL, NEAR_ME, nearYou } from '@/areas/clubs/directoryWords'
 
 /** A point the device gives that lies farther than this from every ZIP code area's point is outside Louisiana, in miles. */
@@ -46,7 +46,7 @@ export type DeviceAnswer =
 
 const BUTTON = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-hairline bg-surface px-3 text-sm font-semibold text-ink outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
 
-export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevice, asking, fieldRef, compact = false }: {
+export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevice, asking, fieldRef, compact = false, moreHelp = [] }: {
   /** What is in the field. */
   text: string
   onText: (text: string) => void
@@ -62,6 +62,8 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
   fieldRef: RefObject<HTMLInputElement | null>
   /** One row of the field and Near me, the label kept for a screen reader and the Help left to the page's own menu (clubsListFirst). */
   compact?: boolean
+  /** More entries for the field's Help (clubCards: the lines that stood over the list). Not drawn with `compact`, which has no Help mark. */
+  moreHelp?: readonly HelpEntry[]
 }) {
   const id = useId()
   // The ask that is on its way, by its number, so a late answer to an earlier ask is let go; and the timer that stops the wait.
@@ -140,7 +142,7 @@ export function PlaceField({ text, onText, onEnter, place, onClearPlace, onDevic
       ) : (
         <div className="flex items-end">
           <label htmlFor={id} className="text-sm font-semibold text-ink">{FIELD_LABEL}</label>
-          <HelpMark name={FIELD_LABEL} entries={[[FIELD_LABEL, FIELD_HELP]]} tight />
+          <HelpMark name={FIELD_LABEL} entries={[[FIELD_LABEL, FIELD_HELP], ...moreHelp]} tight />
         </div>
       )}
       <form

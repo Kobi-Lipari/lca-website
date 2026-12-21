@@ -799,6 +799,34 @@ const DECLARED = {
   clubPageHeader: true,
 
   /**
+   * A club's own page as a profile (look and feel review change 5, option 1): one navy header with the club's badge, its name
+   * and its three actions, in place of the logo plate, the tile under it and the section links; a facts card first (when,
+   * where, good to know, the month it was last checked), which stands at the right and stays in view on a wide page; About
+   * only when it says something the schedule does not; the nearest clubs as rows with a badge; and no strip with the page's
+   * address. Off, the page is exactly what it is today. Reads newClubs and newLook (clubPagesOn). Off until checked on a
+   * preview. Site only: the server answers the same page either way, so it needs no switch.
+   */
+  clubProfile: false,
+
+  /**
+   * Club rows to scan in the Clubs directory (look and feel review change 10, option 1): each club's badge, name and town with
+   * short day and time labels read from its own sentence ("Sat 10 AM", "Wed 6 PM"), its first sentence where the words do not
+   * give a day and a time for certain, and "Ask for times" where it states none. The two lines of help over the list move
+   * into the field's Help. Off, the list draws the cards it draws today. Reads newClubs and newLook (clubPagesOn). Off until
+   * checked on a preview. Site only: the server needs no switch.
+   */
+  clubCards: false,
+
+  /**
+   * The site's own map of the state in the Clubs directory (look and feel review change 11, option 1): the drawing the
+   * Tournaments map uses, with one numbered pin for each town that has a club and a card that lists them. The street map is
+   * fetched only when a visitor asks for it, once a town is in view, and on a club's own page. Off, the directory draws the
+   * street map from the start, as it does today. Reads newClubs and newLook (clubPagesOn). Off until checked on a preview.
+   * Site only: the server needs no switch.
+   */
+  clubsOwnMap: false,
+
+  /**
    * The Community and energetic look for the top of the homepage (the owner's pick, 12B): the headline and the line under it
    * in the words held in src/components/home/heroLook.ts, heavier sans type, a brighter photo and a rounder search box and
    * button. Off, the top is as it was. Site only. Works on its own and with heroPhoto; it changes the words, type and
