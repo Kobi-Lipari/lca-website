@@ -1,0 +1,173 @@
+/*
+ * Calmer surfaces (the calmSurfaces switch, look and feel review change 3, option 1 "Tone, not outlines").
+ *
+ * With the switch on, src/lib/calmSurfaces.ts writes data-calm-surfaces on <html> and every rule here reads it, so with
+ * the switch off no rule matches anything and nothing is drawn differently. Every rule also needs the new look
+ * (data-look="new") and a screen, so a printed page keeps its lines.
+ *
+ * What it does:
+ *   - The page ground is a soft gray in the light look (--calm-page), and one step darker than the panels in dark mode.
+ *   - A panel (an element with the plain `border` class, a rounded corner and a neutral line colour) loses its outline.
+ *     One that stands on the page with no ground of its own is drawn on the panel colour (--surface); one inside another
+ *     panel, a dialog or a menu is drawn as a tone (--surface-2) instead of a second outline, so no box sits inside
+ *     another box.
+ *   - Rows keep their hairlines. In dark mode those lines are very faint and 1 pixel wide, not the 3:1 lines of
+ *     decision 124, since they only split rows and mark nothing a visitor has to find.
+ *   - Controls keep their edges at today's strength in both modes: fields, selects, buttons, toggles, filter chips,
+ *     tabs and the closed status dot, so their boundaries still pass 3:1 (WCAG 1.4.11). Fields draw in --input
+ *     (--field), which this file never changes.
+ *   - In dark mode a club logo's badge is the raised navy, not white, and the Google map's own buttons are drawn on the
+ *     raised navy with light icons.
+ *
+ * Left alone: the navy bands (header, footer, heroes), the live pages, the Scholastic look, status boxes and notices
+ * (any line in a status, gold or white colour), dashed drop zones, edges of one side (a gold left edge, a row's rule),
+ * pictures, and anything floating (menus, popovers, anything absolute or fixed).
+ *
+ * Not in a layer where a rule sets a token or must beat an inline style; in the utilities layer, after Tailwind's own
+ * utilities, where a rule sets a border colour or a ground, so an element's own hover or focus class (two classes
+ * strong) still wins over it.
+ */
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+
+@media screen {
+    :root[data-look="new"][data-calm-surfaces] {
+        --calm-page: #f3f4f7;
+    }
+
+    :root[data-look="new"][data-calm-surfaces].dark {
+        --calm-page: #0f172b;
+        --hairline: #2e3c5e;
+        --border-width: 1px;
+        --logo-badge: #243253;
+        /* The line every control keeps (decision 124's dark line). */
+        --calm-control-line: #7686aa;
+    }
+
+    /* Heritage in dark mode sets its own lines; it takes the faint ones too. */
+    :root[data-look="new"][data-calm-surfaces].dark [data-theme="heritage"] {
+        --hairline: #2e3c5e;
+    }
+
+    /* Controls keep their edges in dark mode: the 3:1 line, 2 pixels wide, as today. --border is set as well as
+     * --hairline, because the shadcn --border is worked out on <html> and on each scope, not on the control. */
+    :root[data-look="new"][data-calm-surfaces].dark :is(
+        button,
+        input,
+        select,
+        textarea,
+        [role="checkbox"],
+        [role="radio"],
+        [role="switch"],
+        [role="combobox"],
+        [role="tab"],
+        [data-slot="button"],
+        [data-slot="filter-chip"],
+        [data-slot="status-dot"],
+        [class~="bg-border"][class~="rounded-full"]
+    ) {
+        --hairline: var(--calm-control-line);
+        --border: var(--calm-control-line);
+        --border-width: 2px;
+    }
+
+    /* ── The page ground ────────────────────────────────────────────────── */
+
+    /* The body, and the boxes that paint the ground across a whole page (the club page and the heritage pages). */
+    :root[data-look="new"][data-calm-surfaces] body,
+    :root[data-look="new"][data-calm-surfaces] [data-slot="club-page"] {
+        background-color: var(--calm-page);
+    }
+
+    :root[data-look="new"][data-calm-surfaces] [data-layout="heritage"] {
+        background-color: var(--calm-page);
+        box-shadow: 0 100vh 0 100vh var(--calm-page);
+    }
+
+    /* ── Logo badges and the Google map's buttons in dark mode ─────────── */
+
+    /* Google draws its zoom, full screen and map type buttons white, with the colour written on the element. */
+    :root[data-look="new"][data-calm-surfaces].dark .gm-style :is(.gm-control-active, .gm-fullscreen-control, .gm-svpc, .gm-style-mtc button),
+    :root[data-look="new"][data-calm-surfaces].dark .gm-style .gmnoprint > div[style*="background-color: rgb(255, 255, 255)"] {
+        background-color: var(--raised) !important;
+    }
+
+    :root[data-look="new"][data-calm-surfaces].dark .gm-style .gmnoprint div[style*="background-color: rgb(230, 230, 230)"] {
+        background-color: var(--hairline) !important;
+    }
+
+    :root[data-look="new"][data-calm-surfaces].dark .gm-style :is(.gm-control-active, .gm-fullscreen-control, .gm-svpc) img {
+        filter: invert(1) brightness(1.6);
+    }
+
+    :root[data-look="new"][data-calm-surfaces].dark .gm-style .gm-style-mtc button {
+        color: var(--ink) !important;
+    }
+
+    /* ── Panels ─────────────────────────────────────────────────────────── */
+
+    @layer utilities {
+        /*
+         * A panel: the plain `border` class (the selector's one class of weight), a rounded corner, and a neutral line
+         * colour (none of its own, or the hairline, the border token or a faint ink), and none of the things left alone
+         * above. Its outline goes; the line keeps its width, so nothing moves.
+         */
+        :where(:root[data-look="new"][data-calm-surfaces]) [class~="border"]:where(
+            [class~="rounded"], [class~="rounded-sm"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"],
+            [class~="rounded-2xl"], [class~="rounded-3xl"], [class*="rounded-["]
+        ):where(
+            :not([class^="border-"]):not([class*=" border-"]),
+            [class~="border-hairline"], [class~="border-border"], [class~="border-ink/10"], [class~="border-ink/15"], [class~="border-ink/20"]
+        ):where(
+            :not([class*="border-l-"], [class*="border-r-"], [class*="border-t-"], [class*="border-b-"], [class*="border-x-"], [class*="border-y-"], [class*="border-s-"], [class*="border-e-"], [class*="border-2"], [class*="border-4"], [class*="border-8"], [class*="border-dashed"], [class*="border-dotted"])
+        ):where(
+            :not(input, textarea, select, button, kbd, img, video, iframe, canvas, svg, [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], [role="tab"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="button"], [data-slot="filter-chip"], [data-slot="status-badge"], [class~="bg-popover"], [class~="absolute"], [class~="fixed"], [class*="shadow-md"], [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"])
+        ):where(
+            :not(.bg-brand-navy *, .bg-lca-navy *, [data-ground="dark"] *, [data-theme="live"] *, [data-theme="scholastic"] *)
+        ) {
+            border-color: transparent;
+        }
+
+        /* A panel on the page with no ground of its own: the panel colour. */
+        :where(:root[data-look="new"][data-calm-surfaces]) [class~="border"]:where(
+            [class~="rounded"], [class~="rounded-sm"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"],
+            [class~="rounded-2xl"], [class~="rounded-3xl"], [class*="rounded-["]
+        ):where(
+            :not([class^="border-"]):not([class*=" border-"]),
+            [class~="border-hairline"], [class~="border-border"], [class~="border-ink/10"], [class~="border-ink/15"], [class~="border-ink/20"]
+        ):where(
+            :not([class*="border-l-"], [class*="border-r-"], [class*="border-t-"], [class*="border-b-"], [class*="border-x-"], [class*="border-y-"], [class*="border-s-"], [class*="border-e-"], [class*="border-2"], [class*="border-4"], [class*="border-8"], [class*="border-dashed"], [class*="border-dotted"])
+        ):where(
+            :not(input, textarea, select, button, kbd, img, video, iframe, canvas, svg, [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], [role="tab"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="button"], [data-slot="filter-chip"], [data-slot="status-badge"], [class~="bg-popover"], [class~="absolute"], [class~="fixed"], [class*="shadow-md"], [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"])
+        ):where(
+            :not(.bg-brand-navy *, .bg-lca-navy *, [data-ground="dark"] *, [data-theme="live"] *, [data-theme="scholastic"] *)
+        ):where(
+            :not([class^="bg-"]):not([class*=" bg-"])
+        ):where(
+            :not([class~="border"] *, [role="dialog"] *, [role="alertdialog"] *, [class~="bg-popover"] *)
+        ) {
+            background-color: var(--surface);
+        }
+
+        /* A panel inside another panel, a dialog or a menu: a tone, not a second outline. It takes the tone over no
+         * ground of its own and over the panel's own ground (bg-card, bg-surface, bg-background, bg-ground), which
+         * would leave it the same colour as the panel around it. */
+        :where(:root[data-look="new"][data-calm-surfaces]) :where([class~="border"], [role="dialog"], [role="alertdialog"], [class~="bg-popover"]) [class~="border"]:where(
+            [class~="rounded"], [class~="rounded-sm"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"],
+            [class~="rounded-2xl"], [class~="rounded-3xl"], [class*="rounded-["]
+        ):where(
+            :not([class^="border-"]):not([class*=" border-"]),
+            [class~="border-hairline"], [class~="border-border"], [class~="border-ink/10"], [class~="border-ink/15"], [class~="border-ink/20"]
+        ):where(
+            :not([class*="border-l-"], [class*="border-r-"], [class*="border-t-"], [class*="border-b-"], [class*="border-x-"], [class*="border-y-"], [class*="border-s-"], [class*="border-e-"], [class*="border-2"], [class*="border-4"], [class*="border-8"], [class*="border-dashed"], [class*="border-dotted"])
+        ):where(
+            :not(input, textarea, select, button, kbd, img, video, iframe, canvas, svg, [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], [role="tab"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="button"], [data-slot="filter-chip"], [data-slot="status-badge"], [class~="bg-popover"], [class~="absolute"], [class~="fixed"], [class*="shadow-md"], [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"])
+        ):where(
+            :not(.bg-brand-navy *, .bg-lca-navy *, [data-ground="dark"] *, [data-theme="live"] *, [data-theme="scholastic"] *)
+        ):where(
+            :not([class^="bg-"]):not([class*=" bg-"]), .bg-card, .bg-surface, .bg-background, .bg-ground
+        ) {
+            background-color: var(--surface-2);
+        }
+    }
+}
