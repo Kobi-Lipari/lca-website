@@ -14,6 +14,7 @@
 // bundle, which npm run check:bundle refuses.
 import type { AdminNewsRow, ClearinghouseResponse, CompletedTournamentLine, EventsResponse, NewsFeedResponse, PartnerEventResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
+import { sample } from './previewSample'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
 
@@ -265,6 +266,7 @@ export async function getTournament(id: string): Promise<{
   prizes?: ApiPrizeAward[]
   myRegistration?: ApiMyRegistration | null
 }> {
+  if (id.startsWith('sample')) return sample(id) as never
   // Signed in, the page also gets your own entry, and directors can preview
   // an event that isn't public yet. Signed out it's the plain public view.
   const response = await fetch(`/api/tournaments/${id}`, { headers: await authHeaders() })

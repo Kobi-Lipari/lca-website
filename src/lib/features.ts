@@ -9,6 +9,8 @@
 // npm run test:a11y), which may turn switches on through VITE_FLAGS; see
 // applyFlagOverrides at the end of this file.
 
+// Preview pictures only; taken out again in the next change.
+const AFTER: boolean = typeof location !== 'undefined' && location.search.includes('after')
 const DECLARED = {
   /**
    * The "By organizer" column on the Tournaments page, which lets visitors
@@ -238,7 +240,7 @@ const DECLARED = {
    * the card. The page also draws a placeholder while it loads. The form, the prices and the payment are untouched. It
    * shows only with newEventPage on as well. Off until checked on a preview. Site only: the server needs no switch.
    */
-  eventRegister: false,
+  eventRegister: AFTER,
 
   /** The public festival page and the festivals admin. */
   festivals: false,
@@ -336,7 +338,7 @@ const DECLARED = {
    * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
    * server sends them. Off until checked on a preview. Site only: the server needs no switch.
    */
-  scoreboard: false,
+  scoreboard: AFTER,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
