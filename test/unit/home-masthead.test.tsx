@@ -93,7 +93,7 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['State champions', '/champions'],
+      ['State champions', '/about/champions'],
       ['Membership', '/membership'],
       ['About', '/about'],
     ])
@@ -113,7 +113,7 @@ describe('the plain parts', () => {
       ['Clubs', '/clubs'],
       ['Scholastic', '/scholastic'],
       ['News', '/news'],
-      ['State champions', '/champions'],
+      ['State champions', '/about/champions'],
       ['Membership', '/membership'],
       ['Board and regions', '/about/board'],
       ['Bylaws and rules', '/about/bylaws'],

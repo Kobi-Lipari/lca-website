@@ -12,6 +12,7 @@ import { onRequestGet as listGet } from '../../functions/api/posts'
 import { onRequestGet as oneGet } from '../../functions/api/posts/[slug]'
 import { onRequestGet as searchGet } from '../../functions/api/search'
 import { onRequestGet as homeGet } from '../../functions/api/home'
+import { loadHome } from '../../functions/utils/events/home'
 import { onRequestGet as newsGet } from '../../functions/api/news'
 import { onRequestGet as previewGet } from '../../functions/news/[slug]'
 import { onRequestGet as rssGet } from '../../functions/news/rss.xml'
@@ -100,5 +101,16 @@ describe('with orgNews off the social posts are left as they are', () => {
 
   it('an address with no post at all answers the app shell, 200, as before', async () => {
     expect((await preview('no-such-post')).status).toBe(200)
+  })
+})
+
+describe('a Facebook post the mirror keeps, with orgNews off or on', () => {
+  it('is not one of the home page\'s latest posts until it is promoted, since its own address has no page', async () => {
+    // Read from the database directly: the page's answer is kept a minute at the edge, so a second read of it would be the first.
+    const latest = async () => (await loadHome(env.DB, Date.now())).news.map((n) => n.href)
+    await seedPost({ slug: 'fb-1', title: 'A mirrored post', source: 'facebook', facebookId: '1', facebookCreatedAt: new Date().toISOString(), published: today() })
+    expect(await latest()).toEqual([])
+    await seedPost({ slug: 'fb-2-promoted', title: 'A promoted post', source: 'facebook', facebookId: '2', promoted: true, published: today() })
+    expect(await latest()).toEqual(['/news/fb-2-promoted'])
   })
 })

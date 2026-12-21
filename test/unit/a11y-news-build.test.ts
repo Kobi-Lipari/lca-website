@@ -2,7 +2,7 @@
 // test/a11y/global-setup.ts gives the eighth build its own entry, the a11y-on build's switches and newNews, on a port,
 // an inspector port and a database of its own, served from the tree's functions/ like the first two; playwright.config.ts
 // gives it a project that runs the News pages' own spec files (test/a11y/news-*.spec.ts) and nothing else, and starts its
-// server only when the project is asked for. Its database holds the shared seed and then scripts/seed/news-fixtures.sql. The app itself keeps newNews off; only this build turns it on. Nothing here starts a server or a browser.
+// server only when the project is asked for. Its database holds the shared seed and then scripts/seed/news-fixtures.sql. newNews is on in the app now, so the build's naming it changes nothing. Nothing here starts a server or a browser.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

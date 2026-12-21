@@ -11,6 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { feed, ROWS } from './news-fixtures'
 
 const api = vi.hoisted(() => ({ getNewsFeed: vi.fn() }))
+// orgNews decides whether the association's own posts show: on, the From switch and every category chip are drawn as designed;
+// off, the page is the Facebook posts alone (the describe at the end).
+const flags = vi.hoisted(() => ({ orgNews: true }))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: new Proxy(real.FEATURES, { get: (target, key) => (key === 'orgNews' ? flags.orgNews : Reflect.get(target, key)) }) }
+})
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
@@ -23,6 +30,7 @@ function Where() {
 const open = (url = '/news') => render(<MemoryRouter initialEntries={[url]}><NewsFeedPage /><Where /></MemoryRouter>)
 
 beforeEach(() => {
+  flags.orgNews = true
   api.getNewsFeed.mockReset()
   api.getNewsFeed.mockResolvedValue(feed())
 })
@@ -82,6 +90,35 @@ describe('the page', () => {
     open()
     expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded')
   })
+
+  it('names the Facebook page as the place to look when the news cannot be loaded, as a link that opens safely', async () => {
+    api.getNewsFeed.mockRejectedValue(new Error('offline'))
+    open()
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('The news could not be loaded right now. Try again in a moment, or see our posts on Facebook (opens in a new tab).')
+    const link = within(alert).getByRole('link', { name: /Facebook/ })
+    expect(link.getAttribute('href')).toBe('https://www.facebook.com/LouisianaChessAssociation')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('says there is nothing yet, with a link to Facebook, when the list is empty and no filter is set; and says no story matches when one is', async () => {
+    api.getNewsFeed.mockResolvedValue(feed({ pinned: null, items: [], categories: { results: 0, announcements: 0, clubs: 0, scholastic: 0, board: 0 }, sources: { all: 0, facebook: 0, lca: 0 }, years: [] }))
+    open()
+    const empty = await screen.findByText(/No posts to show yet/)
+    expect(empty.textContent).toBe('No posts to show yet. Our latest are on Facebook (opens in a new tab).')
+    const link = within(empty).getByRole('link', { name: /Facebook/ })
+    expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['https://www.facebook.com/LouisianaChessAssociation', '_blank', 'noopener noreferrer'])
+    cleanup()
+    open('/news?category=clubs')
+    expect(await screen.findByText('No stories match these filters.')).toBeTruthy()
+  })
+
+  it('says it is loading while the first answer is on its way', async () => {
+    api.getNewsFeed.mockReturnValue(new Promise(() => {}))
+    open()
+    expect((await screen.findAllByRole('status')).map((n) => n.textContent)).toContain('Loading…')
+  })
 })
 
 describe('the filters', () => {
@@ -135,5 +172,47 @@ describe('Load 10 more', () => {
     expect(screen.getByRole('link', { name: 'Club night moves to Thursday' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Load 10 more' })).toBeNull()
     expect(screen.getAllByRole('heading', { name: 'Recent tournaments' })).toHaveLength(1)
+  })
+})
+
+describe('with orgNews off: the Facebook posts alone', () => {
+  const NO_CATEGORIES = { results: 0, announcements: 0, clubs: 0, scholastic: 0, board: 0 }
+  const facebookOnly = (over = {}) => feed({ pinned: null, items: [ROWS.mirrored, ROWS.promoted] as never, categories: NO_CATEGORIES, sources: { all: 2, facebook: 2, lca: 0 }, ...over })
+  beforeEach(() => { flags.orgNews = false })
+
+  it('draws no From switch, since there is one source, and no category chips while no post has a category', async () => {
+    api.getNewsFeed.mockResolvedValue(facebookOnly())
+    open()
+    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('link', { name: /Open tonight!/ })
+    expect(screen.queryByRole('group', { name: 'From' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Category' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^LCA/ })).toBeNull()
+  })
+
+  it('draws the category chips again once a post has a category', async () => {
+    api.getNewsFeed.mockResolvedValue(facebookOnly({ categories: { ...NO_CATEGORIES, announcements: 1 } }))
+    open()
+    expect(await screen.findByRole('group', { name: 'Category' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'From' })).toBeNull()
+  })
+
+  it('keeps the chips while one is chosen, so it can be put down, and reads an address that names the other source as none', async () => {
+    api.getNewsFeed.mockResolvedValue(facebookOnly())
+    open('/news?category=clubs&source=lca')
+    await screen.findByRole('heading', { name: 'Latest' })
+    expect(api.getNewsFeed).toHaveBeenLastCalledWith({ source: 'all', category: 'clubs', year: null })
+    expect(screen.getByRole('button', { name: /^Clubs/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows each Facebook post as a row that opens Facebook, and a promoted one as a story of its own', async () => {
+    api.getNewsFeed.mockResolvedValue(facebookOnly())
+    open()
+    const row = await screen.findByRole('link', { name: /Open tonight!/ })
+    expect(row.getAttribute('href')).toBe('https://www.facebook.com/example/posts/1')
+    expect(row.getAttribute('target')).toBe('_blank')
+    expect(row.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(screen.getByRole('link', { name: 'The Fall Open is Saturday' }).getAttribute('href')).toBe('/news/fall-open-saturday')
+    expect([...document.querySelectorAll('li[data-source]')].map((li) => li.getAttribute('data-source'))).toEqual(['facebook', 'facebook'])
   })
 })
