@@ -2,12 +2,13 @@
 //
 // The About page's row of tabs (WS14). Each tab is its own page at its own
 // address, so this is a row of links in a nav, not an ARIA tab list; the tab
-// on screen says so with aria-current="page" and is marked by an underline
-// and a filled ground as well as by colour, at every width.
+// on screen says so with aria-current="page" and is marked by a thick gold
+// underline and bolder words as well as by colour, at every width
+// (aboutStrip.ts).
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { aboutTabs, tabOf } from '@/areas/governance/aboutTabs'
-import { cn } from '@/lib/utils'
+import { STRIP_ROW, stripTab } from '@/areas/governance/components/aboutStrip'
 
 export function AboutTabs() {
   const { pathname } = useLocation()
@@ -25,8 +26,8 @@ export function AboutTabs() {
     else scroller.scrollLeft = left
   }, [pathname])
   return (
-    <nav ref={row} aria-label="About" className="-mx-6 mb-6 overflow-x-auto px-6">
-      <ul className="flex w-max gap-2">
+    <nav ref={row} aria-label="About" data-slot="about-strip" className="-mx-6 mb-6 overflow-x-auto px-6">
+      <ul className={STRIP_ROW}>
         {aboutTabs().map((tab) => {
           const on = current?.id === tab.id
           return (
@@ -35,12 +36,7 @@ export function AboutTabs() {
                 to={tab.href}
                 ref={on ? here : undefined}
                 aria-current={on ? 'page' : undefined}
-                className={cn(
-                  'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm transition-colors',
-                  on
-                    ? 'border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4'
-                    : 'border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground',
-                )}
+                className={stripTab(on)}
               >
                 {tab.label}
               </Link>
