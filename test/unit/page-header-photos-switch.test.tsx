@@ -38,8 +38,8 @@ const TRAIL = [{ label: 'Home', to: '/' }, { label: 'Membership' }]
 const draw = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>).container
 
 describe('pageHeaderPhotos', () => {
-  it('ships off', () => {
-    expect(DECLARED_SWITCHES.pageHeaderPhotos).toBe(false)
+  it('ships on', () => {
+    expect(DECLARED_SWITCHES.pageHeaderPhotos).toBe(true)
   })
 
   for (const seal of [true, false]) {
