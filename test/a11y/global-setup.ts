@@ -110,11 +110,12 @@ export interface A11yVariant {
 }
 
 /**
- * The a11y-off build's switches: the three decision 117 wrote on, turned off again, and the one Email page's two
- * (mailOnePage and mailRequestsTab, on in the app since their switch-on change), so the build is the site as it
- * was with every redesign switch off, as its specs expect: today's header with Profile and its account links.
+ * The a11y-off build's switches: the three decision 117 wrote on, turned off again, the one Email page's two
+ * (mailOnePage and mailRequestsTab, on in the app since their switch-on change) and the About page's two (newAbout
+ * and aboutChampions, on in the app since theirs), so the build is the site as it was with every redesign switch off,
+ * as its specs expect: today's header with Profile and its account links, and the governance pages with their side menu.
  */
-export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab'
+export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
   { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy,orgNews', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on`, serveFrom: `${A11Y_PERSIST}/org-news-on-server` },

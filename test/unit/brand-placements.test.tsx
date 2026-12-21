@@ -46,6 +46,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       // On since the governance tidy-up's switch-on; held off here, so the pages are as they were. test/unit/governance-tidy.test.tsx holds them with it on.
       governanceTidy: false,
+      // On since the About page's switch-on; held off here, so /about is today's page. test/unit/about-tabs.test.tsx holds the tabbed page with them on.
+      newAbout: false,
+      aboutChampions: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome under either look.
       newNav: false,
       // On since decision 127; held off here, so every hero is today's.

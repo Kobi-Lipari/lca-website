@@ -2,7 +2,7 @@
 //
 // WS14: the About page's tabs with newAbout on: addresses, the old
 // governance addresses redirecting, aria-current, one main, "Last updated"
-// under each tab's title, four tabs until the Champions slot is filled, and
+// under each tab's title, State champions as the fifth tab (aboutChampions is on), and
 // no em or en dash or old initials in the pages' words.
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -24,7 +24,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
 const { default: App } = await import('@/App')
 const { AuthContext } = await import('@/contexts/auth-context')
 const { visitor } = await import('./helpers/heritagePages')
-const { ABOUT_TABS } = await import('@/areas/governance/aboutTabs')
+const { ABOUT_TABS, aboutTabs } = await import('@/areas/governance/aboutTabs')
 
 afterEach(cleanup)
 
@@ -42,11 +42,12 @@ async function site(path: string) {
   return view.container
 }
 
-const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board and regions'], ['/about/bylaws', 'Bylaws and rules'], ['/about/minutes', 'Minutes']]
+const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board and regions'], ['/about/bylaws', 'Bylaws and rules'], ['/about/minutes', 'Minutes'], ['/about/champions', 'State champions']]
 
 describe('the tabs', () => {
-  it('are four, at their own addresses, with no Champions tab yet', () => {
+  it('are four, at their own addresses, and the Champions tab takes the fifth place with aboutChampions on', () => {
     expect(ABOUT_TABS.map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
   })
 
   it.each(TABS)('%s marks its tab, shows Last updated, and has one main', async (path, name) => {
@@ -55,8 +56,9 @@ describe('the tabs', () => {
     const current = row.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0].textContent).toBe(name)
-    expect(row.querySelectorAll('a')).toHaveLength(4)
-    expect(c.querySelector('[data-slot="last-updated"]')!.textContent).toMatch(/^Last updated /)
+    expect(row.querySelectorAll('a')).toHaveLength(5)
+    // The Champions tab has no records of its own to date the page by, and says so.
+    expect(c.querySelector('[data-slot="last-updated"]')!.textContent).toMatch(path === '/about/champions' ? /^Last updated: not yet recorded$/ : /^Last updated /)
     expect(c.querySelectorAll('main')).toHaveLength(1)
   }, 20_000)
 
