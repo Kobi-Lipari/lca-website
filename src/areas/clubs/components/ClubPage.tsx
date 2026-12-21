@@ -77,7 +77,7 @@ import { ClubFootLine } from '@/areas/clubs/components/ClubFootLine'
 import { ClubNews } from '@/areas/clubs/components/ClubNews'
 import { ClubPeople } from '@/areas/clubs/components/ClubPeople'
 import { ClubPhotos } from '@/areas/clubs/components/ClubPhotos'
-import { ClubProfile } from '@/areas/clubs/components/ClubProfile'
+import { ClubProfile, ProfileWait } from '@/areas/clubs/components/ClubProfile'
 import { ClubContact } from '@/areas/clubs/components/ContactRelayForm'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
@@ -179,7 +179,9 @@ export function ClubPage({ address }: { address: string }) {
   // nothing in view: a cover's height of colour where the cover will be, and the status under it.
   return (
     <div className={cn(!failed && 'min-h-svh')}>
-      {!failed && <div aria-hidden="true" data-slot="club-page-wait" className={FEATURES.clubProfile ? 'h-[206px] bg-brand-navy sm:h-[175px]' : cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />}
+      {!failed && (FEATURES.clubProfile
+        ? <ProfileWait />
+        : <div aria-hidden="true" data-slot="club-page-wait" className={cn('bg-surface-2', FEATURES.clubPageHeader ? 'h-[190px] sm:h-[199px]' : 'h-[200px] min-[768px]:h-[260px]')} />)}
       <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6">
         {failed === 'not-found' && <Users aria-hidden="true" className="mx-auto mb-4 size-12 text-ink-muted" />}
         {failed && (

@@ -58,8 +58,8 @@ export function ClubBadge({ name, logo = null, size = 'row' }: {
     <span
       data-slot="club-badge"
       aria-hidden="true"
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none', box, size === 'row' ? 'bg-brand-navy text-white ring-1 ring-hairline' : 'text-brand-navy')}
-      style={size === 'header' ? { backgroundColor: LCA.cream } : undefined}
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none', box, size === 'row' && 'bg-brand-navy text-white ring-1 ring-hairline')}
+      style={size === 'header' ? { backgroundColor: LCA.cream, color: LCA.navy } : undefined}
     >
       {clubInitials(name)}
     </span>

@@ -77,9 +77,10 @@ describe('clubCards', () => {
   it('says the count and order in a few words, with the help over the list behind the field\'s Help', () => {
     draw()
     expect(screen.getByText('3 clubs · A to Z')).toBeTruthy()
-    expect(screen.queryByText(/Know when a club meets\?/)).toBeNull()
+    // The Help's words are in the page while it is closed, hidden from everyone.
+    expect(screen.getByText(/Know when a club meets\?/).closest('[hidden]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Help: City, ZIP or club name' }))
-    expect(screen.getByText(/Know when a club meets\?/)).toBeTruthy()
+    expect(screen.getByText(/Know when a club meets\?/).closest('[hidden]')).toBeNull()
     expect(screen.getByText(/confirm before a first visit/)).toBeTruthy()
   })
 

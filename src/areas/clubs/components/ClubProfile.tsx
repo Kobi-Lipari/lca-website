@@ -27,9 +27,9 @@ import { Link } from 'react-router-dom'
 import { Check, ExternalLink, MapPin } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { GOLD_BUTTON } from '@/lib/brand'
 import { PAGES, SECTION_STEPS } from '@/lib/pageNames'
 import { HeroTrail } from '@/components/PageSeal'
+import { Button } from '@/components/ui/button'
 import { FollowStar } from '@/areas/live'
 import {
   CLEAR_OF_BARS, CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, cityLine, copyLink, focusContactForm, hasWords, pageLink, paragraphs, photoSrc, webLink, type DrawnSection, type Keeper,
@@ -60,6 +60,11 @@ const PANEL = 'min-w-0 rounded-xl border border-hairline bg-surface [&>section]:
 
 /** The facts card's map, in pixels. */
 const MAP_HEIGHT = 180
+
+/** The room the header takes while the club's answer is on its way, in the header's own navy, so the page under it does not move. */
+export function ProfileWait() {
+  return <div aria-hidden="true" data-slot="club-page-wait" className="h-[206px] bg-brand-navy sm:h-[175px]" />
+}
 
 /** The navy header: the trail, the badge, the name and the line under it, and the three actions with the page's one status. */
 function ProfileHeader({ club, headingRef, place, said, say }: {
@@ -100,9 +105,9 @@ function ProfileHeader({ club, headingRef, place, said, say }: {
           </div>
           <div className="min-w-0 @3xl:shrink-0">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm} className={cn(CONTROL, 'px-3 sm:px-4', GOLD_BUTTON)}>
-                Contact the club
-              </a>
+              <Button asChild variant="commit" className={cn(CONTROL, 'px-3 sm:px-4')}>
+                <a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm}>Contact the club</a>
+              </Button>
               {place && (
                 <a
                   href={directionsUrl(place)}
