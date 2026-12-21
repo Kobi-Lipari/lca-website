@@ -296,8 +296,12 @@ function StateMap({ pins: clubs, selectedId, liftedId, onSelect, focus = null, o
           </div>
         )
       })}
-      {(zoomedIn || placeKey !== null) && <button type="button" onClick={wholeState} className={cn(BUTTON, 'absolute left-2.5 top-2.5 z-20')}>{WHOLE_STATE}</button>}
-      {offerStreet && <button type="button" onClick={() => openStreet(inView)} className={cn(BUTTON, 'absolute bottom-2.5 left-2.5 z-20')}>{STREET_MAP}</button>}
+      {(zoomedIn || placeKey !== null) && (
+        <div className="absolute left-2.5 top-2.5 z-20 flex flex-wrap gap-2 pr-16">
+          <button type="button" onClick={wholeState} className={BUTTON}>{WHOLE_STATE}</button>
+          {offerStreet && <button type="button" onClick={() => openStreet(inView)} className={BUTTON}>{STREET_MAP}</button>}
+        </div>
+      )}
     </MapSurface>
   )
 }
