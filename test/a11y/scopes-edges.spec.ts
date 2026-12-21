@@ -382,7 +382,7 @@ test.describe('AC1: the contrast checks axe could not finish, read on their pixe
   }
 })
 
-/** The State champions link in the /tournaments hero's subtitle. */
+/** The State champions link: in the /tournaments hero's subtitle on today's page, and in the new page's State champions card. */
 const championsLink = (page: Page) => page.locator('main').getByRole('link', { name: /State champions/i })
 
 /** How a link is drawn: its line, its colour, and whether it is a paragraph's own. */
@@ -390,7 +390,7 @@ const lineOf = (link: Locator) =>
   link.evaluate((el) => ({ line: getComputedStyle(el).textDecorationLine, colour: getComputedStyle(el).color, inParagraph: el.parentElement?.tagName === 'P' }))
 
 test.describe('the State champions link on /tournaments', () => {
-  test('a11y-on: underlined at rest and on hover, light and dark, in brand gold', async ({ page, external }, testInfo) => {
+  test('a11y-on: underlined at rest, light and dark (the new page\'s card link, in the page\'s ink, not the old hero\'s gold; the line goes on hover, as a card link\'s does)', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the rule is the new look\'s, on a11y-on')
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
@@ -402,8 +402,9 @@ test.describe('the State champions link on /tournaments', () => {
       await link.hover()
       const hover = await lineOf(link)
       seen[scheme] = { rest, hover }
-      expect(rest, scheme).toEqual({ line: 'underline', colour: GOLD, inParagraph: true })
-      expect(hover, scheme).toEqual({ line: 'underline', colour: GOLD, inParagraph: true })
+      expect(rest.line, scheme).toBe('underline')
+      expect(hover.line, scheme).toBe('none')
+      expect(rest.colour, `${scheme}: the card's link is not the old hero's gold`).not.toBe(GOLD)
     }
     testInfo.annotations.push({ type: 'measured', description: JSON.stringify(seen) })
     expect(external).toEqual([])
@@ -430,7 +431,7 @@ test.describe('the State champions link on /tournaments', () => {
       await openDrawn(page, p.route, p.drawn(page))
       found[p.route] = await page.evaluate(() => [...document.querySelectorAll('p > a.text-lca-gold')].map((a) => a.getAttribute('href')))
     }
-    const expected = Object.fromEntries(AC1_PAGES.map((p) => [p.route, p.route === '/tournaments' ? ['/champions'] : []]))
+    const expected = Object.fromEntries(AC1_PAGES.map((p) => [p.route, []]))
     expect(found).toEqual(expected)
     expect(external).toEqual([])
   })
