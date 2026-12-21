@@ -664,7 +664,8 @@
     }
 }
 
-/* Scholastic (Looks-6 Bright Scholastic): a light look in either mode.
+/* Scholastic (Looks-6 Bright Scholastic): cream in the light look, and in
+ * dark mode the dark look's navy grounds (the block after this one).
  * Navy carries all text and buttons, a section hue only ever marks a grade
  * band beside its words, and status tags keep the base status tokens. */
 :root[data-look="new"] [data-theme="scholastic"] {
@@ -713,6 +714,59 @@
     --facebook-link: #1668d8;
     --mark-warn: #fee685;
     --mark-ok: #bcf7db;
+}
+
+/* Scholastic in dark mode follows the site's Light, Dark or Automatic choice
+ * (the .dark class on <html>), on screens only like the dark look: a printed
+ * page takes the cream look. The grounds, words, lines and status tags are the
+ * dark look's; each grade band's hue is a lighter shade that keeps 3:1 against
+ * its tile and the card, and its tile a dark tint under the words at 4.5:1. */
+@media screen {
+    :root[data-look="new"].dark [data-theme="scholastic"] {
+        color-scheme: dark;
+        --ground: #131c31;
+        --surface: #1a2540;
+        --surface-2: #1f2b4b;
+        --raised: #243253;
+        --ink: #e4e8f1;
+        --ink-muted: #a6b1c8;
+        --hairline: #7686aa;
+        --field: #8392b5;
+        --ok: #5be0a3;
+        --bad: #ff9a9a;
+        --gold-ink: #d8bf6a;
+        --gold-ink-badge: #d8bf6a;
+        --gold-ink-badge-club: #d8bf6a;
+        --gold-tile: #3a3219;
+        --coral: #ff9a7a;
+        --coral-tile: #4d2b22;
+        --mint: #5be0a3;
+        --mint-tile: #12362d;
+        --sky: #8ab4ff;
+        --sky-tile: #1f3560;
+        --grape: #b79cff;
+        --grape-tile: #382a63;
+        --focus: #c8a94a;
+        --status-open: #5be0a3;
+        --status-open-tint: #12362d;
+        --status-soon: #e9cf78;
+        --status-soon-tint: #3a3219;
+        --status-full: #ff9a9a;
+        --status-full-tint: #4a1d24;
+        --status-waitlist: #ff9a9a;
+        --status-waitlist-tint: #4a1d24;
+        --status-closed: #a6b1c8;
+        --status-closed-tint: #243253;
+        --status-live: #fff;
+        --status-live-tint: #c0362c;
+        --status-partner: #d3dcf2;
+        --status-partner-tint: #2d4070;
+        --status-lca: #131c31;
+        --status-lca-tint: #c8a94a;
+        --facebook-link: #93c5ff;
+        --mark-warn: #464643;
+        --mark-ok: #2a5459;
+    }
 }
 
 /* Heritage, softened (decision 119): the base look's own grounds, ink,

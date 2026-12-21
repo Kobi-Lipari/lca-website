@@ -11,7 +11,7 @@
 // - The guide at 390 pixels: body text of 16 pixels or more, no sideways
 //   scroll, and a chess word opens its meaning in place without leaving.
 // - The page is in the scholastic scope, a div inside the site's one main,
-//   and stays in the light look on a dark device.
+//   and follows the Light, Dark or Automatic choice: cream in light, the dark look's navy in dark, cream on paper.
 // - axe finds nothing on /scholastic in the look, light and dark device, at
 //   390 and 1440 pixels.
 //
@@ -98,15 +98,40 @@ test.describe('the scholastic page', () => {
     expect(page.url()).toBe(url)
   })
 
-  test('sits in the scholastic scope and stays light on a dark device', async ({ page }, testInfo) => {
+  // The page follows the site's Light, Dark or Automatic choice: the dark look's navy ground in dark mode, cream in light.
+  const CREAM = { theme: 'scholastic', ground: 'rgb(255, 250, 241)', scheme: 'light' }
+  const NAVY = { theme: 'scholastic', ground: 'rgb(19, 28, 49)', scheme: 'dark' }
+  const scopeOf = (page: import('@playwright/test').Page) => page.evaluate(() => {
+    const el = document.querySelector('main [data-layout="scholastic"]')
+    return el && { theme: el.getAttribute('data-theme'), ground: getComputedStyle(el).backgroundColor, scheme: getComputedStyle(el).colorScheme }
+  })
+
+  test('sits in the scholastic scope, cream on a light device and the dark look\'s navy on a dark one', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== ON, 'the look is on in the a11y-scholastic build only')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await openDrawn(page, '/scholastic', [heading(page)])
+    expect(await scopeOf(page)).toEqual(CREAM)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await openDrawn(page, '/scholastic', [heading(page)])
+    expect(await scopeOf(page)).toEqual(NAVY)
+  })
+
+  test('follows the Appearance choice over the device: Dark on a light device is navy, Light on a dark device is cream, Automatic follows the device', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== ON, 'the look is on in the a11y-scholastic build only')
+    for (const [device, choice, expected] of [['light', 'dark', NAVY], ['dark', 'light', CREAM], ['dark', 'system', NAVY], ['light', 'system', CREAM]] as const) {
+      await page.emulateMedia({ colorScheme: device })
+      await page.addInitScript((value) => window.localStorage.setItem('lca-appearance', value), choice)
+      await openDrawn(page, '/scholastic', [heading(page)])
+      expect(await scopeOf(page), `${choice} on a ${device} device`).toEqual(expected)
+    }
+  })
+
+  test('printed, the page takes the cream look even from a dark device', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the look is on in the a11y-scholastic build only')
     await page.emulateMedia({ colorScheme: 'dark' })
     await openDrawn(page, '/scholastic', [heading(page)])
-    const scope = await page.evaluate(() => {
-      const el = document.querySelector('main [data-layout="scholastic"]')
-      return el && { theme: el.getAttribute('data-theme'), ground: getComputedStyle(el).backgroundColor, scheme: getComputedStyle(el).colorScheme }
-    })
-    expect(scope).toEqual({ theme: 'scholastic', ground: 'rgb(255, 250, 241)', scheme: 'light' })
+    await page.emulateMedia({ colorScheme: 'dark', media: 'print' })
+    expect(await scopeOf(page)).toEqual(CREAM)
   })
 
   for (const scheme of ['light', 'dark'] as const) {
