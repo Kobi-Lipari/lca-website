@@ -4,7 +4,7 @@
 // Black, as a tournament hall's wall sheet reads. The header row stays in view
 // under the site's header while the page scrolls; the table fits the narrowest
 // phone, long names wrapping, so nothing scrolls sideways. A result is a small
-// chip; a game with none says Playing once its round has begun and is blank
+// chip; a game with none says Playing, with no box, once its round has begun and is blank
 // before that. The rows of the people the reader looks for (themselves, their
 // children, a name they typed) sit on pale gold with a gold edge and bold
 // names, so they show by more than colour.
@@ -33,8 +33,8 @@ function Side({ name, rating, query, strong }: { name: string | null; rating: nu
 /** The result of one game as a chip, with the words a screen reader hears when it is blank. */
 function ResultChip({ game, started }: { game: LiveGame; started: boolean }) {
   const text = chipText(game, resultText(game))
-  if (text) return <span data-slot="result-chip" className="inline-flex min-w-11 justify-center rounded-md bg-quiet-100 px-1.5 py-1 text-sm leading-none font-bold whitespace-nowrap text-ink">{text}</span>
-  if (started) return <span data-slot="result-chip" data-state="playing" className="inline-flex rounded-md border border-hairline bg-surface px-1.5 py-1 text-xs leading-none font-medium text-ink">Playing</span>
+  if (text) return <span data-slot="result-chip" className="inline-flex min-w-11 justify-center rounded-md border border-hairline bg-quiet-100 px-1.5 py-1 text-sm leading-none font-bold whitespace-nowrap text-ink">{text}</span>
+  if (started) return <span data-slot="result-chip" data-state="playing" className="text-sm text-ink">Playing</span>
   return <span className="sr-only">No result yet</span>
 }
 

@@ -977,7 +977,7 @@ export function TournamentDetailPage() {
             {!registerFirst && factsCard}
 
             {/* Registration card */}
-            <div id={registerFirst ? REGISTER_CARD : undefined} className={cn('overflow-hidden rounded-xl border shadow-sm', registerFirst && 'scroll-mt-32')}>
+            <div id={registerFirst ? REGISTER_CARD : undefined} className={cn('overflow-hidden rounded-xl border shadow-sm', registerFirst && 'scroll-mt-32 bg-card')}>
               {registerFirst ? (
                 <RegisterLead
                   headingId={REGISTER_HEADING} heading={myRegistration && !viewing ? 'Your registration' : 'Register'}
