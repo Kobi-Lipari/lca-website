@@ -21,6 +21,7 @@ import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
 import { ParentQuestions } from '@/areas/events/components/ParentQuestions'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { ScholasticKitLine } from '@/areas/scanner/components/ScholasticKitLine'
+import { LoadingRows } from '@/components/layout/LoadingRows'
 
 function ScholasticCard({ t }: { t: UnifiedTournament }) {
   if (FEATURES.eventRow) return <ScholasticTodayRow t={t} />
@@ -142,7 +143,11 @@ function ScholasticPageToday() {
             </p>
 
             {loading ? (
-              <p className="text-sm text-muted-foreground">Loading tournaments…</p>
+              <>
+                {/* The one wait pattern (LoadingRows): a quiet block where the first card will be, about its height on a phone and on a wide screen, so the page below does not jump when the list arrives. */}
+                <p role="status" className="sr-only">Loading tournaments…</p>
+                <LoadingRows count={1} rowClass="h-56 sm:h-36" />
+              </>
             ) : tournaments.length === 0 ? (
               <div className="rounded-xl border border-dashed px-6 py-10 text-center">
                 <Trophy className="mx-auto mb-3 size-8 text-muted-foreground" />

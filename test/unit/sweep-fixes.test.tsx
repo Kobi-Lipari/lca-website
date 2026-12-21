@@ -58,6 +58,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: {
       ...real.FEATURES,
       newEventPage: false,
+      // The older Tournaments list is the one read here; the app keeps it behind newTournaments (on since its switch-on change).
+      newTournaments: false,
       get newLook() {
         return flags.newLook
       },

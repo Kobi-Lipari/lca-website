@@ -222,7 +222,7 @@ const DECLARED = {
    * filter-and-sort line, the preview pane, the bell reminders and the
    * partner pages.
    */
-  newTournaments: false,
+  newTournaments: true,
 
   /**
    * The new event page: the sub-navigation, the registration card with the
@@ -761,7 +761,7 @@ const DECLARED = {
    * taller. The strengths were measured with pageHeaderSeal on and phoneHeaderCompact off, as the site ships. Off, every
    * header is drawn exactly as it was. Site only, with no server constant.
    */
-  pageHeaderPhotos: false,
+  pageHeaderPhotos: true,
 
   /**
    * The association's own news posts, the ones it writes on the site (Admin, News posts), shown to the public: on the News

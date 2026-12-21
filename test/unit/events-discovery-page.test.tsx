@@ -99,6 +99,18 @@ describe('the new Tournaments page', () => {
     expect(within(partnerRow).queryByText(/\$/)).toBeNull()
   })
 
+  it('draws one gold button in the whole list, the first LCA event open for registration, and none in the rows while a row is picked', async () => {
+    open('/tournaments?state=all')
+    await screen.findByRole('heading', { level: 2, name: /October 2026/ })
+    const gold = () => [...document.querySelectorAll('a')].filter((a) => a.classList.contains('bg-lca-gold')).map((a) => a.getAttribute('aria-label') ?? a.textContent)
+    expect(gold()).toEqual(['Register for Fall Open'])
+    // The announced LCA event has an outline Details link, not a second gold one.
+    expect(screen.getByRole('link', { name: 'Details for Winter Quick' }).classList.contains('bg-lca-gold')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /Fall Open/ }))
+    // The pane's own Register is the one gold button now.
+    expect(gold()).toEqual(['Register · $30'])
+  })
+
   it('opens the preview from a row, writes event= in the address, and Close and Esc bring the rail back', async () => {
     open()
     expect(await screen.findByRole('region', { name: 'New to tournaments?' })).toBeTruthy()

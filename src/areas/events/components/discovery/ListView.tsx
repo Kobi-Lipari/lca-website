@@ -29,7 +29,7 @@ interface ListViewProps {
   renderOpen?: (row: EventRow, id: string) => React.ReactNode
 }
 
-function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected: boolean; onSelect: (row: EventRow) => void; renderOpen?: ListViewProps['renderOpen'] }) {
+function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; selected: boolean; onSelect: (row: EventRow) => void; renderOpen?: ListViewProps['renderOpen']; quiet: boolean }) {
   const lca = row.source === 'lca'
   const registered = registeredWords(row)
   const fill = fillPercent(row)
@@ -58,6 +58,7 @@ function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected:
           expanded={renderOpen ? open : undefined}
           controls={open ? detailsId : undefined}
           rowKey={eventKey(row)}
+          quiet={quiet}
         >
           {lca && (registered || row.status !== 'open') && (
             <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -125,6 +126,9 @@ function Row({ row, selected, onSelect, renderOpen }: { row: EventRow; selected:
 }
 
 export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', renderOpen }: ListViewProps) {
+  // One gold button for the whole list: the first LCA event open for registration, and none while a row is picked, since the
+  // pane (or the row opened in place) then carries the Register button. Every other row's action is the outline button.
+  const goldKey = selectedKey ? null : (() => { const first = rows.find((r) => r.source === 'lca' && r.status === 'open'); return first ? eventKey(first) : null })()
   if (rows.length === 0) {
     return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }
@@ -132,7 +136,7 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', rende
     return (
       <ul className="space-y-2">
         {rows.map((row) => (
-          <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} />
+          <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} quiet={eventKey(row) !== goldKey} />
         ))}
       </ul>
     )
@@ -146,7 +150,7 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', rende
           </h2>
           <ul className="space-y-2">
             {group.rows.map((row) => (
-              <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} />
+              <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} quiet={eventKey(row) !== goldKey} />
             ))}
           </ul>
         </section>
