@@ -10,13 +10,17 @@ import { guideFor, type GuideId } from '@/areas/admin/adminGuide'
 import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { FEATURES } from '@/lib/features'
 
-export function PageHelp({ id, fallback }: { id: GuideId; fallback?: ReactNode }) {
+/**
+ * `moreOnly`: the page keeps its own opening line (one that says something the guide's first sentence does not, such as that every
+ * look is written to the audit log), so only "More about this page" is drawn, under it.
+ */
+export function PageHelp({ id, fallback, moreOnly = false }: { id: GuideId; fallback?: ReactNode; moreOnly?: boolean }) {
   const given = useContext(AdminHelpContext)
   const entry = guideFor(id)
   if (!(given ?? FEATURES.adminHome) || !entry) return fallback ? <>{fallback}</> : null
   return (
-    <div className="mt-1 max-w-[70ch]">
-      <p className="text-sm text-ink-muted">{entry.about}</p>
+    <div className={moreOnly ? 'max-w-[70ch]' : 'mt-1 max-w-[70ch]'}>
+      {!moreOnly && <p className="text-sm text-ink-muted">{entry.about}</p>}
       <details className="group mt-1">
         <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus">
           More about this page

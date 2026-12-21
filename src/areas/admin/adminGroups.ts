@@ -5,10 +5,10 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Award, Building2, CircleHelp, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Settings, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
+import { Award, Building2, CircleHelp, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Send, Settings, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
-  | 'home' | 'needs-attention' | 'site' | 'guide' | 'meeting'
+  | 'home' | 'needs-attention' | 'site' | 'guide' | 'meeting' | 'newsletter'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
   | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'activity'
 
@@ -49,6 +49,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
   ]
   const emailItems: HomeItem[] = [
     ...(mailing ? [{ id: 'email' as const, label: emailLabel, icon: Mail }] : []),
+    ...(mailing && FEATURES.mailPage ? [{ id: 'newsletter' as const, label: 'Newsletter', icon: Send }] : []),
     ...(archive ? [{ id: 'mail-archive' as const, label: 'Mail archive', icon: FileText }] : []),
   ]
   if (emailItems.length > 0) groups.push({ label: 'Email', items: emailItems })
