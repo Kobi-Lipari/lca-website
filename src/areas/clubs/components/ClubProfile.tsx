@@ -203,7 +203,7 @@ function FactsCard({ answer, pins, update, className }: { answer: ClubPageRespon
       </div>
       {/* Under the facts on a phone, over them on a wide page, where the card stands beside the page's other parts. */}
       {pins.length > 0 && (
-        <div className="border-t border-hairline @3xl:order-first @3xl:border-t-0 @3xl:border-b [&>div]:rounded-none [&>div]:border-0">
+        <div className="border-t border-hairline empty:hidden @3xl:order-first @3xl:border-t-0 @3xl:border-b [&>div]:rounded-none [&>div]:border-0">
           <LCAMap key={club.id} mode="single" clubName={club.name} places={pins} directions={false} quietWithoutKey height={MAP_HEIGHT} />
         </div>
       )}
