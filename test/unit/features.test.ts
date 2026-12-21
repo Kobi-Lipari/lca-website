@@ -88,7 +88,7 @@ const CLUBS_STICKY_MAP = ['clubsStickyMap'] as const
 /** The Clubs directory opening on the list on a phone, and the header bar without Champions: each on, checked on a preview. Site only, with no server constant. */
 const CLUBS_HEADER_PREVIEW = ['clubsListFirst', 'headerNoChampions'] as const
 
-/** A hall photo behind five page headers: held off until the owner has seen it on a preview. Site only, with no server constant. */
+/** A hall photo behind five page headers: on, the owner having seen it on a preview. Site only, with no server constant. */
 const PAGE_HEADER_PHOTOS = ['pageHeaderPhotos'] as const
 
 /** The homepage's event list and side panel: held off until checked on a preview. Site only, with no server constant. */
@@ -417,11 +417,11 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(PAGE_HEADER_PHOTOS)('%s exists, is a boolean, is declared off and is off', (key) => {
+  it.each(PAGE_HEADER_PHOTOS)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(CLUBS_STICKY_MAP)('%s exists, is a boolean, is declared on and is on', (key) => {
