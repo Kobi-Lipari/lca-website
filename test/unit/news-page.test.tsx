@@ -121,6 +121,16 @@ describe('the page', () => {
   })
 })
 
+describe('the chips', () => {
+  it('are 48 pixels high, so the button in each is 44 or more in dark mode, where the border is 2 pixels; the category chips and the From switch alike', async () => {
+    open()
+    await screen.findByRole('group', { name: 'Category' })
+    const chips = [...document.querySelectorAll('[data-slot="filter-chip"]')]
+    expect(chips.length).toBeGreaterThan(6)
+    for (const chip of chips) expect(chip.className, chip.textContent ?? '').toContain('h-12')
+  })
+})
+
 describe('the filters', () => {
   it('read the address, ask the server for them, and write the address when a chip is pressed', async () => {
     open('/news?category=clubs&source=lca')

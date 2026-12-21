@@ -36,7 +36,7 @@ Status words: **on** (live), **built** (on `main`, switch off), **partial**, **w
 | WS07 live mode | built | `newLive`, `publishRounds`, `resultReports`, `roundAlerts`, `followerAlerts` |
 | WS08 director and admin tools | built; site settings on | `tdConsole`, `consoleOutbox`, `adminHome`, `selfServeAdmin`, `manualEvents`, `siteSettings` |
 | WS09 clubs | on | `newClubs`, `clubKeepers`, `regionEvents`, `clubPhotos` |
-| WS10 results archive and news | built | `newNews` |
+| WS10 results archive and news | on; the association's own posts held back | `newNews`, `orgNews` |
 | WS11 scholastic hub | built; the parent guide on | `newScholastic`, `themeScholastic`, `parentGuide` |
 | WS12 membership and giving | built; the guided join path on, monthly gifts not started | `newMembership`, `joinPath` |
 | WS13 My LCA dashboard | on; event-day card and card QR built | `dashboardRail`, `eventDayCard`, `memberCardQr` |

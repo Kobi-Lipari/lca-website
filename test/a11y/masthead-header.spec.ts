@@ -38,7 +38,7 @@ const RULED: readonly [string, string][] = [
   ['Clubs', '/clubs'],
   ['Scholastic', '/scholastic'],
   ['News', '/news'],
-  ['State champions', '/champions'],
+  ['State champions', '/about/champions'],
   ['Membership', '/membership'],
   ['About', '/about'],
 ]

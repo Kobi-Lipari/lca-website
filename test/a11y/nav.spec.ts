@@ -1983,8 +1983,8 @@ const SHEET_HERE_ROW = 'rgb(251, 250, 246)'
 const CLOSE_MENU = 'Close menu'
 /** The sheet's list, the region that scrolls inside it. */
 const SHEET_LIST = 'Sections and links'
-/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments and newNews); Suggest a club is drawn since newClubs ships on. */
-const WAITING_ROWS = ['This weekend', 'Results']
+/** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments); Results is drawn since newNews ships on, and Suggest a club since newClubs does. */
+const WAITING_ROWS = ['This weekend']
 /** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs on; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
 const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club']
 /** The sheet's section rows, each its title, as src/lib/nav.ts gives them, with Champions after News (decision 118, and the build spec's rows). */
@@ -2492,7 +2492,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await expect(sheet.locator('[data-slot="menu-sheet-row"][data-section]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
-      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner', 'Results'])
       expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2991,15 +2991,15 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
 /** The association's address, the Contact column's first link. */
 const EMAIL = 'LouisianaChess@gmail.com'
 /**
- * The new footer's four columns on the a11y-on build, with newTournaments,
- * newNews, newClubs, newAbout and newMembership off, as src/lib/nav.ts
- * gives them (Glossary closes Play now that the glossary ships on): each column's heading and its links, each link's words and
+ * The new footer's four columns on the a11y-on build, with newTournaments
+ * and newMembership off and newNews, newClubs and newAbout on, as src/lib/nav.ts
+ * gives them (Results joins Play with newNews, and State champions is at /about/champions; Glossary closes Play now that the glossary ships on): each column's heading and its links, each link's words and
  * address, in order. Donate is the brand block's alone since the chrome
  * design review that followed decision 118. The browser tests cannot load that file; test/unit/footer.test.tsx holds
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Glossary', '/glossary']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/about/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Results', '/results'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
   ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],
@@ -3021,13 +3021,13 @@ const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
  * words are the label, and no link with those words goes anywhere else.
  */
 const ONE_LABEL = [
-  ['State champions', '/champions'],
+  ['State champions', '/about/champions'],
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
 ] as const
 /** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for. */
-const FOOTER_WAITING = ['Calendar', 'Results'] as const
-const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/about/champions', '/give'] as const
+const FOOTER_WAITING = ['Calendar'] as const
+const NOT_BUILT = ['/tournaments?view=calendar', '/give'] as const
 /** The Clubs page's map as the page draws it (decision 120): its own labelled group, drawn from the page's code with no map service. */
 const MAP_NAME = 'Club map'
 /** The new Clubs page's map (the clubs pages ship on with the new look): the same page code drawn over a plain sheet, which the page asks for with this flag in the browser tests. */
@@ -3647,7 +3647,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 by 800: AC18, the footer\'s governance links and State champions at today\'s addresses, in its columns alone, each page there when followed; no Calendar or Results, and no link to a page that is not built', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 by 800: AC18, the footer\'s governance links and State champions at today\'s addresses, in its columns alone, each page there when followed, with Results among the Play column\'s links; no Calendar, and no link to a page that is not built', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [1280], 'the new footer\'s links')
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -3661,7 +3661,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(to('Minutes'), 'the column\'s').toEqual(['/about/minutes'])
     expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
-    expect(to('State champions')).toEqual(['/champions'])
+    expect(to('State champions')).toEqual(['/about/champions'])
+    expect(to('Results')).toEqual(['/results'])
     for (const words of FOOTER_WAITING) expect(to(words), `${words}, waiting for its switch`).toEqual([])
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
@@ -3669,8 +3670,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       [SITE.footerColumn, 'Board and regions', '/about/board', 'Board and regions'],
       [SITE.footerColumn, 'Bylaws and rules', '/about/bylaws', 'Bylaws and rules'],
       [SITE.footerColumn, 'Minutes', '/about/minutes', 'Minutes'],
-      // With aboutChampions on (a11y-on) the footer's /champions leads on to the Champions tab.
+      // With newNews and aboutChampions on (a11y-on) the footer's State champions is the Champions tab's own address.
       [SITE.footerColumn, 'State champions', '/about/champions', 'State champions'],
+      [SITE.footerColumn, 'Results', '/results', 'Results'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')
