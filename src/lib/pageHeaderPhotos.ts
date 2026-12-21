@@ -31,13 +31,15 @@ export interface HeaderPhotoSetting {
 /**
  * The photo, crop and shade of each page. Slide 3 is the Home hero's photo, on About LCA, the page that says who the association is.
  * Each strength is the least that held 4.5 to 1 on every line of words at every width measured (360 to 1920 pixels, in a browser and
- * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin.
+ * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin. About LCA's even shade was raised two points, from 0.69 to 0.71: at 320 pixels wide, a width the file
+ * measure does not take, the "Since 1915" mark sits over a brighter part of the photo and the browser measure in
+ * test/a11y/page-header-photos.spec.ts read 4.47 to 1 at 0.69.
  */
 export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {
   scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.68, fallShade: 0.68 },
   membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.67, fallShade: 0.67 },
   sponsor: { slide: 5, focusX: 50, focusY: 58, evenShade: 0.63, fallShade: 0.63 },
-  about: { slide: 3, focusX: 50, focusY: 50, evenShade: 0.69, fallShade: 0.71 },
+  about: { slide: 3, focusX: 50, focusY: 50, evenShade: 0.71, fallShade: 0.71 },
   champions: { slide: 4, focusX: 50, focusY: 45, evenShade: 0.68, fallShade: 0.68 },
 }
 
