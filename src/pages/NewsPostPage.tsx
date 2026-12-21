@@ -12,7 +12,7 @@ import { ACTION_SIZE, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { safeHtml } from '@/lib/safeHtml'
 import { FEATURES } from '@/lib/features'
-import { NotFoundPage } from '@/pages/NotFoundPage'
+import { NotFoundBody } from '@/components/NotFoundBody'
 
 /**
  * The post's own words, from the editor's HTML: paragraphs apart, headings
@@ -62,7 +62,7 @@ export function NewsPostPage() {
   const { slug } = useParams<{ slug: string }>()
   const [post, setPost] = useState<ApiPost | null>(null)
   const [missing, setMissing] = useState(false)
-  usePageTitle(post?.title ?? 'News')
+  usePageTitle(post?.title ?? (missing && !FEATURES.orgNews ? 'Page not found' : 'News'))
 
   useEffect(() => {
     if (!slug) return
@@ -74,7 +74,9 @@ export function NewsPostPage() {
   }, [slug])
 
   // With orgNews off the association's own posts have no pages: the server answers 404 for each, and the address reads as any other missing page.
-  if (missing && !FEATURES.orgNews) return <NotFoundPage />
+  if (missing && !FEATURES.orgNews) {
+    return <NotFoundBody title="Page not found" line="This news post is not here. It may have moved, or the address may have a typo." back={{ to: '/news', label: 'News' }} />
+  }
   if (missing) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16 text-center">

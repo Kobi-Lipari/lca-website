@@ -7,7 +7,7 @@
 // page. A draft and a hidden post are as they were. Every title here is made up. The same readers with the switch on are
 // read by posts.test.ts, news-readers.test.ts, rss.test.ts, search.test.ts and home.test.ts.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as listGet } from '../../functions/api/posts'
 import { onRequestGet as oneGet } from '../../functions/api/posts/[slug]'
 import { onRequestGet as searchGet } from '../../functions/api/search'
@@ -22,6 +22,8 @@ import { clearPosts, seedPost } from './helpers/news'
 
 beforeEach(async () => {
   resetHarness()
+  // The runtime's edge cache outlives a test, so the home answer is read from the rows each time.
+  vi.stubGlobal('caches', undefined)
   await clearPosts()
 })
 
@@ -100,5 +102,17 @@ describe('with orgNews off the social posts are left as they are', () => {
 
   it('an address with no post at all answers the app shell, 200, as before', async () => {
     expect((await preview('no-such-post')).status).toBe(200)
+  })
+})
+
+describe('the home feed\'s news follows the same visibility rule as the News page', () => {
+  const news = async () => (await (await invoke(homeGet, { path: '/api/home' })).json<{ news: Array<{ href: string }> }>()).news.map((n) => n.href)
+
+  it('with orgNews off lists only the posts the News page may list: a hidden post, an unpromoted mirrored post and a post written on the site are left out', async () => {
+    await seedPost({ slug: 'written-here', title: 'Written here', published: today() })
+    await seedPost({ slug: 'fb-601', source: 'facebook', facebookId: '601', published: today() })
+    await seedPost({ slug: 'hidden-one', source: 'facebook', facebookId: '602', promoted: true, hidden: true, published: today() })
+    await seedPost({ slug: 'shown-one', source: 'facebook', facebookId: '603', promoted: true, published: today() })
+    expect(await news()).toEqual(['/news/shown-one'])
   })
 })

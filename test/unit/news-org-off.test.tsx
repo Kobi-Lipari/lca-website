@@ -70,7 +70,7 @@ describe('the News page', () => {
   it('with orgNews off and the feed empty says so in a line, with no empty block', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
-    expect(await screen.findByText('No recent posts.')).toBeTruthy()
+    expect(await screen.findByText('No recent posts to show here. See everything on our Facebook page.')).toBeTruthy()
     expect(screen.queryByText('LCA announcements')).toBeNull()
   })
 
@@ -91,6 +91,10 @@ describe('a post\'s own page', () => {
     open()
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
     expect(screen.queryByText("This post isn't available.")).toBeNull()
+    // The way out leads to the list of news, then Home, and the tab says what the page is.
+    expect(screen.getByRole('link', { name: 'News' }).getAttribute('href')).toBe('/news')
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/')
+    expect(document.title).toContain('Page not found')
   })
 
   it('with orgNews off still draws a post the server has a page for, such as a Facebook post given its own page', async () => {

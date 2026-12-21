@@ -75,6 +75,16 @@ function showingWords(p: ApiPost): string | null {
 
 const loadError = (err: unknown) => (err instanceof Error ? err.message : 'Failed to load posts')
 
+/** With orgNews off the association's own posts are not shown to the public: Admin says so where they are written. */
+function NotShownNote({ className }: { className?: string }) {
+  if (FEATURES.orgNews) return null
+  return (
+    <p role="note" className={cn('rounded-lg border border-hairline bg-surface-2 px-3 py-2 text-sm text-ink', className)}>
+      Posts written here are not shown on the public site right now. You can still write, edit and publish them.
+    </p>
+  )
+}
+
 export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
   const byRole = useViewOnly()
   const viewOnly = given ?? byRole
@@ -151,7 +161,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
           <h2 className="text-xl font-bold text-ink">News posts</h2>
           <PageHelp id="news" fallback={(
             <p className="mt-0.5 text-sm text-muted-foreground">
-              LCA announcements on the News page. Each post has its own page you can share to Facebook.
+              {FEATURES.orgNews ? 'LCA announcements on the News page. Each post has its own page you can share to Facebook.' : 'LCA announcements, written here.'}
             </p>
           )} />
         </div>
@@ -161,6 +171,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
           </Button>
         )}
       </div>
+      <NotShownNote className="mb-4" />
       {error && <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
       {/* The LCA Facebook page's posts: Promote to story and Hide, for LCA admins (WS10). */}
@@ -400,14 +411,18 @@ function PostEditor({ post, onClose, onSaved }: {
           <>
             <Button type="button" className={GOLD} disabled={busy || !dirty} onClick={() => save()}>Save changes</Button>
             <Button type="button" variant="outline" disabled={busy} onClick={() => save('draft')}>Unpublish</Button>
-            <Button asChild variant="outline">
-              <a href={`/news/${post.slug}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1.5 size-4" /> View</a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer">
-                <Share2 className="mr-1.5 size-4" /> Share to Facebook
-              </a>
-            </Button>
+            {FEATURES.orgNews && (
+              <>
+                <Button asChild variant="outline">
+                  <a href={`/news/${post.slug}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1.5 size-4" /> View</a>
+                </Button>
+                <Button asChild variant="outline">
+                  <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer">
+                    <Share2 className="mr-1.5 size-4" /> Share to Facebook
+                  </a>
+                </Button>
+              </>
+            )}
           </>
         ) : (
           <>
@@ -420,11 +435,12 @@ function PostEditor({ post, onClose, onSaved }: {
           <Trash2 className="mr-1.5 size-4" /> Delete
         </Button>
       </div>
-      {published && (
+      {published && FEATURES.orgNews && (
         <p className="mt-3 text-xs text-muted-foreground">
           Link: <span className="select-all font-mono">{publicUrl}</span>
         </p>
       )}
+      <NotShownNote className="mt-4" />
     </div>
   )
 }
