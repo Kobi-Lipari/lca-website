@@ -8,7 +8,7 @@
 //   ticket, a report or a payout request; an event report is counted for LCA admins alone;
 // - no email on an empty queue, none while email is paused (and nothing is taken for the day), and one a day however many runs;
 // - a run in which no email is taken gives the day back, so the next run tries again;
-// - the worker's daily run does it, and a second daily run the same day does not;
+// - the worker's five-minute runs of the hour after 12:10 UTC do it, once, and no other run does;
 // - the endpoint: LCA admins only, with the second sign-in step; an LCA admin cannot be named or removed; roles, seats and people
 //   are chosen from what the server holds; every change is logged with who and what, in words, and a change to nothing writes nothing.
 import { env } from 'cloudflare:test'
@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { contracts } from '../../domain/contracts'
 import { LAST_SENT_KEY, RECIPIENTS_KEY } from '../../domain/admin/needsAttentionMail'
 import { onRequestGet as recipientsGet, onRequestPut as recipientsPut } from '../../functions/api/admin/queue/recipients'
-import { runNeedsAttentionNotice, type QueueNoticeEnv } from '../../functions/utils/admin/queueNotice'
+import { noticeDue, runNeedsAttentionNotice, type QueueNoticeEnv } from '../../functions/utils/admin/queueNotice'
 import { clearSiteSettingsCache } from '../../functions/utils/siteSettingsRead'
 import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedSeat } from './factories'
@@ -253,15 +253,36 @@ describe('the morning email: when it does not go', () => {
 
 describe('the daily-emails worker', () => {
   type WorkerEnv = Parameters<typeof worker.scheduled>[1]
-  const DAILY = { cron: '0 12 * * *' } as ScheduledController
-  it('sends the morning email in its daily run, and a second daily run the same day sends none', async () => {
+  const runAt = (iso: string, cron: string) => worker.scheduled({ cron, scheduledTime: Date.parse(iso) } as ScheduledController, env as unknown as WorkerEnv)
+  const mine = () => emailOutbox.filter((m) => m.subject.startsWith('Needs attention:'))
+  const FIVE = '*/5 * * * *'
+  const DAILY = '0 12 * * *'
+
+  it('may send only in the five-minute runs from 12:10 to 13:10 UTC, by the run\'s own time', () => {
+    const at = (hh: number, mm: number) => noticeDue(new Date(Date.UTC(2026, 11, 21, hh, mm)))
+    expect([at(12, 5), at(12, 9)]).toEqual([false, false])
+    expect([at(12, 10), at(12, 35), at(13, 9)]).toEqual([true, true, true])
+    expect([at(13, 10), at(13, 30), at(0, 0), at(6, 0), at(18, 15), at(23, 55)]).toEqual([false, false, false, false, false, false])
+  })
+
+  it('sends the morning email in the five-minute run of that hour, and the runs after it the same day send none', async () => {
     const [a] = await admins(1)
     await ticket({ subject: 'A question' })
-    await worker.scheduled(DAILY, env as unknown as WorkerEnv)
-    const mine = () => emailOutbox.filter((m) => m.subject.startsWith('Needs attention:'))
+    await runAt('2026-12-21T12:10:00Z', FIVE)
     expect(mine().map((m) => m.to.toLowerCase())).toEqual([a.email])
-    await worker.scheduled(DAILY, env as unknown as WorkerEnv)
+    await runAt('2026-12-21T12:15:00Z', FIVE)
+    await runAt('2026-12-21T13:05:00Z', FIVE)
     expect(mine()).toHaveLength(1)
+  })
+
+  it('does nothing in a five-minute run outside that hour, and not in the daily run, and reads nothing to find out', async () => {
+    await admins(1)
+    await ticket({ subject: 'A question' })
+    await runAt('2026-12-21T09:00:00Z', FIVE)
+    await runAt('2026-12-21T13:10:00Z', FIVE)
+    await runAt('2026-12-21T12:00:00Z', DAILY)
+    expect(mine()).toHaveLength(0)
+    expect(await lastSent()).toBeNull()
   })
 })
 

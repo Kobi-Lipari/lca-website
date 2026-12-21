@@ -1,6 +1,6 @@
 // functions/utils/admin/queueNotice.ts
 //
-// The morning email about Needs attention, sent by the daily-emails worker (workers/daily-emails/src/index.ts). When the
+// The morning email about Needs attention, sent by the daily-emails worker's five-minute run in the hour after 12:10 UTC (workers/daily-emails/src/index.ts). When the
 // queue (functions/utils/admin/queue.ts) holds anything, every LCA admin gets one email that counts the items by source
 // and lists the few that have waited longest, with a link to /admin/needs-attention. Whoever an LCA admin has added gets it
 // too (domain/admin/needsAttentionMail.ts says how the extras are kept). The email holds no address and none of a person's
@@ -51,6 +51,16 @@ export const NOTICE_NOT_SENT_LOG = 'needs attention email: one email was not sen
 
 /** The one log line when not one email was taken and the day was given back for the next run. */
 export const NOTICE_NONE_TAKEN_LOG = 'needs attention email: no email was taken; the next run tries again.'
+
+/** The runs that may send it: the five-minute runs from 12:10 to 13:10 UTC (6:10 to 7:10 AM Central in winter, 7:10 to 8:10 in summer). */
+const NOTICE_FROM_MINUTE = 12 * 60 + 10
+const NOTICE_UNTIL_MINUTE = 13 * 60 + 10
+
+/** Whether a run at this time may send the morning email, worked out from the time alone, so any other run does nothing and reads nothing. */
+export function noticeDue(at: Date): boolean {
+  const minute = at.getUTCHours() * 60 + at.getUTCMinutes()
+  return minute >= NOTICE_FROM_MINUTE && minute < NOTICE_UNTIL_MINUTE
+}
 
 const DAY_MS = 86_400_000
 const SEND_INTERVAL_MS = 400
