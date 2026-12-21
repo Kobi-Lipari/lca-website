@@ -215,11 +215,12 @@ describe('the Governance menu', () => {
   }
 
   it('drops State Champions with the switch on, and keeps the other five tabs', () => {
-    expect(labels()).toEqual(['About LCA', 'Board Members', 'Bylaws & Rules', 'Meeting Minutes', 'Annual Meeting'])
+    // With newAbout on, the About page's own names (src/lib/pageNames.ts); test/unit/gov-menu-names.test.tsx holds today's labels with it off.
+    expect(labels()).toEqual(['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting'])
   })
 
   it('keeps State Champions with the switch off', () => {
     held.tidy = false
-    expect(labels()).toContain('State Champions')
+    expect(labels()).toContain('State champions')
   })
 })
