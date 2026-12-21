@@ -879,7 +879,7 @@ describe('the gold guard on the tree', () => {
       `src/components/search/SearchResults.tsx:${searchRow} <StatusBadge> on=light -> light`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:75 <StatusBadge> on=light -> light', // 75 on main until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:75 <StatusBadge> on=light -> light', // 74 until the loading rows' import (the one wait pattern); 75 on main until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State); 598, 613 and 625 until WS04 put the page's switch above them, and 607, 622 and 634 until the details took one size in both views.
       'src/pages/TournamentsPage.tsx:600 <FilterDropdown> on=navy -> navy', // moved up one line when the glossary's switch-on took the US Chess rated chip's link, and its import line, out of the page
       'src/pages/TournamentsPage.tsx:615 <FilterDropdown> on=navy -> navy',
@@ -1292,7 +1292,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:75 ', // 75 on main until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
+      'src/pages/ScholasticPage.tsx:75 ', // 74 until the loading rows' import (the one wait pattern); 75 on main until the unused cn import left (the button roles), 70 until decision 119 took the External badge out; 69 since WS15's kit line import and the parents' page's imports; 70 since the parent guide's import
       'is drawn with on="navy" on a light ground',
     ],
     [

@@ -49,6 +49,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // On since the About page's switch-on; held off here, so /about is today's page. test/unit/about-tabs.test.tsx holds the tabbed page with them on.
       newAbout: false,
       aboutChampions: false,
+      // On since the page header photos' switch-on (pageHeaderPhotos); held off here, so the heroes are today's. test/unit/page-header-photos-switch.test.tsx holds them with it on.
+      pageHeaderPhotos: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome under either look.
       newNav: false,
       // On since decision 127; held off here, so every hero is today's.
