@@ -16,7 +16,7 @@ import { edgeCache, type SearchCache } from '../search'
 import { listedWhere } from './listing'
 import { selectHeroMode, type HomeEvents, type LcaRow, type PartnerRow } from './homeHero'
 import { settingOn } from '../siteSettings'
-import { orgNewsWhere } from '../news/readers'
+import { pagePostWhere } from '../news/readers'
 
 /** Seconds the edge keeps an answer: a minute, and fifteen seconds while an event is being played. */
 export const HOME_TTL = 60
@@ -145,11 +145,11 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
   return { lca, partners: merged, partnersSyncedAt: newest }
 }
 
-/** The three latest published posts, dated with their weekday. */
+/** The three latest posts the News page may list, dated with their weekday. */
 async function readNews(db: D1Database): Promise<HomeResponse['news']> {
   const { results } = await db.prepare(
     `SELECT id, slug, title, published_at FROM lca_posts
-      WHERE status = 'published'${orgNewsWhere()}
+      WHERE ${pagePostWhere()}
       ORDER BY pinned DESC, published_at DESC, created_at DESC
       LIMIT 3`,
   ).all<{ id: string; slug: string; title: string; published_at: string | null }>()
