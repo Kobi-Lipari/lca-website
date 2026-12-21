@@ -145,10 +145,7 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
   return { lca, partners: merged, partnersSyncedAt: newest }
 }
 
-/**
- * The three latest published posts that have a page of their own, dated with their weekday. A Facebook post the mirror
- * keeps (functions/utils/news/refresh.ts) that was never promoted has no page, so it is not one of them.
- */
+/** The three latest posts the News page may list, dated with their weekday. */
 async function readNews(db: D1Database): Promise<HomeResponse['news']> {
   const { results } = await db.prepare(
     `SELECT id, slug, title, published_at FROM lca_posts

@@ -420,7 +420,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
       ) : posts === null ? (
         hold ? <PageHold><p className="text-sm text-ink-muted" role="status">Loading posts…</p></PageHold> : <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
       ) : posts.length === 0 ? (
-        <p className="text-sm text-ink-muted">No recent posts.</p>
+        <p className="text-sm text-ink-muted">No recent posts to show here. See everything on our Facebook page.</p>
       ) : (
         <>
           {cards.length > 0 && (
