@@ -710,7 +710,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
         {view.rows.map(({ club, distance }, index) => (
           <li
             key={club.id}
-            className={cn('scroll-mt-24', scan && 'border-t border-hairline first:border-t-0')}
+            className={cn('scroll-mt-24', scan && 'border-t border-hairline first:[border-top-width:0]')}
             ref={(el) => {
               if (el) cards.current.set(club.id, el)
               else cards.current.delete(club.id)

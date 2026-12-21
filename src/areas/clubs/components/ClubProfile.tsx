@@ -56,8 +56,8 @@ type Place = ClubPageResponse['places'][number]
 /** The header's quiet buttons: a white outline on the navy. */
 const ON_NAVY = 'border border-white/70 text-white underline-offset-4 hover:border-white hover:underline'
 
-/** A panel of the page's main column. The page's own sections, drawn inside one, leave their bands' ground and rules to it. */
-const PANEL = 'min-w-0 rounded-xl border border-hairline bg-surface [&>section]:border-y-0 [&>section]:bg-transparent [&>section]:py-5'
+/** A panel of the page's main column. The page's own sections, drawn inside one, leave their bands' ground and rules to it (said as a width, since the dark look's rule for lines passes over a class that names a side's 0). */
+const PANEL = 'min-w-0 rounded-xl border border-hairline bg-surface [&>section]:[border-block-width:0] [&>section]:bg-transparent [&>section]:py-5'
 
 /** The facts card's map, in pixels. */
 const MAP_HEIGHT = 180
@@ -128,7 +128,7 @@ function ProfileHeader({ club, headingRef, place, said, say }: {
 /** One row of the facts card: its label over what the club said. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="border-t border-hairline px-4 py-3 first:border-t-0">
+    <div className="border-t border-hairline px-4 py-3 first:[border-top-width:0]">
       <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">{label}</h3>
       <div className="mt-1 space-y-1 break-words text-base text-ink">{children}</div>
     </div>
@@ -218,7 +218,7 @@ function NearbyRows({ nearest }: { nearest: ClubPageResponse['nearest'] }) {
       <div className="px-4 sm:px-6"><SectionHeading compact={false}>{nearbyHeading()}</SectionHeading></div>
       <ul className="mt-2">
         {nearest.slice(0, 3).map((club) => (
-          <li key={club.slug} className="border-t border-hairline first:border-t-0">
+          <li key={club.slug} className="border-t border-hairline first:[border-top-width:0]">
             <Link to={`/clubs/${encodeURIComponent(club.slug)}`} className="group flex items-start gap-3 px-4 py-3 text-sm text-ink outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-focus focus-visible:ring-inset sm:px-6">
               <ClubBadge name={club.name} />
               <span className="min-w-0 flex-1">
