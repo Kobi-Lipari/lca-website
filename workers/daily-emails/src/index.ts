@@ -100,6 +100,11 @@
 // in the five-minute run, the
 // sweep of reading jobs still reading 10 minutes after they started, marked
 // failed with their scans handed back, recorded only by a run that found one.
+//
+// The morning email about Needs attention (functions/utils/admin/queueNotice.ts) has a phase of its own in the daily run, ahead of
+// the reminders: when the queue holds anything it goes to every LCA admin, and to whoever an LCA admin added on the Needs attention
+// page. It lists counts by source and the oldest few items, holds no address and no member's words, does not go while email is
+// paused, and goes once a day: the day is claimed before the first send.
 
 import {
   trySendEmail,
@@ -111,6 +116,7 @@ import {
 import { deliverLogged, keepForLater, notSentReason, recordNotSent, runKeptMail, sendKept } from '../../../functions/utils/mail/kept'
 import { classify } from '../../../functions/utils/mail/outcome'
 import { recordRun } from '../../../functions/utils/admin/automations'
+import { runNeedsAttentionNotice } from '../../../functions/utils/admin/queueNotice'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
 import { CAMPAIGN_LATER_JOB, campaignDue, sendDueCampaigns } from '../../../functions/utils/admin/campaignLater'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
@@ -670,6 +676,14 @@ export default {
       const { lapsed } = await expireLapsedMemberships(env.DB, todayStr)
       // Silent on the usual day, when nobody lapsed.
       if (lapsed > 0) console.log(`membership expiry: ${lapsed} membership(s) lapsed`)
+    })
+
+    // The morning email about Needs attention: to every LCA admin, and to whoever one added, when the queue holds anything.
+    // Not while email is paused, never twice in a day (the day is claimed before the first send), and it runs ahead of the
+    // reminders' branches below so it runs on a day they send nothing. A handful of sends at most, from the paid plan's calls.
+    await phase('needs attention email', async () => {
+      const done = await runNeedsAttentionNotice(env, today)
+      console.log(`needs attention email: ${done.stopped ?? `${done.sent} sent, ${done.notSent} not sent`} (${done.waiting} waiting)`)
     })
 
     // The scanner's retention (WS15): photos 30 days after the scan, unread sheets, old day counts. No outside call. A

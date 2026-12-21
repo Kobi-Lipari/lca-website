@@ -169,6 +169,21 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
     expect([...files].filter((file) => file.startsWith('functions/api/clubs/') || file === 'functions/utils/clubs/suggestions.ts')).toEqual([])
   })
 
+  it('reach the morning Needs attention email\'s files, and through them no endpoint, no contract, no package and none of the audit log\'s helpers', () => {
+    const morning = [
+      'functions/utils/admin/queueNotice.ts', 'functions/utils/admin/queue.ts', 'functions/utils/admin/health.ts',
+      'functions/utils/siteSettingsRead.ts', 'domain/admin/needsAttentionMail.ts',
+    ]
+    for (const file of morning) expect([...files], file).toContain(file)
+    // What it imports is held to the seam's rule: relative files only, none under functions/api or domain/contracts.
+    for (const specifier of specifiersOf('functions/utils/admin/queueNotice.ts')) expect(specifier.startsWith('.'), specifier).toBe(true)
+    expect(specifiersOf('domain/admin/needsAttentionMail.ts')).toEqual([])
+    expect(specifiersOf('functions/utils/admin/queue.ts')).toEqual([])
+    // The endpoint that sets who gets it writes the audit log; the worker never reaches it or the log's helpers.
+    expect([...files]).not.toContain('functions/api/admin/queue/recipients.ts')
+    expect([...files]).not.toContain('functions/utils/admin/audit.ts')
+  })
+
   it('reach the round-ready emails\' files, and through them no endpoint and no package', () => {
     // The walk with the worker's own import of the round emails left out: what only they bring in.
     const before = closure(ENTRY, (from, file) => from === ENTRY && file === 'functions/utils/live/roundAlerts.ts').files

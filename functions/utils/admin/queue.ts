@@ -15,10 +15,11 @@
 // carries an email address.
 
 /**
- * Set: the admins' notices that today go by email or to the support list (the D22 notice, a payout request, a
- * representative's club event to approve, a club report at 14 days, a rep request while a seat is open) become queue
- * rows instead. Turned on with adminHome in src/lib/features.ts, in the same change;
- * test/unit/admin-home-switch.test.ts holds the two equal.
+ * Set: turned on with adminHome in src/lib/features.ts, in the same change; test/unit/admin-home-switch.test.ts holds the two equal.
+ * Nothing in the code reads this constant yet, so it changes no behavior of its own: the queue's rows are built from the data
+ * whatever it says, and the notices that go by email today (the D22 notice, a payout request, a representative's club event
+ * to approve, a club report at 14 days, a rep request while a seat is open) still go by email, as before. The morning email
+ * about Needs attention (./queueNotice.ts) is a separate, additional message.
  */
 export const ADMIN_HOME_ON = true
 

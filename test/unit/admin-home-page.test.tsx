@@ -44,6 +44,9 @@ const AUTOMATIONS = {
   jobs: [{ job: 'daily:emails', label: 'Daily emails', runId: 4, lastRunAt: days(0), outcome: 'partial', sentCount: 41, failedCount: 2, detail: null, seen: false, needsLook: true }],
 }
 
+/** Who gets the morning email: the admins and nobody else, with the choices. */
+const RECIPIENTS = { admins: 1, people: 1, roles: [], seats: [], members: [], options: { roles: [{ value: 'lca_officer', label: 'LCA Officers' }], seats: [{ slug: 'president', label: 'President' }] } }
+
 /** What every other section's first read gets: nothing in each list a section may draw from. */
 const EMPTY = { posts: [], announcements: [], tickets: [], seats: [], holders: [], history: [], regionClubs: [], champions: [], tournaments: [], completed: [], clubs: [], entries: [], members: [], campaigns: [], messages: [] }
 
@@ -52,7 +55,7 @@ beforeEach(() => {
   flags.mailOnePage = true
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const path = url.split('?')[0]
-    const body = path === '/api/admin/queue' ? QUEUE : path === '/api/admin/automations' ? AUTOMATIONS : path === '/api/admin/audit' ? { entries: [] } : path === '/api/admin/members' ? { members: [], total: 0, page: 1, pageSize: 50 } : EMPTY
+    const body = path === '/api/admin/queue' ? QUEUE : path === '/api/admin/automations' ? AUTOMATIONS : path === '/api/admin/queue/recipients' ? RECIPIENTS : path === '/api/admin/audit' ? { entries: [] } : path === '/api/admin/members' ? { members: [], total: 0, page: 1, pageSize: 50 } : EMPTY
     return new Response(JSON.stringify(body), { status: 200 })
   }))
 })
@@ -217,6 +220,32 @@ describe('the admin home when it is the site\'s Admin', () => {
     open('/admin', 'lca_officer')
     const jobs = await screen.findByRole('list', { name: 'Common jobs' })
     expect(within(jobs).getAllByRole('link').map((l) => l.textContent)).toEqual(['How do I…?'])
+  })
+})
+
+describe('Morning email on the Needs attention page', () => {
+  it('is drawn for an LCA admin, under the queue, with the choices and nobody else listed', async () => {
+    open('/admin/needs-attention')
+    const panel = (await screen.findByRole('heading', { name: 'Morning email' })).closest('section') as HTMLElement
+    expect(within(panel).getByText('Nobody else yet.')).toBeTruthy()
+    expect(within(panel).getByLabelText('By board seat')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Needs attention' }).compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const asked = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]))
+    expect(asked).toContain('/api/admin/queue/recipients')
+  })
+
+  it('is not drawn for a view only officer, who asks nothing of it', async () => {
+    open('/admin/needs-attention', 'lca_officer')
+    await screen.findByRole('region', { name: 'Needs attention' })
+    expect(screen.queryByRole('heading', { name: 'Morning email' })).toBeNull()
+    const asked = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]))
+    expect(asked.some((u) => u.includes('/api/admin/queue/recipients'))).toBe(false)
+  })
+
+  it('is not drawn on any other page', async () => {
+    open('/admin')
+    await screen.findByRole('heading', { name: 'Needs attention · 7' })
+    expect(screen.queryByRole('heading', { name: 'Morning email' })).toBeNull()
   })
 })
 

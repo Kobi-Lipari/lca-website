@@ -91,6 +91,7 @@ import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueu
 import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
 import type { GuideId } from '@/areas/admin/adminGuide'
 import { AdminGuide } from '@/areas/admin/components/AdminGuide'
+import { QueueRecipients } from '@/areas/admin/components/QueueRecipients'
 import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
@@ -263,7 +264,10 @@ export function AdminPage() {
               section === 'home' ? (
                 <AdminHome state={queueState} canMark={!viewOnly} viewOnly={viewOnly} />
               ) : section === 'needs-attention' ? (
-                <NeedsAttentionQueue data={queueState.queue} error={queueState.error} />
+                <>
+                  <NeedsAttentionQueue data={queueState.queue} error={queueState.error} />
+                  {role === 'lca_admin' && !viewOnly && <QueueRecipients />}
+                </>
               ) : section === 'guide' ? (
                 <AdminGuide available={guideAvailable} />
               ) : section === 'site' ? (
