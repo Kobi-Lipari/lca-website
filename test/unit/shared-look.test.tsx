@@ -117,7 +117,7 @@ describe('the quiet page header', () => {
     await draw('/', hero)
     expect(plate()).toBe(0)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Clubs near you')
-    expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy()
+    expect(document.querySelector('[data-slot="hero-trail"]')!.textContent).toContain('Home')
     expect(screen.getByText('Find a place to play.')).toBeTruthy()
   })
 
