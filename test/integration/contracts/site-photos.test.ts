@@ -55,7 +55,7 @@ const remove = (as: string, id: string) => invoke(removeFiles, { method: 'DELETE
 const save = (as: string | undefined, slot: string, value: unknown, aal: 'aal1' | 'aal2' = 'aal2') => invoke(adminPut, { method: 'PUT', as, aal, body: { slot, value } })
 const readPage = (as: string | undefined, aal: 'aal1' | 'aal2' = 'aal2') => invoke(adminGet, { as, aal })
 const stored = async () => (await env.CLUB_LOGOS.list({ prefix: 'site-photos/' })).objects.map((o) => o.key)
-const logRows = async () => (await env.DB.prepare('SELECT detail FROM admin_audit_log WHERE action = ? AND target_label = ?').bind(SITE_SETTING_ACTION, 'Site photos').all<{ detail: string }>()).results
+const logRows = async () => (await env.DB.prepare('SELECT detail FROM admin_audit_log WHERE action = ? AND target_label = ? ORDER BY rowid').bind(SITE_SETTING_ACTION, 'Site photos').all<{ detail: string }>()).results
 
 /** Uploads the three sizes of one photo and answers its id and type. */
 async function uploadAll(as: string, jpeg = false): Promise<string> {
