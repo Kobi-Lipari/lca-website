@@ -11,6 +11,20 @@ import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
 import { FEATURES } from '@/lib/features'
 
+/** The official logo in its frame. */
+const LOGO = (
+  <div data-slot="lca-logo-mat" className="w-fit flex-none rounded-xl border border-hairline bg-surface p-3">
+    <LcaLogo width={160} height={160} />
+  </div>
+)
+
+const WHO_WE_ARE = (
+  <>
+    <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
+    <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
+  </>
+)
+
 export function AboutPage() {
   usePageMeta('about')
   // In the heritage layout, under the new look, a thick-thin rule sets the page's words apart from its call to join.
@@ -19,22 +33,29 @@ export function AboutPage() {
   return (
     <GovLayout page="about" title={PAGES.about.name} subtitle="The Louisiana Chess Association" updated={updatedLine(FEATURES.newAbout, stamp)}>
       <div className="space-y-8 text-base leading-relaxed text-ink">
-        {/* Under the new look the official logo heads the page's words (decision
+        {/* Under the new look the official logo stands with the page's words (decision
             D1 gives it the About and history pages), framed on the surface:
             white, and cream in the heritage look. With the page header seal on,
             the same logo already sits on the plate in the hero right above, so
-            the page draws it once, there; with quietHeader on there is no
-            plate, and this is the colour logo's one place on the site's pages. */}
-        {FEATURES.newLook && (!FEATURES.pageHeaderSeal || FEATURES.quietHeader) && (
-          <div data-slot="lca-logo-mat" className="w-fit rounded-xl border border-hairline bg-surface p-3">
-            <LcaLogo width={160} height={160} />
+            the page draws it once, there; with quietHeader on there is no plate,
+            and the logo stands beside "Who we are" from 640 pixels and over it on
+            a phone: the page that says who the association is, and with the footer
+            one of the logo's two places. */}
+        {FEATURES.newLook && !FEATURES.pageHeaderSeal && LOGO}
+        {FEATURES.newLook && FEATURES.pageHeaderSeal && FEATURES.quietHeader ? (
+          <div>
+            <div className="flex flex-col gap-5 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-10">
+              {LOGO}
+              <div className="min-w-0">{WHO_WE_ARE}</div>
+            </div>
+            <HistoryStrip />
+          </div>
+        ) : (
+          <div>
+            {WHO_WE_ARE}
+            <HistoryStrip />
           </div>
         )}
-        <div>
-          <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
-          <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
-          <HistoryStrip />
-        </div>
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Our mission</h2>
           <p>The LCA promotes and develops chess throughout Louisiana through sanctioned tournaments, club support, scholastic outreach, and community building. We believe chess is for everyone, beginners and grandmasters alike.</p>
