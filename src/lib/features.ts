@@ -518,7 +518,7 @@ const DECLARED = {
   /**
    * The compact page header on a phone: below 640 pixels the standard page header (PageHero) draws no logo plate (the
    * app bar above it already carries the association's mark) and keeps its back link, the title and the gold edge, with
-   * the words under the title held to one line and 12 pixels above and 14 below. From 640 pixels up nothing changes.
+   * the words under the title shown whole, and 12 pixels above and 14 below. From 640 pixels up nothing changes.
    * It only matters while pageHeaderSeal is on. Site only: the server needs no switch.
    */
   phoneHeaderCompact: true,

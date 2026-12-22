@@ -88,7 +88,7 @@ export function PageHero({
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
   const seal = FEATURES.pageHeaderSeal
-  // phoneHeaderCompact: below 640 px no plate, one line of words and tighter padding; from 640 px nothing changes.
+  // phoneHeaderCompact: below 640 px no plate and tighter padding; the words are shown whole. From 640 px nothing changes.
   // quietHeader: no plate at any width, the words from the column's own left edge, and less room above and below.
   const quiet = seal && FEATURES.quietHeader
   const compact = seal && (FEATURES.phoneHeaderCompact || quiet)
@@ -189,7 +189,7 @@ export function PageHero({
             )}
           </div>
           {seal && subtitle && (
-            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', quiet && 'max-w-3xl', subtitleColor, 'sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')} style={subtitleStyle}>{subtitle}</p>
+            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', quiet && 'max-w-3xl', subtitleColor, 'sm:mt-2')} style={subtitleStyle}>{subtitle}</p>
           )}
           {seal && meta && (
             <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
