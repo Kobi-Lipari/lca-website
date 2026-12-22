@@ -97,7 +97,7 @@ describe('About LCA', () => {
     expect(size(logos[0])).toEqual(['160', '160'])
     expect(logos[0].getAttribute('alt')).toBe('Louisiana Chess Association')
     const mat = logos[0].closest('[data-slot="lca-logo-mat"]')!
-    expect(mat.nextElementSibling?.querySelector('h2')?.textContent).toBe('Who we are')
+    expect(mat.parentElement!.nextElementSibling?.querySelector('h2')?.textContent).toBe('Who we are')
     expect(page.querySelector('[data-slot="page-seal"]')).toBeNull()
   })
 

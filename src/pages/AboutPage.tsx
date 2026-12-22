@@ -13,7 +13,7 @@ import { FEATURES } from '@/lib/features'
 
 /** The official logo in its frame. */
 const LOGO = (
-  <div data-slot="lca-logo-mat" className="w-fit flex-none rounded-xl border border-hairline bg-surface p-3">
+  <div data-slot="lca-logo-mat" className="w-fit rounded-xl border border-hairline bg-surface p-3">
     <LcaLogo width={160} height={160} />
   </div>
 )
@@ -45,7 +45,7 @@ export function AboutPage() {
         {FEATURES.newLook && FEATURES.pageHeaderSeal && FEATURES.quietHeader ? (
           <div>
             <div className="flex flex-col gap-5 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-10">
-              {LOGO}
+              <div className="flex-none">{LOGO}</div>
               <div className="min-w-0">{WHO_WE_ARE}</div>
             </div>
             <HistoryStrip />
