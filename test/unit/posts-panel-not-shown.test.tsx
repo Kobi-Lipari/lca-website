@@ -10,9 +10,11 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
 const state = vi.hoisted(() => ({ orgNews: false }))
+// adminHome is held off here: the cases read the panel's own line under its title, which the new admin frame replaces with the guide's
+// first sentence (test/unit/admin-home-page.test.tsx draws that), and the note about the association's posts, which the frame does not touch.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: new Proxy({ ...real.DECLARED_SWITCHES }, { get: (target, name) => (name === 'orgNews' ? state.orgNews : Reflect.get(target, name)) }) }
+  return { ...real, FEATURES: new Proxy({ ...real.DECLARED_SWITCHES }, { get: (target, name) => (name === 'orgNews' ? state.orgNews : name === 'adminHome' ? false : Reflect.get(target, name)) }) }
 })
 const api = vi.hoisted(() => ({ adminGetPosts: vi.fn(), adminGetPost: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))

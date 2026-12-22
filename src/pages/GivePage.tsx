@@ -71,7 +71,8 @@ export function GivePage() {
           <li><Link to="/membership" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">Join LCA</Link></li>
           <li><Link to="/tournaments" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">Enter a tournament</Link></li>
           <li className="flex min-h-11 items-center">Bring someone to club night</li>
-          <li className="flex min-h-11 items-center">Volunteer at a scholastic event: write to&nbsp;<a href={`mailto:${CONTACT}`} className="font-medium text-ink underline underline-offset-2">{CONTACT}</a></li>
+          {/* The words and the address are one run of text, so they wrap together and line up with the rows above. */}
+          <li className="flex min-h-11 items-center"><span>Volunteer at a scholastic event: write to&nbsp;<a href={`mailto:${CONTACT}`} className="font-medium text-ink underline underline-offset-2">{CONTACT}</a></span></li>
         </ul>
       </section>
     </div>

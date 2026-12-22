@@ -697,7 +697,8 @@ describe('the My LCA menu', () => {
     const variant = A11Y_VARIANTS.find((v) => v.name === 'a11y-on')
     expect(variant, 'the a11y-on build in test/a11y/global-setup.ts').toBeDefined()
     // The switches as that build has them: the site's own, with the build's names turned on.
-    const onBuild = applyFlagOverrides(FEATURES, FLAG_OVERRIDE_MODE, variant!.flags)
+    // Held as the build holds it: newMembership is off in every accessibility build but the Membership one (A11Y_UNLESS_NAMED in src/lib/features.ts).
+    const onBuild = applyFlagOverrides({ ...FEATURES, newMembership: false }, FLAG_OVERRIDE_MODE, variant!.flags)
     expect([onBuild.myLcaRail, onBuild.newMembership], 'myLcaRail and newMembership on the a11y-on build').toEqual([false, false])
     for (const person of SIGNED_IN) {
       // The sign-in context holds no children yet, so the header draws no Family row (src/components/layout/MyLcaMenu.tsx).

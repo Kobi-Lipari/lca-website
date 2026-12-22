@@ -13,6 +13,11 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import { MEMBERSHIP_TIER_PRICES as P } from '@domain/membership/tiers'
 
 const gov = vi.hoisted(() => ({ getGovernanceDocuments: vi.fn() }))
+const flags = vi.hoisted(() => ({ membershipChooser: true }))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, joinPath: true, get membershipChooser() { return flags.membershipChooser } } }
+})
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/areas/governance/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/areas/governance/api')>()),
@@ -36,6 +41,7 @@ beforeEach(() => gov.getGovernanceDocuments.mockResolvedValue([]))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  flags.membershipChooser = true
 })
 
 describe('new membership page', () => {
@@ -55,27 +61,52 @@ describe('new membership page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Join 300+ Louisiana chess players')
   })
 
-  it('shows the four tier cards with prices from the price list', async () => {
+  it('shows the four memberships as one group with prices from the price list, Adult chosen, and no button on any of them (membershipChooser on)', async () => {
     renderPage()
     await act(async () => {})
     const prices = { adult: P.adult, scholastic: P.scholastic, family: P.family, senior: P.senior }
     for (const [id, price] of Object.entries(prices)) {
+      const row = screen.getByTestId(`tier-${id}`)
+      expect(within(row).getByText(`$${price}`)).toBeTruthy()
+      expect(within(row).queryAllByRole('link')).toHaveLength(0)
+      expect(within(row).queryAllByRole('button')).toHaveLength(0)
+    }
+    expect((screen.getByRole('radio', { name: /Adult/ }) as HTMLInputElement).checked).toBe(true)
+    expect(document.querySelectorAll('input[name="membership-tier"]')).toHaveLength(4)
+    expect(
+      screen.getByText(`With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. With 3 Family saves $${P.adult + 3 * P.scholastic - P.family}.`),
+    ).toBeTruthy()
+    expect(screen.getByText('Prices are per year and are what you pay. There are no fees on top.')).toBeTruthy()
+  })
+
+  it('has one button that names the choice and its price and follows it into the first question of the join form, with a Renew link beside it', async () => {
+    renderPage()
+    await act(async () => {})
+    const join = () => screen.getByRole('link', { name: /^Join as / })
+    expect(join().textContent).toBe(`Join as Adult, $${P.adult}`)
+    expect(join().getAttribute('href')).toBe('/join?tier=adult&step=about')
+    fireEvent.click(screen.getByRole('radio', { name: /Family/ }))
+    expect(join().textContent).toBe(`Join as Family, $${P.family}`)
+    expect(join().getAttribute('href')).toBe('/join?tier=family&step=about')
+    expect(screen.getAllByRole('link', { name: 'Renew' }).length).toBeGreaterThan(0)
+    // The hero's buttons are outlined, so the one gold button of the page is the one that joins (the browser spec test/a11y/one-gold.spec.ts reads it as drawn).
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement
+    for (const link of within(hero).getAllByRole('link')) expect(link.className, link.textContent ?? '').not.toMatch(/bg-lca-gold(?![/\w-])/)
+  })
+
+  it('with membershipChooser off, keeps the four tier cards of the first build, each with its own Join and Renew into the guided path', async () => {
+    flags.membershipChooser = false
+    renderPage()
+    await act(async () => {})
+    for (const [id, price] of Object.entries({ adult: P.adult, scholastic: P.scholastic, family: P.family, senior: P.senior })) {
       const card = document.querySelector(`[data-tier="${id}"]`) as HTMLElement
       expect(card).not.toBeNull()
       expect(within(card).getByText(`$${price}`)).toBeTruthy()
     }
-    expect(screen.getByText(/Best value with 3 children/)).toBeTruthy()
-    expect(
-      screen.getByText(`With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. With 3 Family saves $${P.adult + 3 * P.scholastic - P.family}.`),
-    ).toBeTruthy()
-  })
-
-  it('gives each card a Join and a Renew link when signed out, into the guided join and renew path for its tier (joinPath on)', async () => {
-    renderPage()
-    await act(async () => {})
     const adult = document.querySelector('[data-tier="adult"]') as HTMLElement
     expect(within(adult).getByRole('link', { name: 'Join Adult' }).getAttribute('href')).toBe('/join?tier=adult')
     expect(within(adult).getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/renew?tier=adult')
+    expect(screen.getByText(/Best value with 3 children/)).toBeTruthy()
   })
 
   it('has no amount, bar or placeholder in What your dues do, and the no-report line with no report', async () => {

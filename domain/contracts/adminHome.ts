@@ -72,6 +72,29 @@ export const adminSummaryResponseSchema = z.strictObject({
   automationsNeedLook: z.number().int().min(0),
 })
 
+/** GET and PUT /api/admin/queue/recipients: who gets the morning Needs attention email besides every LCA admin. */
+export const queueRecipientsResponseSchema = z.strictObject({
+  /** LCA admins with an address: always included, never listed by name or address, and not removable. */
+  admins: z.number().int().min(0),
+  /** How many people the email goes to now, LCA admins included. */
+  people: z.number().int().min(0),
+  roles: z.array(z.strictObject({ value: z.string().min(1), label: z.string().min(1) })),
+  seats: z.array(z.strictObject({ slug: z.string().min(1), label: z.string().min(1) })),
+  members: z.array(z.strictObject({ id: z.string().min(1), name: z.string() })),
+  options: z.strictObject({
+    roles: z.array(z.strictObject({ value: z.string().min(1), label: z.string().min(1) })),
+    seats: z.array(z.strictObject({ slug: z.string().min(1), label: z.string().min(1) })),
+  }),
+})
+
+/** PUT /api/admin/queue/recipients: the extras as they should be (the whole list, not a change). */
+export const queueRecipientsRequestSchema = z.looseObject({
+  roles: z.array(z.string()).optional(),
+  seats: z.array(z.string()).optional(),
+  members: z.array(z.string()).optional(),
+})
+
+export type QueueRecipientsResponse = z.infer<typeof queueRecipientsResponseSchema>
 export type QueueItemShape = z.infer<typeof queueItemSchema>
 export type QueueResponse = z.infer<typeof queueResponseSchema>
 export type AutomationRowShape = z.infer<typeof automationRowSchema>

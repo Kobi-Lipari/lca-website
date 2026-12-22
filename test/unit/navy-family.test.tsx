@@ -201,7 +201,8 @@ describe('the one footer, with navyFamily on', () => {
     expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['180', '180'])
     // Above the Join and Donate buttons.
     const brand = footer.querySelector('[data-slot="footer-brand"]')!
-    const donateButton = within(brand as HTMLElement).getByRole('button', { name: 'Donate' })
+    // With newMembership on, Donate is a link to the Give page.
+    const donateButton = within(brand as HTMLElement).getByRole('link', { name: 'Donate' })
     expect(logo.compareDocumentPosition(donateButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The navy columns are all there, and one Appearance control.
     expect(within(footer).getAllByRole('navigation').map((nav) => nav.getAttribute('aria-labelledby'))).toHaveLength(4)

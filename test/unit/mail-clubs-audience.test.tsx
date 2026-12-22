@@ -31,6 +31,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
       mailOnePage: false,
       mailRequestsTab: false,
+      // Held off here: the cases read the Members section's own line, which the new admin frame replaces with the guide's first sentence
+      // (test/unit/admin-home-page.test.tsx draws that), and the Club column, which the frame does not touch.
+      adminHome: false,
       get newClubs() {
         return flags.pagesOn
       },

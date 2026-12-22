@@ -33,6 +33,7 @@ const FILTERS: { value: string; label: string }[] = [
   ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []), ...(FEATURES.mailArchive ? [MAIL_ARCHIVE_FILTER] : []),
   { value: 'meeting_details_set', label: 'Annual meeting' },
   ...(FEATURES.siteSettings ? [{ value: 'site_setting_set', label: 'Site settings' }] : []),
+  { value: 'needs_attention_recipients_set', label: 'Needs attention email' },
   ...(FEATURES.gpSeries ? [{ value: 'series_list_set', label: 'Grand Prix series' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
@@ -177,6 +178,13 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'meeting_details_set': {
       const names: Record<string, string> = { title: 'page title', intro: 'intro line', startsAt: 'start', lengthMinutes: 'length', agenda: 'agenda note', joinUrl: 'join link', meetingId: 'meeting ID', passcode: 'passcode', dialIn: 'dial-in number', bannerLeadHours: 'banner lead time', banner: 'banner' }
       return Array.isArray(parsed.changed) ? `Changed ${parsed.changed.map((f) => names[String(f)] ?? String(f)).join(', ')}` : null
+    }
+    case 'needs_attention_recipients_set': {
+      const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+      const added = list(parsed.added)
+      const removed = list(parsed.removed)
+      const parts = [added.length > 0 ? `Added ${added.join(', ')}` : null, removed.length > 0 ? `Removed ${removed.join(', ')}` : null].filter(Boolean)
+      return parts.length > 0 ? parts.join('. ') : null
     }
     case 'site_setting_set':
       return typeof parsed.from === 'string' && typeof parsed.to === 'string'

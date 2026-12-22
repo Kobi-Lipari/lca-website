@@ -55,10 +55,13 @@ export interface SyncDeps {
 const TITLE_MAX = 120
 const SUMMARY_MAX = 500
 
-/** The post's first sentence, cut to a headline's length; "Post from our Facebook page" for a post with no words. */
-export function mirroredTitle(message: string): string {
+/**
+ * The post's first sentence, cut to a headline's length. A post with no words is "Photo post" when it has a picture and
+ * "Post from our Facebook page" when it has none (a shared link or a video).
+ */
+export function mirroredTitle(message: string, hasPhoto = false): string {
   const flat = message.replace(/\s+/g, ' ').trim()
-  if (!flat) return 'Post from our Facebook page'
+  if (!flat) return hasPhoto ? 'Photo post' : 'Post from our Facebook page'
   const sentence = /^.{1,}?[.!?](?=\s|$)/.exec(flat)?.[0] ?? flat
   return sentence.length <= TITLE_MAX ? sentence : `${sentence.slice(0, TITLE_MAX - 1).trimEnd()}…`
 }
@@ -95,7 +98,7 @@ export async function syncFacebookPosts(deps: SyncDeps): Promise<SyncSummary> {
         `INSERT OR IGNORE INTO lca_posts
            (id, slug, title, summary, body_html, image_url, status, pinned, published_at, source, facebook_post_id, facebook_url, facebook_created_at)
          VALUES (?, ?, ?, ?, ?, ?, 'published', 0, ?, 'facebook', ?, ?, ?)`,
-      ).bind(`fb-${post.id}`, `fb-${post.id}`, mirroredTitle(text), summaryOf(text), bodyHtml(text), photo, day, post.id, post.permalinkUrl, post.createdTime).run()
+      ).bind(`fb-${post.id}`, `fb-${post.id}`, mirroredTitle(text, post.fullPicture !== null), summaryOf(text), bodyHtml(text), photo, day, post.id, post.permalinkUrl, post.createdTime).run()
       summary.inserted += 1
       continue
     }
@@ -110,7 +113,7 @@ export async function syncFacebookPosts(deps: SyncDeps): Promise<SyncSummary> {
       // A post whose title is still its first sentence follows an edit; a promoted one has an admin's headline.
       await db.prepare(
         `UPDATE lca_posts SET title = ? WHERE id = ? AND promoted_at IS NULL AND title <> ?`,
-      ).bind(mirroredTitle(text), row.id, mirroredTitle(text)).run()
+      ).bind(mirroredTitle(text, post.fullPicture !== null), row.id, mirroredTitle(text, post.fullPicture !== null)).run()
       summary.updated += 1
     }
     // Back on the page after the site had taken it off for being gone: put it back, unless an admin hid it.

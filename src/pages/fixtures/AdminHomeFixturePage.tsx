@@ -12,9 +12,11 @@ import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AdminGuide } from '@/areas/admin/components/AdminGuide'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
+import { QueueRecipients } from '@/areas/admin/components/QueueRecipients'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import type { ApiAuditEntry } from '@/areas/admin/api'
+import type { QueueRecipientsChange, QueueRecipientsResponse } from '@/areas/admin/queueRecipientsApi'
 import type { AutomationsResponse, QueueResponse } from '@domain/contracts'
 
 /** A stored time this many days before now. */
@@ -53,6 +55,26 @@ const AUDIT: ApiAuditEntry[] = [
 
 const noop = async () => undefined
 
+/** The morning email's recipients as the fixture holds them: made up, and kept in the page, not saved. */
+const OPTIONS = {
+  roles: [{ value: 'lca_officer', label: 'LCA Officers' }, { value: 'lca_observer', label: 'LCA Observers' }],
+  seats: [{ slug: 'president', label: 'President' }, { slug: 'treasurer', label: 'Treasurer' }, { slug: 'media-manager', label: 'Media manager' }],
+}
+let recipients: QueueRecipientsResponse = {
+  admins: 2, people: 3, roles: [OPTIONS.roles[0]], seats: [], members: [{ id: 'fx-person-1', name: 'Fixture Member' }], options: OPTIONS,
+}
+const loadRecipients = async () => recipients
+const saveRecipients = async (change: QueueRecipientsChange): Promise<QueueRecipientsResponse> => {
+  recipients = {
+    ...recipients,
+    roles: OPTIONS.roles.filter((r) => change.roles.includes(r.value)),
+    seats: OPTIONS.seats.filter((x) => change.seats.includes(x.slug)),
+    members: change.members.map((id) => ({ id, name: recipients.members.find((m) => m.id === id)?.name ?? 'Fixture Person' })),
+  }
+  recipients.people = recipients.admins + recipients.roles.length + recipients.seats.length + recipients.members.length
+  return recipients
+}
+
 /** The screens the guide describes, for the fixture: the rows homeGroups draws below, and the two pages without a row. */
 const GUIDE_AVAILABLE = new Set<string>([...homeGroups('Group email', true, true, true, true, true).flatMap((g) => g.items.map((i) => i.id)), 'newsletter', 'site-settings'])
 
@@ -69,6 +91,7 @@ export function AdminHomeFixture({ view }: { view: 'home' | 'queue' | 'guide' | 
         {view === 'queue' ? (
           <>
             <NeedsAttentionQueue data={QUEUE} error={null} />
+            <QueueRecipients load={loadRecipients} save={saveRecipients} />
             <div className="mt-6"><AutomationHealth data={AUTOMATIONS} onChanged={() => undefined} /></div>
           </>
         ) : view === 'guide' ? (

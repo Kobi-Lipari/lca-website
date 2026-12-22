@@ -7,6 +7,7 @@
 // Facebook unless it was promoted to a story of its own. Pictures hold their
 // box from the start (width, height and an aspect ratio) and load lazily below
 // the fold, so nothing moves when they arrive. No Facebook script loads.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Pin } from 'lucide-react'
 import type { LatestRow, PinnedRow } from '@domain/contracts'
@@ -75,7 +76,7 @@ export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty
   loadingMore: boolean
   onLoadMore: () => void
   /** What to say when the filters leave nothing. */
-  empty: string
+  empty: ReactNode
 }) {
   const groups: Array<{ heading: string; rows: LatestRow[] }> = []
   for (const row of items) {

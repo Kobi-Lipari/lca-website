@@ -26,6 +26,8 @@ import {
   automationSeenRequestSchema,
   automationSeenResponseSchema,
   automationsResponseSchema,
+  queueRecipientsRequestSchema,
+  queueRecipientsResponseSchema,
   queueResponseSchema,
 } from './adminHome'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
@@ -352,6 +354,11 @@ export const contracts = {
   },
   'admin/queue': {
     GET: { response: queueResponseSchema },
+  },
+  // Who else gets the morning Needs attention email: read and set by an LCA admin alone.
+  'admin/queue/recipients': {
+    GET: { response: queueRecipientsResponseSchema },
+    PUT: { request: queueRecipientsRequestSchema, response: queueRecipientsResponseSchema },
   },
   // Self-serve admin: external tournaments added by hand, the merged groups of external events, inviting a member.
   'admin/manual-events': {
