@@ -53,6 +53,21 @@ const MobileMenu = lazy(() => import('@/components/layout/MobileMenu').then((m) 
 const NO_BAR: RefObject<HTMLElement | null> = { current: null }
 
 /** The association's name in Fraunces, white on the navy. */
+/*
+ * The phone bar's three parts, Search at the left, the lockup in the middle and Join at the right, share the width. The lockup is 206 pixels
+ * wide on the home page's tall bar (the mark at 36, the name at 19) and Join is 86, so from 360 pixels down they no longer fit side by side:
+ * at 320 the lockup, centered, ran 28 pixels under Search and under Join, and cut the name's last word. The middle column is a container, and
+ * the mark and the name are sized by its width (cqw), never past their full size: with the room there is (176 pixels at 320 and 220 at 390)
+ * the lockup fills about nine tenths of it, and with Menu beside Join, where no tab bar holds it, it shrinks with the room instead of running
+ * under either. Below 375 the bar's padding and gaps and Join are a little smaller as well.
+ */
+const PHONE_BRAND_GAP = 'gap-1.5 min-[375px]:gap-2'
+const PHONE_TALL_MARK = 'size-[clamp(20px,16cqw,36px)]'
+const PHONE_BAR_MARK = 'size-[clamp(20px,16cqw,26px)]'
+const PHONE_TALL_NAME = 'text-[clamp(11px,9cqw,19px)]'
+const PHONE_BAR_NAME = 'text-[clamp(11px,9cqw,15.5px)]'
+const PHONE_JOIN = 'h-11 px-2.5 text-[13px] min-[375px]:px-3 min-[375px]:text-sm'
+
 const SERIF = 'font-[family-name:var(--font-fraunces,Georgia,serif)] font-semibold tracking-[-0.01em]'
 
 /** The champions page's other addresses, so its link is current on each. */
@@ -189,14 +204,14 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
       to="/"
       aria-label={HOME_NAME}
       data-slot="family-brand"
-      className={cn('flex min-h-11 min-w-0 flex-none items-center', tall && form !== 'phone' ? 'gap-3.5' : form === 'phone' ? 'gap-2' : 'gap-2.5')}
+      className={cn('flex min-h-11 min-w-0 flex-none items-center', tall && form !== 'phone' ? 'gap-3.5' : form === 'phone' ? PHONE_BRAND_GAP : 'gap-2.5')}
     >
       {/* The rook takes the cream of the span around it, as LcaMark is never given a colour of its own. */}
-      <span className={cn('flex flex-none text-lca-cream', form === 'phone' ? (tall ? 'size-9' : 'size-[26px]') : tall ? (form === 'tablet' ? 'size-9' : 'size-11') : 'size-[30px]')}>
+      <span className={cn('flex flex-none text-lca-cream', form === 'phone' ? (tall ? PHONE_TALL_MARK : PHONE_BAR_MARK) : tall ? (form === 'tablet' ? 'size-9' : 'size-11') : 'size-[30px]')}>
         <LcaMark title="" className="size-full" />
       </span>
       {form === 'phone' ? (
-        <span data-slot="family-name" className={cn(SERIF, 'flex flex-col leading-[1.08]', tall ? 'text-[19px]' : 'text-[15.5px]')}>
+        <span data-slot="family-name" className={cn(SERIF, 'flex flex-col leading-[1.08]', tall ? PHONE_TALL_NAME : PHONE_BAR_NAME)}>
           <span>The Louisiana</span> <span>Chess Association</span>
         </span>
       ) : tall ? (
@@ -241,7 +256,7 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
     )
 
   const joinButton = join?.href ? (
-    <Button asChild variant="gold" className={cn('font-semibold', form === 'phone' ? 'h-11 px-3 text-sm' : 'h-10 px-3.5 text-sm')}>
+    <Button asChild variant="gold" className={cn('font-semibold', form === 'phone' ? PHONE_JOIN : 'h-10 px-3.5 text-sm')}>
       <Link to={join.href}>{join.label}</Link>
     </Button>
   ) : null
@@ -279,9 +294,9 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
       )}
     >
       {form === 'phone' ? (
-        <div data-slot="family-row" className={cn('grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3', tall ? 'min-h-[78px]' : 'min-h-[60px]')}>
+        <div data-slot="family-row" className={cn('grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 px-2 min-[375px]:gap-2 min-[375px]:px-3', tall ? 'min-h-[78px]' : 'min-h-[60px]')}>
           <div className="flex min-w-11 justify-start">{search && <SearchTrigger form="link" />}</div>
-          <div className="flex min-w-0 justify-center">{brand}</div>
+          <div className="flex min-w-0 justify-center [container-type:inline-size]">{brand}</div>
           <div className="flex min-w-11 items-center justify-end gap-2">
             {joinButton}
             {menu}
