@@ -18,7 +18,9 @@ const WITH_TOKEN = { DB: env.DB, CLUB_LOGOS: env.CLUB_LOGOS, FACEBOOK_PAGE_TOKEN
 const NOW = Date.parse('2026-12-20T18:00:00Z')
 
 function graph(posts: unknown[], ok = true) {
-  return vi.fn(async (input: RequestInfo | URL) => {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    // Built as the runtime would build it, so a setting it refuses fails here as it would live.
+    new Request(input, init)
     const url = String(input)
     if (url.startsWith('https://graph.facebook.com/')) return new Response(JSON.stringify(ok ? { data: posts } : { error: { message: 'expired' } }), { status: ok ? 200 : 400, headers: { 'Content-Type': 'application/json' } })
     if (url.startsWith('https://scontent.example.fbcdn.net/')) return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { 'Content-Type': 'image/jpeg' } })

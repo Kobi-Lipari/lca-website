@@ -72,7 +72,7 @@ export function pictureId(postId: string): string {
 async function copyPicture(env: MirrorEnv, get: typeof fetch, url: string, postId: string, now: number): Promise<string | null> {
   if (!copyablePicture(url)) return null
   try {
-    const res = await get(url, { signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS), redirect: 'error' })
+    const res = await get(url, { signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS), redirect: 'manual' })
     const type = res.headers.get('content-type') ?? ''
     if (!res.ok || !type.startsWith('image/')) return null
     const bytes = await res.arrayBuffer()
