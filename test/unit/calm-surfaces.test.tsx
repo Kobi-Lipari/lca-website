@@ -124,6 +124,11 @@ describe('src/styles/calmSurfaces.css', () => {
     expect(decl(`${ROOT_SELECTOR}.dark`, '--border-width')).toBe('1px')
   })
 
+  it('paints the Tournaments list\'s sticky month and week headings the ground\'s colour, not a white strip', () => {
+    expect(decl(`${ROOT_SELECTOR} [data-slot="list-group-heading"]`, 'background-color')).toBe('var(--calm-page)')
+    expect(read('src/areas/events/components/discovery/ListView.tsx')).toContain('data-slot="list-group-heading" className="sticky')
+  })
+
   it('puts a club logo on the raised navy in dark mode, not white', () => {
     expect(darkBadge).toBe(dark.get('--raised'))
   })

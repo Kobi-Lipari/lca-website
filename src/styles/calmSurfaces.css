@@ -84,6 +84,12 @@
         box-shadow: 0 100vh 0 100vh var(--calm-page);
     }
 
+    /* A heading that stays at the top of a list as it scrolls past, painted the ground's colour so it does not stand as a
+       white strip on it (the Tournaments list's month and week headings). */
+    :root[data-look="new"][data-calm-surfaces] [data-slot="list-group-heading"] {
+        background-color: var(--calm-page);
+    }
+
     /* ── Logo badges and the Google map's buttons in dark mode ─────────── */
 
     /* Google draws its zoom, full screen and map type buttons white, with the colour written on the element. */
