@@ -48,9 +48,9 @@ const controlLine = decl(`${ROOT_SELECTOR}.dark`, '--calm-control-line')
 const darkBadge = decl(`${ROOT_SELECTOR}.dark`, '--logo-badge')
 
 describe('the calmSurfaces switch', () => {
-  it('is declared off and is off', () => {
-    expect(DECLARED_SWITCHES.calmSurfaces).toBe(false)
-    expect(FEATURES.calmSurfaces).toBe(false)
+  it('is declared on and is on', () => {
+    expect(DECLARED_SWITCHES.calmSurfaces).toBe(true)
+    expect(FEATURES.calmSurfaces).toBe(true)
   })
 
   it('writes data-calm-surfaces only with the switch and the new look both on, and takes it off again', () => {

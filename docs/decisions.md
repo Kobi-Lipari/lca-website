@@ -131,3 +131,4 @@ One line per numbered decision of the association. Code comments cite decisions 
 | 125 |  | Four small governance menu follow-ups, among them the phone tab row scrolling the current tab into view. | WS02 step 6: the Menu sheet, the tablet header and the app bar |
 | 126 |  | The signed in dashboard becomes a left rail, behind `dashboardRail`. | Decision 126: the signed in dashboard as a left rail |
 | 127 |  | The page header puts the logo on a plate left of the title ("Seal Left"), behind `pageHeaderSeal`. | Decision 127: the page header with the logo on a plate on the left |
+| 128 | Mon Dec 21 2026 | The page header drops the logo plate of decision 127: `quietHeader` goes on with the look and feel review's other nine switches, so the white rook in the top bar is the one mark on a page. | Look and feel review change 1, option 1 |
