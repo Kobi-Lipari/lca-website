@@ -64,12 +64,11 @@ describe('PageHero with phoneHeaderCompact on', () => {
     expect(c.querySelector('[data-slot="hero-trail"] a')!.textContent).toContain('Home')
   })
 
-  it('holds the words to one line on a phone and keeps all of the text', () => {
+  it('shows all of the text on a phone, cut off nowhere', () => {
     flags.phoneHeaderCompact = true
     const text = 'Join the Louisiana Chess Association and support chess across the state.'
     const p = draw(<PageHero title="Membership" subtitle={text} trail={TRAIL} />).querySelector('p')!
-    expect(p.className).toContain('line-clamp-1')
-    expect(p.className).toContain('sm:line-clamp-none')
+    expect(p.className).not.toMatch(/line-clamp|truncate/)
     expect(p.textContent).toBe(text)
   })
 
