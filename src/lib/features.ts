@@ -344,7 +344,7 @@ const DECLARED = {
    * admin home draws its main actions as buttons; and the Needs attention queue is a table whose waiting time is marked
    * by age. A look change only: who may open what stays as it is. Site only: the server needs no switch.
    */
-  adminFrame: false,
+  adminFrame: true,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
@@ -981,7 +981,7 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // builds that name one (the a11y-membership build names joinPath) read it on. newMembership, turned on after them, is held the same way, and the
 // a11y-membership build names it: every other build keeps today's Membership page and Donate dialog for the specs written on them.
 // So do the look and feel review's ten switches, turned on together on December 21 (calmer surfaces, the event page's register card and scoreboard, the quiet header, gold for the main button, one loading look, centered forms, and the club profile, rows and map): test/a11y/all-switches-on.spec.ts reads them all on at once.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false, adminFrame: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */
