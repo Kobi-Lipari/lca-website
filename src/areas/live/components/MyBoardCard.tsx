@@ -7,6 +7,8 @@
 import type { ReactNode } from 'react'
 import type { LiveGame } from '../api'
 import { ColorMark } from '@/components/ResultCell'
+import { FEATURES } from '@/lib/features'
+import { cn } from '@/lib/utils'
 import { byeWords, isBye, playerLine, resultText } from './pairingsModel'
 import { updatedWords } from '../updatedWords'
 
@@ -26,7 +28,7 @@ export function MyBoardCard({ game, viewerId, startTime, roomNote, minutesLeft, 
   const result = resultText(game)
   const bye = isBye(game)
   return (
-    <section aria-label={title} className="rounded-lg border-2 border-gold-ink bg-card p-4" data-testid="my-board-card">
+    <section aria-label={title} className={cn('rounded-lg border-2 border-gold-ink bg-card p-4', FEATURES.scoreboard && 'bg-status-soon-tint')} data-testid="my-board-card">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
       <div className="mt-2 flex items-end gap-4">
         {!bye && (

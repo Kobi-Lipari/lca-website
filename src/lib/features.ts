@@ -231,6 +231,15 @@ const DECLARED = {
    */
   newEventPage: true,
 
+  /**
+   * One clear way to register on the event page (look and feel review change 12, option 1): the side card leads with the
+   * registration status, the price and how full the event is, with the facts card under it; on a phone the sections come
+   * before the card and a bar at the foot of the screen holds the price, the spots and one Register button that goes to
+   * the card. The page also draws a placeholder while it loads. The form, the prices and the payment are untouched. It
+   * shows only with newEventPage on as well. Off until checked on a preview. Site only: the server needs no switch.
+   */
+  eventRegister: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 
@@ -319,6 +328,15 @@ const DECLARED = {
 
   /** The new scoresheet scanner for active LCA members, with private drafts, My games and the printed kit. */
   scanner2: false,
+
+  /**
+   * Pairings and standings as a scoreboard (look and feel review change 13, option 1): find your name and see your board
+   * or your place first, then the full table with its header held in view, results as small chips and your own row in
+   * pale gold. It changes today's pairings page at /tournaments/:id/pairings, and gives the live pages behind newLive the
+   * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
+   * server sends them. Off until checked on a preview. Site only: the server needs no switch.
+   */
+  scoreboard: false,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on

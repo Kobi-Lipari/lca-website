@@ -22,6 +22,7 @@ import { TextSizeContext, useTextSizeState } from '../textSize'
 import {
   defaultRound, gamesOf, matches, minutesUntil, ownGame, roundStart, sectionNames, shownRounds, type PairingsOrder,
 } from '../components/pairingsModel'
+import { roundBegan } from '../scoreboardModel'
 import type { LiveResponse } from '../api'
 import { useAuth } from '@/contexts/auth-context'
 import { useLivePoll } from '@/hooks/useLivePoll'
@@ -218,6 +219,7 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
             roomNote={data.sections.find((s) => s.name === name)?.roomNote ?? null}
             viewerId={viewerId}
             activeId={activeId}
+            started={isCurrent && data.tournament.liveState !== 'finished' && roundBegan(schedule, now)}
           />
         ))}
       </div>

@@ -15,6 +15,7 @@ import { ResultsTable } from '@/areas/live/components/ResultsTable'
 import { TextSizeMenu } from '@/areas/live/components/TextSizeMenu'
 import { useTextSizeState } from '@/areas/live/textSize'
 import type { LiveResponse, LiveStanding } from '@/areas/live/api'
+import { useAuth } from '@/contexts/auth-context'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { useManagesLiveEvent } from '@/hooks/useManagesLiveEvent'
 import { useLivePoll } from '@/hooks/useLivePoll'
@@ -55,6 +56,7 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
   night: { on: boolean; toggle: () => void }
 }) {
   const manages = useManagesLiveEvent(tournamentId)
+  const { member } = useAuth()
   const [size, setSize] = useTextSizeState()
   const wide = useWideScreen()
   const [chosen, setChosen] = useState<ColumnChoice | null>(null)
@@ -130,6 +132,7 @@ function StandingsBody({ data, checkedAt, refresh, tournamentId, night }: {
           columns={columns}
           textSize={size}
           highlightId={shown?.member_id ?? null}
+          ownId={member?.id ?? null}
         />
       ) : (
         <p>No results yet. Standings appear once a round has a result.</p>
