@@ -24,6 +24,7 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { getNewsFeed } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { FACEBOOK_URL } from '@/lib/nav'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 export function NewsFeedPage() {
   usePageMeta('news')
@@ -111,7 +112,7 @@ export function NewsFeedPage() {
                   <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">Facebook<span className="sr-only"> (opens in a new tab)</span></a>.
                 </p>
               ) : !ready ? (
-                <PageHold><p role="status" className="text-sm text-ink-muted">Loading…</p></PageHold>
+                <PageHold><LoadingList words="Loading the news…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
               ) : (
                 <LatestList
                   pinned={feed.latest.pinned}

@@ -293,6 +293,9 @@ export default defineConfig({
             // Instagram marks are here too: the header, the footer and the news feed all draw them. So is what the phone's dock
             // shares (dockParts), which the first script and the event page's register bar both read.
             { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/](useNow|useColorScheme)|areas[\\/]live[\\/]api|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge|layout[\\/]dockParts|ui[\\/](FacebookIcon|SocialIcons))|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock))\.ts$)/ },
+            // The page header and the loading shapes: the first script draws them while a page's code is on its way (loadingShapes),
+            // and nearly every page draws the header, so they are one file with the small modules and icons they read.
+            { name: 'page-header', test: /([\\/]src[\\/](components[\\/](PageHero|PageSeal|PageHeaderPhoto|LcaLogo|home[\\/]topStyle|layout[\\/](PagePlaceholder|LoadingRows))|contexts[\\/]heritage-layout|lib[\\/](pageNames|pagePlaceholders|pageHeaderPhotos|typeSwitches))\.tsx?$)|([\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](createLucideIcon|Icon|icons[\\/](arrow-left|chevron-right))\.)/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
           ],
         },

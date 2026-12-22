@@ -142,8 +142,9 @@ describe('LcaMark: the favicon\'s rook, in the colour of its words', () => {
     // And with the navy header and footer family (navyFamily) its one header's brand link (src/components/layout/FamilyHeader.tsx)
     // and the Menu sheet's bar (src/components/layout/MobileMenu.tsx), a size alone each, cream from the span around it.
     // The Menu sheet's bar now draws the app bar's lockup with the rook as well, on its own, whichever way the family switch stands: 13.
-    expect(calls).toHaveLength(13)
-    expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
+    // And with quietHeader the footer's one mark, the header's rook in place of the colour logo, a size alone in a cream span: 14.
+    expect(calls).toHaveLength(14)
+    expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-full" />', 'src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
     expect(calls.filter((c) => c.startsWith('src/components/Seal.tsx: '))).toHaveLength(1)
     for (const call of calls) {
       const classes = call.match(/className="([^"]*)"/)?.[1].split(/\s+/) ?? []

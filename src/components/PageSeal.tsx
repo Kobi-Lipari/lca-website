@@ -87,6 +87,15 @@ export function HeroTrail({ trail, className }: { trail: readonly TrailStep[]; c
  */
 export function WithSeal({ children, trail }: { children: ReactNode; trail?: readonly TrailStep[] }) {
   if (!FEATURES.pageHeaderSeal) return <div className="min-w-0">{children}</div>
+  // quietHeader: the trail stays and the plate goes, as in PageHero.
+  if (FEATURES.quietHeader) {
+    return (
+      <div className="min-w-0">
+        {trail && <HeroTrail trail={trail} className="mb-1" />}
+        {children}
+      </div>
+    )
+  }
   return (
     <div className="flex min-w-0 items-center gap-4 sm:gap-7">
       <PageSeal />

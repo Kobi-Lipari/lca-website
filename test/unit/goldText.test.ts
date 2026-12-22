@@ -752,7 +752,7 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:51'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
@@ -814,7 +814,7 @@ describe('the gold guard on the tree', () => {
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
     // The home hero's pill sat at line 77 until the sponsors switch put three import lines above it, which move it to 80.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:130', 'src/components/home/HomeHero.tsx:81']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:133', 'src/components/home/HomeHero.tsx:81']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -862,7 +862,7 @@ describe('the gold guard on the tree', () => {
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
       ...[40, 67].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
-      ...[72, 81].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[73, 82].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
       ...[19, 20, 26, 34, 35, 36, 37, 38, 39].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
@@ -1199,7 +1199,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
     // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:50'])
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:51'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
@@ -1230,7 +1230,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the News page\'s megaphone put back in brand gold on the page',
       { file: 'src/pages/NewsPage.tsx', from: '<Megaphone className="size-4 text-gold-ink" />', to: `<Megaphone className="size-4 ${GOLD_TEXT}" />` },
-      'src/pages/NewsPage.tsx:169 ', // 166 until the orgNews switch's lines above it, 163 until Site settings' import and its Instagram switch above it
+      'src/pages/NewsPage.tsx:170 ', // 166 until the orgNews switch's lines above it, 163 until Site settings' import and its Instagram switch above it
       'left to rewrite',
     ],
     [
@@ -1256,14 +1256,14 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:228 ', // 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
+      'src/pages/ContactPage.tsx:242 ', // 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [
       'a style colour of #c8a94a on the support page',
       { file: 'src/pages/SupportPage.tsx', from: '<MessageSquare className="mt-0.5 size-6 shrink-0 text-gold-ink" aria-hidden="true" />', to: `<MessageSquare className="mt-0.5 size-6 shrink-0" aria-hidden="true" style={{ color: '${c('#c8a9', '4a')}' }} />` },
       // Line 224 until decision 119 drew the page under the standard hero.
-      'src/pages/SupportPage.tsx:259 ', // 258 until the New ticket button took its role as a variant (the button roles), 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
+      'src/pages/SupportPage.tsx:260 ', // 258 until the New ticket button took its role as a variant (the button roles), 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
       'can be brand gold, as text on a light ground',
     ],
     [
@@ -1281,7 +1281,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the eyebrow pill of PageHero given a badge\'s dark gold on its navy',
       { file: 'src/components/PageHero.tsx', from: 'text-[10px] text-gold-on-dark-badge', to: 'text-[10px] text-gold-ink-badge' },
-      'src/components/PageHero.tsx:130 ', // moved by the page header photos' import, prop and layer lines above it (pageHeaderPhotos), after being moved by the compact phone header's padding and plate lines above it (phoneHeaderCompact), after being moved by the heading ref, the title clamp and their lines above it (clubPageHeader), after being moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
+      'src/components/PageHero.tsx:133 ', // moved by the page header photos' import, prop and layer lines above it (pageHeaderPhotos), after being moved by the compact phone header's padding and plate lines above it (phoneHeaderCompact), after being moved by the heading ref, the title clamp and their lines above it (clubPageHeader), after being moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
       'sits on a navy ground',
     ],
     [
@@ -1319,8 +1319,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     const entry: GoldAllowEntry = { file: change.file, class: GOLD_TEXT, count: 1, ground: 'navy', reason: 'A planted entry for a use on the page, for this test only.' }
     const problems = goldGuard(copy(change), { allowlist: [...GOLD_ALLOWLIST, entry] }).problems
     expect(problems).toHaveLength(2)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:169 ') && p.includes('left to rewrite'))).toHaveLength(1)
-    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:169 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:170 ') && p.includes('left to rewrite'))).toHaveLength(1)
+    expect(problems.filter((p) => p.startsWith('src/pages/NewsPage.tsx:170 ') && p.includes('is not needed: the script places this use itself'))).toHaveLength(1)
   }, 60_000)
 })
 

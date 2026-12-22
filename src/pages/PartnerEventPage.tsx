@@ -21,6 +21,8 @@ import { eventIcs } from '@/lib/eventCalendar'
 import { formatDate } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/utils'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
+import { FEATURES } from '@/lib/features'
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; message: string } | { kind: 'ready'; data: PartnerEventResponse }
 
@@ -46,6 +48,7 @@ export function PartnerEventPage() {
   const name = state.kind === 'ready' ? state.data.listing.name : 'Tournament'
   usePageTitle(name)
 
+  if (state.kind === 'loading' && FEATURES.loadingShapes) return <PagePlaceholder />
   if (state.kind !== 'ready') {
     return (
       <>
