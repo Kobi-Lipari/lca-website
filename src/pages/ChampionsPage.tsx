@@ -15,6 +15,10 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Search, Trophy } from 'lucide-react'
 
 import { championsTabOn } from '@/areas/governance/aboutTabs'
+import { plainRows } from '@/areas/events/championRows'
+import { LoadingRows } from '@/components/layout/LoadingRows'
+import { PageHero } from '@/components/PageHero'
+import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
 import { nextChampionship, reigningOf } from '@/areas/events/reigning'
@@ -23,16 +27,121 @@ import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layou
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
 import { chessTitleOf, groupByPerson, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES } from '@/lib/pageNames'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
 
-/** With the Champions tab open (newAbout and aboutChampions) this address leads to it, its hash and all; otherwise it is today's page. */
+/**
+ * With championsPage on, this address is the plain page below. Otherwise, with the Champions tab open (newAbout and aboutChampions) it
+ * leads to the tab, its hash and all, and else it is today's page.
+ */
 export function ChampionsPage() {
   const { hash } = useLocation()
+  if (FEATURES.championsPage) return <ChampionsListPage />
   if (championsTabOn()) return <Navigate to={`/about/champions${hash === '#scholastic-champions' ? '?title=scholastic' : ''}`} replace />
   return <ChampionsHonorRollPage />
+}
+
+/** The two lists of the plain page: the anchor their addresses name, their words and the name of their middle column. */
+const PLAIN_LISTS = [
+  { kind: 'state', heading: 'State champions', column: 'Title' },
+  { kind: 'scholastic', heading: 'Scholastic champions', column: 'Section' },
+] as const
+
+/**
+ * State champions as a page of its own (championsPage): the site's page header, then a row for each title with its year, its section
+ * and who holds it, newest first. The state list and the scholastic list are one table each, both drawn, so a name is found with the
+ * browser's own search. The old anchors still arrive: a list (#scholastic-champions), a decade (#state-1980s) and a person
+ * (#state-avery-fixture, on that person's newest row).
+ */
+function ChampionsListPage() {
+  usePageMeta('champions')
+  const [champions, setChampions] = useState<ApiChampion[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const { hash } = useLocation()
+
+  useEffect(() => {
+    getChampions()
+      .then((d) => setChampions(d.champions))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load champions'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // The rows come after the first draw, so the place an address names is moved to once they are there.
+  useEffect(() => {
+    if (loading || !hash) return
+    const el = document.getElementById(hash.slice(1))
+    if (!el) return
+    el.scrollIntoView({ block: 'start' })
+    el.focus({ preventScroll: true })
+  }, [hash, loading])
+
+  const lists = PLAIN_LISTS.map((list) => ({ ...list, rows: plainRows(champions, list.kind) })).filter((list) => list.rows.length > 0)
+
+  return (
+    <div>
+      <PageHero
+        photo="champions"
+        title={PAGES.champions.name}
+        trail={pageTrail('champions')}
+        subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."
+      />
+      <section className="mx-auto max-w-3xl px-6 py-10">
+        {loading && <PageHold><LoadingRows count={8} rowClass="h-11" /></PageHold>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {!loading && !error && champions.length === 0 && (
+          <div className="rounded-xl border border-dashed p-8 text-center">
+            <p className="font-medium text-ink">The honor roll is being put together.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Check back soon for Louisiana's champions.</p>
+          </div>
+        )}
+        <div className="space-y-12">
+          {lists.map((list) => (
+            <div key={list.kind}>
+              <h2 id={`${list.kind}-champions`} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold text-ink outline-none">{list.heading}</h2>
+              {list.kind === 'state' && lists.length > 1 && (
+                <p className="mt-1">
+                  <a href="#scholastic-champions" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2">Scholastic champions</a>
+                </p>
+              )}
+              <table className="mt-3 w-full border-collapse text-left text-sm text-ink">
+                <caption className="sr-only">{list.heading}, newest first</caption>
+                <thead>
+                  <tr className="border-b-2 border-border text-xs uppercase tracking-wider text-muted-foreground">
+                    <th scope="col" className="w-16 py-2 pr-3 font-semibold">Year</th>
+                    {/* On a phone the column is wide enough for the state title on two lines, not three. */}
+                    <th scope="col" className="w-[9.75rem] py-2 pr-3 font-semibold sm:w-auto">{list.column}</th>
+                    <th scope="col" className="py-2 font-semibold">Champion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => (
+                    <tr key={row.id} id={row.anchor} tabIndex={row.anchor ? -1 : undefined} className="scroll-mt-24 border-b border-border align-top outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <th scope="row" className="py-2.5 pr-3 font-semibold tabular-nums">
+                        {row.decade ? <span id={row.decade} tabIndex={-1} className="scroll-mt-24 outline-none">{row.year}</span> : row.year}
+                      </th>
+                      <td className="py-2.5 pr-3 [overflow-wrap:anywhere]">
+                        {row.tournamentId && row.tournamentName
+                          ? <Link to={`/tournaments/${row.tournamentId}`} className="underline underline-offset-2">{row.title}</Link>
+                          : row.title}
+                      </td>
+                      <td className="py-2.5 [overflow-wrap:anywhere]">
+                        <span className="font-medium">{row.chessTitle && <ChessTitleShort title={row.chessTitle} />}{row.name}</span>
+                        {row.shared && <span className="ml-2 rounded-full bg-lca-gold/20 px-2 text-xs font-medium">Co-champion</span>}
+                        {row.note && <span className="block text-xs text-muted-foreground">{row.note}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
 }
 
 function ChampionsHonorRollPage() {
