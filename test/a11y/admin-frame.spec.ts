@@ -4,7 +4,7 @@
 // names it (A11Y_UNLESS_NAMED in src/lib/features.ts), so this spec serves the build's own switches file with it on. An
 // LCA admin reads admin home and the Needs attention queue, at 390 and 1280 pixels, light and dark: the admin bar stands
 // in the place of the public header, tab bar and footer, axe finds nothing under the WCAG 2.0, 2.1 and 2.2 A and AA rules,
-// and nothing scrolls sideways. The queue's rows are made up and answered in the browser.
+// and nothing scrolls sideways. The queue's rows and the automations are made up and answered in the browser.
 //
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
@@ -52,6 +52,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await turnOn(page)
         const visit = await signInAs(page, navPersona('admin'), baseURL!)
         await page.route((url) => url.pathname === '/api/admin/queue', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(QUEUE) }))
+        // Admin home asks for the queue and the automations together, and shows neither when one is refused.
+        await page.route((url) => url.pathname === '/api/admin/automations', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ needLook: 0, jobs: [] }) }))
         const found: string[] = []
         for (const route of ['/admin', '/admin/needs-attention']) {
           await page.goto(route)
