@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react'
 import type { LiveGame, LiveStanding } from '@/areas/live/api'
 import { ResultCell, ResultLegend } from '@/components/ResultCell'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
+import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { TextSize } from '../prefs'
@@ -24,6 +25,8 @@ const TIEBREAKS: ReadonlyArray<{ key: keyof LiveStanding['tiebreaks']; name: str
 ]
 
 const HEAD_TINT = '[--row-tint:color-mix(in_oklab,var(--muted)_50%,transparent)]'
+/** The scoreboard's pale gold for the reader's own row and a found one, through --row-tint so the pinned cells take it too. */
+const OWN_TINT = '[--row-tint:var(--status-soon-tint)]'
 const HEAD = 'h-auto py-2.5 font-semibold text-ink'
 
 /** The table's type by the device's text size; Large sets it to 17px. */
@@ -41,6 +44,8 @@ export interface ResultsTableProps {
   textSize?: TextSize
   /** A member id to highlight (Find a player). */
   highlightId?: string | null
+  /** The reader's own member id, whose row sits on pale gold with the scoreboard switch on. */
+  ownId?: string | null
   /** Prize text by member id; the column shows only when some player has one. */
   prizes?: ReadonlyMap<string, string>
   onSelectPlayer?: (memberId: string) => void
@@ -49,7 +54,7 @@ export interface ResultsTableProps {
 }
 
 export function ResultsTable({
-  sectionName, rows, games, rounds, columns, textSize = 'medium', highlightId = null, prizes, onSelectPlayer, showHeading = true,
+  sectionName, rows, games, rounds, columns, textSize = 'medium', highlightId = null, ownId = null, prizes, onSelectPlayer, showHeading = true,
 }: ResultsTableProps) {
   const highlighted = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
@@ -76,6 +81,7 @@ export function ResultsTable({
       <Table
         label={`${sectionName} standings and crosstable`}
         stickyFirst={2}
+        bounded={FEATURES.scoreboard}
         containerClassName="rounded-xl border bg-surface print:overflow-visible"
         className={cn('min-w-[420px] text-left tabular-nums', SIZE[textSize])}
       >
@@ -98,6 +104,7 @@ export function ResultsTable({
         <TableBody>
           {rows.map((p) => {
             const isHit = p.member_id === highlightId
+            const lit = FEATURES.scoreboard && (isHit || p.member_id === ownId)
             return (
               <TableRow
                 key={p.member_id}
@@ -105,7 +112,7 @@ export function ResultsTable({
                 ref={isHit ? highlighted : undefined}
                 tabIndex={-1}
                 data-highlight={isHit ? 'true' : undefined}
-                className={cn(isHit && 'outline outline-2 -outline-offset-2 outline-gold-ink')}
+                className={cn(isHit && 'outline outline-2 -outline-offset-2 outline-gold-ink', lit && OWN_TINT)}
               >
                 <TableCell className="px-2 py-1.5 text-right font-mono text-muted-foreground">{p.placeLabel || p.place}</TableCell>
                 <TableRowHeader className="px-3 py-1.5 font-medium text-ink">{p.full_name}</TableRowHeader>
