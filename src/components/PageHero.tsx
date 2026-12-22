@@ -89,7 +89,9 @@ export function PageHero({
   const since = useHeritageOrnaments()
   const seal = FEATURES.pageHeaderSeal
   // phoneHeaderCompact: below 640 px no plate, one line of words and tighter padding; from 640 px nothing changes.
-  const compact = seal && FEATURES.phoneHeaderCompact
+  // quietHeader: no plate at any width, the words from the column's own left edge, and less room above and below.
+  const quiet = seal && FEATURES.quietHeader
+  const compact = seal && (FEATURES.phoneHeaderCompact || quiet)
   const focusable = headingRef ? { ref: headingRef, tabIndex: -1 } : {}
   // With a photo behind it, the header holds its layers (relative and isolated, so their negative stacking stays inside it) and the line under the title takes Home's soft line color.
   const withPhoto = FEATURES.pageHeaderPhotos && photo !== undefined
@@ -113,6 +115,7 @@ export function PageHero({
                 ? cn('pb-3.5 sm:pb-8', dense ? 'sm:pb-4' : size === 'compact' && 'sm:pb-6')
                 : dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8'
               : size === 'compact' ? 'pb-8' : 'pb-10',
+          quiet && !dense && cn('sm:pt-5', !children && 'sm:pb-6'),
         )}
       >
         {backTo && !(seal && trail && trail.length > 1) && (
@@ -140,6 +143,7 @@ export function PageHero({
             seal
               ? cn(
                   'grid items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7',
+                  quiet && 'sm:grid-cols-[minmax(0,1fr)_auto]',
                   compact ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[auto_minmax(0,1fr)]',
                   (eyebrow || backTo) && 'mt-2',
                 )
@@ -152,13 +156,13 @@ export function PageHero({
                 ),
           )}
         >
-          {seal && <div className={cn('self-center', compact && 'hidden sm:block')}><PageSeal small={dense} /></div>}
+          {seal && !quiet && <div className={cn('self-center', compact && 'hidden sm:block')}><PageSeal small={dense} /></div>}
           {/* With the seal, the trail, the title and the words under it are one
               column beside the plate from 640 pixels, centred on it, so the
               column stands about as tall as the plate. On a phone the column
               steps aside (display: contents): the trail and the title sit beside
               the smaller plate and the words under them take the full width. */}
-          <Column seal={seal}>
+          <Column seal={seal} quiet={quiet}>
           <div className={cn('min-w-0', seal && 'sm:col-start-2')}>
             {seal && trail && trail.length > 1 && <HeroTrail trail={trail} className="-mt-2 mb-1" />}
             {since && (
@@ -185,7 +189,7 @@ export function PageHero({
             )}
           </div>
           {seal && subtitle && (
-            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', subtitleColor, 'sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')} style={subtitleStyle}>{subtitle}</p>
+            <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', quiet && 'max-w-3xl', subtitleColor, 'sm:mt-2', compact && 'line-clamp-1 sm:line-clamp-none')} style={subtitleStyle}>{subtitle}</p>
           )}
           {seal && meta && (
             <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
@@ -194,7 +198,7 @@ export function PageHero({
           )}
           </Column>
           {aside && (
-            <div className={cn('flex-shrink-0', seal && cn('col-span-full min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1', asideAlign === 'end' ? 'sm:self-end' : 'sm:self-start'))}>{aside}</div>
+            <div className={cn('flex-shrink-0', seal && cn('col-span-full min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1', quiet && 'sm:col-start-2', asideAlign === 'end' ? 'sm:self-end' : 'sm:self-start'))}>{aside}</div>
           )}
         </div>
 
@@ -207,7 +211,7 @@ export function PageHero({
 }
 
 /** The column beside the seal (see above); with the switch off, no box at all, so the hero's markup stays what it was. */
-function Column({ seal, children }: { seal: boolean; children: ReactNode }) {
+function Column({ seal, quiet, children }: { seal: boolean; quiet: boolean; children: ReactNode }) {
   if (!seal) return <>{children}</>
-  return <div className="contents sm:col-start-2 sm:flex sm:min-w-0 sm:flex-col sm:justify-center sm:self-center">{children}</div>
+  return <div className={cn('contents sm:col-start-2 sm:flex sm:min-w-0 sm:flex-col sm:justify-center sm:self-center', quiet && 'sm:col-start-1')}>{children}</div>
 }

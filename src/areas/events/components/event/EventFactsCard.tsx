@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { CalendarPlus, Link2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { GlossaryLink } from '@/areas/glossary'
 import { cn } from '@/lib/utils'
 import { eventDatesText, type FeeLine } from '@domain/events/eventPage'
 import { eventIcs } from '@/lib/eventCalendar'
@@ -22,9 +23,12 @@ export interface EventFactsProps {
   fees: readonly FeeLine[]
   /** True once entries stop mattering to the reader: the event is under way or over. */
   over: boolean
+  /** The rounds and pairing system, and the time control in words, where the register card does not say them (eventRegister). */
+  format?: React.ReactNode
+  timeControl?: string | null
 }
 
-function Fact({ term, children }: { term: string; children: React.ReactNode }) {
+function Fact({ term, children }: { term: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{term}</dt>
@@ -84,6 +88,8 @@ export function EventFactsCard(p: EventFactsProps) {
           {p.venue && <span className="block font-medium">{p.venue}</span>}
           <span className="text-muted-foreground">{p.location}</span>
         </Fact>
+        {p.format && <Fact term="Format">{p.format}</Fact>}
+        {p.timeControl && <Fact term={<GlossaryLink id="time-control" className="-my-3 inline-flex min-h-11 items-center">Time control</GlossaryLink>}>{p.timeControl}</Fact>}
         {p.organizer && <Fact term="Organizer">{p.organizer}</Fact>}
         {p.fees.length > 0 && (
           <Fact term="Entry fee">

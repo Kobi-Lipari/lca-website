@@ -6,6 +6,8 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { startColorScheme } from '@/hooks/useColorScheme'
 import { FEATURES } from '@/lib/features'
 import { applyTypeSwitches } from '@/lib/typeSwitches'
+import { applySharedLook } from '@/lib/sharedLook'
+import { applyCalmSurfaces } from '@/lib/calmSurfaces'
 import { retireConsoleWorker } from '@/areas/workspace/retireWorker'
 import { reloadOnStaleChunk } from '@/lib/reloadOnStaleChunk'
 import App from './App.tsx'
@@ -33,6 +35,14 @@ if (FEATURES.newLook) {
 // The type switches' attributes (src/lib/typeSwitches.ts), written before the first render so the first paint is in the
 // right type. Neither is written with its switch off.
 applyTypeSwitches(document.documentElement, FEATURES, window.location.pathname)
+
+// The shared look's attributes (src/lib/sharedLook.ts), written before the first render for the same reason. None is
+// written with its switch off.
+applySharedLook(document.documentElement, FEATURES)
+
+// Calmer surfaces' attribute (src/lib/calmSurfaces.ts), written before the first render for the same reason. It is not
+// written with the switch off.
+applyCalmSurfaces(document.documentElement, FEATURES)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

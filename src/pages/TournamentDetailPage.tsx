@@ -43,8 +43,9 @@ import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
 import { GlossaryLink } from '@/areas/glossary'
 import { EventBand, EventSubNav, StageNotice, type SubNavItem } from '@/areas/events/components/event/EventHeader'
 import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/components/event/EventBlocks'
-import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'
+import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'; import { EventPageLoading } from '@/areas/events/components/event/EventPageLoading'; import { MobileRegisterBar } from '@/areas/events/components/event/MobileRegisterBar'; import { RegisterLead } from '@/areas/events/components/event/RegisterLead'; import { fromPrice, spotsWords } from '@/areas/events/registerWords'
 import { eventStage, feeLadder } from '@domain/events/eventPage'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -277,6 +278,15 @@ function ByeRoundsEditor({
 
 // ── Main page ────────────────────────────────────────────────────────────────
 
+/** The register card and its heading, which the phone's register bar goes to (eventRegister). */
+const REGISTER_CARD = 'register'
+const REGISTER_HEADING = 'register-title'
+/**
+ * With eventRegister on, the main column steps aside below 1024 pixels, so its blocks and the side cards share one column:
+ * the overview, the sections and the schedule, then the register and facts cards, then who's coming and the rest.
+ */
+const MAIN_ON_PHONE = 'max-lg:contents max-lg:space-y-0 max-lg:[&>#whos-coming]:order-2 max-lg:[&>#whos-coming~*]:order-2'
+
 export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
@@ -490,8 +500,14 @@ export function TournamentDetailPage() {
     )
   }
 
+  // One clear way to register (eventRegister): the status first card, the phone's bar and the placeholder. Look only: the
+  // form, the prices and the payment below are the same with it on or off.
+  const registerFirst = FEATURES.eventRegister && FEATURES.newEventPage
+
   // ── Loading / error states ───────────────────────────────────────────────
 
+  if (loading && registerFirst) return <EventPageLoading />
+  if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       <p className="text-muted-foreground">Loading tournament…</p>
@@ -560,7 +576,7 @@ export function TournamentDetailPage() {
     { id: 'venue', label: 'Venue and travel' },
     ...(customDetails.length > 0 ? [{ id: 'good-to-know', label: 'Good to know' }] : []),
     { id: 'pairings', label: 'Pairings', to: hasPairings ? `/tournaments/${tournament.id}/pairings` : undefined, disabled: !hasPairings },
-    { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings` : undefined, disabled: !hasPairings },
+    { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings${FEATURES.scoreboard ? '?view=standings' : ''}` : undefined, disabled: !hasPairings },
   ]
   const isFull = !!tournament.max_players && activeRoster.length >= tournament.max_players
   // Priced as checkout prices it: the section's own prices where it has
@@ -588,6 +604,24 @@ export function TournamentDetailPage() {
   const mySectionPaired = !!myRegistration && pairings.some((g) => g.section === myRegistration.section)
   const expiresBefore = isRated && authMember?.uscf_expiration && authMember.uscf_expiration.slice(0, 10) < tournament.date.slice(0, 10)
     ? authMember.uscf_expiration.slice(0, 10) : null
+
+  // The price in one line, as checkout prices each section now, for the card and the phone's bar. Not shown to someone
+  // already entered, nor once the event has begun.
+  const leadPrice = myRegistration || stage === 'live' || stage === 'finished' ? null
+    : fromPrice(tournament.sections.length > 0 ? tournament.sections.map((s) => priceFor(s.name).amount) : [priceFor('').amount])
+  // The bar shows only while the card below holds a form this visitor can send.
+  const showBar = registerFirst && stage === 'open' && regStatus === 'open' && tournament.status === 'upcoming' && !myRegistration && !confirmation && !viewing
+  const formatLine = <>{tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}</>
+  const factsCard = FEATURES.newEventPage ? (
+    <EventFactsCard
+      name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
+      organizer={tournament.organizer ?? null}
+      fees={feeLadder(tournament.sections, tournament, nowMs)}
+      over={stage === 'live' || stage === 'finished'}
+      format={registerFirst ? formatLine : null}
+      timeControl={registerFirst && tournament.time_control ? spellTimeControl(tournament.time_control) : null}
+    />
+  ) : null
 
   // Group active roster by section, sorted by name within each section
   const rosterBySectionMap = new Map<string, ApiRosterPlayer[]>()
@@ -746,7 +780,7 @@ export function TournamentDetailPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
 
           {/* ── Main column ── */}
-          <div className="space-y-8 lg:col-span-2">
+          <div className={cn('space-y-8 lg:col-span-2', registerFirst && MAIN_ON_PHONE)}>
 
             {FEATURES.newEventPage ? (
               <>
@@ -940,19 +974,19 @@ export function TournamentDetailPage() {
           </div>
 
           {/* ── Sidebar ── */}
-          <div className={cn('h-fit space-y-4 lg:sticky lg:top-20', FEATURES.newEventPage && 'order-first lg:order-none')}>
+          <div className={cn('h-fit space-y-4 lg:sticky lg:top-20', FEATURES.newEventPage && (registerFirst ? 'order-1 lg:order-none lg:top-32' : 'order-first lg:order-none'))}>
 
-            {FEATURES.newEventPage && (
-              <EventFactsCard
-                name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
-                organizer={tournament.organizer ?? null}
-                fees={feeLadder(tournament.sections, tournament, nowMs)}
-                over={stage === 'live' || stage === 'finished'}
-              />
-            )}
+            {!registerFirst && factsCard}
 
             {/* Registration card */}
-            <div className="overflow-hidden rounded-xl border shadow-sm">
+            <div id={registerFirst ? REGISTER_CARD : undefined} className={cn('overflow-hidden rounded-xl border shadow-sm', registerFirst && 'scroll-mt-32 bg-card')}>
+              {registerFirst ? (
+                <RegisterLead
+                  headingId={REGISTER_HEADING} heading={myRegistration && !viewing ? 'Your registration' : 'Register'}
+                  stage={stage} full={isFull} price={leadPrice} entered={activeRoster.length} limit={tournament.max_players ?? null}
+                  closes={stage === 'open' && closesText && !myRegistration ? `Closes ${formatCloseTime(closesText)}` : null}
+                />
+              ) : (
               <div className="bg-brand-navy px-5 py-4">
                 <h2 className="font-semibold text-white">
                   {myRegistration && !viewing ? 'Your registration' : 'Register'}
@@ -963,9 +997,10 @@ export function TournamentDetailPage() {
                   </p>
                 )}
               </div>
+              )}
 
-              <div className="bg-card p-5">
-                <dl className="space-y-3 text-sm">
+              <div className={cn('bg-card p-5', registerFirst && 'pt-0')}>
+                {!registerFirst && <dl className="space-y-3 text-sm">
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">{tournament.max_players ? 'Spots filled' : 'Registered'}</dt>
                     <dd className="font-medium">
@@ -975,7 +1010,7 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Format</dt>
                     <dd className="text-right font-medium">
-                      {tournament.rounds}-round <GlossaryLink id="swiss">Swiss</GlossaryLink>{isRated ? ', US Chess-rated' : ', unrated'}
+                      {formatLine}
                     </dd>
                   </div>
                   {tournament.time_control && (
@@ -996,7 +1031,7 @@ export function TournamentDetailPage() {
                       )}
                     </dd>
                   </div>
-                </dl>
+                </dl>}
 
                 {/* Already registered */}
                 {myRegistration && !confirmation && viewing && (
@@ -1268,9 +1303,16 @@ export function TournamentDetailPage() {
                 )}
               </div>
             </div>
+            {registerFirst && factsCard}
           </div>
         </div>
       </section>
+      {showBar && (
+        <MobileRegisterBar
+          price={leadPrice} spots={spotsWords(activeRoster.length, tournament.max_players ?? null)}
+          label={isFull ? 'Join the waitlist' : 'Register'} cardId={REGISTER_CARD} headingId={REGISTER_HEADING}
+        />
+      )}
     </div>
   )
 }

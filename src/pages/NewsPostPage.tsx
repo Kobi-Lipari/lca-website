@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { safeHtml } from '@/lib/safeHtml'
 import { FEATURES } from '@/lib/features'
 import { NotFoundBody } from '@/components/NotFoundBody'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 
 /**
  * The post's own words, from the editor's HTML: paragraphs apart, headings
@@ -86,6 +87,7 @@ export function NewsPostPage() {
     )
   }
   if (!post) {
+    if (FEATURES.loadingShapes) return <PagePlaceholder />
     return <div className="mx-auto max-w-3xl px-6 py-16 text-muted-foreground" role="status">Loading…</div>
   }
 

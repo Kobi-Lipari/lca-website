@@ -12,12 +12,14 @@ import { ColorMark } from '@/components/ResultCell'
 import { byeWords, isBye, matches, matchesName, playerLine, playerRows, resultText, sortGames, type PairingsOrder } from './pairingsModel'
 import { useTextSize } from '../textSize'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { FEATURES } from '@/lib/features'
+import { BoardTable } from './BoardTable'
 import { cn } from '@/lib/utils'
 
 const BODY = { small: 'text-sm', medium: 'text-base', large: 'text-[21px]' } as const
 const BOARD = { small: 'text-base', medium: 'text-lg', large: 'text-2xl' } as const
 
-export function PairingsList({ name, games, order, query, open, onToggle, roomNote, viewerId, activeId }: {
+export function PairingsList({ name, games, order, query, open, onToggle, roomNote, viewerId, activeId, started = false }: {
   name: string
   games: LiveGame[]
   order: PairingsOrder
@@ -27,8 +29,21 @@ export function PairingsList({ name, games, order, query, open, onToggle, roomNo
   roomNote: string | null
   viewerId: string | null
   activeId: string | null
+  /** Whether the round has begun, so a game with no result is being played (read by the scoreboard's table alone). */
+  started?: boolean
 }) {
   const size = useTextSize()
+  // The scoreboard's own table (switch scoreboard) for the board order; A to Z keeps its table.
+  if (FEATURES.scoreboard && order === 'board') {
+    const people = new Set(games.flatMap((g) => [g.whiteId === viewerId ? g.whiteId : null, g.blackId === viewerId ? g.blackId : null, matchesName(g.whiteName, query) ? g.whiteId : null, matchesName(g.blackName, query) ? g.blackId : null]).filter((id) => id !== null))
+    return (
+      <section aria-label={`${name} pairings`} className="space-y-2">
+        <h2 className="text-xl font-bold text-foreground">{name} <span className="font-sans text-sm font-normal text-muted-foreground">{games.length} {games.length === 1 ? 'game' : 'games'}</span></h2>
+        {roomNote && <p className="text-sm text-muted-foreground">{roomNote}</p>}
+        <BoardTable name={name} games={games} started={started} people={people} query={query} activeId={activeId} />
+      </section>
+    )
+  }
   const rows = sortGames(games, order)
   const panelId = `section-${name.replace(/[^a-z0-9]+/gi, '-')}`
   return (

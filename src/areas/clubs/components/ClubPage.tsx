@@ -89,6 +89,7 @@ import { SITE_NAME, clubPageTitle } from '@domain/clubs/pageMeta'
 import { cityLine } from '@domain/clubs/pageWords'
 import { repeatsStatement } from '@domain/clubs/sections'
 import type { ClubPageResponse } from '@domain/contracts'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 
 /** What one ask brought: the answer, or why there is none. */
 type Got =
@@ -177,6 +178,7 @@ export function ClubPage({ address }: { address: string }) {
   // then, in its place, why no club came, so a screen reader hears it.
   // The page stands tall from the first draw, so the footer is below the first screen and the club arriving moves
   // nothing in view: a cover's height of colour where the cover will be, and the status under it.
+  if (!failed && FEATURES.loadingShapes) return <PagePlaceholder />
   return (
     <div className={cn(!failed && 'min-h-svh')}>
       {!failed && (FEATURES.clubProfile
