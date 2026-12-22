@@ -58,6 +58,8 @@ vi.mock('@/pages/HomePage', () => ({ HomePage: () => <h1>The home page</h1> }))
 vi.mock('@/pages/TournamentsPage', () => ({ TournamentsPage: () => <h1>The tournaments page</h1> }))
 vi.mock('@/pages/AboutPage', () => ({ AboutPage: () => <h1>The about page</h1> }))
 vi.mock('@/pages/MembershipPage', () => ({ MembershipPage: () => <h1>The membership page</h1> }))
+// With newMembership on (it ships on) /membership is the new page, which stands in the same way.
+vi.mock('@/pages/NewMembershipPage', () => ({ NewMembershipPage: () => <h1>The membership page</h1> }))
 vi.mock('@/pages/LoginPage', () => ({ LoginPage: () => <h1>The login page</h1> }))
 vi.mock('@/layouts/HeritageLayout', () => ({
   HeritageLayout: () => (

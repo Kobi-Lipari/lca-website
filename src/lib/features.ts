@@ -306,7 +306,7 @@ const DECLARED = {
   seasonSchedule: false,
 
   /** The new Membership and Give pages and the digital card; the new menus read it for Donate and the card too. */
-  newMembership: false,
+  newMembership: true,
 
   /** The new one-page My LCA (Today, You, Family, Receipts and Settings), for everyone until the rail is on. */
   newDashboard: false,
@@ -877,8 +877,9 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // reading it; the app, and every other mode, ships homeV2 as declared. The same holds for the four switches turned on together on
 // December 14 (the lighter homepage, the navy header and footer family, the guided join and renew path, the parent guide and Admin's Site settings page):
 // off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
-// builds that name one (the a11y-membership build names joinPath) read it on.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false } as const satisfies Partial<Features>
+// builds that name one (the a11y-membership build names joinPath) read it on. newMembership, turned on after them, is held the same way, and the
+// a11y-membership build names it: every other build keeps today's Membership page and Donate dialog for the specs written on them.
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

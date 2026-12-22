@@ -3,8 +3,8 @@
 // The public pages the button rule is held on (one-gold.spec.ts and
 // links-underlined.spec.ts), with what shows that each is drawn and the
 // builds that draw it as visitors see it. A page only another build draws
-// correctly lists it (/join is the a11y-membership build's, which turns the
-// guided join path on, as the site has it). The Home page visitors see is the
+// correctly lists it (/join and /give are the a11y-membership build's, which turns the
+// guided join path and the Give pages on, as the site has them). The Home page visitors see is the
 // lighter page, which only test/home-lighter/home-lighter.spec.ts builds, so it
 // reads the same two rules there.
 //
@@ -34,7 +34,9 @@ export const PAGES: readonly PublicPage[] = [
   { route: '/clubs', drawn: 'main h1' },
   { route: '/clubs/fx-club-capital', drawn: 'main h1' },
   { route: '/champions', drawn: 'main h1' },
-  { route: '/membership', drawn: 'main h1' },
+  // The old page in the a11y-on build and the new one (newMembership) in the a11y-membership build, each drawn as visitors see it with its switches.
+  { route: '/membership', drawn: 'main h1', builds: ['a11y-on', 'a11y-membership'] },
+  { route: '/give', drawn: 'main h1', builds: ['a11y-membership'] },
   { route: '/join', drawn: 'main h1', builds: ['a11y-membership'] },
   { route: '/about', drawn: 'main h1' },
   { route: '/governance/board', drawn: 'main h1' },

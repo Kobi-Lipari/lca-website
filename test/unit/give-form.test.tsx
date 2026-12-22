@@ -111,9 +111,21 @@ describe('the Give page', () => {
     const radios = screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)
     expect(radios).toEqual(['10', '25', '50', '100', 'other'])
     expect(document.querySelectorAll('input[type="email"], input[name*="name" i], input[name*="email" i]')).toHaveLength(0)
-    expect(screen.queryAllByRole('textbox')).toHaveLength(0)
+    // The one text box is the Other amount, always drawn so that choosing Other moves nothing and no space is held blank.
+    expect(screen.getAllByRole('textbox').map((t) => t.getAttribute('id') && (t as HTMLInputElement).labels?.[0]?.textContent)).toEqual(['Other amount, in dollars'])
+    expect(screen.getByText('$1 or more')).toBeTruthy()
     expect(button().textContent).toBe('Continue to Stripe · $25')
     expect(button().disabled).toBe(false)
+  })
+
+  it('chooses Other when a number is typed in the box, and keeps the quick amount until then', async () => {
+    renderGive()
+    await act(async () => {})
+    const box = screen.getByLabelText('Other amount, in dollars') as HTMLInputElement
+    expect((screen.getByLabelText('$25') as HTMLInputElement).checked).toBe(true)
+    fireEvent.change(box, { target: { value: '40' } })
+    expect((screen.getByLabelText('Other') as HTMLInputElement).checked).toBe(true)
+    expect(button().textContent).toBe('Continue to Stripe · $40')
   })
 
   it('says nothing about taxes, goals, totals or bars', async () => {
