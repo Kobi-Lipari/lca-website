@@ -107,25 +107,21 @@ export function GiveForm({ initialAmount = GIVE_DEFAULT_AMOUNT, handOff = sameTa
         </div>
       </fieldset>
 
-      {/* The Other box and its line are always in the layout, so choosing Other moves nothing; the region is polite, so a problem with the amount is read out. */}
-      <div className="mt-4 min-h-[7rem]" aria-live="polite">
-        {choice === OTHER && (
-          <>
-            <label htmlFor={otherId} className="text-sm font-semibold text-ink">Other amount, in dollars</label>
-            <input
-              id={otherId}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={other}
-              onChange={(e) => setOther(e.target.value)}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problemId}
-              className="mt-1 block h-11 w-full rounded-md border bg-background px-3 text-base text-ink"
-            />
-            <p id={problemId} className="mt-1 text-sm text-muted-foreground">{problem ?? GIVE_MIN_WORDS}</p>
-          </>
-        )}
+      {/* The Other box and its line are always drawn, so choosing Other moves nothing and no blank band is held for them. Typing in the box chooses Other; the region is polite, so a problem with the amount is read out. */}
+      <div className="mt-4" aria-live="polite">
+        <label htmlFor={otherId} className="text-sm font-semibold text-ink">Other amount, in dollars</label>
+        <input
+          id={otherId}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={other}
+          onChange={(e) => { setOther(e.target.value); setChoice(OTHER) }}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problemId}
+          className="mt-1 block h-11 w-full rounded-md border bg-background px-3 text-base text-ink"
+        />
+        <p id={problemId} className="mt-1 min-h-5 text-sm text-muted-foreground">{problem ?? GIVE_MIN_WORDS}</p>
       </div>
 
       <Button

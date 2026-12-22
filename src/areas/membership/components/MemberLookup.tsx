@@ -53,7 +53,8 @@ export function MemberLookup() {
             className="mt-1 block h-11 w-full rounded-md border bg-background px-3 text-base text-ink"
           />
         </div>
-        <Button type="submit" disabled={busy || !email.trim()} className={cn('bg-lca-gold text-brand-navy hover:bg-lca-gold/90', ACTION_SIZE)}>
+        {/* Outlined: a question about a membership commits to nothing, so it is not the gold button of the page (docs/style/buttons.md). */}
+        <Button type="submit" variant="outline" disabled={busy || !email.trim()} className={ACTION_SIZE}>
           {busy ? 'Sending…' : 'Email me the answer'}
         </Button>
       </form>

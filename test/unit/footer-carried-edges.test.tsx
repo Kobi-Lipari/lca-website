@@ -189,7 +189,8 @@ describe('the focus as the window crosses 768 pixels, there and back', () => {
   it('leaves the focus on the brand block\'s Donate and on an Appearance button, neither of which folds, as the window narrows', () => {
     const resize = liveWidth(1280)
     draw()
-    const donate = within(brand()).getByRole('button', { name: 'Donate' })
+    // With newMembership on, Donate is a link to the Give page.
+    const donate = within(brand()).getByRole('link', { name: 'Donate' })
     act(() => donate.focus())
     resize(390)
     expect(document.activeElement).toBe(donate)

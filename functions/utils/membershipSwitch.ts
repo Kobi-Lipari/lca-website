@@ -12,4 +12,4 @@
  * Turned on with newMembership in src/lib/features.ts, in the same change;
  * test/unit/membership-switch.test.ts holds the two equal.
  */
-export const NEW_MEMBERSHIP_ON = false
+export const NEW_MEMBERSHIP_ON = true

@@ -266,7 +266,7 @@ function JoinNowLink({ tier, primary }: { tier: string; primary: boolean }) {
  * card with its full description and price, four side by side from lg, and none carries a button of its own. The words are the
  * cards' own: the join path's facts for who it is for, each tier's description and the one price list.
  */
-function TierChooser() {
+export function TierChooser() {
   const [chosenId, setChosenId] = useState('adult')
   const chosen = tiers.find((tier) => tier.id === chosenId) ?? tiers[0]
   const joinTo = FEATURES.joinPath ? pathTo('join', 'about', chosen.id as TierId) : '/register'
