@@ -23,6 +23,7 @@ import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { getNewsFeed } from '@/lib/api'
 import { FACEBOOK_URL } from '@/lib/nav'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 export function NewsFeedPage() {
   usePageMeta('news')
@@ -99,7 +100,7 @@ export function NewsFeedPage() {
               {failed ? (
                 <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The news could not be loaded. Try again in a moment.</p>
               ) : !ready ? (
-                <PageHold><p role="status" className="text-sm text-ink-muted">Loading…</p></PageHold>
+                <PageHold><LoadingList words="Loading the news…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
               ) : (
                 <LatestList
                   pinned={feed.latest.pinned}

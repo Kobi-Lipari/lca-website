@@ -30,6 +30,7 @@ import { Glossary } from '@/areas/events/components/Glossary'
 import { HonorRollByBand } from '@/areas/events/components/HonorRollByBand'
 import { SeasonSchedule } from '@/areas/events/components/SeasonSchedule'
 import { WhatToBring } from '@/areas/events/components/WhatToBring'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 const JUMPS = [
   ['first-tournament', "Your child's first tournament"],
@@ -148,7 +149,7 @@ function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; load
   const away = events.filter((t) => t.state && t.state !== 'LA')
   const list = nearby ? events : inState
   const shown = more ? list : list.slice(0, FIRST_SHOWN)
-  if (loading) return <p role="status" className="text-base text-ink-muted">Loading events</p>
+  if (loading) return <LoadingList words="Loading events"><p role="status" className="text-base text-ink-muted">Loading events</p></LoadingList>
   if (events.length === 0) {
     return (
       <div className="rounded-2xl border border-hairline bg-surface p-5">

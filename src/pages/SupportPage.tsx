@@ -22,6 +22,7 @@ import {
   replyToTicket,
   type ApiSupportTicket, type ApiSupportMessage,
 } from '@/lib/api'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 const statusColors: Record<string, string> = {
   open: 'bg-info-100 text-info-800',
@@ -280,7 +281,7 @@ export function SupportPage() {
           )}
 
           {user && loading && (
-            <p className="text-muted-foreground" role="status">Loading tickets…</p>
+            <LoadingList words="Loading tickets…"><p className="text-muted-foreground" role="status">Loading tickets…</p></LoadingList>
           )}
 
           {user && !loading && tickets.length === 0 && (

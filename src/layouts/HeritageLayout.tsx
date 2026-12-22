@@ -47,12 +47,14 @@ import { Suspense } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 import { PageHold } from '@/components/layout/PageHold'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 import { ScopeStylesheetReady, ThemeScope } from '@/components/ThemeScope'
 import { HeritageLayoutContext } from '@/contexts/heritage-layout'
 import { FEATURES } from '@/lib/features'
 
 /** The site's loading line, in a box at least the window's height under the header; the footer waits for the page (PageHold). */
 function HeldPage() {
+  if (FEATURES.loadingShapes) return <PagePlaceholder />
   return (
     <PageHold>
       <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-24 text-muted-foreground">

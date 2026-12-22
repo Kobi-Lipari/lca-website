@@ -78,6 +78,10 @@ const MEMBER_CARD_QR = ['memberCardQr'] as const
 const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
 /** One event row on Home, Tournaments and Scholastic (work list entry W24): on, a site only switch with no server constant. */
 const EVENT_ROW = ['eventRow'] as const
+/** The look and feel review's shared changes: one quiet page header (1), one loading look (6), gold for the main button (8) and forms that fill a wide screen (14). Held off until the owner has seen each on a preview. Site only, with no server constant. */
+const SHARED_LOOK = ['quietHeader', 'loadingShapes', 'goldForAction', 'centeredForms'] as const
+/** One clear way to register on the event page, and the pairings and standings as a scoreboard (look and feel review changes 12 and 13): held off until the owner has seen them on a preview. Site only, with no server constant. */
+const EVENT_SCOREBOARD = ['eventRegister', 'scoreboard'] as const
 /** The association's own news posts shown to the public: held off, with ORG_NEWS_ON in functions/utils/news/orgNews.ts held equal (test/unit/org-news-switch.test.ts). */
 const ORG_NEWS = ['orgNews'] as const
 /** The phone's tab bar with Home and Scholastic (five tabs): on, the owner having seen it. Site only. */
@@ -576,6 +580,20 @@ describe('feature switches', () => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(SHARED_LOOK)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(EVENT_SCOREBOARD)('%s exists, is a boolean, is declared off and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(false)
   })
 
   // Only that they exist: these switches are turned on outside the redesign.

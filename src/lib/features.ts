@@ -231,6 +231,15 @@ const DECLARED = {
    */
   newEventPage: true,
 
+  /**
+   * One clear way to register on the event page (look and feel review change 12, option 1): the side card leads with the
+   * registration status, the price and how full the event is, with the facts card under it; on a phone the sections come
+   * before the card and a bar at the foot of the screen holds the price, the spots and one Register button that goes to
+   * the card. The page also draws a placeholder while it loads. The form, the prices and the payment are untouched. It
+   * shows only with newEventPage on as well. Off until checked on a preview. Site only: the server needs no switch.
+   */
+  eventRegister: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 
@@ -319,6 +328,15 @@ const DECLARED = {
 
   /** The new scoresheet scanner for active LCA members, with private drafts, My games and the printed kit. */
   scanner2: false,
+
+  /**
+   * Pairings and standings as a scoreboard (look and feel review change 13, option 1): find your name and see your board
+   * or your place first, then the full table with its header held in view, results as small chips and your own row in
+   * pale gold. It changes today's pairings page at /tournaments/:id/pairings, and gives the live pages behind newLive the
+   * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
+   * server sends them. Off until checked on a preview. Site only: the server needs no switch.
+   */
+  scoreboard: false,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
@@ -520,6 +538,42 @@ const DECLARED = {
    * the Tournaments phone list's rows are not changed. Site only: the server needs no switch.
    */
   largerText: true,
+
+  /**
+   * One mark and one quiet page header (look and feel review change 1, option 1): no logo plate beside a page title or in the
+   * footer, so the white rook in the top bar is the one mark on a page and the footer closes with the same white mark and the
+   * name. The page header keeps its trail, the title and the line under it over a thin gold rule, with less room above and
+   * below, and with pageHeaderPhotos on it keeps its photo. The colour logo stays on About LCA and on printed sheets. It
+   * reverses the plate of decision 127 and matters only while pageHeaderSeal is on; off, every header and the footer are as
+   * they were. Site only: the server needs no switch.
+   */
+  quietHeader: false,
+
+  /**
+   * Gold means one thing (look and feel review change 8, option 1): gold is the main button. What is chosen (a filter, a menu
+   * row, a tab, a picked event, a membership card, today on the calendar) is drawn in ink instead, white on the navy bands. The
+   * header's own current page line, the tab bar and the gold rules are left alone. Every rule is in src/styles/sharedLook.css,
+   * under an attribute on <html> that src/lib/sharedLook.ts writes only with this switch and newLook on. Site only: the server
+   * needs no switch.
+   */
+  goldForAction: false,
+
+  /**
+   * One loading look and no jump (look and feel review change 6, option 1): while a page's code or its list arrives, the page's
+   * header is drawn at once with its name, quiet rows stand where the list will be, and the browser tab says the page's name.
+   * One pattern for lists (LoadingRows) and one for a page about one thing (LoadingDetail), both in
+   * src/components/layout/LoadingRows.tsx. The scrollbar's room is always kept, so the header does not shift sideways. Off,
+   * each page waits as it did. Site only: the server needs no switch.
+   */
+  loadingShapes: false,
+
+  /**
+   * Forms that fill a wide screen well (look and feel review change 14, option 1): Suggest a club and Contact set their form in
+   * a card in the middle of the page with a quiet "What happens next" panel beside it (under it on a phone), and Log in drops the
+   * page header for one centered card. How each form sends, and how signing in works, does not change. Site only: the server
+   * needs no switch.
+   */
+  centeredForms: false,
 
   /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section

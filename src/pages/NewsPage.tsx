@@ -14,6 +14,7 @@ import { FEATURES } from '@/lib/features'
 import { getPosts, type ApiPost } from '@/lib/api'
 import { formatPostDate } from '@/lib/posts'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { LoadingList } from '@/components/layout/LoadingRows'
 // Re-add when club news is re-enabled:
 // import { ExternalLink } from 'lucide-react'
 // import { getNews, type ApiNewsItem } from '@/lib/api'
@@ -40,7 +41,7 @@ function ClubNewsFeed({
   loading: boolean
 }) {
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading club news…</p>
+    return <LoadingList words="Loading club news…"><p className="text-sm text-muted-foreground">Loading club news…</p></LoadingList>
   }
 
   if (news.length === 0) {

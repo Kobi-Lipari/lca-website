@@ -22,6 +22,7 @@ import { formatDate } from '@/lib/format'
 import { previewSnippet } from '@/areas/governance/previewText'
 import { yearOf, yearsWords } from '@/areas/governance/governanceYears'
 import { safeHtml } from '@/lib/safeHtml'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 /**
  * The editor is admin-only, and TipTap is not small.
@@ -319,7 +320,7 @@ export function GovernanceDocuments({
     if (!loading) onCount?.(docs.length)
   }, [loading, docs.length, onCount])
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (loading) return <LoadingList words="Loading the documents…"><p className="text-sm text-muted-foreground">Loading…</p></LoadingList>
 
   return (
     <div>
@@ -489,7 +490,7 @@ export function GovernanceSections({
   const visible = ordered.filter(shown)
   return (
     <>
-      {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {!loaded && <LoadingList words="Loading the documents…"><p className="text-sm text-muted-foreground">Loading…</p></LoadingList>}
       {ordered.map((section) => {
         const at = visible.indexOf(section)
         return (
