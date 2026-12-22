@@ -406,7 +406,7 @@ describe('where the tree draws the rook and the official logo', () => {
     expect(files).toContain('src/components/LcaMark.tsx')
   })
 
-  it('draws the rook in the header and the LCA tag only, and the official logo in the footer, the Menu sheet\'s band and on /about only', () => {
+  it('draws the rook in the header and the LCA tag only, and the official logo in the footer and the few places listed, never at the head of /about', () => {
     // A new place is one of D1's places left for later: record it in REDESIGN_STATUS.md, then add it here.
     // The seal (step 31) draws the rook inside its own SVG, at the head of a heritage page.
     // WS02 step 5's new header leads with it too (SiteHeader.tsx, D1's place in the record), and WS02 step 6's
@@ -435,14 +435,14 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/components/layout/SiteHeader.tsx',
     ])
     // Decision 118's Menu sheet drew it at 42 pixels on its own white ground in the sheet's navy band, until the sheet took the
-    // app bar's lockup; today's footer (Footer.tsx) and /about draw it too, and the new footer no longer does.
+    // app bar's lockup; today's footer (Footer.tsx) draws it too, and the new footer no longer does.
     // The navy family's footer draws the official logo large, above its Join and Donate buttons (SiteFooter.tsx); the cream band above it says the name alone.
     // WS07: the print kit's hall poster and final report of an LCA event (D1 gives the kit the official logo).
     // WS15's LCA scoresheet carries it at the head of the sheet, as Scan-S draws it (Q9).
-    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/ColophonFooter.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/Masthead.tsx', 'src/components/layout/SiteFooter.tsx', 'src/pages/AboutPage.tsx'])
+    expect(importers('@/components/LcaLogo')).toEqual(['src/areas/live/components/PrintKit.tsx', 'src/areas/scanner/components/ScoresheetSheet.tsx', 'src/components/PageSeal.tsx', 'src/components/layout/ColophonFooter.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/Masthead.tsx', 'src/components/layout/SiteFooter.tsx'])
     // Decision 127's page header plate (PageSeal.tsx, behind pageHeaderSeal) draws it on the heroes of the section pages.
     // D1's places that exist and are left for later draw neither yet.
-    for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {
+    for (const page of ['AboutPage', 'ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {
       const text = read(`src/pages/${page}.tsx`)
       expect(text, page).not.toMatch(/\bLca(?:Mark|Logo)\b|lca-logo/)
     }

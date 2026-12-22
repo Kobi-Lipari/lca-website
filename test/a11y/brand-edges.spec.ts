@@ -21,11 +21,6 @@
 //   sits on the partner tag's row, so the wider tag starts no row of its own
 //   and moves no box below it. The fixture still holds 13 [data-status]
 //   elements.
-// - /about's frame paints the surface: since decision 119 softened the
-//   heritage look, the base look's white, hairline and 14px corners as the
-//   heritage layout draws the page, the same in the base look (the
-//   layout's scope set to data-theme="" by the test), and the dark surface
-//   in dark mode; nothing is laid over the logo, and nothing recolours it.
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing in the
 //   header, in the footer or on /about at 390 pixels with a dark device.
 // - On the pages a phone opens most, the header and the footer fit a 390 and
@@ -47,7 +42,7 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { SITE, brandLink, footerImages, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
-import { expect, holdTodaysHero, test } from './support'
+import { expect, test } from './support'
 
 const ON = 'a11y-on'
 const OFF = 'a11y-off'
@@ -287,53 +282,6 @@ test.describe('the LCA tag grows by its rook and nothing else', () => {
           expect(m.inRow, at).toBe(true)
           expect([m.moving, m.animation], at).toEqual([0, 'none'])
         }
-      }
-    }
-  })
-})
-
-test.describe('/about\'s frame in the looks', () => {
-  const GROUNDS = {
-    light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'] },
-    dark: { base: ['rgb(26, 37, 64)', 'rgb(118, 134, 170)'], heritage: ['rgb(26, 37, 64)', 'rgb(118, 134, 170)'] },
-  } as const
-  /** The frame's corners: the base look's rounded-xl, the heritage look's too since decision 119. */
-  const CORNERS = { base: '14px', heritage: '14px' } as const
-
-  test('a11y-on: the surface (the heritage cream, white, the dark surface) with its hairline, nothing laid over the logo and nothing recolouring it', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
-    // The frame is drawn only with pageHeaderSeal off; with it on the logo is on the hero's plate.
-    await holdTodaysHero(page)
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme })
-      for (const look of ['heritage', 'base'] as const) {
-        await openAbout(page, 1280)
-        const mat = page.locator('main [data-slot="lca-logo-mat"]')
-        await expect(mat).toHaveCount(1)
-        // The heritage layout draws the page in its look; for the base reading its scope is set to the base look in place.
-        expect(await mat.evaluate((el) => el.closest('[data-theme]')?.getAttribute('data-layout'))).toBe('heritage')
-        if (look === 'base') await mat.evaluate((el) => el.closest('[data-layout="heritage"]')!.setAttribute('data-theme', ''))
-        const logo = mat.locator('img')
-        await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
-        const m = await mat.evaluate((el) => {
-          const img = el.querySelector('img')!
-          const box = img.getBoundingClientRect()
-          // Five points inside the logo, its middle and towards each corner, clear of the rounded corners.
-          const points = [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]]
-          return {
-            ground: getComputedStyle(el).backgroundColor,
-            line: getComputedStyle(el).borderTopColor,
-            corner: getComputedStyle(el).borderTopLeftRadius,
-            natural: [img.naturalWidth, img.naturalHeight],
-            onTop: points.map(([x, y]) => document.elementFromPoint(box.left + box.width * x, box.top + box.height * y) === img),
-          }
-        })
-        const at = `${look} look, ${scheme} device`
-        expect([m.ground, m.line], at).toEqual(GROUNDS[scheme][look])
-        expect(m.corner, at).toBe(CORNERS[look])
-        expect(m.natural, at).toEqual([400, 399])
-        expect(m.onTop, `${at}: the logo is what is seen at each point`).toEqual([true, true, true, true, true])
-        expect(await recolouring(logo), at).toEqual([])
       }
     }
   })
