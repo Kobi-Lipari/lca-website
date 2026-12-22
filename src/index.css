@@ -14,6 +14,8 @@
 @import "./styles/largerText.css";
 /* The quiet header's rule, gold for the main button and the loading shapes: each part applies only under its own attribute on <html> (src/lib/sharedLook.ts). */
 @import "./styles/sharedLook.css";
+/* Calmer surfaces: applies only under data-calm-surfaces on <html> (src/lib/calmSurfaces.ts), so with its switch off nothing changes. */
+@import "./styles/calmSurfaces.css";
 
 /* Tailwind reads every file in the repository for class names. The documents,
  * the tests, the scripts and the records at the root are not pages of the
