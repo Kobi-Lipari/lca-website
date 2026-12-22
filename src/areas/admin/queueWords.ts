@@ -25,3 +25,14 @@ export function waitingWords(since: string, nowMs: number = Date.now()): string 
 export function waitingIsAmber(since: string, nowMs: number = Date.now()): boolean {
   return waitingDays(since, nowMs) >= AMBER_DAYS
 }
+
+/** Days of waiting from which the admin frame marks a row as waiting; the same line as the queue's "Waiting 2+ days". */
+export const WAITING_DAYS = 2
+
+/** The three ages the admin frame marks: under 2 days, 2 to 6 days, and 7 days or more. */
+export type WaitingStep = 'new' | 'waiting' | 'late'
+
+export function waitingStep(since: string, nowMs: number = Date.now()): WaitingStep {
+  const days = waitingDays(since, nowMs)
+  return days >= AMBER_DAYS ? 'late' : days >= WAITING_DAYS ? 'waiting' : 'new'
+}
