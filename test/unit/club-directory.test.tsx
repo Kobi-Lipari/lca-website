@@ -19,6 +19,7 @@
 // mark let go when a filter changes the list, and the referrer policy the
 // directory sets while it is drawn.
 // Every club and name here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'

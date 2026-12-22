@@ -17,6 +17,7 @@
 //   no long dash, no keeper, no seat, no half written as .5, no fetch in a
 //   page.
 // Every club and name here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'

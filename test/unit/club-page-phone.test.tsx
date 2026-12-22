@@ -13,6 +13,7 @@
 // given through stand-ins for matchMedia, visualViewport and
 // ResizeObserver, which jsdom lacks. Every name, address and club here is
 // made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, render, within } from '@testing-library/react'

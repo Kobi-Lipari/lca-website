@@ -34,6 +34,7 @@
 //   way. With newLook off it holds nothing, since none of the file's rules
 //   apply, and the scope still asks for the file.
 // - Nothing warns in the console.
+import './holdLookOff'
 import { createHash } from 'node:crypto'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import type { ComponentType, ReactElement } from 'react'
@@ -261,8 +262,8 @@ describe('inside HeritageLayout', () => {
     expect(marks[0].textContent).toBe('Since 1915')
     expect(at(marks[0])).toBeLessThan(at(h1))
     expect(marks[0].querySelector('span')!.getAttribute('aria-hidden')).toBe('true')
-    // The About page's logo frame takes the radius by its own slot.
-    if (name === 'about') expect(scope.querySelectorAll('[data-slot="lca-logo-mat"]')).toHaveLength(1)
+    // The About page draws no logo, so no frame either.
+    if (name === 'about') expect(scope.querySelectorAll('[data-slot="lca-logo-mat"]')).toHaveLength(0)
     expect(warn).not.toHaveBeenCalled()
   })
 

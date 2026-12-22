@@ -235,34 +235,10 @@ describe('newLook on: the official logo in the footer', () => {
   })
 })
 
-describe('newLook on: the official logo on /about', () => {
-  it('is LcaLogo at 160px with its name, framed on the surface before "Who we are"; take the frame out and the page is today\'s', () => {
+describe('newLook on: no logo on /about', () => {
+  it('draws no logo and no frame at the head of the page\'s words, so the page is today\'s', () => {
     const on = drawn('about', true)
-    const mats = on.querySelectorAll('[data-slot="lca-logo-mat"]')
-    expect(mats).toHaveLength(1)
-    const mat = mats[0]
-    const classes = (mat.getAttribute('class') ?? '').split(' ')
-    for (const cls of ['w-fit', 'border', 'border-hairline', 'bg-surface', 'p-3']) expect(classes, cls).toContain(cls)
-    // A frame in tokens, with no white ground of its own: the logo's file is white edge to edge.
-    expect(classes.filter((c) => /^(?:[\w-]+:)*bg-white/.test(c))).toEqual([])
-    expect(mat.children).toHaveLength(1)
-    const logo = mat.firstElementChild as HTMLImageElement
-    expect(logo.getAttribute('data-slot')).toBe('lca-logo')
-    expect(logo.getAttribute('src')).toBe(lcaLogo)
-    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['160', '160'])
-    expect(logo.getAttribute('alt')).toBe(NAME)
-    // The first thing in the page's words, just before the block "Who we are" heads.
-    expect(mat.previousElementSibling).toBeNull()
-    expect(mat.nextElementSibling?.querySelector('h2')?.textContent).toBe('Who we are')
-    mat.remove()
+    expect(on.querySelector('img, [data-slot="lca-logo-mat"]')).toBeNull()
     expect(on.innerHTML).toBe(markup(ABOUT_TODAY))
-  })
-
-  it('names the logo for a screen reader, after the page\'s heading', () => {
-    flags.newLook = true
-    render(PLACES.about.draw())
-    const logo = screen.getByRole('img', { name: NAME })
-    const heading = screen.getByRole('heading', { level: 1, name: 'About LCA' })
-    expect(heading.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

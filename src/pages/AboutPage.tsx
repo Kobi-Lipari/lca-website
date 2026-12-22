@@ -4,7 +4,6 @@ import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { HistoryStrip } from '@/areas/governance/components/HistoryStrip'
 import { RecordsList } from '@/areas/governance/components/RecordsList'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
-import { LcaLogo } from '@/components/LcaLogo'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -19,17 +18,6 @@ export function AboutPage() {
   return (
     <GovLayout page="about" title={PAGES.about.name} subtitle="The Louisiana Chess Association" updated={updatedLine(FEATURES.newAbout, stamp)}>
       <div className="space-y-8 text-base leading-relaxed text-ink">
-        {/* Under the new look the official logo heads the page's words (decision
-            D1 gives it the About and history pages), framed on the surface:
-            white, and cream in the heritage look. With the page header seal on,
-            the same logo already sits on the plate in the hero right above, so
-            the page draws it once, there; with quietHeader on there is no
-            plate, and this is the colour logo's one place on the site's pages. */}
-        {FEATURES.newLook && (!FEATURES.pageHeaderSeal || FEATURES.quietHeader) && (
-          <div data-slot="lca-logo-mat" className="w-fit rounded-xl border border-hairline bg-surface p-3">
-            <LcaLogo width={160} height={160} />
-          </div>
-        )}
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
           <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>

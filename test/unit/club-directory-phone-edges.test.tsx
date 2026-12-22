@@ -16,6 +16,7 @@
 //   at once, and with the usual motion, smoothly;
 // - the sheet's own words: the plain-language rules, the one live region.
 // Every club and name here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

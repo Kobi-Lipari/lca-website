@@ -24,6 +24,7 @@
 //   on and 1/2-1/2, as today, with it off; the print page's pairing sheet
 //   writes each score going into the round through formatScore with newLook
 //   on, the same text as today's formatter for every score in the section.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

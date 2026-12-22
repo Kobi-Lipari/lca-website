@@ -8,6 +8,7 @@
 // on, such a member is sent to /finish-profile from any protected page, and
 // never with the switch off, while impersonating, or for anyone else. Every
 // person here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, render, screen } from '@testing-library/react'

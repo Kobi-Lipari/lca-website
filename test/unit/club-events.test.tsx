@@ -9,6 +9,7 @@
 // with no events. The page is drawn from its answer, with the switches it
 // reads left as they ship, since none of its events' parts reads one. Every
 // name, address and club here is made up.
+import './holdLookOff'
 import { cleanup, render, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'

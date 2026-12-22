@@ -10,6 +10,7 @@
 // more, and a focused control never hidden under a sticky bar). The page is
 // drawn through the real client with fetch stubbed, and the switches are set
 // through the mocked FEATURES. Every name, address and club here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'

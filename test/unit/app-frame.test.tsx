@@ -23,6 +23,7 @@
 // - When the held page arrives, the loading line goes and the page is there.
 //
 // The routes, the header and the footer are other tests' to read.
+import './holdLookOff'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Loader2 } from 'lucide-react'

@@ -17,6 +17,7 @@
 //   Back leaves the page, and carry no state beside it;
 // - the page's source asks the server nothing and keeps nothing.
 // Every club and name here is made up; the places are real towns.
+import './holdLookOff'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'

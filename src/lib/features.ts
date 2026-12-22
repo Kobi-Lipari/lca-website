@@ -236,9 +236,9 @@ const DECLARED = {
    * registration status, the price and how full the event is, with the facts card under it; on a phone the sections come
    * before the card and a bar at the foot of the screen holds the price, the spots and one Register button that goes to
    * the card. The page also draws a placeholder while it loads. The form, the prices and the payment are untouched. It
-   * shows only with newEventPage on as well. Off until checked on a preview. Site only: the server needs no switch.
+   * shows only with newEventPage on as well. On since December 21, 2026. Site only: the server needs no switch.
    */
-  eventRegister: false,
+  eventRegister: true,
 
   /** The public festival page and the festivals admin. */
   festivals: false,
@@ -334,9 +334,9 @@ const DECLARED = {
    * or your place first, then the full table with its header held in view, results as small chips and your own row in
    * pale gold. It changes today's pairings page at /tournaments/:id/pairings, and gives the live pages behind newLive the
    * site's normal light and dark looks. The hall screen and the print pages keep theirs. Player names are drawn as the
-   * server sends them. Off until checked on a preview. Site only: the server needs no switch.
+   * server sends them. On since December 21, 2026. Site only: the server needs no switch.
    */
-  scoreboard: false,
+  scoreboard: true,
 
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
@@ -544,10 +544,10 @@ const DECLARED = {
    * footer, so the white rook in the top bar is the one mark on a page and the footer closes with the same white mark and the
    * name. The page header keeps its trail, the title and the line under it over a thin gold rule, with less room above and
    * below, and with pageHeaderPhotos on it keeps its photo. The colour logo stays on About LCA and on printed sheets. It
-   * reverses the plate of decision 127 and matters only while pageHeaderSeal is on; off, every header and the footer are as
-   * they were. Site only: the server needs no switch.
+   * reverses the plate of decision 127 (decision 128) and matters only while pageHeaderSeal is on; off, every header and the
+   * footer are as they were. Site only: the server needs no switch.
    */
-  quietHeader: false,
+  quietHeader: true,
 
   /**
    * Gold means one thing (look and feel review change 8, option 1): gold is the main button. What is chosen (a filter, a menu
@@ -556,7 +556,7 @@ const DECLARED = {
    * under an attribute on <html> that src/lib/sharedLook.ts writes only with this switch and newLook on. Site only: the server
    * needs no switch.
    */
-  goldForAction: false,
+  goldForAction: true,
 
   /**
    * One loading look and no jump (look and feel review change 6, option 1): while a page's code or its list arrives, the page's
@@ -565,7 +565,7 @@ const DECLARED = {
    * src/components/layout/LoadingRows.tsx. The scrollbar's room is always kept, so the header does not shift sideways. Off,
    * each page waits as it did. Site only: the server needs no switch.
    */
-  loadingShapes: false,
+  loadingShapes: true,
 
   /**
    * Forms that fill a wide screen well (look and feel review change 14, option 1): Suggest a club and Contact set their form in
@@ -573,7 +573,7 @@ const DECLARED = {
    * page header for one centered card. How each form sends, and how signing in works, does not change. Site only: the server
    * needs no switch.
    */
-  centeredForms: false,
+  centeredForms: true,
 
   /**
    * Calmer surfaces (look and feel review change 3, option 1 "Tone, not outlines"): the page ground is a soft gray, panels
@@ -581,10 +581,10 @@ const DECLARED = {
    * In dark mode the panels are one step lighter than the ground, the lines that split rows are faint, a club logo sits on
    * the raised navy rather than white, and the Google map's buttons are dark. Fields, buttons, chips and tabs keep their
    * edges at today's strength. Every rule is in src/styles/calmSurfaces.css, under an attribute on <html> that
-   * src/lib/calmSurfaces.ts writes only with this switch and newLook on. Off until checked on a preview. Site only: the
+   * src/lib/calmSurfaces.ts writes only with this switch and newLook on. On since December 21, 2026. Site only: the
    * server needs no switch.
    */
-  calmSurfaces: false,
+  calmSurfaces: true,
 
   /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
@@ -864,6 +864,34 @@ const DECLARED = {
   clubPageHeader: true,
 
   /**
+   * A club's own page as a profile (look and feel review change 5, option 1): one navy header with the club's badge, its name
+   * and its three actions, in place of the logo plate, the tile under it and the section links; a facts card first (when,
+   * where, good to know, the month it was last checked), which stands at the right and stays in view on a wide page; About
+   * only when it says something the schedule does not; the nearest clubs as rows with a badge; and no strip with the page's
+   * address. Off, the page is exactly what it is today. Reads newClubs and newLook (clubPagesOn). On since December 21,
+   * 2026. Site only: the server answers the same page either way, so it needs no switch.
+   */
+  clubProfile: true,
+
+  /**
+   * Club rows to scan in the Clubs directory (look and feel review change 10, option 1): each club's badge, name and town with
+   * short day and time labels read from its own sentence ("Sat 10 AM", "Wed 6 PM"), its first sentence where the words do not
+   * give a day and a time for certain, and "Ask for times" where it states none. The two lines of help over the list move
+   * into the field's Help. Off, the list draws the cards it draws today. Reads newClubs and newLook (clubPagesOn). On since
+   * December 21, 2026. Site only: the server needs no switch.
+   */
+  clubCards: true,
+
+  /**
+   * The site's own map of the state in the Clubs directory (look and feel review change 11, option 1): the drawing the
+   * Tournaments map uses, with one numbered pin for each town that has a club and a card that lists them. The street map is
+   * fetched only when a visitor asks for it, once a town is in view, and on a club's own page. Off, the directory draws the
+   * street map from the start, as it does today. Reads newClubs and newLook (clubPagesOn). On since December 21, 2026.
+   * Site only: the server needs no switch.
+   */
+  clubsOwnMap: true,
+
+  /**
    * The Community and energetic look for the top of the homepage (the owner's pick, 12B): the headline and the line under it
    * in the words held in src/components/home/heroLook.ts, heavier sans type, a brighter photo and a rounder search box and
    * button. Off, the top is as it was. Site only. Works on its own and with heroPhoto; it changes the words, type and
@@ -944,7 +972,8 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // off in every accessibility build unless the build names one, so the specs keep reading the pages they were written for, and the
 // builds that name one (the a11y-membership build names joinPath) read it on. newMembership, turned on after them, is held the same way, and the
 // a11y-membership build names it: every other build keeps today's Membership page and Donate dialog for the specs written on them.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false } as const satisfies Partial<Features>
+// So do the look and feel review's ten switches, turned on together on December 21 (calmer surfaces, the event page's register card and scoreboard, the quiet header, gold for the main button, one loading look, centered forms, and the club profile, rows and map): test/a11y/all-switches-on.spec.ts reads them all on at once.
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

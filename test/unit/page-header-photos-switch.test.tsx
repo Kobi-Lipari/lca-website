@@ -6,6 +6,7 @@
 //   line under the title in white at 60 percent.
 // - On, the five pages that name a photo get the photo, an even shade below 901 pixels and a falling one from 901, and the line under the
 //   title in Home's soft line color; a header that names none is unchanged, and so is its height (the layers are placed absolutely).
+import './holdLookOff'
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'

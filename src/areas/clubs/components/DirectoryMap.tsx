@@ -39,7 +39,10 @@
 // (directoryPins.ts, mapSource): the same pins over a plain sheet of the
 // map's paper, placed across the whole-state view, and no script of the
 // provider's is ever asked for.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
+// With clubsOwnMap on, none of this is drawn at first: the whole state is the
+// site's own map (ClubStateMap.tsx), and one of the two maps here is its
+// street map, whose All of Louisiana goes back to it.
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
 import {
   LOUISIANA_BOUNDS,
   LOUISIANA_CENTER,
@@ -72,6 +75,7 @@ import {
 } from '@/areas/clubs/directoryPins'
 import { LOAD_MAP, MAP_NAME, WHOLE_STATE } from '@/areas/clubs/directoryWords'
 import { useColorScheme } from '@/hooks/useColorScheme'
+import { FEATURES } from '@/lib/features'
 import { LCA } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
@@ -290,6 +294,7 @@ function useMarks(props: DirectoryMapProps) {
       setOpened([])
       setLeft(focus?.key ?? null)
       props.onSelect(null)
+      props.onWhole?.()
     },
   }
 }
@@ -528,9 +533,20 @@ function GoogleMap(props: DirectoryMapProps) {
   )
 }
 
+/** The site's own map of the state, a file of its own that only clubsOwnMap fetches. */
+const ClubStateMap = lazy(() => import('@/areas/clubs/components/ClubStateMap'))
+
 /** The directory's map: Google's with a maps key, the stand-in when the test build asks for it, and nothing otherwise. */
 export default function DirectoryMap(props: DirectoryMapProps) {
   const source = mapSource()
+  if (FEATURES.clubsOwnMap) {
+    // The state is the site's own drawing, key or no key; the street map behind it is whichever of the two below this build has.
+    return (
+      <Suspense fallback={<div style={{ height: props.height ?? 480 }} />}>
+        <ClubStateMap {...props} street={source === 'maps' ? GoogleMap : source === 'stand-in' ? StandInMap : null} />
+      </Suspense>
+    )
+  }
   if (source === 'maps') return <GoogleMap {...props} />
   if (source === 'stand-in') return <StandInMap {...props} />
   return null

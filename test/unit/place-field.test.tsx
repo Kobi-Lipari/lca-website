@@ -19,6 +19,7 @@
 //   cleared, and no server code reads the near part of the address;
 // - the map moves to a place and its nearest clubs, and back to the state.
 // Every club and name here is made up; the places are real towns.
+import './holdLookOff'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'

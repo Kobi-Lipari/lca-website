@@ -12,6 +12,7 @@
 // the signed-out page: each starts the library, and its listener, first.
 //
 // Every person, address and token here is made up.
+import './holdLookOff'
 import { useLayoutEffect } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'

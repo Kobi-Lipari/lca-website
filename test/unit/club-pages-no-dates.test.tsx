@@ -19,6 +19,7 @@
 // no meeting date, no Tonight, no "Checked" month of its own, with the clock set years
 // away as with it today; and the files that draw it hold no clock.
 // Every name and club here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, render, screen } from '@testing-library/react'

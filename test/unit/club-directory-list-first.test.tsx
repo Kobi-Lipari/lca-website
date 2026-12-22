@@ -4,6 +4,7 @@
 // opens on the list, with one row of the field and Near me and one row of List, Map and the menu of the order and the
 // filters; Map shows the map under the same controls; the line "Press Near me, or type a place" shows only while Nearest is
 // chosen and no place is set. With the switch off, or from 640 pixels up, the page is as it was. Every club here is made up.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

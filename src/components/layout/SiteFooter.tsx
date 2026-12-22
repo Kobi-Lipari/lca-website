@@ -316,10 +316,10 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
                 picture carries its own white ground, so it reads the same on navy in light and dark. Its words are empty
                 since the footer's bottom line says the name. */}
             {family && FEATURES.quietHeader && (
-              // One mark (quietHeader): the header's white rook and name, never the colour logo.
-              <div data-slot="footer-mark" className={cn('flex items-center gap-2.5', folds ? 'mb-4' : 'mb-5')}>
-                <span className="flex size-[30px] flex-none text-lca-cream"><LcaMark title="" className="size-full" /></span>
-                <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-lg leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>
+              // With quietHeader the page headers carry no logo, so this is its place on the site's pages: 128 pixels, large enough to read, and 88 on a phone beside the name in words.
+              <div data-slot="footer-logo" className={folds ? 'mb-4 flex items-center gap-3.5' : 'mb-5'}>
+                <LcaLogo width={folds ? 88 : 128} height={folds ? 88 : 128} alt="" />
+                {folds && <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-xl leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>}
               </div>
             )}
             {family && !FEATURES.quietHeader && (

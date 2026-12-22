@@ -18,6 +18,7 @@
 // the switches it reads through the mocked FEATURES. The page is drawn
 // through the real client, with fetch stubbed. Every name, address and club
 // here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'

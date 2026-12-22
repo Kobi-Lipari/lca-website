@@ -5,6 +5,7 @@
 // No standings table or crosstable is ever on /news, Follow on Facebook stays,
 // and every mirrored and promoted post carries a link to Facebook. The server's
 // answers are made up and given in the test; nothing reaches a network.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

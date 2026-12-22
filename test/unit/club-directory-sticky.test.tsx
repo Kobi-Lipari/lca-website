@@ -4,6 +4,7 @@
 // same centered width as Tournaments, the list column 380 to 420 pixels, the map column sticky under the header and as
 // tall as the window allows (never under 420 pixels), and a pin's press moving the focus to its club's card. With the
 // switch off the page is as it was. Every club here is made up.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

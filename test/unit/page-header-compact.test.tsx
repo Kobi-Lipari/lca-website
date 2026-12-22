@@ -5,6 +5,7 @@
 // - Off, the hero draws what it drew: the plate at every width, the words with no clamp.
 // - On, below 640 pixels the plate is out of the layout, the words are held to one line (all of the text stays in the
 //   page) and the padding is 12 above and 14 below; from 640 pixels the classes are the ones the seal hero has.
+import './holdLookOff'
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'

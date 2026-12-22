@@ -48,9 +48,9 @@ const controlLine = decl(`${ROOT_SELECTOR}.dark`, '--calm-control-line')
 const darkBadge = decl(`${ROOT_SELECTOR}.dark`, '--logo-badge')
 
 describe('the calmSurfaces switch', () => {
-  it('is declared off and is off', () => {
-    expect(DECLARED_SWITCHES.calmSurfaces).toBe(false)
-    expect(FEATURES.calmSurfaces).toBe(false)
+  it('is declared on and is on', () => {
+    expect(DECLARED_SWITCHES.calmSurfaces).toBe(true)
+    expect(FEATURES.calmSurfaces).toBe(true)
   })
 
   it('writes data-calm-surfaces only with the switch and the new look both on, and takes it off again', () => {
@@ -122,6 +122,11 @@ describe('src/styles/calmSurfaces.css', () => {
     expect(contrast(darkLine, dark.get('--surface')!)).toBeLessThan(2)
     expect(contrast(darkLine, dark.get('--surface')!)).toBeGreaterThan(1.2)
     expect(decl(`${ROOT_SELECTOR}.dark`, '--border-width')).toBe('1px')
+  })
+
+  it('paints the Tournaments list\'s sticky month and week headings the ground\'s colour, not a white strip', () => {
+    expect(decl(`${ROOT_SELECTOR} [data-slot="list-group-heading"]`, 'background-color')).toBe('var(--calm-page)')
+    expect(read('src/areas/events/components/discovery/ListView.tsx')).toContain('data-slot="list-group-heading" className="sticky')
   })
 
   it('puts a club logo on the raised navy in dark mode, not white', () => {

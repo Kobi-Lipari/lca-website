@@ -17,12 +17,8 @@
 //   until the chrome design review that followed decision 118: the
 //   favicon's path, 44 pixels square, white on the footer's navy at 3:1 or
 //   more with a light and a dark device, hidden from screen readers beside
-//   the name in words, and no image. /about shows the official file
-//   with its name in its frame ([data-slot="lca-logo-mat"]) on the surface,
-//   before "Who we are", at 1280 and 390 pixels: the page is drawn in the
-//   heritage look on this build, which since decision 119 is the base look's
-//   white with its hairline and 14px corners with a light device, and the
-//   dark surface with a dark one.
+//   the name in words, and no image. /about draws no logo at the head of its
+//   words (taken out at the owner's word).
 // - a11y-off (newLook off): the header's image is today's (the hashed webp,
 //   its words, a 44 by 44 box) and no mark is drawn, so the link is named by
 //   the image and the words; the footer's image is 56 by 56; /about draws no
@@ -63,9 +59,6 @@ const LOGO_PATH = /^\/assets\/lca-logo-[\w-]+\.webp$/
 const WIDTHS = [1280, 768, 390] as const
 const NAVY = 'rgb(26, 39, 68)'
 const WHITE = 'rgb(255, 255, 255)'
-/** The heritage look's surface and hairline (src/index.css), which /about is drawn in on a11y-on: the base look's since decision 119. */
-const CREAM = 'rgb(255, 255, 255)'
-const HERITAGE_HAIRLINE = 'rgb(229, 231, 237)'
 
 test.use({ colorScheme: 'light', reducedMotion: 'reduce' })
 
@@ -265,81 +258,13 @@ test.describe('the footer', () => {
 
 test.describe('/about', () => {
   for (const width of [1280, 390] as const) {
-    test(`a11y-on at ${width} pixels: the official logo with its name in its frame on the surface, before "Who we are", the same file, and no sideways scroll`, async ({ page, external }, testInfo) => {
-      test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
-      // The frame is drawn only with pageHeaderSeal off: with it on the logo is on the hero's plate, once (below).
+    test(`a11y-on at ${width} pixels: no logo and no frame at the head of the page's words, and no sideways scroll`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== ON, 'the new look is drawn on a11y-on')
+      // With the hero as it was before the plate, which is where the frame used to be drawn.
       await holdTodaysHero(page)
-      const fetched = logoResponses(page)
-      await openAbout(page, width)
-      const mat = page.locator('main [data-slot="lca-logo-mat"]')
-      await expect(mat).toHaveCount(1)
-      await expect(mat).toBeVisible()
-      const logo = mat.getByRole('img', { name: NAME })
-      await expect(logo).toBeVisible()
-      await expect(mat.locator('img')).toHaveCount(1)
-      await expect(logo).toHaveAttribute('data-slot', 'lca-logo')
-      const drawn = await logoAsDrawn(logo)
-      expect(drawn.natural).toEqual([400, 399])
-      expect(drawn.width).toBe(160)
-      expect(drawn.recolour).toEqual([])
-      const response = fetched.find((r) => new URL(r.url()).pathname === drawn.path)!
-      expect((await response.body()).equals(LOGO)).toBe(true)
-      // The frame: the surface of the heritage look the page is drawn in, white since decision 119, with its hairline and 14px corners, inside the window.
-      const frame = await mat.evaluate((el) => {
-        const s = getComputedStyle(el)
-        const box = el.getBoundingClientRect()
-        const heading = [...document.querySelectorAll('main h2')].find((h) => h.textContent === 'Who we are')!
-        return {
-          look: el.closest('[data-theme]')?.getAttribute('data-theme'),
-          ground: s.backgroundColor,
-          line: s.borderTopWidth,
-          lineColour: s.borderTopColor,
-          corner: s.borderTopLeftRadius,
-          left: box.left,
-          right: box.right,
-          aboveHeading: box.bottom <= heading.getBoundingClientRect().top,
-          window: document.documentElement.clientWidth,
-        }
-      })
-      expect(frame.look).toBe('heritage')
-      expect(frame.ground).toBe(CREAM)
-      expect(frame.line).toBe('1px')
-      expect(frame.lineColour).toBe(HERITAGE_HAIRLINE)
-      expect(frame.corner).toBe('14px')
-      expect(frame.left).toBeGreaterThanOrEqual(0)
-      expect(frame.right).toBeLessThanOrEqual(frame.window)
-      expect(frame.aboveHeading).toBe(true)
-      expect(await scrollsSideways(page)).toBe(false)
-      expect(external).toEqual([])
-    })
-  }
-
-  test('a11y-on with a dark device: the frame is the dark surface, the logo the file as it is, and axe finds nothing', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== ON, 'only the a11y-on build has dark mode')
-    await holdTodaysHero(page)
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await openAbout(page, 1280)
-    expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(true)
-    const mat = page.locator('main [data-slot="lca-logo-mat"]')
-    expect(await mat.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(26, 37, 64)')
-    const drawn = await logoAsDrawn(mat.locator('img'))
-    expect(drawn.natural).toEqual([400, 399])
-    expect(drawn.recolour).toEqual([])
-    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
-    const report = [`axe on /about at 1280 pixels, dark device (${testInfo.project.name}): ${results.passes.length} rules passed, ${results.violations.length} with findings.`, ...findings(results)].join('\n')
-    console.log(report)
-    expect(findings(results), report).toEqual([])
-  })
-
-  for (const width of [1280, 390] as const) {
-    test(`a11y-on at ${width} pixels with the page header seal: the logo once, on the hero's plate, and no frame in the page's words`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')
       await openAbout(page, width)
       await expect(page.locator('main h2', { hasText: 'Who we are' })).toBeVisible()
-      await expect(page.locator('[data-slot="lca-logo-mat"]')).toHaveCount(0)
-      await expect(page.locator('[data-slot="page-seal"]')).toHaveCount(1)
-      await expect(page.locator('main [data-slot="lca-logo"]')).toHaveCount(1)
-      await expect(page.locator('[data-slot="page-seal"] [data-slot="lca-logo"]')).toHaveCount(1)
+      await expect(page.locator('[data-slot="lca-logo-mat"], main [data-slot="lca-logo"]')).toHaveCount(0)
       expect(await scrollsSideways(page)).toBe(false)
     })
   }

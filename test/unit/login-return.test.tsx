@@ -29,6 +29,7 @@
 //   beside the app bar as the page frame draws them (with tabBarHome on, in the sheet the Menu tab opens), brings the person back
 //   to the page the same way, its query and its hash included, and on a
 //   password page hands on the page that page was handed.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'

@@ -4,6 +4,7 @@
 // club's name, the name as the page's one h1 with the city line under it, and under the header the club's tile,
 // Follow, Contact the club, Directions and Share. Off, the page keeps its own breadcrumb, cover and h1 as it was. Every
 // name, address and club here is made up.
+import './holdLookOff'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

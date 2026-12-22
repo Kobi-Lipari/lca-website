@@ -59,6 +59,11 @@
 //     own under the same controls, drawn only while it is chosen, so it is never made in a box with no size; a pin's press
 //     goes back to the list at its card. The line "Press Near me, or type a place" shows only while Nearest is chosen and no
 //     place is set. From 640 to 1023 pixels the layout is the one above.
+//   - With clubCards, each club is a row to scan (ClubRow: its badge, name, town and short labels for when it meets) in one
+//     panel, the caption is "25 clubs · A to Z", and the two lines of help over the list are in the field's Help instead (on
+//     a phone, in the order menu).
+//   - With clubsOwnMap, the map is the site's own drawing of Louisiana with a numbered pin for each town (ClubStateMap.tsx),
+//     which needs no maps key, and the street map is a press away once a town is in view.
 // Nothing here names who keeps a club, a region's representative or a seat,
 // and no address of a club is shown (decision 12).
 import { startTransition, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
@@ -70,15 +75,17 @@ import { readDirectoryAddress, writeDirectoryAddress, type DirectoryAddress } fr
 import { placeFor, townOfZip, zipPoint } from '@domain/clubs/nearZip'
 import type { ApiClubDirectoryItem } from '@/areas/clubs/api'
 import { ClubCard } from '@/areas/clubs/components/ClubCard'
+import { ClubRow } from '@/areas/clubs/components/ClubRow'
 import { ClubFilters } from '@/areas/clubs/components/ClubFilters'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { PlaceField, type DeviceAnswer } from '@/areas/clubs/components/PlaceField'
 import { mapSource, pinsInOrder, type MapFocus } from '@/areas/clubs/directoryPins'
 import {
-  A_TO_Z, DIRECTORY_TITLE, FIELD_HELP, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, LIST_VIEW, MAP_KEY, MAP_VIEW, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
-  NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, ORDER_MENU_TITLE, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
+  A_TO_Z, CONFIRM_FIRST, DIRECTORY_TITLE, FIELD_HELP, FINDING, LIST_A_TO_Z, LIST_NEAREST, LIST_SHEET, LIST_VIEW, MAP_KEY, MAP_VIEW, MISSING_CLUB, NEAREST, NEAREST_WHY, NO_CLUB_NEAR, NO_CLUBS, NO_DISTANCE, NO_MAP,
+  NO_SUPPORT, NOT_FOUND, NOT_HERE, ORDER_LABEL, OWN_MAP_KEY, ORDER_MENU_TITLE, OUT_OF_DATE, OUT_OF_DATE_HOW, OUTSIDE, SHOW_LIST, SHOW_MAP, SKIP_TO_LIST, SKIP_TO_MAP, START_A_CLUB, START_ONE,
   SUGGEST_A_CLUB, SUGGEST_HINT, TOO_LONG, TYPING_PAUSE_MS, VIEW_LABEL, filtersOn, listCaption, nearestCaption, noClubIn, orderMenuButton, regionsWithClubs, stripLine, townWords,
 } from '@/areas/clubs/directoryWords'
+import { TIMES_TERM, scanCaption } from '@/areas/clubs/profileWords'
 import { useNarrowScreen, usePhoneWidth } from '@/areas/clubs/narrowScreen'
 import { START_QUERY } from '@/areas/clubs/suggestClub'
 import { PageHero } from '@/components/PageHero'
@@ -149,6 +156,9 @@ const NOTE_WORDS: Record<Exclude<Note['kind'], 'no_club'>, string> = {
   too_long: TOO_LONG,
   outside: OUTSIDE,
 }
+
+/** With clubCards: the lines of help that stood over the list, said in the field's Help instead. */
+const LIST_HELP = [[TIMES_TERM, CONFIRM_FIRST], [OUT_OF_DATE, SUGGEST_HINT]] as const
 
 const CLUBS_TRAIL = pageTrail('clubs')
 
@@ -249,7 +259,14 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   const mapWrap = useRef<HTMLDivElement>(null)
   const whyId = useId()
   const orderId = useId()
-  const source = mapSource()
+  // clubsOwnMap: the site's own map of the state needs no maps key, so there is always a map.
+  const ownMap = FEATURES.clubsOwnMap
+  const source = ownMap ? 'own' : mapSource()
+  // The street map behind it has the pins that MAP_KEY explains.
+  const [streets, setStreets] = useState(false)
+  const mapKey = ownMap && !streets ? OWN_MAP_KEY : MAP_KEY
+  // clubCards: a row to scan for each club, and the help over the list behind the field's Help.
+  const scan = FEATURES.clubCards
   // clubsStickyMap: on a wide screen the page is held to Tournaments' centered width, the list column is 380 to 420 pixels, and the
   // map column is sticky under the header and as tall as the window allows, never under 420 pixels.
   const sticky = FEATURES.clubsStickyMap
@@ -626,6 +643,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   /** The caption over the list: the whole list's, or the narrowed list's, its action a button of its own. */
   function captionLine() {
     const caption = view.caption
+    if (caption === null && scan) return <p className="text-sm text-ink-muted">{scanCaption(clubs.length, nearestOn)}</p>
     if (caption === null) return <p className="text-sm text-ink">{nearestOn ? nearestCaption(clubs.length) : listCaption(clubs.length)}</p>
     if (caption === NO_FILTER_MATCH) {
       return (
@@ -657,6 +675,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
         onDevice={device}
         asking={note?.kind === 'finding'}
         fieldRef={field}
+        moreHelp={scan ? LIST_HELP : undefined}
       />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div role="group" aria-labelledby={orderId} className="flex flex-wrap items-center gap-2">
@@ -687,32 +706,34 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
         {captionLine()}
       </div>
       {/* Said once, here, and not in each row of a club with no times. */}
-      {view.rows.length > 0 && <p data-slot="suggest-hint" className="mt-1 text-sm text-ink">{SUGGEST_HINT}</p>}
+      {view.rows.length > 0 && !scan && <p data-slot="suggest-hint" className="mt-1 text-sm text-ink">{SUGGEST_HINT}</p>}
       {source === null && <p className="mt-1 text-sm text-muted-foreground">{NO_MAP}</p>}
-      <ul aria-label={nearestOn ? LIST_NEAREST : LIST_A_TO_Z} data-cards="true" className="mt-3 space-y-2">
+      <ul aria-label={nearestOn ? LIST_NEAREST : LIST_A_TO_Z} data-cards="true" className={scan ? 'mt-3 overflow-clip rounded-xl border border-hairline bg-card' : 'mt-3 space-y-2'}>
         {view.rows.map(({ club, distance }, index) => (
           <li
             key={club.id}
-            className="scroll-mt-24"
+            className={cn('scroll-mt-24', scan && 'border-t border-hairline first:[border-top-width:0]')}
             ref={(el) => {
               if (el) cards.current.set(club.id, el)
               else cards.current.delete(club.id)
             }}
           >
             {(index === view.dividerBefore || index === unknownBefore) && (
-              <p data-divider="true" className="mb-2 flex items-center gap-2 pt-2 text-xs font-semibold text-muted-foreground">
+              <p data-divider="true" className={cn('flex items-center gap-2 pt-2 text-xs font-semibold text-muted-foreground', scan ? 'px-3' : 'mb-2')}>
                 <span>{index === unknownBefore ? NO_DISTANCE : DIVIDER_WORDS}</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
               </p>
             )}
-            <ClubCard club={club} distance={distance} selected={club.id === selectedId} onLift={setLiftedId} />
+            {scan
+              ? <ClubRow club={club} distance={distance} selected={club.id === selectedId} onLift={setLiftedId} />
+              : <ClubCard club={club} distance={distance} selected={club.id === selectedId} onLift={setLiftedId} />}
           </li>
         ))}
       </ul>
     </>
   )
 
-  const theMap = <LCAMap mode="directory" height="100%" pins={pins} selectedId={selectedId} liftedId={liftedId} onSelect={select} focus={focus} />
+  const theMap = <LCAMap mode="directory" height="100%" pins={pins} selectedId={selectedId} liftedId={liftedId} onSelect={select} focus={focus} onStreets={setStreets} />
 
   /**
    * The sheet on a phone. At the low rest it keeps to the window's foot while
@@ -756,6 +777,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
         />
         {/* The one-row field has no Help mark beside it, so what it says about a place is kept here. */}
         <p data-slot="field-help" className="mt-3 text-sm text-muted-foreground">{FIELD_HELP}</p>
+        {scan && LIST_HELP.map(([term, words]) => <p key={term} data-slot="list-help" className="text-sm text-muted-foreground">{words}</p>)}
       </div>
     )
     return (
@@ -801,7 +823,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
           ) : (
             <>
               {/* The list's caption is not drawn over the map, so the live region says each change in words alone. */}
-              <div role="status" className="sr-only">{noteWords}{' '}{view.caption ?? (nearestOn ? nearestCaption(clubs.length) : listCaption(clubs.length))}</div>
+              <div role="status" className="sr-only">{noteWords}{' '}{view.caption ?? (scan ? scanCaption(clubs.length, nearestOn) : nearestOn ? nearestCaption(clubs.length) : listCaption(clubs.length))}</div>
               <div
                 id="map"
                 ref={mapWrap}
@@ -811,7 +833,7 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
               >
                 {theMap}
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{mapKey}</p>
             </>
           )}
         </div>
@@ -857,11 +879,11 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
                 <div className={phone ? 'h-full' : sticky ? 'h-[420px] lg:h-[max(420px,calc(100dvh-var(--header-h,4rem)-5rem))]' : 'h-[420px] lg:h-[min(780px,calc(100vh-7rem))]'}>
                   {theMap}
                 </div>
-                {!phone && <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>}
+                {!phone && <p className="mt-2 text-xs text-muted-foreground">{mapKey}</p>}
               </div>
             </div>
           )}
-          {phone && <p className="mt-2 text-xs text-muted-foreground">{MAP_KEY}</p>}
+          {phone && <p className="mt-2 text-xs text-muted-foreground">{mapKey}</p>}
           {phone && rest === 'full' && <div aria-hidden="true" data-sheet-room="true" style={{ height: LOW_HEIGHT }} />}
           {phone && (
             <section

@@ -12,6 +12,7 @@
 // focus to the form's heading. The server is played by a stub of fetch, and
 // the provider's script by a stand-in on the window; the site key is the
 // provider's published test site key. Every name and address is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

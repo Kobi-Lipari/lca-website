@@ -78,11 +78,11 @@ const MEMBER_CARD_QR = ['memberCardQr'] as const
 const MEMBERSHIP_CHOOSER = ['membershipChooser'] as const
 /** One event row on Home, Tournaments and Scholastic (work list entry W24): on, a site only switch with no server constant. */
 const EVENT_ROW = ['eventRow'] as const
-/** Calmer surfaces (look and feel review change 3): held off until the owner has seen it on a preview. Site only, with no server constant. */
+/** Calmer surfaces (look and feel review change 3): on since December 21, 2026, with the review's other nine. Site only, with no server constant. */
 const CALM_SURFACES = ['calmSurfaces'] as const
-/** The look and feel review's shared changes: one quiet page header (1), one loading look (6), gold for the main button (8) and forms that fill a wide screen (14). Held off until the owner has seen each on a preview. Site only, with no server constant. */
+/** The look and feel review's shared changes: one quiet page header (1), one loading look (6), gold for the main button (8) and forms that fill a wide screen (14). On since December 21, 2026. Site only, with no server constant. */
 const SHARED_LOOK = ['quietHeader', 'loadingShapes', 'goldForAction', 'centeredForms'] as const
-/** One clear way to register on the event page, and the pairings and standings as a scoreboard (look and feel review changes 12 and 13): held off until the owner has seen them on a preview. Site only, with no server constant. */
+/** One clear way to register on the event page, and the pairings and standings as a scoreboard (look and feel review changes 12 and 13): on since December 21, 2026. Site only, with no server constant. */
 const EVENT_SCOREBOARD = ['eventRegister', 'scoreboard'] as const
 /** The association's own news posts shown to the public: held off, with ORG_NEWS_ON in functions/utils/news/orgNews.ts held equal (test/unit/org-news-switch.test.ts). */
 const ORG_NEWS = ['orgNews'] as const
@@ -241,6 +241,9 @@ const NEWS_TIDY = ['newsTidy'] as const
 /** The standard page header on a club's own page: on, declared and shipped. */
 const CLUB_PAGE_HEADER = ['clubPageHeader'] as const
 
+/** The club profile, the directory's rows to scan and its own map of the state (look and feel review changes 5, 10 and 11): on since December 21, 2026. Site only, with no server constant. */
+const CLUB_REVIEW = ['clubProfile', 'clubCards', 'clubsOwnMap'] as const
+
 /** The homepage's new Start here band (with the Run a tournament page) and News section: off until switched on by hand. Site only. */
 const HOME_V2_PARTS = ['homeDoorsV2', 'homeNewsV2'] as const
 
@@ -319,6 +322,13 @@ describe('feature switches', () => {
   })
 
   it.each(CLUB_PAGE_HEADER)('%s exists, is a boolean, is declared on and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(CLUB_REVIEW)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(DECLARED_SWITCHES[key]).toBe(true)
@@ -584,25 +594,25 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(SHARED_LOOK)('%s exists, is a boolean, is declared off and is off', (key) => {
+  it.each(SHARED_LOOK)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(CALM_SURFACES)('%s exists, is a boolean, is declared off and is off', (key) => {
+  it.each(CALM_SURFACES)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(EVENT_SCOREBOARD)('%s exists, is a boolean, is declared off and is off', (key) => {
+  it.each(EVENT_SCOREBOARD)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   // Only that they exist: these switches are turned on outside the redesign.
@@ -613,7 +623,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES]))
   })
 
   it('runs in node, the default test environment', () => {
