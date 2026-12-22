@@ -291,7 +291,7 @@ const DECLARED = {
   tdConsole: false,
 
   /** The new admin home: the dashboard, the merged Needs attention queue and the grouped sidebar. */
-  adminHome: false,
+  adminHome: true,
 
   /** The new clubs directory and club pages; the new menus and footer read it for their club rows too. */
   newClubs: true,

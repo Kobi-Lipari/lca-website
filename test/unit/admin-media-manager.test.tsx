@@ -80,6 +80,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
       mailOnePage: false,
       mailRequestsTab: false,
+      // Held off here since the switch-on of the new admin home: these cases draw Admin's page beside the copy of it as it stood at
+      // 5e7a23c, which is the sidebar page, and the media manager's one-section Admin, which keeps that frame. The new frame's own
+      // pages, rows and reach are in test/unit/admin-home-page.test.tsx and the browser specs on the a11y builds.
+      adminHome: false,
       // Held off here since the switch-on of the mail archive: these cases are Admin's pages and tools without its row and link.
       // The archive's own reach is in test/unit/mail-archive-config.test.ts and the Your tools tests.
       mailArchive: false,

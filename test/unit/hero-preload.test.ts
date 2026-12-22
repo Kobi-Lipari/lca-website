@@ -105,7 +105,7 @@ describe('which hero a build draws, and so which picture it preloads', () => {
     // The accessibility builds' own lists.
     'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy',
     'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy,newHome,homeV2',
-    '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos',
+    '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos,-adminHome',
   ]
   const real = (mode: string, flags: string): Features => {
     if (mode !== 'a11y') return homeV2Parts(DECLARED_SWITCHES)

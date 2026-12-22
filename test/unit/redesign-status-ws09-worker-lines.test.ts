@@ -156,8 +156,8 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: the figures against the file
     for (const [file, [now, was]] of Object.entries(CHANGED_TESTS)) {
       expect(files, file).toContain(`\`${file}\` (${now}, ${was} on \`b773acb\``)
       // Moved by the email layout's move to domain/mail/emailLayout.ts: the worker's closure holds one case more, and by
-      // WS07's round-ready emails, a second.
-      expect(casesIn(file), file).toBe(now + (file === 'test/unit/mail-worker-closure.test.ts' ? 2 : 0))
+      // WS07's round-ready emails, a second, and the morning Needs attention email's, a third.
+      expect(casesIn(file), file).toBe(now + (file === 'test/unit/mail-worker-closure.test.ts' ? 3 : 0))
     }
     expect(read('test/unit/mail-worker-closure.test.ts')).toContain("it('reach the two club jobs\\' eleven files, and through them no endpoint of the clubs'")
   })

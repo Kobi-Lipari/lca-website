@@ -116,9 +116,9 @@ export interface A11yVariant {
   * switch-on change) and the page header photos (pageHeaderPhotos, on in the app since its switch-on), so the build is
   * the site as it was with every redesign switch off, as its specs expect: today's header with Profile and its account
   * links, the governance pages with their side menu, the Tournaments page as it was (the single list with its calendar
-  * block), and every page header without its hall photo.
+  * block), every page header without its hall photo, and the old Admin (adminHome).
   */
- export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos'
+ export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos,-adminHome'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
   { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy,orgNews', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on`, serveFrom: `${A11Y_PERSIST}/org-news-on-server` },
