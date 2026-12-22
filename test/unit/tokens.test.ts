@@ -367,6 +367,41 @@ describe('the new look: newLook on', () => {
     }
   })
 
+  it('scholastic in dark mode takes the dark look\'s navy grounds and words, each grade band\'s hue and tile reaching their ratios, and the status tags their dark tint and words', () => {
+    const dark = scopeTokens(rules, DARK, 'scholastic')
+    const base = scopeTokens(rules, DARK, '')
+    for (const name of ['--ground', '--surface', '--surface-2', '--raised', '--ink', '--ink-muted', '--hairline', '--field', '--gold-ink', '--focus']) {
+      expect(dark.get(name), name).toBe(base.get(name))
+    }
+    expect(rules.find((r) => r.selector === ':root[data-look="new"].dark [data-theme="scholastic"]')?.decls.get('color-scheme')).toBe('dark')
+    // Words on every ground, 4.5:1; lines and fields, 3:1.
+    for (const ground of ['--ground', '--surface', '--surface-2', '--raised']) {
+      expect(contrast(dark.get('--ink')!, dark.get(ground)!), `ink on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(dark.get('--ink-muted')!, dark.get(ground)!), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(dark.get('--gold-ink')!, dark.get(ground)!), `gold ink on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const ground of ['--ground', '--surface']) {
+      expect(contrast(dark.get('--hairline')!, dark.get(ground)!), `hairline on ${ground}`).toBeGreaterThanOrEqual(3)
+      expect(contrast(dark.get('--field')!, dark.get(ground)!), `field on ${ground}`).toBeGreaterThanOrEqual(3)
+    }
+    // A grade band: its words on its tile at 4.5:1, its dot against the tile and the card at 3:1.
+    for (const hue of ['gold', 'coral', 'mint', 'sky', 'grape']) {
+      const tile = dark.get(`--${hue}-tile`)!
+      expect(contrast(dark.get('--ink')!, tile), `${hue} words on its tile`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(dark.get('--ink-muted')!, tile), `${hue} muted words on its tile`).toBeGreaterThanOrEqual(4.5)
+      if (hue !== 'gold') {
+        expect(contrast(dark.get(`--${hue}`)!, tile), `${hue} dot on its tile`).toBeGreaterThanOrEqual(3)
+        expect(contrast(dark.get(`--${hue}`)!, dark.get('--surface')!), `${hue} dot on the card`).toBeGreaterThanOrEqual(3)
+      }
+    }
+    // The status tags are the dark look's, each in words at 4.5:1 on its tint.
+    for (const status of ['open', 'soon', 'full', 'waitlist', 'closed', 'partner', 'lca']) {
+      expect(dark.get(`--status-${status}`), status).toBe(base.get(`--status-${status}`))
+      expect(dark.get(`--status-${status}-tint`), status).toBe(base.get(`--status-${status}-tint`))
+      expect(contrast(dark.get(`--status-${status}`)!, dark.get(`--status-${status}-tint`)!), `${status} words`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('scholastic is Looks-6: cream ground, navy ink, the tile\'s section hues, base status tags', () => {
     const schol = scopeTokens(rules, LIGHT, 'scholastic')
     expect(schol.get('--ground')).toBe('#fffaf1')
@@ -440,6 +475,8 @@ describe('a printed page takes the light look (step 24)', () => {
       [':root[data-look="new"] [data-theme="live"]'],
       // Live's lines in dark mode are the dark look's (decision 124).
       [':root[data-look="new"].dark [data-theme="live"]'],
+      // Scholastic follows the Light, Dark or Automatic choice in dark mode (cream stays on paper).
+      [':root[data-look="new"].dark [data-theme="scholastic"]'],
       [':root[data-look="new"].dark [data-theme="heritage"]'],
       // Heritage's controls in dark mode take the page's tokens again (step 31, AC13), the muted pill found by its two classes.
       ['button', 'status-badge', 'status-dot', 'filter-chip', 'date-block'].map((slot) => `:root[data-look="new"].dark [data-theme="heritage"] [data-slot="${slot}"]`)
@@ -578,7 +615,7 @@ describe('the tone tokens (step 24)', () => {
       ['live', '#4599ff'],
       ['live in dark mode', '#4599ff'],
       ['scholastic', '#1668d8'],
-      ['scholastic in dark mode', '#1668d8'],
+      ['scholastic in dark mode', '#93c5ff'],
       ['heritage', '#1668d8'],
       ['heritage in dark mode', '#93c5ff'],
       ['base inside a scope', '#93c5ff'],
@@ -614,7 +651,7 @@ describe('the tone tokens (step 24)', () => {
       ['live', '#3d3a2f', '#184543', '#047857'],
       ['live in dark mode', '#3d3a2f', '#184543', '#08865c'],
       ['scholastic', '#fee685', '#bcf7db', '#047857'],
-      ['scholastic in dark mode', '#fee685', '#bcf7db', '#08865c'],
+      ['scholastic in dark mode', '#464643', '#2a5459', '#08865c'],
       ['heritage', '#fee685', '#bcf7db', '#047857'],
       ['heritage in dark mode', '#464643', '#2a5459', '#08865c'],
       ['base inside a scope', '#464643', '#2a5459', '#08865c'],
@@ -726,7 +763,7 @@ describe('the gold words tokens (step 25)', () => {
       ['live', '#c8a94a', '#c8a94a'],
       ['live in dark mode', '#c8a94a', '#c8a94a'],
       ['scholastic', '#705718', '#705718'],
-      ['scholastic in dark mode', '#705718', '#705718'],
+      ['scholastic in dark mode', '#d8bf6a', '#d8bf6a'],
       ['heritage', '#705718', '#705718'],
       ['heritage in dark mode', '#d8bf6a', '#d8bf6a'],
       ['base inside a scope', '#d8bf6a', '#d8bf6a'],
@@ -750,6 +787,7 @@ describe('the gold words tokens (step 25)', () => {
       [SCREEN_ONLY, [':root[data-look="new"].dark', ':root[data-look="new"].dark [data-theme=""]']],
       [SCREEN_ONLY, [':root[data-look="new"] [data-theme="live"]']],
       ['', [':root[data-look="new"] [data-theme="scholastic"]']],
+      [SCREEN_ONLY, [':root[data-look="new"].dark [data-theme="scholastic"]']],
     ])
     expect(blocks('--gold-ink-badge-club')).toEqual(blocks('--gold-ink-badge'))
     const goldInk = blocks('--gold-ink').filter(([, selectors]) => !(selectors as string[]).some((s) => s.includes('heritage')))

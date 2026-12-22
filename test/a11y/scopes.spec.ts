@@ -123,8 +123,8 @@ const PAGES: readonly AcPage[] = [
   { route: '/__fixtures/admin-queue', heritage: false, drawn: (page) => [heading(page, 'Admin panel'), words(page, 'Wrong date on a partner listing'), words(page, 'Monthly club check emails')] },
 ]
 
-/** The scholastic token fixture page, which draws its own scholastic scope. */
-const FIXTURE = { route: '/__fixtures/scholastic', selector: '[data-fixture="scholastic"]', ground: 'rgb(255, 250, 241)' } as const
+/** The scholastic token fixture page, which draws its own scholastic scope: cream on a light device, the dark look's navy on a dark one. */
+const FIXTURE = { route: '/__fixtures/scholastic', selector: '[data-fixture="scholastic"]', ground: 'rgb(255, 250, 241)', darkGround: 'rgb(19, 28, 49)' } as const
 
 type Results = Awaited<ReturnType<AxeBuilder['analyze']>>
 
@@ -255,7 +255,7 @@ test.describe('AC1: the scholastic token fixture page, whole', () => {
         const on = await device(page)
         if (on.look !== 'new' || on.dark !== (scheme === 'dark')) wrong.push(`${width} pixels: the device reads ${JSON.stringify(on)}`)
         const scope = await container.evaluate((el) => ({ theme: el.getAttribute('data-theme'), ground: getComputedStyle(el).backgroundColor }))
-        if (scope.theme !== 'scholastic' || scope.ground !== FIXTURE.ground) wrong.push(`${width} pixels: the fixture reads ${JSON.stringify(scope)}`)
+        if (scope.theme !== 'scholastic' || scope.ground !== (scheme === 'dark' ? FIXTURE.darkGround : FIXTURE.ground)) wrong.push(`${width} pixels: the fixture reads ${JSON.stringify(scope)}`)
         const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         cells.push({ route: FIXTURE.route, look: `scholastic, ${scheme} device`, width, passed: results.passes.length, findings: findingsOf(results), unfinished: unfinishedOf(results) })
       }
