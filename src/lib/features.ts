@@ -576,6 +576,17 @@ const DECLARED = {
   centeredForms: false,
 
   /**
+   * Calmer surfaces (look and feel review change 3, option 1 "Tone, not outlines"): the page ground is a soft gray, panels
+   * are plain with no outline, rows keep their hairlines, and a box inside a panel is a tone rather than a second outline.
+   * In dark mode the panels are one step lighter than the ground, the lines that split rows are faint, a club logo sits on
+   * the raised navy rather than white, and the Google map's buttons are dark. Fields, buttons, chips and tabs keep their
+   * edges at today's strength. Every rule is in src/styles/calmSurfaces.css, under an attribute on <html> that
+   * src/lib/calmSurfaces.ts writes only with this switch and newLook on. Off until checked on a preview. Site only: the
+   * server needs no switch.
+   */
+  calmSurfaces: false,
+
+  /**
    * Hall TV polish on the live pages: the drawing fits any screen from 1280 by 720 up, a round clock, the section
    * on screen named with dots, a screen that holds its shape between frames and no seconds hand with reduced
    * motion. It changes nothing unless newLive is on as well.
