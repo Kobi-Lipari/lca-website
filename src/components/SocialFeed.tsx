@@ -55,6 +55,7 @@ import {
 } from '@domain/news/socialFeed'
 import { cardTitle, plainDay, sourceTag, splitThin, thinLine, tidyFeed } from '@domain/news/newsTidy'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 
@@ -418,7 +419,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
           .
         </p>
       ) : posts === null ? (
-        hold ? <PageHold><p className="text-sm text-ink-muted" role="status">Loading posts…</p></PageHold> : <p className="text-sm text-ink-muted" role="status">Loading posts…</p>
+        hold ? <PageHold><LoadingList words="Loading posts…"><p className="text-sm text-ink-muted" role="status">Loading posts…</p></LoadingList></PageHold> : <LoadingList words="Loading posts…"><p className="text-sm text-ink-muted" role="status">Loading posts…</p></LoadingList>
       ) : posts.length === 0 ? (
         <p className="text-sm text-ink-muted">No recent posts to show here. See everything on our Facebook page.</p>
       ) : (

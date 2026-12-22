@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
+import { WhatNext } from '@/components/forms/WhatNext'
+import { FEATURES } from '@/lib/features'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
@@ -51,6 +53,16 @@ function subjectAsked(search: string): string | null {
   return id ? navLabel(id) : null
 }
 
+/**
+ * What happens to a message, beside the form with centeredForms on: functions/api/contact emails LCA and whoever holds
+ * the role chosen, and a copy to the sender; a reply from Admin or the board is emailed to the address given.
+ */
+const NEXT_STEPS = [
+  'LCA gets your message. If you chose a board role, the person who holds it gets it too.',
+  'We email you a copy.',
+  'When LCA replies, the reply comes to your email.',
+] as const
+
 export function ContactPage() {
   usePageMeta('contact')
   const { search } = useLocation()
@@ -62,6 +74,7 @@ export function ContactPage() {
   // (the footer's List or update your club and Membership help); with it off
   // the page reads no subject from the address, as today.
   const chrome = chromeOn()
+  const centered = FEATURES.centeredForms
   const asked = chrome ? subjectAsked(search) : null
   const [form, setForm] = useState({
     name: '',
@@ -148,8 +161,8 @@ export function ContactPage() {
       />
 
       <section className="mx-auto max-w-6xl px-6 py-10">
-        <div className="grid gap-10 lg:grid-cols-2">
-          <div>
+        <div className={centered ? 'mx-auto grid max-w-[60rem] gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]' : 'grid gap-10 lg:grid-cols-2'}>
+          <div className={centered ? 'rounded-xl border border-hairline bg-card p-5 sm:p-8' : undefined}>
             <h2 className="mb-2 text-xl font-bold text-ink">Send a message</h2>
             {responseTime && <p className="mb-6 text-sm text-muted-foreground" data-testid="response-time">{responseTime}</p>}
             {!responseTime && <div className="mb-4" />}
@@ -222,6 +235,7 @@ export function ContactPage() {
           </div>
 
           <div className="space-y-6">
+            {centered && <WhatNext steps={NEXT_STEPS} />}
             <h2 className="text-xl font-bold text-ink">Contact information</h2>
             <div className="space-y-5 text-sm">
               <div className="flex items-start gap-3">

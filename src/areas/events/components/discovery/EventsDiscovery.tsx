@@ -34,6 +34,7 @@ import { eventKey, feedAddress } from './eventsView'
 import { allPageFiltersOff, keepsRow, needsOutsideStates, pageQueryString, parsePageQuery, type PageQuery } from './pageQuery'
 import { useEvents } from './useEvents'
 import { rowFocusTarget } from './rowFocus'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 const VIEW_WORDS: Record<View, string> = { list: 'list', calendar: 'calendar', map: 'map', table: 'table' }
 
@@ -216,7 +217,7 @@ export function EventsDiscovery() {
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (
-                  <LoadingBody />
+                  <LoadingList words="Loading tournaments…" count={5} rowClass="h-24"><LoadingBody /></LoadingList>
                 ) : rows.length === 0 ? (
                   <EmptyBody narrowed={narrowed} results={query.tab === 'results'} onClear={clearAll} />
                 ) : view === 'calendar' && query.tab === 'upcoming' ? (

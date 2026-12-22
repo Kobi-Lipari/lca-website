@@ -14,6 +14,7 @@ import { PageHero } from '@/components/PageHero'
 import { FilterChip } from '@/components/ui/filter-chip'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { getResults } from '@/lib/api'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 export function ResultsPage() {
   usePageTitle('Results')
@@ -56,7 +57,7 @@ export function ResultsPage() {
         )}
         <div className="mt-6">
           {!ready ? (
-            <p role="status" className="text-sm text-ink-muted">Loading…</p>
+            <LoadingList words="Loading the results…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList>
           ) : !data ? (
             <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The results could not be loaded. Try again in a moment.</p>
           ) : data.events.length === 0 ? (

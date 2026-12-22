@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { isPastTournament, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { formatEventDate } from '@/lib/format'
 import { PARENT_QUESTIONS } from '@/areas/events/parentQuestions'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 const inLouisiana = (t: UnifiedTournament) => !t.state || t.state === 'LA'
 
@@ -63,7 +64,7 @@ function NextEvent({ events, loading }: { events: readonly UnifiedTournament[]; 
         Next scholastic event
       </h2>
       {loading ? (
-        <p role="status" className="mt-2 text-sm text-muted-foreground">Loading events</p>
+        <LoadingList words="Loading events" count={1} className="mt-2"><p role="status" className="mt-2 text-sm text-muted-foreground">Loading events</p></LoadingList>
       ) : !next ? (
         <>
           <p className="mt-2 text-base text-ink">No scholastic events are listed right now.</p>

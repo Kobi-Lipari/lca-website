@@ -10,6 +10,7 @@
 import { Suspense, lazy, useMemo } from 'react'
 import type { EventRow } from '@domain/contracts'
 import { eventKey, toUnified, unifiedKey } from './eventsView'
+import { LoadingList } from '@/components/layout/LoadingRows'
 
 const TournamentMap = lazy(() => import('@/areas/events/components/TournamentMap'))
 
@@ -30,7 +31,7 @@ export function MapView({ rows, frameState, fitKey, selectedKey, onSelect, detai
   const byKey = useMemo(() => new Map(rows.map((r) => [unifiedKey(r), r])), [rows])
   const selected = rows.find((r) => eventKey(r) === selectedKey)
   return (
-    <Suspense fallback={<p role="status" className="py-12 text-center text-base text-ink-muted">Loading the map…</p>}>
+    <Suspense fallback={<LoadingList words="Loading the map…" count={5}><p role="status" className="py-12 text-center text-base text-ink-muted">Loading the map…</p></LoadingList>}>
       <TournamentMap
         tournaments={unified}
         frameState={frameState}

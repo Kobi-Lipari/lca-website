@@ -1,0 +1,159 @@
+/*
+ * The look and feel review's shared changes: the thin rule of the quiet page header (change 1), gold kept for the main
+ * button (change 8) and the loading shapes (change 6). src/lib/sharedLook.ts writes one attribute on <html> for each
+ * switch, only with the new look on, and every rule here reads one, so with a switch off nothing it holds matches.
+ *
+ * Not in a layer, so a rule outranks the utility it replaces. Each selector names the utilities a chosen state carries
+ * today (for example a tab's border-lca-gold), so a new chosen state written the same way follows on its own.
+ */
+
+/* ---- Change 1: one quiet page header ---- */
+
+/* The gold line under every page header, the event pages' and the pairings page's own bands included: one pixel. */
+:root[data-look="new"][data-quiet-header] main section[class~="bg-brand-navy"][class~="border-lca-gold"]:is([class~="border-b-[3px]"], [class~="border-b-4"]) {
+  border-bottom-width: 1px;
+}
+
+/* ---- Change 8: gold is the main button ---- */
+
+/* A filter menu that narrows the list, and the x that takes it off: white with navy words on a navy band, ink on a light bar. */
+:root[data-look="new"][data-gold-action] button[class~="bg-lca-gold/15"][class~="text-gold-on-dark-badge"] {
+  border-color: #fff;
+  background-color: #fff;
+  color: var(--color-brand-navy);
+  --tw-ring-color: #fff;
+}
+
+:root[data-look="new"][data-gold-action] button[class~="bg-lca-gold/10"][class~="text-gold-ink-badge"] {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--ground);
+  --tw-ring-color: var(--ink);
+}
+
+/* The chosen row of an open filter menu, and its round or square mark. */
+:root[data-look="new"][data-gold-action] button[aria-pressed="true"][class~="bg-lca-gold/8"] {
+  background-color: var(--surface-2);
+}
+
+:root[data-look="new"][data-gold-action] button > span[class~="border-lca-gold"][class~="bg-lca-gold"] {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--ground);
+}
+
+:root[data-look="new"][data-gold-action] button > span[class~="border-lca-gold"][class~="bg-lca-gold"] > [class~="bg-brand-navy"] {
+  background-color: var(--ground);
+}
+
+/* A filter chip that is on. It keeps its check mark, so its state is never colour alone. */
+:root[data-look="new"][data-gold-action] [data-slot="filter-chip"][data-state="on"] {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--ground);
+}
+
+:root[data-look="new"][data-gold-action] [data-slot="filter-chip"][data-state="on"] [data-slot="filter-chip-remove"]:hover {
+  background-color: transparent;
+  outline: 1px solid var(--ground);
+}
+
+:root[data-look="new"][data-gold-action] [class~="bg-brand-navy"] [data-slot="filter-chip"][data-state="on"] {
+  border-color: #fff;
+  background-color: #fff;
+  color: var(--color-brand-navy);
+}
+
+/* The picked view on the Tournaments band: white with navy words in dark mode too, where the card's own navy hid it. */
+:root[data-look="new"][data-gold-action] [class~="bg-brand-navy"] [role="group"] > button[aria-pressed="true"][class~="bg-surface"] {
+  background-color: #fff;
+  color: var(--color-brand-navy);
+}
+
+/* The tab or section link on screen: its line in ink, and white where the tabs sit on a navy band. */
+:root[data-look="new"][data-gold-action] :is([aria-selected="true"], [aria-current]):is([class~="border-lca-gold"], [class~="border-gold-ink"]) {
+  border-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] :is([aria-selected="true"], [aria-current])[class~="bg-lca-gold/5"] {
+  background-color: var(--surface-2);
+}
+
+:root[data-look="new"][data-gold-action] [aria-current][class~="border-l-lca-gold"] {
+  border-left-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] [aria-current][class~="border-t-lca-gold"] {
+  border-top-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] [class~="bg-brand-navy"] :is([aria-selected="true"], [aria-current])[class~="border-lca-gold"] {
+  border-color: #fff;
+}
+
+/* A picked event in the list, the calendar or the table, and today on the calendar with its key. */
+:root[data-look="new"][data-gold-action] [class~="ring-gold-ink"] {
+  --tw-ring-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] :is(li, button)[class~="border-gold-ink"] {
+  border-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] [class~="outline-gold-ink"] {
+  outline-color: var(--ink);
+}
+
+:root[data-look="new"][data-gold-action] [data-slot="event-row"][class~="bg-lca-gold/5"] {
+  background-color: var(--surface-2);
+}
+
+/* The "Run by LCA" label on an event's row. */
+:root[data-look="new"][data-gold-action] [data-slot="event-row"] span[class~="border-gold-ink"] {
+  border-color: var(--ink);
+}
+
+/* A picked membership, a radio row or a gift's amount. */
+:root[data-look="new"][data-gold-action] label[class~="border-lca-gold"],
+:root[data-look="new"][data-gold-action] label[class~="has-[:checked]:border-lca-gold"]:has(:checked) {
+  border-color: var(--ink);
+  --tw-ring-color: var(--ink);
+}
+
+/* How full an event is, and how far along a form is. */
+:root[data-look="new"][data-gold-action] [class~="h-full"][class~="rounded-full"]:is([class~="bg-gold-ink"], [class~="bg-lca-gold"]) {
+  background-color: var(--ink);
+}
+
+/* The LCA tag is a gold fill in dark mode only; there it takes the ink too. */
+@media screen {
+  :root[data-look="new"][data-gold-action].dark {
+    --status-lca: #131c31;
+    --status-lca-tint: #e4e8f1;
+  }
+}
+
+/* ---- Change 6: the loading shapes ---- */
+
+/* Room for the scrollbar on every page, so the header does not shift when a page grows past the window. */
+:root[data-look="new"][data-loading-shapes] {
+  scrollbar-gutter: stable;
+}
+
+/* An open dialog locks the page's scroll and makes up for the scrollbar it hides; the room is already kept here. */
+:root[data-look="new"][data-loading-shapes] body[data-scroll-locked] {
+  margin-right: 0 !important;
+  --removed-body-scroll-bar-size: 0px;
+}
+
+:root[data-look="new"][data-loading-shapes] [data-loading-bar=""] {
+  background-color: var(--hairline);
+}
+
+:root[data-look="new"][data-loading-shapes].dark [data-loading-bar=""] {
+  background-color: var(--raised);
+}
+
+:root[data-look="new"][data-loading-shapes] [data-loading-bar="navy"] {
+  background-color: rgb(255 255 255 / 18%);
+}

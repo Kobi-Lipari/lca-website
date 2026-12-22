@@ -39,6 +39,9 @@ export function LoginPage() {
   const [challengeFactorId, setChallengeFactorId] = useState<string | null>(null)
   const [code, setCode] = useState('')
 
+  // One card with no page header over it (switch centeredForms): its title is the page's h1, and only the button says Log in.
+  const centered = FEATURES.centeredForms
+
   const redirectTo =
     (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
@@ -146,18 +149,24 @@ export function LoginPage() {
 
   return (
     <div>
+      {!centered && (
       <PageHero
         title={PAGES.login.name}
         subtitle="Access your LCA member account to register for tournaments, manage your membership, and view your history."
       />
+      )}
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         <div className="mx-auto max-w-md">
           <Card>
             <CardHeader>
+              {centered ? (
+                <h1 className="text-2xl font-bold tracking-tight text-ink">{challengeFactorId ? 'Enter your code' : 'Welcome back'}</h1>
+              ) : (
               <CardTitle className="text-xl text-ink">
                 {challengeFactorId ? 'Enter your code' : PAGES.login.name}
               </CardTitle>
+              )}
               <CardDescription>
                 {challengeFactorId
                   ? 'Open your authenticator app and enter the six-digit code for LCA.'

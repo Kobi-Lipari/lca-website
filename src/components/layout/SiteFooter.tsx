@@ -79,6 +79,7 @@ import { TRUST_FACTS } from '@/components/layout/mastheadParts'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
+import { FEATURES } from '@/lib/features'
 import { FOOTER_BRAND_ACTIONS, TRUST_LINE_LINKS, footerColumns, headerUtilities, navEntry, type FooterColumn, type NavId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -314,7 +315,14 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
             {/* The navy family's official logo, large, above the buttons: 64 pixels on the phone, 180 from 768 up. The
                 picture carries its own white ground, so it reads the same on navy in light and dark. Its words are empty
                 since the footer's bottom line says the name. */}
-            {family && (
+            {family && FEATURES.quietHeader && (
+              // One mark (quietHeader): the header's white rook and name, never the colour logo.
+              <div data-slot="footer-mark" className={cn('flex items-center gap-2.5', folds ? 'mb-4' : 'mb-5')}>
+                <span className="flex size-[30px] flex-none text-lca-cream"><LcaMark title="" className="size-full" /></span>
+                <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-lg leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>
+              </div>
+            )}
+            {family && !FEATURES.quietHeader && (
               <div data-slot="footer-logo" className={folds ? 'mb-4' : 'mb-5'}>
                 <LcaLogo width={folds ? 64 : 180} height={folds ? 64 : 180} alt="" />
               </div>
