@@ -145,7 +145,7 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', rende
     <div>
       {(groupBy === 'week' ? groupByWeek(rows) : groupByMonth(rows)).map((group) => (
         <section key={group.key} aria-labelledby={`${groupBy}-${group.key || 'tbc'}`} className="mb-6">
-          <h2 id={`${groupBy}-${group.key || 'tbc'}`} className="sticky top-0 z-[1] -mx-1 bg-background px-1 py-2 text-sm font-semibold text-ink">
+          <h2 id={`${groupBy}-${group.key || 'tbc'}`} data-slot="list-group-heading" className="sticky top-0 z-[1] -mx-1 bg-background px-1 py-2 text-sm font-semibold text-ink">
             {groupBy === 'week' ? weekLabel(group.key) : monthLabel(group.key)} <span className="font-normal text-ink-muted">· {group.rows.length}</span>
           </h2>
           <ul className="space-y-2">
