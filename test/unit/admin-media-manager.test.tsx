@@ -47,6 +47,7 @@
 //   byte with mailLists off.
 // Every name, address, subject and seat title here is made up but the seat's
 // own, "Media manager", whose link name the code keys on.
+import './holdAdminFrameOff'
 import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentType } from 'react'

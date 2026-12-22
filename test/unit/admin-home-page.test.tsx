@@ -5,6 +5,7 @@
 // grouped sidebar with Needs attention's count and aria-current on the current row, one main landmark (the page draws
 // none of its own), and Needs attention's own table with its filter chips. With the switch off, /admin is today's
 // Members section with today's sidebar and the page's own main.
+import './holdAdminFrameOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
