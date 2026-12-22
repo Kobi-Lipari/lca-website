@@ -338,6 +338,14 @@ const DECLARED = {
    */
   scoreboard: true,
 
+  /**
+   * The admin workspace frame (look and feel review change 15, option 1). Admin pages get a slim "LCA admin" bar with
+   * View the site and Account in place of the public header, tab bar and footer; the left menu folds into eight items;
+   * admin home draws its main actions as buttons; and the Needs attention queue is a table whose waiting time is marked
+   * by age. A look change only: who may open what stays as it is. Site only: the server needs no switch.
+   */
+  adminFrame: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order

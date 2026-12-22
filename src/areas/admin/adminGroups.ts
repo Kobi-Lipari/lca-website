@@ -62,3 +62,37 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
 
 /** The address of a row. */
 export const homePath = (id: HomeSection): string => (id === 'home' ? '/admin' : `/admin/${id}`)
+
+/** The eight items of the admin frame's menu (adminFrame). */
+type AreaId = 'home' | 'needs-attention' | 'members' | 'tournaments' | 'clubs' | 'content' | 'email' | 'site'
+
+const AREAS: { id: AreaId; label: string; icon: LucideIcon }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'needs-attention', label: 'Needs attention', icon: ClipboardList },
+  { id: 'members', label: 'Members', icon: Users },
+  { id: 'tournaments', label: 'Tournaments', icon: Trophy },
+  { id: 'clubs', label: 'Clubs', icon: Building2 },
+  { id: 'content', label: 'Content', icon: Newspaper },
+  { id: 'email', label: 'Email', icon: Mail },
+  { id: 'site', label: 'Site and audit', icon: Settings },
+]
+
+/** The item each page sits under. Every page is named here, so a new one cannot be left out of the folded menu. */
+const AREA_OF: Record<HomeSection, AreaId> = {
+  home: 'home', guide: 'home',
+  'needs-attention': 'needs-attention',
+  members: 'members', 'board-seats': 'members', support: 'members',
+  tournaments: 'tournaments', 'external-events': 'tournaments',
+  clubs: 'clubs',
+  news: 'content', announcements: 'content', champions: 'content', meeting: 'content', sponsors: 'content',
+  email: 'email', newsletter: 'email', 'mail-archive': 'email',
+  site: 'site', 'site-photos': 'site', activity: 'site',
+}
+
+export interface HomeArea { id: AreaId; label: string; icon: LucideIcon; pages: HomeItem[] }
+
+/** The same pages as `groups`, folded under the eight items; an item with no page the person may open is left out. */
+export function foldGroups(groups: HomeGroup[]): HomeArea[] {
+  const pages = groups.flatMap((g) => g.items)
+  return AREAS.map((area) => ({ ...area, pages: pages.filter((p) => AREA_OF[p.id] === area.id) })).filter((area) => area.pages.length > 0)
+}

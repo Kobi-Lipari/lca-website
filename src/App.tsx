@@ -12,6 +12,8 @@ import { Footer } from '@/components/layout/Footer'
 import { DonateOnAddress, DONATE_QUERY } from '@/components/DonateOnAddress'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 import { Navbar } from '@/components/layout/Navbar'
+import { AdminBar } from '@/components/layout/AdminBar'
+import { useAdminFrame } from '@/components/layout/adminFrame'
 import { HomePage } from '@/pages/HomePage'
 import { AnnouncementBanner } from '@/components/AnnouncementBanner'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
@@ -246,6 +248,8 @@ function RedirectKeepingQuery({ to }: { to: string }) {
 function App() {
   // Read on every draw, not when the module loads, so the switches a test sets are the ones it sees.
   const chrome = chromeOn()
+  // With adminFrame on, an admin page draws its own bar in place of the public header, tab bar and footer.
+  const adminFrame = useAdminFrame()
   return (
     <PageFrame chrome={chrome}>
       {/* A new page starts at the top, with the focus on its heading (src/components/RouteFocus.tsx). */}
@@ -255,7 +259,7 @@ function App() {
       <PasswordRecoveryRedirect />
       <ImpersonationBanner />
       <AnnouncementBanner />
-      <Navbar />
+      {adminFrame ? <AdminBar /> : <Navbar />}
       <DonateOnAddress />
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
@@ -433,8 +437,8 @@ function App() {
           </Routes>
         </Suspense>
       </main>
-      {chrome && <BottomDock />}
-      <Footer />
+      {chrome && !adminFrame && <BottomDock />}
+      {!adminFrame && <Footer />}
     </PageFrame>
   )
 }
