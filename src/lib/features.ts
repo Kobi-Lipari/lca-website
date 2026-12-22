@@ -540,6 +540,42 @@ const DECLARED = {
   largerText: true,
 
   /**
+   * One mark and one quiet page header (look and feel review change 1, option 1): no logo plate beside a page title or in the
+   * footer, so the white rook in the top bar is the one mark on a page and the footer closes with the same white mark and the
+   * name. The page header keeps its trail, the title and the line under it over a thin gold rule, with less room above and
+   * below, and with pageHeaderPhotos on it keeps its photo. The colour logo stays on About LCA and on printed sheets. It
+   * reverses the plate of decision 127 and matters only while pageHeaderSeal is on; off, every header and the footer are as
+   * they were. Site only: the server needs no switch.
+   */
+  quietHeader: false,
+
+  /**
+   * Gold means one thing (look and feel review change 8, option 1): gold is the main button. What is chosen (a filter, a menu
+   * row, a tab, a picked event, a membership card, today on the calendar) is drawn in ink instead, white on the navy bands. The
+   * header's own current page line, the tab bar and the gold rules are left alone. Every rule is in src/styles/sharedLook.css,
+   * under an attribute on <html> that src/lib/sharedLook.ts writes only with this switch and newLook on. Site only: the server
+   * needs no switch.
+   */
+  goldForAction: false,
+
+  /**
+   * One loading look and no jump (look and feel review change 6, option 1): while a page's code or its list arrives, the page's
+   * header is drawn at once with its name, quiet rows stand where the list will be, and the browser tab says the page's name.
+   * One pattern for lists (LoadingRows) and one for a page about one thing (LoadingDetail), both in
+   * src/components/layout/LoadingRows.tsx. The scrollbar's room is always kept, so the header does not shift sideways. Off,
+   * each page waits as it did. Site only: the server needs no switch.
+   */
+  loadingShapes: false,
+
+  /**
+   * Forms that fill a wide screen well (look and feel review change 14, option 1): Suggest a club and Contact set their form in
+   * a card in the middle of the page with a quiet "What happens next" panel beside it (under it on a phone), and Log in drops the
+   * page header for one centered card. How each form sends, and how signing in works, does not change. Site only: the server
+   * needs no switch.
+   */
+  centeredForms: false,
+
+  /**
    * Calmer surfaces (look and feel review change 3, option 1 "Tone, not outlines"): the page ground is a soft gray, panels
    * are plain with no outline, rows keep their hairlines, and a box inside a panel is a tone rather than a second outline.
    * In dark mode the panels are one step lighter than the ground, the lines that split rows are faint, a club logo sits on

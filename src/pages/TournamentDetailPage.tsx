@@ -45,6 +45,7 @@ import { EventBand, EventSubNav, StageNotice, type SubNavItem } from '@/areas/ev
 import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/components/event/EventBlocks'
 import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'; import { EventPageLoading } from '@/areas/events/components/event/EventPageLoading'; import { MobileRegisterBar } from '@/areas/events/components/event/MobileRegisterBar'; import { RegisterLead } from '@/areas/events/components/event/RegisterLead'; import { fromPrice, spotsWords } from '@/areas/events/registerWords'
 import { eventStage, feeLadder } from '@domain/events/eventPage'
+import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -506,6 +507,7 @@ export function TournamentDetailPage() {
   // ── Loading / error states ───────────────────────────────────────────────
 
   if (loading && registerFirst) return <EventPageLoading />
+  if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       <p className="text-muted-foreground">Loading tournament…</p>

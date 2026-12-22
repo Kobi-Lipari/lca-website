@@ -157,7 +157,13 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
     return (
       <div data-slot="glass-panel" data-ring-ground="navy" aria-busy="true" className={panelClass} style={glass}>
         <p className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>Next up</p>
-        <p role="status" className="mt-3 text-sm" style={{ color: LINE_ON_PHOTO }}>Loading the calendar…</p>
+        <p role="status" className={cn('mt-3 text-sm', FEATURES.loadingShapes && 'sr-only')} style={{ color: LINE_ON_PHOTO }}>Loading the calendar…</p>
+        {FEATURES.loadingShapes && (
+          <div aria-hidden="true" className="mt-4 space-y-3">
+            {['h-5 w-3/4', 'h-3 w-1/2', 'h-3 w-2/3'].map((size) => <span key={size} data-loading-bar="navy" className={cn('block rounded', size)} />)}
+            <span data-loading-bar="navy" className="block h-11 w-40 rounded-[10px]" />
+          </div>
+        )}
       </div>
     )
   }

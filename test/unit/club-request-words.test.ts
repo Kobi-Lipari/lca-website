@@ -15,7 +15,7 @@ import { REGIONS } from '../../domain/clubs/regions'
 import {
   CLUB_REQUEST_FIELD_WORDS, CLUB_REQUEST_LABELS, CLUB_REQUEST_NOT_SENT, CLUB_REQUEST_ROW_WORDS, CLUB_REQUEST_SEND, CLUB_REQUEST_SENT, CLUB_REQUEST_TITLES,
 } from '../../domain/clubs/newClub'
-import { SWITCH_HELP } from '../../src/areas/clubs/suggestClub'
+import { NEXT_NOTE, NEXT_STEPS, SWITCH_HELP } from '../../src/areas/clubs/suggestClub'
 import { CLUB_REQUEST_ROWS_HELP, MARKED_HANDLED, MARK_HANDLED_QUESTION } from '../../src/areas/clubs/clubRequestRows'
 import { CLUB_REQUEST_SUBJECTS, CLUB_REQUEST_WHO_LINE, SUGGESTION_FOOTER } from '../../functions/utils/clubs/emails'
 
@@ -47,6 +47,7 @@ const PUBLIC_WORDS: string[] = [
   CLUB_REQUEST_LABELS.clubName, CLUB_REQUEST_LABELS.place, CLUB_REQUEST_LABELS.message.new_club, CLUB_REQUEST_LABELS.message.start_club,
   CLUB_REQUEST_LABELS.name, CLUB_REQUEST_LABELS.email, CLUB_REQUEST_SEND, ...Object.values(CLUB_REQUEST_SENT), CLUB_REQUEST_NOT_SENT,
   ...Object.values(CLUB_REQUEST_FIELD_WORDS), ...SWITCH_HELP.flat(),
+  ...Object.values(NEXT_STEPS).flat(), NEXT_NOTE,
 ]
 
 describe('the words, on the page and in the rows', () => {
