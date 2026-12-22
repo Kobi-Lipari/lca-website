@@ -384,14 +384,15 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
         // WS14 turns newAbout on in the a11y-on build: the builds spec names it in that build's list, and, since it ships on in the app, in the
         // shipped list to hold it on, and in the check of the a11y-off build, whose own list turns it off again (test/a11y/global-setup.ts). It never
         // holds the app's switch off.
-        if (file === 'test/a11y/builds.spec.ts' && name === 'newAbout') {
+        // newNews is turned on the same way after it: in the shipped list, and in the a11y-off build's list that turns it off again.
+        if (file === 'test/a11y/builds.spec.ts' && (name === 'newAbout' || name === 'newNews')) {
           for (const line of text.split('\n').filter((l) => l.includes(name))) {
             const listed = line.startsWith('const SWITCHES_ON = [')
             const shipped = line.startsWith('const SHIPPED_ON = [') && line.endsWith(", 'newClubs']")
-            const offBuild = line.includes("expect(off).toEqual(testInfo.project.name === 'a11y-on' ? [] : [") && line.includes("'newAbout', 'aboutChampions', 'newTournaments', 'pageHeaderPhotos']")
+            const offBuild = line.includes("expect(off).toEqual(testInfo.project.name === 'a11y-on' ? [] : [") && line.includes("'newAbout', 'aboutChampions', 'newTournaments', 'pageHeaderPhotos', 'newNews']")
             expect(listed || shipped || offBuild, `${file}: ${line.trim()}`).toBe(true)
           }
-          expect(text, `${file} holds newAbout off in the app`).not.toMatch(/not\.toContain\([^)]*newAbout/)
+          expect(text, `${file} holds ${name} off in the app`).not.toMatch(new RegExp(`not\\.toContain\\([^)]*${name}`))
           continue
         }
         expect(text.includes(name), `${file} names ${name}`).toBe(false)
@@ -405,8 +406,8 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     expect(said).toHaveLength(7)
     // WS14 turns newAbout on in this build too, and WS15 scanner2 after it, the Champions tab's aboutChampions after it, and the governance tidy-up's governanceTidy after it, and the association's news posts' orgNews last, after the seven the status file names: twelve in all.
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual([...said, 'newAbout', 'scanner2', 'aboutChampions', 'governanceTidy', 'orgNews'])
-    // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again, and, since the one Email page was switched on, mailOnePage and mailRequestsTab as well, and, since the About page was switched on, newAbout and aboutChampions, and, since the new Tournaments page was switched on, newTournaments, and, since the page header photos were switched on, pageHeaderPhotos.
-    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos')
+    // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again, and, since the one Email page was switched on, mailOnePage and mailRequestsTab as well, and, since the About page was switched on, newAbout and aboutChampions, and, since the new Tournaments page was switched on, newTournaments, and, since the page header photos were switched on, pageHeaderPhotos, and, since the News page was switched on, newNews.
+    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos,-newNews')
     const spec = read('test/a11y/builds.spec.ts')
     // A switch's name may end in a digit (scanner2).
     const listed = [...(/^const SWITCHES_ON = \[([^\]]*)\]$/m.exec(spec)?.[1] ?? '').matchAll(/'([a-zA-Z][a-zA-Z0-9]*)'/g)].map((m) => m[1])

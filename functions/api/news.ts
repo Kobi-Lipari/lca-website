@@ -7,11 +7,13 @@
 //           ?year= and ?cursor=
 //   recent  the three newest finished LCA events, with their section winners
 //   clubs   the newest club posts, for From the clubs
-// Public, and read-only. A hidden post is never read; club posts are not in Latest.
+// Public. It reads only: the mirror's refresh, which writes, runs after the answer is sent. A hidden post is never read;
+// club posts are not in Latest.
 
 import { parseCategory, parseSource, parseYear } from '../../domain/news/categories'
 import type { Env } from '../types'
 import { readClubNews, readNewsFeed } from '../utils/news/feed'
+import { refreshMirror, type MirrorEnv } from '../utils/news/refresh'
 import { handleOptions, jsonResponse } from '../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -27,5 +29,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       cursor: params.get('cursor'),
     }),
   ])
+  // With the Facebook mirror on, the answer above is sent first and a run that brings the mirror up to date follows it
+  // (functions/utils/news/refresh.ts); it does nothing when one ran lately or no Facebook token is set.
+  ctx.waitUntil(refreshMirror(ctx.env as unknown as MirrorEnv).then(() => undefined, () => undefined))
   return jsonResponse({ news, ...feed })
 }

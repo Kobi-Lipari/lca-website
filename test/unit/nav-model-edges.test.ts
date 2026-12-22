@@ -306,12 +306,12 @@ describe('no row opens a page src/App.tsx lacks', () => {
     expect(early, `the a11y-on build opens ${early.join(', ')}, which src/App.tsx has no route for: leave the switch out of that build until its pages exist`).toEqual([])
     const needs = (Object.entries(SWITCH_NEEDS) as Array<[FeatureName, readonly string[]]>).flatMap(([name, paths]) => (switchOn(name, on) ? paths : []))
     expect(needs.filter((path) => !APP_ROUTES.has(path))).toEqual([])
-    // The a11y-off build turns off again the three switches decision 117 wrote on, the one Email page's two, the About page's two and the page header photos, and
+    // The a11y-off build turns off again the three switches decision 117 wrote on, the one Email page's two, the About page's two, the new Tournaments page, the page header photos and the News page's one, and
     // reads every other one as written, so its chrome is off while the site's is on.
     const off = applyFlagOverrides(FEATURES, 'a11y', variant('a11y-off').flags)
     // The new homepage's parts follow the new look (homeV2Parts), so they go back to how they are declared (off) with it.
     const parts = Object.fromEntries(HOME_V2_PART_KEYS.map((key) => [key, DECLARED_SWITCHES[key]]))
-    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, mailOnePage: false, mailRequestsTab: false, newAbout: false, aboutChampions: false, newTournaments: false, pageHeaderPhotos: false, ...parts })
+    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false, mailOnePage: false, mailRequestsTab: false, newAbout: false, aboutChampions: false, newTournaments: false, pageHeaderPhotos: false, newNews: false, ...parts })
     expect([chromeOn(off), chromeOn(FEATURES)]).toEqual([false, true])
   })
 })

@@ -200,7 +200,7 @@ describe('the cards by width', () => {
     cleanup()
     draw({ width: 1440, now: new Date('2026-12-11T18:00:00Z') }) // day 345: the champion card
     expect(screen.getByText('2026 Louisiana State Champion')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Champions since 1915 →' }).getAttribute('href')).toBe('/champions')
+    expect(screen.getByRole('link', { name: 'Champions since 1915 →' }).getAttribute('href')).toBe('/about/champions')
   })
 })
 

@@ -81,7 +81,7 @@ describe('Champions band', () => {
     const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['2020s', '1960s', '1950s', 'Earlier'])
-    expect(links[0].getAttribute('href')).toBe('/champions#state-2020s')
+    expect(links[0].getAttribute('href')).toBe('/about/champions#state-2020s')
   })
   it('draws the decade links alike, none underlined or bordered as a selected tab is, since none of them is the page the reader is on', () => {
     flags.homeChampionsV2 = true

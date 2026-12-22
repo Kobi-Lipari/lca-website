@@ -10,8 +10,8 @@ describe('NEWS_MIRROR_ON and newNews', () => {
   it('are equal', () => {
     expect(NEWS_MIRROR_ON).toBe(FEATURES.newNews)
   })
-  it('both start off', () => {
-    expect(NEWS_MIRROR_ON).toBe(false)
-    expect(FEATURES.newNews).toBe(false)
+  it('both ship on, since the new News page was switched on', () => {
+    expect(NEWS_MIRROR_ON).toBe(true)
+    expect(FEATURES.newNews).toBe(true)
   })
 })

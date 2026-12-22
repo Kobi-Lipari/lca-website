@@ -306,7 +306,7 @@ const DECLARED = {
   newClubs: true,
 
   /** The new News page, results index and /about/champions; the new menus read it for State champions too. */
-  newNews: false,
+  newNews: true,
 
   /** The new Scholastic page, one page for parents. */
   newScholastic: false,

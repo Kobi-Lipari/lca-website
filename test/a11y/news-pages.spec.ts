@@ -104,6 +104,21 @@ test('/news draws no Facebook script or frame, and links to Facebook as links', 
   await expect(page.locator('main').getByText('Fixture hidden Facebook post')).toHaveCount(0)
 })
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`/news in ${scheme}: every button and link of the page is 44 pixels high at least, the chips included (their border is 2 pixels in dark mode)`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== NEWS, 'the News page draws on the a11y-news build only')
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: 390, height: 900 })
+    await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture notice: the annual meeting moves online').first()])
+    // Links inside a sentence are as tall as their line; the rest, buttons and links standing alone, are 44 or more.
+    const short = await page.locator('main button, main a').evaluateAll((els) => els
+      .filter((e) => !e.closest('p') && getComputedStyle(e).display !== 'inline')
+      .map((e) => ({ words: (e.textContent ?? '').trim().slice(0, 40), height: Math.round(e.getBoundingClientRect().height) }))
+      .filter((e) => e.height > 0 && e.height < 44))
+    expect(short, `controls under 44 pixels in ${scheme}`).toEqual([])
+  })
+}
+
 test('/news at 320 pixels does not scroll sideways', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== NEWS, 'the News page draws on the a11y-news build only')
   for (const route of ['/news', '/results']) {

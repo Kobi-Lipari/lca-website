@@ -113,12 +113,13 @@ export interface A11yVariant {
  * The a11y-off build's switches: the three decision 117 wrote on, turned off again, the one Email page's two
  * (mailOnePage and mailRequestsTab, on in the app since their switch-on change) and the About page's two (newAbout
  * and aboutChampions, on in the app since theirs), the new Tournaments page (newTournaments, on in the app since its
-  * switch-on change) and the page header photos (pageHeaderPhotos, on in the app since its switch-on), so the build is
+  * switch-on change), the page header photos (pageHeaderPhotos, on in the app since its switch-on) and the News page (newNews,
+  * on in the app since its own change), so the build is
   * the site as it was with every redesign switch off, as its specs expect: today's header with Profile and its account
   * links, the governance pages with their side menu, the Tournaments page as it was (the single list with its calendar
   * block), and every page header without its hall photo.
   */
- export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos'
+ export const A11Y_OFF_FLAGS = '-newLook,-themeHeritage,-newNav,-mailOnePage,-mailRequestsTab,-newAbout,-aboutChampions,-newTournaments,-pageHeaderPhotos,-newNews'
 
 export const A11Y_VARIANTS: readonly A11yVariant[] = [
   { name: 'a11y-on', dist: 'dist-a11y-on', flags: 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker,newAbout,scanner2,aboutChampions,governanceTidy,orgNews', port: 8801, inspectorPort: 9231, persist: `${A11Y_PERSIST}/on`, serveFrom: `${A11Y_PERSIST}/org-news-on-server` },
@@ -269,12 +270,11 @@ export interface A11yNewsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /**
- * The tenth build, for the new News page and the results index alone: the a11y-on build's switches and newNews, nothing
- * else, on its own port, inspector port and database, served from the tree's functions/. The News pages' own spec files
- * (test/a11y/news-*.spec.ts) run on it, and so do the rows of test/a11y/scopes.spec.ts's matrix that name it. newNews
- * stays off in the app itself; only this build turns it on. It is a build of its own, and not a switch added to
- * a11y-on, since newNews moves State Champions and brings Results into the header, which test/a11y/nav.spec.ts reads
- * with it off.
+ * The tenth build, for the new News page and the results index alone: the a11y-on build's switches and newNews (which is on
+ * in the app now, so naming it changes nothing and keeps the build's list as it was), on its own port, inspector port and
+ * database, served from the tree's functions/. The News pages' own spec files (test/a11y/news-*.spec.ts) run on it, and so
+ * do the rows of test/a11y/scopes.spec.ts's matrix that name it. It is a build of its own for its database, which holds
+ * scripts/seed/news-fixtures.sql after the shared seed.
  */
 export const A11Y_NEWS_VARIANT: A11yNewsVariant = {
   name: 'a11y-news',

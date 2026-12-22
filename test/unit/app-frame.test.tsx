@@ -74,9 +74,10 @@ vi.mock('@/pages/SupportPage', async () => {
   await gates.support.held
   return { SupportPage: () => <h1>The support page</h1> }
 })
-vi.mock('@/pages/NewsPage', async () => {
+// The News page is the new one now (newNews is on), so the held page at /news is NewsFeedPage.
+vi.mock('@/pages/NewsFeedPage', async () => {
   await gates.news.held
-  return { NewsPage: () => <h1>The news page</h1> }
+  return { NewsFeedPage: () => <h1>The news page</h1> }
 })
 
 const { default: App } = await import('@/App')
