@@ -131,3 +131,19 @@ for (const route of ['/__fixtures/admin-home', '/__fixtures/admin-guide', '/__fi
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
   })
 }
+
+test('the morning email panel on the queue page: LCA admins always included, a role is added and taken off by its own buttons, nothing to type an address into', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/__fixtures/admin-queue')
+  const panel = page.getByRole('region', { name: 'Morning email' })
+  await expect(panel).toBeVisible({ timeout: 15_000 })
+  await expect(panel.getByText(/LCA admins always get it/)).toBeVisible()
+  expect(await panel.locator('input[type="email"]').count()).toBe(0)
+  await panel.getByLabel('By role').selectOption('lca_observer')
+  await panel.getByRole('button', { name: 'Add role' }).click()
+  await expect(panel.getByText('LCA Observers added.')).toBeVisible()
+  await panel.getByRole('button', { name: 'Remove LCA Observers' }).click()
+  await expect(panel.getByText('LCA Observers removed.')).toBeVisible()
+  const sizes = await panel.locator('button, select, input').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width) } }))
+  for (const s of sizes) expect(s.h).toBeGreaterThanOrEqual(44)
+})

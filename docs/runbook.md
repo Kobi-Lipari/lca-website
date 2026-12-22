@@ -233,6 +233,23 @@ Switches are in `src/lib/features.ts`, each with a note on what it does.
    live site. To turn it off again, set it back to `false` the same way, or
    roll the site back.
 
+## The News page and the Facebook copy
+
+The News page lists the Facebook page's posts from a copy the site keeps in its
+own database. There is no scheduled job. Each time `/api/news` answers, it then
+starts one refresh (at most once every 15 minutes in a place) that reads the
+page's newest 20 posts and brings the copy up to date. It uses the same
+`FACEBOOK_PAGE_TOKEN` and `FACEBOOK_PAGE_ID` secrets as the home page feed. With
+no token, or if Facebook gives an error, nothing is written and the page shows
+the posts it already has.
+
+- A post that was never promoted in Admin (Content, News) has no page of its
+  own; its row opens Facebook.
+- The association's own posts show on the public site only while `orgNews` is
+  on. With it off, `/news/<post>` for one of them answers as a missing page.
+- If the News page says there are no posts yet, check the two secrets and that
+  the page's token has not expired.
+
 ## Who finds out when something breaks
 
 Nothing pages anyone today. GitHub emails whoever started a workflow when it

@@ -220,6 +220,9 @@ export type AdminAction =
   | 'meeting_details_set'
   // A change on Admin's Site settings page (siteSettings): the setting, its value before and after in words, and the reason.
   | 'site_setting_set'
+  // Who else gets the morning Needs attention email (functions/api/admin/queue/recipients.ts): what was added and what was removed,
+  // in words (a role, a seat, a member's name); never an address.
+  | 'needs_attention_recipients_set'
   // The Grand Prix series list saved by an LCA admin (functions/api/admin/series.ts): how many series and events, never their names.
   | 'series_list_set'
   // A scanned member card checked a player in at the console (functions/api/admin/tournaments/[id]/checkin-card.ts): the event and the

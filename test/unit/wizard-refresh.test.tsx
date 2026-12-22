@@ -370,8 +370,8 @@ describe('the refresh through the site\'s own sign-in context and route guard', 
     expect(log).not.toContain(TO_NEW)
     held.release()
     await screen.findByText('Manage page')
-    /** Admin › Tournaments' reads with the switch on: the creation answer, then the list and the clubs. */
-    const ADMIN_READS = ['GET /api/me/tournament-creation', 'GET /api/tournaments', 'GET /api/clubs']
+    /** Admin › Tournaments' reads with the switch on: the creation answer, then the list and the clubs, and, since adminHome is on, the home frame's queue and automations. */
+    const ADMIN_READS = ['GET /api/me/tournament-creation', 'GET /api/tournaments', 'GET /api/clubs', 'GET /api/admin/queue', 'GET /api/admin/automations']
     const after = log.slice(log.indexOf(`POST ${CREATE}`))
     expect(after.filter((l) => !ADMIN_READS.includes(l))).toEqual([
       `POST ${CREATE}`, 'GET /api/me', 'GET /api/board/my-seats', 'admin unmounted', 'memberLoading true',

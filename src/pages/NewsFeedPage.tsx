@@ -22,13 +22,15 @@ import { SourceFilter } from '@/areas/events/components/SourceFilter'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { getNewsFeed } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { FACEBOOK_URL } from '@/lib/nav'
 import { LoadingList } from '@/components/layout/LoadingRows'
 
 export function NewsFeedPage() {
   usePageMeta('news')
   const [params, setParams] = useSearchParams()
-  const source = parseSource(params.get('source'))
+  // With orgNews off there is one source, so an address that names the other reads as no choice.
+  const source = FEATURES.orgNews ? parseSource(params.get('source')) : 'all'
   const category = parseCategory(params.get('category'))
   const year = parseYear(params.get('year'))
 
@@ -76,6 +78,9 @@ export function NewsFeedPage() {
 
   const ready = feed !== null && loadedKey === key
   const items = ready ? [...feed.latest.items, ...more] : []
+  // Chips that all read 0 are clutter: with orgNews off they wait until a post has a category (or one is chosen).
+  const showChips = FEATURES.orgNews || category !== null || (feed !== null && Object.values(feed.latest.categories).some((n) => n > 0))
+  const filtered = category !== null || source !== 'all' || year !== null
 
   return (
     <div>
@@ -87,18 +92,25 @@ export function NewsFeedPage() {
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="latest-heading">
             <h2 id="latest-heading" className="text-xl font-bold text-ink">Latest</h2>
-            <div className="mt-4 space-y-3">
-              <CategoryChips
-                value={category}
-                total={feed?.latest.sources.all ?? 0}
-                counts={feed?.latest.categories ?? { results: 0, announcements: 0, clubs: 0, scholastic: 0, board: 0 }}
-                onChange={(c) => change({ category: c })}
-              />
-              <SourceFilter value={source} counts={feed?.latest.sources ?? { all: 0, facebook: 0, lca: 0 }} onChange={(s) => change({ source: s })} />
-            </div>
+            {(showChips || FEATURES.orgNews) && (
+              <div className="mt-4 space-y-3">
+                {showChips && (
+                  <CategoryChips
+                    value={category}
+                    total={feed?.latest.sources.all ?? 0}
+                    counts={feed?.latest.categories ?? { results: 0, announcements: 0, clubs: 0, scholastic: 0, board: 0 }}
+                    onChange={(c) => change({ category: c })}
+                  />
+                )}
+                {FEATURES.orgNews && <SourceFilter value={source} counts={feed?.latest.sources ?? { all: 0, facebook: 0, lca: 0 }} onChange={(s) => change({ source: s })} />}
+              </div>
+            )}
             <div className="mt-6">
               {failed ? (
-                <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The news could not be loaded. Try again in a moment.</p>
+                <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">
+                  The news could not be loaded right now. Try again in a moment, or see our posts on{' '}
+                  <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">Facebook<span className="sr-only"> (opens in a new tab)</span></a>.
+                </p>
               ) : !ready ? (
                 <PageHold><LoadingList words="Loading the news…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
               ) : (
@@ -108,7 +120,12 @@ export function NewsFeedPage() {
                   next={next}
                   loadingMore={loadingMore}
                   onLoadMore={loadMore}
-                  empty="No stories match these filters."
+                  empty={filtered ? 'No stories match these filters.' : (
+                    <>
+                      No posts to show yet. Our latest are on{' '}
+                      <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">Facebook<span className="sr-only"> (opens in a new tab)</span></a>.
+                    </>
+                  )}
                 />
               )}
             </div>

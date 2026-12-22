@@ -15,6 +15,7 @@ import { MemberLookup } from '@/areas/membership/components/MemberLookup'
 import { GiveLine } from '@/areas/membership/components/GiveLine'
 import { TakesCareOfItself } from '@/areas/membership/components/TakesCareOfItself'
 import { TierCards } from '@/areas/membership/components/TierCards'
+import { FAMILY_MATH, PRICE_FOOTNOTE } from '@/areas/membership/components/tierCopy'
 import { WhatYouGet } from '@/areas/membership/components/WhatYouGet'
 import { WhatYourDuesDo } from '@/areas/membership/components/WhatYourDuesDo'
 import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
@@ -22,8 +23,9 @@ import { ACTION_SIZE } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES, pageTrail } from '@/lib/pageNames'
-import { TierChoice } from '@/pages/MembershipPage'
+import { pageTrail } from '@/lib/pageNames'
+import { TierChoice, TierChooser } from '@/pages/MembershipPage'
+import { FEATURES } from '@/lib/features'
 
 export function NewMembershipPage() {
   usePageMeta('membership')
@@ -61,7 +63,8 @@ export function NewMembershipPage() {
           </p>
         )}
         <div className="flex flex-wrap gap-3 pb-8 pt-5">
-          <Button asChild className={cn('bg-lca-gold text-brand-navy hover:bg-lca-gold/90', ACTION_SIZE)}>
+          {/* Outlined like the two beside it: the page's one gold button is the one that joins (the chooser's, or a member's checkout). */}
+          <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
             <a href="#tiers">See memberships</a>
           </Button>
           <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
@@ -78,14 +81,28 @@ export function NewMembershipPage() {
       <section id="tiers" aria-labelledby="tiers-heading" className="scroll-mt-20 bg-muted/30">
         <div className="mx-auto max-w-6xl px-6 py-10">
           <h2 id="tiers-heading" className="text-2xl font-bold text-ink">Pick by who it covers</h2>
-          <TierCards signedIn={Boolean(user)} />
-          <HouseholdOptimizer />
-          {user && (
+          {user ? (
             <div id="join-or-renew" className="mt-8 scroll-mt-20">
               <h3 className="text-xl font-bold text-ink">Join or renew</h3>
               <TierChoice member={member} />
             </div>
+          ) : FEATURES.membershipChooser ? (
+            // Four rows on a phone and four cards from 640 pixels, one gold button that names the choice and its price and opens
+            // the first question of the join form, and none of the cards has a button of its own (W23).
+            <TierChooser />
+          ) : (
+            <TierCards signedIn={false} />
           )}
+          {(user || FEATURES.membershipChooser) && (
+            <>
+              <p className="mt-4 text-sm text-muted-foreground">{FAMILY_MATH}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{PRICE_FOOTNOTE}</p>
+            </>
+          )}
+          {/* Set apart from the chooser and its notes, so the two questions open on their own, well below the last membership. */}
+          <div className="mt-8">
+            <HouseholdOptimizer />
+          </div>
         </div>
       </section>
 

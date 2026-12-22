@@ -3,7 +3,7 @@
 // updates its text, a post is taken off only when the fetch covered its time
 // and it did not come back, a post older than the window stays, a post an
 // admin hid stays hidden, a second run changes nothing, and with the switch
-// unset nothing is written. The Graph API is never called: the posts are given
+// unset nothing is written. A post with no words and a picture is headed "Photo post". The Graph API is never called: the posts are given
 // to the sync as already fetched, and the photo copy is a stand-in. Every post
 // here is made up.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -32,10 +32,10 @@ const rows = async () => (await env.DB.prepare(
 ).all<Record<string, string | null>>()).results ?? []
 
 describe('the sync', () => {
-  it('ships off, with nothing written', async () => {
-    expect(NEWS_MIRROR_ON).toBe(false)
-    expect(await syncFacebookPosts({ db: env.DB, posts: [post('1')], window: WINDOW, copyPhoto })).toEqual({ inserted: 0, updated: 0, removed: 0, restored: 0 })
-    expect(await rows()).toEqual([])
+  it('ships on, and writes with no override', async () => {
+    expect(NEWS_MIRROR_ON).toBe(true)
+    expect(await syncFacebookPosts({ db: env.DB, posts: [post('1')], window: WINDOW, copyPhoto })).toEqual({ inserted: 1, updated: 0, removed: 0, restored: 0 })
+    expect((await rows()).map((r) => r.slug)).toEqual(['fb-1'])
   })
 
   it('writes nothing with the switch unset, even given posts', async () => {
@@ -114,5 +114,7 @@ describe('the headline', () => {
     expect(mirroredTitle('No full stop at all here')).toBe('No full stop at all here')
     expect(mirroredTitle('x'.repeat(300)).length).toBeLessThanOrEqual(120)
     expect(mirroredTitle('   ')).toBe('Post from our Facebook page')
+    expect(mirroredTitle('   ', true)).toBe('Photo post')
+    expect(mirroredTitle('Words here.', true)).toBe('Words here.')
   })
 })

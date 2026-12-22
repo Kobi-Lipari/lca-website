@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { onRequestGet } from '../../functions/api/news'
 import { seedClub } from './factories'
-import { invoke, resetHarness } from './harness'
+import { flushWaitUntil, invoke, resetHarness } from './harness'
+import { MIRROR_MARKER } from '../../functions/utils/news/refresh'
 import { clearEvents, clearPosts, seedFinishedEvent, seedPost } from './helpers/news'
 
 // These read the posts as they show with the orgNews switch on; test/integration/org-news-off.test.ts reads the feed with it off.
@@ -171,5 +172,57 @@ describe('From the clubs', () => {
     const answer = await feed()
     expect(answer.clubs).toEqual([{ id: 'cn1', club_id: club, club_name: 'Sample Chess Club', club_color: '#1f4e79', title: 'Open house', news_date: '2026-10-05', excerpt: 'Come play.' }])
     expect(answer.news).toHaveLength(1)
+  })
+})
+
+describe('the Facebook mirror\'s refresh', () => {
+  const TOKENS = { FACEBOOK_PAGE_TOKEN: 'made-up-token', FACEBOOK_PAGE_ID: '12345' } as never
+  const graph = () => vi.fn(async (input: RequestInfo | URL) => String(input).startsWith('https://graph.facebook.com/')
+    ? new Response(JSON.stringify({ data: [{ id: '77', message: 'Made up. Open tonight at six.', created_time: '2026-12-18T15:00:00+0000', permalink_url: 'https://www.facebook.com/example/posts/77' }] }), { status: 200 })
+    : new Response('no', { status: 404 }))
+  beforeEach(async () => { await caches.default.delete(MIRROR_MARKER) })
+
+  it('starts after the answer is sent, so the answer is what the rows were before it, and the next answer has the post', async () => {
+    const get = graph()
+    vi.stubGlobal('fetch', get)
+    try {
+      const first = await invoke(onRequestGet, { path: '/api/news', env: TOKENS })
+      expect(((await first.json<Feed>()).latest.items)).toEqual([])
+      await flushWaitUntil()
+      expect(get).toHaveBeenCalledTimes(1)
+      const second = await feed()
+      expect(second.latest.items.map((i) => [i.slug, i.source, i.href, i.facebook_url])).toEqual([['fb-77', 'facebook', null, 'https://www.facebook.com/example/posts/77']])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('asks Facebook once in a while, not on every visit, and not at all with no token', async () => {
+    const get = graph()
+    vi.stubGlobal('fetch', get)
+    try {
+      await invoke(onRequestGet, { path: '/api/news', env: TOKENS })
+      await invoke(onRequestGet, { path: '/api/news', env: TOKENS })
+      await flushWaitUntil()
+      expect(get).toHaveBeenCalledTimes(1)
+      await caches.default.delete(MIRROR_MARKER)
+      get.mockClear()
+      await invoke(onRequestGet, { path: '/api/news', env: { FACEBOOK_PAGE_TOKEN: '', FACEBOOK_PAGE_ID: '' } as never })
+      await flushWaitUntil()
+      expect(get).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('answers all the same when Facebook cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    try {
+      const res = await invoke(onRequestGet, { path: '/api/news', env: TOKENS })
+      expect(res.status).toBe(200)
+      await flushWaitUntil()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

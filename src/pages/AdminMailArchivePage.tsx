@@ -527,11 +527,10 @@ export function AdminMailArchivePage() {
         <h1 className="text-2xl font-semibold text-ink">Mail archive</h1>
         {!message && (
           <>
-            <PageHelp id="mail-archive" fallback={(
-              <p className="text-sm text-muted-foreground">
-                Every message sent to an LCA address, kept so the history stays when volunteers change. You can read and download messages here. Only an LCA admin can remove one, and only with a reason. Each time you look, each download, each removal and each change to a forwarding address is written to Admin activity.
-              </p>
-            )} />
+            <p className="text-sm text-muted-foreground">
+              Every message sent to an LCA address, kept so the history stays when volunteers change. You can read and download messages here. Only an LCA admin can remove one, and only with a reason. Each time you look, each download, each removal and each change to a forwarding address is written to Admin activity.
+            </p>
+            <PageHelp id="mail-archive" moreOnly />
             <p className="text-sm"><Link to="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Back to Admin</Link></p>
           </>
         )}

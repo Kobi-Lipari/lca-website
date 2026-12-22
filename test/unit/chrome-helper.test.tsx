@@ -56,6 +56,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // mailOnePage and mailRequestsTab ship on; this file holds the pages and header as they are with them off.
       mailOnePage: false,
       mailRequestsTab: false,
+      // On since its switch-on; held off here as in every accessibility build but the Membership one (A11Y_UNLESS_NAMED in src/lib/features.ts), so Donate is the button the specs read it by.
+      newMembership: false,
       // On since decision 117; held off here, so the header and the footer are today's chrome.
       newNav: false,
       get newLook() {
