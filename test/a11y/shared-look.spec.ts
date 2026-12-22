@@ -5,7 +5,7 @@
 // pages they change most are read at 390 and 1280 pixels, light and dark:
 //
 // - axe finds nothing under the WCAG 2.0, 2.1 and 2.2 A and AA rules, colour contrast and target size among them
-// - the page header has no logo plate, the footer has the full logo at a size it can be read at, and the page does not scroll sideways
+// - the page header has no logo plate, and the page does not scroll sideways
 // - Suggest a club and Contact carry the "What happens next" panel, and Log in one h1 and no page header
 //
 // Reads only.
@@ -43,11 +43,7 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const route of PAGES) {
         await openDrawn(page, route, [page.locator('main h1')])
         await expect(page.locator('html[data-quiet-header][data-gold-action][data-loading-shapes]'), route).toHaveCount(1)
-        await expect(page.locator('[data-slot="page-seal"]'), `${route}: no logo plate`).toHaveCount(0)
-        const logo = page.locator('[data-slot="footer-logo"] img')
-        await expect(logo, `${route}: the footer's logo`).toHaveCount(1)
-        expect(await logo.evaluate((el) => el.getBoundingClientRect().width), `${route}: the footer's logo`).toBeGreaterThanOrEqual(88)
-        if (route === '/about') await expect(page.locator('main [data-slot="lca-logo-mat"] img')).toBeVisible()
+        await expect(page.locator('[data-slot="page-seal"], [data-slot="footer-logo"]'), `${route}: no logo plate`).toHaveCount(0)
         await expect(page.locator('main h1'), `${route}: one h1`).toHaveCount(1)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${route}: sideways scroll`).toBeLessThanOrEqual(0)
         if (route === '/clubs/suggest' || route === '/contact') await expect(page.locator('[data-slot="what-next"]')).toBeVisible()
