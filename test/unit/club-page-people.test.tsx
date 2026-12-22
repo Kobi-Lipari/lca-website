@@ -9,6 +9,7 @@
 // before any script (functions/utils/clubs/pageHtml.ts) writes the same list
 // in plain HTML, and the answer's contract holds each person strictly. Every
 // name and club here is made up.
+import './holdLookOff'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

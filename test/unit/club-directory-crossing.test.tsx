@@ -17,6 +17,7 @@
 // - the list with no map crosses without losing the focus in the field;
 // - the sheet starts at its low rest after a crossing.
 // Every club and name here is made up; the places are real towns.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

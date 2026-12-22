@@ -15,6 +15,7 @@
 //   the frame, with the focus on the first of them, on the provider's map
 //   and on the stand-in.
 // Every club and name here is made up; the towns are real.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

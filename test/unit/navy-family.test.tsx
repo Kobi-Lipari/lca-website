@@ -9,6 +9,7 @@
 // the full-colour logo over the navy columns, with one Appearance control;
 // and the Menu sheet in the same outfit, the sections as rows with Champions
 // after News, Donate and Contact under them and the affiliate line.
+import './holdLookOff'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

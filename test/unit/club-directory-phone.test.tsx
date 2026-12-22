@@ -18,6 +18,7 @@
 // - at every width, with a map or without, "Not here?" under the list: three
 //   tiles, two links to step 30's form and one sentence, naming no one.
 // Every club and name here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

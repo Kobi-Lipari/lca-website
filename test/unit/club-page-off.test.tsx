@@ -9,6 +9,7 @@
 // page from its one answer, and /clubs/suggest draws its own form (WS09's
 // thirtieth step; before it, a way to today's contact page). Each case sets the switches it reads through
 // the mocked FEATURES. Every name, address and club here is made up.
+import './holdLookOff'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

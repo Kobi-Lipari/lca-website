@@ -14,6 +14,7 @@
 // The page is drawn through the real client, with fetch stubbed, and the
 // switches set through the mocked FEATURES by each case. Every name,
 // address and club here is made up.
+import './holdLookOff'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

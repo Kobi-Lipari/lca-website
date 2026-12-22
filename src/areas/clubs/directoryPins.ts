@@ -49,6 +49,8 @@ export interface MapPin {
   lng: number
   /** The club states how it meets: a solid pin. Otherwise a hollow one. */
   listed: boolean
+  /** How the club meets, in its own words, for the site's own map's list of a town's clubs. */
+  statement?: string | null
 }
 
 /** Clubs that share a point or a town, drawn as one count circle until opened. */
@@ -76,7 +78,7 @@ export type MapMark =
 /** The pins for the clubs given, in their order: one for each club with a point. */
 export function pinsInOrder(clubs: readonly PinClub[]): MapPin[] {
   return clubs.flatMap((club) => (club.point
-    ? [{ id: club.id, name: club.name, town: (club.city ?? '').trim(), lat: club.point.latitude, lng: club.point.longitude, listed: (club.statement ?? '').trim() !== '' }]
+    ? [{ id: club.id, name: club.name, town: (club.city ?? '').trim(), lat: club.point.latitude, lng: club.point.longitude, listed: (club.statement ?? '').trim() !== '', statement: club.statement }]
     : []))
 }
 
@@ -601,6 +603,10 @@ export interface DirectoryMapProps {
   height?: number | string
   /** Where the map looks once the page knows a place (WS09 step 34), or null for the whole state. */
   focus?: MapFocus | null
+  /** All of Louisiana was pressed. With clubsOwnMap, the street map goes back to the site's own map of the state (ClubStateMap.tsx). */
+  onWhole?: () => void
+  /** With clubsOwnMap: says when the street map is drawn in the state map's place (true), and when it goes (false), so the page's key fits the map. */
+  onStreets?: (drawn: boolean) => void
 }
 
 /**

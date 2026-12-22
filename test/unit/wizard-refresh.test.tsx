@@ -21,6 +21,7 @@
 // the Workspace page. The real wizard and pages run through the real
 // client, with fetch stubbed, so every request they make is seen, and the
 // wizard's navigation is noted when it is called.
+import './holdLookOff'
 import { lazy, Suspense, useLayoutEffect, type ComponentType, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'

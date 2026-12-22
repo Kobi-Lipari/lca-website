@@ -11,6 +11,7 @@
 // - a joined circle opened stays open as the map zooms in, and closes into
 //   one circle again as the map zooms out, on both maps.
 // Every club and name here is made up; the towns are real.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

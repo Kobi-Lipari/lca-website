@@ -14,6 +14,7 @@
 // is kept in the browser's storage. The server is played by a stub of fetch
 // and the spam check's script by a stand-in on the window. Every name and
 // address is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

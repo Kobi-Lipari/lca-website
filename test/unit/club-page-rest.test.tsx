@@ -12,6 +12,7 @@
 // editor's preview, which draws none of it. Each case sets the switches it
 // reads through the mocked FEATURES. Every name, address and club here is
 // made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -14,6 +14,7 @@
 //   column beside the plate, right above the title.
 // - The two event heroes draw the same plate and trail with the switch on and
 //   their own back link with it off.
+import './holdLookOff'
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'

@@ -17,6 +17,7 @@
 //   with mailLists off asks nothing at all
 //
 // Every person, club and token here is made up.
+import './holdLookOff'
 import { useLayoutEffect, type ReactNode } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'

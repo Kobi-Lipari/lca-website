@@ -7,6 +7,7 @@
 // PAIRINGS PAGE: this describe block belongs to the pairings and My board
 // work. The standings, hall TV and print pages add their own describe blocks
 // below.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, fireEvent, render } from '@testing-library/react'

@@ -14,6 +14,7 @@
 // - the filters and a place together, and the address read on load;
 // - the plain-language rules over the new files.
 // Every club and name here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'

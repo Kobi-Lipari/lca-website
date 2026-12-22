@@ -5,6 +5,7 @@
 // placeholder, or when the page picks a club or a place. Until then the frame
 // holds its final size and offers one button. No outside call is made: the
 // script loader and the window's observer are stood in for here.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

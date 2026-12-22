@@ -10,6 +10,7 @@
 // from the fuller club's answer with every block of this step. The patterns
 // are put together here from parts, so this file holds none of what it
 // looks for.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'

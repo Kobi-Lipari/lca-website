@@ -15,6 +15,7 @@
 // Escape and Close shut it and the focus goes back to the invitation;
 // nothing is kept in the browser's storage. The server is played by a stub
 // of fetch. Every name and address is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

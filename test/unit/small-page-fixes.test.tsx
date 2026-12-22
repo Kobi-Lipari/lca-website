@@ -10,6 +10,7 @@
 // - the reigning champion's card holds the photo at its left edge and the number and years of titles, and says when the
 //   next championship is only where a date is listed.
 // Every name, club and address here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, render, screen, within } from '@testing-library/react'

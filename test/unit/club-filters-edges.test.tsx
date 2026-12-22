@@ -12,6 +12,7 @@
 //   on; a typed name is kept through a filter;
 // - the address is read forgivingly and written in one order.
 // Every club and name here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

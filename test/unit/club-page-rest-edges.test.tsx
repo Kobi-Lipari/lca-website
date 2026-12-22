@@ -10,6 +10,7 @@
 // first; and the page's blocks with every switch off, whatever clubKeepers
 // holds. Each case sets the switches it reads through the mocked FEATURES.
 // Every name, address and club here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

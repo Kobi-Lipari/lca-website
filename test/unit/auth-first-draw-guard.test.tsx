@@ -19,6 +19,7 @@
 //
 // Each page is stood in for by its name; the pages themselves are not what
 // is held here. Every person, club and event here is made up.
+import './holdLookOff'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useLayoutEffect, type ReactNode } from 'react'

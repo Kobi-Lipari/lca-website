@@ -42,6 +42,26 @@ function linksOf(about: About): ClubLink[] {
   return links
 }
 
+/** The club's links as a list, each in a new tab; plain words in the preview. The club profile's facts card draws them too. */
+export function ClubLinks({ about, compact = false }: { about: About; compact?: boolean }) {
+  return (
+    <ul>
+      {linksOf(about).map((link) => (
+        <li key={link.href}>
+          {compact ? (
+            <span className="font-semibold">{link.words}</span>
+          ) : (
+            <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.words} (opens in a new tab)`} className={cn(WORD_LINK, 'break-all')}>
+              {link.words}
+              <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** A box beside the club's words: its label and what the club wrote. It may shrink below its longest word, which then breaks. */
 function Fact({ label, compact, children }: { label: string; compact: boolean; children: ReactNode }) {
   return (
@@ -89,20 +109,7 @@ export function ClubAbout({
   if (links.length > 0) {
     facts.push(
       <Fact key="online" label={ABOUT_LABELS.online} compact={compact}>
-        <ul>
-          {links.map((link) => (
-            <li key={link.href}>
-              {compact ? (
-                <span className="font-semibold">{link.words}</span>
-              ) : (
-                <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.words} (opens in a new tab)`} className={cn(WORD_LINK, 'break-all')}>
-                  {link.words}
-                  <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
+        <ClubLinks about={about} compact={compact} />
       </Fact>,
     )
   }

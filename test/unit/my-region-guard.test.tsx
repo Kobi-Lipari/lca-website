@@ -7,6 +7,7 @@
 // account is a guest, the holder of an officer's seat is not, an LCA admin
 // is, and a person who must set up a second factor goes there first. A route
 // that does not set requireSeat reads no seat. Every name here is made up.
+import './holdLookOff'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'

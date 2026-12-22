@@ -6,6 +6,7 @@
 // whose button row differs for an open LCA event, one not yet open and a
 // partner listing. Every state is in the address, so each case reads it back.
 // No request leaves the test. Every name, city and organizer here is made up.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

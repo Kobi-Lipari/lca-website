@@ -21,6 +21,7 @@
 //   page holds no date, no Tonight, no Checked month and no weekly claim.
 //
 // Every club and name here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -34,6 +34,7 @@
 //   way. With newLook off it holds nothing, since none of the file's rules
 //   apply, and the scope still asks for the file.
 // - Nothing warns in the console.
+import './holdLookOff'
 import { createHash } from 'node:crypto'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import type { ComponentType, ReactElement } from 'react'

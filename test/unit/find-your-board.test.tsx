@@ -4,6 +4,7 @@
 // highlight the matching row with nothing written beside the box; a signed-in
 // player paired in the current round gets "Your game" pinned; a viewer signed
 // out, not entered or not paired gets Find your board first on phones.
+import './holdLookOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -3,6 +3,7 @@
 // The Clubs maps on the provider's map, with its script stood in for: while the site is in dark mode the map is made in
 // the dark style, and a change of Appearance while the page is open styles the same map again rather than making a new
 // one. Covers a club's own map and the directory's. No request leaves the test; every club here is made up.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

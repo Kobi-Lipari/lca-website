@@ -45,6 +45,12 @@ export const NO_MAP = 'There is no map on this page. Every club is in the list b
 /** The map's one caption line: what its marks mean, in words. A circle holds clubs of one town or, since decision 18, clubs whose marks would touch. */
 export const MAP_KEY = 'Solid pin: meeting times listed · Hollow pin: not listed yet · Circle: clubs close together'
 
+/** The same line with clubsOwnMap, whose pins are numbered. */
+export const OWN_MAP_KEY = 'Each number is how many clubs are in that town. Press one to see them.'
+
+/** With clubsOwnMap: the button that opens the street map of what is in view. */
+export const STREET_MAP = 'Street map'
+
 /** The button that brings the map back to the whole state. */
 export const WHOLE_STATE = 'All of Louisiana'
 

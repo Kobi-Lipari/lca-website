@@ -11,6 +11,7 @@ import { useNarrowScreen } from '@/areas/clubs/narrowScreen'
 import { PageHero } from '@/components/PageHero'
 import { LOADING_BLOCK, LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
+import { FEATURES } from '@/lib/features'
 import { pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 
@@ -22,7 +23,7 @@ const FRAME = 'mx-auto max-w-[1480px] px-4 py-6 sm:px-6'
 export function DirectoryLoading({ words, button, failed = false }: { words: string; button?: React.ReactNode; failed?: boolean }) {
   const narrow = useNarrowScreen()
   // The directory's own rule: the phone layout (the small header) and the map's place come only where there is a map.
-  const hasMap = mapSource() !== null
+  const hasMap = FEATURES.clubsOwnMap || mapSource() !== null
   const phone = narrow && hasMap
   const status = (
     <div role="status" className="flex min-h-11 flex-wrap items-center gap-3 text-sm text-ink">

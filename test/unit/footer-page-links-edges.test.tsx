@@ -21,6 +21,7 @@
 //   a new arrival at #map after leaving it; the page's one id="map"; and,
 //   byte for byte, the page with the chrome on the same as with it off but
 //   for that id.
+import './holdLookOff'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
