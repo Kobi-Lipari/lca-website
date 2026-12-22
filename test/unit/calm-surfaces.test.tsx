@@ -1,4 +1,4 @@
-// test/unit/calm-surfaces.test.ts
+// test/unit/calm-surfaces.test.tsx
 //
 // Calmer surfaces (look and feel review change 3): off in the code, the attribute on <html> written only with the switch
 // and the new look both on, every rule of src/styles/calmSurfaces.css under that attribute, and the colours it draws

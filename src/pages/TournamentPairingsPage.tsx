@@ -20,6 +20,9 @@ import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime } from '@/lib/format'
 import { LivePairingsPage } from '@/areas/live/pages/LivePairingsPage'
+import { Scoreboard } from '@/areas/live/components/Scoreboard'
+import { LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
+import { PageHero } from '@/components/PageHero'
 import { useSiteEventSetting } from '@/lib/siteSettings'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -179,6 +182,17 @@ function TodaysPairingsPage() {
       .finally(() => setLoading(false))
   }, [id])
 
+  if (loading && FEATURES.scoreboard) return (
+    <div aria-busy="true">
+      <PageHero title="Pairings" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: 'Pairings and standings' }]} />
+      <p role="status" data-loading-line="" className="sr-only">Loading pairings…</p>
+      <div aria-hidden="true" className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <LoadingBar />
+        <LoadingRows count={6} rowClass="h-14" />
+      </div>
+    </div>
+  )
+
   if (loading) return (
     <div className="mx-auto max-w-4xl px-6 py-12">
       <p className="text-muted-foreground">Loading pairings…</p>
@@ -242,6 +256,17 @@ function TodaysPairingsPage() {
         </Button>
       </div>
     </div>
+  )
+
+  // The scoreboard (switch scoreboard) draws the same answer: find your board or your place first, then the full tables.
+  if (FEATURES.scoreboard) return (
+    <>
+      <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
+      <Scoreboard
+        tournament={tournament} pairings={pairings} standings={standings}
+        prizeWinners={(sec) => <PrizeWinners prizes={prizes} standings={standings} sectionName={sec} />}
+      />
+    </>
   )
 
   return (
