@@ -9,7 +9,7 @@ export function DayTimeline() {
   return (
     <div>
       <p className="mb-3 text-sm text-ink-muted">
-        <span className="mr-2 rounded-sm bg-gold-tile px-2 py-0.5 text-xs font-bold text-ink">Sample</span>
+        <span className="mr-2 rounded-sm bg-(--gold-tile) px-2 py-0.5 text-xs font-bold text-ink">Sample</span>
         Times are a sample day. An event's own times are on its page. A "~" means the round starts when the one before it ends.
       </p>
       <ol className="space-y-3">

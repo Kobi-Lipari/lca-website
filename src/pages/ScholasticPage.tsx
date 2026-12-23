@@ -224,13 +224,14 @@ function ScholasticPageToday() {
 /**
  * The Scholastic page. With newScholastic off it is today's page; with it on
  * it is the one page for parents. The Bright Scholastic look wraps it when
- * themeScholastic and newLook are on too, and the page waits (three seconds
+ * themeScholastic and newLook are on too (without it the page opens on the
+ * site's own page header), and the page waits (three seconds
  * at most) for the look's stylesheet and faces before it first paints.
  */
 export function ScholasticPage() {
   if (!FEATURES.newScholastic) return <ScholasticPageToday />
   const look = FEATURES.themeScholastic && FEATURES.newLook
-  if (!look) return <ScholasticParents afterBring={<ScholasticKitLine />} />
+  if (!look) return <ScholasticParents siteHeader afterBring={<ScholasticKitLine />} />
   return (
     <ThemeScope scope="scholastic" layout="box" data-layout="scholastic" className="bg-ground text-ink">
       <Suspense fallback={<div className="min-h-screen" />}>
