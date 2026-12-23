@@ -3,7 +3,7 @@
 // The five page headers with a hall photo behind them (pageHeaderPhotos, on): Scholastic, Membership, Become a sponsor, About LCA and
 // State champions, at 320 to 1920 pixels wide, light and dark, measured in the browser:
 //
-// - the header is drawn with its photo (a lazy image with its size written, decoration, hidden from a screen reader) and a shade, and is
+// - the header is drawn with its photo (an image loaded first, with its size written, decoration, hidden from a screen reader) and a shade, and is
 //   exactly as tall as it is with those layers taken away, so the photo adds no height
 // - every line of words in it (breadcrumb, mark, title, subtitle, facts) reaches 4.5 to 1 against the pixels behind it: the header is drawn
 //   with its words made clear, and the brightest pixel behind each line of words, with the line's own colour and opacity over it, is read
@@ -48,7 +48,7 @@ for (const scheme of ['light', 'dark'] as const) {
         const photo = page.locator(`${HERO}[data-photo-page="${p.page}"]`)
         await expect(photo, `${at}: the photo layer`).toHaveCount(1)
         const img = photo.locator('img')
-        await expect(img).toHaveAttribute('loading', 'lazy')
+        await expect(img).toHaveAttribute('loading', 'eager')
         await expect(img).toHaveAttribute('alt', '')
         await expect(photo).toHaveAttribute('aria-hidden', 'true')
         await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { message: `${at}: the photo loads`, timeout: 15_000 }).toBe(true)
