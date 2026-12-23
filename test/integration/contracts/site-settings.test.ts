@@ -109,12 +109,13 @@ describe('who may read and change the settings', () => {
 
 describe('GET /api/admin/site-settings', () => {
   it('shows all nine settings at the values the site runs with today, nobody having changed one', async () => {
+    flags.cardOn = true
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
     expect(body.settings.map((s) => s.name)).toEqual([...SETTING_NAMES])
     const values = Object.fromEntries(body.settings.map((s) => [s.name, s.value]))
     expect(values).toEqual({
-      emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'off',
+      emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'all',
       live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off',
     })
     for (const s of body.settings) {
@@ -125,7 +126,7 @@ describe('GET /api/admin/site-settings', () => {
     expect(await storedRows()).toBe(0)
   })
 
-  it('shows the live pages and the event-day card locked, with the reason', async () => {
+  it('shows the live pages locked, and the event-day card while its build switch is off, with the reason', async () => {
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
     const live = body.settings.find((s) => s.name === 'live')!
@@ -227,10 +228,11 @@ describe('PATCH /api/admin/site-settings', () => {
 
 describe('GET /api/site-settings', () => {
   it('answers what the pages need, as the site runs today', async () => {
+    flags.cardOn = true
     const body = await expectContract(await invoke(publicGet, {}), PUBLIC_RESPONSE)
     expect(body).toEqual({
       repEvents: false, memberImport: true, feedStaleNote: true, instagram: false, tournamentResults: false,
-      eventDayCard: { value: 'off', events: [] }, live: { value: 'off', events: [] },
+      eventDayCard: { value: 'all', events: [] }, live: { value: 'off', events: [] },
       // With governanceTidy on, no next annual meeting set: null (test/integration/contracts/next-meeting.test.ts holds the rest).
       nextMeeting: null,
     })

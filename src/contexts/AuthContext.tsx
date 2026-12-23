@@ -18,6 +18,7 @@ import { getMe, syncMember as apiSyncMember, type ApiDirectedTournament, type Ap
 import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governance/api'
 import { type ApiRegistration } from '@/areas/registration/api'
 import { isViewOnlyAdmin, resolveRole, type MemberRole } from '@/areas/admin/roles'
+import { keepEventDay } from '@/areas/eventday/keptEventDay'
 import { clearKeptCard } from '@/areas/membership/useMyCard'
 import { afterSettled, knownSignedOut, loadAuthClient, whenClientCreated } from '@/lib/authClient'
 import { FEATURES } from '@/lib/features'
@@ -538,6 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
     clearKeptCard()
+    keepEventDay(null)
     setImpersonating(null)
     setSession(null)
     setUser(null)

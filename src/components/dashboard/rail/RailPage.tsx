@@ -11,7 +11,8 @@
 // as `roles`) and Account. ?view=classic still draws the tabs page. On a phone (step 6) the same items are a bar of
 // tabs (Me) and a More sheet (the role groups, then Account).
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Check, IdCard } from 'lucide-react'
 
 import type { ApiMember } from '@/areas/membership/api'
 import type { ApiRegistration } from '@/areas/registration/api'
@@ -30,6 +31,7 @@ import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { RAIL_ITEM_LABELS, railCounts, railGroups, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { dayWords } from '@/components/dashboard/rail/railWords'
 import { dayOf, owesPayment, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { useSiteEventSetting } from '@/lib/siteSettings'
 
 export interface RailPageProps {
   readonly person: RailPerson
@@ -116,6 +118,10 @@ export function RailPage(props: RailPageProps) {
   const rows = todoRows(facts, now)
 
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
+  // The way to /dashboard/card (eventDayCard, and Admin's Site settings): the first control under the title, for anyone
+  // who holds or has held an LCA membership. The page itself reads the same setting.
+  const cardOn = useSiteEventSetting('eventDayCard', null)
+  const showCard = cardOn && !!member && member.membership_status !== 'none'
 
   let panel: ReactNode = null
   if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />{tools && <div className="mt-8">{tools}</div>}</>
@@ -142,11 +148,24 @@ export function RailPage(props: RailPageProps) {
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
-        meta={through ? (
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/40 px-3 py-1 text-sm font-medium text-white">
-            <Check className="size-4" aria-hidden="true" />
-            LCA member through {dayWords(through)}
-          </p>
+        meta={through || showCard ? (
+          <>
+            {through && (
+              <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full border border-white/40 px-3 py-1 text-sm font-medium text-white sm:self-center">
+                <Check className="size-4" aria-hidden="true" />
+                LCA member through {dayWords(through)}
+              </p>
+            )}
+            {showCard && (
+              <Link
+                to="/dashboard/card"
+                className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/70 px-4 text-base font-semibold text-white hover:border-white sm:mt-3 sm:min-h-11 sm:w-auto sm:text-sm"
+              >
+                <IdCard className="size-5" aria-hidden="true" />
+                Show my card
+              </Link>
+            )}
+          </>
         ) : undefined}
       />
       <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-6 py-10'}>

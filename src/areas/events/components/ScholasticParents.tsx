@@ -1,10 +1,13 @@
 // src/areas/events/components/ScholasticParents.tsx
 //
-// The Scholastic page for parents (Schol-Final): one page, seven jump links in
-// page order, no hero, no doors and no audience switch. It reads today's
+// The Scholastic page for parents (Schol-Final): one page, its jump links in
+// page order, no doors and no audience switch. It reads today's
 // clearinghouse feed for the upcoming events and the champions list for the
 // honor roll, and sends Ask a person through the board contact. The look
-// (Bright Scholastic) is put on by the page that draws this, never here.
+// (Bright Scholastic) is put on by the page that draws this, never here; in
+// that look the page opens on its own large title, and in the site's own look
+// (siteHeader) on the header every other page has, with the Scholastic photo.
+
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
@@ -12,9 +15,10 @@ import { ExternalLink } from 'lucide-react'
 import { GlossaryLink } from '@/areas/glossary'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
+import { PageHero } from '@/components/PageHero'
 import { StatusBadge } from '@/components/StatusBadge'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES } from '@/lib/pageNames'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { submitContact } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { GOLD_BUTTON } from '@/lib/brand'
@@ -41,6 +45,9 @@ const JUMPS = [
   ['honor-roll', 'Honor roll'],
   ['ask', 'Ask a person'],
 ] as const
+
+/** The jump links the page draws: the season block, and its link, wait for seasonSchedule, so a parent is never sent to a schedule that is not there yet. */
+const jumps = () => JUMPS.filter(([id]) => id !== 'season' || FEATURES.seasonSchedule)
 
 const SEASON = '2026 to 2027'
 
@@ -176,8 +183,10 @@ function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; load
   )
 }
 
-/** `afterBring` is drawn under the packing list: the page puts the notation kit's line there. */
-export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {}) {
+const FOR_PARENTS = 'For parents of players in kindergarten through grade 12'
+
+/** `afterBring` is drawn under the packing list: the page puts the notation kit's line there. `siteHeader` opens the page on the site's own page header. */
+export function ScholasticParents({ afterBring, siteHeader = false }: { afterBring?: ReactNode; siteHeader?: boolean } = {}) {
   usePageMeta('scholastic')
   const [events, setEvents] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
@@ -192,21 +201,28 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
   }, [])
 
   const card = 'rounded-2xl border border-hairline bg-surface p-5'
+  const jumpNav = (
+    <nav aria-label="On this page" className={siteHeader ? 'pt-6' : 'mt-5'}>
+      <ul className="flex flex-wrap gap-2">
+        {jumps().map(([id, label]) => (
+          <li key={id}>
+            <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-field bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2">{label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
   return (
-    <div data-page="scholastic" className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
-      <header className="pt-10 pb-2">
-        <h1 className="text-5xl font-extrabold text-ink">{PAGES.scholastic.name}</h1>
-        <p className="mt-2 text-xl text-ink-muted">For parents of players in kindergarten through grade 12</p>
-        <nav aria-label="On this page" className="mt-5">
-          <ul className="flex flex-wrap gap-2">
-            {JUMPS.map(([id, label]) => (
-              <li key={id}>
-                <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-field bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2">{label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
+    <div data-page="scholastic">
+      {siteHeader && <PageHero photo="scholastic" title={PAGES.scholastic.name} trail={pageTrail('scholastic')} subtitle={FOR_PARENTS} />}
+      <div className={cn('mx-auto pb-16', siteHeader ? 'max-w-6xl px-6' : 'max-w-5xl px-4 sm:px-6')}>
+      {siteHeader ? jumpNav : (
+        <header className="pt-10 pb-2">
+          <h1 className="text-5xl font-extrabold text-ink">{PAGES.scholastic.name}</h1>
+          <p className="mt-2 text-xl text-ink-muted">{FOR_PARENTS}</p>
+          {jumpNav}
+        </header>
+      )}
 
       <Section id="first-tournament" title="Your child's first tournament">
         <div className="space-y-8">
@@ -284,9 +300,11 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
         <UpcomingEvents events={events} loading={loading} />
       </Section>
 
-      <Section id="season" title="This season's schedule">
-        <SeasonSchedule season={SEASON} />
-      </Section>
+      {FEATURES.seasonSchedule && (
+        <Section id="season" title="This season's schedule">
+          <SeasonSchedule season={SEASON} />
+        </Section>
+      )}
 
       <Section id="clubs" title="Clubs near you">
         <div className={card}>
@@ -333,6 +351,7 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
       <Section id="ask" title="Still unsure? Ask a person">
         <AskAPerson send={submitContact} />
       </Section>
+      </div>
     </div>
   )
 }

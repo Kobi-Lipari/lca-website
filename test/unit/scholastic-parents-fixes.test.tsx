@@ -80,12 +80,12 @@ describe('Get involved and Scholastic programs are on the new page', () => {
     await waitFor(() => expect(screen.queryByText('Loading events')).toBeNull())
   })
 
-  it('puts both near the end: after the honor roll, before Ask a person, and adds no seventh jump link', async () => {
+  it('puts both near the end: after the honor roll, before Ask a person, and adds no jump link', async () => {
     screenIs(false)
     draw()
     const order = ['honor-roll', 'programs', 'get-involved', 'ask'].map((id) => document.getElementById(id)!)
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')).toHaveLength(7)
+    expect(within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')).toHaveLength(6)
     await waitFor(() => expect(screen.queryByText('Loading events')).toBeNull())
   })
 })

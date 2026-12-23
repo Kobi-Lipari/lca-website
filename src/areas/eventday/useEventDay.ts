@@ -11,13 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EventModeResponse } from '@domain/contracts/eventMode'
 import { getEventMode } from './eventDayApi'
-
-const KEPT_KEY = 'lca.eventDay.kept'
-
-interface Kept {
-  readonly at: number
-  readonly data: EventModeResponse
-}
+import { keepEventDay, readKeptEventDay, type KeptEventDay } from './keptEventDay'
 
 export type EventDayState =
   | { kind: 'loading' }
@@ -26,28 +20,10 @@ export type EventDayState =
   | { kind: 'ready'; data: EventModeResponse; /** When the answer on screen was read; later than "now" never. */ asOf: number; /** True while the last ask failed and the answer is the earlier one. */ stale: boolean }
   | { kind: 'failed' }
 
-function readKept(): Kept | null {
-  try {
-    const parsed = JSON.parse(window.sessionStorage.getItem(KEPT_KEY) ?? 'null') as Kept | null
-    return parsed && typeof parsed.at === 'number' && parsed.data && Array.isArray(parsed.data.items) ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-function keep(kept: Kept | null): void {
-  try {
-    if (kept) window.sessionStorage.setItem(KEPT_KEY, JSON.stringify(kept))
-    else window.sessionStorage.removeItem(KEPT_KEY)
-  } catch {
-    // Storage refused: the card simply has no earlier answer to fall back on.
-  }
-}
-
 export function useEventDay(enabled: boolean): { state: EventDayState; refresh: () => void } {
   const [state, setState] = useState<EventDayState>({ kind: 'loading' })
   const etag = useRef<string | null>(null)
-  const last = useRef<Kept | null>(null)
+  const last = useRef<KeptEventDay | null>(null)
   const pollMs = useRef(300_000)
   const timer = useRef<number | null>(null)
   const ask = useRef<() => void>(() => {})
@@ -63,22 +39,22 @@ export function useEventDay(enabled: boolean): { state: EventDayState; refresh: 
       if (answer.kind === 'none') {
         etag.current = null
         last.current = null
-        keep(null)
+        keepEventDay(null)
         setState({ kind: 'none' })
       } else if (answer.kind === 'items') {
         etag.current = answer.etag
         pollMs.current = answer.data.pollSeconds * 1000
         last.current = { at: Date.now(), data: answer.data }
-        keep(last.current)
+        keepEventDay(last.current)
         setState({ kind: 'ready', data: answer.data, asOf: last.current.at, stale: false })
       } else if (last.current) {
         // 304: nothing changed, and the answer is as fresh as this ask.
         last.current = { at: Date.now(), data: last.current.data }
-        keep(last.current)
+        keepEventDay(last.current)
         setState({ kind: 'ready', data: last.current.data, asOf: last.current.at, stale: false })
       }
     } catch {
-      const earlier = last.current ?? readKept()
+      const earlier = last.current ?? readKeptEventDay()
       if (earlier) {
         last.current = earlier
         setState({ kind: 'ready', data: earlier.data, asOf: earlier.at, stale: true })

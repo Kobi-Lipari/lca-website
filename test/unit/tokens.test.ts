@@ -477,6 +477,8 @@ describe('a printed page takes the light look (step 24)', () => {
       [':root[data-look="new"].dark [data-theme="live"]'],
       // Scholastic follows the Light, Dark or Automatic choice in dark mode (cream stays on paper).
       [':root[data-look="new"].dark [data-theme="scholastic"]'],
+      // The Scholastic page's grade band colours outside that look, in dark mode.
+      [':root[data-look="new"].dark [data-page="scholastic"]:not([data-theme] *)'],
       [':root[data-look="new"].dark [data-theme="heritage"]'],
       // Heritage's controls in dark mode take the page's tokens again (step 31, AC13), the muted pill found by its two classes.
       ['button', 'status-badge', 'status-dot', 'filter-chip', 'date-block'].map((slot) => `:root[data-look="new"].dark [data-theme="heritage"] [data-slot="${slot}"]`)
