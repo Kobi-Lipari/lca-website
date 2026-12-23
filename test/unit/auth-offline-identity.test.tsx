@@ -116,8 +116,11 @@ describe('the real sign-in library, with no signal and an expired session', () =
   it('is signed out for real by a sign-out with no signal: stored session and kept profile gone, nothing scary, the outbox untouched', async () => {
     await openOffline(false)
     await letLibraryFinish()
+    // The event-day card's last answer names this person's children: it goes too.
+    sessionStorage.setItem('lca.eventDay.kept', JSON.stringify({ at: Date.now(), data: { items: [], pollSeconds: 300 } }))
     await act(async () => { screen.getByRole('button', { name: 'Sign out' }).click() })
     await letLibraryFinish()
+    expect(sessionStorage.getItem('lca.eventDay.kept')).toBeNull()
     expect(screen.getByTestId('who').textContent).toBe('no user')
     expect(screen.getByTestId('member').textContent).toBe('no member')
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
