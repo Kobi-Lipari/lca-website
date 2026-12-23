@@ -131,7 +131,8 @@ describe('the Board page photo box', () => {
     seatList = boardSeats([], null)
     draw(true)
     await settled()
-    await waitFor(() => expect(seatsAsked()).toHaveLength(1))
+    // The photo box asks for the seat list, and so does the reminder about the holder's entry.
+    await waitFor(() => expect(seatsAsked()).toHaveLength(2))
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('heading', { name: HEADING })).toBeNull()
   })

@@ -15,7 +15,7 @@
 // Every
 // name here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { onRequestDelete as mineDelete, onRequestPost as minePost, BOARD_PHOTO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
 import { onRequestDelete as adminDelete, onRequestPost as adminPost } from '../../../functions/api/admin/officer-photo'

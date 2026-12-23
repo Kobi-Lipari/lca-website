@@ -99,18 +99,18 @@ const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includ
 const NEW_TESTS: Record<string, number> = {
   'test/integration/contracts/board-my-photo.test.ts': 18,
   'test/unit/board-photo-card.test.tsx': 11,
-  'test/unit/board-photos-switch.test.ts': 4,
 }
-/** A new test's cases today, where later work has added to it: moved by the Board page bios (boardBios), four cases for the bio box beside the photo card. */
+/** A test's cases today, where later work has moved them: the Board page bios added four for the bio box beside the photo card, and the two Board page switches leaving took their off cases out. */
 const GROWN: Record<string, number> = {
-  'test/unit/board-photo-card.test.tsx': 15,
+  'test/integration/contracts/board-my-photo.test.ts': 16,
+  'test/unit/board-photo-card.test.tsx': 13,
 }
 /** The tests this change changes in place, with their written cases, which it neither adds to nor takes from. */
 const CHANGED_TESTS: Record<string, number> = {
   'test/integration/officer-photos.test.ts': 2,
   'test/unit/features.test.ts': 2,
 }
-const NEW_PRODUCT = ['domain/contracts/board.ts', 'functions/utils/admin/officerPhoto.ts', 'functions/utils/boardPhotos.ts', 'src/areas/governance/components/BoardPhotoCard.tsx']
+const NEW_PRODUCT = ['domain/contracts/board.ts', 'functions/utils/admin/officerPhoto.ts', 'src/areas/governance/components/BoardPhotoCard.tsx']
 const CHANGED_PRODUCT = [
   'domain/contracts/index.ts', 'domain/contracts/registry.ts', 'functions/api/admin/officer-photo.ts', 'functions/api/board/my-seats.ts', 'functions/api/officer-photos/[key].ts',
   'functions/utils/admin/audit.ts', 'src/areas/admin/components/AuditLogPanel.tsx', 'src/areas/governance/api.ts', 'src/lib/features.ts', 'src/pages/DashboardPage.tsx',

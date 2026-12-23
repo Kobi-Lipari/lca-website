@@ -271,7 +271,7 @@ describe('the Board page entry note and the focus', () => {
     await rail()
     const note = await screen.findByText(/You hold a seat on the LCA Board/)
     fireEvent.click(note.querySelector('a') as HTMLAnchorElement)
-    const heading = await screen.findByRole('heading', { level: 2, name: 'Board inbox' })
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Board page entry' })
     await waitFor(() => expect(document.activeElement).toBe(heading))
   })
 
