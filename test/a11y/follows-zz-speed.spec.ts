@@ -20,7 +20,7 @@ test('speed', async ({ browser }, info) => {
           new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__m.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
           new MutationObserver(() => {
             if (!w.__m.root && document.querySelector('#root > *')) w.__m.root = performance.now()
-            if (!w.__m.join && document.querySelector('a[href="/membership"]')) w.__m.join = performance.now()
+            if (!w.__m.join && [...document.querySelectorAll('a[href="/membership"]')].some((a) => a.closest('header') && a.textContent?.trim() === 'Join LCA')) w.__m.join = performance.now()
           }).observe(document, { childList: true, subtree: true })
         }, mode === 'on')
         const cdp = await context.newCDPSession(page)
@@ -35,7 +35,7 @@ test('speed', async ({ browser }, info) => {
           const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
           const lib = files.find((f) => /\/supabase-[^/]+\.js/.test(f.name))
           const before = files.filter((f) => f.responseEnd <= m.lcp)
-          return { fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, lcp: m.lcp, root: m.root, signedOutHeader: m.join, load: nav.loadEventEnd, libraryAsked: lib?.startTime ?? -1, libraryKB: (lib?.transferSize ?? 0) / 1000, kbBeforeLcp: before.reduce((a, f) => a + f.transferSize, 0) / 1000 }
+          return { fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, lcp: m.lcp, root: m.root, joinButton: m.join, load: nav.loadEventEnd, libraryAsked: lib?.startTime ?? -1, libraryKB: (lib?.transferSize ?? 0) / 1000, kbBeforeLcp: before.reduce((a, f) => a + f.transferSize, 0) / 1000 }
         }))
         await context.close()
       }
