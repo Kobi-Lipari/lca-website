@@ -123,7 +123,30 @@ export const controlRoomRunResponseSchema = z.strictObject({
   detail: z.string().min(1),
 })
 
+/** A change set to happen later. No person is named. */
+export const scheduledChangeSchema = z.strictObject({
+  name: z.string().min(1),
+  label: z.string().min(1),
+  /** The value it takes, in words: "On", "Off" or "All events". */
+  to: z.string().min(1),
+  /** When, as the database stores a time (UTC). */
+  at: storedTimestampSchema,
+  /** When, in Central time, in words. */
+  when: z.string().min(1),
+})
+
+/** A setting a change can be scheduled for, with the values it can take. */
+export const schedulableSchema = z.strictObject({
+  name: z.string().min(1),
+  label: z.string().min(1),
+  values: z.array(z.strictObject({ value: z.string().min(1), words: z.string().min(1) })),
+})
+
 export const controlRoomControlsSchema = z.strictObject({
+  /** The changes set to happen later that still wait; empty until that is on this site (scheduledChanges). */
+  scheduled: z.array(scheduledChangeSchema),
+  /** What a change can be scheduled for; empty until that is on this site. */
+  schedulable: z.array(schedulableSchema),
   /** The jobs that can be run by hand; empty until that is on this site (jobRuns). */
   jobs: z.array(runnableJobSchema),
   /** Who holds admin, for an LCA admin; null for a role that looks only. */
@@ -150,6 +173,8 @@ export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
 export type AdminHolderShape = z.infer<typeof adminHolderSchema>
 export type ControlPauseShape = z.infer<typeof controlPauseSchema>
 export type ControlRoomControls = z.infer<typeof controlRoomControlsSchema>
+export type ScheduledChangeShape = z.infer<typeof scheduledChangeSchema>
+export type SchedulableShape = z.infer<typeof schedulableSchema>
 export type RunnableJobShape = z.infer<typeof runnableJobSchema>
 export type ControlRoomRunResponse = z.infer<typeof controlRoomRunResponseSchema>
 export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

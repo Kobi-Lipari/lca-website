@@ -55,6 +55,11 @@ export function pausedLines(controls: ControlRoomResponse['controls']): SummaryL
     .map((p) => ({ key: `pause:${p.name}`, title: p.label.replace(/^Pause /, '').replace(/^./, (c) => c.toUpperCase()), note: p.help, since: p.changedAt, tone: 'warn', tab: 'controls', target: pauseTarget(p.name) }))
 }
 
+/** The changes set to happen later, soonest first. */
+export function comingUpLines(controls: ControlRoomResponse['controls']): SummaryLine[] {
+  return controls.scheduled.map((c) => ({ key: `schedule:${c.name}`, title: `${c.label}: ${c.to}`, note: `${c.when}, Central time`, since: null, tone: 'plain', tab: 'controls', target: `control-schedule-${c.name}` }))
+}
+
 /** The wellness numbers worth a look: only those that are not zero. */
 export function worthALookLines(wellness: ControlRoomResponse['wellness']): SummaryLine[] {
   const out: SummaryLine[] = []

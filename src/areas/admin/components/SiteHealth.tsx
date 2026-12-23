@@ -12,8 +12,9 @@ import { Link } from 'react-router-dom'
 import { adminGetControlRoom } from '@/areas/admin/api'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { ControlJobs } from '@/areas/admin/components/ControlJobs'
+import { ControlSchedule } from '@/areas/admin/components/ControlSchedule'
 import { ControlPauses, LOOK_ONLY_WORDS, SECOND_STEP_WORDS } from '@/areas/admin/components/ControlPauses'
-import { bytesWords, checkTarget, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
+import { bytesWords, checkTarget, comingUpLines, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDate, formatTime } from '@domain/format'
@@ -172,6 +173,7 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
   const OverallIcon = STATE[overall.tone].icon
   const needs = needsYouLines(health)
   const paused = pausedLines(data.controls)
+  const comingUp = comingUpLines(data.controls)
   const cannotChange = !siteSettings ? LOOK_ONLY_WORDS : !secondStep ? SECOND_STEP_WORDS : null
   const worth = worthALookLines(wellness)
   const core = health.checks.filter((c) => c.group === 'core')
@@ -200,6 +202,7 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
         <TabsContent value="summary" className="mt-5 max-w-3xl space-y-5">
           <SummaryCard title="Needs you now" lines={needs} empty="Nothing needs you now." onOpen={open} />
           <SummaryCard title="Paused now" lines={paused} empty="Nothing is paused." onOpen={open} />
+          {comingUp.length > 0 && <SummaryCard title="Coming up" lines={comingUp} empty="" onOpen={open} />}
           <SummaryCard title="Worth a look this week" lines={worth} empty="Nothing stands out this week." onOpen={open} />
           <p className="text-sm text-ink-muted">Open Health, Controls or Wellness for the full picture.</p>
         </TabsContent>
@@ -243,6 +246,11 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
               <li className="py-1"><Link to="/admin/activity" className={LINK}>Audit log</Link><p className="text-ink-muted">Who changed what, and when.</p></li>
             </ul>
           </section>
+          {data.controls.schedulable.length > 0 && (
+            <div className="lg:col-span-2">
+              <ControlSchedule scheduled={data.controls.scheduled} schedulable={data.controls.schedulable} cannotChange={cannotChange ? cannotChange.replace('a pause', 'a control') : null} onChanged={() => setTurn((t) => t + 1)} />
+            </div>
+          )}
           <AutomationHealth data={automations} canMark={canChange} onChanged={onJobsChanged} />
           {data.controls.jobs.length > 0 && <ControlJobs jobs={data.controls.jobs} cannotChange={cannotChange ? cannotChange.replace('a pause', 'a control') : null} onRan={() => onJobsChanged?.()} />}
           {data.controls.holders && (

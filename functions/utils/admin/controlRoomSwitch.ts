@@ -25,3 +25,10 @@ export const PAUSES_ON = false
  * src/lib/features.ts, in the same change; test/unit/control-room-switch.test.ts holds the two equal.
  */
 export const JOB_RUNS_ON = false
+
+/**
+ * Set: changes to a site setting that are set to happen later. While it is unset none can be set (PATCH
+ * /api/admin/site-settings answers 409 for one), and a change that is stored never takes effect. Turned on with
+ * scheduledChanges in src/lib/features.ts, in the same change; test/unit/control-room-switch.test.ts holds the two equal.
+ */
+export const SCHEDULED_CHANGES_ON = false

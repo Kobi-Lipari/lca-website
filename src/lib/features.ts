@@ -371,6 +371,15 @@ const DECLARED = {
    */
   jobRuns: false,
 
+  /**
+   * Scheduled changes: on Site health's Controls tab an LCA admin with the second sign-in step can set a switch or a
+   * pause to change at a day and time, Central, with a reason, after a confirm step, and cancel one that waits. The
+   * change takes effect by itself at its time and is logged. The server reads the same switch as SCHEDULED_CHANGES_ON in
+   * functions/utils/admin/controlRoomSwitch.ts, and test/unit/control-room-switch.test.ts holds the two equal. No change
+   * to the database's shape. Needs controlRoom. Off.
+   */
+  scheduledChanges: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order

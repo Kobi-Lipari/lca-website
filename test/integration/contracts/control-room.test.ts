@@ -23,6 +23,7 @@ import { expectContract, invoke, resetHarness } from '../harness'
 const flags = vi.hoisted(() => ({ on: false, jobs: false }))
 vi.mock('../../../functions/utils/admin/controlRoomSwitch', () => ({
   PAUSES_ON: false,
+  SCHEDULED_CHANGES_ON: false,
   get JOB_RUNS_ON() {
     return flags.jobs
   },

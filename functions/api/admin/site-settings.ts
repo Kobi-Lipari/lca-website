@@ -3,6 +3,8 @@
 // GET   /api/admin/site-settings  the eight settings, the change log and the events a setting chosen per event can name
 // PATCH /api/admin/site-settings  { name, value, events?, reason? }  one change; the answer is the page again
 // PUT   /api/admin/site-settings  { name, value }  one page note saved, or cleared with an empty text (see onRequestPut)
+// DELETE /api/admin/site-settings { name }  the change set to happen later for one setting, canceled (see onRequestDelete)
+// A PATCH with a day and a time is kept and happens then (scheduledChanges), instead of now.
 //
 // Admin's Site settings page (siteSettings). An LCA admin with the second sign-in step only, for reading and for
 // changing (requireAdmin). Both answer 404 while SITE_SETTINGS_ON is unset, before anything else.
@@ -32,9 +34,12 @@ import {
   type SettingName,
   type StoredSetting,
 } from '../../../domain/settings/siteSettings'
-import { adminPageNoteRequestSchema, adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
+import { adminPageNoteRequestSchema, adminScheduleCancelRequestSchema, adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
 import { auditId } from '../../utils/admin/auditId'
-import { PAUSES_ON } from '../../utils/admin/controlRoomSwitch'
+import { PAUSES_ON, SCHEDULED_CHANGES_ON } from '../../utils/admin/controlRoomSwitch'
+import { applyDueSchedules } from '../../utils/admin/scheduledChanges'
+import { SCHEDULE_MAX_DAYS, schedulableValues, scheduleKey } from '../../../domain/settings/scheduledChanges'
+import { centralInstant, sendAtWords, timeRefusalWords } from '../../../domain/mail/sendLater'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
@@ -62,6 +67,11 @@ export const LOG_LIMIT = 100
 export const EVENTS_LIMIT = 60
 
 export const PAUSE_REASON_WORDS = 'Give a reason for pausing all newsletter and group email.'
+export const SCHEDULE_NEEDS_REASON_WORDS = 'Give a reason for this scheduled change.'
+export const SCHEDULE_NEEDS_BOTH_WORDS = 'Give both a day and a time.'
+export const SCHEDULE_NOT_THIS_VALUE_WORDS = 'Chosen events cannot be scheduled. Choose them on Site settings.'
+export const SCHEDULE_TOO_FAR_WORDS = 'Choose a time within the next year.'
+export const NO_SCHEDULE_WORDS = 'No change is waiting for that setting.'
 export const PAUSE_NEEDS_REASON_WORDS = 'Give a reason for this pause.'
 export const CHOOSE_EVENTS_WORDS = 'Choose at least one event.'
 export const UNKNOWN_EVENT_WORDS = 'One of the chosen events was not found.'
@@ -182,6 +192,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
   const authed = await requireAdmin(context.request, context.env)
   if (isResponse(authed)) return authed
+  // Changes set to happen later whose time has come are written and logged before the page is read.
+  await applyDueSchedules(context.env.DB)
   clearSiteSettingsCache()
   const settings = await readSiteSettings(context.env.DB)
   return jsonResponse(await sitePage(context.env, settings), 200, NO_STORE)
@@ -214,6 +226,45 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (name !== 'emailPaused' && body.value !== 'off') {
     const locked = lockedReason(name, env)
     if (locked) return errorResponse(locked, 409)
+  }
+
+  // A change set to happen later whose time has come is written first, so this change is made on top of it.
+  await applyDueSchedules(env.DB)
+
+  // To happen later (scheduledChanges): the change is kept with its time and takes effect by itself then.
+  if (body.day !== undefined || body.time !== undefined) {
+    if (!SCHEDULED_CHANGES_ON) return errorResponse('Not on this site yet: it needs a site update first.', 409)
+    if (!body.day || !body.time) return errorResponse(SCHEDULE_NEEDS_BOTH_WORDS, 400)
+    if (!schedulableValues(name).includes(body.value)) return errorResponse(SCHEDULE_NOT_THIS_VALUE_WORDS, 400)
+    if (!reason) return errorResponse(SCHEDULE_NEEDS_REASON_WORDS, 400)
+    const now = Date.now()
+    const at = centralInstant(body.day, body.time, now)
+    if (!at.ok) return errorResponse(timeRefusalWords(at.refusal), 400)
+    if (at.ms - now > SCHEDULE_MAX_DAYS * 86_400_000) return errorResponse(SCHEDULE_TOO_FAR_WORDS, 400)
+    clearSiteSettingsCache()
+    const standing = await readSiteSettings(env.DB)
+    if (!standing.fromDatabase) return errorResponse('The settings could not be read. Nothing was changed.', 503)
+    const db = env.DB
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+        )
+        .bind(scheduleKey(name), JSON.stringify({ value: body.value, ms: at.ms, reason, byId: authed.member.id }), authed.member.id),
+      db
+        .prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, detail) VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(
+          auditId(),
+          authed.member.id,
+          authed.member.email,
+          SITE_SETTING_ACTION,
+          SETTING_WORDS[name].label,
+          JSON.stringify({ setting: name, from: valueWords(currentValue(standing, name).value, currentValue(standing, name).events), to: `${valueWords(body.value)}, set for ${sendAtWords(at.sendAt)?.when ?? at.sendAt}`, events: [], reason }),
+        ),
+    ])
+    clearSiteSettingsCache()
+    return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, NO_STORE)
   }
 
   clearSiteSettingsCache()
@@ -335,4 +386,41 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   }
 
   return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, { 'Cache-Control': 'no-store' })
+}
+
+/**
+ * DELETE /api/admin/site-settings { name }: cancels the change set to happen later for one setting (scheduledChanges).
+ * An LCA admin with the second sign-in step only. With none waiting the answer is 404 and nothing is written. The
+ * cancel is logged. A change whose time has already come is not waiting: it has happened, and is changed back by hand.
+ */
+export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  if (!SITE_SETTINGS_ON) return errorResponse('Not found', 404)
+  const env = context.env as SiteEnv
+  const authed = await requireAdmin(context.request, env)
+  if (isResponse(authed)) return authed
+  if (!SCHEDULED_CHANGES_ON) return errorResponse('Not on this site yet: it needs a site update first.', 409)
+  const body = await parseBody(context.request, adminScheduleCancelRequestSchema)
+  if (body instanceof Response) return body
+  const name = body.name as SettingName
+
+  await applyDueSchedules(env.DB)
+  clearSiteSettingsCache()
+  const waiting = (await readSiteSettings(env.DB)).waiting?.[name]
+  if (!waiting) return errorResponse(NO_SCHEDULE_WORDS, 404)
+  const db = env.DB
+  await db.batch([
+    db.prepare('DELETE FROM site_settings WHERE key = ?').bind(scheduleKey(name)),
+    db
+      .prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, detail) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(
+        auditId(),
+        authed.member.id,
+        authed.member.email,
+        SITE_SETTING_ACTION,
+        SETTING_WORDS[name].label,
+        JSON.stringify({ setting: name, from: `${valueWords(waiting.value)}, set for later`, to: 'canceled', events: [], reason: null }),
+      ),
+  ])
+  clearSiteSettingsCache()
+  return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, NO_STORE)
 }

@@ -47,6 +47,11 @@ const DATA = controlRoomResponseSchema.parse({
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    scheduled: [{ name: 'tournamentResults', label: 'Results button on Tournaments', to: 'On', at: '2099-01-04 14:00:00', when: 'Sunday, January 4, 2099 at 8:00 AM' }],
+    schedulable: [
+      { name: 'tournamentResults', label: 'Results button on Tournaments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+      { name: 'paymentsPaused', label: 'Pause online payments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+    ],
     jobs: [{ job: 'daily:membership_expiry', label: 'Membership expiry sweep', what: 'Marks as expired every membership whose last day has passed. Running it again changes nothing.' }],
     holders: [
       { id: 'm1', name: 'Made Up Webmaster', role: 'Admin', canChange: true, secondStep: true },
@@ -63,7 +68,7 @@ const DATA = controlRoomResponseSchema.parse({
 const CALM: ControlRoomResponse = {
   ...DATA,
   health: { ...DATA.health, overall: 'ok', needLook: 0, checks: DATA.health.checks.map((c) => (c.state === 'ok' || c.state === 'unknown' ? c : { ...c, state: 'ok', since: null, fix: [] })) },
-  controls: { jobs: [], holders: null, pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
+  controls: { scheduled: [], schedulable: [], jobs: [], holders: null, pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
   wellness: { ...DATA.wellness, memberships: { ...DATA.wellness.memberships, lapsing30: 0 }, stuckPayments: { count: 0, oldestSince: null }, messages: { open: 0, waitingLong: 0, oldestSince: null }, stale: { clubs: 0, events: 0 } },
 }
 
@@ -356,13 +361,81 @@ describe('the Run a job by hand card', () => {
     draw(DATA, true, false)
     await openControls()
     expect(screen.queryByRole('button', { name: /^Run now/ })).toBeNull()
-    expect(screen.getByText('Sign in with your second sign-in step to change a control.')).toBeTruthy()
+    expect(screen.getAllByText('Sign in with your second sign-in step to change a control.').length).toBeGreaterThan(0)
   })
 
   it('the card is left out when no job is offered', async () => {
     draw(CALM)
     await openControls()
     expect(screen.queryByRole('region', { name: 'Run a job by hand' })).toBeNull()
+  })
+})
+
+describe('the Scheduled changes card', () => {
+  const openControls = () => press(screen.getByRole('tab', { name: 'Controls' }))
+  const dialog = () => screen.getByRole('dialog')
+  const card = () => screen.getByRole('region', { name: 'Scheduled changes' })
+
+  it('the Summary lists what is coming up and opens Controls at that change', async () => {
+    draw()
+    const coming = screen.getByRole('region', { name: 'Coming up · 1' })
+    expect(coming.textContent).toContain('Results button on Tournaments: On')
+    expect(coming.textContent).toContain('Sunday, January 4, 2099 at 8:00 AM, Central time')
+    await press(within(coming).getByRole('button', { name: /See in Controls/ }))
+    await waitFor(() => expect(document.activeElement?.id).toBe('control-schedule-tournamentResults'))
+  })
+
+  it('a calm day has no Coming up list', () => {
+    draw(CALM)
+    expect(screen.queryByRole('region', { name: /Coming up/ })).toBeNull()
+  })
+
+  it('will not schedule until a day, a time and a reason are given, then asks, and sends the one change with its Central day and time', async () => {
+    draw()
+    await openControls()
+    const go = within(card()).getByRole('button', { name: 'Schedule it' }) as HTMLButtonElement
+    expect(go.disabled).toBe(true)
+    fireEvent.change(within(card()).getByLabelText('Switch or pause'), { target: { value: 'paymentsPaused' } })
+    fireEvent.change(within(card()).getByLabelText('Change it to'), { target: { value: 'on' } })
+    fireEvent.change(within(card()).getByLabelText('Day'), { target: { value: '2099-06-05' } })
+    fireEvent.change(within(card()).getByLabelText('Time (Central)'), { target: { value: '18:00' } })
+    expect(go.disabled).toBe(true)
+    fireEvent.change(within(card()).getByLabelText('Reason (required)'), { target: { value: '  Planned bank work.  ' } })
+    expect(go.disabled).toBe(false)
+    await press(go)
+    expect(dialog().textContent).toContain('Pause online payments becomes On on 2099-06-05 at 18:00, Central time.')
+    expect(calls).toEqual([])
+    await press(within(dialog()).getByRole('button', { name: 'Schedule it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'PATCH', body: { name: 'paymentsPaused', value: 'on', reason: 'Planned bank work.', day: '2099-06-05', time: '18:00' } }])
+  })
+
+  it('Cancel on a waiting change asks first; Keep it sends nothing, and the confirm button sends the cancel', async () => {
+    draw()
+    await openControls()
+    await press(within(card()).getByRole('button', { name: /^Cancel ?the change to Results button on Tournaments$/ }))
+    expect(dialog().textContent).toContain('It will stay as it is.')
+    await press(within(dialog()).getByRole('button', { name: 'Keep it' }))
+    expect(calls).toEqual([])
+    await waitFor(() => expect(within(card()).queryByRole('button', { name: /^Cancel ?the change to Results button on Tournaments$/ })).not.toBeNull())
+    await press(within(card()).getByRole('button', { name: /^Cancel ?the change to Results button on Tournaments$/ }))
+    await press(within(dialog()).getByRole('button', { name: 'Cancel the change' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'DELETE', body: { name: 'tournamentResults' } }])
+  })
+
+  it('a role that looks only sees what is waiting, with no form and no Cancel', async () => {
+    draw(DATA, false)
+    await openControls()
+    expect(card().textContent).toContain('Results button on Tournaments: On')
+    expect(within(card()).queryByRole('button')).toBeNull()
+    expect(within(card()).queryByLabelText('Day')).toBeNull()
+  })
+
+  it('the card is left out when nothing can be scheduled', async () => {
+    draw(CALM)
+    await openControls()
+    expect(screen.queryByRole('region', { name: 'Scheduled changes' })).toBeNull()
   })
 })
 

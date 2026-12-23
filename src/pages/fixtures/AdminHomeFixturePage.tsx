@@ -90,6 +90,11 @@ const HEALTH: ControlRoomResponse = {
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    scheduled: [{ name: 'tournamentResults', label: 'Results button on Tournaments', to: 'On', at: '2099-01-04 14:00:00', when: 'Sunday, January 4, 2099 at 8:00 AM' }],
+    schedulable: [
+      { name: 'tournamentResults', label: 'Results button on Tournaments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+      { name: 'paymentsPaused', label: 'Pause online payments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+    ],
     jobs: [{ job: 'daily:membership_expiry', label: 'Membership expiry sweep', what: 'Marks as expired every membership whose last day has passed. Running it again changes nothing.' }],
     holders: [
       { id: 'fx-a1', name: 'Fixture Webmaster', role: 'Admin', canChange: true, secondStep: true },

@@ -12,10 +12,12 @@
 import type { AdminHolderShape, ControlRoomControls, ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
 import { RECONCILE_WINDOW_DAYS } from '../payments/reconcileTournament'
 import { settingOn } from '../siteSettings'
-import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
+import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_NAMES, SETTING_WORDS, isPause, switchOn, valueWords } from '../../../domain/settings/siteSettings'
 import { readPauseWords } from '../pauses'
 import { emailPaused, readSiteSettings } from '../siteSettingsRead'
-import { JOB_RUNS_ON, PAUSES_ON } from './controlRoomSwitch'
+import { JOB_RUNS_ON, PAUSES_ON, SCHEDULED_CHANGES_ON } from './controlRoomSwitch'
+import { schedulableValues } from '../../../domain/settings/scheduledChanges'
+import { sendAtWords, toSendAt } from '../../../domain/mail/sendLater'
 import { RUNNABLE_JOBS } from './jobRunsList'
 import { loadAutomationHealth } from './health'
 
@@ -396,7 +398,21 @@ export async function loadControls(db: D1Database, holders: AdminHolderShape[] |
   const settings = await readSiteSettings(db)
   const own = PAUSES_ON ? await readPauseWords(db) : null
   const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
+  const scheduled = SCHEDULED_CHANGES_ON
+    ? SETTING_NAMES.flatMap((name) => {
+        const change = settings.waiting?.[name]
+        const sendAt = change ? toSendAt(change.ms) : null
+        const when = sendAt ? sendAtWords(sendAt)?.when : null
+        return change && when ? [{ name, label: SETTING_WORDS[name].label, to: valueWords(change.value), at: stored(change.ms), when }] : []
+      }).sort((a, b) => a.at.localeCompare(b.at))
+    : []
+  // What can be scheduled: every setting this site lists, and the pauses once they are on it.
+  const schedulable = SCHEDULED_CHANGES_ON
+    ? SETTING_NAMES.filter((name) => PAUSES_ON || !isPause(name)).map((name) => ({ name, label: SETTING_WORDS[name].label, values: schedulableValues(name).map((value) => ({ value, words: valueWords(value) })) }))
+    : []
   return {
+    scheduled,
+    schedulable,
     jobs: JOB_RUNS_ON ? RUNNABLE_JOBS.map((j) => ({ ...j })) : [],
     holders,
     pauses: names.map((name) => ({
