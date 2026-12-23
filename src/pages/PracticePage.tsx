@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
-import { authHeaders } from '@/lib/http'
+import { practiceCall, testCopyPayments } from '@/areas/events/practiceApi'
 
 interface State {
   events: { id: string; name: string; date: string; endDate: string; players: number }[]
@@ -47,14 +47,7 @@ export function PracticePage() {
   const [payments, setPayments] = useState('')
 
   const call = useCallback(async (body?: object): Promise<State> => {
-    const answer = await fetch('/api/practice', {
-      method: body ? 'POST' : 'GET',
-      headers: { ...(await authHeaders()), 'X-Practice-Key': key },
-      body: body ? JSON.stringify(body) : undefined,
-    })
-    const read = (await answer.json().catch(() => ({ error: 'The copy did not answer. Try again.' }))) as State & { error?: string }
-    if (!answer.ok) throw new Error(read.error ?? 'That did not work. Try again.')
-    return read
+    return practiceCall<State>(key, body)
   }, [key])
   const doSteps = useCallback(async (steps: (object | undefined)[], done: string) => {
     setBusy(true)
@@ -70,7 +63,7 @@ export function PracticePage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void doSteps([undefined], '') }, [doSteps, user?.id])
   useEffect(() => {
-    void fetch('/api/test-copy').then((r) => r.json() as Promise<{ payments: string }>).then((r) => setPayments(r.payments)).catch(() => undefined)
+    void testCopyPayments().then(setPayments).catch(() => undefined)
   }, [])
 
   const now = state?.events.find((e) => e.id === 'practice-winter-open')

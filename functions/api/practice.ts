@@ -3,8 +3,8 @@
 // TEST COPY, NOT FOR MERGE. What the buttons on /practice do: load, reset and
 // clear the made-up events, and give the signed-in person a part in them.
 // Every call needs the key in the page's own link, kept here only as its
-// SHA-256. It answers on the test database alone: the copy's own SITE_URL and
-// the sample members of scripts/seed/fixtures.sql must both be there.
+// SHA-256. It answers on the test database alone: the copy's own SITE_URL
+// must be set, and site_settings must hold the row that marks that database.
 import type { Env } from '../types'
 import { isResponse, requireAuthedMember } from '../utils/auth'
 import { errorResponse, jsonResponse } from '../utils/response'
@@ -20,8 +20,8 @@ async function refused(request: Request, env: Env): Promise<Response | null> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request.headers.get('X-Practice-Key') ?? ''))
   const hex = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
   if (hex !== KEY_SHA256) return errorResponse('This page opens from its full link only. Use the link you were given.', 403)
-  const sample = await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE id LIKE 'fx-%'").first<{ n: number }>()
-  if (!env.SITE_URL?.startsWith('https://test-copy-') || !sample?.n) return errorResponse('This is not the test copy, so nothing was changed.', 409)
+  const mark = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'practice.database'").first<{ value: string }>()
+  if (!env.SITE_URL?.startsWith('https://test-copy-') || mark?.value !== 'lca-db-preview') return errorResponse('This is not the test copy, so nothing was changed.', 409)
   return null
 }
 
