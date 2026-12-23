@@ -58,7 +58,14 @@ const MESSAGES = (page: Page) => page.getByRole('list', { name: 'Messages, newes
 const SECTION = (page: Page) => page.getByRole('region', { name: 'Forwarding addresses' })
 const A_MESSAGE_WITH_FILES = '/__fixtures/admin-mail-archive?message=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2'
 
+/**
+ * What axe finds, read once the page has come to rest. A dialog slides and fades in as it opens (in the old look even where
+ * reduced motion is asked for), and colours read part way through that are blends nobody is left looking at.
+ */
 async function axe(page: Page): Promise<unknown[]> {
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+    .map((a) => a.finished.catch(() => undefined))))
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   return results.violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => `${n.target.map(String).join(' ')} :: ${n.html.replace(/\s+/g, ' ').slice(0, 120)}`) }))
 }

@@ -78,7 +78,8 @@ describe('the packages', () => {
 describe('the scripts', () => {
   it('test:a11y builds and seeds first, then runs only the three accessibility projects', () => {
     const script = pkg.scripts['test:a11y']
-    expect(script).toMatch(/^node .*test\/a11y\/global-setup\.ts && playwright test /)
+    // The runner gives Playwright one turn at a time, so only that turn's servers exist (test/unit/a11y-run.test.ts).
+    expect(script).toMatch(/^node .*test\/a11y\/global-setup\.ts && node .*test\/a11y\/run\.ts /)
     expect(script).toContain('--project=a11y-on')
     expect(script).toContain('--project=a11y-off')
     expect(script).toContain('--project=a11y-clubs')

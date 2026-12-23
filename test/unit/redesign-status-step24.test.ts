@@ -52,6 +52,9 @@ const followUps = between('### Follow-ups', '\n## WS02')
 
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
+// The tree is read once, as this file loads: scanning every page takes longer on a busy machine than a single test is given.
+const PLAN = planRewrite(ROOT, loadMap(STATUS_MAP), 'check')
+
 describe('REDESIGN_STATUS.md, step 24: the acceptance row', () => {
   it('has a T2 row for step 24 right after T1, and the table says what T2 is', () => {
     expect(row).toMatch(/^\| T2 \| The existing pages follow dark mode: status colours, greys, navy lines and tints, and raw hex colours \| 24 \|/)
@@ -77,7 +80,7 @@ describe('REDESIGN_STATUS.md, step 24: the acceptance row', () => {
   })
 
   it('states the counts the map, the tree and the allowlist hold', () => {
-    const plan = planRewrite(ROOT, loadMap(STATUS_MAP), 'check')
+    const plan = PLAN
     expect(plan.edits).toEqual([])
     // The palette classes kept: every kept class but the one navy tint on the gold banner.
     const palette = plan.kept.filter((k) => !k.token.includes('brand-navy')).length
@@ -126,7 +129,7 @@ describe('REDESIGN_STATUS.md, step 24: the step block', () => {
     const map = loadMap(STATUS_MAP)
     const word = (n: number) => WORDS[n] ?? String(n)
     expect(block).toContain(`watches ${map.watch.length} classes and has ${map.rules.length} rules, ${word(map.sites.length)} sites and ${word(map.keep.length)} keep entries`)
-    const kept = planRewrite(ROOT, map, 'check').kept.length
+    const kept = PLAN.kept.length
     expect(block).toContain(`The run rewrote 339 classes in 49 files and kept ${kept}`)
   })
 
