@@ -142,7 +142,7 @@ describe('the body SES\'s v2 SendEmail is sent', () => {
   it('for event mail: the From line, one recipient, the reply-to, the subject and both parts, the set and its kind, keys in order', () => {
     expect(JSON.stringify(sesBody(EVENT))).toBe(
       '{"FromEmailAddress":"Louisiana Chess Association <noreply@louisianachess.org>","Destination":{"ToAddresses":["player.one@example.org"]},'
-      + '"ReplyToAddresses":["LouisianaChess@gmail.com"],"Content":{"Simple":{"Subject":{"Data":"You\'re registered: Sample Winter Open","Charset":"UTF-8"},'
+      + '"ReplyToAddresses":["info@louisianachess.org"],"Content":{"Simple":{"Subject":{"Data":"You\'re registered: Sample Winter Open","Charset":"UTF-8"},'
       + '"Body":{"Html":{"Data":"<p>Example words.</p>","Charset":"UTF-8"},"Text":{"Data":"Example words.","Charset":"UTF-8"}}}},'
       + '"ConfigurationSetName":"lca-mail","EmailTags":[{"Name":"kind","Value":"event"}]}',
     )

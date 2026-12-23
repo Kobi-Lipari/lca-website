@@ -20,7 +20,7 @@ import {
   adminChangeSiteSetting, adminGetSiteSettings, adminSaveNextMeeting, adminSavePageNote, type AdminSiteSettingRequest, type AdminSiteSettingsResponse, type SiteSettingView,
 } from '@/areas/admin/siteSettingsApi'
 
-const GROUPS = ['Email', 'Privacy', 'Events', 'Members', 'News'] as const
+const GROUPS = ['Email', 'Privacy', 'Events', 'Members', 'News', 'Pauses'] as const
 
 /** A stored UTC time ("2026-12-12 15:00:00") as a date and a time in words. */
 function when(stored: string): string {

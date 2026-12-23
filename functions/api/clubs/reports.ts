@@ -50,6 +50,7 @@ import { regionOfPlace } from '../../utils/clubs/places'
 import { limit } from '../../utils/rateLimit'
 import { checkSpam } from '../../utils/spamCheck'
 import { clubRequestSchema, type ClubRequestResponse } from '../../../domain/contracts/clubRequests'
+import { pauseRefusal } from '../../utils/pauses'
 
 /** The 403 everyone gets while CLUB_PAGES_ON is unset. */
 export const CLUB_REQUESTS_CLOSED = 'Clubs cannot be suggested from the site yet.'
@@ -73,6 +74,9 @@ function refuse(words: string, status: number): Response {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Public forms paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'formsPaused')
+  if (paused) return paused
   if (!CLUB_PAGES_ON) return errorResponse(CLUB_REQUESTS_CLOSED, 403)
   const { env, request } = context
 

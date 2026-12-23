@@ -30,6 +30,7 @@ import {
   queueRecipientsResponseSchema,
   queueResponseSchema,
 } from './adminHome'
+import { controlRoomResponseSchema } from './controlRoom'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   campaignScheduleRequestSchema,
@@ -346,6 +347,10 @@ export const contracts = {
     GET: { response: mailPeopleSearchResponseSchema },
   },
   // The admin home (WS08, adminHome): the merged queue, the automations' health and the counts for WS13's Admin row.
+  // The control room's read (controlRoom): the health of the site's parts and the wellness numbers.
+  'admin/control-room': {
+    GET: { response: controlRoomResponseSchema },
+  },
   'admin/meeting': {
     GET: { response: adminMeetingResponseSchema },
     PATCH: { request: adminMeetingRequestSchema, response: adminMeetingResponseSchema },

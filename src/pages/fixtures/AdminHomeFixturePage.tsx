@@ -5,19 +5,21 @@
 // two names, so the site's routes and its lazy pages are as they were. /__fixtures/admin-home draws
 // the admin home (WS08) with its grouped sidebar from made-up data, and /__fixtures/admin-queue the whole Needs
 // attention table with the whole automations list, so axe can read them in every look until the test servers can
-// sign in. Nothing here asks the server for anything. Every name, ticket and job is made up.
+// sign in. /__fixtures/admin-health draws Site health (controlRoom) on its Summary tab, and admin-health-health,
+// admin-health-controls and admin-health-wellness on each other tab. Nothing here asks the server for anything. Every name, ticket and job is made up.
 import { homeGroups } from '@/areas/admin/adminGroups'
 import { AdminHome } from '@/areas/admin/components/AdminHome'
 import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AdminGuide } from '@/areas/admin/components/AdminGuide'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { SiteHealth } from '@/areas/admin/components/SiteHealth'
 import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { QueueRecipients } from '@/areas/admin/components/QueueRecipients'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import type { ApiAuditEntry } from '@/areas/admin/api'
 import type { QueueRecipientsChange, QueueRecipientsResponse } from '@/areas/admin/queueRecipientsApi'
-import type { AutomationsResponse, QueueResponse } from '@domain/contracts'
+import type { AutomationsResponse, ControlRoomResponse, QueueResponse } from '@domain/contracts'
 
 /** A stored time this many days before now. */
 function daysAgo(days: number, hour = 10): string {
@@ -53,6 +55,53 @@ const AUDIT: ApiAuditEntry[] = [
   { id: 'a2', actor_id: 'x', actor_email: null, action: 'role_change', target_member_id: null, target_label: 'Fixture Member', detail: null, created_at: daysAgo(2, 14) },
 ]
 
+/** Site health (controlRoom) from made-up data: two checks that need a look, one pause on, and numbers worth a look. */
+const check = (id: ControlRoomResponse['health']['checks'][number]['id'], group: 'core' | 'connection', label: string, state: 'ok' | 'warn' | 'bad' | 'unknown', summary: string, since: string | null = null, fix: string[] = []) => ({ id, group, label, state, summary, since, fix })
+const HEALTH: ControlRoomResponse = {
+  checkedAt: daysAgo(0, 12),
+  health: {
+    overall: 'bad',
+    needLook: 2,
+    checks: [
+      check('database', 'core', 'Database', 'ok', 'The database answered.'),
+      check('jobs', 'core', 'Scheduled jobs', 'warn', '1 job needs a look: Monthly club check emails.', daysAgo(40, 6), ['Open Scheduled jobs and read the last run of each job named here.', 'A missed run clears when the job next runs.']),
+      check('facebook', 'connection', 'Facebook', 'bad', 'Posts last read from Facebook 4 days ago. The site is showing the saved posts.', daysAgo(4, 6), ['Open the News page and see whether new Facebook posts show.', 'If they do not, the webmaster renews the saved sign-in in the host settings.']),
+      check('instagram', 'connection', 'Instagram', 'unknown', 'Instagram posts are turned off in Site settings.'),
+      check('email', 'connection', 'Email sending', 'ok', '412 sent in group email this week, 1 failed, 3 addresses bounced.'),
+      check('mail_archive', 'connection', 'Mail archive', 'ok', 'Last letter filed 3 hours ago.'),
+      check('payments', 'connection', 'Payments', 'ok', 'Last notice from the payment company 2 hours ago.'),
+      check('sign_in', 'connection', 'Sign-in', 'unknown', 'Sign-in is run by a separate service and is not checked from this page yet.'),
+      check('us_chess', 'connection', 'US Chess lookups', 'ok', 'Last US Chess lookup 2 days ago.'),
+    ],
+    limits: [
+      { id: 'database_bytes', label: 'Database', unit: 'bytes', used: 222_298_112, limit: null },
+      { id: 'mail_archive_bytes', label: 'Mail archive', unit: 'bytes', used: 48_000_000, limit: null },
+      { id: 'emails_today', label: 'Emails sent today', unit: 'count', used: 41, limit: null },
+    ],
+  },
+  wellness: {
+    memberships: { active: 318, paid30: 14, lapsed30: 6, lapsing30: 9, weeks: [2, 1, 3, 2, 4, 3, 2, 5, 3, 4, 6, 4].map((paid, i) => ({ start: new Date(Date.now() - (83 - i * 7) * 86_400_000).toISOString().slice(0, 10), paid, lapsed: [1, 0, 2, 1, 1, 0, 2, 1, 3, 1, 1, 2][i] })) },
+    events: [
+      { id: 'fx-1', name: 'Fixture New Year Open', date: '2099-01-09', entries: 46, paid: 40, capacity: 80 },
+      { id: 'fx-2', name: 'Fixture Winter Quads', date: '2099-02-07', entries: 8, paid: 8, capacity: null },
+    ],
+    stuckPayments: { count: 2, oldestSince: daysAgo(1, 9) },
+    messages: { open: 5, waitingLong: 3, oldestSince: daysAgo(9) },
+    stale: { clubs: 4, events: 2 },
+  },
+  controls: {
+    holders: [
+      { id: 'fx-a1', name: 'Fixture Webmaster', role: 'Admin', canChange: true, secondStep: true },
+      { id: 'fx-a2', name: 'Fixture Secretary', role: 'Admin', canChange: true, secondStep: false },
+      { id: 'fx-a3', name: 'Fixture Watcher', role: 'Observer (looks only)', canChange: false, secondStep: null },
+    ],
+    pauses: [
+      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later.', visitorWords: null, paused: true, changedAt: daysAgo(1, 22) },
+      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started for a membership, an entry or a donation.', visitorWords: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.', paused: false, changedAt: null },
+    ],
+  },
+}
+
 const noop = async () => undefined
 
 /** The morning email's recipients as the fixture holds them: made up, and kept in the page, not saved. */
@@ -78,10 +127,10 @@ const saveRecipients = async (change: QueueRecipientsChange): Promise<QueueRecip
 /** The screens the guide describes, for the fixture: the rows homeGroups draws below, and the two pages without a row. */
 const GUIDE_AVAILABLE = new Set<string>([...homeGroups('Group email', true, true, true, true, true).flatMap((g) => g.items.map((i) => i.id)), 'newsletter', 'site-settings'])
 
-export function AdminHomeFixture({ view }: { view: 'home' | 'queue' | 'guide' | 'jobs' }) {
+export function AdminHomeFixture({ view }: { view: 'home' | 'queue' | 'guide' | 'jobs' | 'health' | 'health-health' | 'health-controls' | 'health-wellness' }) {
   const state = { queue: QUEUE, automations: AUTOMATIONS, error: null, reload: noop }
   const groups = homeGroups('Group email', true, true, true, true, true)
-  const current = view === 'queue' ? 'needs-attention' : view === 'guide' ? 'guide' : view === 'jobs' ? 'site' : 'home'
+  const current = view === 'queue' ? 'needs-attention' : view === 'guide' ? 'guide' : view === 'jobs' ? 'site' : view.startsWith('health') ? 'site-health' : 'home'
   return (
     <div>
       <h1 className="mx-auto max-w-6xl px-4 pt-6 text-3xl font-bold text-ink sm:px-6">{view === 'home' ? 'Admin home' : 'Admin panel'}</h1>
@@ -96,6 +145,14 @@ export function AdminHomeFixture({ view }: { view: 'home' | 'queue' | 'guide' | 
           </>
         ) : view === 'guide' ? (
           <AdminGuide available={GUIDE_AVAILABLE} />
+        ) : view.startsWith('health') ? (
+          <>
+            <div className="mb-5">
+              <h2 className="text-xl font-bold text-ink">Site health</h2>
+              <AdminHelpContext.Provider value><PageHelp id="site-health" /></AdminHelpContext.Provider>
+            </div>
+            <SiteHealth data={HEALTH} automations={AUTOMATIONS} canChange siteSettings secondStep initialTab={view === 'health' ? 'summary' : (view.slice('health-'.length) as 'health' | 'controls' | 'wellness')} recipients={<QueueRecipients load={loadRecipients} save={saveRecipients} />} />
+          </>
         ) : view === 'jobs' ? (
           <>
             <div className="mb-5">

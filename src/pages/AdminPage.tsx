@@ -87,6 +87,7 @@ import { ManualEventsPanel } from '@/areas/admin/components/ManualEventsPanel'
 import { InviteMemberForm } from '@/areas/admin/components/InviteMemberForm'
 import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { SiteHealth } from '@/areas/admin/components/SiteHealth'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
 import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
 import type { GuideId } from '@/areas/admin/adminGuide'
@@ -270,6 +271,11 @@ export function AdminPage() {
                 </>
               ) : section === 'guide' ? (
                 <AdminGuide available={guideAvailable} />
+              ) : section === 'site-health' && FEATURES.controlRoom ? (
+                <>
+                  <SectionHeading title="Site health" description="How the website is doing, the controls that change it, and how the association is doing." guide="site-health" />
+                  <SiteHealth automations={queueState.automations} canChange={!viewOnly} siteSettings={FEATURES.siteSettings && role === 'lca_admin'} secondStep={assuranceLevel === 'aal2'} onJobsChanged={() => void queueState.reload()} recipients={role === 'lca_admin' && !viewOnly ? <QueueRecipients /> : undefined} />
+                </>
               ) : section === 'site' ? (
                 <>
                   <SectionHeading title="Scheduled jobs" description="Each scheduled job's last run and how it went." guide="site" />

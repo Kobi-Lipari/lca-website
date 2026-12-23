@@ -31,6 +31,7 @@ import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
+import { pauseRefusal } from '../../utils/pauses'
 
 const MAX_ENTRIES = 9
 
@@ -187,6 +188,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   let session: { id: string; url: string } | null = null
   if (paid.length > 0) {
+    // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
+    const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
+    if (paused) return paused
     const origin = new URL(context.request.url).origin
     try {
       session = await createCheckoutSession(context.env.STRIPE_SECRET_KEY, {

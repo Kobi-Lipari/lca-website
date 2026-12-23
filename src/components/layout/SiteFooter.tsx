@@ -316,15 +316,15 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
                 picture carries its own white ground, so it reads the same on navy in light and dark. Its words are empty
                 since the footer's bottom line says the name. */}
             {family && FEATURES.quietHeader && (
-              // With quietHeader the page headers carry no logo, so this is its place on the site's pages: 128 pixels, large enough to read, and 88 on a phone beside the name in words.
-              <div data-slot="footer-logo" className={folds ? 'mb-4 flex items-center gap-3.5' : 'mb-5'}>
-                <LcaLogo width={folds ? 88 : 128} height={folds ? 88 : 128} alt="" />
+              // With quietHeader the page headers carry no logo, so this is its place on the site's pages: 128 pixels, large enough to read, and 88 on a phone beside the name in words. The picture keeps that width while it is still on its way.
+              <div data-slot="footer-logo" className={folds ? 'mb-4 flex items-center gap-3.5 [&>img]:shrink-0' : 'mb-5'}>
+                <LcaLogo width={folds ? 88 : 128} height={folds ? 88 : 128} alt="" later />
                 {folds && <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-xl leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>}
               </div>
             )}
             {family && !FEATURES.quietHeader && (
               <div data-slot="footer-logo" className={folds ? 'mb-4' : 'mb-5'}>
-                <LcaLogo width={folds ? 64 : 180} height={folds ? 64 : 180} alt="" />
+                <LcaLogo width={folds ? 64 : 180} height={folds ? 64 : 180} alt="" later />
               </div>
             )}
             {!family && (

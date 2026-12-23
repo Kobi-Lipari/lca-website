@@ -23,8 +23,8 @@
  *  is unset, which is the normal case for the cron Worker. */
 export const DEFAULT_FROM = 'noreply@louisianachess.org'
 
-/** The association's only working mailbox. */
-export const DEFAULT_REPLY_TO = 'LouisianaChess@gmail.com'
+/** The association's address on its own domain (decision 129). Mail to it reaches the shared inbox. */
+export const DEFAULT_REPLY_TO = 'info@louisianachess.org'
 
 /** The display name in front of the From address, on every message the site sends today. */
 export const SENDER_NAME = 'Louisiana Chess Association'

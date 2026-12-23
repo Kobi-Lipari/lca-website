@@ -84,14 +84,14 @@ describe('sendEmail through the seam: the single shape, byte for byte', () => {
       url: URL_,
       method: 'POST',
       headers: SINGLE_HEADERS,
-      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","to":["pat.member@example.org"],"reply_to":["LouisianaChess@gmail.com"],"subject":"You\'re registered: Fall \\"Open\\", 3½ points to win","html":"<p class=\\"lead\\">Hi Pat &amp; family,</p>","text":"Hi Pat,\\nSee you on Sat, Oct 24 at 9:00 AM."}',
+      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","to":["pat.member@example.org"],"reply_to":["info@louisianachess.org"],"subject":"You\'re registered: Fall \\"Open\\", 3½ points to win","html":"<p class=\\"lead\\">Hi Pat &amp; family,</p>","text":"Hi Pat,\\nSee you on Sat, Oct 24 at 9:00 AM."}',
     }])
   })
 
   it('(b) without a text part, or with an empty one: no text key at all', async () => {
     await sendEmail(ENV, { to: MESSAGE.to, subject: 'Registration is open: Fall Open', html: '<p>Hi</p>' })
     await sendEmail(ENV, { to: MESSAGE.to, subject: 'Registration is open: Fall Open', html: '<p>Hi</p>', text: '' })
-    const body = '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","to":["pat.member@example.org"],"reply_to":["LouisianaChess@gmail.com"],"subject":"Registration is open: Fall Open","html":"<p>Hi</p>"}'
+    const body = '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","to":["pat.member@example.org"],"reply_to":["info@louisianachess.org"],"subject":"Registration is open: Fall Open","html":"<p>Hi</p>"}'
     expect(recorded).toEqual([
       { url: URL_, method: 'POST', headers: SINGLE_HEADERS, body },
       { url: URL_, method: 'POST', headers: SINGLE_HEADERS, body },
@@ -183,7 +183,7 @@ describe('Group email through the seam: the campaign shape, byte for byte', () =
       url: URL_,
       method: 'POST',
       headers: CAMPAIGN_HEADERS,
-      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["LouisianaChess@gmail.com"],"to":"pat.member@example.org","subject":"[TEST] Fall news","html":' + branded('[TEST] Fall news', '<p>Hi &amp; welcome</p>') + '}',
+      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["info@louisianachess.org"],"to":"pat.member@example.org","subject":"[TEST] Fall news","html":' + branded('[TEST] Fall news', '<p>Hi &amp; welcome</p>') + '}',
     }])
   })
 
@@ -205,18 +205,18 @@ describe('Group email through the seam: the campaign shape, byte for byte', () =
       url: URL_,
       method: 'POST',
       headers: CAMPAIGN_HEADERS,
-      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["LouisianaChess@gmail.com"],"to":"pat.member@example.org","subject":"Fall news","html":' + branded('Fall news', '<p>Hi</p>') + '}',
+      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["info@louisianachess.org"],"to":"pat.member@example.org","subject":"Fall news","html":' + branded('Fall news', '<p>Hi</p>') + '}',
     }])
     expect(ran).toContainEqual({ sql: SENT, args: ['rcp-1'] })
   })
 
   it('(e) the campaign shape as the seam writes it, every byte a literal', async () => {
-    expect(await deliver(ENV, { from: 'noreply@louisianachess.org', to: 'pat.member@example.org', replyTo: 'LouisianaChess@gmail.com', subject: 'Fall "news"', html: '<p>Hi</p>', text: 'dropped', shape: 'campaign' })).toEqual({ ok: true })
+    expect(await deliver(ENV, { from: 'noreply@louisianachess.org', to: 'pat.member@example.org', replyTo: 'info@louisianachess.org', subject: 'Fall "news"', html: '<p>Hi</p>', text: 'dropped', shape: 'campaign' })).toEqual({ ok: true })
     expect(recorded).toEqual([{
       url: URL_,
       method: 'POST',
       headers: CAMPAIGN_HEADERS,
-      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["LouisianaChess@gmail.com"],"to":"pat.member@example.org","subject":"Fall \\"news\\"","html":"<p>Hi</p>"}',
+      body: '{"from":"Louisiana Chess Association <noreply@louisianachess.org>","reply_to":["info@louisianachess.org"],"to":"pat.member@example.org","subject":"Fall \\"news\\"","html":"<p>Hi</p>"}',
     }])
   })
 })
@@ -269,13 +269,13 @@ describe('(f) failures keep their words, and each send is one request', () => {
     for (const next of [{ status: 500, body: 'oops' }, 'throw' as const]) {
       answer = next
       recorded = []
-      expect((await deliver(ENV, { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'LouisianaChess@gmail.com', subject: 'x', html: '<p>x</p>', shape: 'single' })).ok).toBe(false)
+      expect((await deliver(ENV, { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'info@louisianachess.org', subject: 'x', html: '<p>x</p>', shape: 'single' })).ok).toBe(false)
       expect(recorded.map((r) => r.url)).toEqual([URL_])
     }
   })
 
   it('the seam answers what came of the send: a refusal with its status and words, a thrown request as no answer, and never throws itself', async () => {
-    const mail = { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'LouisianaChess@gmail.com', subject: 'x', html: '<p>x</p>', shape: 'single' } as const
+    const mail = { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'info@louisianachess.org', subject: 'x', html: '<p>x</p>', shape: 'single' } as const
     answer = { status: 422, body: 'bad address' }
     expect(await deliver(ENV, mail)).toEqual({ ok: false, status: 422, error: 'bad address' })
     answer = 'throw'
@@ -291,7 +291,7 @@ describe('(g) the display name', () => {
   it('is SENDER_NAME, today\'s words, when a message names none, in both shapes', async () => {
     expect(SENDER_NAME).toBe('Louisiana Chess Association')
     for (const shape of ['single', 'campaign'] as const) {
-      await deliver(ENV, { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'LouisianaChess@gmail.com', subject: 'x', html: '<p>x</p>', shape })
+      await deliver(ENV, { from: 'noreply@louisianachess.org', to: MESSAGE.to, replyTo: 'info@louisianachess.org', subject: 'x', html: '<p>x</p>', shape })
     }
     expect(recorded.map((r) => JSON.parse(r.body).from)).toEqual(['Louisiana Chess Association <noreply@louisianachess.org>', 'Louisiana Chess Association <noreply@louisianachess.org>'])
   })

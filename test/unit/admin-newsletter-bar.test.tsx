@@ -623,7 +623,7 @@ describe('More options', () => {
     let rows = moreRows()!
     expect(within(rows).getByText('155 people will get it')).toBeTruthy()
     expect(within(rows).getByText('Left out: 3 who turned the newsletter off and 2 that no longer receive mail.')).toBeTruthy()
-    expect(within(rows).getByText('LouisianaChess@gmail.com')).toBeTruthy()
+    expect(within(rows).getByText('info@louisianachess.org')).toBeTruthy()
     expect(rows.querySelectorAll('a')).toHaveLength(0)
     expect([...rows.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Who gets it', 'Where replies go'])
     for (const [summary, words] of [

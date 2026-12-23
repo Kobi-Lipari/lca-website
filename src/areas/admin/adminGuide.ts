@@ -21,7 +21,7 @@ export interface GuideEntry {
 
 export type GuideId =
   | 'home' | 'needs-attention' | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'news' | 'announcements'
-  | 'champions' | 'sponsors' | 'board-seats' | 'support' | 'email' | 'newsletter' | 'meeting' | 'mail-archive' | 'site'
+  | 'champions' | 'sponsors' | 'board-seats' | 'support' | 'email' | 'newsletter' | 'meeting' | 'mail-archive' | 'site' | 'site-health'
   | 'site-photos' | 'site-settings' | 'activity'
 
 /** The order the guide lists them in: the way the sidebar groups them. */
@@ -33,7 +33,7 @@ export const GUIDE_ORDER: GuideId[] = [
   'news', 'announcements', 'champions', 'sponsors', 'meeting',
   'board-seats', 'support',
   'email', 'newsletter', 'mail-archive',
-  'site', 'site-photos', 'site-settings',
+  'site-health', 'site', 'site-photos', 'site-settings',
   'activity',
 ]
 
@@ -134,6 +134,12 @@ export const ADMIN_GUIDE: Record<GuideId, GuideEntry> = {
     when: 'Use it to find an old message by address, sender, subject or date, or to set up where an LCA address forwards. It is read only, and every look is written to the audit log.',
     check: 'If you forward an address, send a test message to it and confirm it arrives where you expect.',
   },
+  'site-health': {
+    title: 'Site health',
+    about: 'Site health shows how the website is doing, what is paused, and how the association is doing in numbers.',
+    when: 'Use it for a quick check that all is well, or when something seems wrong. The Summary lists only what needs a look, and each line opens the place with the whole story and how to fix it.',
+    check: 'After a fix, come back and see that the line has gone from the Summary. A change to a pause shows in the audit log with your reason.',
+  },
   site: {
     title: 'Scheduled jobs',
     about: 'Scheduled jobs shows the last run of each automatic job and how it went.',
@@ -179,6 +185,7 @@ export const GUIDE_PATH: Record<GuideId, string> = {
   email: '/admin/email',
   newsletter: '/admin/newsletter',
   'mail-archive': '/admin/mail-archive',
+  'site-health': '/admin/site-health',
   site: '/admin/site',
   'site-photos': '/admin/site-photos',
   'site-settings': '/admin/site-settings',

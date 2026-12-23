@@ -18,6 +18,7 @@
 // Every build switch is read inside a function, at each call, never copied into a variable here, so a test can turn
 // one on through a getter on its mocked module.
 import { eventOn, switchOn, valueOf, type PerEventSetting, type SettingName, type StoredSetting } from '../../domain/settings/siteSettings'
+import { PAUSES_ON } from './admin/controlRoomSwitch'
 import { MEMBER_IMPORT_ON } from './admin/switches'
 import { MANUAL_EVENTS_ON } from './events/external'
 import { ROSTER_SHORT_NAMES } from './events/publicAnswer'
@@ -68,6 +69,10 @@ export function buildSwitch(name: SettingName): boolean {
       return FEED_STALE_REPORT_ON
     case 'instagram':
       return INSTAGRAM_ON
+    case 'paymentsPaused':
+    case 'scanPaused':
+    case 'formsPaused':
+      return PAUSES_ON
   }
 }
 
