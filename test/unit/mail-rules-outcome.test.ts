@@ -217,7 +217,7 @@ describe('addresses: today\'s three values and each list\'s sender in one place,
   it('holds exactly the sender of record, the reply-to address, the display name and the newsletter\'s sender, word for word', () => {
     expect(Object.keys(addresses).sort()).toEqual(['DEFAULT_FROM', 'DEFAULT_REPLY_TO', 'LIST_SENDERS', 'SENDER_NAME'])
     expect(addresses.DEFAULT_FROM).toBe('noreply@louisianachess.org')
-    expect(addresses.DEFAULT_REPLY_TO).toBe('LouisianaChess@gmail.com')
+    expect(addresses.DEFAULT_REPLY_TO).toBe('info@louisianachess.org')
     expect(addresses.SENDER_NAME).toBe('Louisiana Chess Association')
     // Each list's sender as decisions 36 and 37 set them on Wednesday, November 11, 2026, keyed by the list's own id:
     // the newsletter's, and LCA tournament email's since WS16 part 3, change C.
@@ -238,7 +238,7 @@ describe('addresses: today\'s three values and each list\'s sender in one place,
       .split('\n')
       .filter((line) => !/^\s*(?:\/\/|\/\*\*|\*)/.test(line))
       .join('\n')
-    expect(code.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)).toEqual(['noreply@louisianachess.org', 'LouisianaChess@gmail.com', 'newsletter@news.louisianachess.org', 'tournaments@news.louisianachess.org'])
+    expect(code.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)).toEqual(['noreply@louisianachess.org', 'info@louisianachess.org', 'newsletter@news.louisianachess.org', 'tournaments@news.louisianachess.org'])
     expect(code).not.toMatch(/postal|street|P\.?O\.? box|zip/i)
     expect(code.match(/^export const /gm)).toHaveLength(4)
     expect(read('domain/mail/addresses.ts')).not.toMatch(/^\s*import\b/m)

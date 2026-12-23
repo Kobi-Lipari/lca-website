@@ -151,9 +151,9 @@ describe('the newsletter\'s sender', () => {
     expect(comment).toContain('decisions 36 and 37')
     expect(comment).toContain('Wednesday, November 11, 2026')
     expect(comment).not.toMatch(/\bK\b|\bK's\b/)
-    // Where replies go is still open: no new reply address is written, and replies keep going where Group email's go.
-    expect(DEFAULT_REPLY_TO).toBe('LouisianaChess@gmail.com')
-    expect([...new Set(read('domain/mail/addresses.ts').match(/@[a-z.]+\.(?:org|com)/g))].sort()).toEqual(['@gmail.com', '@louisianachess.org', '@news.louisianachess.org'].sort())
+    // Replies go to the association's address on its own domain (decision 129), for this list as for Group email.
+    expect(DEFAULT_REPLY_TO).toBe('info@louisianachess.org')
+    expect([...new Set(read('domain/mail/addresses.ts').match(/@[a-z.]+\.(?:org|com)/g))].sort()).toEqual(['@louisianachess.org', '@news.louisianachess.org'].sort())
   })
 })
 

@@ -10,7 +10,7 @@ import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { GIVE_DEFAULT_AMOUNT, GIVE_MAX, GIVE_MIN } from '@domain/membership/give'
 
-const CONTACT = 'LouisianaChess@gmail.com'
+const CONTACT = 'info@louisianachess.org'
 
 /** The amount a cancelled checkout carried back, when it is one the form can show. */
 function keptAmount(raw: string | null): number {

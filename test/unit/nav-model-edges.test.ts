@@ -149,7 +149,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'State champions', off: '/champions', moves: ['newNews', '/about/champions'] },
     { label: 'Contact', off: '/contact' },
     { label: 'LCA on Facebook ↗', off: 'https://www.facebook.com/LouisianaChessAssociation' },
-    { label: 'LouisianaChess@gmail.com', off: 'mailto:LouisianaChess@gmail.com' },
+    { label: 'info@louisianachess.org', off: 'mailto:info@louisianachess.org' },
     { label: 'Membership help', off: '/contact?subject=membership' },
     { label: 'Website help', off: '/support' },
     { label: 'Search', off: '/search', opens: 'siteSearch' },

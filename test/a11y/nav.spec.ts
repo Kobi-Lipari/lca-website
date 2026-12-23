@@ -135,7 +135,7 @@
 // - The new footer (WS02 step 8), which the a11y-on build draws at every
 //   width. AC7 at 390 by 844 and 1280 by 800, light and dark: the Contact
 //   column, its fold opened on the phone, opens with
-//   LouisianaChess@gmail.com as a mailto link, and the
+//   info@louisianachess.org as a mailto link, and the
 //   trust line holds its two facts and nothing else, no date and no <time>,
 //   the page holding no build-date meta.
 //   AC8 and AC11 at both sizes: the footer's links and buttons are the
@@ -2989,7 +2989,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
 // ── The new footer (AC7, AC8, AC11, AC13, AC18 and Q32) ────────────────────
 
 /** The association's address, the Contact column's first link. */
-const EMAIL = 'LouisianaChess@gmail.com'
+const EMAIL = 'info@louisianachess.org'
 /**
  * The new footer's four columns on the a11y-on build, with newMembership
  * off and newTournaments, newNews, newClubs and newAbout on, as src/lib/nav.ts
@@ -3334,7 +3334,7 @@ async function throughThePage(page: Page, open: () => number) {
 test.describe('the new footer with the chrome on (WS02 step 8)', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('a11y-on at 390 by 844 and 1280 by 800, light and dark: AC7, the Contact column opens with LouisianaChess@gmail.com as a mailto link, and the trust line holds its two facts, with no date, no time element and no build-date meta', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 and 1280 by 800, light and dark: AC7, the Contact column opens with info@louisianachess.org as a mailto link, and the trust line holds its two facts, with no date, no time element and no build-date meta', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s Contact column and trust line')
     const seen: Record<string, unknown> = {}

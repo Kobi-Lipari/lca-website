@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     expect(sender.from.startsWith('tournaments@news.')).toBe(true)
     for (const piece of [`"${sender.name}"`, 'the `tournaments` address on the news subdomain', 'decisions 36 and 37', '`REPLY_TO_EMAIL`', '`DEFAULT_REPLY_TO`', "LCA's mailbox"]) expect(bullet('The sender.'), piece).toContain(piece)
     // Replies go to LCA's one mailbox: every list message and the page's test set the reply-to from it.
-    expect(DEFAULT_REPLY_TO).toMatch(/^LouisianaChess@/)
+    expect(DEFAULT_REPLY_TO).toMatch(/^info@/)
     expect(read('functions/utils/admin/campaigns.ts')).toContain('replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO')
     expect(read('functions/api/admin/mail/newsletter/test.ts')).toContain('replyTo: context.env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO')
   })

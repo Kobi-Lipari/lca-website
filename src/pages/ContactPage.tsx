@@ -29,7 +29,7 @@ function seatLabel(seat: ApiBoardSeat): string {
   return name === null ? ' (seat open)' : ` · ${name}`
 }
 
-const LCA_EMAIL = 'LouisianaChess@gmail.com'
+const LCA_EMAIL = 'info@louisianachess.org'
 
 /** ?to= read once from window.location as the page first draws (?subject= comes through the router); with the chrome on a new address resets the seat from its own ?to=, empty when it has none, and fills the subject when it names one, the person's own words staying through one that names none. */
 function initialSeatRef(): string {
