@@ -92,6 +92,9 @@ written after that moment is lost unless it is copied out first.
 Read the live database one `SELECT` at a time, and never copy member details
 out of it to a shared place.
 
+A copy of the database, the uploaded pictures and the mail files, and how to
+put them back, is in [`backup.md`](backup.md).
+
 ## Changing a secret
 
 Secrets are set in the Cloudflare dashboard, on the Pages project, under
