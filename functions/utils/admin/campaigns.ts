@@ -136,7 +136,7 @@ const GIVE_UP_AFTER_MS = 24 * 60 * 60_000
 export { SEND_INTERVAL_MS }
 
 /** Sends a single one-off email through the same branded template a real
- *  campaign uses, without touching the campaigns/recipients tables at all —
+ *  campaign uses, without touching the campaigns/recipients tables at all:
  *  used by the "send test email" tool so admins can check formatting before
  *  committing to a real send. Not tied to a member; any address works.
  *  The error keeps the seam's or the service's words. */

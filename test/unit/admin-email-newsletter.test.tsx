@@ -15,13 +15,11 @@
 // people, with no Groups of members and none of its controls; the count line,
 // the sender and Who gets it, closed at first; Help, open by itself on the
 // first visit and closed on the next, holding the sentences that only
-// explain; the send button off while Resend sends with the two sentences
-// beside it; the one confirm step with the count, a refusal in the server's
+// explain; the one confirm step with the count, a refusal in the server's
 // words; the stop and its words; the recent sends and why one waits; each
 // row's time, in the newsletter's sends and in the history, as the site
 // writes a stored time, and today's words with the switch off; the
-// newsletter's test send, through Amazon SES only for an LCA admin who ticks
-// the box; and the preview's footer from domain/mail/footer.ts with no
+// newsletter's test send; and the preview's footer from domain/mail/footer.ts with no
 // postal address. And the calls the page makes, and the audit log's label
 // for a stopped newsletter. Since checkpoint M's review the tab's sizes are
 // read from the classes it wears, compiled by Tailwind with the site's tokens
@@ -29,7 +27,7 @@
 // and the buttons 44px tall under 40rem. Before the switch-on, the tab's last
 // rough spots: a large row's two lines as whole pieces in a wrapping row whose
 // separators never start or end a line (F1); the subject box, the editor's
-// toolbar and the Amazon SES tick 44px tall on a phone, through choices the
+// toolbar 44px tall on a phone, through choices the
 // tab alone passes (F2); and the opened "Who gets it" as plain words (F4),
 // each with mailLists off held beside today's page. Every name, subject, club
 // and address here is made up.
@@ -111,10 +109,7 @@ const WORDS = {
   guardrails: "Name the newsletter in the subject, put member news first, and paste links by hand, a tournament's King Registration link included. A renewal reminder is a separate email.",
   bothLinks: 'Each email carries an unsubscribe link and an email preferences link.',
   specificPeople: "For a note about a person's own membership, entry or request. News goes to the LCA newsletter list, which honors each person's choices.",
-  // Since checkpoint M's review the server's own words, WAITS_FOR_SES, with no "now" of the page's own.
-  waitsForSes: 'The newsletter goes out through Amazon SES, which this site does not send through yet. You can write it and send yourself a test.',
   send: 'Send to the LCA newsletter list',
-  sesBox: 'Send the test through Amazon SES',
 }
 const TODAY_SUBTITLE = `Send an email to members ${String.fromCharCode(0x2014)} everyone, or a targeted group by role, club, or membership status.`
 /** The subtitle with mailLists off since decision 107, when Group email offers no member groups. */
@@ -136,11 +131,10 @@ const SENT: Send = { id: 'campaign-newsletter-1', subject: 'Sample newsletter on
 const SENDING: Send = { ...SENT, id: 'campaign-newsletter-2', subject: 'Sample newsletter two', sentCount: 3, status: 'sending', completedAt: null }
 
 /** The newsletter's answer, with a made-up From line, so what the page shows is the server's. */
-function newsletter(over: { sendsThrough?: string; recent?: Send[]; waits?: string | null } = {}): ApiNewsletter {
+function newsletter(over: { recent?: Send[]; waits?: string | null } = {}): ApiNewsletter {
   return {
     list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' },
     from: 'Sample Sender <newsletter@example.org>',
-    sendsThrough: over.sendsThrough ?? 'resend',
     summary: { addresses: 157, turnedOff: 2, stoppedAll: 1, doNotSend: 1, willGet: 153, recent: over.recent ?? [SENT], waits: over.waits ?? null },
   }
 }
@@ -235,7 +229,7 @@ describe('Group email with mailLists off', () => {
     for (const words of ['Groups of members', 'All roles', 'All clubs', 'Any status', 'Review recipients', 'Leave all three at their defaults to reach everyone.', TODAY_SUBTITLE]) {
       expect(text, words).not.toContain(words)
     }
-    for (const words of [WORDS.tab, WORDS.subtitle, WORDS.guardrails, WORDS.bothLinks, WORDS.specificPeople, WORDS.waitsForSes, WORDS.send, 'Who gets it', 'Help', 'addresses will get it', 'Stop sending']) {
+    for (const words of [WORDS.tab, WORDS.subtitle, WORDS.guardrails, WORDS.bothLinks, WORDS.specificPeople, WORDS.send, 'Who gets it', 'Help', 'addresses will get it', 'Stop sending']) {
       expect(text, words).not.toContain(words)
     }
     expect(api.getNewsletter).not.toHaveBeenCalled()
@@ -385,15 +379,6 @@ describe('Group email with mailLists on: what the newsletter tab says', () => {
     expect(help.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('draws the send button off while Resend sends, with the two sentences beside it, word for word', async () => {
-    draw(<AdminEmailPage embedded />)
-    await screen.findByText('153 addresses will get it.')
-    const send = screen.getByRole('button', { name: WORDS.send }) as HTMLButtonElement
-    expect(send.disabled).toBe(true)
-    expect(holders(WORDS.waitsForSes)).toHaveLength(1)
-    expect(send.parentElement!.contains(holders(WORDS.waitsForSes)[0])).toBe(true)
-  })
-
   it('draws the preview\'s footer with the reason and both labels from domain/mail/footer.ts, underlined, and no postal address; Specific people\'s preview has none', async () => {
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
@@ -422,14 +407,13 @@ describe('Group email with mailLists on: the send, the stop and the recent sends
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: '<p>Example words for a sample newsletter.</p>' } })
   }
 
-  it('asks with the count once Amazon SES sends, and calls sendNewsletter on the yes; a no sends nothing', async () => {
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses' }))
+  it('asks with the count, and calls sendNewsletter on the yes; a no sends nothing', async () => {
+    api.getNewsletter.mockResolvedValue(newsletter())
     api.sendNewsletter.mockResolvedValue({ campaignId: 'campaign-newsletter-3', totalRecipients: 153, status: 'sending' })
     const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     await written()
     const send = screen.getByRole('button', { name: WORDS.send }) as HTMLButtonElement
     expect(send.disabled).toBe(false)
-    expect(document.body.textContent).not.toContain(WORDS.waitsForSes)
     fireEvent.click(send)
     expect(ask).toHaveBeenLastCalledWith('Send to the LCA newsletter list (153 addresses)?')
     expect(api.sendNewsletter).not.toHaveBeenCalled()
@@ -439,7 +423,7 @@ describe('Group email with mailLists on: the send, the stop and the recent sends
   })
 
   it('shows a refusal in the server\'s own words in the page\'s error line, a status region in the page before its words', async () => {
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses' }))
+    api.getNewsletter.mockResolvedValue(newsletter())
     api.sendNewsletter.mockRejectedValue(new ApiError('The newsletter is already sending. Wait for it to finish.', 409))
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await written()
@@ -480,7 +464,7 @@ describe('Group email with mailLists on: the send, the stop and the recent sends
   })
 
   it('writes the words a newsletter waits for only while it is sending', async () => {
-    const waits = 'Not sent yet: list mail goes out through Amazon SES only.'
+    const waits = 'Not sent yet: the do-not-send list could not be read.'
     api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENT], waits }))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
@@ -494,7 +478,7 @@ describe('Group email with mailLists on: the send, the stop and the recent sends
   })
 
   it('draws the newsletter\'s recent sends in the history\'s rows, and the words a sending one waits for in the status region beside them', async () => {
-    const waits = 'Not sent yet: list mail goes out through Amazon SES only.'
+    const waits = 'Not sent yet: the do-not-send list could not be read.'
     api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT], waits }))
     draw(<AdminEmailPage embedded />)
     // Since checkpoint M's review the words sit in the sending newsletter's own row, named by its subject.
@@ -566,20 +550,15 @@ describe('Group email with mailLists on: the test send', () => {
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'sender@example.org' } })
   }
 
-  it('sends the newsletter\'s own test from the test box, and through Amazon SES only when an LCA admin ticks the box', async () => {
+  it('sends the newsletter\'s own test from the test box, with no choice of service to tick', async () => {
     await testWritten('lca_admin')
-    const box = screen.getByRole('checkbox', { name: WORDS.sesBox }) as HTMLInputElement
-    expect(box.checked).toBe(false)
+    expect(screen.queryByRole('checkbox')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
     await screen.findByText('Test email sent to sender@example.org.')
     expect(api.sendNewsletterTest).toHaveBeenLastCalledWith({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
-    fireEvent.click(box)
-    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
-    await waitFor(() => expect(api.sendNewsletterTest).toHaveBeenLastCalledWith({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>', service: 'ses' }))
     expect(api.sendTestCampaignEmail).not.toHaveBeenCalled()
     // Specific people's test is today's.
     fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
-    expect(screen.queryByRole('checkbox', { name: WORDS.sesBox })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
     await waitFor(() => expect(api.sendTestCampaignEmail).toHaveBeenCalledWith({ email: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' }))
   })
@@ -595,15 +574,10 @@ describe('Group email with mailLists on: the test send', () => {
     expect(api.sendTestCampaignEmail).not.toHaveBeenCalled()
   })
 
-  it('draws no Amazon SES box for an LCA Observer who reaches the tab, nor for anyone once Amazon SES sends', async () => {
+  it('sends the same test for an LCA Observer who reaches the tab', async () => {
     await testWritten('lca_observer')
-    expect(screen.queryByRole('checkbox', { name: WORDS.sesBox })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
     await waitFor(() => expect(api.sendNewsletterTest).toHaveBeenCalledWith({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' }))
-    cleanup()
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses' }))
-    await testWritten('lca_admin')
-    expect(screen.queryByRole('checkbox', { name: WORDS.sesBox })).toBeNull()
   })
 })
 
@@ -630,8 +604,8 @@ describe('the newsletter\'s four calls', () => {
     expect(sent()).toEqual({ url: '/api/admin/mail/newsletter', method: 'POST', headers: bearer, body: '{"subject":"Sample newsletter three","bodyHtml":"<p>Example words.</p>"}' })
     calls.mockClear()
     answer({ sent: true })
-    await admin.sendNewsletterTest({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>', service: 'ses' })
-    expect(sent()).toEqual({ url: '/api/admin/mail/newsletter/test', method: 'POST', headers: bearer, body: '{"to":"sender@example.org","subject":"Sample newsletter three","bodyHtml":"<p>Example words.</p>","service":"ses"}' })
+    await admin.sendNewsletterTest({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
+    expect(sent()).toEqual({ url: '/api/admin/mail/newsletter/test', method: 'POST', headers: bearer, body: '{"to":"sender@example.org","subject":"Sample newsletter three","bodyHtml":"<p>Example words.</p>"}' })
     calls.mockClear()
     answer({ stopped: 4 })
     expect(await admin.stopNewsletter()).toEqual({ stopped: 4 })
@@ -682,8 +656,8 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
     await screen.findByText('153 addresses will get it.')
     fireEvent.click(screen.getByRole('button', { name: 'Preview email' }))
     for (const words of [
-      WORDS.guardrails, WORDS.bothLinks, ' addresses will get it.', 'It goes from ', WORDS.waitsForSes,
-      'Send yourself a test before the real thing', 'Test emails are marked [TEST]', "This is how it will look in the recipient's inbox:", WORDS.sesBox,
+      WORDS.guardrails, WORDS.bothLinks, ' addresses will get it.', 'It goes from ', ' before sending.',
+      'Send yourself a test before the real thing', 'Test emails are marked [TEST]', "This is how it will look in the recipient's inbox:",
     ]) {
       const [holder] = holders(words)
       expect(holder, words).toBeTruthy()
@@ -705,7 +679,7 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
 
   it('names the newsletter that waits by its subject beside its own counts, and gives the same words beside the Send button it holds back', async () => {
     const waits = 'Not sent yet: the mail key is missing on this deployment.'
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING, SENT], waits }))
+    api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT], waits }))
     draw(<AdminEmailPage embedded />)
     const line = `\u201c${SENDING.subject}\u201d is waiting. ${waits}`
     const both = await screen.findAllByText(line)
@@ -718,7 +692,7 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
   })
 
   it('says beside Send, off, that a newsletter is sending while it waits for no reason of its own, in the server\'s words', async () => {
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING] }))
+    api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING] }))
     const { ALREADY_SENDING } = await import('../../functions/utils/mail/newsletterAnswers')
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
@@ -737,14 +711,13 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
   })
 
   it('writes the reason beside Send from the one copy the server answers with, with no word of the page\'s own', async () => {
+    api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING] }))
     const server = await import('../../functions/utils/mail/newsletterAnswers')
     const words = await import('@domain/mail/newsletterWords')
-    expect(words.WAITS_FOR_SES).toBe(server.WAITS_FOR_SES)
     expect(words.ALREADY_SENDING).toBe(server.ALREADY_SENDING)
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
-    expect(holders(server.WAITS_FOR_SES)).toHaveLength(1)
-    expect(document.body.textContent).not.toContain('send yourself a test now')
+    expect(holders(server.ALREADY_SENDING)).toHaveLength(1)
   })
 
   it('draws the media manager\'s test with no address box: it goes to their own address, shown whole, with the page\'s words on its button', async () => {
@@ -793,7 +766,7 @@ describe('the newsletter tab\'s sizes, read from the classes it wears and compil
   }
 
   it('is 14px for the Help body, the count line, the sender line, the notes under the form and the reasons Send is off', async () => {
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING], waits: 'Not sent yet: the mail key is missing on this deployment.' }))
+    api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING], waits: 'Not sent yet: the mail key is missing on this deployment.' }))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
     fireEvent.click(screen.getByRole('button', { name: 'Preview email' }))
@@ -820,7 +793,7 @@ describe('the newsletter tab\'s sizes, read from the classes it wears and compil
   })
 
   it('draws the newsletter\'s recent sends at 14px or more: the time and count line, the status and the counts a person reads', async () => {
-    api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING, SENT], waits: 'Not sent yet: the mail key is missing on this deployment.' }))
+    api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT], waits: 'Not sent yet: the mail key is missing on this deployment.' }))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
     const history = screen.getByRole('heading', { name: 'Send history' }).parentElement!
@@ -854,7 +827,7 @@ describe('the newsletter tab\'s sizes, read from the classes it wears and compil
 })
 
 describe('Group email after the pictures of the real pages (checkpoint M, P1, P2 and P4 to P6)', () => {
-  const WAITS = 'Not sent yet: list mail goes out through Amazon SES only.'
+  const WAITS = 'Not sent yet: the do-not-send list could not be read.'
   const NOTE_NOW = 'Test emails are marked [TEST] in the subject. They do not count toward send history and do not appear in it.'
   const NOTE_TODAY = `Test emails are marked [TEST] in the subject and don't count toward ${String.fromCharCode(0x2014)} or appear in ${String.fromCharCode(0x2014)} send history.`
   const FAILED: Send = { ...SENT, id: 'campaign-newsletter-0', subject: 'Sample newsletter zero', sentCount: 7, failedCount: 2 }
@@ -909,7 +882,7 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
     })
 
     it('P2: reads "Waiting" with the clock mark in the waiting newsletter\'s row, and its line as two sentences with one colon, the server\'s words unchanged, beside Send too', async () => {
-      api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING, SENT], waits: WAITS }))
+      api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT], waits: WAITS }))
       draw(<AdminEmailPage embedded />)
       await screen.findByText(SENDING.subject)
       const row = rowOf(SENDING.subject)
@@ -925,7 +898,7 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
     })
 
     it('P2: keeps "Sending…" for a newsletter that waits for nothing, and for the history\'s own rows on the Specific people tab', async () => {
-      api.getNewsletter.mockResolvedValue(newsletter({ sendsThrough: 'ses', recent: [SENDING, SENT] }))
+      api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT] }))
       api.getCampaigns.mockResolvedValue([{ ...CAMPAIGNS[0], id: 'campaign-sending', subject: 'Sample group message two', status: 'sending', completed_at: null }, ...CAMPAIGNS])
       draw(<AdminEmailPage embedded />)
       await screen.findByText(SENDING.subject)
@@ -1130,7 +1103,7 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
       expect(row.querySelectorAll('p')[1].outerHTML).toBe('<p class="mt-0.5 text-xs text-muted-foreground">Mon, Nov 2, 2026 · 9:00 AM · <span class="whitespace-nowrap">2 recipients</span></p>')
     })
 
-    it('F2: makes the subject box, each toolbar button of the editor and the Amazon SES tick\'s row 44px tall on a phone, on the newsletter tab alone', async () => {
+    it('F2: makes the subject box and each toolbar button of the editor 44px tall on a phone, on the newsletter tab alone', async () => {
       draw(<AdminEmailPage embedded />)
       await screen.findByText('153 addresses will get it.')
       const css = (await builder())(['max-sm:min-h-11'])
@@ -1139,8 +1112,6 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
       expect(classes(subject())).toContain('max-sm:min-h-11')
       // The editor takes the size through its one choice, which only this tab passes.
       expect(screen.getByLabelText('Message').getAttribute('data-tall-on-phone')).toBe('true')
-      const tick = screen.getByRole('checkbox', { name: WORDS.sesBox }).closest('label')
-      expect(classes(tick)).toContain('max-sm:min-h-11')
       fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
       expect(classes(subject())).not.toContain('max-sm:min-h-11')
       expect(subject().getAttribute('class')).toContain(' mt-1')

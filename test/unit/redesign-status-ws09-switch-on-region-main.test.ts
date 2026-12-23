@@ -212,7 +212,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
     expect(handler).toContain('const SEND_INTERVAL_MS = 400\n')
     expect(handler).toContain('reviewPartly: \'Sent for LCA review, but the email did not reach every LCA admin.\',')
     expect(handler).toContain('reviewNotSent: \'Sent for LCA review, but the email to the LCA admins was not sent.\',')
-    expect(read('functions/utils/mail/send.ts')).toContain('const ruled = engineRulesOn() || kind === \'optional\' || sender === \'ses\'')
+    expect(read('functions/utils/mail/send.ts')).toContain('  const refused = await gateAnswer(env, mail, kind, gate)\n  if (refused) return refused\n')
     expect(read('functions/utils/mail/gate.ts')).toContain('if (kind !== \'event\' && !isListAddress(address)) return \'not_sendable\'')
     // moved by the paced group sends: the announce path's loop, and its one gate read, are in functions/utils/mail/entrantSends.ts now.
     expect(read('functions/utils/mail/entrantSends.ts')).toContain('const gate = await openLoopGate(db, rows.map((r) => r.email))')

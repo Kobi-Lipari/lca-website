@@ -105,7 +105,6 @@ beforeEach(() => {
   api.getNewsletter.mockReset().mockResolvedValue({
     list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' },
     from: 'Sample Sender <newsletter@example.org>',
-    sendsThrough: 'ses',
     summary: { addresses: 12, turnedOff: 1, stoppedAll: 1, doNotSend: 1, willGet: 9, recent: [NEWSLETTER_SENDING], waits: null },
   })
   api.stopNewsletter.mockReset().mockResolvedValue({ stopped: 800 })
@@ -213,7 +212,7 @@ describe('Sent', () => {
     await settle()
     // Before Stop, the newsletter finished.
     api.getNewsletter.mockResolvedValue({
-      list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '', sendsThrough: 'ses',
+      list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '',
       summary: { addresses: 12, turnedOff: 1, stoppedAll: 1, doNotSend: 1, willGet: 9, recent: [{ ...NEWSLETTER_SENDING, status: 'completed', sentCount: 1200 }], waits: null },
     })
     api.getCampaigns.mockResolvedValue([PEOPLE_SENT, { ...NEWSLETTER_AS_CAMPAIGN, status: 'completed', sent_count: 1200 }])
@@ -329,7 +328,7 @@ describe('Sent', () => {
   it('says so when nothing was sent', async () => {
     api.getCampaigns.mockResolvedValue([])
     api.getNewsletter.mockResolvedValue({
-      list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '', sendsThrough: 'ses',
+      list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '',
       summary: { addresses: 0, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 0, recent: [], waits: null },
     })
     draw('admin', '/admin/mail?tab=sent')

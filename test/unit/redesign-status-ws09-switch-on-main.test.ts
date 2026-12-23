@@ -191,8 +191,8 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: against the files'
     for (const piece of ['`mailLists`', '`MAIL_LISTS_ON`', 'do-not-send list', 'no line of the first picked block\'s list changes', '`functions/utils/clubs/monthlyCheck.ts`', '`functions/utils/mail/send.ts`']) {
       expect(mail, piece).toContain(piece)
     }
-    expect(read('functions/utils/clubs/monthlyCheck.ts')).toContain('const gate = engineRulesOn() && addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined')
-    expect(read('functions/utils/mail/send.ts')).toContain('const ruled = engineRulesOn() || kind === \'optional\' || sender === \'ses\'')
+    expect(read('functions/utils/clubs/monthlyCheck.ts')).toContain('const gate = addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined')
+    expect(read('functions/utils/mail/send.ts')).toContain('  const refused = await gateAnswer(env, mail, kind, gate)\n  if (refused) return refused\n')
   })
 })
 

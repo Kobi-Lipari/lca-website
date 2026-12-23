@@ -133,7 +133,7 @@ const scheduledLater = (sendAt: string, extra: Record<string, unknown> = {}) => 
 })
 const count = () => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'ses', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
 })
 
 const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

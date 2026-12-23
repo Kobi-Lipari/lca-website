@@ -23,7 +23,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import { STARTER_IDS, defaultSubject } from '@domain/mail/letter'
 import { SEND_NO_SUBJECT, SEND_NO_WORDS } from '@domain/mail/newsletterWords'
 import { starterLetter } from '../../functions/utils/mail/issues'
-import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, SEND_CHANGED, WAITS_FOR_SES, sendTooLong } from '../../functions/utils/mail/newsletterAnswers'
+import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, SEND_CHANGED, sendTooLong } from '../../functions/utils/mail/newsletterAnswers'
 import { contracts } from '@domain/contracts/registry'
 import { errorBodySchema } from '@domain/contracts/common'
 import { newsletterIssueRefusedSchema } from '@domain/contracts/newsletter'
@@ -105,7 +105,7 @@ const letter = (extra: Record<string, unknown> = {}) => ({
 })
 const count = () => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'ses', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
 })
 
 const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -243,7 +243,6 @@ describe("the page's send call against the server's contract for it", () => {
   })
 
   it.each([
-    ['409 while the site sends through Resend', 409, WAITS_FOR_SES],
     ['409 while another send is on its way', 409, ALREADY_SENDING],
     ['400 for a letter with no subject', 400, SEND_NO_SUBJECT],
     ['400 for a list with nobody on it', 400, NOBODY_ON_THE_LIST],

@@ -167,7 +167,6 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: the figures against the file
     expect(worker).toContain("await phase('club monthly check', () => monthlyCheck(env, new Date()))")
     expect(worker).toContain('if (!letterDueNow)')
     expect(worker).toContain("await phase('club report clock', async () => {")
-    expect(worker).toContain("await phase('club report clock', () => reportClock(env, today).then(() => undefined))")
     expect(worker).toContain('if (!isCheckDue(now)) return')
     expect(worker).toContain('runMonthlyCheck(env, now, false)')
     expect(worker).toContain('if (!CLUB_KEEPERS_ON) return')

@@ -158,7 +158,7 @@ const startedAs = (bodyHtml: string, extra: Record<string, unknown> = {}) => ({
 })
 const count = () => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'resend', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
 })
 /** One of the last newsletters as GET .../issues gives it; a letter set aside unless told otherwise. */
 const row = (extra: Record<string, unknown> = {}) => ({

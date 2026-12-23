@@ -17,7 +17,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { defaultSubject } from '@domain/mail/letter'
-import { ALREADY_SENDING, NOBODY_ON_THE_LIST, SEND_CHANGED, SEND_NO_SUBJECT, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { ALREADY_SENDING, NOBODY_ON_THE_LIST, SEND_CHANGED, SEND_NO_SUBJECT } from '@domain/mail/newsletterWords'
 
 const flags = vi.hoisted(() => ({ mailLists: true, mailPage: true, mailPageSend: false, mailSendWiden: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -99,7 +99,7 @@ const letter = (extra: Record<string, unknown> = {}) => ({
 const storedNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ')
 const count = (extra: Record<string, unknown> = {}) => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'ses', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null }, ...extra },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null }, ...extra },
 })
 
 const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -223,30 +223,7 @@ describe('switched off, the page is as it was', () => {
   })
 })
 
-describe('switched on, while the newsletter goes through Resend', () => {
-  it('keeps Send quiet with no arrow, says why it waits on a press, and asks nothing of the server', async () => {
-    flags.mailPageSend = true
-    windowAt(1440)
-    on('GET', COUNT_URL, count({ sendsThrough: 'resend' }))
-    await thePage()
-    const send = sendStep()
-    expect(send.getAttribute('aria-disabled')).toBe('true')
-    expect(send.hasAttribute('aria-haspopup')).toBe(false)
-    expect(send.querySelector('.grayscale-60')).not.toBeNull()
-    expect(send.querySelector('.lucide-chevron-down')).toBeNull()
-    const before = calls.length
-    act(() => send.focus())
-    fireEvent.click(send)
-    await settle()
-    expect(statusLine().textContent).toBe(WAITS_FOR_SES)
-    expect(calls.slice(before)).toEqual([])
-    expect(sends).toEqual([])
-    expect(focused()).toBe(send)
-    expect(screen.queryByRole('alertdialog')).toBeNull()
-  })
-})
-
-describe('switched on, with the newsletter going through Amazon', () => {
+describe('switched on, before and at a press of Send', () => {
   it('draws step 3 the ready gold Send, with no arrow, that opens a question', async () => {
     flags.mailPageSend = true
     windowAt(1440)
@@ -375,7 +352,6 @@ describe('switched on, a press of Send before its question', () => {
   })
 
   it.each([
-    ['the newsletter now goes through Resend', count({ sendsThrough: 'resend' }), WAITS_FOR_SES],
     ['nobody is on the list', count({ summary: summary({ addresses: 0, willGet: 0 }) }), NOBODY_ON_THE_LIST],
   ])('says why and opens no question when, read again, %s', async (_name, fresh, words) => {
     flags.mailPageSend = true
@@ -988,18 +964,14 @@ describe('switched on, Send answered in its question and sent', () => {
 
 describe('Help\'s step 6 on the page', () => {
   it.each([
-    ['switched off', false, 'ses', 1440, ['Send a test to yourself first.', NOT_YET]],
-    ['switched off, on a phone', false, 'ses', 390, ['Send yourself a test from a computer or a tablet.']],
-    ['switched on, through Resend', true, 'resend', 1440, ['Send a test to yourself first.', NOT_YET]],
-    // The sheet holds no test and no Send while the newsletter goes through Resend, so the phone's own card is said.
-    ['switched on, through Resend, on a phone', true, 'resend', 390, ['Send yourself a test from a computer or a tablet.']],
-    ['switched on, through Amazon', true, 'ses', 1440, ['Send a test to yourself first. Then send.']],
-    ['switched on, through Amazon, on a tablet', true, 'ses', 820, ['Send a test to yourself first. Then send.']],
-    ['switched on, through Amazon, on a phone', true, 'ses', 390, ['Send a test to yourself first. Then send.']],
-  ] as const)('%s, says what a press on Send does there', async (_name, switchedOn, through, width, words) => {
+    ['switched off', false, 1440, ['Send a test to yourself first.', NOT_YET]],
+    ['switched off, on a phone', false, 390, ['Send yourself a test from a computer or a tablet.']],
+    ['switched on', true, 1440, ['Send a test to yourself first. Then send.']],
+    ['switched on, on a tablet', true, 820, ['Send a test to yourself first. Then send.']],
+    ['switched on, on a phone', true, 390, ['Send a test to yourself first. Then send.']],
+  ] as const)('%s, says what a press on Send does there', async (_name, switchedOn, width, words) => {
     flags.mailPageSend = switchedOn
     windowAt(width)
-    on('GET', COUNT_URL, count({ sendsThrough: through }))
     await thePage()
     fireEvent.click(screen.getByRole('button', { name: 'Help' }))
     for (let n = 1; n < 6; n++) fireEvent.click(screen.getByRole('button', { name: 'Next' }))

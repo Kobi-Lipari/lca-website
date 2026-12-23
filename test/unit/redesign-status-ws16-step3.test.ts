@@ -129,7 +129,7 @@ const NEW_INTEGRATION = NEW_FILES.filter((f) => /^test\/integration\/.*\.test\.t
 const NEW_LINTED = NEW_FILES.filter((f) => /\.ts$/.test(f))
 /** The files of code, configuration and record this step changes. */
 const CHANGED = [
-  'functions/utils/emailLayout.ts', 'functions/utils/mail/send.ts', 'functions/utils/mail/resend.ts', 'functions/utils/mail/rules.ts',
+  'functions/utils/emailLayout.ts', 'functions/utils/mail/send.ts', 'functions/utils/mail/rules.ts',
   'functions/utils/mail/outcome.ts', 'functions/utils/mail/gate.ts', 'domain/mail/address.ts', 'domain/contracts/index.ts', 'domain/contracts/registry.ts',
   'functions/types.ts', 'vitest.integration.config.ts', 'test/a11y/global-setup.ts', 'test/integration/harness.ts', 'test/integration/factories.ts',
   'test/integration/mailRuns.ts', 'REDESIGN_STATUS.md',

@@ -256,7 +256,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     for (const piece of ['only `rate_limits` grows', 'The mail engine records nothing for a send', '`mail_do_not_send`', 'made only once the engine\'s rules are on', 'in both states']) {
       expect(stored, piece).toContain(piece)
     }
-    for (const file of ['functions/utils/mail/send.ts', 'functions/utils/mail/resend.ts', 'functions/utils/mail/ses.ts', 'functions/utils/mail/gate.ts']) {
+    for (const file of ['functions/utils/mail/send.ts', 'functions/utils/mail/ses.ts', 'functions/utils/mail/gate.ts']) {
       expect(codeOf(file), file).not.toMatch(/\b(?:INSERT|UPDATE|DELETE)\b/)
     }
     for (const file of [RELAY, ENDPOINT]) expect(codeOf(file), file).not.toMatch(/INSERT|UPDATE|DELETE/)
