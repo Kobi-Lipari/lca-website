@@ -67,6 +67,7 @@ const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.N
 const NewsFeedPage = lazy(() => import('@/pages/NewsFeedPage').then(m => ({ default: m.NewsFeedPage })))
 const ResultsPage = lazy(() => import('@/pages/ResultsPage').then(m => ({ default: m.ResultsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const GameReviewPage = lazy(() => import('@/pages/GameReviewPage').then(m => ({ default: m.GameReviewPage })))
 const MyCardPage = lazy(() => import('@/pages/MyCardPage').then(m => ({ default: m.MyCardPage })))
@@ -316,6 +317,8 @@ function App() {
             {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
             {/* With glossary on, the page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
             {FEATURES.glossary && <Route path="/glossary" element={<GlossaryPage />} />}
+            {/* With privacyPage on, what the site keeps about people and who sees it (src/pages/PrivacyPage.tsx). */}
+            {FEATURES.privacyPage && <Route path="/privacy" element={<PrivacyPage />} />}
             {/* With becomeSponsor on, the Become a sponsor page (src/pages/BecomeSponsorPage.tsx). */}
             {FEATURES.becomeSponsor && <Route path="/sponsor" element={<BecomeSponsorPage />} />}
             <Route path="/contact" element={<ContactPage />} />

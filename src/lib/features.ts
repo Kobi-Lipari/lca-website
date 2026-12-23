@@ -862,6 +862,13 @@ const DECLARED = {
   glossary: true,
 
   /**
+   * The Privacy page at /privacy, one short reading column, and its link at the end of the footer's Contact column. Off until the
+   * owner turns it on: the address it gives must receive mail first. Off, the address is not routed and the footer is as it was.
+   * Site only: the server needs no switch.
+   */
+  privacyPage: false,
+
+  /**
    * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post
    * that is only a link, only a bare web address ("facebook.com") or has no words is left out; each card's title is its
    * own first sentence (leading and trailing runs of "!" and all-capital shouting are softened); and the "Facebook"
