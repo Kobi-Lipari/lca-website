@@ -19,6 +19,10 @@ export async function pausedNow(db: D1Database, name: PauseSetting): Promise<boo
   return switchOn(name, true, (await readSiteSettings(db)).stored[name])
 }
 
+/** The refusal for a first sign-in while new sign-ups are paused. */
+export const signupsPausedResponse = (): Response =>
+  jsonResponse({ error: PAUSE_VISITOR_WORDS.signupsPaused, paused: 'signupsPaused' }, PAUSED_STATUS, { 'Cache-Control': 'no-store' })
+
 /** The refusal for a paused part, or null when it is running. The body names the pause, so a page can say more than the words. */
 export async function pauseRefusal(db: D1Database, name: PauseSetting): Promise<Response | null> {
   if (!(await pausedNow(db, name))) return null

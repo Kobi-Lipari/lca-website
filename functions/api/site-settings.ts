@@ -9,7 +9,8 @@
 // Answers 404 while SITE_SETTINGS_ON is unset.
 import type { Env } from '../types'
 import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSettings'
-import { switchOn } from '../../domain/settings/siteSettings'
+import { PAUSE_VISITOR_WORDS, switchOn } from '../../domain/settings/siteSettings'
+import { PAUSES_ON } from '../utils/admin/controlRoomSwitch'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { readNextMeeting } from '../utils/nextMeeting'
 import { readPageNotes } from '../utils/pageNotes'
@@ -45,6 +46,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       console.error('site settings: the next annual meeting could not be read', err)
     }
   }
+  // New sign-ups paused on Admin (sitePauses): the words for the sign-up pages, only while paused.
+  if (PAUSES_ON && switchOn('signupsPaused', true, settings.stored.signupsPaused)) answer.signupsPaused = PAUSE_VISITOR_WORDS.signupsPaused
   if (SPONSORS_ON) {
     // Only while at least one sponsor is active today; with none the answer is exactly what it was.
     try {

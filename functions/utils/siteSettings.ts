@@ -72,6 +72,7 @@ export function buildSwitch(name: SettingName): boolean {
     case 'paymentsPaused':
     case 'scanPaused':
     case 'formsPaused':
+    case 'signupsPaused':
       return PAUSES_ON
   }
 }

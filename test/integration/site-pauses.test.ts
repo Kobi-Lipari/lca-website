@@ -19,7 +19,10 @@ import { onRequestPost as reportPost } from '../../functions/api/clubs/reports'
 import { onRequestPost as contactPost } from '../../functions/api/contact'
 import { onRequestPost as donationPost } from '../../functions/api/donations/checkout'
 import { onRequestPost as feedPost } from '../../functions/api/feed-stale-report'
+import { onRequestGet as meGet, onRequestPatch as mePatch, onRequestPost as mePost } from '../../functions/api/me'
 import { onRequestPost as membershipPost } from '../../functions/api/membership/checkout'
+import { onRequestGet as publicSettingsGet } from '../../functions/api/site-settings'
+import { upsertMemberFromAuth } from '../../functions/utils/admin/members'
 import { onRequestPost as entryPost } from '../../functions/api/registrations'
 import { onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
 import { onRequestPost as scanPost } from '../../functions/api/scan/index'
@@ -84,6 +87,7 @@ describe('while the switch is off, as it ships', () => {
     }
     expect((await invoke(donationPost, { method: 'POST', body: { amount: 25 } })).status).toBe(200)
     expect((await invoke(scanPost, { method: 'POST' })).status).toBe(401)
+    expect((await invoke(mePost, { method: 'POST', as: 'fresh-off-1' })).status).toBe(201)
   })
 })
 
@@ -148,7 +152,7 @@ describe('turning a pause on or off', () => {
     const admin = await seedMember({ role: 'lca_admin', fullName: 'Madeup Adminname' })
     await change(admin, 'formsPaused', 'on', 'A made-up reason')
     const { pauses } = await loadControls(env.DB)
-    expect(pauses.map((p) => [p.name, p.paused])).toEqual([['emailPaused', false], ['paymentsPaused', false], ['scanPaused', false], ['formsPaused', true]])
+    expect(pauses.map((p) => [p.name, p.paused])).toEqual([['emailPaused', false], ['paymentsPaused', false], ['scanPaused', false], ['formsPaused', true], ['signupsPaused', false]])
     expect(pauses[3].changedAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
     expect(pauses[3].visitorWords).toBe(PAUSE_VISITOR_WORDS.formsPaused)
     expect(pauses[0]).toMatchObject({ visitorWords: null, changedAt: null })
@@ -235,6 +239,41 @@ describe('while a part is paused', () => {
     for (const [what, post] of [['contact', contactPost], ['club report', reportPost], ['feed report', feedPost]] as const) {
       expect((await invoke(post, { method: 'POST', body: {} })).status, what).not.toBe(503)
     }
+  })
+
+  it('new sign-ups: a first sign-in gets no record and is told why, on every way in; people with an account are untouched', async () => {
+    const existing = await seedMember()
+    const has = async (id: string) => (await env.DB.prepare('SELECT id FROM members WHERE id = ?').bind(id).first()) !== null
+    await storePause('signupsPaused')
+    await refused(await invoke(meGet, { as: 'fresh-pause-1' }), 'signupsPaused', 'GET me')
+    await refused(await invoke(mePost, { method: 'POST', as: 'fresh-pause-1' }), 'signupsPaused', 'POST me')
+    await refused(await invoke(mePatch, { method: 'PATCH', as: 'fresh-pause-1', body: { name: 'Made Up' } }), 'signupsPaused', 'PATCH me')
+    await refused(await invoke(membershipPost, { method: 'POST', as: 'fresh-pause-1', body: { tier: 'adult' } }), 'signupsPaused', 'a signed-in endpoint')
+    expect(await has('fresh-pause-1')).toBe(false)
+    expect(stripeSessions).toEqual([])
+
+    // Someone with an account signs in and uses the site as usual.
+    expect((await invoke(meGet, { as: existing })).status).toBe(200)
+    // Where signing in is optional, a first sign-in counts as a guest: the gift goes through and no record is made.
+    expect((await invoke(donationPost, { method: 'POST', as: 'fresh-pause-2', body: { amount: 25 } })).status).toBe(200)
+    expect(await has('fresh-pause-2')).toBe(false)
+    // An admin adding a member is not a sign-up.
+    await upsertMemberFromAuth(env.DB, { id: 'invited-pause-1', email: 'invited@sample.test.lca', user_metadata: { full_name: 'Made Up Invited' } }, undefined, true)
+    expect(await has('invited-pause-1')).toBe(true)
+
+    await storePause('signupsPaused', 'off')
+    expect((await invoke(mePost, { method: 'POST', as: 'fresh-pause-1' })).status).toBe(201)
+    expect(await has('fresh-pause-1')).toBe(true)
+  })
+
+  it('new sign-ups: the sign-up pages are told only while it is paused', async () => {
+    const read = async () => (await invoke(publicSettingsGet)).json<{ signupsPaused?: string }>()
+    expect(await read()).not.toHaveProperty('signupsPaused')
+    await storePause('signupsPaused')
+    expect((await read()).signupsPaused).toBe(PAUSE_VISITOR_WORDS.signupsPaused)
+    flags.pauses = false
+    clearSiteSettingsCache()
+    expect(await read()).not.toHaveProperty('signupsPaused')
   })
 
   it('a pause is not applied when the settings cannot be read', async () => {

@@ -25,6 +25,7 @@ export const SETTING_NAMES = [
   'paymentsPaused',
   'scanPaused',
   'formsPaused',
+  'signupsPaused',
 ] as const
 
 export type SettingName = (typeof SETTING_NAMES)[number]
@@ -40,7 +41,7 @@ export const isPerEvent = (name: SettingName): name is PerEventSetting => (PER_E
  * on. Like the pause of email they are off until someone pauses, and a reason is needed to pause. Their build switch
  * is PAUSES_ON in functions/utils/admin/controlRoomSwitch.ts: while it is unset no pause can be turned on and none applies.
  */
-export const PAUSE_SETTINGS = ['paymentsPaused', 'scanPaused', 'formsPaused'] as const satisfies readonly SettingName[]
+export const PAUSE_SETTINGS = ['paymentsPaused', 'scanPaused', 'formsPaused', 'signupsPaused'] as const satisfies readonly SettingName[]
 export type PauseSetting = (typeof PAUSE_SETTINGS)[number]
 
 export const isPause = (name: SettingName): name is PauseSetting => (PAUSE_SETTINGS as readonly string[]).includes(name)
@@ -50,6 +51,7 @@ export const PAUSE_VISITOR_WORDS: Record<PauseSetting, string> = {
   paymentsPaused: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.',
   scanPaused: 'The scoresheet scanner is paused for a short while. Your saved games are safe. Please try again later.',
   formsPaused: 'This form is closed for a short while. Please try again later, or email the association.',
+  signupsPaused: 'New accounts are paused for a short while. If you already have an account you can still sign in. Please try again later.',
 }
 
 export type SwitchValue = 'on' | 'off'
@@ -140,6 +142,11 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
     group: 'Pauses',
     label: 'Pause public forms',
     help: 'While paused, the Contact form, club reports, new support messages and the feed report take no new messages.',
+  },
+  signupsPaused: {
+    group: 'Pauses',
+    label: 'Pause new sign-ups',
+    help: 'While paused, nobody can make a new account on the site. People who already have an account sign in as usual, and an admin can still add a member.',
   },
 }
 

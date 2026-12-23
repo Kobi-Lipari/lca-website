@@ -112,7 +112,7 @@ describe('GET /api/admin/site-settings', () => {
     flags.cardOn = true
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
-    // The control room's three pauses are listed only once they are on this site (sitePauses, off).
+    // The control room's pauses are listed only once they are on this site (sitePauses, off).
     expect(body.settings.map((s) => s.name)).toEqual(SETTING_NAMES.filter((n) => !isPause(n)))
     expect(body.settings).toHaveLength(9)
     const values = Object.fromEntries(body.settings.map((s) => [s.name, s.value]))

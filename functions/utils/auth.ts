@@ -8,7 +8,8 @@ import { scanDay } from '../../domain/scanner/scanDay'
 import { MEMBERSHIP_REQUIRED_CODE, WORDS } from '../../domain/scanner/words'
 import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
-import { getMemberById, upsertMemberFromAuth } from './admin/members'
+import { getMemberById, SignupsPausedError, upsertMemberFromAuth } from './admin/members'
+import { signupsPausedResponse } from './pauses'
 import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsSitePhotoSeat } from './admin/sitePhotoSeats'
@@ -172,7 +173,13 @@ export async function requireAuthedMember(
 
   let member = await getMemberById(env.DB, userResult.id)
   if (!member) {
-    member = await upsertMemberFromAuth(env.DB, userResult, env)
+    try {
+      member = await upsertMemberFromAuth(env.DB, userResult, env)
+    } catch (err) {
+      // New sign-ups paused on Admin (sitePauses): a first sign-in gets no record, and is told so.
+      if (err instanceof SignupsPausedError) return signupsPausedResponse()
+      throw err
+    }
   }
 
   return { user: userResult, member }
@@ -221,7 +228,13 @@ export async function optionalAuthedMember(
 
   let member = await getMemberById(env.DB, user.id)
   if (!member) {
-    member = await upsertMemberFromAuth(env.DB, user, env)
+    try {
+      member = await upsertMemberFromAuth(env.DB, user, env)
+    } catch (err) {
+      // New sign-ups paused on Admin (sitePauses): where signing in is optional, a first sign-in counts as a guest.
+      if (err instanceof SignupsPausedError) return null
+      throw err
+    }
   }
 
   return { user, member }

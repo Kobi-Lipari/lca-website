@@ -120,6 +120,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   sponsors: publicSponsorsSchema.optional(),
   /** The sponsorship package PDF's https address for the Become a sponsor page; left out while sponsors is off and when none is set. */
   sponsorPackage: z.string().optional(),
+  /** What the sign-up pages say while new sign-ups are paused (sitePauses); left out while they are open. */
+  signupsPaused: z.string().min(1).optional(),
   /** The page notes, each empty when not set. */
   pageNotes: publicPageNotesSchema.optional(),
 })

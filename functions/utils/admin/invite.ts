@@ -78,7 +78,7 @@ export async function inviteMember(env: Env, request: Request, input: InviteInpu
     if (error) return alreadyRegistered(error) ? { kind: 'exists' } : { kind: 'failed' }
     if (!data.user?.id) return { kind: 'failed' }
     createdId = data.user.id
-    await upsertMemberFromAuth(env.DB, { id: createdId, email: input.email, user_metadata: { full_name: input.fullName, uscf_id: input.uscfId } }, env)
+    await upsertMemberFromAuth(env.DB, { id: createdId, email: input.email, user_metadata: { full_name: input.fullName, uscf_id: input.uscfId } }, env, true)
     if (input.clubId) await env.DB.prepare('UPDATE members SET club_id = ? WHERE id = ?').bind(input.clubId, createdId).run()
     if (input.role !== 'member') await updateMemberRole(env.DB, env, createdId, input.role)
     const member = await getMemberById(env.DB, createdId)
