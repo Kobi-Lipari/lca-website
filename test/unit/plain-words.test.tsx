@@ -1,22 +1,16 @@
 // @vitest-environment jsdom
 //
-// The plain-language pass: time controls spelled out, the glossary's words and its switch, and a rating system in words.
+// The plain-language pass: time controls spelled out, the glossary's words and links, and a rating system in words.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { spellTimeControl } from '@domain/format'
 import { ratingWords } from '@/areas/events/ratingWords'
-
-const flags = vi.hoisted(() => ({ glossary: false }))
-vi.mock('@/lib/features', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, get glossary() { return flags.glossary } } }
-})
 
 const { GlossaryLink, GLOSSARY_ENTRIES } = await import('@/areas/glossary')
 const { GlossaryPage } = await import('@/pages/GlossaryPage')
 
-afterEach(() => { cleanup(); flags.glossary = false })
+afterEach(() => cleanup())
 
 describe('spellTimeControl', () => {
   it.each([
@@ -51,11 +45,7 @@ describe('the glossary', () => {
     expect(screen.getAllByRole('term')).toHaveLength(13)
   })
 
-  it('leaves a word as plain text with the switch off, and links it to its meaning with it on', () => {
-    render(<MemoryRouter><GlossaryLink id="swiss">Swiss</GlossaryLink></MemoryRouter>)
-    expect(screen.queryByRole('link')).toBeNull()
-    cleanup()
-    flags.glossary = true
+  it('links a word to its meaning', () => {
     render(<MemoryRouter><GlossaryLink id="swiss">Swiss</GlossaryLink></MemoryRouter>)
     expect(screen.getByRole('link', { name: 'Swiss' }).getAttribute('href')).toBe('/glossary#swiss')
   })
