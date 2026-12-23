@@ -1,0 +1,97 @@
+// The contract of the control room's read (controlRoom): GET /api/admin/control-room, the health of the site's parts
+// and the wellness of the association as numbers. Read only. Nothing here names a person or carries an address.
+//
+// The response schema is strict, like the other contracts.
+import { z } from 'zod'
+import { storedTimestampSchema } from './common'
+
+/** How a check reads. 'unknown' is a check this read cannot make, or whose data is not there yet. */
+export const HEALTH_STATES = ['ok', 'warn', 'bad', 'unknown'] as const
+export const healthStateSchema = z.enum(HEALTH_STATES)
+
+/** The checks, in the order the page lists them. */
+export const HEALTH_CHECK_IDS = ['database', 'jobs', 'facebook', 'instagram', 'email', 'mail_archive', 'payments', 'sign_in', 'us_chess'] as const
+export const healthCheckIdSchema = z.enum(HEALTH_CHECK_IDS)
+
+export const healthCheckSchema = z.strictObject({
+  id: healthCheckIdSchema,
+  /** 'core' is the site itself; 'connection' is a service the site talks to. */
+  group: z.enum(['core', 'connection']),
+  label: z.string().min(1),
+  state: healthStateSchema,
+  /** One plain line on how it stands. */
+  summary: z.string().min(1),
+  /** When the trouble began, as the database stores a time (UTC); null while the check is ok or unknown. */
+  since: storedTimestampSchema.nullable(),
+  /** The steps to fix it, in order; empty while the check is ok. */
+  fix: z.array(z.string().min(1)),
+})
+
+/** A measure of storage or use. `limit` is null where the site knows no limit. */
+export const healthLimitSchema = z.strictObject({
+  id: z.enum(['database_bytes', 'mail_archive_bytes', 'emails_today']),
+  label: z.string().min(1),
+  unit: z.enum(['bytes', 'count']),
+  used: z.number().min(0),
+  limit: z.number().min(0).nullable(),
+})
+
+export const controlRoomHealthSchema = z.strictObject({
+  /** The worst state among the checks, 'unknown' left out. */
+  overall: z.enum(['ok', 'warn', 'bad']),
+  /** How many checks read warn or bad. */
+  needLook: z.number().int().min(0),
+  checks: z.array(healthCheckSchema),
+  limits: z.array(healthLimitSchema),
+})
+
+const count = z.number().int().min(0)
+
+export const controlRoomWellnessSchema = z.strictObject({
+  memberships: z.strictObject({
+    active: count,
+    /** Membership payments completed in the last 30 days: new members and renewals together. */
+    paid30: count,
+    /** Memberships whose last day fell in the last 30 days. */
+    lapsed30: count,
+    /** Active memberships whose last day falls in the next 30 days. */
+    lapsing30: count,
+    /** Twelve weeks, oldest first; `start` is the week's first day (UTC, YYYY-MM-DD). */
+    weeks: z.array(z.strictObject({ start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), paid: count, lapsed: count })),
+  }),
+  /** The next events on the site that take entries, soonest first. */
+  events: z.array(z.strictObject({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    date: z.string().min(1),
+    entries: count,
+    paid: count,
+    capacity: count.nullable(),
+  })),
+  /** Card checkouts begun and never confirmed. */
+  stuckPayments: z.strictObject({ count, oldestSince: storedTimestampSchema.nullable() }),
+  /** Support tickets nobody has closed. */
+  messages: z.strictObject({ open: count, waitingLong: count, oldestSince: storedTimestampSchema.nullable() }),
+  stale: z.strictObject({
+    /** Clubs nobody has confirmed within the stale window. */
+    clubs: count,
+    /** Events still marked upcoming whose date has passed. */
+    events: count,
+  }),
+})
+
+/** GET /api/admin/control-room. */
+export const controlRoomResponseSchema = z.strictObject({
+  /** When this was read, as the database stores a time (UTC). */
+  checkedAt: storedTimestampSchema,
+  health: controlRoomHealthSchema,
+  wellness: controlRoomWellnessSchema,
+})
+
+export type HealthState = z.infer<typeof healthStateSchema>
+export type HealthCheckId = z.infer<typeof healthCheckIdSchema>
+export type HealthCheckShape = z.infer<typeof healthCheckSchema>
+export type HealthLimitShape = z.infer<typeof healthLimitSchema>
+export type ControlRoomHealth = z.infer<typeof controlRoomHealthSchema>
+export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
+export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

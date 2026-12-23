@@ -346,6 +346,14 @@ const DECLARED = {
    */
   adminFrame: true,
 
+  /**
+   * The control room: one Admin page for the health of the site's parts, the wellness of the association and, later,
+   * its controls. So far only its read is built, GET /api/admin/control-room, and no page shows it yet. The server reads
+   * the same switch as CONTROL_ROOM_ON in functions/utils/admin/controlRoomSwitch.ts, and
+   * test/unit/control-room-switch.test.ts holds the two equal. Off.
+   */
+  controlRoom: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order
