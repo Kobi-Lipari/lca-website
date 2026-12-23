@@ -1,0 +1,43 @@
+name: Site watch
+
+# Reads the live site and what the scheduled jobs left in the live database,
+# and fails when something has stopped, so that GitHub sends an email
+# (docs/runbook.md, "Who finds out when something breaks"). It changes
+# nothing: GET requests to the site, SELECT queries to the database.
+#
+# The database half uses the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# secrets the migration workflow uses, and is skipped without them.
+
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check the live site and its jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: The live site
+        run: node scripts/watch/watch.mjs site
+
+      - name: The scheduled jobs
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/watch/watch.mjs jobs
