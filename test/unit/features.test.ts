@@ -208,7 +208,7 @@ const PAGE_HEADER_SEAL = ['pageHeaderSeal'] as const
  */
 const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 
-/** The sign-in library loaded after the first paint: off until it has been checked on a preview. Site only. */
+/** The sign-in library loaded after the first paint: on, checked on a preview. Site only. */
 const LAZY_AUTH = ['lazyAuth'] as const
 
 /** The guided join and renew path at /join and /renew: turned on by hand on December 14. Site only. */
@@ -378,9 +378,9 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
+  it.each(LAZY_AUTH)('%s exists, is a boolean and is on, declared and shipped', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(HOME_TOP)('%s exists, is a boolean, is declared off and comes on with homeV2', (key) => {
