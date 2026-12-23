@@ -33,7 +33,7 @@ const MAX_PICTURE_BYTES = 4 * 1024 * 1024
 /** How long one picture may take to copy, in milliseconds. */
 const PICTURE_TIMEOUT_MS = 5000
 
-const GRAPH_VERSION = 'v19.0'
+const GRAPH_VERSION = 'v27.0'
 
 /** The hosts Facebook serves a post's picture from. */
 const PICTURE_HOST = /(^|\.)(fbcdn\.net|fbsbx\.com|facebook\.com|akamaihd\.net)$/i

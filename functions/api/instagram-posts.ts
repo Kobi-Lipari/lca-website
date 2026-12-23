@@ -55,7 +55,7 @@ interface GraphMediaResponse {
   error?: { message: string; code: number }
 }
 
-const GRAPH_VERSION = "v19.0";
+const GRAPH_VERSION = "v27.0";
 const CACHE_MAX_AGE_SECONDS = 1800;
 const DEFAULT_LIMIT = 6;
 const MAX_LIMIT = 12;

@@ -247,6 +247,13 @@ the posts it already has.
   own; its row opens Facebook.
 - The association's own posts show on the public site only while `orgNews` is
   on. With it off, `/news/<post>` for one of them answers as a missing page.
+- The calls name a Graph API version (`GRAPH_VERSION` in
+  `functions/api/facebook-posts.ts`, `functions/api/instagram-posts.ts` and
+  `functions/utils/news/refresh.ts`). Meta retires each version about two years
+  after the next one ships. Once a year, read
+  [Meta's changelog](https://developers.facebook.com/docs/graph-api/changelog),
+  move all three together, and look at the News page on a preview that holds a
+  token.
 - If the News page says there are no posts yet, check the two secrets and that
   the page's token has not expired.
 

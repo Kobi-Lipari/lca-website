@@ -99,7 +99,7 @@ describe('GET /api/instagram-posts', () => {
 
     expect(asked).toHaveLength(1)
     const [url] = asked
-    expect(url.pathname).toBe('/v19.0/fx-ig-account/media')
+    expect(url.pathname).toBe('/v27.0/fx-ig-account/media')
     expect(url.searchParams.get('fields')).toBe('id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}')
     expect(url.searchParams.get('limit')).toBe('20')
     expect(url.searchParams.get('access_token')).toBe('made-up-instagram-key')
