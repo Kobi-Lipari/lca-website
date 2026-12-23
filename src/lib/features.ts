@@ -247,7 +247,7 @@ const DECLARED = {
    * The household checkout: the "Who's playing?" picker, Register my family
    * and the family pages in My LCA.
    */
-  householdCheckout: false,
+  householdCheckout: true,
 
   /**
    * The "LCA membership required" switch on a club-run event's Registration
@@ -282,7 +282,7 @@ const DECLARED = {
   // (test/unit/new-live-switch.test.ts).
 
   /** The new live pages: pairings, standings, My board, Find your board, the hall TV and the print kit. */
-  newLive: false,
+  newLive: true,
 
   /** Players report their own results from the pinned card, with the director's queue of reported results. */
   resultReports: false,
@@ -646,7 +646,7 @@ const DECLARED = {
   lazyAuth: false,
 
   /** The console's Publish round and Take back control, which writes round_publications. On before newLive (see the note above it). */
-  publishRounds: false,
+  publishRounds: true,
 
   /**
    * External tournaments added by hand, and one card per event: manually

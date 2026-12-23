@@ -16,7 +16,7 @@ import type { Db } from '../../db/client'
 import { roundPublications } from '../../db/schema'
 import { eq } from 'drizzle-orm'
 
-export const NEW_LIVE_ON = false
+export const NEW_LIVE_ON = true
 
 /** The key of one published round in one section. */
 export const roundKey = (round: number, sectionId: string | null): string => `${round}:${sectionId ?? ''}`

@@ -1,3 +1,5 @@
+import { testCopyStripeFetch } from './testCopy'
+
 export async function createCheckoutSession(
   secretKey: string,
   params: {
@@ -43,7 +45,7 @@ export async function createCheckoutSession(
     body.set(`metadata[${key}]`, value)
   }
 
-  const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+  const res = await testCopyStripeFetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${secretKey}`,
@@ -87,7 +89,7 @@ export async function expireCheckoutSession(
   sessionId: string,
 ): Promise<ExpireCheckoutOutcome> {
   try {
-    const res = await fetch(
+    const res = await testCopyStripeFetch(
       `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
       {
         method: 'POST',
@@ -118,7 +120,7 @@ export async function expireCheckoutSession(
  */
 export async function listCheckoutLineItems(secretKey: string, sessionId: string): Promise<number[] | null> {
   try {
-    const res = await fetch(
+    const res = await testCopyStripeFetch(
       `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/line_items?limit=100`,
       { headers: { Authorization: `Bearer ${secretKey}` } },
     )
@@ -187,7 +189,7 @@ export async function retrieveCheckoutSession(
   secretKey: string,
   sessionId: string,
 ): Promise<RetrievedCheckoutSession | null> {
-  const res = await fetch(
+  const res = await testCopyStripeFetch(
     `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
     { headers: { Authorization: `Bearer ${secretKey}` } },
   )

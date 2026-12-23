@@ -258,6 +258,10 @@ function App() {
       {chrome && <SkipLink />}
       <PasswordRecoveryRedirect />
       <ImpersonationBanner />
+      {/* TEST COPY: this strip shows on every page of the copy. */}
+      <p className="bg-amber-200 px-4 py-2 text-center text-sm font-medium text-black print:hidden">
+        Test copy with made-up events. Nothing here is real, no mail is sent and no real payment is taken.
+      </p>
       <AnnouncementBanner />
       {adminFrame ? <AdminBar /> : <Navbar />}
       <DonateOnAddress />

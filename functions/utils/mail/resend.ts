@@ -16,6 +16,7 @@
 // send goes from DEFAULT_FROM, the one address Resend is set up for, since
 // Resend sets up each sending subdomain on its own.
 
+import { TEST_COPY, TEST_COPY_NO_MAIL } from '../testCopy'
 import { DEFAULT_FROM, SENDER_NAME } from '../../../domain/mail/addresses'
 import type { MailEnv, OutgoingMail, SendResult } from './send'
 
@@ -26,6 +27,8 @@ function headersOf(mail: OutgoingMail): { headers?: Record<string, string> } {
 }
 
 export async function sendThroughResend(env: MailEnv, mail: OutgoingMail): Promise<SendResult> {
+  // TEST COPY: no mail leaves this copy.
+  if (TEST_COPY) return { ok: false, error: TEST_COPY_NO_MAIL }
   const from = `${mail.fromName ?? SENDER_NAME} <${mail.kind === 'test' ? DEFAULT_FROM : mail.from}>`
   const response = await fetch(
     'https://api.resend.com/emails',

@@ -31,6 +31,7 @@
 //   account number taken out, since the words are shown to the newsletter's
 //   senders and neither is anything a sender needs.
 
+import { TEST_COPY, TEST_COPY_NO_MAIL } from '../testCopy'
 import { SENDER_NAME } from '../../../domain/mail/addresses'
 import type { OutgoingMail, SendResult } from './send'
 import { signAwsRequest } from './sigv4'
@@ -191,6 +192,8 @@ function messageIdOf(text: string): string | undefined {
  * request, when either key is missing; or Amazon's refusal, with its status, its code and its words, marked fromSes.
  */
 export async function sendThroughSes(env: SesEnv, mail: OutgoingMail): Promise<SendResult> {
+  // TEST COPY: no mail leaves this copy.
+  if (TEST_COPY) return { ok: false, error: TEST_COPY_NO_MAIL }
   const accessKeyId = env.SES_ACCESS_KEY_ID
   const secretAccessKey = env.SES_SECRET_ACCESS_KEY
   if (!accessKeyId || !secretAccessKey) return { ok: false, keyMissing: true, error: SES_KEY_MISSING }

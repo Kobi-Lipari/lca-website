@@ -12,4 +12,4 @@
 // webhook, the order's status route and the admin's review page are not gated,
 // because money already taken must be processed.
 
-export const HOUSEHOLD_CHECKOUT_ON = false
+export const HOUSEHOLD_CHECKOUT_ON = true

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Env } from '../types'
+import { testCopySignInFetch } from './testCopy'
 
 export function getSupabaseAdmin(env: Env, options: { quiet?: boolean } = {}) {
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -7,7 +8,7 @@ export function getSupabaseAdmin(env: Env, options: { quiet?: boolean } = {}) {
       autoRefreshToken: false,
       persistSession: false,
     },
-    ...(options.quiet ? { global: { fetch: quietFetch } } : {}),
+    global: { fetch: testCopySignInFetch(options.quiet ? quietFetch : (input, init) => fetch(input, init)) },
   })
 }
 

@@ -90,7 +90,7 @@ database_name = "lca-db-preview"
 database_id = "28e13174-3a06-47a7-ab0f-b4ac7f24af6f"
 
 [env.preview.vars]
-SITE_URL = "https://www.louisianachess.org"
+SITE_URL = "https://test-copy-practice-event.lca-website.pages.dev"
 SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
 FROM_EMAIL = "noreply@louisianachess.org"
 CONTACT_EMAIL = "louisianachess@gmail.com"
