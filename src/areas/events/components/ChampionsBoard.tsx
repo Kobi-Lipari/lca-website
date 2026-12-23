@@ -40,7 +40,7 @@ export function ChampionFeature({ reigning }: { reigning: Reigning }) {
           return (
             <div key={row.id} className={cn('min-w-0', beside && 'grid items-center gap-5 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-10')}>
               {photo && (
-                <img src={photo} alt={row.champion} width={600} height={440} decoding="async" className="h-[22rem] w-full object-contain sm:h-[440px]" />
+                <img src={photo} alt={row.champion} width={600} height={440} decoding="async" className="h-[22rem] w-full rounded-lg bg-black/25 object-contain sm:h-[440px]" />
               )}
               <div className={cn('flex min-w-0 flex-col', beside ? 'items-center text-center lg:items-start lg:text-left' : 'items-center text-center', !photo && !many && 'py-6')}>
                 {!many && (
