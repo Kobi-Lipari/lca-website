@@ -1022,11 +1022,7 @@ export function applyFlagOverrides(base: Features, mode: string | undefined, fla
 // applyFlagOverrides: the build replaces import.meta.env.MODE with the mode's
 // name, so in every build except the accessibility test build this line
 // becomes plain `FEATURES = SWITCHES` and VITE_FLAGS never reaches the site.
-const CHOSEN: Features =
+export const FEATURES: Features =
   import.meta.env.MODE === 'a11y'
     ? applyFlagOverrides(SWITCHES, import.meta.env.MODE, import.meta.env.VITE_FLAGS)
     : SWITCHES
-
-// Preview only.
-const TRY = (() => { try { return JSON.parse(localStorage.getItem('try-flags') ?? '{}') as Partial<Features> } catch { return {} } })()
-export const FEATURES: Features = { ...CHOSEN, ...TRY }
