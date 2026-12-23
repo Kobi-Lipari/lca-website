@@ -27,8 +27,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: {
       ...real.FEATURES,
       newEventPage: false,
-      // On since the switch-on of the glossary; held off here, so the words stand as plain text. test/unit/plain-words.test.tsx holds them with it on.
-      glossary: false,
       get newLook() {
         return flags.newLook
       },

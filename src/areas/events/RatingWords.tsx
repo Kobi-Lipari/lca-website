@@ -1,6 +1,6 @@
 // src/areas/events/RatingWords.tsx
 //
-// A rating system in the words a visitor reads (ratingWords). While the glossary switch is on, "Dual rated" links to its
+// A rating system in the words a visitor reads (ratingWords). "Dual rated" links to its
 // meaning.
 import { GlossaryLink } from '@/areas/glossary'
 import { ratingWords } from '@/areas/events/ratingWords'

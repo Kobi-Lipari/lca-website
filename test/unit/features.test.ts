@@ -232,9 +232,6 @@ const PHONE_HEADER_COMPACT = ['phoneHeaderCompact'] as const
 /** Serif page titles and larger text on a phone (work list entries W27 and W28): on, the owner having seen them. Site only, with no server constant. */
 const TYPE_SWITCHES = ['serifTitles', 'largerText'] as const
 
-/** The page of chess words in plain English at /glossary, its footer link and the links to it: on, declared and shipped. Site only. */
-const GLOSSARY = ['glossary'] as const
-
 /** The tidier news feed: on, declared and shipped. Site only. */
 const NEWS_TIDY = ['newsTidy'] as const
 
@@ -388,13 +385,6 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-
-  it.each(GLOSSARY)('%s exists, is a boolean, is declared on and is on', (key) => {
-    expect(Object.hasOwn(FEATURES, key)).toBe(true)
-    expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(true)
-    expect(FEATURES[key]).toBe(true)
-  })
 
   it.each(LAZY_AUTH)('%s exists, is a boolean and is off', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -641,7 +631,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
   })
 
   it('runs in node, the default test environment', () => {
