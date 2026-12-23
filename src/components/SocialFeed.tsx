@@ -26,7 +26,7 @@
 // empty list, so the feed shows Facebook alone. Only when both fail does the
 // feed say so, with a link to the Facebook page.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { PageHold } from '@/components/layout/PageHold'
@@ -55,6 +55,7 @@ import {
 } from '@domain/news/socialFeed'
 import { cardTitle, plainDay, sourceTag, splitThin, thinLine, tidyFeed } from '@domain/news/newsTidy'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { withoutEmoji } from '@/lib/utils'
 import { LoadingList } from '@/components/layout/LoadingRows'
 
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -230,6 +231,59 @@ const CARD_LOOK = 'group block scroll-mt-2 overflow-hidden rounded-xl border bor
 /** Today's feed is laid out in columns, each card its own height; with newsTidy the cards stand in rows of equal height (the grid gives the gap), so no column ends short of its neighbours. */
 const card = () => (FEATURES.newsTidy ? CARD_LOOK : `${CARD_LOOK} mb-4 break-inside-avoid`)
 
+/** A post's title for the lead-and-list layout: its own first sentence, or its link's title, with no emoji. */
+function leadTitle(post: SocialPost): string {
+  return withoutEmoji(cardTitle(post.text).title) || withoutEmoji(post.linkTitle ?? '') || `${sourceName(post.source)} post`
+}
+
+/** The newest post as one wide card (newsLeadCard). Its footer says where to read it and, when these are saved posts, that. */
+function LeadCard({ post, onBroken, note }: { post: SocialPost; onBroken: (src: string) => void; note: ReactNode }) {
+  const { text } = tidyWords(post)
+  const picture = post.images[0]
+  const link = { href: post.permalinkUrl, target: '_blank', rel: 'noopener noreferrer' } as const
+  return (
+    <article data-slot="news-lead" className="rounded-2xl border border-hairline bg-surface shadow-sm">
+      <div className={picture ? 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : undefined}>
+        {picture && (
+          <img src={picture} alt="" width={640} height={400} decoding="async" onError={() => onBroken(picture)}
+            className="aspect-[16/10] size-full rounded-t-2xl bg-muted object-cover md:rounded-l-2xl md:rounded-tr-none" />
+        )}
+        <div className="min-w-0 p-5 sm:p-6">
+          <CardHead post={post} />
+          <h3 className="mt-2 break-words text-2xl font-bold leading-tight text-ink sm:text-3xl">
+            <a {...link} className="hover:underline">{leadTitle(post)}<span className="sr-only"> (on {sourceName(post.source)}, opens in a new tab)</span></a>
+          </h3>
+          {text && <p className="mt-3 line-clamp-4 text-[15px] leading-relaxed text-ink">{text}</p>}
+        </div>
+      </div>
+      <footer className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-hairline px-5 py-1 sm:px-6">
+        <a {...link} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline underline-offset-4">
+          Read more on {sourceName(post.source)} <ArrowRight aria-hidden="true" className="size-3" />
+        </a>
+        {note}
+      </footer>
+    </article>
+  )
+}
+
+/** The posts before the lead, a date and a title each (newsLeadCard). */
+function OlderPosts({ posts }: { posts: readonly SocialPost[] }) {
+  return (
+    <ul aria-label="Older posts" className="mt-4 divide-y divide-hairline border-y border-hairline">
+      {posts.map((post) => (
+        <li key={post.key} className="flex flex-col gap-x-4 py-1 sm:flex-row sm:items-center">
+          <span className="shrink-0 pt-2 text-sm text-ink-muted sm:w-48 sm:pt-0">{FEATURES.newsTidy ? plainDay(post.createdAt) : formatEventDate(post.createdAt)}</span>
+          <a href={post.permalinkUrl} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-11 min-w-0 flex-1 items-start gap-2 py-2.5 font-semibold text-ink [overflow-wrap:anywhere] hover:underline">
+            <SourceMark post={post} className="mt-1 size-4 shrink-0 text-ink-muted" />
+            <span className="min-w-0">{leadTitle(post)}<span className="sr-only"> (on {sourceName(post.source)}, opens in a new tab)</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** One post as a card, drawn by what it has. */
 export function SocialCard({ post, onBroken }: { post: SocialPost; onBroken?: (src: string) => void }) {
   const layout = cardLayout(post)
@@ -354,9 +408,11 @@ interface SocialFeedProps {
   tallLink?: boolean
   /** Holds the window's height, with the footer left out, while the posts load (the News page). */
   hold?: boolean
+  /** The full variant as one lead card and a short list of older posts (the News page with newsLeadCard on). */
+  lead?: boolean
 }
 
-export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false }: SocialFeedProps) {
+export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false, lead = false }: SocialFeedProps) {
   const { posts: fetched, failed, savedAt } = useSocialFeed(limit)
   // A picture that does not load (an old Facebook address that has expired) is taken out of its post: the card is
   // then words alone with no empty frame, and a photo with no words is dropped from the list.
@@ -422,6 +478,12 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
         hold ? <PageHold><LoadingList words="Loading posts…"><p className="text-sm text-ink-muted" role="status">Loading posts…</p></LoadingList></PageHold> : <LoadingList words="Loading posts…"><p className="text-sm text-ink-muted" role="status">Loading posts…</p></LoadingList>
       ) : posts.length === 0 ? (
         <p className="text-sm text-ink-muted">No recent posts to show here. See everything on our Facebook page.</p>
+      ) : lead && cards.length > 0 ? (
+        <>
+          <LeadCard post={cards[0]} onBroken={onBroken} note={<StaleDots savedAt={savedAt} labeled />} />
+          {cards.length > 1 && <OlderPosts posts={cards.slice(1)} />}
+          {thin.length > 0 && <p data-slot="thin-posts" className="mt-4 text-sm text-ink-muted">{thinLine(thin)}</p>}
+        </>
       ) : (
         <>
           {cards.length > 0 && (
@@ -452,7 +514,7 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
             Follow us on Instagram <ArrowRight className="size-4" aria-hidden="true" />
           </a>
         )}
-        {posts && posts.length > 0 && <StaleDots savedAt={savedAt} labeled />}
+        {posts && posts.length > 0 && !(lead && cards.length > 0) && <StaleDots savedAt={savedAt} labeled />}
       </div>
     </div>
   )
