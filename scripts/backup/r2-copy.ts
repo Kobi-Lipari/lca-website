@@ -66,8 +66,9 @@ export function signS3(args: SignArgs): Record<string, string> {
   const scope = `${date}/${args.region}/s3/aws4_request`
   const key = hmac(hmac(hmac(hmac(`AWS4${args.secretAccessKey}`, date), args.region), 's3'), 'aws4_request')
   const signature = hmac(key, ['AWS4-HMAC-SHA256', time, scope, sha256(canonical)].join('\n')).toString('hex')
-  const { host: _host, ...sent } = headers
-  return { ...sent, authorization: `AWS4-HMAC-SHA256 Credential=${args.accessKeyId}/${scope},SignedHeaders=${names.join(';')},Signature=${signature}` }
+  // fetch writes the host header itself, from the address.
+  delete headers.host
+  return { ...headers, authorization: `AWS4-HMAC-SHA256 Credential=${args.accessKeyId}/${scope},SignedHeaders=${names.join(';')},Signature=${signature}` }
 }
 
 /** One request to the bucket's S3 address. Any answer but success is an error. */
