@@ -41,7 +41,7 @@ const eventItem = (viewer: 'player' | 'guardian', players: unknown[]) => ({
 })
 
 /** Answered by the page's route while `down.offline` is false, and refused as a lost connection while it is true (a routed answer would still arrive with the browser offline). */
-async function open(page: Page, baseURL: string, who: 'active-member' | 'parent', gate?: Promise<void>, down = { offline: false }) {
+async function open(page: Page, baseURL: string, who: 'active-member' | 'parent', gate?: Promise<void>, down = { offline: false }, path = '/dashboard/card') {
   await switchOn(page)
   await page.clock.setFixedTime(NOW)
   const base = navPersona(who, NOW)
@@ -58,7 +58,7 @@ async function open(page: Page, baseURL: string, who: 'active-member' | 'parent'
     if (down.offline) return route.abort('internetdisconnected')
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items, pollSeconds: 20 }) })
   })
-  await page.goto('/dashboard/card')
+  await page.goto(path)
   await waitForMemberAnswers(visit)
   return visit
 }
@@ -107,6 +107,21 @@ for (const scheme of ['light', 'dark'] as const) {
           expect(visit.signInCalls).toEqual([])
         })
       }
+
+      test('My LCA opens the card: the first control under the title, 44 pixels tall or more, from the keyboard, clean under axe', async ({ page, baseURL }) => {
+        await open(page, baseURL!, 'active-member', undefined, undefined, '/dashboard')
+        const button = page.locator('main').getByRole('link', { name: 'Show my card' })
+        await expect(button).toBeVisible({ timeout: 15_000 })
+        const box = (await button.boundingBox())!
+        expect(box.height).toBeGreaterThanOrEqual(width === 390 ? 47.5 : 43.5)
+        if (width === 390) expect(box.width).toBeGreaterThan(300)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        expect(await axeFaults(page)).toEqual([])
+        await button.focus()
+        await page.keyboard.press('Enter')
+        await expect(page).toHaveURL(/\/dashboard\/card$/)
+        await expect(page.locator('[data-slot="member-card"]')).toBeVisible()
+      })
 
       test('nothing moves when the events answer late', async ({ page, baseURL }) => {
         let release: () => void = () => {}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The Scholastic page for parents (WS11): its seven jump links in page order,
+// The Scholastic page for parents (WS11): its jump links in page order,
 // its tags through StatusBadge's status prop and in words, the under-13 line,
 // no member price anywhere, the one board-contact call for Ask a person, and
 // no fetch in the page file. The feed is today's clearinghouse answer, mocked.
@@ -36,21 +36,31 @@ afterEach(() => {
 const draw = () => render(<MemoryRouter><ScholasticParents /></MemoryRouter>)
 
 describe('the Scholastic page for parents', () => {
-  it('has the heading, the line for parents and seven jump links in page order', async () => {
+  it('has the heading, the line for parents and six jump links in page order, with no season block until seasonSchedule is on', async () => {
     draw()
     expect(screen.getByRole('heading', { level: 1, name: 'Scholastic' })).toBeTruthy()
     expect(screen.getByText('For parents of players in kindergarten through grade 12')).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'On this page' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual([
-      "Your child's first tournament", 'Before your first event', 'Upcoming events', "This season's schedule", 'Clubs near you', 'Honor roll', 'Ask a person',
+      "Your child's first tournament", 'Before your first event', 'Upcoming events', 'Clubs near you', 'Honor roll', 'Ask a person',
     ])
+    expect(document.getElementById('season')).toBeNull()
     const ids = links.map((l) => l.getAttribute('href')!.slice(1))
     const order = ids.map((id) => document.getElementById(id)!)
     expect(order.every(Boolean)).toBe(true)
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
+    await waitFor(() => expect(screen.getByText('Fixture Scholastic Open')).toBeTruthy())
+  })
+
+  it('with siteHeader opens on the site\'s own page header, one h1 and the trail, and keeps its jump links', async () => {
+    const { container } = render(<MemoryRouter><ScholasticParents siteHeader /></MemoryRouter>)
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Scholastic'])
+    expect(container.querySelector('section.bg-brand-navy h1')).toBeTruthy()
+    expect(screen.getByText('For parents of players in kindergarten through grade 12')).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')).toHaveLength(6)
     await waitFor(() => expect(screen.getByText('Fixture Scholastic Open')).toBeTruthy())
   })
 
