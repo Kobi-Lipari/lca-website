@@ -89,9 +89,16 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
     // the new footer's (WS02 step 8), its column headings on its navy, and the Menu sheet's one
     // (decision 118), the account card's Join LCA or Renew on the band's navy, which the guard places there (the
     // band's gold Association went when the sheet took the app bar's lockup); and the event page's band (WS05, behind newEventPage), five on its navy: the back
-    // link's hover and the date, place, time and entries icons; the rest is as step 25 left it.
-    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|event\/EventHeader\.tsx$/.test(u.file))
+    // link's hover and the date, place, time and entries icons; and the State champions honor board page (behind championsPage),
+    // five on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and the
+    // plaques' headings; the rest is as step 25 left it.
+    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|event\/EventHeader\.tsx$|components\/ChampionsBoard\.tsx$/.test(u.file))
     expect(since.map((u) => `${u.file} ${u.ground}`)).toEqual([
+      'src/areas/events/components/ChampionsBoard.tsx navy',
+      'src/areas/events/components/ChampionsBoard.tsx navy',
+      'src/areas/events/components/ChampionsBoard.tsx navy',
+      'src/areas/events/components/ChampionsBoard.tsx navy',
+      'src/areas/events/components/ChampionsBoard.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',

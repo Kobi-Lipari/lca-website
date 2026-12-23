@@ -4,6 +4,7 @@
 // list is on its way the page's header and its controls are already drawn, the
 // rows are quiet blocks (still, hidden from a screen reader), and one status
 // line says it in words; when the list comes the blocks go. Made-up data.
+import './holdChampionsPageOff'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
