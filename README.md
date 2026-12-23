@@ -133,7 +133,18 @@ preview ever points at production.
 npm run db:migrate:preview          # apply pending migrations to lca-db-preview
 npm run db:migrate:status:preview   # show applied vs pending (preview)
 npm run db:seed:preview             # load the synthetic sample data in scripts/seed/fixtures.sql
+npm run db:practice:load            # load the practice events, or put them back as they were
+npm run db:practice:clear           # take the practice events away with everything tried on them
 ```
+
+The practice events are four made-up tournaments dated from the day they are
+loaded: one under way, one finished and two open for sign-up. They are for
+trying the live pages, the hall TV, the event-day card, the director's side
+and family checkout on a branch preview. `scripts/seed/practice-load.sql` says
+what each one holds. To take part yourself, sign in once on the preview, then
+name your member id in the `practice.roles` row of `site_settings`
+(`{"player": id, "parent": id, "directors": [id]}`) and run
+`npm run db:practice:roles`. A reset keeps the parts.
 
 Each of these runs `scripts/db/preview-guard.ts` first. The guard reads
 `wrangler.toml` and stops the command, before wrangler is called, if the
