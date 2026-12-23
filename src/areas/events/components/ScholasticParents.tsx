@@ -268,7 +268,8 @@ export function ScholasticParents({ afterBring, siteHeader = false }: { afterBri
             <div className={card}>
               <p className="text-base text-ink">Parents and coaches may come in at the start of a round to help players settle, and wait outside once games begin. A tournament director runs every event, and children raise a hand for help.</p>
               <p className="mt-3 text-base text-ink">LCA events follow US Chess rules and the US Chess Safe Play Policy. LCA's US Chess Delegates, named on the <Link to="/about/board" className="font-semibold underline underline-offset-2">Board page</Link>, are responsible.</p>
-              <p className="mt-3 text-base text-ink">If a child is in immediate danger, call 911 first. Take concerns to the President or the Scholastic chair, or write to <a href="mailto:info@louisianachess.org" className="font-semibold underline underline-offset-2">info@louisianachess.org</a>.</p>
+              <p className="mt-3 text-base text-ink">Take concerns to the President or the Scholastic Director, or write to <a href="mailto:info@louisianachess.org" className="font-semibold underline underline-offset-2">info@louisianachess.org</a>.</p>
+              <p className="mt-3 text-base text-ink">These are read by volunteers, so for anything urgent, contact 911 or local authorities.</p>
               <p className="mt-3"><a href="#ask" className="font-semibold text-ink underline underline-offset-2">Report a concern</a></p>
             </div>
           </div>
