@@ -40,6 +40,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { FAKE_SUPABASE_URL } from '../a11y/global-setup'
 import { SESSION_KEY, plantedSession } from '../a11y/signedIn'
 import { navPersona, type NavPersona } from './fixtures/navPersonas'
+import './fixtures/storedSession'
 
 // The browser tests' setup file finds the repository from its own file
 // address, which this test page's address cannot stand in for; its two

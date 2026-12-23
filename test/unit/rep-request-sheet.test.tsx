@@ -30,6 +30,7 @@ import {
 } from '@domain/clubs/repRequest'
 import type { ClubPageResponse } from '@domain/contracts'
 import { bareAnswer } from './helpers/clubPageAnswer'
+import { keepStoredSession } from './fixtures/storedSession'
 
 vi.setConfig({ testTimeout: 15000 })
 const flags = vi.hoisted(() => ({ newClubs: false, newLook: false }))
@@ -67,6 +68,7 @@ beforeEach(() => {
   fetchMock.mockClear()
   vi.stubGlobal('fetch', fetchMock)
   window.localStorage.clear()
+  keepStoredSession()
   window.sessionStorage.clear()
 })
 afterEach(() => {
@@ -151,7 +153,9 @@ describe('signed in', () => {
     await waitFor(() => expect(document.activeElement).toBe(sent))
     expect(within(dialog()).getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(REP_REQUEST_SENT).not.toMatch(/representative|region|seat|admins/)
-    expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
+    // Nothing is written: only the stand-in session every signed-in browser holds is there.
+    expect(Object.keys(window.localStorage)).toEqual(['sb-stand-in-auth-token'])
+    expect(window.sessionStorage.length).toBe(0)
   })
 
   it('says a refusal once in its one status, keeps what was chosen, and sends once at a time', async () => {

@@ -24,6 +24,7 @@ import { clientCreated } from '@/lib/authClient'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { navPersona, type NavPersona } from './fixtures/navPersonas'
+import './fixtures/storedSession'
 
 const holder = vi.hoisted(() => ({ client: null as object | null }))
 vi.mock('@/lib/supabase', () => ({

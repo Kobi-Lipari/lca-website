@@ -30,6 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { WorkspaceRegionResponse } from '@domain/contracts'
+import { keepStoredSession } from './fixtures/storedSession'
 
 // Each case may wait up to 5 seconds for a page's file to load, so each case has 15 seconds.
 vi.setConfig({ testTimeout: 15000 })
@@ -90,6 +91,7 @@ let answers: Record<string, () => Response | Promise<Response>> = {}
 
 beforeEach(() => {
   window.localStorage.clear()
+  keepStoredSession()
   // As src/lib/supabase.ts reports the client it builds, in the turn it builds it.
   clientCreated(standInClient as never)
   signIn.session = null

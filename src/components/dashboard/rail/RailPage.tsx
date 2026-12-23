@@ -159,7 +159,7 @@ export function RailPage(props: RailPageProps) {
             {showCard && (
               <Link
                 to="/dashboard/card"
-                className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/70 px-4 text-base font-semibold text-white hover:bg-white/10 sm:mt-3 sm:min-h-11 sm:w-auto sm:text-sm"
+                className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/70 px-4 text-base font-semibold text-white hover:border-white sm:mt-3 sm:min-h-11 sm:w-auto sm:text-sm"
               >
                 <IdCard className="size-5" aria-hidden="true" />
                 Show my card

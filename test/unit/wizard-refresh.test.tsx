@@ -28,6 +28,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, useAuth } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
+import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ standingDirectors: true }))
 /** What happened, in order: the requests by method and path, the refresh, the navigation as it is called and the landing on the manage page. */

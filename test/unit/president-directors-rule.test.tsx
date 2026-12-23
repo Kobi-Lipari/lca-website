@@ -25,6 +25,7 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMySeat } from '@/areas/governance/api'
 import { canAssignDirectors, canCreate, type CreationPerson } from '../../domain/events/creation'
+import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ standingDirectors: true }))
 vi.mock('@/lib/supabase', () => ({

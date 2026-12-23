@@ -30,6 +30,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@te
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSubject } from '@domain/mail/letter'
+import './fixtures/storedSession'
 
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'sample-token' } } }) } },

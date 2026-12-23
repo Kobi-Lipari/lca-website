@@ -7,7 +7,6 @@
 // (Bright Scholastic) is put on by the page that draws this, never here; in
 // that look the page opens on its own large title, and in the site's own look
 // (siteHeader) on the header every other page has, with the Scholastic photo.
-import '@/styles/gradeBands.css'
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'

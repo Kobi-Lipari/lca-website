@@ -17,6 +17,7 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { confirmClubStillAccurate, getWorkspaceRegion } from '@/areas/clubs/api'
 import type { RegionClub, WorkspaceRegionResponse } from '@domain/contracts'
+import { keepStoredSession } from './fixtures/storedSession'
 
 vi.setConfig({ testTimeout: 15000 })
 
@@ -53,6 +54,7 @@ let answers: Record<string, () => Response | Promise<Response>> = {}
 
 beforeEach(() => {
   window.localStorage.clear()
+  keepStoredSession()
   asked = []
   answers = {
     'GET /api/workspace/region': () => json(ANSWER),
