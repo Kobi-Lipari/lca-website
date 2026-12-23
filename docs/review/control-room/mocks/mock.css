@@ -194,3 +194,4 @@ dialog .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1
   .tbl.stackable td, .tbl.stackable th { border: 0; padding: 0; }
   .tbl.stackable td:nth-child(3) { grid-column: 1 / -1; }
 }
+.lit, .lit-hold { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 6px; }

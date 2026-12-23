@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chosen design: summary first · mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<div class="shell"><main>
+<h1>Site health</h1>
+<p class="sub">How the website is doing, the controls that change it, and how the association is doing. Health is checked every 5 minutes.</p>
+<p class="viewonly" data-viewonly hidden>You can look at everything here. Only an admin with the second sign-in step can change a control.</p>
+<div id="line"></div>
+<div class="tabs" role="tablist" aria-label="Site health">
+  <button role="tab" data-tab="summary" id="t-summary" aria-selected="true">Summary</button>
+  <button role="tab" data-tab="health" id="t-health" aria-selected="false">Health <span class="n">3</span></button>
+  <button role="tab" data-tab="controls" id="t-controls" aria-selected="false">Controls</button>
+  <button role="tab" data-tab="wellness" id="t-wellness" aria-selected="false">Wellness</button>
+</div>
+<section role="tabpanel" id="panel-summary" aria-labelledby="t-summary">
+  <div class="stack" style="max-width:820px">
+    <div class="card"><h2>Needs you now · 3</h2><ul class="rows" id="s-now"></ul></div>
+    <div class="card"><h2>Paused now · 1</h2><ul class="rows" id="s-paused"></ul></div>
+    <div class="card"><h2>Coming up · 3</h2><ul class="rows" id="s-next"></ul></div>
+    <div class="card"><h2>Worth a look this week</h2><ul class="rows" id="s-week"></ul></div>
+    <p class="small muted">Everything else is working. Open Health, Controls or Wellness for the full picture.</p>
+  </div>
+</section>
+<section role="tabpanel" id="panel-health" aria-labelledby="t-health" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <div class="card"><h2>Site, database and jobs</h2><div id="core"></div></div>
+      <div class="card"><h2>Storage and use limits</h2><p class="small muted">An alert goes out when any passes 80%.</p><div id="limits"></div></div>
+    </div>
+    <div class="card"><h2>Connections</h2><p class="small muted">Keys are kept in the host settings and are never shown or typed here.</p><div id="links"></div></div>
+  </div>
+</section>
+<section role="tabpanel" id="panel-controls" aria-labelledby="t-controls" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <div class="card"><h2>Pauses</h2><p class="small muted">Stop one part of the site without touching the rest. Visitors see your message.</p><div id="pauses"></div></div>
+      <div class="card"><h2>Site notice banner</h2><div id="banner"></div></div>
+      <div class="card"><h2>Scheduled changes</h2><div id="sched"></div></div>
+      <div class="card"><h2>Run or retry a job</h2><div id="jobs"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Switches</h2><p class="small muted">Each shows who changed it last, when and why.</p><div id="switches" style="margin-top:12px"></div></div>
+      <div class="card"><h2>Who gets which alert</h2><div id="alerts" style="margin-top:8px"></div></div>
+      <div class="card"><h2>Who holds admin</h2><div id="admins" style="margin-top:8px"></div></div>
+      <div id="logc"></div>
+    </div>
+  </div>
+</section>
+<section role="tabpanel" id="panel-wellness" aria-labelledby="t-wellness" hidden>
+  <div class="grid2">
+    <div class="stack"><div id="w-mem"></div><div id="w-stuck"></div><div id="w-msg"></div></div>
+    <div class="stack"><div id="w-ev"></div><div id="w-stale"></div></div>
+  </div>
+</section>
+</main></div>
+<script>
+const put = (id, html) => { document.getElementById(id).innerHTML = html }
+put('line', overall()); put('core', healthList(HEALTH.core)); put('links', healthList(HEALTH.links)); put('limits', meters())
+put('pauses', pauseList()); put('banner', bannerForm()); put('sched', scheduledList()); put('jobs', jobList())
+put('switches', switchGroups()); put('alerts', alertTable()); put('admins', adminTable()); put('logc', logCard())
+put('w-mem', memberTile()); put('w-stuck', stuckTile()); put('w-msg', messageTile()); put('w-ev', eventTile()); put('w-stale', staleTile())
+const go = (tab, to, name, note, extra, words) => `<li><div><p class="name">${name}</p>${extra ?? ''}<p class="note">${note}</p></div><a class="btn sm go-to" href="#${to}" data-go="${tab}" data-to="${to}" style="display:inline-flex;align-items:center;text-decoration:none">${words}<span class="sr"> ${name}</span></a></li>`
+const all = [...HEALTH.core, ...HEALTH.links]
+put('s-now', all.filter((h) => h.tone !== 'ok').sort((a) => (a.tone === 'bad' ? -1 : 1)).map((h) => go('health', `h-${h.id}`, h.name, h.note, `<p class="since ${h.tone === 'warn' ? 'warn' : ''}">${h.since}</p>`, 'See in Health')).join(''))
+put('s-paused', PAUSES.filter((p) => p.on).map((p) => go('controls', p.id, p.name, `Paused by ${p.who} · ${p.when}`, '', 'See in Controls')).join(''))
+put('s-next', SCHEDULED.map((s) => go('controls', 'sched', s.what, `${s.when} · set by ${s.who}`, '', 'See in Controls')).join(''))
+put('s-week', [
+  go('health', 'limits', 'Page requests are at 84% of today\'s limit', 'The limit starts again at midnight.', '', 'See in Health'),
+  go('wellness', 'w-stuck', '2 payments are stuck', 'The oldest started 3 hours ago.', '', 'See in Wellness'),
+  go('wellness', 'w-msg', '3 messages have waited more than 3 days', 'The oldest has waited 9 days.', '', 'See in Wellness'),
+  go('wellness', 'w-mem', '9 memberships lapse in the next 30 days', '14 joined and 6 lapsed in the last 30 days.', '', 'See in Wellness'),
+].join(''))
+document.querySelectorAll('#core > ul > li, #links > ul > li').forEach((li, i) => { li.id = `h-${all[i].id}` })
+document.querySelectorAll('#pauses li[data-row]').forEach((li) => { li.id = li.dataset.row })
+frame(); wire(); if (q.get('tab')) showTab(q.get('tab'))
+function jump(tab, to) { showTab(tab); const el = document.getElementById(to); if (!el) return; el.scrollIntoView({ block: 'center' }); el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 2500) }
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); jump(a.dataset.go, a.dataset.to) } })
+if (q.get('go')) { const [tab, to] = q.get('go').split(':'); jump(tab, to); document.getElementById(to)?.classList.add('lit-hold') }
+</script>
+</body></html>

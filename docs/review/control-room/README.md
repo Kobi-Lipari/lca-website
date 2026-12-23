@@ -4,6 +4,15 @@ The owner asked for a full dashboard of website health, wellness and controls in
 
 All three show the same things and keep the same safety rules. They differ only in where things sit.
 
+## The chosen design: option 1 with a summary first
+
+The owner chose option 1 and asked for the idea of option 3 inside it, kept light. So the page keeps its three tabs and gains a first tab, Summary, which is what opens. It lists only what needs you, what is paused, what is coming up and a few things worth a look this week. Each line has one button that opens the right tab and scrolls to the exact place, which is ringed in gold for a moment. On a good day the Summary is one line: all is well. There is no separate Switchboard page.
+
+Mock page: `mocks/chosen-summary.html`. Pictures: `chosen-summary-*` (the opening view) and `chosen-summary-click-through-*` (after pressing "See in Health" on the Facebook line).
+
+![The chosen design, computer, light](img/chosen-summary-1280-light.jpg)
+![After a click through, phone, dark](img/chosen-summary-click-through-390-dark.jpg)
+
 ## The options, recommended first
 
 1. **Three tabs (recommended).** One page, Site health, with one line at the top that says whether all is well, then three tabs: Health, Controls and Wellness. Easiest to learn, works best on a phone, and each tab can be built and turned on by itself.
@@ -48,6 +57,3 @@ Open any file in `mocks/` in a browser. The switches, tabs, "How to fix it" line
 - The real page will only show a check that the site can truly make. Some lines on the mock (the saved copy of the database, page requests against a daily limit) depend on what the host reports and may be worded differently or left out.
 - Pausing is not built. It waits for the owner's choice of design.
 
-## A decision for the owner
-
-Which design: 1, 2 or 3? Parts can be mixed, for example option 1 with option 2's row of four numbers on top.
