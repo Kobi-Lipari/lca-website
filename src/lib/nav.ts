@@ -109,7 +109,8 @@ interface EntryDef {
   /** Where it goes today, if it goes anywhere. */
   readonly href?: string
   /** Where it goes instead once a switch is on. */
-  readonly moves?: { readonly when: FeatureName; readonly href: string }
+  /** Where the entry goes once `when` is on, unless the switch named by `unless` is on too. */
+  readonly moves?: { readonly when: FeatureName; readonly href: string; readonly unless?: FeatureName }
   /** The switch it waits for; an entry without one is live today. */
   readonly liveWith?: FeatureName
   /** The switch that retires it: the volunteer rail takes the role rows out of the menu. */
@@ -166,7 +167,8 @@ const ENTRIES = {
   bylawsRules: { label: PAGES.bylaws.name, kind: 'page', href: '/governance/bylaws', moves: { when: 'newAbout', href: '/about/bylaws' } },
   minutes: { label: PAGES.minutes.name, kind: 'page', href: '/governance/minutes', moves: { when: 'newAbout', href: '/about/minutes' } },
   annualMeeting: { label: PAGES.annualMeeting.name, kind: 'page', href: '/meeting' },
-  stateChampions: { label: PAGES.champions.name, kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions' } },
+  // With championsPage on the page is at its own address again, whatever newNews says.
+  stateChampions: { label: PAGES.champions.name, kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions', unless: 'championsPage' } },
   contact: { label: PAGES.contact.name, kind: 'page', href: '/contact' },
   facebook: { label: 'LCA on Facebook ↗', kind: 'facebook', href: FACEBOOK_URL },
   instagram: { label: 'LCA on Instagram ↗', kind: 'instagram', href: INSTAGRAM_URL, liveWith: 'instagram' },
@@ -253,7 +255,8 @@ export function isLive(id: NavId, features: Features = FEATURES): boolean {
 /** The entry as it stands with these switches. */
 export function navEntry(id: NavId, features: Features = FEATURES): NavEntry {
   const def: EntryDef = ENTRIES[id]
-  const href = def.moves && switchOn(def.moves.when, features) ? def.moves.href : (def.href ?? null)
+  const moved = def.moves && switchOn(def.moves.when, features) && !(def.moves.unless && switchOn(def.moves.unless, features))
+  const href = moved ? def.moves!.href : (def.href ?? null)
   return {
     id,
     label: def.label,

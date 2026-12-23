@@ -315,7 +315,7 @@ export function ScholasticParents({ afterBring, siteHeader = false }: { afterBri
       </Section>
 
       <Section id="honor-roll" title="Honor roll">
-        <HonorRollByBand champions={champions} allYearsTo={FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
+        <HonorRollByBand champions={champions} allYearsTo={FEATURES.championsPage ? '/champions#scholastic-champions' : FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
       </Section>
 
       <Section id="programs" title="Scholastic programs">

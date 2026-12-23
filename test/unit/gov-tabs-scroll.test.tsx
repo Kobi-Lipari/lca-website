@@ -5,6 +5,7 @@
 // across by moving the row's own scroll, never by scrollIntoView, which would
 // move the keyboard's starting point and send the first Tab past the skip link,
 // with no animation when the visitor asks for reduced motion.
+import './holdChampionsPageOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

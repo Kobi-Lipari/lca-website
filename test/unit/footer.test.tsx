@@ -61,6 +61,7 @@
 //   ground, the brand navy through its variable and no band class, the gold
 //   line along its top and no padding class of its own, the room under it
 //   being the dock's (src/index.css).
+import './holdChampionsPageOff'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'

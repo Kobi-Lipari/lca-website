@@ -3,6 +3,7 @@
 // The homepage's event list and side panel (build spec 5.4) drawn in jsdom: the heading row, the filter chips,
 // the rows with their dates and links, the empty state, and the cards each width shows. The switch is read
 // where the old list hands over (UpcomingList); the section itself always draws.
+import './holdChampionsPageOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
