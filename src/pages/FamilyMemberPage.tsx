@@ -21,7 +21,7 @@
 // move the focus on a change of page itself); errors are announced in
 // role="alert", progress in role="status".
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import {
@@ -29,6 +29,7 @@ import {
   splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawnWords, withdrawQuestion, withdrawRefusedWords,
 } from '@/areas/households/childPageWords'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
+import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
 import { useFamilyView } from '@/areas/households/familyView'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -197,6 +198,8 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
   onChildrenChanged: (children: ApiChild[]) => void
 }) {
   const { child } = page
+  // The payment page's Back link lands here.
+  const leftPayment = new URLSearchParams(useLocation().search).get('payment') === 'cancelled'
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -310,6 +313,8 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
           <div className="rounded-xl border bg-card p-6 shadow-sm">
             <h2 className="text-lg font-bold text-ink">LCA membership</h2>
             <p className="mt-2 text-sm text-ink">{membershipWords(child)}</p>
+            {leftPayment && <p role="status" className="mt-2 text-sm text-ink">You left the payment page before paying, so nothing was charged.</p>}
+            <ChildScholasticBuy child={child} className="mt-4" />
           </div>
           <div className="rounded-xl border bg-card p-6 shadow-sm">
             <h2 className="text-lg font-bold text-ink">US Chess</h2>
