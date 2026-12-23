@@ -67,12 +67,10 @@ describe('POST /api/mail/ses-events', () => {
     expect(received).not.toHaveProperty('request')
   })
 
-  it('answers its 404 while the rules are off, its 400 for a message it does not take and its 500 for a certificate it cannot fetch with the shared error body', async () => {
-    flags.listsOn = false
-    const off = await invoke(onRequestPost, snsRequest(await notify(sesBounce([`contract-${++seq}@example.org`]))))
+  it('answers its 404 with no topic bound, its 400 for a message it does not take and its 500 for a certificate it cannot fetch with the shared error body', async () => {
+    const off = await invoke(onRequestPost, { ...snsRequest(await notify(sesBounce([`contract-${++seq}@example.org`]))), env: { SES_SNS_TOPIC_ARN: '' } })
     expect(off.status).toBe(404)
     expect(await expectContract(off, errorBodySchema)).toEqual({ error: 'Not found' })
-    flags.listsOn = true
     const forged = await invoke(onRequestPost, snsRequest(await signer.forge({ Message: '{}' })))
     expect(forged.status).toBe(400)
     await expectContract(forged, errorBodySchema)

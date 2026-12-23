@@ -363,15 +363,15 @@ describe('the preferences page\'s writes', () => {
   })
 })
 
-describe('the seam, with the rules and the sender at every value', () => {
-  it('sends a test through Resend with no headers key when the message carries none, from noreply@louisianachess.org', async () => {
+describe('the seam, with MAIL_LISTS_ON at each value', () => {
+  it('sends a test with no headers when the message carries none, from the From it was given', async () => {
     for (const listsOn of [false, true]) {
       flags.listsOn = listsOn
       emailOutbox.length = 0
-      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from: 'other.sender@example.org', shape: 'campaign' }))
-      expect(result, String(listsOn)).toEqual({ ok: true })
+      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from: 'other.sender@example.org' }))
+      expect(result, String(listsOn)).toEqual({ ok: true, providerId: expect.stringMatching(/^ses-\d+$/) })
       expect(emailOutbox).toHaveLength(1)
-      expect(emailOutbox[0].from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
+      expect(emailOutbox[0].from).toBe(`${SENDER_NAME} <other.sender@example.org>`)
       expect(emailOutbox[0].headers).toBeUndefined()
     }
   })

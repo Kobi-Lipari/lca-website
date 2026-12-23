@@ -221,7 +221,7 @@ export const rated = (rating: number) => ({ ratings: [{ ratingSystem: 'R', ratin
 
 /** One message through the seam, as a sender would hand it over. */
 export const message = (to: string, extra: Partial<OutgoingMail> = {}) =>
-  ({ from: DEFAULT_FROM, to, replyTo: DEFAULT_REPLY_TO, subject: 'Fall news', html: '<p>Hi</p>', shape: 'single', ...extra }) as OutgoingMail
+  ({ from: DEFAULT_FROM, to, replyTo: DEFAULT_REPLY_TO, subject: 'Fall news', html: '<p>Hi</p>', ...extra }) as OutgoingMail
 
 /**
  * The two one-click headers list mail must carry since WS16 step 3, in the form the seam checks: List-Unsubscribe with

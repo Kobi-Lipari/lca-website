@@ -343,35 +343,6 @@ describe('(e) the registration-open phase', () => {
   })
 })
 
-describe('(f) with the rules off', () => {
-  it('a 429 among the attendee reminders tries every row once, with no wait, no claim, no stamp and no new log line, and keeps each reminder for the five-minute run, marked', async () => {
-    flags.listsOn = false
-    const warn = vi.spyOn(console, 'warn')
-    const { tournamentId } = await paidEntrants(3)
-    const [unknown] = await unknownMembers(1)
-    const throttle = throttleMail(() => true)
-    const { db, ran } = countingDb()
-    let asked: number[]
-    try {
-      asked = await run(db)
-    } finally {
-      throttle.stop()
-    }
-    expect(throttle.mail()).toHaveLength(3)
-    expect(asked).toEqual([])
-    expect(emailOutbox).toEqual([])
-    // Each reminder is kept and its row marked after the send, as today's mark is written: no claim before it.
-    expect(await attendeeRows(tournamentId)).toBe(3)
-    expect(await keptReminders()).toEqual(Array.from({ length: 3 }, () => ({ kind: 'reminder', tries: 1 })))
-    expect(ran.filter((r) => /AND sent_registration_open = 0|AND sent_week_before = 0|\bmail_do_not_send/.test(r.sql))).toEqual([])
-    // The lookup ran, as today, and found nothing: nothing is written for it.
-    expect(throttle.calls.filter((c) => c.host === RATINGS_HOST)).toHaveLength(1)
-    expect((await checkedTime(unknown))?.uscf_checked_at).toBeNull()
-    // Today's three lines, one for each send that failed, and nothing else.
-    expect(warn.mock.calls.map(([words]) => words)).toEqual(Array.from({ length: 3 }, () => expect.stringMatching(/^Email send failed \(429\): /)))
-  })
-})
-
 describe('(g) the checked time for a US Chess ID whose lookup finds nothing', () => {
   it('with stampUnanswered, a not-found ID gets the checked time alone, keeping its rating, the rating\'s time and its expiry', async () => {
     holdClock()
@@ -428,7 +399,7 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
     expect(await checkedTime(member)).toEqual({ uscf_rating: 1450, uscf_rating_updated_at: null, uscf_checked_at: null, uscf_expiration: null })
   })
 
-  it('through the daily run on the free plan, 50 IDs the ratings service does not know and 60 it does all hold a checked time after three nights; with the rules off the 50 stay unstamped', async () => {
+  it('through the daily run on the free plan, 50 IDs the ratings service does not know and 60 it does all hold a checked time after three nights', async () => {
     const clock = holdClock()
     const unknown = await unknownMembers(50)
     await ratedMembers(60)
@@ -441,12 +412,6 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
     }
     expect(nights).toEqual([45, 90, 110])
 
-    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL, uscf_checked_at = NULL WHERE uscf_id IS NOT NULL').run()
-    flags.listsOn = false
-    clock.nextDay()
-    await run()
-    expect(await stamped()).toBe(60)
-    for (const member of unknown) expect((await checkedTime(member))?.uscf_checked_at, member).toBeNull()
   })
 })
 
