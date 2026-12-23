@@ -68,6 +68,11 @@ afterEach(() => {
   api.registerForTournament.mockReset()
 })
 
+/** The Format line, read whole: "Swiss" in it is a link to the glossary. */
+function formatLine(words: string): HTMLElement {
+  return screen.getByText((_, el) => el?.textContent === words && el.querySelector(':scope > a[href="/glossary#swiss"]') !== null)
+}
+
 function event(rated: boolean): ApiTournamentDetail {
   return {
     id: 't1', name: 'Example Fall Open', location: 'Example City, LA', venue: 'Example Community Center', date: '2026-10-24', end_date: null,
@@ -172,7 +177,7 @@ describe('the states the six wordings meet', () => {
       flags.newLook = on
       await draw(true, null, [])
       expect(screen.queryByText(new RegExp(`${THE_ID} \\d`))).toBeNull()
-      expect(screen.getByText('5-round Swiss, US Chess-rated')).toBeTruthy()
+      expect(formatLine('5-round Swiss, US Chess-rated')).toBeTruthy()
       expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 

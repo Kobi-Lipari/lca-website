@@ -83,6 +83,11 @@ afterEach(() => {
   flags.newLook = false
 })
 
+/** The Format line, read whole: "Swiss" in it is a link to the glossary. */
+function formatLine(words: string): HTMLElement {
+  return screen.getByText((_, el) => el?.textContent === words && el.querySelector(':scope > a[href="/glossary#swiss"]') !== null)
+}
+
 function event(rated: boolean): ApiTournamentDetail {
   return {
     id: 't1', name: 'Example Fall Open', location: 'Example City, LA', venue: 'Example Community Center', date: '2026-10-24', end_date: null,
@@ -166,7 +171,7 @@ describe('the sections box and the side card\'s Format row, the same in both loo
     it(`${lookName(on)}, the Format row keeps a gap from its label and its value against the right edge, and the card's other rows are as they were`, async () => {
       flags.newLook = on
       await draw(true)
-      const value = screen.getByText('4-round Swiss, US Chess-rated')
+      const value = formatLine('4-round Swiss, US Chess-rated')
       expect(value.tagName).toBe('DD')
       expect(value.className).toBe('text-right font-medium')
       expect(value.parentElement?.className).toBe('flex justify-between gap-4')
@@ -194,7 +199,7 @@ describe('the six places the page names US Chess', () => {
       flags.newLook = on
       await draw(true)
       expect(screen.getByText('US Chess rated')).toBeTruthy()
-      expect(screen.getByText('4-round Swiss, US Chess-rated')).toBeTruthy()
+      expect(formatLine('4-round Swiss, US Chess-rated')).toBeTruthy()
       expect(screen.getByText(`${THE_ID} 12345678`)).toBeTruthy()
       expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
@@ -203,7 +208,7 @@ describe('the six places the page names US Chess', () => {
       flags.newLook = on
       await draw(false)
       expect(screen.getByText('Unrated')).toBeTruthy()
-      expect(screen.getByText('4-round Swiss, unrated')).toBeTruthy()
+      expect(formatLine('4-round Swiss, unrated')).toBeTruthy()
       expect(screen.getByText(`${THE_ID} 12345678`)).toBeTruthy()
       expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
