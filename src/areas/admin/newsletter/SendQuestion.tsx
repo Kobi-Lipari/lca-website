@@ -35,17 +35,10 @@ import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWor
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 import { announcesWords, type AnnouncementAbout } from './announcement'
 import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
-import { FEATURES } from '@/lib/features'
 import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
 
 /** The site's root, made inert while the question is open, as the chooser, Help and the email's sheet make it. */
 const SITE_ROOT_ID = 'root'
-
-/** Group email's own limit and check for typed-in addresses (functions/utils/admin/campaigns.ts, typedAddresses). */
-const MAX_EXTRA_EMAILS = 200
-
-/** The most addresses the box takes: the newsletter's own, which the server holds too, with mailExtrasThousand on; else Group email's. */
-const typedLimit = () => (FEATURES.mailExtrasThousand ? NEWSLETTER_MAX_EXTRA_EMAILS : MAX_EXTRA_EMAILS)
 
 /** Who one send goes to besides the list: both off and empty is the list alone. */
 export interface SendChoice {
@@ -251,7 +244,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
     }
     if (valid.length === 0) return refuse(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
     const all = [...new Set([...choice.extraEmails, ...valid])]
-    if (all.length > typedLimit()) return refuse(tooManyTypedWords(typedLimit()))
+    if (all.length > NEWSLETTER_MAX_EXTRA_EMAILS) return refuse(tooManyTypedWords(NEWSLETTER_MAX_EXTRA_EMAILS))
     const more = all.length - choice.extraEmails.length
     setAdded(more === 1 ? 'Added 1 address.' : `Added ${more.toLocaleString('en-US')} addresses.`)
     setRefused(invalid.length > 0 ? leftOutWords(invalid) : null)
@@ -283,7 +276,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
           Extra addresses
         </label>
         <p id={hintId} className="mt-1 text-[15px] text-ink">
-          Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {typedLimit().toLocaleString('en-US')}.
+          Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {NEWSLETTER_MAX_EXTRA_EMAILS.toLocaleString('en-US')}.
         </p>
         <textarea
           ref={box}

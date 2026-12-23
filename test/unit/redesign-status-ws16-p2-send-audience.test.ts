@@ -99,7 +99,7 @@ const QUOTED: { quote: string; files: string[]; inside?: boolean; now?: string }
   { quote: 'Also send to members whose membership has ended', files: [QUESTION], now: 'Also send to past members' },
   { quote: 'Extra addresses', files: [QUESTION] },
   // Since the newsletter's limit became its own, the hint writes the number the box takes.
-  { quote: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.', files: [QUESTION], now: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {typedLimit()' },
+  { quote: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.', files: [QUESTION], now: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {NEWSLETTER_MAX_EXTRA_EMAILS' },
   { quote: 'Press Add to add the addresses typed, or clear the box.', files: [QUESTION] },
   { quote: 'Counting...', files: [QUESTION] },
   // Within the widened sentence, which the question puts together from its parts.
@@ -157,9 +157,8 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
     expect(bullet('The server.')).toContain('`newsletterSendCountResponseSchema`')
   })
 
-  it('is right about the limit of 200, from the server and the question', () => {
+  it('is right about the limit of 200, from the server', () => {
     expect(read(CAMPAIGNS)).toMatch(/^export const MAX_EXTRA_EMAILS = 200$/m)
-    expect(read(QUESTION)).toMatch(/^const MAX_EXTRA_EMAILS = 200$/m)
     expect(bullet('The server.')).toContain('`MAX_EXTRA_EMAILS` of 200')
   })
 
