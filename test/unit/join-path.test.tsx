@@ -40,7 +40,7 @@ import {
   writeAnswers,
 } from '@/areas/membership/joinPath'
 
-const api = vi.hoisted(() => ({ createMembershipCheckout: vi.fn() }))
+const api = vi.hoisted(() => ({ createMembershipCheckout: vi.fn(), getMyChildren: vi.fn(async (): Promise<unknown[]> => []) }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
@@ -342,6 +342,27 @@ describe('signed out, joining', () => {
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
     // The emailed link opens the home page, so the way to payment is this page's own Sign in.
     expect(screen.getByText(/come back to this page and press Sign in to pay/)).toBeTruthy()
+  })
+})
+
+describe('a signed-in parent on the Scholastic path', () => {
+  const kid = { id: 'c1', full_name: 'Child One', membership_status: 'none', membership_expiry: null, membership_type: null }
+
+  it('can buy for a child on the account, apart from their own membership', async () => {
+    api.getMyChildren.mockResolvedValue([kid])
+    api.createMembershipCheckout.mockResolvedValue({ paymentUrl: inThisPage('child'), paymentId: 'pay_fixture_4' })
+    renderAt('/join?tier=scholastic', { who: member('none', null) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Buy Scholastic membership, $5 for Child One' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^My child is under 18/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to payment, $5' }))
+    await waitFor(() => expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { childId: 'c1', confirmed: true }))
+  })
+
+  it('says where to add a child when the account has none', async () => {
+    api.getMyChildren.mockResolvedValue([])
+    renderAt('/join?tier=scholastic', { who: member('none', null) })
+    const link = await screen.findByRole('link', { name: 'Add your child in My LCA' })
+    expect(link.getAttribute('href')).toBe('/dashboard?tab=profile#family')
   })
 })
 

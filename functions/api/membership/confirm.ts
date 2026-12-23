@@ -4,11 +4,14 @@
 // success page and the profile can show. With no paymentId the member's
 // latest membership payment is checked, so "what is going on with my
 // membership?" has an answer from any device, not only the tab that paid.
+// A parent may also ask, by id, about a payment for their own child's
+// membership; the answer then names the child.
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
 import { retrieveCheckoutSession } from '../../utils/stripe'
 import { errorResponse, jsonResponse, parseJsonBody } from '../../utils/response'
+import { canActFor } from '../../utils/family'
 
 interface ConfirmBody {
   paymentId?: string | null
@@ -16,6 +19,7 @@ interface ConfirmBody {
 
 interface PaymentRow {
   id: string
+  member_id: string
   status: string
   reference_id: string
   stripe_session_id: string | null
@@ -55,21 +59,24 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return context.env.DB.prepare(sql.replace('{ORDER}', '')).bind(...binds).first<PaymentRow>()
     }
   }
-  const payment = paymentId
+  let payment = paymentId
     ? await findPayment(
-        `SELECT id, status, reference_id, stripe_session_id, created_at
+        `SELECT id, member_id, status, reference_id, stripe_session_id, created_at
            FROM payments
-          WHERE id = ? AND member_id = ? AND type = 'membership'{ORDER}`,
-        paymentId, authed.member.id,
+          WHERE id = ? AND type = 'membership'{ORDER}`,
+        paymentId,
       )
     : await findPayment(
-        `SELECT id, status, reference_id, stripe_session_id, created_at
+        `SELECT id, member_id, status, reference_id, stripe_session_id, created_at
            FROM payments
           WHERE member_id = ? AND type = 'membership'{ORDER}
           ORDER BY created_at DESC, rowid DESC
           LIMIT 1`,
         authed.member.id,
       )
+
+  // Someone else's payment, a child of this parent's apart, is answered as one that does not exist.
+  if (payment && !(await canActFor(context.env.DB, authed.member.id, payment.member_id))) payment = null
 
   if (!payment) {
     if (paymentId) return errorResponse('Payment not found', 404)
@@ -79,6 +86,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const paymentState: PaymentState = 'none'
     return jsonResponse({ member, tier: null, paymentState, pending: true })
   }
+
+  const memberId = payment.member_id
+  const child = memberId === authed.member.id
+    ? null
+    : await context.env.DB.prepare('SELECT id, full_name FROM members WHERE id = ?').bind(memberId).first<{ id: string; full_name: string }>()
 
   const respond = async (paymentState: PaymentState, extra: Record<string, unknown> = {}) => {
     const member = await context.env.DB.prepare('SELECT * FROM members WHERE id = ?')
@@ -90,6 +102,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       paymentId: payment.id,
       startedAt: payment.created_at,
       paymentState,
+      ...(child ? { child: { id: child.id, fullName: child.full_name } } : {}),
       ...(paymentState === 'paid' ? { alreadyConfirmed: true } : { pending: true }),
       ...extra,
     })
@@ -132,7 +145,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (session.payment_status === 'paid') {
     await activateMembershipPayment(context.env.DB, {
       paymentId: payment.id,
-      memberId: authed.member.id,
+      memberId,
       paymentIntent: session.payment_intent,
     })
     return respond('paid')

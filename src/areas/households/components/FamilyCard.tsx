@@ -24,6 +24,7 @@ import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { USCHESS_RENEW_URL, usChessState } from '@/areas/membership'
 import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
 import { FEATURES } from '@/lib/features'
+import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
 import { partsOf } from '@domain/members/nameParts'
 
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -259,6 +260,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       </button>
                     </div>
                   </div>
+                  <ChildScholasticBuy child={c} className="mt-2" />
                   {editingId === c.id && form_}
                 </li>
               ))}

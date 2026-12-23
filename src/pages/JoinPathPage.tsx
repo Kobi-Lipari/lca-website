@@ -36,7 +36,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { createMembershipCheckout, type ApiMember } from '@/lib/api'
+import { createMembershipCheckout, getMyChildren, type ApiChild, type ApiMember } from '@/lib/api'
+import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
+import { membershipWords } from '@/areas/households/childPageWords'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
@@ -694,7 +696,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
         </dl>
         <TierBox tier={tier} ticked={ticked} onChange={(t) => { setTicked(t); setErrors({}) }} error={errors.confirm} />
         <TickBox id="jp-age" words={AGE_BOX} ticked={ofAge} onChange={(t) => { setOfAge(t); setErrors({}) }} error={errors.age} />
-        <p className="mt-2 text-sm text-ink-muted">{AGE_LINE}</p>
+        <p className="mt-2 text-sm text-ink-muted">{AGE_LINE} <Link to="/register" className={TALL_LINK}>Create a parent account</Link></p>
         <p className="mt-6 text-base text-ink">Pressing Continue to payment makes your LCA account. {payWords(tier)}</p>
         <div role="alert">
           {problem?.kind === 'error' && <p className="mt-4 rounded-lg border-2 border-destructive px-4 py-3 text-base text-ink">{problem.message}</p>}
@@ -792,7 +794,36 @@ function MemberCheckScreen({ tier, mode, member }: { tier: MembershipTier; mode:
         </div>
         <ContinueButton busy={busy}>{busy ? 'Starting payment…' : 'Continue to payment'}</ContinueButton>
       </form>
+      {tier === 'scholastic' && !member.guardian_id && <ForYourChild />}
     </Column>
+  )
+}
+
+/** Under a parent's own Scholastic check page: the membership for each child on the account instead. */
+function ForYourChild() {
+  const [children, setChildren] = useState<ApiChild[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    getMyChildren()
+      .then((list) => { if (!cancelled) setChildren(list) })
+      .catch(() => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [])
+  return (
+    <section aria-labelledby="jp-child-h" className="mt-10 border-t pt-6">
+      <h2 id="jp-child-h" className="text-xl font-bold text-ink">Buying for your child?</h2>
+      <p className="mt-2 text-base text-ink">Buy it here for a child on your account. You stay signed in as yourself.</p>
+      {failed && <p role="alert" className="mt-3 text-base text-destructive">Your children could not be loaded. Reload the page to try again.</p>}
+      {children?.map((c) => (
+        <div key={c.id} className="mt-4">
+          <p className="font-semibold text-ink">{c.full_name}</p>
+          <p className="text-sm text-ink-muted">{membershipWords(c)}</p>
+          <ChildScholasticBuy child={c} className="mt-2" />
+        </div>
+      ))}
+      <p className="mt-3"><Link to="/dashboard?tab=profile#family" className={TALL_LINK}>{children && children.length === 0 ? 'Add your child in My LCA' : 'Add another child in My LCA'}</Link></p>
+    </section>
   )
 }
 

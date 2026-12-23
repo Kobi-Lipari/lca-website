@@ -169,7 +169,7 @@ export function clearAnswers(storage: Pick<Storage, 'removeItem'> | null): void 
 
 /** The box both sign-up forms require, the line under it, and what is said when it is not ticked. No date of birth is asked. */
 export const AGE_BOX = 'I am 13 or older.'
-export const AGE_LINE = 'Under 13? A parent or guardian creates their own account and adds the child to it.'
+export const AGE_LINE = `Under 13? A parent or guardian creates their own account and adds the child to it. There they can buy the child's Scholastic membership, $${MEMBERSHIP_TIER_PRICES.scholastic} a year.`
 export const AGE_PROBLEM = 'Tick the box to say you are 13 or older.'
 
 /** The shortest password the sign-up takes, the same as the Create account form. */
