@@ -4,10 +4,11 @@
  * The Bright Scholastic look brings its own (the scholastic blocks of
  * src/index.css, which these repeat, light and dark), and outside it they were
  * not set, so with themeScholastic off a band had no tile and no dot. A hue
- * only ever marks a band beside its words. Inside the look the look's own stand.
+ * only ever marks a band beside its words. Inside the look the look's own stand,
+ * and the Live look, dark on every device, is left as it was.
  * test/unit/grade-bands.test.ts holds the two equal.
  */
-:root[data-look="new"] [data-page="scholastic"]:not([data-theme="scholastic"] *) {
+:root[data-look="new"] [data-page="scholastic"]:not([data-theme="scholastic"] *, [data-theme="live"] *) {
     --gold-tile: #fdf1cc;
     --coral: #b23e1a;
     --coral-tile: #ffe4da;
@@ -20,7 +21,7 @@
 }
 
 @media screen {
-    :root[data-look="new"].dark [data-page="scholastic"]:not([data-theme="scholastic"] *) {
+    :root[data-look="new"].dark [data-page="scholastic"]:not([data-theme="scholastic"] *, [data-theme="live"] *) {
         --gold-tile: #3a3219;
         --coral: #ff9a7a;
         --coral-tile: #4d2b22;

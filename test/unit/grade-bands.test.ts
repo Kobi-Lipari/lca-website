@@ -14,7 +14,7 @@ function block(css: string, selector: string): Map<string, string> {
   return new Map([...body.matchAll(/(--[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 }
 
-const OUTSIDE = '[data-page="scholastic"]:not([data-theme="scholastic"] *)'
+const OUTSIDE = '[data-page="scholastic"]:not([data-theme="scholastic"] *, [data-theme="live"] *)'
 const NAMES = ['--gold-tile', '--coral', '--coral-tile', '--mint', '--mint-tile', '--sky', '--sky-tile', '--grape', '--grape-tile']
 
 describe('the grade band colours in the site\'s own look', () => {

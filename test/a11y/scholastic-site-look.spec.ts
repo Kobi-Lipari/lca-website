@@ -15,16 +15,14 @@ const ON = 'a11y-scholastic'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 async function siteLook(page: Page): Promise<void> {
-  const changes = [['themeScholastic:!0', 'themeScholastic:!1'], ['calmSurfaces:!1', 'calmSurfaces:!0'], ['quietHeader:!1', 'quietHeader:!0'], ['loadingShapes:!1', 'loadingShapes:!0']] as const
+  // The build's switches are named in one list in the switches file; the look goes, the site's own three come.
+  const named = 'newScholastic,themeScholastic'
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
-    let body = await response.text()
-    for (const [from, to] of changes) {
-      const found = body.split(from).length - 1
-      if (found !== 1) throw new Error(`expected ${from} once in the switches file, found it ${found} times`)
-      body = body.replace(from, to)
-    }
-    await route.fulfill({ response, body })
+    const body = await response.text()
+    const found = body.split(named).length - 1
+    if (found !== 1) throw new Error(`expected ${named} once in the switches file, found it ${found} times`)
+    await route.fulfill({ response, body: body.replace(named, 'newScholastic,calmSurfaces,quietHeader,loadingShapes') })
   })
 }
 
