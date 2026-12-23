@@ -3,16 +3,15 @@
 // A short bio on the Board page, to its contracts in domain/contracts/board.ts:
 // PUT /api/admin/officer-photo (an LCA admin, for a seat holder by ?member= or a
 // seat with no member linked by ?seat=) and PUT /api/board/my-seats (a seat
-// holder's own, while BOARD_PHOTOS_SELF_ON is set). The bio is kept trimmed,
+// holder's own). The bio is kept trimmed,
 // an empty one is taken down, one over BOARD_BIO_MAX characters is refused in
 // words and nothing is written; the Board page's seat list then shows it on
 // each seat the person holds, or on the unlinked seat. Only an LCA admin may
 // use the admin PUT, and only a holder of a listed seat may write their own,
-// though a former holder may take theirs down. With BOARD_BIOS_ON unset both
-// answer 404, and the holder's also with BOARD_PHOTOS_SELF_ON unset. Each change is in the audit log,
+// though a former holder may take theirs down. Each change is in the audit log,
 // without the words. Every name here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { BOARD_BIO_MAX, BOARD_BIO_TOO_LONG } from '../../../domain/members/boardBio'
 import { onRequestPut as minePut, BOARD_BIO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
@@ -20,26 +19,6 @@ import { onRequestPut as adminPut } from '../../../functions/api/admin/officer-p
 import { onRequestGet as seatsGet } from '../../../functions/api/board/seats'
 import { seedAdmin, seedMember, seedSeat } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
-
-const flags = vi.hoisted(() => ({ on: true, bios: true }))
-vi.mock('../../../functions/utils/boardBios', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../functions/utils/boardBios')>()
-  return {
-    ...real,
-    get BOARD_BIOS_ON() {
-      return flags.bios
-    },
-  }
-})
-vi.mock('../../../functions/utils/boardPhotos', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../functions/utils/boardPhotos')>()
-  return {
-    ...real,
-    get BOARD_PHOTOS_SELF_ON() {
-      return flags.on
-    },
-  }
-})
 
 const MINE = '/api/board/my-seats'
 const own = (as: string | undefined, bio: unknown) => invoke(minePut, { method: 'PUT', as, path: MINE, body: { bio } })
@@ -69,8 +48,6 @@ async function holder() {
 
 beforeEach(async () => {
   resetHarness()
-  flags.on = true
-  flags.bios = true
   mark = (await env.DB.prepare('SELECT COALESCE(MAX(rowid), 0) AS n FROM admin_audit_log').first<{ n: number }>())?.n ?? 0
 })
 
@@ -129,15 +106,6 @@ describe('PUT /api/board/my-seats, a seat holder\'s own bio, to its contract', (
     expect((await env.DB.prepare('SELECT board_bio FROM members WHERE id = ?').bind(member).first<{ board_bio: string | null }>())?.board_bio).toBeNull()
   })
 
-  it('answers 404 and writes nothing while either switch is unset', async () => {
-    const { member, seat } = await holder()
-    flags.on = false
-    expect((await own(member, 'Hello.')).status).toBe(404)
-    flags.on = true
-    flags.bios = false
-    expect((await own(member, 'Hello.')).status).toBe(404)
-    expect(await holderBio(seat, member)).toBeNull()
-  })
 })
 
 describe('PUT /api/admin/officer-photo, to its contract', () => {
@@ -180,14 +148,6 @@ describe('PUT /api/admin/officer-photo, to its contract', () => {
     expect((await byAdmin(admin, '', 'Hello.')).status).toBe(400)
     expect(await holderBio(seat, member)).toBeNull()
     expect(await auditRows('board_bio_%')).toEqual([])
-  })
-
-  it('answers 404 and writes nothing while BOARD_BIOS_ON is unset', async () => {
-    flags.bios = false
-    const admin = await seedAdmin()
-    const { member, seat } = await holder()
-    expect((await byAdmin(admin, `member=${member}`, 'Hello.')).status).toBe(404)
-    expect(await holderBio(seat, member)).toBeNull()
   })
 
   it('refuses anyone who is not an LCA admin, the seat holder included', async () => {

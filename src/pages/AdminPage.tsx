@@ -397,7 +397,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
   const postsViewOnly = writesPosts ? false : undefined
   switch (section) {
     case 'members': return <MembersSection key="members" />
-    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." guide="board-seats" /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
+    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." guide="board-seats" /><ViewOnlyNote /><BoardPageChecklist /><ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <><TournamentsSection key="tournaments" /><SeriesAdminSection /></>
     case 'external-events': return <><SectionHeading title="External tournaments" description="Add a tournament the US Chess feed does not carry, and see which events show as one card." guide="external-events" /><ManualEventsPanel isAdmin /></>
     case 'clubs': return <ClubsSection key="clubs" />

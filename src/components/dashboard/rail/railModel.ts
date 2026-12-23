@@ -71,8 +71,6 @@ export interface RailPerson extends TabsHolder {
   readonly mailAsk: boolean
   /** The mailOnePage switch: the one Email page the requests go to. Announce an event needs both it and mailAsk. */
   readonly mailOnePage: boolean
-  /** The Board entry's switches (boardBios or boardPhotosSelf): a seat holder has a Board page entry item. */
-  readonly boardEntryOn: boolean
 }
 
 export interface RailItem {
@@ -120,7 +118,7 @@ export function railGroups(person: RailPerson): RailGroup[] {
   if (has('admin')) items.admin.push('admin')
   if (has('board')) {
     items.board.push('inbox')
-    if (person.seats > 0 && person.boardEntryOn) items.board.push('entry')
+    if (person.seats > 0) items.board.push('entry')
   }
   if (has('region')) items.region.push('review', 'clubs')
   if (has('tournaments')) items.tournaments.push('events')

@@ -11,7 +11,7 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
 const flags = vi.hoisted(() => ({
-  dashboardTabs: false, dashboardRail: true, mailOnePage: false, mailAsk: false, mailPage: false, mailTools: false, clubKeepers: false, boardPhotosSelf: false, boardBios: false,
+  dashboardTabs: false, dashboardRail: true, mailOnePage: false, mailAsk: false, mailPage: false, mailTools: false, clubKeepers: false,
 }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
@@ -43,7 +43,7 @@ let mediaDelay = 0
 const EVENT = { eventId: 'e-1', eventName: 'Sample Open', startDate: '2099-02-01', state: 'none', askedAt: null, sentCount: null, sentAt: null, canAsk: true }
 
 beforeEach(() => {
-  Object.assign(flags, { dashboardTabs: false, dashboardRail: true, mailOnePage: false, mailAsk: false, mailPage: false, mailTools: false, clubKeepers: false, boardPhotosSelf: false, boardBios: false })
+  Object.assign(flags, { dashboardTabs: false, dashboardRail: true, mailOnePage: false, mailAsk: false, mailPage: false, mailTools: false, clubKeepers: false })
   calls = []
   announce = { status: 200, body: { events: [] } }
   announceFailures = 0
@@ -259,19 +259,11 @@ describe('tools that stay reachable', () => {
 describe('the Board page entry note and the focus', () => {
   const holder = { role: 'member', seats: [seat], member: ME, isBoardMember: true }
 
-  it('names Board page entry when that item is there, and Board inbox when it is not', async () => {
-    flags.boardPhotosSelf = true
+  it('names Board page entry when that item is there', async () => {
     draw('/dashboard?tab=profile', holder)
     await rail()
     const first = await screen.findByText(/You hold a seat on the LCA Board/)
     expect(first.querySelector('a')?.textContent).toBe('Board page entry')
-    cleanup()
-    flags.boardPhotosSelf = false
-    draw('/dashboard?tab=profile', holder)
-    await rail()
-    const note = await screen.findByText(/You hold a seat on the LCA Board/)
-    expect(note.textContent).toContain('Board inbox')
-    expect(note.textContent).not.toContain('Board page entry')
   })
 
   it('moves the focus to the new item\'s heading when the Profile note\'s link changes the item', async () => {
@@ -297,7 +289,6 @@ describe('the Board page entry note and the focus', () => {
   })
 
   it('draws one line saying what Board page entry is for, even when nothing else draws', async () => {
-    flags.boardPhotosSelf = true
     draw('/dashboard?tab=entry', holder)
     await rail()
     expect(await screen.findByText(/Your photo and bio for the Board page\./)).toBeTruthy()

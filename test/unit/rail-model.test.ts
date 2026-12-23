@@ -108,9 +108,8 @@ describe('the groups and items of each person', () => {
     expect(railItemIds({ ...railCase('member').person, mailAsk: true, mailOnePage: true })).not.toContain('announce')
   })
 
-  it('gives the Board page entry only to a seat holder with its switches on', () => {
-    expect(railItemIds({ ...railCase('board-member').person, boardEntryOn: false })).not.toContain('entry')
-    expect(railItemIds({ ...railCase('member').person, boardEntryOn: true })).not.toContain('entry')
+  it('gives the Board page entry only to a seat holder', () => {
+    expect(railItemIds({ ...railCase('member').person })).not.toContain('entry')
   })
 
   it('holds Email in the Admin group for an LCA admin, in Mail for the Media manager, in Board for the President, and for no one else', () => {

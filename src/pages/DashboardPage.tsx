@@ -316,7 +316,6 @@ export function DashboardPage() {
     sendsNewsletter: !!sendsNewsletter,
     mailAsk: FEATURES.mailAsk,
     mailOnePage: FEATURES.mailOnePage,
-    boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
   const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
@@ -715,15 +714,15 @@ export function DashboardPage() {
     />
   )
 
-  // With boardBios on, a reminder for a seat holder whose Board page entry
+  // A reminder for a seat holder whose Board page entry
   // has no photo or no bio yet. It draws itself only then.
-  const boardEntryPrompt = FEATURES.boardBios && seats.length > 0 && member && (
+  const boardEntryPrompt = seats.length > 0 && member && (
     <BoardEntryPrompt memberId={member.id} version={boardEntryVersion} headingLevel={cardLevel} />
   )
 
   // Decision 19: a seat holder's own photo for the Board page. It draws
   // itself only for someone the Board page lists as a holder.
-  const boardPhotoCard = FEATURES.boardPhotosSelf && seats.length > 0 && member && (
+  const boardPhotoCard = seats.length > 0 && member && (
     <BoardPhotoCard memberId={member.id} memberName={member.full_name} onChanged={() => setBoardEntryVersion((v) => v + 1)} headingLevel={cardLevel} />
   )
 

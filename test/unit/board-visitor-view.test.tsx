@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The Board page as a visitor sees it with the boardBios switch on (Option B
+// The Board page as a visitor sees it (Option B
 // of the governance photo review; with it off the page is drawn as before,
 // which test/unit/heritage-layout.test.tsx holds to the attribute): every
 // officer a card with a 72 pixel square photo, their short bio and a Message
@@ -16,10 +16,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ApiBoardSeat } from '@/lib/api'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-vi.mock('@/lib/features', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, boardBios: true } }
-})
 
 const seat = (id: string, role: string, category: ApiBoardSeat['category'], holders: Array<[string, string | null, string | null]>, extra: Partial<ApiBoardSeat> = {}): ApiBoardSeat => ({
   id, slug: id, role, category, sort_order: 0, is_shared: holders.length > 1 ? 1 : 0,

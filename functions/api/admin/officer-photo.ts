@@ -4,8 +4,7 @@
 //   POST   ?member=<id> or ?seat=<id>   body: the JPEG (already square, from the browser)
 //   DELETE ?member=<id> or ?seat=<id>   removes it
 //   PUT    ?member=<id> or ?seat=<id>   body: { bio }, the short bio shown beside the photo
-//          (only while BOARD_BIOS_ON is set, functions/utils/boardBios.ts; unset, an LCA admin gets 404
-//          and nothing is read or written). An empty bio or null takes it down. A holder's bio is the member's
+//          An empty bio or null takes it down. A holder's bio is the member's
 //          (members.board_bio), as their photo is; an unlinked seat keeps its own (board_members.bio).
 //          The rule for what is kept is domain/members/boardBio.ts, shared with a holder's own
 //          (PUT on functions/api/board/my-seats.ts). Each change is in the audit log, without the words.
@@ -16,7 +15,6 @@
 import type { Env } from '../../types'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { recordAdminAction } from '../../utils/admin/audit'
-import { BOARD_BIOS_ON } from '../../utils/boardBios'
 import { readOfficerPhoto, removeOfficerPhoto, saveOfficerPhoto, OFFICER_PHOTO_PROBLEM_STATUS, type OfficerPhotoProblem } from '../../utils/admin/officerPhoto'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { boardBioRequestSchema, type BoardBioSavedResponse } from '../../../domain/contracts/board'
@@ -68,10 +66,9 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
-  // Who may ask is checked first, as on every Admin handler; then the switch.
+  // Who may ask is checked first, as on every Admin handler.
   const auth = await requireAdmin(context.request, context.env)
   if (isResponse(auth)) return auth
-  if (!BOARD_BIOS_ON) return errorResponse('Not found', 404)
   const t = target(context.request)
   if (!t) return errorResponse('member or seat is required', 400)
 

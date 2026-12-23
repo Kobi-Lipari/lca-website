@@ -185,9 +185,9 @@ describe('every "#" part', () => {
   })
 
   it('opens the Board inbox for the Board entry parts of a Board holder who has no entry item, and Home for someone with no Board part', () => {
-    const noEntry = railItemIds({ ...railCase('officer').person, seats: 0, role: 'lca_officer', boardEntryOn: true }).filter((id) => id !== 'entry')
+    const noEntry = railItemIds({ ...railCase('officer').person, seats: 0, role: 'lca_officer' }).filter((id) => id !== 'entry')
     expect(noEntry).toContain('inbox')
-    const noItem = railItemIds({ ...railCase('board-member').person, boardEntryOn: false })
+    const noItem = railItemIds({ ...railCase('board-member').person, seats: 0 })
     expect(noItem).not.toContain('entry')
     for (const part of ['board-photo-heading', 'board-entry-prompt-heading']) {
       expect(railItemFromAddress('', `#${part}`, noItem), part).toBe('inbox')
