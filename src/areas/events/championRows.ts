@@ -22,9 +22,12 @@ export interface ChampionRow {
   anchor: string | undefined
 }
 
+/** The named scholastic sections, youngest first. Sections named by their grades (K-2, K-12) order by the numbers in them. */
+const NAMED_SECTIONS = ['Lower Elementary', 'Upper Elementary', 'Middle School', 'High School']
+
 /**
- * Newest year first. Within a year the title held most often on the list comes first (the state championship itself), then the others
- * by their words, and two people who shared a title stand in name order.
+ * Newest year first. Within a year the state list has the title held most often first (the state championship itself), then the others
+ * by their words; the scholastic list has its sections in grade order. Two people who shared a title stand in name order.
  */
 export function plainRows(champions: ApiChampion[], kind: ChampionKind): ChampionRow[] {
   const mine = champions.filter((c) => c.kind === kind)
@@ -32,8 +35,9 @@ export function plainRows(champions: ApiChampion[], kind: ChampionKind): Champio
   for (const c of mine) often.set(c.title, (often.get(c.title) ?? 0) + 1)
   const people = new Map(groupByPerson(champions, kind).map((e) => [e.anchor, e]))
   const shared = new Map([...people.values()].flatMap((e) => e.wins.map((w) => [w.id, w.shared] as const)))
+  const rank = (title: string) => (kind === 'state' ? -(often.get(title) ?? 0) : NAMED_SECTIONS.indexOf(title))
   const sorted = [...mine].sort((a, b) =>
-    b.year - a.year || (often.get(b.title) ?? 0) - (often.get(a.title) ?? 0) || a.title.localeCompare(b.title, undefined, { numeric: true }) || a.champion.localeCompare(b.champion))
+    b.year - a.year || rank(a.title) - rank(b.title) || a.title.localeCompare(b.title, undefined, { numeric: true }) || a.champion.localeCompare(b.champion))
   const seen = new Set<string>()
   return sorted.map((c) => {
     const anchor = `${kind}-${personSlug(c.champion)}`

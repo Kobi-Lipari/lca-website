@@ -101,8 +101,11 @@ describe('the records as the page reads them', () => {
     expect(rows.map((r) => r.anchor)).toEqual(['state-ben-sample', 'state-gil-sample', 'state-ada-sample', 'state-cal-sample', undefined])
   })
 
-  it('order the sections of one year by how often each was awarded, then by their words', () => {
-    expect(plainRows(ROWS, 'scholastic').map((r) => [r.year, r.title])).toEqual([[2024, 'High School'], [2024, 'Elementary'], [2019, 'High School']])
+  it('order the scholastic sections of one year by grade, however each is named', () => {
+    const sections = (...titles: string[]) => plainRows(titles.map((title, i) => win({ id: String(i), title, kind: 'scholastic', champion: `Player ${i}` })), 'scholastic').map((r) => r.title)
+    expect(sections('K-12', 'K-8 U800', 'K-2', 'K-12 U1200', 'K-8', 'K-4')).toEqual(['K-2', 'K-4', 'K-8', 'K-8 U800', 'K-12', 'K-12 U1200'])
+    expect(sections('High School', 'Lower Elementary', 'Middle School', 'Upper Elementary')).toEqual(['Lower Elementary', 'Upper Elementary', 'Middle School', 'High School'])
+    expect(plainRows(ROWS, 'scholastic').map((r) => [r.year, r.title])).toEqual([[2024, 'Elementary'], [2024, 'High School'], [2019, 'High School']])
   })
 
   it('gather the state rows by decade and the scholastic rows by year, each decade\'s anchor kept', () => {
@@ -199,7 +202,7 @@ describe('the page with championsPage on', () => {
     expect(scholastic.hidden).toBe(false)
     expect(panel(c, 'state').hidden).toBe(true)
     expect(plaques(scholastic).map((p) => p.querySelector('h3')!.textContent)).toEqual(['2024', '2019'])
-    expect(plaques(scholastic).map(lines)).toEqual([['High SchoolDee Sample', 'ElementaryEli Sample'], ['High SchoolFay Sample']])
+    expect(plaques(scholastic).map(lines)).toEqual([['ElementaryEli Sample', 'High SchoolDee Sample'], ['High SchoolFay Sample']])
     expect(within(scholastic).getByRole('link', { name: 'High School' }).getAttribute('href')).toBe('/tournaments/t1')
     expect(within(scholastic).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Eli Sample'])
   })
