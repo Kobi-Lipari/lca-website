@@ -2,7 +2,6 @@
   "paths": [
     "/api/admin/automations",
     "/api/admin/automations/*/seen",
-    "/api/admin/control-room",
     "/api/admin/campaigns/*/schedule",
     "/api/admin/campaigns/*/stop",
     "/api/admin/club-reports/*",
@@ -11,6 +10,7 @@
     "/api/admin/clubs/*/rep-requests/*",
     "/api/admin/clubs/*/reports/*",
     "/api/admin/clubs/monthly-check",
+    "/api/admin/control-room",
     "/api/admin/household-orders",
     "/api/admin/household-orders/*/release",
     "/api/admin/household-orders/*/settle",
