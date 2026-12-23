@@ -64,12 +64,13 @@ export function comingUpLines(controls: ControlRoomResponse['controls']): Summar
 export function worthALookLines(wellness: ControlRoomResponse['wellness']): SummaryLine[] {
   const out: SummaryLine[] = []
   const line = (key: string, title: string, note: string, since: string | null = null): void => {
-    out.push({ key: `well:${key}`, title, note, since, tone: 'plain', tab: 'wellness', target: `wellness-${key}` })
+    out.push({ key: `well:${key}`, title, note, since, tone: 'plain', tab: 'wellness', target: `wellness-${key === 'payments-failed' ? 'payments' : key}` })
   }
-  const { stuckPayments, messages, memberships, stale } = wellness
+  const { stuckPayments, failedPayments, messages, memberships, stale } = wellness
   if (stuckPayments.count > 0) line('payments', `${plural(stuckPayments.count, 'payment is', 'payments are')} stuck`, 'A checkout was begun and never confirmed.', stuckPayments.oldestSince)
+  if (failedPayments && failedPayments.count > 0) line('payments-failed', `${plural(failedPayments.count, 'payment', 'payments')} failed in the last 30 days`, 'A card was refused or a checkout ran out of time.', failedPayments.latestAt)
   if (messages.waitingLong > 0) line('messages', `${plural(messages.waitingLong, 'message has', 'messages have')} waited more than 3 days`, `${plural(messages.open, 'message is', 'messages are')} open in all.`, messages.oldestSince)
-  if (memberships.lapsing30 > 0) line('memberships', `${plural(memberships.lapsing30, 'membership lapses', 'memberships lapse')} in the next 30 days`, `${memberships.paid30} joined or renewed and ${memberships.lapsed30} lapsed in the last 30 days.`)
+  if (memberships.lapsing30 > 0) line('memberships', `${plural(memberships.lapsing30, 'membership lapses', 'memberships lapse')} in the next 30 days`, memberships.joined30 !== undefined ? `${memberships.joined30} joined, ${memberships.renewed30 ?? 0} renewed and ${memberships.lapsed30} lapsed in the last 30 days.` : `${memberships.paid30} joined or renewed and ${memberships.lapsed30} lapsed in the last 30 days.`)
   const staleCount = stale.clubs + stale.events
   if (staleCount > 0) line('stale', `${plural(staleCount, 'listing is', 'listings are')} out of date`, `${plural(stale.clubs, 'club', 'clubs')} not confirmed in a year, ${plural(stale.events, 'past event', 'past events')} still marked upcoming.`)
   return out

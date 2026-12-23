@@ -54,6 +54,10 @@ export const controlRoomWellnessSchema = z.strictObject({
     active: count,
     /** Membership payments completed in the last 30 days: new members and renewals together. */
     paid30: count,
+    /** Of paid30, the first membership payment a person ever made; left out until the fuller view is on (wellnessView). */
+    joined30: count.optional(),
+    /** Of paid30, the rest: a payment by someone who had paid before. Left out with joined30. */
+    renewed30: count.optional(),
     /** Memberships whose last day fell in the last 30 days. */
     lapsed30: count,
     /** Active memberships whose last day falls in the next 30 days. */
@@ -72,6 +76,8 @@ export const controlRoomWellnessSchema = z.strictObject({
   })),
   /** Card checkouts begun and never confirmed. */
   stuckPayments: z.strictObject({ count, oldestSince: storedTimestampSchema.nullable() }),
+  /** Card payments that failed in the last 30 days, and when the latest did; left out until the fuller view is on (wellnessView). */
+  failedPayments: z.strictObject({ count, latestAt: storedTimestampSchema.nullable() }).optional(),
   /** Support tickets nobody has closed. */
   messages: z.strictObject({ open: count, waitingLong: count, oldestSince: storedTimestampSchema.nullable() }),
   stale: z.strictObject({

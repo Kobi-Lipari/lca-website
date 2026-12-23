@@ -38,6 +38,7 @@ const flags = vi.hoisted(() => ({ pauses: false }))
 vi.mock('../../functions/utils/admin/controlRoomSwitch', () => ({
   CONTROL_ROOM_ON: false,
   JOB_RUNS_ON: false,
+  WELLNESS_VIEW_ON: false,
   SCHEDULED_CHANGES_ON: false,
   get PAUSES_ON() {
     return flags.pauses

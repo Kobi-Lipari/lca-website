@@ -439,6 +439,31 @@ describe('the Scheduled changes card', () => {
   })
 })
 
+describe('the fuller wellness view', () => {
+  const FULL: ControlRoomResponse = { ...DATA, wellness: { ...DATA.wellness, memberships: { ...DATA.wellness.memberships, joined30: 5, renewed30: 9 }, failedPayments: { count: 3, latestAt: '2026-12-18 15:00:00' } } }
+
+  it('without it, the page draws as before: joined and renewed together, and stuck payments alone', async () => {
+    draw()
+    await press(screen.getByRole('tab', { name: 'Wellness' }))
+    expect(screen.getByRole('region', { name: 'Memberships' }).textContent).toContain('Joined or renewed14')
+    expect(screen.getByRole('region', { name: 'Stuck payments · 2' })).toBeTruthy()
+    expect(document.getElementById('wellness-failed')).toBeNull()
+  })
+
+  it('with it, joins and renewals are counted apart and failed payments sit beside the stuck ones', async () => {
+    draw(FULL)
+    expect(within(screen.getByRole('region', { name: /Worth a look this week/ })).getByText('3 payments failed in the last 30 days')).toBeTruthy()
+    expect(screen.getByText('5 joined, 9 renewed and 6 lapsed in the last 30 days.')).toBeTruthy()
+    await press(screen.getByRole('button', { name: 'See in Wellness: 3 payments failed in the last 30 days' }))
+    await waitFor(() => expect(document.activeElement?.id).toBe('wellness-payments'))
+    const members = screen.getByRole('region', { name: 'Memberships' }).textContent
+    expect(members).toContain('Joined5')
+    expect(members).toContain('Renewed9')
+    expect(members).not.toContain('Joined or renewed14')
+    expect(screen.getByRole('region', { name: 'Stuck or failed payments · 5' }).textContent).toContain('3 failed in the last 30 days')
+  })
+})
+
 describe('the menu', () => {
   it('has a Site health row first in the Site group, now that the switch is on', () => {
     expect(FEATURES.controlRoom).toBe(true)

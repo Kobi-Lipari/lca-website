@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 import { STUCK_AFTER_MINUTES } from '../../functions/utils/admin/controlRoom'
-import { CONTROL_ROOM_ON, JOB_RUNS_ON, PAUSES_ON, SCHEDULED_CHANGES_ON } from '../../functions/utils/admin/controlRoomSwitch'
+import { CONTROL_ROOM_ON, JOB_RUNS_ON, PAUSES_ON, SCHEDULED_CHANGES_ON, WELLNESS_VIEW_ON } from '../../functions/utils/admin/controlRoomSwitch'
 import { UNCONFIRMED_AFTER_MINUTES } from '../../functions/api/admin/payments-attention'
 
 const ROOT = join(__dirname, '../..')
@@ -115,6 +115,26 @@ describe('SCHEDULED_CHANGES_ON follows scheduledChanges', () => {
     const comment = text.slice(text.lastIndexOf('/**', at), at)
     expect(comment).toMatch(/^\/\*\*\n \* Set: /)
     expect(comment).toContain('scheduledChanges')
+    expect(comment).toContain('test/unit/control-room-switch.test.ts')
+  })
+})
+
+describe('WELLNESS_VIEW_ON follows wellnessView', () => {
+  it('the two are equal, and both are off', () => {
+    expect(WELLNESS_VIEW_ON).toBe(FEATURES.wellnessView)
+    expect(WELLNESS_VIEW_ON).toBe(false)
+  })
+
+  it('each file writes the same value, once', () => {
+    expect(written(FILE, /^export const WELLNESS_VIEW_ON = (true|false)$/gm)).toBe(written('src/lib/features.ts', /^\s*wellnessView:\s*(true|false),/gm))
+  })
+
+  it('the constant says what it turns on and names its switch and this file', () => {
+    const text = read(FILE)
+    const at = text.indexOf('export const WELLNESS_VIEW_ON =')
+    const comment = text.slice(text.lastIndexOf('/**', at), at)
+    expect(comment).toMatch(/^\/\*\*\n \* Set: /)
+    expect(comment).toContain('wellnessView')
     expect(comment).toContain('test/unit/control-room-switch.test.ts')
   })
 })

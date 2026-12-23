@@ -380,6 +380,14 @@ const DECLARED = {
    */
   scheduledChanges: false,
 
+  /**
+   * The fuller wellness view on Site health: joins and renewals counted apart, and failed payments beside the stuck
+   * ones. Read only. The server reads the same switch as WELLNESS_VIEW_ON in
+   * functions/utils/admin/controlRoomSwitch.ts, and test/unit/control-room-switch.test.ts holds the two equal. Needs
+   * controlRoom. Off.
+   */
+  wellnessView: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order
