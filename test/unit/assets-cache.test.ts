@@ -50,11 +50,15 @@ describe('the long cache of the hashed files', () => {
     for (const key of ['assetFileNames', 'entryFileNames', 'chunkFileNames', 'assetsDir']) expect(config, key).not.toContain(key)
   })
 
+  it('keeps the champion photographs a week, and not as immutable: their names carry no hash', () => {
+    expect(rules().get('/champions/photos/*')).toEqual(['Cache-Control: public, max-age=604800, stale-while-revalidate=2592000'])
+  })
+
   it('leaves the other rules their own words: the admin pages stay private, and no other rule sets Cache-Control for the pages', () => {
     const all = rules()
     expect(all.get('/admin')).toContain('Cache-Control: private, no-store')
     expect(all.get('/admin/*')).toContain('Cache-Control: private, no-store')
     const withCache = [...all.entries()].filter(([, lines]) => lines.some((l) => l.startsWith('Cache-Control'))).map(([k]) => k)
-    expect(withCache).toEqual(['/admin', '/admin/*', '/assets/*'])
+    expect(withCache).toEqual(['/admin', '/admin/*', '/assets/*', '/champions/photos/*'])
   })
 })

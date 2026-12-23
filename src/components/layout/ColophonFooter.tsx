@@ -65,7 +65,7 @@ export function ColophonFooter() {
       )}
       <div className="mx-auto max-w-[1120px]">
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <LcaLogo width={44} height={44} alt="" />
+          <LcaLogo width={44} height={44} alt="" later />
           <span className="hh-head text-2xl leading-[1.1] tracking-[-0.01em]">The Louisiana Chess Association</span>
         </div>
         <p data-slot="trust-line" className="mt-2.5 text-base italic text-(--hh-mute)">
