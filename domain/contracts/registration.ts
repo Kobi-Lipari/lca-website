@@ -246,6 +246,8 @@ export const householdOrderCancelResponseSchema = z.strictObject({
 export const householdCheckoutInfoResponseSchema = z.strictObject({
   /** True when the site asks an LCA membership for every event, whatever the event's own setting says. */
   membershipRequiredForAll: z.boolean(),
+  /** The caller's own order for the event asked about that still waits for payment; null when there is none. */
+  openOrderId: idSchema.nullable(),
 })
 
 const householdReviewLineSchema = z.strictObject({

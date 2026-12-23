@@ -29,6 +29,7 @@ import { useLivePoll } from '@/hooks/useLivePoll'
 import { useNow } from '@/hooks/useNow'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@domain/format/date'
 
 type PhoneView = 'board' | 'pairings'
 
@@ -139,6 +140,8 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
 
   const schedule = data.schedule.find((r) => r.round === round)
   const start = roundStart(data, round)
+  // The day is named when the round is not today, so a time tomorrow never reads as tonight's.
+  const startDay = schedule?.date && formatDate(schedule.date) !== formatDate(now) ? ` on ${formatDate(schedule.date)}` : ''
   const minutes = schedule ? minutesUntil(schedule.date, schedule.time, now) : null
   const roomNote = pinned ? data.sections.find((s) => s.name === pinned.section)?.roomNote ?? null : null
   const showFind = !pinned
@@ -152,7 +155,7 @@ export function PairingsView({ tournamentId, data, checkedAt, onRefresh, night }
         <p className="text-muted-foreground">{data.tournament.name}</p>
         {data.tournament.currentRound != null && roundGames.length > 0 && isCurrent && (
           <p role="status" className="mt-3 rounded-md border border-gold-ink bg-card px-3 py-2 font-semibold text-foreground print:hidden">
-            Round {data.tournament.currentRound} pairings are ready{start ? `. First move at ${start}.` : '.'}
+            Round {data.tournament.currentRound} pairings are ready{start ? `. First move${startDay} at ${start}.` : '.'}
           </p>
         )}
         <nav aria-label="More live pages" className="mt-2 flex flex-wrap gap-x-4 print:hidden">

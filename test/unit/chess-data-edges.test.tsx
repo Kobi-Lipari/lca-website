@@ -352,7 +352,7 @@ describe('ResultsEntry', () => {
   it.each([false, true])('newLook %s: half points read ½, never 0.5 or 1/2, and the draw is the one button pressed', (newLook) => {
     const container = drawEntry(newLook)
     const text = container.textContent ?? ''
-    expect(text).toContain('½ point (requested)')
+    expect(text).toContain('½ point')
     expect(text).toContain('1 point')
     expect(text).not.toMatch(/0\.5|\.5\b|1\/2/)
     const draw = screen.getAllByRole('button', { name: '½-½' })

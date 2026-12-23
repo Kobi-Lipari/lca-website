@@ -40,7 +40,7 @@ export async function liveNowEvents(d1: D1Database, nowMs: number): Promise<Live
   const { results } = await d1.prepare(
     `SELECT t.id, t.name, t.date, t.end_date, t.rounds, t.current_round
        FROM tournaments t
-      WHERE ${listedWhere('t')} AND t.live_state = 'live' AND t.current_round IS NOT NULL
+      WHERE ${listedWhere('t')} AND t.live_state = 'live' AND t.status <> 'completed' AND t.current_round IS NOT NULL
       ORDER BY t.date, t.id`,
   ).all<Row>()
   const today = day(nowMs)

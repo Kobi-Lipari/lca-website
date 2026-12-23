@@ -45,7 +45,7 @@ describe('the review of held household orders', () => {
 
   it('answers the checkout page\'s info read', async () => {
     const payer = await seedMember()
-    expect(await expectContract(await invoke(householdInfo, { as: payer }), info.response)).toEqual({ membershipRequiredForAll: false })
+    expect(await expectContract(await invoke(householdInfo, { as: payer }), info.response)).toEqual({ membershipRequiredForAll: false, openOrderId: null })
     expect((await env.DB.prepare('SELECT 1 AS x').first())).toBeTruthy()
   })
 })
