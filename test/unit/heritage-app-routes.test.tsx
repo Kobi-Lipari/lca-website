@@ -23,6 +23,7 @@
 // - Switch off: no scope, no hook, no rule and no seal on any of the six
 //   pages, and the four pages GovLayout draws keep its main inside the
 //   site's, as they always have.
+import './holdChampionsPageOff'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useEffect, type ReactElement } from 'react'
 import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom'

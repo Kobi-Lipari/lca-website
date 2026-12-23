@@ -4,6 +4,7 @@
 // header and footer do (decision 119): with the new navigation on, the About
 // menu's labels from src/lib/nav.ts (Board and regions, Minutes), and Annual meeting and State champions as the last two tabs (decision 123); with it off,
 // today's header and footer labels (Board members, Meeting minutes).
+import './holdChampionsPageOff'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'

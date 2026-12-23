@@ -155,7 +155,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
             </div>
           ))}
         </div>
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 text-sm text-ink-muted">
           {/* The LCA entry shows only when an LCA event is in the list: a key to a mark that is not there says nothing. */}
           {rows.some((r) => r.source === 'lca') && (
             <span data-slot="legend-lca" className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full bg-ink" /> LCA event</span>

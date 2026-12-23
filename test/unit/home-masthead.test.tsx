@@ -17,6 +17,7 @@
 //   card without the two rows they replace; none of it with the switch off
 // - the colophon footer: the logo and name, the italic line, the row of links, Appearance as Light, Dark and
 //   Automatic with the chosen one pressed; the footer above with the switch off; nothing about a card
+import './holdChampionsPageOff'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'

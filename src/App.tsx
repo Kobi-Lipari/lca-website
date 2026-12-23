@@ -1,7 +1,7 @@
 // src/App.tsx
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
 import { WRITE_PEOPLE_PATH } from '@/areas/admin/mail/mailTabs'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -128,7 +128,8 @@ const HERITAGE_PAGES = (
         <Route path="/about/board" element={<BoardPage />} />
         <Route path="/about/bylaws" element={<BylawsPage />} />
         <Route path="/about/minutes" element={<MinutesPage />} />
-        {FEATURES.aboutChampions && <Route path="/about/champions" element={<AboutChampionsPage />} />}
+        {/* With championsPage on, State champions is a page of its own and the Champions tab's address leads to it. */}
+        {(FEATURES.aboutChampions || FEATURES.championsPage) && <Route path="/about/champions" element={FEATURES.championsPage ? <ChampionsTabRedirect /> : <AboutChampionsPage />} />}
       </>
     ) : (
       <>
@@ -139,6 +140,11 @@ const HERITAGE_PAGES = (
     )}
   </>
 )
+/** With championsPage on, the Champions tab's address opens the page: its scholastic list, where the address asked for it. */
+function ChampionsTabRedirect() {
+  const [params] = useSearchParams()
+  return <Navigate to={params.get('title') === 'scholastic' ? '/champions#scholastic-champions' : '/champions'} replace />
+}
 /** With newAbout on, an old /governance/<page> address opens the About page's matching tab. */
 function GovernanceTabRedirect() {
   const { tab } = useParams()

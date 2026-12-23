@@ -617,6 +617,14 @@ const DECLARED = {
   aboutChampions: true,
 
   /**
+   * State champions as a page of its own at /champions: the site's page header, the reigning champion with their photograph, the
+   * other champions in pictures, then an honor board of plaques with a State and Scholastic switch and a name search; no governance
+   * side menu and no About tabs, and /about/champions leads to it. Off, the honor roll is where aboutChampions and newAbout put it.
+   * Site only: the server needs no switch.
+   */
+  championsPage: true,
+
+  /**
    * The member's event-day card and digital membership card, at
    * /dashboard/card: today's events for the person and their children in the
    * event-mode words, and a card with their name, membership and US Chess ID.
@@ -863,6 +871,14 @@ const DECLARED = {
   newsTidy: true,
 
   /**
+   * The News page's posts as one wide lead card, the newest or the pinned one, over a short list of the older ones, a date and a
+   * title each, with titles shown without emoji. On the older News page, where saved posts are being served, the note that they
+   * may be out of date sits in the lead card's footer. It applies to whichever News page newNews draws. Off, both are as they
+   * were. Site only: the server needs no switch.
+   */
+  newsLeadCard: false,
+
+  /**
    * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above
    * the club's name, and the city line under it, as every other section page has them, in place of the club's coloured
    * cover. The club's logo or initials tile, its photo, Follow, Contact the club, Directions and Share stand under the
@@ -981,7 +997,7 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // builds that name one (the a11y-membership build names joinPath) read it on. newMembership, turned on after them, is held the same way, and the
 // a11y-membership build names it: every other build keeps today's Membership page and Donate dialog for the specs written on them.
 // So do the look and feel review's ten switches, turned on together on December 21 (calmer surfaces, the event page's register card and scoreboard, the quiet header, gold for the main button, one loading look, centered forms, and the club profile, rows and map): test/a11y/all-switches-on.spec.ts reads them all on at once.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false, adminFrame: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false, adminFrame: false, championsPage: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

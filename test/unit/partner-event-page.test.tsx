@@ -65,7 +65,7 @@ describe('a partner listing\'s page', () => {
     answer.value = listing({ synced_at: '2000-01-01 06:00:00', venue: null })
     open()
     expect((await screen.findByRole('note')).textContent).toContain('has not updated this listing')
-    expect(screen.getByText(/no venue, so directions are from the city centre/)).toBeTruthy()
+    expect(screen.getByText(/no venue, so directions are from the city center/)).toBeTruthy()
   })
 
   it('hides the map line with no city, and says the listing is gone for an unknown slug', async () => {

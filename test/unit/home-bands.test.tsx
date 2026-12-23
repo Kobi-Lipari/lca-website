@@ -2,6 +2,7 @@
 //
 // The homepage's Clubs, Champions and Membership bands (spec 5.7 to 5.9):
 // each draws today's band with its switch off and the new one with it on.
+import './holdChampionsPageOff'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'

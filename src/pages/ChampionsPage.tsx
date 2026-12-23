@@ -15,24 +15,147 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Search, Trophy } from 'lucide-react'
 
 import { championsTabOn } from '@/areas/governance/aboutTabs'
+import { plainRows, plaquesOf, portraitsOf } from '@/areas/events/championRows'
+import { ChampionFeature, HonorPlaques, PictureWall } from '@/areas/events/components/ChampionsBoard'
+import { LoadingRows } from '@/components/layout/LoadingRows'
+import { PageHero } from '@/components/PageHero'
+import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
-import { nextChampionship, reigningOf } from '@/areas/events/reigning'
+import { nextChampionship, reigningOf, stateEntriesOf } from '@/areas/events/reigning'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
-import { chessTitleOf, groupByPerson, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
+import { chessTitleOf, groupByPerson, personSlug, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
 import { usePageMeta } from '@/hooks/usePageTitle'
-import { PAGES } from '@/lib/pageNames'
+import { PAGES, pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
 import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
 
-/** With the Champions tab open (newAbout and aboutChampions) this address leads to it, its hash and all; otherwise it is today's page. */
+/**
+ * With championsPage on, this address is the honor board page below. Otherwise, with the Champions tab open (newAbout and aboutChampions) it
+ * leads to the tab, its hash and all, and else it is today's page.
+ */
 export function ChampionsPage() {
   const { hash } = useLocation()
+  if (FEATURES.championsPage) return <ChampionsBoardPage />
   if (championsTabOn()) return <Navigate to={`/about/champions${hash === '#scholastic-champions' ? '?title=scholastic' : ''}`} replace />
   return <ChampionsHonorRollPage />
+}
+
+/** The two sides of the honor board: the anchor their addresses name, the word on the switch and the words over the list. */
+const BOARD_SIDES = [
+  { kind: 'state', label: 'State', heading: 'State champions' },
+  { kind: 'scholastic', label: 'Scholastic', heading: 'Scholastic champions' },
+] as const
+
+/** Which side an address's anchor is on: #scholastic-champions, a scholastic decade, year or person; anything else is the state's. */
+const sideOf = (hash: string): ChampionKind => (hash.startsWith('#scholastic-') ? 'scholastic' : 'state')
+
+/**
+ * State champions as a page of its own (championsPage): the site's page header, the reigning champion, the other champions in
+ * pictures, then the honor board with a switch between the state and the scholastic lists and a search by name. The old anchors
+ * still arrive: a list (#scholastic-champions), a decade (#state-1980s) and a person (#state-avery-fixture, on that person's
+ * newest row).
+ */
+function ChampionsBoardPage() {
+  usePageMeta('champions')
+  const [champions, setChampions] = useState<ApiChampion[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const { hash } = useLocation()
+  const [tab, setTab] = useState<ChampionKind>(sideOf(hash))
+  const [lastHash, setLastHash] = useState(hash)
+  if (hash !== lastHash) {
+    setLastHash(hash)
+    if (hash) setTab(sideOf(hash))
+  }
+
+  useEffect(() => {
+    getChampions()
+      .then((d) => setChampions(d.champions))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load champions'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // The rows come after the first draw, so the place an address names is moved to once they are there.
+  useEffect(() => {
+    if (loading || !hash) return
+    const el = document.getElementById(hash.slice(1))
+    if (!el) return
+    el.scrollIntoView({ block: 'start' })
+    el.focus({ preventScroll: true })
+  }, [hash, loading])
+
+  const reigning = useMemo(() => reigningOf(champions, stateEntriesOf(champions))[0], [champions])
+  const featured = new Set(reigning?.holders.flatMap((h) => (h.entry?.photoUrl ? [h.entry.photoUrl] : [])) ?? [])
+  const wall = portraitsOf(champions, 'state', featured)
+
+  const sides = BOARD_SIDES.map((side) => ({ ...side, rows: plainRows(champions, side.kind) })).filter((side) => side.rows.length > 0)
+  const shown = sides.find((side) => side.kind === tab) ?? sides[0]
+  const q = search.trim().toLowerCase()
+  const matches = (name: string) => name.toLowerCase().includes(q)
+  const found = new Set(shown?.rows.filter((row) => matches(row.name)).map((row) => personSlug(row.name))).size
+
+  return (
+    <div>
+      <PageHero
+        photo="champions"
+        title={PAGES.champions.name}
+        trail={pageTrail('champions')}
+        subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."
+      />
+      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+        {loading && <PageHold><LoadingRows count={8} rowClass="h-11" /></PageHold>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {!loading && !error && champions.length === 0 && (
+          <div className="rounded-xl border border-dashed p-8 text-center">
+            <p className="font-medium text-ink">The honor roll is being put together.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Check back soon for Louisiana's champions.</p>
+          </div>
+        )}
+
+        {reigning && <ChampionFeature reigning={reigning} />}
+        {wall.length > 0 && <PictureWall id="pictures-heading" heading="Champions in pictures" portraits={wall} />}
+
+        {shown && (
+          <div>
+            <div className="flex flex-col-reverse gap-3 border-b sm:flex-row sm:items-end sm:justify-between">
+              <ChampionTabs tabs={sides.map(({ kind, label }) => ({ kind, label }))} current={shown.kind} onSelect={setTab} />
+              <div className="relative pb-2 sm:pb-1.5">
+                <label htmlFor="champion-search" className="sr-only">Find a name</label>
+                <Search className="pointer-events-none absolute left-3 top-[calc(50%-4px)] size-4 -translate-y-1/2 text-muted-foreground sm:top-[calc(50%-3px)]" aria-hidden="true" />
+                <input id="champion-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a name…"
+                  className="h-11 w-full rounded-full border bg-background pl-9 pr-3 text-sm outline-none focus:border-ink/50 sm:w-64" />
+              </div>
+            </div>
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              {found === 0 ? 'No names match.' : `${found} ${found === 1 ? 'champion' : 'champions'}`}
+            </p>
+
+            {sides.map((side) => {
+              const sections = side.kind === 'scholastic'
+              const pictures = sections ? portraitsOf(champions, 'scholastic').filter((p) => matches(p.name)) : []
+              return (
+                <section key={side.kind} id={`${side.kind}-champions`} role="tabpanel" aria-labelledby={`${side.kind}-tab`} tabIndex={-1}
+                  hidden={side.kind !== shown.kind} className="mt-3 scroll-mt-24 space-y-8 outline-none">
+                  <h2 className="sr-only">{side.heading}</h2>
+                  <HonorPlaques
+                    plaques={plaquesOf(side.rows.filter((row) => matches(row.name)), side.kind)}
+                    sections={sections}
+                    manyTitles={new Set(side.rows.map((row) => row.title)).size > 1}
+                  />
+                  {pictures.length > 0 && <PictureWall id="scholastic-pictures-heading" heading="Scholastic champions in pictures" portraits={pictures} />}
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 function ChampionsHonorRollPage() {

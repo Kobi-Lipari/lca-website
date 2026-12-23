@@ -297,7 +297,7 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
       </Section>
 
       <Section id="honor-roll" title="Honor roll">
-        <HonorRollByBand champions={champions} allYearsTo={FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
+        <HonorRollByBand champions={champions} allYearsTo={FEATURES.championsPage ? '/champions#scholastic-champions' : FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
       </Section>
 
       <Section id="programs" title="Scholastic programs">
@@ -324,7 +324,7 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
             Interested in bringing chess to your school, starting a scholastic club,
             or sponsoring youth chess in Louisiana? We'd love to hear from you.
           </p>
-          <Button asChild variant="outline" className="mt-4 min-h-11">
+          <Button asChild variant="outline" className="mt-4 min-h-11 text-ink">
             <Link to="/contact">Contact LCA about scholastic chess</Link>
           </Button>
         </div>
