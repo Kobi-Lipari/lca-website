@@ -323,7 +323,7 @@ export function TournamentDetailPage() {
   const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
   const [confirmation, setConfirmation] = useState<{
-    message: string; paymentUrl: string | null; section: string
+    message: string; paymentUrl: string | null; section: string; waitlisted: boolean
   } | null>(null)
   // The time the prices are shown for. Checkout prices the entry on the
   // server at the moment it is made, so this follows the clock (a timer, plus
@@ -342,6 +342,9 @@ export function TournamentDetailPage() {
   // entries here before the event is read, so a paid entry shows as paid even
   // when Stripe's notice to the site is late or never comes.
   const backFromStripe = new URLSearchParams(location.search).get('payment') === 'success'
+
+  // Stripe's Back link lands here; without a word the page looks as if nothing happened.
+  const leftPayment = new URLSearchParams(location.search).get('payment') === 'cancelled'
 
   useEffect(() => {
     if (!id) return
@@ -414,7 +417,7 @@ export function TournamentDetailPage() {
         waitlist: full,
       })
       setWarnings(result.warnings ?? [])
-      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection })
+      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted })
       setShowModal(false)
       const data = await getTournament(id)
       setRoster(data.roster)
@@ -424,6 +427,14 @@ export function TournamentDetailPage() {
       // while an admin is logged in as them).
       if (finishProfile.refused(err)) return
       setRegisterError(err instanceof Error ? err.message : 'Registration failed')
+      // The refusal may mean the event filled, or the player got in from another tab: read it again, so the dialog
+      // and the page offer what can be done now (the waitlist, say).
+      try {
+        const data = await getTournament(id)
+        setTournament(data.tournament)
+        setRoster(data.roster)
+        setMyRegistration(data.myRegistration ?? null)
+      } catch { /* the refusal stays on screen */ }
     } finally {
       setRegistering(false)
     }
@@ -785,6 +796,12 @@ export function TournamentDetailPage() {
             {FEATURES.newEventPage ? (
               <>
                 <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
+                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && (
+                    <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
+                      You left the payment page before paying, so nothing was charged. An entry shows as payment pending
+                      until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
+                    </p>
+                  )}
                   <StageNotice stage={stage}>{stageNote}</StageNotice>
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
@@ -1107,13 +1124,14 @@ export function TournamentDetailPage() {
                 )}
 
                 {/* Registration open form */}
-                {!myRegistration && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
+                {/* The confirmation stays once the event is read back with the new entry in it. */}
+                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
                   confirmation ? (
                     <div ref={submittedBox} tabIndex={-1} className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4 outline-none">
                       <div className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 size-5 flex-shrink-0 text-ok-700" />
                         <div>
-                          <p className="font-medium text-ok-900">Registration submitted</p>
+                          <p className="font-medium text-ok-900">{confirmation.waitlisted ? 'You\u2019re on the waitlist' : 'Registration submitted'}</p>
                           <p className="mt-1 text-sm text-ok">{confirmation.message}</p>
                         </div>
                       </div>

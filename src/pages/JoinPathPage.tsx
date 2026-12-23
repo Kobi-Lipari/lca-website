@@ -725,7 +725,7 @@ function EmailScreen({ tier, email }: { tier: MembershipTier; email: string }) {
       <p className="mt-3 text-base text-ink">
         Your account is made. We sent a link to {email ? <span className="font-semibold">{email}</span> : 'your email address'}. Open it to confirm your address, then sign in.
       </p>
-      <p className="mt-3 text-base text-ink">You'll come straight back here to pay for your {facts.short} membership, ${facts.price} a year.</p>
+      <p className="mt-3 text-base text-ink">You're not a member until you pay. After confirming, come back to this page and press Sign in to pay for your {facts.short} membership, ${facts.price} a year.</p>
       <Button asChild variant="gold" className={cn('mt-8 w-full sm:w-auto', ACTION_SIZE, 'text-base')}>
         <Link to="/login" state={{ from: pathTo('join', null, tier) }}>Sign in</Link>
       </Button>
