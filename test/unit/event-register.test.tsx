@@ -193,6 +193,24 @@ describe('the registration flow is as it was', () => {
   })
 })
 
+describe('once the entry is sent', () => {
+  // The server's answer to the second read holds the new entry, which once hid both the confirmation and the pay button.
+  it.each([true, false])('keeps the confirmation and its pay link when the event is read back with the entry, with the switch %s', async (on) => {
+    flags.on = on
+    api.createRegistration.mockResolvedValue({ message: 'You are in.', paymentUrl: 'https://pay.example.org/1', warnings: [] })
+    await draw({ who: MEMBER })
+    const mine = { id: 'r1', section: 'Open', payment_status: 'pending', bye_rounds: [], withdrawn_at: null, waitlisted_at: null } as unknown as ApiMyRegistration
+    api.getTournament.mockResolvedValue({ tournament: event(), roster: [entrant(1)], pairings: [], myRegistration: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('Registration submitted')).toBeTruthy()
+    expect(screen.getByText('You are in.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Complete payment (Stripe)' }).getAttribute('href')).toBe('https://pay.example.org/1')
+    // One way to pay, not two.
+    expect(screen.queryByRole('button', { name: 'Complete payment' })).toBeNull()
+  })
+})
+
 describe('while the event loads', () => {
   it('draws the page\'s header and quiet blocks, with one status line', () => {
     api.getTournament.mockReturnValue(new Promise(() => {}))

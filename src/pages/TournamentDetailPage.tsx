@@ -1107,7 +1107,8 @@ export function TournamentDetailPage() {
                 )}
 
                 {/* Registration open form */}
-                {!myRegistration && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
+                {/* The confirmation stays once the event is read back with the new entry in it. */}
+                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
                   confirmation ? (
                     <div ref={submittedBox} tabIndex={-1} className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4 outline-none">
                       <div className="flex items-start gap-2">
