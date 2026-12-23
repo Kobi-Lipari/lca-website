@@ -28,6 +28,7 @@
 //   open across a change of page;
 // - every control on the navy ring ground, the boundary's notice on its own;
 // - with the chrome off, today's footer, with no date.
+import './holdChampionsPageOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'

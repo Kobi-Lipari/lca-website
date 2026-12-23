@@ -22,9 +22,9 @@ export const ABOUT_TABS: readonly AboutTab[] = [
 /** The Champions tab, in the fifth place. */
 export const CHAMPIONS_TAB: AboutTab = { id: 'champions', label: 'State champions', href: '/about/champions' }
 
-/** The tabs on screen: the four, and the Champions tab with aboutChampions on. */
+/** The tabs on screen: the four, and the Champions tab with aboutChampions on, until State champions is a page of its own (championsPage). */
 export function aboutTabs(): readonly AboutTab[] {
-  return FEATURES.aboutChampions ? [...ABOUT_TABS, CHAMPIONS_TAB] : ABOUT_TABS
+  return FEATURES.aboutChampions && !FEATURES.championsPage ? [...ABOUT_TABS, CHAMPIONS_TAB] : ABOUT_TABS
 }
 
 /** The tab an address is on: the longest tab address the path is at or under. */
@@ -42,4 +42,4 @@ export function tabOf(pathname: string): AboutTab | null {
 export const onAboutTab = (pathname: string): boolean => tabOf(pathname) !== null
 
 /** Whether the Champions tab is open: the old champions addresses then lead to it. */
-export const championsTabOn = (): boolean => FEATURES.newAbout && FEATURES.aboutChampions
+export const championsTabOn = (): boolean => FEATURES.newAbout && FEATURES.aboutChampions && !FEATURES.championsPage

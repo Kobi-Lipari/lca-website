@@ -18,6 +18,7 @@
 // - Inside the heritage layout, under the new look, the entries are drawn
 //   the same.
 // - Nothing warns in the console.
+import './holdChampionsPageOff'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
