@@ -1,5 +1,7 @@
 // functions/utils/csv.ts — CSV that opens cleanly in Excel and Google Sheets.
 
+import { defuseFormula } from '../../domain/csv/formula'
+
 /**
  * One cell. Quotes when needed, and defuses values starting with = + - @
  * so a name or note typed into the site can never run as a spreadsheet
@@ -7,8 +9,7 @@
  */
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return ''
-  let s = String(value)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+  const s = defuseFormula(String(value))
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 

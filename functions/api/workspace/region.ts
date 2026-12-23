@@ -54,7 +54,7 @@
 // While CLUB_KEEPERS_ON is unset everyone gets 403 in words before anything
 // is read: no sign in is checked and no query is made.
 import type { Env, MemberRow } from '../../types'
-import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { adminStepMissing, isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
 import { CLUB_KEEPERS_ON } from '../../utils/clubs/pages'
 import { REGION_EVENTS_ON } from '../../utils/clubs/pages'
@@ -209,6 +209,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authResult)) return authResult
   const { member } = authResult
   if (member.role === 'guest') return errorResponse(REGION_FOR_SEATS, 403)
+  const step = adminStepMissing(context.request, member)
+  if (step) return step
 
   const db = context.env.DB
   const isAdmin = member.role === 'lca_admin'

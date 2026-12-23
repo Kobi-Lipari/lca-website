@@ -1,4 +1,5 @@
 // functions/api/support.ts
+import { MESSAGE_FIELDS_WORDS, messageFields } from '../utils/formLimits'
 import type { Env } from '../types'
 import { isResponse, optionalAuthedMember, requireUser } from '../utils/auth'
 import {
@@ -36,6 +37,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {
     return errorResponse('All fields are required', 400)
   }
+  const fields = messageFields(body)
+  if (!fields) return errorResponse(MESSAGE_FIELDS_WORDS, 400)
+  Object.assign(body, fields)
 
   // The spam check, when the site key is set: before a count is kept, a ticket opened or a mail sent.
   const notPerson = await verifyFormSpamCheck(context.env, body.token, context.request)
@@ -75,8 +79,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const tickets = await context.env.DB.prepare(
     `SELECT t.*,
       b.role AS seat_role,
-      (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id = t.id) as message_count,
-      (SELECT body FROM support_messages m WHERE m.ticket_id = t.id ORDER BY created_at DESC LIMIT 1) as last_message
+      (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id = t.id AND m.is_note = 0) as message_count,
+      (SELECT body FROM support_messages m WHERE m.ticket_id = t.id AND m.is_note = 0 ORDER BY created_at DESC LIMIT 1) as last_message
      FROM support_tickets t
      LEFT JOIN board_members b ON b.id = t.seat_id
      WHERE t.member_id = ? OR t.email = ?

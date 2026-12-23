@@ -7,6 +7,7 @@
 // here are the score each player has from the results, ordered within their
 // section; they carry no tiebreaks, which the rating report and the public
 // standings page work out.
+import { defuseFormula } from '@domain/csv/formula'
 import type { ApiManageRosterPlayer, ApiTournamentGame } from '@/lib/api'
 import type { OutboxEntry } from './consoleOutbox'
 import { activePlayers, lastPairedRound, roundCount } from './consoleState'
@@ -51,7 +52,7 @@ export function buildStandingsCsv(roster: readonly ApiManageRosterPlayer[], game
   for (const { p, s } of players) {
     const n = (rank.get(p.section) ?? 0) + 1
     rank.set(p.section, n)
-    lines.push([p.section, n, p.full_name, p.uscf_id, p.uscf_rating, s].map(esc).join(','))
+    lines.push([defuseFormula(p.section), n, defuseFormula(p.full_name), defuseFormula(p.uscf_id ?? ''), p.uscf_rating, s].map(esc).join(','))
   }
   return `${lines.join('\n')}\n`
 }

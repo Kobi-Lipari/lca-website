@@ -11,6 +11,7 @@
 // a getter on a mock of its module, so no case reads a shipped value of any
 // switch; CLUB_KEEPERS_ON is set the same way, since the keepers' answers
 // close without it. Every club, person and address is made up.
+import { aalFor } from './admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { REP_DIRECTORY_WORDS } from '../../domain/clubs/repRequest'
@@ -101,10 +102,10 @@ const withPages = (on: boolean) => {
 
 /** The row an LCA admin reads in My region, and the same row in the club's own answer. */
 async function rowsFor(adminId: string, clubId: string, requestId: number): Promise<{ region: RepRequestRow; club: RepRequestRow }> {
-  const region = await invoke(regionGet, { as: adminId, aal: 'aal1' })
+  const region = await invoke(regionGet, { as: adminId, aal: await aalFor(adminId) })
   expect(region.status).toBe(200)
   const fromRegion = (await region.json<WorkspaceRegionResponse>()).repRequests!.find((r) => r.id === requestId)!
-  const answer = await invoke(clubGet, { params: { id: clubId }, as: adminId, aal: 'aal1' })
+  const answer = await invoke(clubGet, { params: { id: clubId }, as: adminId, aal: await aalFor(adminId) })
   expect(answer.status).toBe(200)
   const fromClub = (await answer.json<{ repRequests?: RepRequestRow[] }>()).repRequests!.find((r) => r.id === requestId)!
   return { region: fromRegion, club: fromClub }

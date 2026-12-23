@@ -12,6 +12,7 @@
 // shipped value of any switch. The copy to the sign-in service is read by a
 // wrapper of fetch the cases put over the harness's own, which is left as it
 // is. Every club, person and address is made up.
+import { aalFor } from './admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -153,11 +154,11 @@ const ask = (clubId: string, as?: string, body: unknown = { connection: 'runs_it
 const press = (clubId: string, requestId: number, body: unknown, as: string, aal: 'aal1' | 'aal2' = 'aal2') =>
   invoke(decidePost, { method: 'POST', params: { id: clubId, requestId: String(requestId) }, body, as, aal, env: KEYED, path: `/api/admin/clubs/${clubId}/rep-requests/${requestId}` })
 const regionOf = async (as: string) => {
-  const result = await invoke(regionGet, { as, aal: 'aal1' })
+  const result = await invoke(regionGet, { as, aal: await aalFor(as) })
   return { status: result.status, body: await result.json<WorkspaceRegionResponse>(), cache: result.response.headers.get('Cache-Control') }
 }
 const clubAnswer = async (clubId: string, as: string) => {
-  const result = await invoke(clubGet, { params: { id: clubId }, as, aal: 'aal1' })
+  const result = await invoke(clubGet, { params: { id: clubId }, as, aal: await aalFor(as) })
   return { status: result.status, body: await result.json<{ repRequests?: RepRequestRow[] }>(), cache: result.response.headers.get('Cache-Control') }
 }
 const pageWanted = async (clubId: string) => (await (await invoke(pageGet, { params: { id: clubId } })).json<{ rep_wanted?: boolean }>()).rep_wanted

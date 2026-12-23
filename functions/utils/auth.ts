@@ -282,6 +282,15 @@ function secondFactorMissing(request: Request): Response | null {
 }
 
 /**
+ * The second-step rule for every other door an LCA admin's role opens: a club, an event, a seat's tickets. The role
+ * counts only on a session with a second factor, as on the admin routes. Null for everyone else, and for an admin who
+ * has it. Read only after the session has been verified.
+ */
+export function adminStepMissing(request: Request, member: { role: string }): Response | null {
+  return member.role === 'lca_admin' ? secondFactorMissing(request) : null
+}
+
+/**
  * Whether the session carries a second factor: the token's aal claim is
  * exactly 'aal2', as requireAdmin reads it. A missing claim, any other value
  * and a token that is not one all read as no. Read only after the session
@@ -710,7 +719,7 @@ export async function requireClubRep(
   // Admins, the club's own rep, and the regional representative whose seat
   // covers the club's region.
   const { canManageClub } = await import('./admin/permissions')
-  if (await canManageClub(env.DB, authed.member, clubId)) return authed
+  if (await canManageClub(env.DB, authed.member, clubId)) return adminStepMissing(request, authed.member) ?? authed
 
   return errorResponse('Forbidden', 403)
 }
@@ -733,7 +742,7 @@ export async function requireTournamentManager(
     return errorResponse('Forbidden', 403)
   }
 
-  return authed
+  return adminStepMissing(request, authed.member) ?? authed
 }
 
 // ── Board seats ──────────────────────────────────────────────────
@@ -785,6 +794,8 @@ export async function requireSeatAccess(
 
   // Admins and observers read every seat. Observers may reply and log notes
   // but not delete; the delete handler checks isObserver.
+  const step = adminStepMissing(request, authed.member)
+  if (step) return step
   if (authed.member.role === 'lca_admin' || isObserver(authed.member)) {
     const { results } = await env.DB.prepare(
       `SELECT id FROM board_members WHERE is_active = 1`,

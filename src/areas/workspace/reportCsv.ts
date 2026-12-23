@@ -4,6 +4,7 @@
 // src/pages/TournamentManagePage.tsx; it writes each total as the plain number
 // US Chess reads, never with a half sign.
 import type { ApiRatingReport } from '@/lib/api'
+import { defuseFormula } from '@domain/csv/formula'
 
 export function buildReportCsv(report: ApiRatingReport): string {
   const rounds = report.tournament.rounds
@@ -19,7 +20,7 @@ export function buildReportCsv(report: ApiRatingReport): string {
   for (const section of report.sections) {
     for (const p of section.players) {
       const row = [
-        esc(section.name), p.pairingNum, esc(p.name), esc(p.uscfId),
+        esc(defuseFormula(section.name)), p.pairingNum, esc(defuseFormula(p.name)), esc(defuseFormula(p.uscfId ?? '')),
         p.preRating ?? '', p.score,
       ]
       for (let r = 1; r <= rounds; r++) {

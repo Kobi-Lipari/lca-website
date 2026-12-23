@@ -13,6 +13,7 @@
 // MAIL_LISTS_ON and MAIL_SENDER through getters on a mock of the mail
 // switches, as the sibling files do; no case reads a shipped value of any
 // switch. Every club, person and address is made up.
+import { aalFor } from './admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -135,7 +136,7 @@ const ask = (clubId: string, as?: string, body: unknown = { connection: 'runs_it
   invoke(askPost, { method: 'POST', params: { id: clubId }, body, as, aal: 'aal1', env: { ...KEYED, ...extra }, path: `/api/clubs/${clubId}/rep-requests` })
 const press = (clubId: string, requestId: string | number, body: unknown, as: string, aal: 'aal1' | 'aal2' = 'aal2') =>
   invoke(decidePost, { method: 'POST', params: { id: clubId, requestId: String(requestId) }, body, as, aal, env: KEYED, path: `/api/admin/clubs/${clubId}/rep-requests/${requestId}` })
-const regionOf = async (as: string) => (await (await invoke(regionGet, { as, aal: 'aal1' })).json<WorkspaceRegionResponse>())
+const regionOf = async (as: string) => (await (await invoke(regionGet, { as, aal: await aalFor(as) })).json<WorkspaceRegionResponse>())
 
 interface Row { id: number; club_id: string; member_id: string; connection: string; note: string | null; status: string; decided_by: string | null; decided_at: string | null }
 const requestsOf = async (clubId: string) => (await env.DB.prepare('SELECT * FROM club_rep_requests WHERE club_id = ? ORDER BY id').bind(clubId).all<Row>()).results

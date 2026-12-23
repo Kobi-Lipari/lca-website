@@ -21,7 +21,7 @@ import {
 import {
   ALREADY_HANDLED, NOT_THIS_CLUBS, NO_ADDRESS, SUGGESTIONS_CLOSED, onRequestPost as resolvePost,
 } from '../../functions/api/admin/clubs/[id]/reports/[reportId]'
-import { REPLY_NOT_SENT, REPLY_SECOND_FACTOR } from '../../functions/api/clubs/reply/[token]'
+import { REPLY_NOT_SENT } from '../../functions/api/clubs/reply/[token]'
 import { SUGGESTION_NOT_SENT_LOG } from '../../functions/utils/clubs/suggestions'
 import { ADDRESS_HEADER, CANT_SEND_NOW, TOO_MANY } from '../../functions/utils/rateLimit'
 import type { Env } from '../../functions/types'
@@ -515,13 +515,15 @@ describe('apply, answer and dismiss, by a keeper only', () => {
       ['applied', club.rep!.id, null], ['dismissed', club.reps[0].id, null], ['applied', admin.id, null],
     ])
     for (const row of rows) expect(row.resolved_at).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
-    // An LCA admin with no second factor may apply and dismiss, and is asked one only to answer as LCA.
+    // An LCA admin with no second factor is turned away from all three: the role counts only with it.
     const fourth = await saved(club)
-    const asked = await resolve(club.id, fourth.id, { action: 'answer', message: 'Example answer.' }, { as: admin.id, aal: 'aal1' })
-    expect(asked.status).toBe(403)
-    expect(await asked.json()).toEqual({ error: REPLY_SECOND_FACTOR })
+    for (const body of [{ action: 'answer', message: 'Example answer.' }, { action: 'dismiss' }, { action: 'apply' }]) {
+      const asked = await resolve(club.id, fourth.id, body, { as: admin.id, aal: 'aal1' })
+      expect(asked.status, body.action).toBe(403)
+      expect(await asked.json()).toMatchObject({ mfaRequired: true })
+    }
     expect((await rowsOf(club.id)).at(-1)?.reporter_email).toBe(fourth.words.email)
-    expect((await resolve(club.id, fourth.id, { action: 'dismiss' }, { as: admin.id, aal: 'aal1' })).status).toBe(200)
+    expect((await resolve(club.id, fourth.id, { action: 'dismiss' }, { as: admin.id, aal: 'aal2' })).status).toBe(200)
   }, SLOW)
 
   it('writes one audit entry each, naming the club, the row and the action, and none of the visitor\'s words or an address', async () => {

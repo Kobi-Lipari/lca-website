@@ -12,6 +12,7 @@
 // club, person and address is made up; the ZIP codes and town names are
 // Louisiana's own, the data under test. Every network address is from the
 // ranges set aside for documentation.
+import { aalFor } from './admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { REGIONS } from '../../domain/clubs/regions'
@@ -159,8 +160,8 @@ const post = (body: unknown, opts: { address?: string; over?: Partial<Env>; as?:
     as: opts.as,
   })
 
-const handle = (reportId: number | string, as?: string, body: unknown = { action: 'handled' }, aal: 'aal1' | 'aal2' = 'aal1') =>
-  invoke(handledPost, { method: 'POST', params: { reportId: String(reportId) }, body, env: KEYED, path: `/api/admin/club-reports/${reportId}`, as, aal })
+const handle = async (reportId: number | string, as?: string, body: unknown = { action: 'handled' }, given?: 'aal1' | 'aal2') =>
+  invoke(handledPost, { method: 'POST', params: { reportId: String(reportId) }, body, env: KEYED, path: `/api/admin/club-reports/${reportId}`, as, aal: given ?? await aalFor(as) })
 
 const regionOf = (as: string) => invoke(regionGet, { as, path: '/api/workspace/region' })
 
@@ -672,9 +673,10 @@ describe('Mark as handled', () => {
     const loser = a.status === 409 ? a : b
     expect(await loser.json()).toEqual({ error: ALREADY_HANDLED })
     expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'club_request_handled' AND actor_id = ?`).bind(admin.id).first<{ n: number }>())!.n).toBe(1)
-    // An admin asks no second factor for it: a row of New Orleans Metro, marked at aal1.
+    // An admin's role takes the second step here as everywhere: a row of New Orleans Metro, marked with it.
     expect((await post(request({ place: '70433' }))).status).toBe(200)
-    expect((await handle((await lastRow()).id, admin.id, { action: 'handled' }, 'aal1')).status).toBe(200)
+    expect((await handle((await lastRow()).id, admin.id, { action: 'handled' }, 'aal1')).status).toBe(403)
+    expect((await handle((await lastRow()).id, admin.id, { action: 'handled' }, 'aal2')).status).toBe(200)
   }, SLOW)
 
   it('refuses everyone else in words: signed out, a member, a club\'s rep, a guest with a seat and another region\'s representative', async () => {

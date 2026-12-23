@@ -1,6 +1,6 @@
 // functions/api/admin/tournaments/[id]/directors.ts
 import type { Env, MemberRow } from '../../../../types'
-import { isObserver, isResponse, requireAuthedMember } from '../../../../utils/auth'
+import { adminStepMissing, isObserver, isResponse, requireAuthedMember } from '../../../../utils/auth'
 import { canManageTournament } from '../../../../utils/admin/permissions'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { CREATION_ROLES_ON, creationPerson, directorEmailsHidden } from '../../../../utils/events/creation'
@@ -85,6 +85,8 @@ async function requireCanAssign(
   const tournamentId = context.params.id as string
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
+  const step = adminStepMissing(context.request, authed.member)
+  if (step) return step
 
   const tournament = await context.env.DB.prepare(
     'SELECT id, name, club_id, created_by FROM tournaments WHERE id = ?',
@@ -122,6 +124,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!allowed) {
     return errorResponse('Forbidden', 403)
   }
+  const step = adminStepMissing(context.request, authed.member)
+  if (step) return step
 
   // Only while REGION_EVENTS_ON is set, and only for a caller who is not an
   // observer or an LCA admin, are the event's club and its mark read, in one
