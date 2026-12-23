@@ -255,7 +255,7 @@ describe('the question before a newsletter is sent', () => {
 
     it('names what a widened send adds in short sentences, and asks to press Add in the hint', () => {
       widened()
-      expect(screen.getByText(/then press Add\. At most 200\./)).not.toBeNull()
+      expect(screen.getByText(/then press Add\. At most 1,000\./)).not.toBeNull()
       fireEvent.click(screen.getByRole('checkbox'))
       expect(screen.getByRole('alertdialog').textContent).toContain(
         '“Sample subject” goes to the LCA newsletter list and also to past members. Each person gets it once. Anyone who chose out or cannot get mail is left out. A sent newsletter cannot be taken back.',
