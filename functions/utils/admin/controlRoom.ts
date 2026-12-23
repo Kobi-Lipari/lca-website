@@ -15,7 +15,8 @@ import { settingOn } from '../siteSettings'
 import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
 import { readPauseWords } from '../pauses'
 import { emailPaused, readSiteSettings } from '../siteSettingsRead'
-import { PAUSES_ON } from './controlRoomSwitch'
+import { JOB_RUNS_ON, PAUSES_ON } from './controlRoomSwitch'
+import { RUNNABLE_JOBS } from './jobRunsList'
 import { loadAutomationHealth } from './health'
 
 const HOUR = 3_600_000
@@ -396,6 +397,7 @@ export async function loadControls(db: D1Database, holders: AdminHolderShape[] |
   const own = PAUSES_ON ? await readPauseWords(db) : null
   const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
   return {
+    jobs: JOB_RUNS_ON ? RUNNABLE_JOBS.map((j) => ({ ...j })) : [],
     holders,
     pauses: names.map((name) => ({
       name,

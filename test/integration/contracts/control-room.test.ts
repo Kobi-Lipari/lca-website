@@ -12,7 +12,7 @@ import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { HEALTH_CHECK_IDS, type HealthCheckId } from '../../../domain/contracts/controlRoom'
-import { onRequestGet as controlRoomGet } from '../../../functions/api/admin/control-room'
+import { onRequestGet as controlRoomGet, onRequestPost as controlRoomPost } from '../../../functions/api/admin/control-room'
 import { clearSiteSettingsCache, settingKey } from '../../../functions/utils/siteSettingsRead'
 import { HOLDER_ROLE_WORDS, loadAdminHolders } from '../../../functions/utils/admin/adminHolders'
 import { loadHealth, loadWellness, NOT_READ, overallOf, stored } from '../../../functions/utils/admin/controlRoom'
@@ -20,9 +20,12 @@ import { laggingDb } from '../clubTables'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ on: false }))
+const flags = vi.hoisted(() => ({ on: false, jobs: false }))
 vi.mock('../../../functions/utils/admin/controlRoomSwitch', () => ({
   PAUSES_ON: false,
+  get JOB_RUNS_ON() {
+    return flags.jobs
+  },
   get CONTROL_ROOM_ON() {
     return flags.on
   },
@@ -40,6 +43,7 @@ const id = (prefix: string) => `${prefix}-cr-${++n}`
 beforeEach(async () => {
   resetHarness()
   flags.on = false
+  flags.jobs = false
   clearSiteSettingsCache()
   for (const table of ['automation_runs', 'mail_archive', 'mail_retries', 'mail_do_not_send', 'stripe_events', 'email_campaign_recipients', 'email_campaigns', 'facebook_feed_cache', 'instagram_feed_cache', 'support_messages', 'support_tickets', 'registrations', 'payments', 'site_settings']) {
     await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -113,6 +117,16 @@ describe('GET /api/admin/control-room', () => {
     const text = JSON.stringify(body)
     expect(text).not.toContain('Personname')
     expect(text).not.toContain('@')
+  })
+})
+
+describe('POST /api/admin/control-room', () => {
+  it('keeps its contract for a run by hand (test/integration/job-runs.test.ts holds who may and what a run does)', async () => {
+    flags.on = true
+    flags.jobs = true
+    const answer = await invoke(controlRoomPost, { method: 'POST', as: await seedAdmin(), body: { action: 'run_job', job: 'daily:membership_expiry' } })
+    const body = await expectContract(answer, contracts['admin/control-room'].POST.response)
+    expect(body.outcome).toBe('ok')
   })
 })
 

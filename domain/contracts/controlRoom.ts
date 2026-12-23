@@ -109,7 +109,23 @@ export const adminHolderSchema = z.strictObject({
   secondStep: z.boolean().nullable(),
 })
 
+/** A scheduled job that can be run by hand. */
+export const runnableJobSchema = z.strictObject({ job: z.string().min(1), label: z.string().min(1), what: z.string().min(1) })
+
+/** POST /api/admin/control-room: run one listed job now. */
+export const controlRoomRunRequestSchema = z.looseObject({ action: z.literal('run_job'), job: z.string().min(1).max(80) })
+
+/** POST /api/admin/control-room: how the run went. */
+export const controlRoomRunResponseSchema = z.strictObject({
+  job: z.string().min(1),
+  label: z.string().min(1),
+  outcome: z.enum(['ok', 'partial', 'failed']),
+  detail: z.string().min(1),
+})
+
 export const controlRoomControlsSchema = z.strictObject({
+  /** The jobs that can be run by hand; empty until that is on this site (jobRuns). */
+  jobs: z.array(runnableJobSchema),
   /** Who holds admin, for an LCA admin; null for a role that looks only. */
   holders: z.array(adminHolderSchema).nullable(),
   /** The pauses this site has: the pause of email always, and the control room's own once they are on (sitePauses). */
@@ -134,4 +150,6 @@ export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
 export type AdminHolderShape = z.infer<typeof adminHolderSchema>
 export type ControlPauseShape = z.infer<typeof controlPauseSchema>
 export type ControlRoomControls = z.infer<typeof controlRoomControlsSchema>
+export type RunnableJobShape = z.infer<typeof runnableJobSchema>
+export type ControlRoomRunResponse = z.infer<typeof controlRoomRunResponseSchema>
 export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

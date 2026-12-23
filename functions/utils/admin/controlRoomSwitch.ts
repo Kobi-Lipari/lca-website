@@ -18,3 +18,10 @@ export const CONTROL_ROOM_ON = true
  * test/unit/control-room-switch.test.ts holds the two equal.
  */
 export const PAUSES_ON = false
+
+/**
+ * Set: running a listed scheduled job by hand from Site health, POST /api/admin/control-room, which answers 404 while
+ * it is unset, before reading who asks or the body, and the page offers no job. Turned on with jobRuns in
+ * src/lib/features.ts, in the same change; test/unit/control-room-switch.test.ts holds the two equal.
+ */
+export const JOB_RUNS_ON = false

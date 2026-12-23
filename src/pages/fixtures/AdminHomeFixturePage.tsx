@@ -90,6 +90,7 @@ const HEALTH: ControlRoomResponse = {
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    jobs: [{ job: 'daily:membership_expiry', label: 'Membership expiry sweep', what: 'Marks as expired every membership whose last day has passed. Running it again changes nothing.' }],
     holders: [
       { id: 'fx-a1', name: 'Fixture Webmaster', role: 'Admin', canChange: true, secondStep: true },
       { id: 'fx-a2', name: 'Fixture Secretary', role: 'Admin', canChange: true, secondStep: false },

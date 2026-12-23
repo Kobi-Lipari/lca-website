@@ -47,6 +47,7 @@ const DATA = controlRoomResponseSchema.parse({
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    jobs: [{ job: 'daily:membership_expiry', label: 'Membership expiry sweep', what: 'Marks as expired every membership whose last day has passed. Running it again changes nothing.' }],
     holders: [
       { id: 'm1', name: 'Made Up Webmaster', role: 'Admin', canChange: true, secondStep: true },
       { id: 'm2', name: 'Made Up Secretary', role: 'Admin', canChange: true, secondStep: false },
@@ -62,7 +63,7 @@ const DATA = controlRoomResponseSchema.parse({
 const CALM: ControlRoomResponse = {
   ...DATA,
   health: { ...DATA.health, overall: 'ok', needLook: 0, checks: DATA.health.checks.map((c) => (c.state === 'ok' || c.state === 'unknown' ? c : { ...c, state: 'ok', since: null, fix: [] })) },
-  controls: { holders: null, pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
+  controls: { jobs: [], holders: null, pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
   wellness: { ...DATA.wellness, memberships: { ...DATA.wellness.memberships, lapsing30: 0 }, stuckPayments: { count: 0, oldestSince: null }, messages: { open: 0, waitingLong: 0, oldestSince: null }, stale: { clubs: 0, events: 0 } },
 }
 
@@ -314,6 +315,54 @@ describe('the Pauses card', () => {
     fireEvent.change(within(dialog()).getByLabelText('Reason (required)'), { target: { value: 'A reason' } })
     await press(within(dialog()).getByRole('button', { name: 'Pause it' }))
     await waitFor(() => expect(within(dialog()).getByRole('alert').textContent).toBe('Sign in with your second sign-in step.'))
+  })
+})
+
+describe('the Run a job by hand card', () => {
+  const openControls = () => press(screen.getByRole('tab', { name: 'Controls' }))
+  const dialog = () => screen.getByRole('dialog')
+
+  it('lists each job with what it does, and asks before it runs; Cancel runs nothing', async () => {
+    draw()
+    await openControls()
+    const card = screen.getByRole('region', { name: 'Run a job by hand' })
+    expect(card.textContent).toContain('Membership expiry sweep')
+    await press(within(card).getByRole('button', { name: 'Run now: Membership expiry sweep' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Run now: Membership expiry sweep?' })).toBeTruthy()
+    expect(dialog().textContent).toContain('Your name, the time and how it went go in the log.')
+    await press(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(calls).toEqual([])
+  })
+
+  it('the confirm button sends the one job and the page says how the run went', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null })
+      return new Response(JSON.stringify({ job: 'daily:membership_expiry', label: 'Membership expiry sweep', outcome: 'ok', detail: 'Run by hand. 2 memberships marked expired.' }), { status: 200 })
+    }))
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Run now: Membership expiry sweep' }))
+    await press(within(dialog()).getByRole('button', { name: 'Run it now' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/control-room', method: 'POST', body: { action: 'run_job', job: 'daily:membership_expiry' } }])
+    expect(within(screen.getByRole('region', { name: 'Run a job by hand' })).getByRole('status').textContent).toBe('Membership expiry sweep: Ran. Run by hand. 2 memberships marked expired.')
+  })
+
+  it('a role that looks only, and an admin without the second sign-in step, get no Run now', async () => {
+    draw(DATA, false)
+    await openControls()
+    expect(screen.queryByRole('button', { name: /^Run now/ })).toBeNull()
+    cleanup()
+    draw(DATA, true, false)
+    await openControls()
+    expect(screen.queryByRole('button', { name: /^Run now/ })).toBeNull()
+    expect(screen.getByText('Sign in with your second sign-in step to change a control.')).toBeTruthy()
+  })
+
+  it('the card is left out when no job is offered', async () => {
+    draw(CALM)
+    await openControls()
+    expect(screen.queryByRole('region', { name: 'Run a job by hand' })).toBeNull()
   })
 })
 

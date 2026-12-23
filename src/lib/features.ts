@@ -363,6 +363,14 @@ const DECLARED = {
    */
   sitePauses: false,
 
+  /**
+   * Run a scheduled job by hand: on Site health's Controls tab an LCA admin with the second sign-in step can run one of
+   * a short list of jobs that are safe to repeat, after a confirm step, and the run is recorded and logged. The server
+   * reads the same switch as JOB_RUNS_ON in functions/utils/admin/controlRoomSwitch.ts, and
+   * test/unit/control-room-switch.test.ts holds the two equal. Needs controlRoom. Off.
+   */
+  jobRuns: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order

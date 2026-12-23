@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 
 import { adminGetControlRoom } from '@/areas/admin/api'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { ControlJobs } from '@/areas/admin/components/ControlJobs'
 import { ControlPauses, LOOK_ONLY_WORDS, SECOND_STEP_WORDS } from '@/areas/admin/components/ControlPauses'
 import { bytesWords, checkTarget, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
 import { Button } from '@/components/ui/button'
@@ -243,6 +244,7 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
             </ul>
           </section>
           <AutomationHealth data={automations} canMark={canChange} onChanged={onJobsChanged} />
+          {data.controls.jobs.length > 0 && <ControlJobs jobs={data.controls.jobs} cannotChange={cannotChange ? cannotChange.replace('a pause', 'a control') : null} onRan={() => onJobsChanged?.()} />}
           {data.controls.holders && (
             <section aria-labelledby="controls-holders-h" className={CARD}>
               <h2 id="controls-holders-h" className="text-base font-bold text-ink">Who holds admin</h2>

@@ -30,7 +30,7 @@ import {
   queueRecipientsResponseSchema,
   queueResponseSchema,
 } from './adminHome'
-import { controlRoomResponseSchema } from './controlRoom'
+import { controlRoomResponseSchema, controlRoomRunRequestSchema, controlRoomRunResponseSchema } from './controlRoom'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   campaignScheduleRequestSchema,
@@ -350,6 +350,7 @@ export const contracts = {
   // The control room's read (controlRoom): the health of the site's parts and the wellness numbers.
   'admin/control-room': {
     GET: { response: controlRoomResponseSchema },
+    POST: { request: controlRoomRunRequestSchema, response: controlRoomRunResponseSchema },
   },
   'admin/meeting': {
     GET: { response: adminMeetingResponseSchema },
