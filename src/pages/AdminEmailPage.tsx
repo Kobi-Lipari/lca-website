@@ -392,7 +392,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const [sesTest, setSesTest] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [stopped, setStopped] = useState<string | null>(null)
-  // Group email's own Stop, with groupEmailStop on: the campaign being stopped, and the words the history's status line shows.
+  // Group email's own Stop: the campaign being stopped, and the words the history's status line shows.
   const [stoppingCampaign, setStoppingCampaign] = useState<string | null>(null)
   const [campaignStopped, setCampaignStopped] = useState<string | null>(null)
   // The history's status line, where focus goes after a stop, since the Stop button is gone once its row has closed.
@@ -1064,7 +1064,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           {!forMediaManager && !noSecondFactor && (
           <div>
             <h2 className="mb-4 text-xl font-bold text-ink">Send history</h2>
-            {FEATURES.groupEmailStop && mode === 'people' && (
+            {mode === 'people' && (
               <div ref={stopLineRef} tabIndex={-1} role="status" className="mb-3 rounded-sm text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
                 {campaignStopped && <p>{campaignStopped}</p>}
               </div>
@@ -1085,7 +1085,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                   <CampaignRow
                     key={c.id}
                     c={c}
-                    extra={FEATURES.groupEmailStop && canSend && c.status === 'sending' && c.list_id === null ? (
+                    extra={canSend && c.status === 'sending' && c.list_id === null ? (
                       // A Group email that is still going out can be stopped; a newsletter's send is stopped on its own tab.
                       <Button type="button" variant="outline" className="mt-2 min-h-11" disabled={stoppingCampaign !== null} onClick={() => void handleStopCampaign(c)}>
                         Stop sending<span className="sr-only">: {c.subject}</span>
