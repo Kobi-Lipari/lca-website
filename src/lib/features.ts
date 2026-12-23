@@ -866,7 +866,7 @@ const DECLARED = {
    * owner turns it on: the address it gives must receive mail first. Off, the address is not routed and the footer is as it was.
    * Site only: the server needs no switch.
    */
-  privacyPage: true,
+  privacyPage: false,
 
   /**
    * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post
