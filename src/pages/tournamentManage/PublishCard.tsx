@@ -22,7 +22,7 @@ export function PublishCard({ tournamentId, games, canEdit }: { tournamentId: st
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-ink"><Eye className="size-5 text-gold-ink" aria-hidden="true" />What players see</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-ink"><Eye className="size-5 text-muted-foreground" aria-hidden="true" />What players see</h2>
         {paired.length > 1 && (
           <select aria-label="Round to publish" className="min-h-11 rounded-md border bg-background px-3 text-sm"
             value={round} onChange={(e) => setChosen(Number(e.target.value))}>
