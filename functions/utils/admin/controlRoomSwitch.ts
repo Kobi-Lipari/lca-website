@@ -1,6 +1,6 @@
 // functions/utils/admin/controlRoomSwitch.ts
 //
-// The server half of the control room's switch: one constant and its comment, and nothing else. The functions cannot
+// The server half of the control room's switches: constants and their comments, and nothing else. The functions cannot
 // read src/lib/features.ts, so the two are changed together. Each caller reads the constant inside its function, at
 // each call, so a test can turn it on through a getter on the mocked module. This file imports nothing.
 
@@ -10,3 +10,11 @@
  * test/unit/control-room-switch.test.ts holds the two equal.
  */
 export const CONTROL_ROOM_ON = false
+
+/**
+ * Set: the control room's pauses on the server. While it is unset no pause can be turned on (PATCH
+ * /api/admin/site-settings answers 409 for it), Site settings does not list them, and no pause applies anywhere,
+ * whatever is stored. Turned on with sitePauses in src/lib/features.ts, in the same change;
+ * test/unit/control-room-switch.test.ts holds the two equal.
+ */
+export const PAUSES_ON = false

@@ -13,7 +13,7 @@ const anyValue = z.enum([...new Set([...SWITCH_VALUES, ...PER_EVENT_VALUES])] as
 /** One setting as the page draws it. */
 export const siteSettingSchema = z.strictObject({
   name: settingName,
-  group: z.enum(['Email', 'Privacy', 'Events', 'Members', 'News']),
+  group: z.enum(['Email', 'Privacy', 'Events', 'Members', 'News', 'Pauses']),
   label: z.string(),
   help: z.string(),
   kind: z.enum(['switch', 'perEvent']),

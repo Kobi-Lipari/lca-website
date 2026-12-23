@@ -2,6 +2,7 @@
   "paths": [
     "/api/admin/automations",
     "/api/admin/automations/*/seen",
+    "/api/admin/control-room",
     "/api/admin/campaigns/*/schedule",
     "/api/admin/campaigns/*/stop",
     "/api/admin/club-reports/*",
@@ -151,6 +152,7 @@
     "adminDeleteMemberStep": "membership",
     "adminFindMembers": "membership",
     "adminGetAutomations": "admin",
+    "adminGetControlRoom": "admin",
     "adminGetHeldHouseholdOrders": "registration",
     "adminGetMeetingDetails": "admin",
     "adminGetNameChecks": "admin",

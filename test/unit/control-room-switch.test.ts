@@ -5,17 +5,23 @@
 // same change, so they are held equal here: as the modules export them; as each file writes its value, once; by the
 // comment above the constant, which says what it turns on and names the switch and this file; and by the constant's
 // file reading no setting of its environment, so nothing outside the code can turn it on. The switch ships off.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 import { STUCK_AFTER_MINUTES } from '../../functions/utils/admin/controlRoom'
-import { CONTROL_ROOM_ON } from '../../functions/utils/admin/controlRoomSwitch'
+import { CONTROL_ROOM_ON, PAUSES_ON } from '../../functions/utils/admin/controlRoomSwitch'
 import { UNCONFIRMED_AFTER_MINUTES } from '../../functions/api/admin/payments-attention'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 const FILE = 'functions/utils/admin/controlRoomSwitch.ts'
+
+/** Every file under functions/api that calls createCheckoutSession. */
+function filesUnder(dir: string): string[] {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []))
+}
+const STARTERS = filesUnder('functions/api').filter((f) => read(f).includes('await createCheckoutSession(')).sort()
 
 function written(path: string, pattern: RegExp): boolean {
   const found = [...read(path).matchAll(pattern)]
@@ -44,6 +50,51 @@ describe('CONTROL_ROOM_ON follows controlRoom', () => {
 
   it('reads no setting of the environment: a constant in the code alone', () => {
     expect(read(FILE)).not.toMatch(/\benv\b|process\.|import\.meta|^import /m)
+  })
+})
+
+describe('PAUSES_ON follows sitePauses', () => {
+  it('the two are equal, and both are off', () => {
+    expect(PAUSES_ON).toBe(FEATURES.sitePauses)
+    expect(PAUSES_ON).toBe(false)
+  })
+
+  it('each file writes the same value, once', () => {
+    expect(written(FILE, /^export const PAUSES_ON = (true|false)$/gm)).toBe(written('src/lib/features.ts', /^\s*sitePauses:\s*(true|false),/gm))
+  })
+
+  it('the constant says what it turns on and names its switch and this file', () => {
+    const text = read(FILE)
+    const at = text.indexOf('export const PAUSES_ON =')
+    const comment = text.slice(text.lastIndexOf('/**', at), at)
+    expect(comment).toMatch(/^\/\*\*\n \* Set: /)
+    expect(comment).toContain('sitePauses')
+    expect(comment).toContain('test/unit/control-room-switch.test.ts')
+  })
+})
+
+describe('every card checkout asks whether payments are paused before it starts one', () => {
+  it.each([
+    'functions/api/membership/checkout.ts',
+    'functions/api/donations/checkout.ts',
+    'functions/api/registrations.ts',
+    'functions/api/registrations/[id]/pay.ts',
+    'functions/api/registrations/batch.ts',
+    'functions/api/registrations/household.ts',
+  ])('%s', (file) => {
+    const text = read(file)
+    const asked = text.indexOf("pauseRefusal(context.env.DB, 'paymentsPaused')")
+    const started = text.indexOf('await createCheckoutSession(')
+    expect(asked).toBeGreaterThan(0)
+    expect(started).toBeGreaterThan(asked)
+    expect(text.slice(asked, started)).toContain('if (paused) return paused')
+    // Nothing is marked or written before the question: the first write of each of these files comes after it.
+    const marked = text.indexOf('await markCheckoutStarted(')
+    if (marked > 0) expect(marked).toBeGreaterThan(asked)
+  })
+
+  it('no other file starts a card checkout', () => {
+    expect(STARTERS).toEqual(['functions/api/donations/checkout.ts', 'functions/api/membership/checkout.ts', 'functions/api/registrations.ts', 'functions/api/registrations/[id]/pay.ts', 'functions/api/registrations/batch.ts', 'functions/api/registrations/household.ts'])
   })
 })
 
