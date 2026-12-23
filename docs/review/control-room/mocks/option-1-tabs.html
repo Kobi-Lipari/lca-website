@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option 1: three tabs · mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<div class="shell"><main>
+<h1>Site health</h1>
+<p class="sub">How the website is doing, the controls that change it, and how the association is doing. Health is checked every 5 minutes.</p>
+<p class="viewonly" data-viewonly hidden>You can look at everything here. Only an admin with the second sign-in step can change a control.</p>
+<div id="line"></div>
+<div class="tabs" role="tablist" aria-label="Site health">
+  <button role="tab" data-tab="health" id="t-health" aria-selected="true">Health <span class="n">3</span></button>
+  <button role="tab" data-tab="controls" id="t-controls" aria-selected="false">Controls</button>
+  <button role="tab" data-tab="wellness" id="t-wellness" aria-selected="false">Wellness</button>
+</div>
+<section role="tabpanel" id="panel-health" aria-labelledby="t-health">
+  <div class="grid2">
+    <div class="stack">
+      <div class="card"><h2>Site, database and jobs</h2><div id="core"></div></div>
+      <div class="card"><h2>Storage and use limits</h2><p class="small muted">An alert goes out when any passes 80%.</p><div id="limits"></div></div>
+    </div>
+    <div class="card"><h2>Connections</h2><p class="small muted">Keys are kept in the host settings and are never shown or typed here.</p><div id="links"></div></div>
+  </div>
+</section>
+<section role="tabpanel" id="panel-controls" aria-labelledby="t-controls" hidden>
+  <div class="grid2">
+    <div class="stack">
+      <div class="card"><h2>Pauses</h2><p class="small muted">Stop one part of the site without touching the rest. Visitors see your message.</p><div id="pauses"></div></div>
+      <div class="card"><h2>Site notice banner</h2><div id="banner"></div></div>
+      <div class="card"><h2>Scheduled changes</h2><div id="sched"></div></div>
+      <div class="card"><h2>Run or retry a job</h2><div id="jobs"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h2>Switches</h2><p class="small muted">Each shows who changed it last, when and why.</p><div id="switches" style="margin-top:12px"></div></div>
+      <div class="card"><h2>Who gets which alert</h2><div id="alerts" style="margin-top:8px"></div></div>
+      <div class="card"><h2>Who holds admin</h2><div id="admins" style="margin-top:8px"></div></div>
+      <div id="logc"></div>
+    </div>
+  </div>
+</section>
+<section role="tabpanel" id="panel-wellness" aria-labelledby="t-wellness" hidden>
+  <div class="grid2">
+    <div class="stack"><div id="w-mem"></div><div id="w-stuck"></div><div id="w-msg"></div></div>
+    <div class="stack"><div id="w-ev"></div><div id="w-stale"></div></div>
+  </div>
+</section>
+</main></div>
+<script>
+const put = (id, html) => { document.getElementById(id).innerHTML = html }
+put('line', overall()); put('core', healthList(HEALTH.core)); put('links', healthList(HEALTH.links)); put('limits', meters())
+put('pauses', pauseList()); put('banner', bannerForm()); put('sched', scheduledList()); put('jobs', jobList())
+put('switches', switchGroups()); put('alerts', alertTable()); put('admins', adminTable()); put('logc', logCard())
+put('w-mem', memberTile()); put('w-stuck', stuckTile()); put('w-msg', messageTile()); put('w-ev', eventTile()); put('w-stale', staleTile())
+frame(); wire(); if (q.get('tab')) showTab(q.get('tab'))
+</script>
+</body></html>

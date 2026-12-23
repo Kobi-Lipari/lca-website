@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option 3: problems first · mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<div class="shell"><main>
+<h1>Site health</h1>
+<p class="sub">A short brief: what needs you, what is paused, what is coming up. Everything that is working stays folded away.</p>
+<p class="viewonly" data-viewonly hidden>You can look at everything here. Only an admin with the second sign-in step can change a control.</p>
+<div class="jump"><a href="option-3-brief.html" aria-current="page" style="border-color:var(--gold);background:var(--gold-tint)">Today's brief</a><a href="option-3-switchboard.html">Switchboard</a></div>
+<div id="line"></div>
+<div class="stack" style="margin-top:20px;max-width:820px">
+  <div class="card"><h2>Needs you now · 3</h2><div id="now"></div></div>
+  <div class="card"><h2>Paused or changed by hand · 1</h2><div id="paused"></div></div>
+  <div class="card"><h2>Worth a look this week</h2><div id="week"></div></div>
+  <div class="card"><h2>Coming up</h2><div id="sched"></div></div>
+  <details class="card" id="fold"><summary style="cursor:pointer;font-weight:700;min-height:28px">Working as it should · 8 checks, 3 limits</summary><div id="rest"></div><div id="limits"></div></details>
+</div>
+</main></div>
+<script>
+const put = (id, html) => { document.getElementById(id).innerHTML = html }
+put('line', overall())
+const all = [...HEALTH.core, ...HEALTH.links]
+put('now', healthList(all.filter((h) => h.tone !== 'ok').sort((a, b) => (a.tone === 'bad' ? -1 : 1))))
+put('paused', `<ul class="rows">${pauseRow(PAUSES[0])}</ul>`)
+const go = (name, note, act) => `<li><div><p class="name">${name}</p><p class="note">${note}</p></div><a class="btn sm" href="#" style="display:inline-flex;align-items:center;text-decoration:none">${act}</a></li>`
+put('week', `<ul class="rows">${go('Page requests are at 84% of today\'s limit', 'The limit starts again at midnight. An alert went to the Webmaster.', 'See limits')}${go('2 payments are stuck', 'One started 3 hours ago and never finished. One paid yesterday and the membership is not marked.', 'Open')}${go('3 messages have waited more than 3 days', 'The oldest has waited 9 days.', 'Open tickets')}${go('9 memberships lapse in the next 30 days', '14 joined and 6 lapsed in the last 30 days.', 'See members')}${go('Winter Quads has 8 entries, 14 fewer than last year', 'Sun, Feb 7. The other two events are on pace.', 'See events')}${go('7 stale listings', '4 clubs, 2 events and 1 board seat are out of date.', 'See them')}</ul>`)
+put('sched', scheduledList())
+put('rest', healthList(all.filter((h) => h.tone === 'ok'))); put('limits', meters())
+if (q.get('open')) document.getElementById('fold').open = true
+frame(); wire()
+</script>
+</body></html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option 3: switchboard · mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<div class="shell"><main>
+<h1>Switchboard</h1>
+<p class="sub">Every control in one table: what it is, how it stands, and who changed it last, when and why.</p>
+<p class="viewonly" data-viewonly hidden>You can look at everything here. Only an admin with the second sign-in step can change a control.</p>
+<div class="jump"><a href="option-3-brief.html">Today's brief</a><a href="option-3-switchboard.html" aria-current="page" style="border-color:var(--gold);background:var(--gold-tint)">Switchboard</a></div>
+<div class="stack" style="margin-top:20px">
+  <div class="card"><div class="scroll"><table class="tbl stackable" id="board"></table></div></div>
+  <div class="grid2">
+    <div class="stack"><div class="card"><h2>Site notice banner</h2><div id="banner"></div></div><div class="card"><h2>Run or retry a job</h2><div id="jobs"></div></div></div>
+    <div class="stack"><div class="card"><h2>Who gets which alert</h2><div id="alerts" style="margin-top:8px"></div></div><div class="card"><h2>Who holds admin</h2><div id="admins" style="margin-top:8px"></div></div><div id="logc"></div></div>
+  </div>
+</div>
+</main></div>
+<script>
+const put = (id, html) => { document.getElementById(id).innerHTML = html }
+const row = (c, pause) => `<tr><td><b>${c.name}</b>${pause ? `<br><span class="small muted">${c.what}</span>` : ''}</td><td>${sw(c, pause)}</td><td class="small" data-who="${c.id}">${c.who && (!pause || c.on) ? whoLine({ ...c, pause }) : '<p class="who">Never changed</p>'}</td></tr>`
+const head = (t) => `<tr><th colspan="3" style="padding-top:18px">${t}</th></tr>`
+put('board', `<thead><tr><th>Control</th><th>Now</th><th>Last change</th></tr></thead><tbody>${head('Pauses')}${PAUSES.map((p) => row(p, true)).join('')}${[...new Set(SWITCHES.map((s) => s.group))].map((g) => head(g) + SWITCHES.filter((s) => s.group === g).map((s) => row(s)).join('')).join('')}</tbody>`)
+put('banner', bannerForm()); put('jobs', jobList()); put('alerts', alertTable()); put('admins', adminTable()); put('logc', logCard())
+frame(); wire()
+</script>
+</body></html>

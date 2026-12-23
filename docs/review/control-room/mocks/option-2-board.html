@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option 2: one board · mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<div class="shell"><main>
+<h1>Control room</h1>
+<p class="sub">Every part of the site as one card: how it is doing, its numbers, and its own pause. Checked every 5 minutes.</p>
+<p class="viewonly" data-viewonly hidden>You can look at everything here. Only an admin with the second sign-in step can change a control.</p>
+<div id="line"></div>
+<p class="eyebrow" style="margin-top:24px">The association</p>
+<div class="grid4" id="stats" style="margin-top:8px"></div>
+<p class="eyebrow" style="margin-top:24px">The site, part by part</p>
+<div class="grid3" id="board" style="margin-top:8px"></div>
+<p class="eyebrow" style="margin-top:24px">Limits, switches and people</p>
+<div class="grid3" style="margin-top:8px">
+  <div class="stack"><div class="card"><h2>Storage and use limits</h2><div id="limits"></div></div><div class="card"><h2>Site notice banner</h2><div id="banner"></div></div></div>
+  <div class="stack"><div class="card"><h2>Switches</h2><div id="switches" style="margin-top:12px"></div></div></div>
+  <div class="stack"><div class="card"><h2>Scheduled changes</h2><div id="sched"></div></div><div class="card"><h2>Who holds admin</h2><div id="admins" style="margin-top:8px"></div></div><div id="logc"></div></div>
+</div>
+</main></div>
+<script>
+const put = (id, html) => { document.getElementById(id).innerHTML = html }
+put('line', overall())
+const stat = (label, big, delta) => `<div class="tile"><p class="eyebrow">${label}</p><p class="big">${big}</p><p class="delta">${delta}</p></div>`
+put('stats', stat('Members', '318', '14 joined, 6 lapsed in 30 days') + stat('Entries, next event', '46', '7 more than last year') + stat('Stuck payments', '2', 'Oldest started 3 hours ago') + stat('Unanswered', '5', '3 have waited over 3 days'))
+const H = Object.fromEntries([...HEALTH.core, ...HEALTH.links].map((h) => [h.id, h]))
+const P = Object.fromEntries(PAUSES.map((p) => [p.id, p]))
+const sys = (h, facts, p, extra) => `<div class="tile sys ${h.tone === 'ok' ? '' : h.tone} ${p && p.on ? 'paused' : ''}" ${p ? `data-tile="${p.id}"` : ''}><div class="head"><h2>${h.name}</h2>${tag(h.tone, h.words)}</div>${h.since ? `<p class="small" style="font-weight:600;margin-top:6px;color:var(--${h.tone}-ink)">${h.since}</p>` : ''}<p class="small muted" style="margin-top:6px">${facts ?? h.note}</p>${h.fix ? `<details class="fix"><summary>How to fix it</summary><ol>${h.fix.map((s) => `<li>${s}</li>`).join('')}</ol></details>` : ''}${p || extra ? `<div class="foot">${p ? `<div data-who="${p.id}" style="min-width:0">${p.on ? whoLine({ ...p, pause: true }) : '<p class="who">Not paused</p>'}</div>${sw(p, true)}` : extra}</div>` : ''}</div>`
+const btn = (t) => `<span class="who">${t[0]}</span><button class="btn sm" type="button" ${t[2] ? `data-job="${t[2]}" data-act="${t[1]}"` : ''}${OBSERVER ? ' disabled' : ''}>${t[1]}</button>`
+put('board', [
+  sys(H.fb, null, null, btn(['Showing saved posts', 'Check again'])),
+  sys(H.jobs, null, null, btn(['Monthly club check emails', 'Run now', 'Monthly club check emails'])),
+  sys(H.uschess, null, null, btn(['Showing saved ratings', 'Check again'])),
+  sys(H.mail, null, P['p-email']),
+  sys(H.pay, null, P['p-pay']),
+  sys(H.auth, null, P['p-signup']),
+  sys({ id: 'forms', name: 'Public forms', tone: 'ok', words: 'Working', note: '5 messages this week. 0 blocked as spam.' }, null, P['p-forms']),
+  sys({ id: 'scan', name: 'Scoresheet scanning', tone: 'ok', words: 'Working', note: '12 sheets scanned this week.' }, null, P['p-scan']),
+  sys(H.site), sys(H.db), sys(H.ig), sys(H.arch),
+].join(''))
+put('limits', meters()); put('banner', bannerForm()); put('switches', switchGroups()); put('sched', scheduledList()); put('admins', adminTable(true)); put('logc', logCard())
+frame(); wire()
+</script>
+</body></html>
