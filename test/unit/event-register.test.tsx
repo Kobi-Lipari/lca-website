@@ -211,6 +211,21 @@ describe('once the entry is sent', () => {
   })
 })
 
+describe('when the last spot goes while the dialog is open', () => {
+  it('reads the event again, so the same dialog offers the waitlist', async () => {
+    api.createRegistration.mockRejectedValueOnce(new Error('This tournament is full. You can join the waitlist.'))
+    await draw({ who: MEMBER })
+    api.getTournament.mockResolvedValue({ tournament: event(), roster: [1, 2, 3, 4].map(entrant), pairings: [], myRegistration: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }))
+    const join = await screen.findByRole('button', { name: 'Join waitlist' })
+    expect(screen.getByRole('dialog').textContent).toContain('This tournament is full. You can join the waitlist.')
+    api.createRegistration.mockResolvedValue({ message: 'You are on the waitlist.', paymentUrl: null })
+    fireEvent.click(join)
+    await waitFor(() => expect(api.createRegistration).toHaveBeenLastCalledWith('t1', 'Open', [], { gradeRange: null, waitlist: true }))
+  })
+})
+
 describe('while the event loads', () => {
   it('draws the page\'s header and quiet blocks, with one status line', () => {
     api.getTournament.mockReturnValue(new Promise(() => {}))

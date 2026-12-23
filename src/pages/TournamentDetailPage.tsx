@@ -424,6 +424,14 @@ export function TournamentDetailPage() {
       // while an admin is logged in as them).
       if (finishProfile.refused(err)) return
       setRegisterError(err instanceof Error ? err.message : 'Registration failed')
+      // The refusal may mean the event filled, or the player got in from another tab: read it again, so the dialog
+      // and the page offer what can be done now (the waitlist, say).
+      try {
+        const data = await getTournament(id)
+        setTournament(data.tournament)
+        setRoster(data.roster)
+        setMyRegistration(data.myRegistration ?? null)
+      } catch { /* the refusal stays on screen */ }
     } finally {
       setRegistering(false)
     }
