@@ -112,7 +112,7 @@ describe('with the page off, the site runs as it does today', () => {
   })
 
   it('starts every setting at the value the site runs with today', () => {
-    const today = { emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'all', live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off' }
+    const today = { emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'all', live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off', paymentsPaused: 'off', scanPaused: 'off', formsPaused: 'off' }
     expect(Object.fromEntries(SETTING_NAMES.map((n) => [n, defaultValue(n, buildSwitch(n))]))).toEqual(today)
   })
 

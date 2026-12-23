@@ -9,7 +9,7 @@
 //
 // A change is refused with:
 //   400  a value this setting cannot hold, no events for 'chosen', an event that does not exist, or no reason to
-//        pause email;
+//        pause email or to turn on one of the control room's pauses;
 //   409  turning on a setting that is locked (its build switch, or what it needs first, is not there yet); the answer's
 //        error says why. Turning a setting off, or pausing email, is never refused for that.
 // A change to the value the setting already has writes nothing. Any other is written with its log row in one batch,
@@ -20,6 +20,7 @@ import type { Env } from '../../types'
 import {
   SETTING_NAMES,
   SETTING_WORDS,
+  isPause,
   isPerEvent,
   switchOn,
   validValue,
@@ -29,6 +30,7 @@ import {
 } from '../../../domain/settings/siteSettings'
 import { adminPageNoteRequestSchema, adminSiteSettingRequestSchema, type AdminSiteSettingsResponse, type SiteSettingView } from '../../../domain/contracts/siteSettings'
 import { auditId } from '../../utils/admin/auditId'
+import { PAUSES_ON } from '../../utils/admin/controlRoomSwitch'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
@@ -55,6 +57,7 @@ export const LOG_LIMIT = 100
 export const EVENTS_LIMIT = 60
 
 export const PAUSE_REASON_WORDS = 'Give a reason for pausing all newsletter and group email.'
+export const PAUSE_NEEDS_REASON_WORDS = 'Give a reason for this pause.'
 export const CHOOSE_EVENTS_WORDS = 'Choose at least one event.'
 export const UNKNOWN_EVENT_WORDS = 'One of the chosen events was not found.'
 
@@ -85,7 +88,8 @@ export async function sitePage(env: SiteEnv, settings: SiteSettings): Promise<Ad
   const ids = [...new Set(Object.values(settings.changed).map((c) => c?.byId).filter((id): id is string => !!id))]
   const names = await namesOf(db, ids)
 
-  const views: SiteSettingView[] = SETTING_NAMES.map((name) => {
+  // The control room's pauses are listed only once they are on this site (PAUSES_ON).
+  const views: SiteSettingView[] = SETTING_NAMES.filter((name) => PAUSES_ON || !isPause(name)).map((name) => {
     const stored = currentValue(settings, name)
     const changed = settings.changed[name]
     const words = SETTING_WORDS[name]
@@ -201,6 +205,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }
 
   if (name === 'emailPaused' && body.value === 'on' && !reason) return errorResponse(PAUSE_REASON_WORDS, 400)
+  if (isPause(name) && body.value === 'on' && !reason) return errorResponse(PAUSE_NEEDS_REASON_WORDS, 400)
   if (name !== 'emailPaused' && body.value !== 'off') {
     const locked = lockedReason(name, env)
     if (locked) return errorResponse(locked, 409)

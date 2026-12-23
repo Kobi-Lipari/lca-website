@@ -346,6 +346,23 @@ const DECLARED = {
    */
   adminFrame: true,
 
+  /**
+   * The control room: one Admin page for the health of the site's parts, the wellness of the association and, later,
+   * its controls: the Site health page at /admin/site-health, read from GET /api/admin/control-room. The server reads
+   * the same switch as CONTROL_ROOM_ON in functions/utils/admin/controlRoomSwitch.ts, and
+   * test/unit/control-room-switch.test.ts holds the two equal. On.
+   */
+  controlRoom: true,
+
+  /**
+   * The control room's pauses: an LCA admin with the second sign-in step can pause online payments, scoresheet scanning
+   * or the public forms, each with a reason and a line in the log, and a visitor is told the part is paused. The server
+   * reads the same switch as PAUSES_ON in functions/utils/admin/controlRoomSwitch.ts, and
+   * test/unit/control-room-switch.test.ts holds the two equal. While it is off no pause can be turned on and none
+   * applies. Needs controlRoom. Off.
+   */
+  sitePauses: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order

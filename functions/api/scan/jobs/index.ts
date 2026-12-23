@@ -40,12 +40,16 @@ import { ownerIn, pairingById } from '../../../utils/scan/match'
 import { scanKey } from '../../../utils/scan/photos'
 import { claimScans, releaseScans } from '../../../utils/scan/usage'
 import { MAX_SCAN_BYTES } from '../index'
+import { pauseRefusal } from '../../../utils/pauses'
 
 const ACCEPTED_TYPES: ImageMediaType[] = ['image/jpeg', 'image/png', 'image/webp']
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Scanning paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'scanPaused')
+  if (paused) return paused
   const { request, env } = context
 
   const authed = await requireActiveMember(request, env)

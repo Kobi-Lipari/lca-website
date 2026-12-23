@@ -43,7 +43,8 @@ describe('the Site photos row of Your tools', () => {
 describe('the Admin sidebar', () => {
   it('has the Site photos row in the Site group only when asked for', () => {
     const items = (photos: boolean) => homeGroups('Email', true, false, false, photos).find((g) => g.label === 'Site')!.items.map((i) => i.id)
-    expect(items(false)).toEqual(['site'])
-    expect(items(true)).toEqual(['site', 'site-photos'])
+    // Site health leads the group now that controlRoom is on.
+    expect(items(false)).toEqual(['site-health', 'site'])
+    expect(items(true)).toEqual(['site-health', 'site', 'site-photos'])
   })
 })
