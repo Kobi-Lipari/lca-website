@@ -101,6 +101,7 @@ const YourClubPage = lazy(() => import('@/pages/YourClubPage').then(m => ({ defa
 const MyRegionPage = lazy(() => import('@/pages/MyRegionPage').then(m => ({ default: m.MyRegionPage })))
 const MyRegionClubPage = lazy(() => import('@/pages/MyRegionClubPage').then(m => ({ default: m.MyRegionClubPage })))
 const PartnerEventPage = lazy(() => import('@/pages/PartnerEventPage').then(m => ({ default: m.PartnerEventPage })))
+const PracticePage = lazy(() => import('@/pages/PracticePage')) // TEST COPY
 const TournamentsPage = lazy(() => import('@/pages/TournamentsPage').then(m => ({ default: m.TournamentsPage })))
 // The accessibility test build's fixture page (vite build --mode a11y, see
 // test/a11y). The build replaces import.meta.env.MODE with the mode's name,
@@ -272,6 +273,7 @@ function App() {
           <Routes>
             {/* ── Public ── */}
             <Route path="/" element={<HomePage />} />
+            <Route path="/practice" element={<PracticePage />} />
             <Route path="/tournaments" element={<TournamentsPage />} />
             {FEATURES.newTournaments && <Route path="/tournaments/p/:slug" element={<PartnerEventPage />} />}
             <Route path="/tournaments/:id" element={<TournamentDetailPage />} />
