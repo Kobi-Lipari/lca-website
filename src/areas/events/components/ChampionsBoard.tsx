@@ -12,6 +12,16 @@ import type { Reigning } from '../reigning'
 import { ChessTitleShort } from './ChampionHeadlines'
 import { cn } from '@/lib/utils'
 
+/** The small gold crown and the words under it that head the feature. */
+function CrownHeading({ words }: { words: string }) {
+  return (
+    <>
+      <Crown className="size-8 text-lca-gold" aria-hidden="true" />
+      <h2 id="reigning-heading" className="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-lca-gold sm:text-sm">{words}</h2>
+    </>
+  )
+}
+
 /**
  * The reigning champion, large: the photograph whole (nothing is cropped off a face or a trophy) beside the name and the year. A
  * number of titles is said only from the second on. Two who share the year stand side by side, each photograph over its name, and a
@@ -19,17 +29,12 @@ import { cn } from '@/lib/utils'
  */
 export function ChampionFeature({ reigning }: { reigning: Reigning }) {
   const many = reigning.holders.length > 1
-  const heading = (
-    <h2 id="reigning-heading" className="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-lca-gold sm:text-sm">
-      Reigning {reigning.title}{many ? 's' : ''}
-    </h2>
-  )
+  const words = `Reigning ${reigning.title}${many ? 's' : ''}`
   return (
     <section aria-labelledby="reigning-heading" data-slot="champion-feature" className="rounded-2xl border border-lca-gold bg-brand-navy p-4 text-white sm:p-6">
       {many && (
         <div className="mb-5 flex flex-col items-center text-center">
-          <Crown className="size-8 text-lca-gold" aria-hidden="true" />
-          {heading}
+          <CrownHeading words={words} />
         </div>
       )}
       <div className={cn(many && 'grid gap-8 md:grid-cols-2')}>
@@ -43,12 +48,7 @@ export function ChampionFeature({ reigning }: { reigning: Reigning }) {
                 <img src={photo} alt={row.champion} width={600} height={440} decoding="async" className="h-[22rem] w-full rounded-lg bg-black/25 object-contain sm:h-[440px]" />
               )}
               <div className={cn('flex min-w-0 flex-col', beside ? 'items-center text-center lg:items-start lg:text-left' : 'items-center text-center', !photo && !many && 'py-6')}>
-                {!many && (
-                  <>
-                    <Crown className="size-8 text-lca-gold" aria-hidden="true" />
-                    {heading}
-                  </>
-                )}
+                {!many && <CrownHeading words={words} />}
                 <h3 className={cn('max-w-full break-words font-accent text-5xl leading-none sm:text-6xl', many ? 'mt-4' : 'mt-3')}>
                   {entry?.chessTitle && <ChessTitleShort title={entry.chessTitle} />}{row.champion}
                 </h3>
