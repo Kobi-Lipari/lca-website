@@ -1,0 +1,34 @@
+/*
+ * The grade band colours of the new Scholastic page in the site's own look.
+ *
+ * The Bright Scholastic look brings its own (the scholastic blocks of
+ * src/index.css, which these repeat, light and dark), and outside it they were
+ * not set, so with themeScholastic off a band had no tile and no dot. A hue
+ * only ever marks a band beside its words. Inside the look the look's own stand.
+ * test/unit/grade-bands.test.ts holds the two equal.
+ */
+:root[data-look="new"] [data-page="scholastic"]:not([data-theme="scholastic"] *) {
+    --gold-tile: #fdf1cc;
+    --coral: #b23e1a;
+    --coral-tile: #ffe4da;
+    --mint: #1f7a55;
+    --mint-tile: #dcf5e9;
+    --sky: #2563c9;
+    --sky-tile: #e3eeff;
+    --grape: #6a3fc1;
+    --grape-tile: #eee6ff;
+}
+
+@media screen {
+    :root[data-look="new"].dark [data-page="scholastic"]:not([data-theme="scholastic"] *) {
+        --gold-tile: #3a3219;
+        --coral: #ff9a7a;
+        --coral-tile: #4d2b22;
+        --mint: #5be0a3;
+        --mint-tile: #12362d;
+        --sky: #8ab4ff;
+        --sky-tile: #1f3560;
+        --grape: #b79cff;
+        --grape-tile: #382a63;
+    }
+}
