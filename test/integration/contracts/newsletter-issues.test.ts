@@ -431,11 +431,6 @@ describe('POST /api/admin/mail/newsletter/issue/send, the page\'s real Send', ()
       expect(refused.status).toBe(status)
       await expectContract(refused, errorBodySchema)
     }
-    flags.sender = 'resend'
-    const waits = await invoke(sendPost, { as: one, method: 'POST', body: { issueId: saved.id, version: saved.version + 1 } })
-    expect(waits.status).toBe(409)
-    await expectContract(waits, errorBodySchema)
-    flags.sender = 'ses'
     const made = await invoke(sendPost, { as: one, method: 'POST', body: { issueId: saved.id, version: saved.version + 1 } })
     expect(made.status).toBe(201)
     expect(await expectContract(made, send.response)).toMatchObject({ status: 'sending' })

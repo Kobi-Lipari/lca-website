@@ -40,13 +40,16 @@ import {
 import { listMailParts } from '../../functions/utils/mail/footer'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign, stopListCampaign } from '../../functions/utils/mail/lists'
-import { WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
 import { resolveSiteUrl } from '../../functions/utils/site'
+import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedMember } from './factories'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness, type SentEmail } from './harness'
 import { bindings, countingDb } from './mailRuns'
 import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
+
+/** The site's bindings with no Amazon SES key: every send is left untried, with the words, and nothing leaves. */
+const noSesKey = { ...bindings, SES_ACCESS_KEY_ID: '' }
 
 const flags = vi.hoisted(() => ({ pageOn: true, sendOn: true, listsOn: true, sender: 'ses', plan: 'free' }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -189,21 +192,19 @@ describe('a send from the page, drawn in its look', () => {
 
 // Several cases here send more than one batch through the engine's real pause between batches.
 describe('the rest of a send from the page', { timeout: 60_000 }, () => {
-  it('waits on Resend with WAIT_FOR_SES_WORDS, which the tab shows, then the sweep sends the rest in the same look with no request open', async () => {
+  it('waits, with the words, while a run has no Amazon SES key, which the tab shows, then the sweep sends the rest in the same look with no request open', async () => {
     const writer = await admin()
     await readers(13)
     const campaignId = await pageSend(writer.id)
     await flushWaitUntil()
     const firstBatch = emailOutbox.length
     expect(firstBatch).toBe(10)
-    flags.sender = 'resend'
-    await sweepPendingCampaigns(bindings)
+    await sweepPendingCampaigns(noSesKey)
     expect(emailOutbox.length).toBe(firstBatch)
-    expect((await rowsOf(campaignId)).filter((r) => r.status === 'pending').map((r) => r.error)).toContain(WAIT_FOR_SES_WORDS)
+    expect((await rowsOf(campaignId)).filter((r) => r.status === 'pending').map((r) => r.error)).toContain(SES_KEY_MISSING)
     const tab = await invoke(newsletterGet, { as: writer.id })
     expect(tab.status).toBe(200)
-    expect((await tab.json<{ summary: { waits: string | null } }>()).summary.waits).toBe(WAIT_FOR_SES_WORDS)
-    flags.sender = 'ses'
+    expect((await tab.json<{ summary: { waits: string | null } }>()).summary.waits).toBe(SES_KEY_MISSING)
     for (let run = 0; run < 5 && (await campaignOf(campaignId))!.status === 'sending'; run += 1) await sweepPendingCampaigns(bindings)
     expect(emailOutbox).toHaveLength(14)
     await expectInLook(campaignId, emailOutbox.slice(firstBatch))

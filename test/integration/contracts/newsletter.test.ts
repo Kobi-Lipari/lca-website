@@ -78,7 +78,6 @@ describe('GET /api/admin/mail/newsletter', () => {
     const body = await expectContract(res, summary.response)
     expect(body.list).toEqual({ id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' })
     expect(body.from).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
-    expect(body.sendsThrough).toBe('resend')
     expect(body.summary.recent[0]).toMatchObject({ id: made!.campaignId, subject: SAMPLE.subject, status: 'sending', skippedCount: 0, completedAt: null })
     expect(body.summary.waits).toBeNull()
   })
@@ -87,7 +86,7 @@ describe('GET /api/admin/mail/newsletter', () => {
     const admin = await seedAdmin()
     await seedMember({ email: 'contract.reader@newsletter.test.lca', fullName: 'Player One' })
     const made = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, ...SAMPLE, createdBy: admin, linkCheck: await linkKeyCheck(key()) })
-    const words = 'Not sent yet: list mail goes out through Amazon SES only.'
+    const words = 'No Amazon SES key on this deployment.'
     await env.DB.prepare('UPDATE email_campaign_recipients SET error = ? WHERE campaign_id = ?').bind(words, made!.campaignId).run()
     const res = await invoke(newsletterGet, { as: admin })
     const body = await expectContract(res, summary.response)
@@ -105,7 +104,6 @@ describe('GET /api/admin/mail/newsletter', () => {
 
 describe('POST /api/admin/mail/newsletter', () => {
   it('takes a body its request contract accepts, a key beside the two passing through, and answers its 201 to its contract', async () => {
-    flags.sender = 'ses'
     const admin = await seedAdmin()
     await seedMember({ email: 'contract.reader@newsletter.test.lca', fullName: 'Player One' })
     const body = { ...SAMPLE, from: 'the page' }
@@ -118,11 +116,11 @@ describe('POST /api/admin/mail/newsletter', () => {
     await flushWaitUntil()
   })
 
-  it('answers the wait for Amazon SES with the error body, and a body that is not valid with the field errors', async () => {
+  it('answers a refusal with the error body, and a body that is not valid with the field errors', async () => {
     const admin = await seedAdmin()
-    const waits = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE })
-    expect(waits.status).toBe(409)
-    await expectContract(waits, errorBodySchema)
+    const refused = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
+    expect(refused.status).toBe(503)
+    await expectContract(refused, errorBodySchema)
     const invalid = { subject: SAMPLE.subject, bodyHtml: '' }
     expect(send.request.safeParse(invalid).success).toBe(false)
     const res = await invoke(newsletterPost, { as: admin, method: 'POST', body: invalid })

@@ -60,7 +60,7 @@ import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY, MEDIA_MANAGER_SECOND_FACTOR } from '../../functions/utils/auth'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign } from '../../functions/utils/mail/lists'
-import { NOTHING_SENDING, WAITS_FOR_SES } from '../../functions/utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMember, seedPresident, seedSeat, seedTournament } from './factories'
 import { emailOutbox, invoke, resetHarness, type InvokeOptions } from './harness'
@@ -173,12 +173,12 @@ beforeEach(async () => {
 })
 
 describe('(a) the guard, with MAIL_LISTS_ON set', () => {
-  it('admits an officer who holds the seat, signed in with a second factor: the newsletter read, a test to their own address, the send waiting for Amazon SES, and the stop', async () => {
+  it('admits an officer who holds the seat, signed in with a second factor: the newsletter read, a test to their own address, the send reaching its own refusal, and the stop', async () => {
     const seated = await officer({ seat: true })
     const read = await invoke(newsletterGet, { as: seated.id })
     expect(read.status).toBe(200)
     expect((await read.json<{ list: { id: string } }>()).list.id).toBe(NEWSLETTER_LIST_ID)
-    expect(await written(await invoke(newsletterPost, { as: seated.id, method: 'POST', body: SAMPLE }))).toEqual(answerOf(409, { error: WAITS_FOR_SES }))
+    expect(await written(await invoke(newsletterPost, { as: seated.id, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } }))).toEqual(answerOf(503, { error: LINK_KEY_MISSING }))
     const test = await invoke(testPost, { as: seated.id, method: 'POST', body: { to: seated.email, ...SAMPLE } })
     expect(test.status).toBe(200)
     expect(emailOutbox.map((e) => [e.to, e.subject])).toEqual([[seated.email, `[TEST] ${SAMPLE.subject}`]])
@@ -191,10 +191,10 @@ describe('(a) the guard, with MAIL_LISTS_ON set', () => {
     expect(await stop.json()).toEqual({ stopped: made!.totalRecipients })
   })
 
-  it('admits an officer who holds the seat without a second factor, as the rule ships: the newsletter read, a test to their own address, the send waiting for Amazon SES, and the stop', async () => {
+  it('admits an officer who holds the seat without a second factor, as the rule ships: the newsletter read, a test to their own address, the send reaching its own refusal, and the stop', async () => {
     const seated = await officer({ seat: true })
     expect((await invoke(newsletterGet, { as: seated.id, aal: 'aal1' })).status).toBe(200)
-    expect(await written(await invoke(newsletterPost, { as: seated.id, aal: 'aal1', method: 'POST', body: SAMPLE }))).toEqual(answerOf(409, { error: WAITS_FOR_SES }))
+    expect(await written(await invoke(newsletterPost, { as: seated.id, aal: 'aal1', method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } }))).toEqual(answerOf(503, { error: LINK_KEY_MISSING }))
     expect(await written(await invoke(testPost, { as: seated.id, aal: 'aal1', method: 'POST', body: { to: seated.email, ...SAMPLE } }))).toEqual(answerOf(200, { sent: true }))
     expect(emailOutbox.map((e) => [e.to, e.subject])).toEqual([[seated.email, `[TEST] ${SAMPLE.subject}`]])
     expect(await written(await invoke(stopPost, { as: seated.id, aal: 'aal1', method: 'POST' }))).toEqual(answerOf(409, { error: NOTHING_SENDING }))

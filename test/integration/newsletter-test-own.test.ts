@@ -22,7 +22,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
-import { LINK_KEY_MISSING, SES_TEST_ADMINS_ONLY, TEST_TO_OWN_ADDRESS } from '../../functions/utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, TEST_TO_OWN_ADDRESS } from '../../functions/utils/mail/newsletterAnswers'
 import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 
@@ -203,17 +203,6 @@ describe('the edges of "their own address"', () => {
     }
     expect(await traces()).toEqual(before)
     expect(emailOutbox.map((e) => e.to).filter((to) => to === other)).toEqual([])
-  })
-
-  it('gives the seat holder who asks for a test through Amazon SES the refusal of Amazon SES first, whatever address they type', async () => {
-    const seated = await holder()
-    const before = await traces()
-    for (const to of [seated.email, address('other')]) {
-      const res = await invoke(testPost, { as: seated.id, method: 'POST', body: { to, ...SAMPLE, service: 'ses' } })
-      expect(res.status, to).toBe(403)
-      expect(await res.json(), to).toEqual({ error: SES_TEST_ADMINS_ONLY })
-    }
-    expect(await traces()).toEqual(before)
   })
 
   it('refuses another address before it reads the link key, and answers a missing key only for their own address', async () => {

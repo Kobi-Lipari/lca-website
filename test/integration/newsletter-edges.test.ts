@@ -46,6 +46,9 @@ import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, noLongerReceives } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
+/** The site's bindings with no Amazon SES key: every send is left untried, with the words, and nothing leaves. */
+const noSesKey = { ...bindings, SES_ACCESS_KEY_ID: '' }
+
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
@@ -217,7 +220,7 @@ describe('who is on the list, at its edges', () => {
     expect(emails).toEqual([complained, otherListOff].sort())
 
     // At its turn the gate does not turn the report's mark into a skip either: both of LCA's lists are main mailers.
-    expect(await processCampaign(bindings, made!.campaignId, 1000)).toMatchObject({ sent: 0, failed: 0, done: false })
+    expect(await processCampaign(noSesKey, made!.campaignId, 1000)).toMatchObject({ sent: 0, failed: 0, done: false })
     expect(await campaignOf(made!.campaignId)).toMatchObject({ skipped_count: 0 })
     expect((await emailsOf(made!.campaignId)).filter((e) => e.startsWith('choice-'))).toEqual([complained, otherListOff].sort())
   })
@@ -263,7 +266,7 @@ describe('the test send, at its edges', () => {
     emailBehavior.status = 500
     const refused = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
     expect(refused.status).toBe(424)
-    expect((await refused.json<{ error: string }>()).error).toMatch(/^Failed to send test email: Resend 500: /)
+    expect(await refused.json()).toEqual({ error: 'Failed to send test email: Amazon SES 500 InternalFailure: harness: simulated Amazon SES outage' })
 
     resetHarness()
     emailBehavior.loseAnswer = 1
@@ -279,7 +282,7 @@ describe('the test send, at its edges', () => {
     emailBehavior.status = 403
     const res = await invoke(testPost, { as: await seedAdmin(), method: 'POST', body: { to, ...SAMPLE } })
     expect(res.status).toBe(424)
-    expect(await res.json()).toEqual({ error: `Failed to send test email: Resend 403: ${JSON.stringify({ message: 'harness: simulated Resend outage' })}` })
+    expect(await res.json()).toEqual({ error: 'Failed to send test email: Amazon SES 403 AccessDeniedException: harness: simulated Amazon SES outage' })
     expect(emailOutbox).toEqual([])
   })
 
@@ -367,21 +370,22 @@ describe('the stop, at its edges', () => {
 })
 
 describe('the row decides its path', () => {
-  it('a list campaign waits for Amazon SES with the rules off, and Group email\'s campaign in the same sweep goes today\'s way, plain', async () => {
+  it('a list campaign carries its footer and headers with MAIL_LISTS_ON unset, and Group email\'s campaign in the same sweep goes plain', async () => {
     flags.listsOn = false
     const filterJson = JSON.stringify({ list: NEWSLETTER_LIST_ID, linkCheck: await linkKeyCheck(key()) })
     const [listed, plain] = [address('decides-list'), address('decides-plain')]
     const contactId = await seedMailContact({ address: listed })
-    const listCampaign = await stageCampaign({ createdAt: '2026-11-01 09:00:00', listId: NEWSLETTER_LIST_ID, filterJson, recipients: [{ email: listed, contactId }] })
-    const groupCampaign = await stageCampaign({ createdAt: '2026-11-01 10:00:00', recipients: [{ email: plain }] })
+    const listCampaign = await stageCampaign({ createdAt: await sqlTime('-2 hours'), listId: NEWSLETTER_LIST_ID, filterJson, recipients: [{ email: listed, contactId }] })
+    const groupCampaign = await stageCampaign({ createdAt: await sqlTime('-1 hours'), recipients: [{ email: plain }] })
 
-    expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 1, sent: 1, failed: 0 })
-    expect(emailOutbox.map((e) => e.to)).toEqual([plain])
-    expect(emailOutbox[0].headers).toBeUndefined()
-    expect(emailOutbox[0].html).not.toContain('/email/unsubscribe/')
-    expect(await rowsOf(listCampaign)).toMatchObject([{ status: 'pending', claimed_at: null, sending_at: null, attempts: 0, error: WAIT_FOR_SES_WORDS }])
-    expect(await campaignOf(listCampaign)).toMatchObject({ status: 'sending', sent_count: 0, failed_count: 0 })
-    expect(await campaignOf(groupCampaign)).toMatchObject({ status: 'completed', sent_count: 1 })
+    flags.plan = 'paid'
+    expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 2, sent: 2, failed: 0 })
+    expect(emailOutbox.map((e) => e.to)).toEqual([listed, plain])
+    expect(Object.keys(emailOutbox[0].headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
+    expect(emailOutbox[0].html).toContain('/email/unsubscribe/')
+    expect(emailOutbox[1].headers).toBeUndefined()
+    expect(emailOutbox[1].html).not.toContain('/email/unsubscribe/')
+    for (const id of [listCampaign, groupCampaign]) expect(await campaignOf(id)).toMatchObject({ status: 'completed', sent_count: 1 })
   })
 })
 
@@ -430,7 +434,7 @@ describe('ties, replays and a race', () => {
     expect((await rowsOf(id)).every((r) => r.status === 'sent' && r.attempts === 1)).toBe(true)
   })
 
-  it('a list campaign\'s two runs at the same moment, while it waits for Amazon SES, hold every row back untried and send nothing', async () => {
+  it('a list campaign\'s two runs at the same moment, on a deployment with no Amazon SES key, hold every row back untried and send nothing', async () => {
     const people = Array.from({ length: 6 }, (_, i) => `listrace-${i}@edges.test.lca`)
     const contacts = await Promise.all(people.map((email) => seedMailContact({ address: email })))
     const id = await stageCampaign({
@@ -438,7 +442,7 @@ describe('ties, replays and a race', () => {
       filterJson: JSON.stringify({ list: NEWSLETTER_LIST_ID, linkCheck: await linkKeyCheck(key()) }),
       recipients: people.map((email, i) => ({ email, contactId: contacts[i] })),
     })
-    await Promise.all([processCampaign(bindings, id), processCampaign(bindings, id)])
+    await Promise.all([processCampaign(noSesKey, id), processCampaign(noSesKey, id)])
     expect(emailOutbox).toEqual([])
     const rows = await rowsOf(id)
     expect(rows.every((r) => r.status === 'pending' && r.sending_at === null && r.claimed_at === null && r.attempts === 0)).toBe(true)
@@ -506,7 +510,7 @@ describe('a large batch at send time', () => {
     expect(turning).toHaveLength(30)
     for (const { id } of turning) await env.DB.prepare(`INSERT INTO mail_list_choices (contact_id, list_id, choice, source) VALUES (?, ?, 'out', 'link')`).bind(id, NEWSLETTER_LIST_ID).run()
 
-    expect(await processCampaign(bindings, made!.campaignId, total)).toEqual({ sent: 0, failed: 0, remaining: total - 130, done: false })
+    expect(await processCampaign(noSesKey, made!.campaignId, total)).toEqual({ sent: 0, failed: 0, remaining: total - 130, done: false })
     expect(await campaignOf(made!.campaignId)).toMatchObject({ skipped_count: 130, total_recipients: total - 130, failed_count: 0, sent_count: 0, status: 'sending' })
     const rows = await rowsOf(made!.campaignId)
     expect(rows).toHaveLength(total - 130)
@@ -515,16 +519,5 @@ describe('a large batch at send time', () => {
     expect(many.slice(130).every((email) => left.has(email))).toBe(true)
     expect(rows.every((r) => r.status === 'pending' && r.claimed_at === null && r.sending_at === null && r.attempts === 0)).toBe(true)
     expect(emailOutbox).toEqual([])
-  })
-})
-
-describe('what the summary says sends', () => {
-  it('names the service that sends now, so the page can say when the newsletter waits for Amazon SES', async () => {
-    const admin = await seedAdmin()
-    for (const sender of ['resend', 'ses']) {
-      flags.sender = sender
-      const read = await invoke(newsletterGet, { as: admin })
-      expect((await read.json<{ sendsThrough: string }>()).sendsThrough).toBe(sender)
-    }
   })
 })

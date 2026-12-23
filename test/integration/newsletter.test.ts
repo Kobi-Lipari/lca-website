@@ -46,7 +46,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isListAddress, normalizeAddress } from '../../domain/mail/address'
-import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
+import { SENDER_NAME } from '../../domain/mail/addresses'
 import { EVENT_MAIL_STILL_COMES, LIST_FOOTER_WORDS, PREFERENCES_LABEL } from '../../domain/mail/footer'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet } from '../../functions/api/admin/campaigns'
@@ -61,13 +61,17 @@ import { escapeHtml } from '../../functions/utils/emailLayout'
 import { GATE_UNREAD_LOG } from '../../functions/utils/mail/gate'
 import { linkKeyCheck, signLink } from '../../functions/utils/mail/links'
 import { createListCampaign, NEWSLETTER_AUDIENCE_SQL, newsletterSummary, STOPPED_WORDS, stopListCampaign } from '../../functions/utils/mail/lists'
-import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, NOTHING_SENDING, WAITS_FOR_SES } from '../../functions/utils/mail/newsletterAnswers'
-import { GATE_UNREAD_WORDS, WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
+import { GATE_UNREAD_WORDS } from '../../functions/utils/mail/send'
+import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember, seedPresident, seedTournament } from './factories'
 import { emailOutbox, fetchCount, invoke, resetHarness } from './harness'
 import { bindings, countingDb, noLongerReceives } from './mailRuns'
 import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
+
+/** The site's bindings with no Amazon SES key: every send is left untried, with the words, and nothing leaves. */
+const noSesKey = { ...bindings, SES_ACCESS_KEY_ID: '' }
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -188,9 +192,9 @@ describe('(a) who may use the newsletter\'s four methods', () => {
     for (const who of [admin, president]) {
       const read = await invoke(newsletterGet, { as: who, aal: 'aal2' })
       expect(read.status, who).toBe(200)
-      const send = await invoke(newsletterPost, { as: who, method: 'POST', body: SAMPLE })
-      expect(send.status, who).toBe(409)
-      expect(await send.json(), who).toEqual({ error: WAITS_FOR_SES })
+      const send = await invoke(newsletterPost, { as: who, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
+      expect(send.status, who).toBe(503)
+      expect(await send.json(), who).toEqual({ error: LINK_KEY_MISSING })
       const test = await invoke(testPost, { as: who, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
       expect(test.status, who).toBe(200)
       const stop = await invoke(stopPost, { as: who, method: 'POST' })
@@ -317,7 +321,7 @@ describe('(c) the list, as createListCampaign writes its rows', () => {
     expect(expected.length).toBeGreaterThan(299)
 
     // The list path reads its gate for the batch it claims, and the stop fails every row it has not marked.
-    expect(await processCampaign(bindings, made!.campaignId, 120)).toEqual({ sent: 0, failed: 0, remaining: expected.length, done: false })
+    expect(await processCampaign(noSesKey, made!.campaignId, 120)).toEqual({ sent: 0, failed: 0, remaining: expected.length, done: false })
     expect(await stopListCampaign(env.DB, NEWSLETTER_LIST_ID)).toBe(expected.length)
     expect((await newsletterSummary(env.DB)).recent[0]).toMatchObject({ id: made!.campaignId, status: 'failed', failedCount: expected.length })
   })
@@ -359,7 +363,7 @@ describe('(f) an address that turns the newsletter off after the send began', ()
     const contact = await env.DB.prepare('SELECT id FROM mail_contacts WHERE address = ?').bind(leaving).first<{ id: string }>()
     await env.DB.prepare(`INSERT INTO mail_list_choices (contact_id, list_id, choice, source) VALUES (?, ?, 'out', 'link')`).bind(contact!.id, NEWSLETTER_LIST_ID).run()
 
-    expect(await processCampaign(bindings, made!.campaignId, 1000)).toEqual({ sent: 0, failed: 0, remaining: total - 1, done: false })
+    expect(await processCampaign(noSesKey, made!.campaignId, 1000)).toEqual({ sent: 0, failed: 0, remaining: total - 1, done: false })
     expect(await sortedEmails(made!.campaignId)).not.toContain(leaving)
     expect(await sortedEmails(made!.campaignId)).toContain(staying)
     expect(await campaignOf(made!.campaignId)).toMatchObject({ skipped_count: 1, total_recipients: total - 1, failed_count: 0, sent_count: 0 })
@@ -394,7 +398,7 @@ describe('(h) the test send, and (i) event mail beside it', () => {
 
     const [test] = emailOutbox.filter((e) => e.to === to)
     expect(test.subject).toBe(`[TEST] ${SAMPLE.subject}`)
-    expect(test.from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
+    expect(test.from).toBe(`${SENDER_NAME} <newsletter@news.louisianachess.org>`)
     expect(Object.keys(test.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
     const unsubscribeToken = /^<https:\/\/www\.louisianachess\.org\/api\/mail\/unsubscribe\/([^<>\s,]+)>$/.exec(test.headers!['List-Unsubscribe'])?.[1]
     expect(unsubscribeToken).toBeDefined()
@@ -434,32 +438,6 @@ describe('(h) the test send, and (i) event mail beside it', () => {
     for (const piece of [escapeHtml(words.reason), escapeHtml(words.unsubscribeLabel), PREFERENCES_LABEL, '/email/unsubscribe/', escapeHtml(EVENT_MAIL_STILL_COMES)]) {
       expect(confirmation.html, piece).not.toContain(piece)
     }
-  })
-})
-
-describe('(j) while Resend sends', () => {
-  it('the POST is 409 and writes nothing, and a list campaign staged by hand waits with its rows back and nothing in the outbox', async () => {
-    const admin = await seedAdmin()
-    await member(address('reader'))
-    const before = await traces()
-    const res = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE })
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: WAITS_FOR_SES })
-    expect(await traces()).toEqual(before)
-
-    const people = [address('waiting'), address('waiting')]
-    const contacts = [await seedMailContact({ address: people[0] }), await seedMailContact({ address: people[1] })]
-    const id = await stageCampaign({
-      listId: NEWSLETTER_LIST_ID,
-      filterJson: JSON.stringify({ list: NEWSLETTER_LIST_ID, linkCheck: await linkKeyCheck(key()) }),
-      recipients: people.map((email, i) => ({ email, contactId: contacts[i] })),
-    })
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 2, done: false })
-    const rows = await rowsOf(id)
-    expect(rows.map((r) => [r.status, r.claimed_at, r.sending_at, r.attempts])).toEqual([['pending', null, null, 0], ['pending', null, null, 0]])
-    expect(rows.map((r) => r.error)).toContain(WAIT_FOR_SES_WORDS)
-    expect(emailOutbox).toEqual([])
-    expect(await campaignOf(id)).toMatchObject({ status: 'sending' })
   })
 })
 
@@ -514,10 +492,10 @@ describe('(m) the link key a list campaign was made with', () => {
     expect(rows.every((r) => r.claimed_at === null && r.attempts === 0 && r.status === 'pending')).toBe(true)
     expect(rows[0].error).toBe(LINK_KEY_DIFFERS_WORDS)
 
-    // While the key is being changed, the key before it is the one the campaign was made with: it may go, and waits for Amazon SES.
-    expect(await processCampaign({ ...bindings, MAIL_LINK_SECRET_PREVIOUS: OTHER_KEY } as never, id)).toEqual({ sent: 0, failed: 0, remaining: made!.totalRecipients, done: false })
+    // While the key is being changed, the key before it is the one the campaign was made with: it may go: here to a deployment with no Amazon SES key, which says so.
+    expect(await processCampaign({ ...noSesKey, MAIL_LINK_SECRET_PREVIOUS: OTHER_KEY } as never, id)).toEqual({ sent: 0, failed: 0, remaining: made!.totalRecipients, done: false })
     rows = await rowsOf(id)
-    expect(rows.map((r) => r.error)).toContain(WAIT_FOR_SES_WORDS)
+    expect(rows.map((r) => r.error)).toContain(SES_KEY_MISSING)
 
     expect(await processCampaign({ ...bindings, MAIL_LINK_SECRET: '' } as never, id)).toEqual({ sent: 0, failed: 0, remaining: made!.totalRecipients, done: false })
     rows = await rowsOf(id)
@@ -558,13 +536,13 @@ describe('(o) why a sending newsletter waits, in the summary (WS16 step 5)', () 
     await processCampaign(bindings, id)
     expect(await read()).toBe(LINK_KEY_DIFFERS_WORDS)
     expect((await newsletterSummary(env.DB)).waits).toBe(LINK_KEY_DIFFERS_WORDS)
-    // Under the key before, it may go, and waits for Amazon SES while Resend sends.
-    await processCampaign({ ...bindings, MAIL_LINK_SECRET_PREVIOUS: OTHER_KEY } as never, id)
-    expect(await read()).toBe(WAIT_FOR_SES_WORDS)
+    // Under the key before, it may go, and a deployment with no Amazon SES key says that instead.
+    await processCampaign({ ...noSesKey, MAIL_LINK_SECRET_PREVIOUS: OTHER_KEY } as never, id)
+    expect(await read()).toBe(SES_KEY_MISSING)
 
     // A row a run has marked sending is not the next untried row: the one after it, which holds no words, is.
     const [first] = await rowsOf(id)
-    expect(first.error).toBe(WAIT_FOR_SES_WORDS)
+    expect(first.error).toBe(SES_KEY_MISSING)
     await env.DB.prepare(`UPDATE email_campaign_recipients SET claimed_at = datetime('now'), sending_at = datetime('now') WHERE id = ?`).bind(first.id).run()
     expect(await read()).toBeNull()
 
