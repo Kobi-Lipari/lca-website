@@ -27,7 +27,7 @@ export const TOURNAMENT_RESULTS_ON = true
  * The server's copy of eventDayCard in src/lib/features.ts, which has no other: the event-day card's build switch.
  * test/unit/site-settings-switch.test.ts holds the two equal.
  */
-export const EVENT_DAY_CARD_ON = false
+export const EVENT_DAY_CARD_ON = true
 
 /**
  * The server's copy of tdConsole in src/lib/features.ts, which has no other: the director console's build switch,

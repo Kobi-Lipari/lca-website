@@ -68,7 +68,7 @@ const HOME_TOP = ['homeTopV2', 'homeTrustLine'] as const
  */
 const DASHBOARD_RAIL = ['dashboardRail'] as const
 
-/** WS13's event-day card and digital membership card at /dashboard/card: held off until turned on by hand. */
+/** WS13's event-day card and digital membership card at /dashboard/card: on, held equal to EVENT_DAY_CARD_ON (test/unit/site-settings-switch.test.ts). */
 const EVENT_DAY_CARD = ['eventDayCard'] as const
 
 /** The member card's signed QR: held off, with MEMBER_CARD_QR_ON in functions/utils/memberCard.ts held equal (test/unit/member-card-qr-switch.test.ts). */
@@ -411,9 +411,9 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(EVENT_DAY_CARD)('%s exists, is a boolean and is off', (key) => {
+  it.each(EVENT_DAY_CARD)('%s exists, is a boolean and is on, declared and shipped', (key) => {
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_CARD_QR)('%s exists, is a boolean and is off', (key) => {
