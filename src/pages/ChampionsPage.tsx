@@ -15,17 +15,18 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Search, Trophy } from 'lucide-react'
 
 import { championsTabOn } from '@/areas/governance/aboutTabs'
-import { plainRows } from '@/areas/events/championRows'
+import { plainRows, plaquesOf, portraitsOf } from '@/areas/events/championRows'
+import { ChampionFeature, HonorPlaques, PictureWall } from '@/areas/events/components/ChampionsBoard'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHero } from '@/components/PageHero'
 import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
-import { nextChampionship, reigningOf } from '@/areas/events/reigning'
+import { nextChampionship, reigningOf, stateEntriesOf } from '@/areas/events/reigning'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
-import { chessTitleOf, groupByPerson, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
+import { chessTitleOf, groupByPerson, personSlug, type ChampionEntry, type ChampionKind } from '@/areas/events/champions'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { cn } from '@/lib/utils'
@@ -33,34 +34,44 @@ import { tabForKey } from '@/components/dashboard/dashboardTabs'
 
 
 /**
- * With championsPage on, this address is the plain page below. Otherwise, with the Champions tab open (newAbout and aboutChampions) it
+ * With championsPage on, this address is the honor board page below. Otherwise, with the Champions tab open (newAbout and aboutChampions) it
  * leads to the tab, its hash and all, and else it is today's page.
  */
 export function ChampionsPage() {
   const { hash } = useLocation()
-  if (FEATURES.championsPage) return <ChampionsListPage />
+  if (FEATURES.championsPage) return <ChampionsBoardPage />
   if (championsTabOn()) return <Navigate to={`/about/champions${hash === '#scholastic-champions' ? '?title=scholastic' : ''}`} replace />
   return <ChampionsHonorRollPage />
 }
 
-/** The two lists of the plain page: the anchor their addresses name, their words and the name of their middle column. */
-const PLAIN_LISTS = [
-  { kind: 'state', heading: 'State champions', column: 'Title' },
-  { kind: 'scholastic', heading: 'Scholastic champions', column: 'Section' },
+/** The two sides of the honor board: the anchor their addresses name, the word on the switch and the words over the list. */
+const BOARD_SIDES = [
+  { kind: 'state', label: 'State', heading: 'State champions' },
+  { kind: 'scholastic', label: 'Scholastic', heading: 'Scholastic champions' },
 ] as const
 
+/** Which side an address's anchor is on: #scholastic-champions, a scholastic decade, year or person; anything else is the state's. */
+const sideOf = (hash: string): ChampionKind => (hash.startsWith('#scholastic-') ? 'scholastic' : 'state')
+
 /**
- * State champions as a page of its own (championsPage): the site's page header, then a row for each title with its year, its section
- * and who holds it, newest first. The state list and the scholastic list are one table each, both drawn, so a name is found with the
- * browser's own search. The old anchors still arrive: a list (#scholastic-champions), a decade (#state-1980s) and a person
- * (#state-avery-fixture, on that person's newest row).
+ * State champions as a page of its own (championsPage): the site's page header, the reigning champion, the other champions in
+ * pictures, then the honor board with a switch between the state and the scholastic lists and a search by name. The old anchors
+ * still arrive: a list (#scholastic-champions), a decade (#state-1980s) and a person (#state-avery-fixture, on that person's
+ * newest row).
  */
-function ChampionsListPage() {
+function ChampionsBoardPage() {
   usePageMeta('champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   const { hash } = useLocation()
+  const [tab, setTab] = useState<ChampionKind>(sideOf(hash))
+  const [lastHash, setLastHash] = useState(hash)
+  if (hash !== lastHash) {
+    setLastHash(hash)
+    if (hash) setTab(sideOf(hash))
+  }
 
   useEffect(() => {
     getChampions()
@@ -78,7 +89,15 @@ function ChampionsListPage() {
     el.focus({ preventScroll: true })
   }, [hash, loading])
 
-  const lists = PLAIN_LISTS.map((list) => ({ ...list, rows: plainRows(champions, list.kind) })).filter((list) => list.rows.length > 0)
+  const reigning = useMemo(() => reigningOf(champions, stateEntriesOf(champions))[0], [champions])
+  const featured = new Set(reigning?.holders.flatMap((h) => (h.entry ? [h.entry.anchor] : [])) ?? [])
+  const wall = portraitsOf(champions, 'state', featured)
+
+  const sides = BOARD_SIDES.map((side) => ({ ...side, rows: plainRows(champions, side.kind) })).filter((side) => side.rows.length > 0)
+  const shown = sides.find((side) => side.kind === tab) ?? sides[0]
+  const q = search.trim().toLowerCase()
+  const matches = (name: string) => name.toLowerCase().includes(q)
+  const found = new Set(shown?.rows.filter((row) => matches(row.name)).map((row) => personSlug(row.name))).size
 
   return (
     <div>
@@ -88,7 +107,7 @@ function ChampionsListPage() {
         trail={pageTrail('champions')}
         subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."
       />
-      <section className="mx-auto max-w-3xl px-6 py-10">
+      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
         {loading && <PageHold><LoadingRows count={8} rowClass="h-11" /></PageHold>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!loading && !error && champions.length === 0 && (
@@ -97,49 +116,44 @@ function ChampionsListPage() {
             <p className="mt-1 text-sm text-muted-foreground">Check back soon for Louisiana's champions.</p>
           </div>
         )}
-        <div className="space-y-12">
-          {lists.map((list) => (
-            <div key={list.kind}>
-              <h2 id={`${list.kind}-champions`} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold text-ink outline-none">{list.heading}</h2>
-              {list.kind === 'state' && lists.length > 1 && (
-                <p className="mt-1">
-                  <a href="#scholastic-champions" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2">Scholastic champions</a>
-                </p>
-              )}
-              <table className="mt-3 w-full border-collapse text-left text-sm text-ink">
-                <caption className="sr-only">{list.heading}, newest first</caption>
-                <thead>
-                  <tr className="border-b-2 border-border text-xs uppercase tracking-wider text-muted-foreground">
-                    <th scope="col" className="w-16 py-2 pr-3 font-semibold">Year</th>
-                    {/* On a phone the column is wide enough for the state title on two lines, not three. */}
-                    <th scope="col" className="w-[9.75rem] py-2 pr-3 font-semibold sm:w-auto">{list.column}</th>
-                    <th scope="col" className="py-2 font-semibold">Champion</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.rows.map((row) => (
-                    <tr key={row.id} id={row.anchor} tabIndex={row.anchor ? -1 : undefined} className="scroll-mt-24 border-b border-border align-top outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <th scope="row" className="py-2.5 pr-3 font-semibold tabular-nums">
-                        {row.decade ? <span id={row.decade} tabIndex={-1} className="scroll-mt-24 outline-none">{row.year}</span> : row.year}
-                      </th>
-                      <td className="py-2.5 pr-3 [overflow-wrap:anywhere]">
-                        {row.tournamentId && row.tournamentName
-                          ? <Link to={`/tournaments/${row.tournamentId}`} className="underline underline-offset-2">{row.title}</Link>
-                          : row.title}
-                      </td>
-                      <td className="py-2.5 [overflow-wrap:anywhere]">
-                        <span className="font-medium">{row.chessTitle && <ChessTitleShort title={row.chessTitle} />}{row.name}</span>
-                        {row.shared && <span className="ml-2 rounded-full bg-lca-gold/20 px-2 text-xs font-medium">Co-champion</span>}
-                        {row.note && <span className="block text-xs text-muted-foreground">{row.note}</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+        {reigning && <ChampionFeature reigning={reigning} />}
+        {wall.length > 0 && <PictureWall id="pictures-heading" heading="Champions in pictures" portraits={wall} />}
+
+        {shown && (
+          <div>
+            <div className="flex flex-col-reverse gap-3 border-b sm:flex-row sm:items-end sm:justify-between">
+              <ChampionTabs tabs={sides.map(({ kind, label }) => ({ kind, label }))} current={shown.kind} onSelect={setTab} />
+              <div className="relative pb-2 sm:pb-1.5">
+                <label htmlFor="champion-search" className="sr-only">Find a name</label>
+                <Search className="pointer-events-none absolute left-3 top-[calc(50%-4px)] size-4 -translate-y-1/2 text-muted-foreground sm:top-[calc(50%-3px)]" aria-hidden="true" />
+                <input id="champion-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a name…"
+                  className="h-11 w-full rounded-full border bg-background pl-9 pr-3 text-sm outline-none focus:border-ink/50 sm:w-64" />
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              {found === 0 ? 'No names match.' : `${found} ${found === 1 ? 'champion' : 'champions'}`}
+            </p>
+
+            {sides.map((side) => {
+              const sections = side.kind === 'scholastic'
+              const pictures = sections ? portraitsOf(champions, 'scholastic').filter((p) => matches(p.name)) : []
+              return (
+                <section key={side.kind} id={`${side.kind}-champions`} role="tabpanel" aria-labelledby={`${side.kind}-tab`} tabIndex={-1}
+                  hidden={side.kind !== shown.kind} className="mt-3 scroll-mt-24 space-y-8 outline-none">
+                  <h2 className="sr-only">{side.heading}</h2>
+                  <HonorPlaques
+                    plaques={plaquesOf(side.rows.filter((row) => matches(row.name)), side.kind)}
+                    sections={sections}
+                    manyTitles={new Set(side.rows.map((row) => row.title)).size > 1}
+                  />
+                  {pictures.length > 0 && <PictureWall id="scholastic-pictures-heading" heading="Scholastic champions in pictures" portraits={pictures} />}
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

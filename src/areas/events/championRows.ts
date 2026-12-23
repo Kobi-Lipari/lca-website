@@ -1,8 +1,9 @@
 // src/areas/events/championRows.ts
 //
-// The rows of the plain State champions page (championsPage): one for each title in the records, with the year, the section or title
-// it was won in and who holds it, newest first. Nothing is added to the records: a person's chess title and a shared win are read
-// from them as the honor roll reads them.
+// What the State champions page with championsPage on draws from the records: the rows of its honor board (one for each title, with
+// the year, the section or title it was won in and who holds it, newest first), the plaques the rows are gathered on, and the
+// portraits of its picture walls. Nothing is added to the records: a person's chess title and a shared win are read from them as the
+// honor roll reads them.
 import type { ApiChampion } from '@/lib/api'
 import { chessTitleOf, groupByPerson, personSlug, type ChampionKind, type ChessTitle } from './champions'
 
@@ -19,8 +20,6 @@ export interface ChampionRow {
   tournamentName: string | null
   /** The person's anchor, on their newest row alone. */
   anchor: string | undefined
-  /** The decade's anchor, on its first row alone. */
-  decade: string | undefined
 }
 
 /**
@@ -35,15 +34,11 @@ export function plainRows(champions: ApiChampion[], kind: ChampionKind): Champio
   const shared = new Map([...people.values()].flatMap((e) => e.wins.map((w) => [w.id, w.shared] as const)))
   const sorted = [...mine].sort((a, b) =>
     b.year - a.year || (often.get(b.title) ?? 0) - (often.get(a.title) ?? 0) || a.title.localeCompare(b.title, undefined, { numeric: true }) || a.champion.localeCompare(b.champion))
-  const seenPeople = new Set<string>()
-  const seenDecades = new Set<number>()
+  const seen = new Set<string>()
   return sorted.map((c) => {
     const anchor = `${kind}-${personSlug(c.champion)}`
-    const decade = Math.floor(c.year / 10) * 10
-    const firstOfPerson = !seenPeople.has(anchor)
-    const firstOfDecade = !seenDecades.has(decade)
-    seenPeople.add(anchor)
-    seenDecades.add(decade)
+    const first = !seen.has(anchor)
+    seen.add(anchor)
     return {
       id: c.id,
       year: c.year,
@@ -54,8 +49,53 @@ export function plainRows(champions: ApiChampion[], kind: ChampionKind): Champio
       shared: shared.get(c.id) ?? false,
       tournamentId: c.tournament_id,
       tournamentName: c.tournament_name,
-      anchor: firstOfPerson ? anchor : undefined,
-      decade: firstOfDecade ? `${kind}-${decade}s` : undefined,
+      anchor: first ? anchor : undefined,
     }
   })
+}
+
+export interface Plaque {
+  /** What the plaque is headed: "1980s", or a year. */
+  heading: string
+  /** The plaque's own anchor. A state plaque is its decade's (state-1980s). */
+  id: string
+  /** On the newest year plaque of a decade, the decade's anchor, so an address that names it still arrives. */
+  decadeAnchor: string | undefined
+  rows: ChampionRow[]
+}
+
+/**
+ * The rows gathered onto plaques, in the order they stand: the state list by decade, the scholastic list by year (a year has a row
+ * for each section, so a decade of them would be one very long plaque).
+ */
+export function plaquesOf(rows: ChampionRow[], kind: ChampionKind): Plaque[] {
+  const plaques: Plaque[] = []
+  const decades = new Set<number>()
+  for (const row of rows) {
+    const decade = Math.floor(row.year / 10) * 10
+    const heading = kind === 'state' ? `${decade}s` : String(row.year)
+    let plaque = plaques[plaques.length - 1]
+    if (!plaque || plaque.heading !== heading) {
+      const newestOfDecade = !decades.has(decade)
+      decades.add(decade)
+      plaque = { heading, id: `${kind}-${heading}`, decadeAnchor: kind === 'scholastic' && newestOfDecade ? `${kind}-${decade}s` : undefined, rows: [] }
+      plaques.push(plaque)
+    }
+    plaque.rows.push(row)
+  }
+  return plaques
+}
+
+export interface Portrait {
+  anchor: string
+  name: string
+  /** The year of the person's latest title on the list. */
+  year: number
+  photoUrl: string
+}
+
+/** Everyone on a list who has a photograph, once each, newest title first; `without` names the anchors left out. */
+export function portraitsOf(champions: ApiChampion[], kind: ChampionKind, without: ReadonlySet<string> = new Set()): Portrait[] {
+  return groupByPerson(champions, kind).flatMap((e) =>
+    e.photoUrl && !without.has(e.anchor) ? [{ anchor: e.anchor, name: e.name, year: e.lastYear, photoUrl: e.photoUrl }] : [])
 }

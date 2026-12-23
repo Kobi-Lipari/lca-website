@@ -617,9 +617,10 @@ const DECLARED = {
   aboutChampions: true,
 
   /**
-   * State champions as a page of its own at /champions: the site's page header and a row for each title, with its year and section,
-   * newest first; no governance side menu and no About tabs, and /about/champions leads to it. Off, the honor roll is where
-   * aboutChampions and newAbout put it. Site only: the server needs no switch.
+   * State champions as a page of its own at /champions: the site's page header, the reigning champion with their photograph, the
+   * other champions in pictures, then an honor board of plaques with a State and Scholastic switch and a name search; no governance
+   * side menu and no About tabs, and /about/champions leads to it. Off, the honor roll is where aboutChampions and newAbout put it.
+   * Site only: the server needs no switch.
    */
   championsPage: false,
 
