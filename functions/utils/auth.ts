@@ -177,7 +177,7 @@ export async function requireAuthedMember(
       member = await upsertMemberFromAuth(env.DB, userResult, env)
     } catch (err) {
       // New sign-ups paused on Admin (sitePauses): a first sign-in gets no record, and is told so.
-      if (err instanceof SignupsPausedError) return signupsPausedResponse()
+      if (err instanceof SignupsPausedError) return signupsPausedResponse(env.DB)
       throw err
     }
   }

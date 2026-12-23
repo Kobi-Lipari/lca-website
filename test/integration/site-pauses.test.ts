@@ -14,7 +14,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, type PauseSetting } from '../../domain/settings/siteSettings'
-import { onRequestGet as settingsGet, onRequestPatch as settingsPatch, PAUSE_NEEDS_REASON_WORDS, SITE_SETTING_ACTION } from '../../functions/api/admin/site-settings'
+import { onRequestGet as settingsGet, onRequestPatch as settingsPatch, onRequestPut as settingsPut, PAUSE_NEEDS_REASON_WORDS, SITE_SETTING_ACTION } from '../../functions/api/admin/site-settings'
 import { onRequestPost as reportPost } from '../../functions/api/clubs/reports'
 import { onRequestPost as contactPost } from '../../functions/api/contact'
 import { onRequestPost as donationPost } from '../../functions/api/donations/checkout'
@@ -29,7 +29,7 @@ import { onRequestPost as scanPost } from '../../functions/api/scan/index'
 import { onRequestPost as scanJobPost } from '../../functions/api/scan/jobs/index'
 import { onRequestPost as supportPost } from '../../functions/api/support'
 import { loadControls } from '../../functions/utils/admin/controlRoom'
-import { pausedNow, pauseRefusal } from '../../functions/utils/pauses'
+import { pausedNow, pauseRefusal, readPauseWords } from '../../functions/utils/pauses'
 import { clearSiteSettingsCache, settingKey } from '../../functions/utils/siteSettingsRead'
 import { seedAdmin, seedMember, seedRegistration, seedTournament } from './factories'
 import { invoke, resetHarness, stripeSessions } from './harness'
@@ -274,6 +274,54 @@ describe('while a part is paused', () => {
     flags.pauses = false
     clearSiteSettingsCache()
     expect(await read()).not.toHaveProperty('signupsPaused')
+  })
+
+  it('an admin\'s own words replace the standard ones in the refusal, on the sign-up pages and in the control room, and clearing them brings the standard words back', async () => {
+    const admin = await seedAdmin()
+    const save = (as: string | undefined, name: string, value: string, aal: Level = 'aal2') => invoke(settingsPut, { method: 'PUT', as, aal, body: { name, value } })
+    const OWN = 'Card payments are back at 6 PM tonight.'
+
+    // Every refusal first: nothing is saved or logged for any of them.
+    expect((await save(undefined, 'pauseWords.paymentsPaused', OWN)).status).toBe(401)
+    expect((await save(await seedMember(), 'pauseWords.paymentsPaused', OWN)).status).toBe(403)
+    expect((await save(await seedMember({ role: 'lca_observer' }), 'pauseWords.paymentsPaused', OWN)).status).toBe(403)
+    expect((await save(admin, 'pauseWords.paymentsPaused', OWN, 'aal1')).status).toBe(403)
+    expect((await save(admin, 'pauseWords.notAPause', OWN)).status).toBe(400)
+    expect((await save(admin, 'pauseWords.emailPaused', OWN)).status).toBe(400)
+    expect((await save(admin, 'pauseWords.paymentsPaused', 'Back <b>soon</b>')).status).toBe(400)
+    expect((await save(admin, 'pauseWords.paymentsPaused', 'x'.repeat(241))).status).toBe(400)
+    expect(await logRows()).toEqual([])
+    expect((await readPauseWords(env.DB)).paymentsPaused).toBe('')
+
+    expect((await save(admin, 'pauseWords.paymentsPaused', `  ${OWN}  `)).status).toBe(200)
+    expect((await save(admin, 'pauseWords.signupsPaused', 'New accounts open again on Monday.')).status).toBe(200)
+    await storePause('paymentsPaused')
+    await storePause('signupsPaused')
+    const answer = await invoke(donationPost, { method: 'POST', body: { amount: 25 } })
+    expect(answer.status).toBe(503)
+    expect(await answer.json()).toEqual({ error: OWN, paused: 'paymentsPaused' })
+    expect((await (await invoke(mePost, { method: 'POST', as: 'fresh-words-1' })).json<{ error: string }>()).error).toBe('New accounts open again on Monday.')
+    expect((await (await invoke(publicSettingsGet)).json<{ signupsPaused?: string }>()).signupsPaused).toBe('New accounts open again on Monday.')
+    const listed = (await loadControls(env.DB)).pauses
+    expect(listed.find((p) => p.name === 'paymentsPaused')).toMatchObject({ visitorWords: OWN, ownWords: true })
+    expect(listed.find((p) => p.name === 'scanPaused')).toMatchObject({ visitorWords: PAUSE_VISITOR_WORDS.scanPaused, ownWords: false })
+
+    // Saving the same words again writes no second line; clearing them is logged and brings the standard words back.
+    await save(admin, 'pauseWords.paymentsPaused', OWN)
+    expect((await save(admin, 'pauseWords.paymentsPaused', '')).status).toBe(200)
+    expect((await (await invoke(donationPost, { method: 'POST', body: { amount: 25 } })).json<{ error: string }>()).error).toBe(PAUSE_VISITOR_WORDS.paymentsPaused)
+    const log = (await logRows()).map((r) => ({ by: r.actor_id, ...JSON.parse(r.detail) }))
+    expect(log.filter((l) => l.setting === 'pauseWords.paymentsPaused')).toEqual([
+      { by: admin, setting: 'pauseWords.paymentsPaused', from: 'the standard words', to: OWN, events: [], reason: null },
+      { by: admin, setting: 'pauseWords.paymentsPaused', from: OWN, to: 'the standard words', events: [], reason: null },
+    ])
+  })
+
+  it('while the switch is off no words can be saved for a pause', async () => {
+    flags.pauses = false
+    const answer = await invoke(settingsPut, { method: 'PUT', as: await seedAdmin(), body: { name: 'pauseWords.paymentsPaused', value: 'Made-up words' } })
+    expect(answer.status).toBe(409)
+    expect(await count('site_settings')).toBe(0)
   })
 
   it('a pause is not applied when the settings cannot be read', async () => {

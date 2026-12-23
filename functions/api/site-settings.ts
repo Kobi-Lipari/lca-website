@@ -9,7 +9,8 @@
 // Answers 404 while SITE_SETTINGS_ON is unset.
 import type { Env } from '../types'
 import type { PublicSiteSettingsResponse } from '../../domain/contracts/siteSettings'
-import { PAUSE_VISITOR_WORDS, switchOn } from '../../domain/settings/siteSettings'
+import { switchOn } from '../../domain/settings/siteSettings'
+import { visitorWords } from '../utils/pauses'
 import { PAUSES_ON } from '../utils/admin/controlRoomSwitch'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { readNextMeeting } from '../utils/nextMeeting'
@@ -47,7 +48,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }
   }
   // New sign-ups paused on Admin (sitePauses): the words for the sign-up pages, only while paused.
-  if (PAUSES_ON && switchOn('signupsPaused', true, settings.stored.signupsPaused)) answer.signupsPaused = PAUSE_VISITOR_WORDS.signupsPaused
+  if (PAUSES_ON && switchOn('signupsPaused', true, settings.stored.signupsPaused)) answer.signupsPaused = await visitorWords(context.env.DB, 'signupsPaused')
   if (SPONSORS_ON) {
     // Only while at least one sponsor is active today; with none the answer is exactly what it was.
     try {

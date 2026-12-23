@@ -90,6 +90,8 @@ export const controlPauseSchema = z.strictObject({
   help: z.string().min(1),
   /** What a visitor is told while it is paused; null where no visitor meets it (email). */
   visitorWords: z.string().min(1).nullable(),
+  /** Whether those words are the admin's own, in place of the standard ones. */
+  ownWords: z.boolean(),
   paused: z.boolean(),
   /** When it was last changed, as the database stores a time (UTC); null when nobody has changed it. */
   changedAt: storedTimestampSchema.nullable(),

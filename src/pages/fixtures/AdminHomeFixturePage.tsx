@@ -96,8 +96,8 @@ const HEALTH: ControlRoomResponse = {
       { id: 'fx-a3', name: 'Fixture Watcher', role: 'Observer (looks only)', canChange: false, secondStep: null },
     ],
     pauses: [
-      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later.', visitorWords: null, paused: true, changedAt: daysAgo(1, 22) },
-      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started for a membership, an entry or a donation.', visitorWords: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.', paused: false, changedAt: null },
+      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later.', visitorWords: null, ownWords: false, paused: true, changedAt: daysAgo(1, 22) },
+      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started for a membership, an entry or a donation.', visitorWords: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.', ownWords: false, paused: false, changedAt: null },
     ],
   },
 }

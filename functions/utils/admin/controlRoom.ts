@@ -13,6 +13,7 @@ import type { AdminHolderShape, ControlRoomControls, ControlRoomHealth, ControlR
 import { RECONCILE_WINDOW_DAYS } from '../payments/reconcileTournament'
 import { settingOn } from '../siteSettings'
 import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
+import { readPauseWords } from '../pauses'
 import { emailPaused, readSiteSettings } from '../siteSettingsRead'
 import { PAUSES_ON } from './controlRoomSwitch'
 import { loadAutomationHealth } from './health'
@@ -392,6 +393,7 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
  */
 export async function loadControls(db: D1Database, holders: AdminHolderShape[] | null = null): Promise<ControlRoomControls> {
   const settings = await readSiteSettings(db)
+  const own = PAUSES_ON ? await readPauseWords(db) : null
   const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
   return {
     holders,
@@ -399,7 +401,8 @@ export async function loadControls(db: D1Database, holders: AdminHolderShape[] |
       name,
       label: SETTING_WORDS[name].label,
       help: SETTING_WORDS[name].help,
-      visitorWords: name === 'emailPaused' ? null : PAUSE_VISITOR_WORDS[name],
+      visitorWords: name === 'emailPaused' ? null : own?.[name] || PAUSE_VISITOR_WORDS[name],
+      ownWords: name !== 'emailPaused' && !!own?.[name],
       paused: switchOn(name, true, settings.stored[name]),
       changedAt: wholeStored(settings.changed[name]?.at),
     })),

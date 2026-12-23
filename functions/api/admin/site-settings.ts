@@ -19,8 +19,12 @@
 import type { Env } from '../../types'
 import {
   SETTING_NAMES,
+  PAUSE_SETTINGS,
+  PAUSE_WORDS_PREFIX,
   SETTING_WORDS,
+  cleanPauseWords,
   isPause,
+  pauseWordsKey,
   isPerEvent,
   switchOn,
   validValue,
@@ -36,6 +40,7 @@ import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../uti
 import { GOVERNANCE_TIDY_ON, SITE_SETTINGS_ON } from '../../utils/siteSettingsSwitch'
 import { readNextMeeting } from '../../utils/nextMeeting'
 import { readPageNotes } from '../../utils/pageNotes'
+import { readPauseWords } from '../../utils/pauses'
 import { PAGE_NOTE_NAMES, PAGE_NOTE_WORDS, cleanPageNote, isPageNoteName, pageNoteKey, pageNoteWords } from '../../../domain/settings/pageNotes'
 import {
   buildSwitch,
@@ -262,6 +267,39 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
 
   const body = await parseBody(context.request, adminPageNoteRequestSchema)
   if (body instanceof Response) return body
+  // A pause's own words for visitors (sitePauses): "pauseWords.<pause>", saved and logged the same way.
+  if (body.name.startsWith(PAUSE_WORDS_PREFIX)) {
+    const pause = PAUSE_SETTINGS.find((p) => p === body.name.slice(PAUSE_WORDS_PREFIX.length))
+    if (!pause) return errorResponse('That pause does not exist.', 400)
+    if (!PAUSES_ON) return errorResponse('Not on this site yet: it needs a site update first.', 409)
+    const words = cleanPauseWords(body.value)
+    if (words.value === null) return errorResponse(words.error, 400)
+    const before = (await readPauseWords(env.DB))[pause]
+    if (before !== words.value) {
+      const db = env.DB
+      await db.batch([
+        words.value
+          ? db
+              .prepare(
+                `INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, datetime('now'))
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+              )
+              .bind(pauseWordsKey(pause), words.value, authed.member.id)
+          : db.prepare('DELETE FROM site_settings WHERE key = ?').bind(pauseWordsKey(pause)),
+        db
+          .prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, detail) VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(
+            auditId(),
+            authed.member.id,
+            authed.member.email,
+            SITE_SETTING_ACTION,
+            `${SETTING_WORDS[pause].label}: words for visitors`,
+            JSON.stringify({ setting: `${PAUSE_WORDS_PREFIX}${pause}`, from: before || 'the standard words', to: words.value || 'the standard words', events: [], reason: null }),
+          ),
+      ])
+    }
+    return jsonResponse(await sitePage(env, await readSiteSettings(env.DB)), 200, { 'Cache-Control': 'no-store' })
+  }
   if (!isPageNoteName(body.name)) return errorResponse('That note does not exist.', 400)
   const name = body.name
 

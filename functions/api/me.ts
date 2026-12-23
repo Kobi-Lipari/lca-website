@@ -39,7 +39,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     try {
       member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
     } catch (err) {
-      if (err instanceof SignupsPausedError) return signupsPausedResponse()
+      if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
       throw err
     }
   }
@@ -110,7 +110,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
   } catch (err) {
     // New sign-ups paused on Admin (sitePauses): a first sign-in gets no record, and is told so.
-    if (err instanceof SignupsPausedError) return signupsPausedResponse()
+    if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
     throw err
   }
   return jsonResponse({ member }, 201)
@@ -156,7 +156,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     try {
       made = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
     } catch (err) {
-      if (err instanceof SignupsPausedError) return signupsPausedResponse()
+      if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
       throw err
     }
   }

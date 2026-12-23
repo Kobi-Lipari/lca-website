@@ -54,6 +54,31 @@ export const PAUSE_VISITOR_WORDS: Record<PauseSetting, string> = {
   signupsPaused: 'New accounts are paused for a short while. If you already have an account you can still sign in. Please try again later.',
 }
 
+/**
+ * A pause's own words for visitors, written on Admin in place of the standard ones above. Each is one row of
+ * site_settings under "setting.pauseWords.<name>", its value the plain text; with no row the standard words are used.
+ */
+export const pauseWordsKey = (name: PauseSetting): string => `setting.pauseWords.${name}`
+
+/** The name a save of a pause's words is sent under: "pauseWords.paymentsPaused". */
+export const PAUSE_WORDS_PREFIX = 'pauseWords.'
+
+/** The most characters a pause's own words may have. */
+export const PAUSE_WORDS_LIMIT = 240
+
+// eslint-disable-next-line no-control-regex
+const NOT_PLAIN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
+
+/** A pause's own words cleaned: the text to keep (empty goes back to the standard words), or the message to show. */
+export function cleanPauseWords(raw: unknown): { value: string; error: null } | { value: null; error: string } {
+  if (typeof raw !== 'string') return { value: null, error: 'The message must be text.' }
+  const text = raw.replace(/\s+/g, ' ').trim()
+  if (NOT_PLAIN.test(text)) return { value: null, error: 'The message must be plain text.' }
+  if (/[<>]/.test(text)) return { value: null, error: 'The message must be plain text, with no < or >.' }
+  if (text.length > PAUSE_WORDS_LIMIT) return { value: null, error: `The message must be ${PAUSE_WORDS_LIMIT} characters or fewer.` }
+  return { value: text, error: null }
+}
+
 export type SwitchValue = 'on' | 'off'
 export type PerEventValue = 'off' | 'all' | 'chosen'
 export type SettingValue = SwitchValue | PerEventValue

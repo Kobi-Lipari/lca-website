@@ -53,8 +53,8 @@ const DATA = controlRoomResponseSchema.parse({
       { id: 'm3', name: 'Made Up Watcher', role: 'Observer (looks only)', canChange: false, secondStep: null },
     ],
     pauses: [
-      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out.', visitorWords: null, paused: true, changedAt: '2026-12-19 22:15:00' },
-      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started.', visitorWords: 'Online payment is paused for a short while.', paused: false, changedAt: null },
+      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out.', visitorWords: null, ownWords: false, paused: true, changedAt: '2026-12-19 22:15:00' },
+      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started.', visitorWords: 'Online payment is paused for a short while.', ownWords: false, paused: false, changedAt: null },
     ],
   },
 }) as ControlRoomResponse
@@ -278,6 +278,32 @@ describe('the Pauses card', () => {
     await press(within(dialog()).getByRole('button', { name: 'Turn it back on' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'PATCH', body: { name: 'emailPaused', value: 'off' } }])
+  })
+
+  it('the message for visitors is shown, and an admin can change it after a confirm step; Cancel saves nothing', async () => {
+    draw()
+    await openControls()
+    expect(document.getElementById('control-paymentsPaused')!.textContent).toContain('Visitors are told: “Online payment is paused for a short while.”')
+    await press(screen.getByRole('button', { name: 'Change the message: online payments' }))
+    expect(within(dialog()).getByRole('heading', { name: 'What visitors are told: online payments' })).toBeTruthy()
+    fireEvent.change(within(dialog()).getByLabelText(/^Your words/), { target: { value: '  Card payments are back at 6 PM.  ' } })
+    await press(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(calls).toEqual([])
+    await press(screen.getByRole('button', { name: 'Change the message: online payments' }))
+    fireEvent.change(within(dialog()).getByLabelText(/^Your words/), { target: { value: '  Card payments are back at 6 PM.  ' } })
+    await press(within(dialog()).getByRole('button', { name: 'Save the message' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'PUT', body: { name: 'pauseWords.paymentsPaused', value: 'Card payments are back at 6 PM.' } }])
+  })
+
+  it('nobody who cannot change a pause can change its message, and the pause of email has none', async () => {
+    draw(DATA, false)
+    await openControls()
+    expect(screen.queryByRole('button', { name: /Change the message/ })).toBeNull()
+    cleanup()
+    draw()
+    await openControls()
+    expect(screen.queryByRole('button', { name: /Change the message: all newsletter/ })).toBeNull()
   })
 
   it('a refusal from the server is shown in its own words and the step stays open', async () => {
