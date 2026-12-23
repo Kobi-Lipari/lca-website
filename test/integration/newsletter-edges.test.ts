@@ -46,7 +46,7 @@ import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, noLongerReceives } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -91,7 +91,7 @@ const count = async (sql: string) => (await env.DB.prepare(sql).first<{ n: numbe
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   quickPauses()

@@ -26,7 +26,7 @@ import { LINK_KEY_MISSING, SES_TEST_ADMINS_ONLY, TEST_TO_OWN_ADDRESS } from '../
 import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -81,7 +81,7 @@ async function holder(role = 'member', email = address('holder')): Promise<{ id:
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   turned.mediaManager = null
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts']) {

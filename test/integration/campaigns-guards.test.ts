@@ -30,7 +30,6 @@ import {
   processCampaign,
   SAME_GROUP_EMAIL_SENDING_WORDS,
   SAME_GROUP_EMAIL_WORDS,
-  STOP_NEEDS_RULES_WORDS,
   STOPPED_WORDS,
   stopGroupCampaign,
   sweepPendingCampaigns,
@@ -42,7 +41,7 @@ import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from
 import { bindings } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -80,7 +79,7 @@ const stop = (as: string, id: string, aal?: 'aal1' | 'aal2') => invoke(stopPost,
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   quickPauses()
@@ -233,20 +232,6 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log`).first<{ n: number }>())!.n).toBe(0)
   })
 
-  it('answers 409 in words while the mail engine\'s rules are off, and changes nothing', async () => {
-    flags.listsOn = false
-    flags.sender = 'resend'
-    const admin = await seedAdmin()
-    const id = await stageCampaign({ recipients: addressesFor('rules-off', 2).map((email) => ({ email })) })
-    const res = await stop(admin, id)
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: STOP_NEEDS_RULES_WORDS })
-    expect(STOP_NEEDS_RULES_WORDS).toBe('Group email cannot be stopped on this site while the new mail rules are off.')
-    expect(await campaignOf(id)).toMatchObject({ status: 'sending', failed_count: 0 })
-    expect((await rowsOf(id)).map((r) => r.status)).toEqual(['pending', 'pending'])
-    expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log`).first<{ n: number }>())!.n).toBe(0)
-  })
-
   it('a stop while a row is with the service: that row is recorded by its run, and the rows after it are never sent', async () => {
     const rows = addressesFor('stop-midway', 4)
     const id = await stageCampaign({ recipients: rows.map((email) => ({ email })) })
@@ -254,7 +239,7 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     let calls = 0
     let stopped: unknown = null
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'api.resend.com' && ++calls === 1) {
+      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'email.us-east-1.amazonaws.com' && ++calls === 1) {
         stopped = await stopGroupCampaign(env.DB, id)
       }
       return underneath(input, init)
@@ -280,7 +265,7 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     const underneath = globalThis.fetch
     let calls = 0
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'api.resend.com' && ++calls === 1) {
+      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'email.us-east-1.amazonaws.com' && ++calls === 1) {
         await stopGroupCampaign(env.DB, id)
       }
       return underneath(input, init)

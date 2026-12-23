@@ -54,7 +54,7 @@ import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness, type InvokeOptions } from './harness'
 import { noLongerReceives } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -181,7 +181,7 @@ beforeEach(async () => {
   resetHarness()
   flags.pageOn = true
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   turned.president = null

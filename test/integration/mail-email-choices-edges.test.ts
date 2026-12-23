@@ -41,7 +41,7 @@ import { seedMailContact, seedMember } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, message } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -100,7 +100,7 @@ async function seedClubList(): Promise<void> {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['mail_list_choices', 'mail_contacts', 'mail_do_not_send']) await env.DB.prepare(`DELETE FROM ${table}`).run()

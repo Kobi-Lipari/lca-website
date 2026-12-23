@@ -105,6 +105,7 @@ export interface Ran { sql: string; binds: number }
 export function countingDb(opts: { refuse?: string; afterAll?: (sql: string) => Promise<void>; log?: string[] } = {}) {
   const ran: Ran[] = []
   const real = new WeakMap<object, D1PreparedStatement>()
+  const words = new WeakMap<object, string>()
   const wrap = (statement: D1PreparedStatement, sql: string, binds: number): D1PreparedStatement => {
     const run = <T>(work: () => Promise<T>): Promise<T> => {
       ran.push({ sql, binds })
@@ -124,12 +125,15 @@ export function countingDb(opts: { refuse?: string; afterAll?: (sql: string) => 
       raw: (options?: { columnNames?: boolean }) => run(() => statement.raw(options as { columnNames: true })),
     }
     real.set(wrapped, statement)
+    words.set(wrapped, sql)
     return wrapped as unknown as D1PreparedStatement
   }
   const db = {
     prepare: (sql: string) => wrap(env.DB.prepare(sql), sql, 0),
     batch: (statements: D1PreparedStatement[]) => {
       ran.push({ sql: 'batch', binds: statements.length })
+      // The log keeps the order statements run in, those of a batch among them.
+      opts.log?.push(...statements.map((s) => words.get(s) ?? ''))
       return env.DB.batch(statements.map((s) => real.get(s) ?? s))
     },
     exec: (sql: string) => env.DB.exec(sql),
@@ -150,7 +154,7 @@ export function recordHosts(): { hosts: string[]; stop: () => void } {
 }
 
 /** The mail service's host, as the harness catches it. */
-export const MAIL_HOST = 'api.resend.com'
+export const MAIL_HOST = 'email.us-east-1.amazonaws.com'
 
 /** One outside call the code made, in order: its host, and whether throttleMail answered it with a 429. */
 export interface OutsideCall { host: string; throttled: boolean }

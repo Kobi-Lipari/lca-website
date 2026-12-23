@@ -24,7 +24,7 @@ import { seedAdmin, seedClub, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -107,7 +107,7 @@ beforeEach(async () => {
   resetHarness()
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   await env.DB.batch([
     env.DB.prepare('DELETE FROM board_seat_assignments'),
     env.DB.prepare('DELETE FROM club_check_marks'),
@@ -285,23 +285,6 @@ describe('the mark: claimed before the send, given back only when another try is
     expect(mailTo(one.email)).toHaveLength(0)
     expect(mailTo(two.email)).toHaveLength(1)
     expect(await markCount()).toBe(2)
-  })
-
-  it('under today\'s rule, the engine\'s rules off: a send worth another try, a 500, gives the mark back and the next call sends', async () => {
-    flags.listsOn = false
-    flags.sender = 'resend'
-    const who = await holder()
-    emailBehavior.succeed = false
-    emailBehavior.status = 500
-    emailBehavior.failFor = [who.email]
-    const first = await runMonthlyCheck(keyed(), DEC_7_8AM, false, FAST)
-    expect(first).toMatchObject({ sent: 0, notSent: 1 })
-    expect(await markCount()).toBe(0)
-    emailBehavior.succeed = true
-    const second = await runMonthlyCheck(keyed(), new Date('2026-12-07T14:05:00Z'), false, FAST)
-    expect(second).toMatchObject({ sent: 1 })
-    expect(mailTo(who.email)).toHaveLength(1)
-    expect(await markCount()).toBe(1)
   })
 
   it('under the engine\'s rules: a send worth another try, a 503, gives the mark back and ends the run, and the next call sends', async () => {

@@ -16,7 +16,7 @@ import { onRequestPost } from '../../../functions/api/mail/ses-events'
 import { expectContract, invoke, resetHarness, snsBehavior } from '../harness'
 import { makeSigner, sesBounce, sesOther, snsRequest, type SnsSigner } from '../helpers/sns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
@@ -49,7 +49,7 @@ beforeAll(async () => {
 beforeEach(() => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   snsBehavior.certificate = signer.pem

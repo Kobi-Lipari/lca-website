@@ -40,7 +40,7 @@ import { seedAdmin, seedClub, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -124,7 +124,7 @@ beforeEach(async () => {
   resetHarness()
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   await env.DB.batch([
     env.DB.prepare('DELETE FROM board_seat_assignments'),
     env.DB.prepare('DELETE FROM club_check_marks'),
@@ -200,15 +200,6 @@ describe('(a) the email names the clubs the seats keep, as My region shows a hol
 })
 
 describe('(b) the do-not-send gate is read once for a run', () => {
-  it('with the engine\'s rules off no mail table is read, and an address on the list is mailed as today', async () => {
-    const one = await holder('Player One')
-    await env.DB.prepare(`INSERT INTO mail_do_not_send (address, reason, detail) VALUES (?, 'bounce', 'General')`).bind(one.email).run()
-    const { db, ran } = countingDb()
-    const answer = await runMonthlyCheck(keyed(db), DEC_7_8AM, false, FAST)
-    expect(answer.sent).toBe(1)
-    expect(ran.filter((r) => /\bmail_/.test(r.sql))).toEqual([])
-  })
-
   it('with the rules on, ten people are checked in one read, an address on the list gets none, and its mark is kept', async () => {
     flags.listsOn = true
     const people = []
@@ -242,33 +233,11 @@ describe('(b) the do-not-send gate is read once for a run', () => {
 })
 
 describe('(c) the middle of a run, and the Central day', () => {
-  it('under today\'s rule, the engine\'s rules off: a send worth another try, a 500, ends the run, gives its mark back, leaves the rest unclaimed, and the next run sends all three', async () => {
-    flags.listsOn = false
-    flags.sender = 'resend'
-    const first = await holder('Player A')
-    const second = await holder('Player B')
-    const third = await holder('Player C')
-    emailBehavior.succeed = false
-    emailBehavior.status = 500
-    emailBehavior.failFor = [first.email]
-    const run = await runMonthlyCheck(keyed(), DEC_7_8AM, false, FAST)
-    expect(run).toMatchObject({ people: 3, sent: 0, notSent: 1, notReached: 2 })
-    expect(await markRows()).toEqual([])
-    expect(emailOutbox).toHaveLength(0)
-    const row = await env.DB.prepare('SELECT outcome, detail FROM automation_runs WHERE job = ?').bind('club_monthly_check').first<{ outcome: string; detail: string }>()
-    expect(row).toEqual({ outcome: 'failed', detail: 'December 2026: 0 sent, 1 not sent, 2 left for the next run' })
-    emailBehavior.succeed = true
-    expect((await runMonthlyCheck(keyed(), new Date('2026-12-07T14:05:00Z'), false, FAST)).sent).toBe(3)
-    for (const who of [first, second, third]) expect(mailTo(who.email), who.email).toHaveLength(1)
-    expect(await markRows()).toHaveLength(3)
-  })
-
-  it('under today\'s rule, the engine\'s rules off: a press that meets a send worth another try, a 500, ends there, counts the rest as not reached, and touches no mark', async () => {
-    flags.listsOn = false
-    flags.sender = 'resend'
+  it('a press that meets a send worth another try, a 503, ends there, counts the rest as not reached, and touches no mark', async () => {
+    flags.listsOn = true
     const people = [await holder('Player A'), await holder('Player B'), await holder('Player C')]
     emailBehavior.succeed = false
-    emailBehavior.status = 500
+    emailBehavior.status = 503
     emailBehavior.failFor = [people[0].email]
     const { db, ran } = countingDb()
     const answer = await runMonthlyCheck(keyed(db), DEC_3, true, FAST)

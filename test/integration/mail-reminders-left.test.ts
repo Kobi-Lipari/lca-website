@@ -48,7 +48,7 @@ import { seedMember, seedTournament } from './factories'
 import { emailBehavior, emailOutbox, resetHarness, uscfBehavior } from './harness'
 import { bell, countingDb, dayFromToday, holdClock, mailTo, nextSeq, noWaits, paidEntrants, rated, recordHosts, reminderRow, runDaily, throttleMail } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -120,7 +120,7 @@ const stamped = () =>
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   waits = noWaits()
@@ -254,7 +254,7 @@ describe('(c) the free plan\'s 45 outside calls and 50 queries', () => {
     expect(throttle.calls.filter((c) => c.host === RATINGS_HOST)).toHaveLength(15)
     expect(throttle.calls).toHaveLength(45)
     // The rows' sends came before the lookups.
-    expect(throttle.calls.map((c) => c.host).lastIndexOf('api.resend.com')).toBeLessThan(throttle.calls.map((c) => c.host).indexOf(RATINGS_HOST))
+    expect(throttle.calls.map((c) => c.host).lastIndexOf('email.us-east-1.amazonaws.com')).toBeLessThan(throttle.calls.map((c) => c.host).indexOf(RATINGS_HOST))
     // 3 for the bookkeeping phases; the attendee phase's find, its one gate for 30 addresses and its 25 claims; the
     // finds of the second attendee phase and the week-before phase, which read their rows once the budget is spent, so
     // as to count what they leave; none for the registration-open phase, which waits for the next day; no query for a
@@ -483,7 +483,7 @@ describe('(h) the edges of the second try', () => {
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(3)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(3)
     expect(asked).toEqual([1000, 2000])
     expect(await attendeeRows(tournamentId)).toBe(3)
     expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 3 }, { kind: 'reminder', tries: 0 }, { kind: 'reminder', tries: 0 }])
@@ -502,7 +502,7 @@ describe('(h) the edges of the second try', () => {
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(4)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(4)
     expect(asked).toEqual([])
     expect(await attendeeRows(tournamentId)).toBe(4)
     expect(emailOutbox).toEqual([])
@@ -516,7 +516,7 @@ describe('(h) the edges of the second try', () => {
     const underneath = globalThis.fetch
     let mailCalls = 0
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'api.resend.com') {
+      if (new URL(input instanceof Request ? input.url : String(input)).hostname === 'email.us-east-1.amazonaws.com') {
         mailCalls++
         if (mailCalls === 1) return Response.json({ message: 'harness: too many requests' }, { status: 429 })
         if (mailCalls === 2) return Response.json({ message: 'harness: refused' }, { status: 422 })

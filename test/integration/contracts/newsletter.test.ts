@@ -29,7 +29,7 @@ import type { Env } from '../../../functions/types'
 import { seedAdmin, seedMember } from '../factories'
 import { expectContract, flushWaitUntil, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
@@ -60,7 +60,7 @@ const key = () => (env as unknown as Env).MAIL_LINK_SECRET as string
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {

@@ -72,7 +72,7 @@ import {
   runDaily,
 } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: false, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -102,7 +102,7 @@ const attendeeSent = (tournamentId: string, memberId: string) =>
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   // Each case starts with no reminder due anywhere and nothing in the mail tables but the two lists of 0060.
@@ -196,7 +196,7 @@ describe('(b) with the rules on, an address on the do-not-send list', () => {
     }
     expect(emailOutbox.map((e) => e.to)).toEqual(['here@example.org'])
     // One call to the mail service, for the entrant who got the email: none was made for the refused one.
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(1)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(1)
   })
 
   it('gets no registration-open notice, and its row is marked so the morning run does not try it either', async () => {
@@ -463,7 +463,7 @@ describe('(g) the daily run on the free plan\'s budget', () => {
     // The reminders went first, and the rating lookups took the 20 calls left of 45.
     const lookups = hosts.hosts.filter((h) => h === 'ratings-api.uschess.org')
     expect(lookups).toHaveLength(20)
-    expect(hosts.hosts.lastIndexOf('api.resend.com')).toBeLessThan(hosts.hosts.indexOf('ratings-api.uschess.org'))
+    expect(hosts.hosts.lastIndexOf('email.us-east-1.amazonaws.com')).toBeLessThan(hosts.hosts.indexOf('ratings-api.uschess.org'))
     expect(fetchCount).toBe(45)
     expect(fetchCount).toBeLessThan(50)
     // One gate query for the 60 rows, 25 claims, and every query of the run under 50: 3 for the bookkeeping phases,
@@ -623,7 +623,7 @@ describe('(k) with the rules off, the daily run as today', () => {
     expect(mailTo('today@example.org')).toHaveLength(3)
     const lastLookup = hosts.hosts.lastIndexOf('ratings-api.uschess.org')
     expect(lastLookup).toBeGreaterThan(-1)
-    expect(lastLookup).toBeLessThan(hosts.hosts.indexOf('api.resend.com'))
+    expect(lastLookup).toBeLessThan(hosts.hosts.indexOf('email.us-east-1.amazonaws.com'))
     expect(ran.filter((r) => /\bmail_|AND sent_registration_open = 0|AND sent_week_before = 0/.test(r.sql))).toEqual([])
   })
 

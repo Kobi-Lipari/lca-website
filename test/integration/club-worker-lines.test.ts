@@ -33,7 +33,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, resetHarness, uscfBehavior } from './harness'
 import { MAIL_HOST, bindings, countingDb, noWaits, paidEntrants, rated, recordHosts, throttleMail } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses', plan: 'paid' as 'free' | 'paid' }))
+const flags = vi.hoisted(() => ({ keepersOn: true, listsOn: false, sender: 'ses', plan: 'paid' as 'free' | 'paid' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -191,7 +191,7 @@ beforeEach(async () => {
   resetHarness()
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'paid'
   later.due = false
   later.order.length = 0
@@ -342,9 +342,9 @@ describe('the monthly check in the five-minute run', () => {
   it('a press while the check is due gives its marks back when the mail service asks it to wait, so the timed runs send', async () => {
     const one = await holder()
     const two = await holder()
-    // Today's rule, the engine's rules off: a 500 is worth another try, so the press ends at its first send.
+    // A 503 is worth another try, so the press ends at its first send.
     emailBehavior.succeed = false
-    emailBehavior.status = 500
+    emailBehavior.status = 503
     const pressed = await runMonthlyCheck(keyed(), new Date(FIRST_MONDAY_805AM), true, { pauseMs: 0 })
     expect(pressed).toMatchObject({ sent: 0, notSent: 1, notReached: 1 })
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM club_check_marks').first<{ n: number }>())!.n).toBe(0)

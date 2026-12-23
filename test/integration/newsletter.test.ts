@@ -69,7 +69,7 @@ import { emailOutbox, fetchCount, invoke, resetHarness } from './harness'
 import { bindings, countingDb, noLongerReceives } from './mailRuns'
 import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -143,7 +143,7 @@ const sortedEmails = async (campaignId: string) => (await rowsOf(campaignId)).ma
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {

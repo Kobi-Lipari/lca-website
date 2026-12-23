@@ -536,8 +536,12 @@ describe('the LCA admins\' addresses', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     expect((await save(director.id, id, { isVisible: true })).status).toBe(200)
     const handed = fetchSpy.mock.calls
-      .filter(([input]) => (input instanceof Request ? input.url : String(input)).startsWith('https://api.resend.com/'))
-      .map(([, init]) => JSON.parse(String(init?.body)) as { to: unknown; subject: string; html: string; text?: string })
+      .filter(([input]) => (input instanceof Request ? input.url : String(input)).startsWith('https://email.us-east-1.amazonaws.com/'))
+      .map(([, init]) => JSON.parse(String(init?.body)) as {
+        Destination: { ToAddresses: string[] }
+        Content: { Simple: { Subject: { Data: string }; Body: { Html: { Data: string }; Text?: { Data: string } } } }
+      })
+      .map(({ Destination, Content }) => ({ to: Destination.ToAddresses as unknown, subject: Content.Simple.Subject.Data, html: Content.Simple.Body.Html.Data, text: Content.Simple.Body.Text?.Data }))
     const everyAdmin = await expectedRecipients()
     expect(handed).toHaveLength(everyAdmin.length)
     for (const message of handed) {

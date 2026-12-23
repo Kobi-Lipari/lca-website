@@ -37,7 +37,7 @@ import { emailBehavior, emailOutbox, resetHarness } from './harness'
 import { bindings, countingDb, holdClock } from './mailRuns'
 import { campaignOf, nextCampaignSeq, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'paid', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'paid', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -63,30 +63,32 @@ const mailedTo = (prefix: string) => emailOutbox.map((e) => e.to).filter((to) =>
 const EXPIRED = "datetime('now', '-20 minutes')"
 const MINUTE = 60_000
 
-/** The address a request to Resend or to Amazon SES is for, or null for any other request. */
-async function resendTo(input: RequestInfo | URL, init?: RequestInit): Promise<string | null> {
+/** The address a request to Amazon SES is for, or null for any other request. */
+async function sentTo(input: RequestInfo | URL, init?: RequestInit): Promise<string | null> {
   const host = new URL(input instanceof Request ? input.url : String(input)).hostname
-  if (host !== 'api.resend.com' && host !== 'email.us-east-1.amazonaws.com') return null
+  if (host !== 'email.us-east-1.amazonaws.com') return null
   const raw = input instanceof Request ? await input.clone().text() : init?.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : String(init?.body ?? '{}')
-  const body = JSON.parse(raw) as { to?: string | string[]; Destination?: { ToAddresses?: string[] } }
-  const to = body.Destination?.ToAddresses ?? body.to
-  return Array.isArray(to) ? (to[0] ?? null) : (to ?? null)
+  const body = JSON.parse(raw) as { Destination?: { ToAddresses?: string[] } }
+  return body.Destination?.ToAddresses?.[0] ?? null
 }
 
 /** Lets a case play another run's work during one send, by the address it is for; restored after every case. */
 let underneath: typeof fetch
-function duringSend(hook: (to: string) => Promise<void>): void {
+function duringSend(hook: (to: string) => Promise<void>, when: 'before' | 'after' = 'before'): void {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const to = await resendTo(input, init)
-    if (to) await hook(to)
-    return underneath(input, init)
+    const to = await sentTo(input, init)
+    if (to && when === 'before') await hook(to)
+    const response = await underneath(input, init)
+    // 'after': the service has the message and the answer is slow, so a clock moved here leaves the signature in time.
+    if (to && when === 'after') await hook(to)
+    return response
   }) as typeof fetch
 }
 
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'paid'
   flags.complaintStops = true
   quickPauses()
@@ -179,7 +181,7 @@ describe('(ii) a run ends itself before its claim can run out', () => {
         slowed = true
         vi.setSystemTime(Date.now() + 10 * MINUTE)
       }
-    })
+    }, 'after')
     expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 1, sent: 1, failed: 0 })
     expect(mailedTo('held')).toEqual([rows[0]])
     expect(mailedTo('after')).toEqual([])
@@ -201,7 +203,7 @@ describe('(ii) a run ends itself before its claim can run out', () => {
         slowed = true
         vi.setSystemTime(Date.now() + 10 * MINUTE - 2_000)
       }
-    })
+    }, 'after')
     expect(await processCampaign(bindings, id)).toEqual({ sent: 3, failed: 0, remaining: 0, done: true })
     expect(mailedTo('nearly')).toEqual(rows)
   })
@@ -288,22 +290,5 @@ describe('(iv) the edges of the rules\' claims', () => {
     expect(first).toMatchObject({ status: 'failed', error: WRITTEN_OFF_WORDS })
     expect(second).toMatchObject({ status: 'sent' })
     expect(await campaignOf(id)).toMatchObject({ status: 'completed', total_recipients: 2, sent_count: 1, failed_count: 1 })
-  })
-
-  it('with the rules off a send slow past ten minutes does not end the run: today\'s sender sends every row it claimed, as WS16 step 8\'s did', async () => {
-    flags.listsOn = false
-    holdClock()
-    const rows = addressesFor('rulesoff', 3)
-    const id = await stageCampaign({ recipients: rows.map((email) => ({ email })) })
-    let slowed = false
-    duringSend(async (to) => {
-      if (to === rows[0] && !slowed) {
-        slowed = true
-        vi.setSystemTime(Date.now() + 11 * MINUTE)
-      }
-    })
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 3, failed: 0, remaining: 0, done: true })
-    expect(mailedTo('rulesoff')).toEqual(rows)
-    expect(await campaignOf(id)).toMatchObject({ status: 'completed', sent_count: 3, failed_count: 0 })
   })
 })

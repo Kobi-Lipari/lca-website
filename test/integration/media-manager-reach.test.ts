@@ -22,7 +22,7 @@ import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { seedAdmin, seedMember, seedSeat, seedTournament } from './factories'
 import { emailOutbox, invoke, resetHarness, type InvokeOptions } from './harness'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -149,7 +149,7 @@ async function traces() {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()

@@ -36,7 +36,6 @@ const EVENT: OutgoingMail = {
   replyTo: DEFAULT_REPLY_TO,
   subject: 'Sample message one',
   html: '<p>Example words.</p>',
-  shape: 'single',
 }
 
 interface Caught { headers: Record<string, string>; body: string }

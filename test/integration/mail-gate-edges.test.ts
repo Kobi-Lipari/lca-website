@@ -56,7 +56,7 @@ import {
   reminderRow, runDaily,
 } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: false, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -108,7 +108,7 @@ const columnsOf = (table: string) =>
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['tournament_attendee_reminders', 'tournament_reminders', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {
@@ -543,7 +543,7 @@ describe('the daily run, a claim given back and a claim kept', () => {
       } finally {
         hosts.stop()
       }
-      expect(hosts.hosts.filter((h) => h === 'api.resend.com'), `rules ${listsOn}`).toHaveLength(calls)
+      expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com'), `rules ${listsOn}`).toHaveLength(calls)
       for (const id of ids) expect(await reminderRow(id), `rules ${listsOn}`).toEqual({ sent_registration_open: 0, sent_week_before: 0, registration_opened_notified_at: null })
     }
   })
@@ -561,7 +561,7 @@ describe('the daily run, a claim given back and a claim kept', () => {
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(1)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(1)
     for (const id of ids) expect((await reminderRow(id))?.sent_registration_open).toBe(0)
   })
 
@@ -579,7 +579,7 @@ describe('the daily run, a claim given back and a claim kept', () => {
       hosts.stop()
     }
     // A 500 may come after the service took the message, so each row is tried once and none is tried again.
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(3)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(3)
     for (const id of ids) expect((await reminderRow(id))?.sent_registration_open, id).toBe(1)
     emailBehavior.succeed = true
     await runDaily()
@@ -780,7 +780,7 @@ describe('the director\'s announce and Group email\'s batch under the rules', ()
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toEqual([])
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toEqual([])
     const logged = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'announcement_sent' ORDER BY rowid DESC LIMIT 1`).first<{ detail: string }>()
     expect(JSON.parse(logged!.detail)).toMatchObject({ sent: 0, failed: 2 })
   })

@@ -23,7 +23,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { countingDb, recordHosts } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: true, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -163,7 +163,7 @@ beforeEach(async () => {
   flags.pagesOn = false
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   await env.DB.batch([
     env.DB.prepare('DELETE FROM board_seat_assignments'),
     env.DB.prepare('DELETE FROM automation_runs'),
@@ -420,9 +420,8 @@ describe('who it goes to', () => {
 })
 
 /** One run in one state of the mail switches: only escalated_at and one run row change, and no log line holds the words or an address. */
-async function leastKept(listsOn: boolean, sender: 'resend' | 'ses') {
+async function leastKept(listsOn: boolean) {
   flags.listsOn = listsOn
-  flags.sender = sender
   await onlyAdmins(1)
   const club = await makeClub({ rep: true, reps: 1 })
   const s = await suggest(club)
@@ -441,12 +440,12 @@ async function leastKept(listsOn: boolean, sender: 'resend' | 'ses') {
 }
 
 describe('the least is kept', () => {
-  it('a run changes escalated_at and adds one run row, and no log line holds the words or an address, with the mail lists off and Resend sending', async () => {
-    await leastKept(false, 'resend')
+  it('a run changes escalated_at and adds one run row, and no log line holds the words or an address, with the mail lists off', async () => {
+    await leastKept(false)
   })
 
-  it('the same with the mail lists on and Amazon SES sending', async () => {
-    await leastKept(true, 'ses')
+  it('the same with the mail lists on', async () => {
+    await leastKept(true)
   })
 })
 

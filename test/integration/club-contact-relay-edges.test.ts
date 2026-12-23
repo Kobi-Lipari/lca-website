@@ -29,7 +29,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, expectContract, invoke, resetHarness, spamCheckBehavior, spamCheckRequests } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -79,12 +79,6 @@ beforeAll(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
     if (serviceRefusal.namesAddress && typeof init?.body === 'string') {
-      if (url.hostname === 'api.resend.com') {
-        const body = JSON.parse(init.body) as { to?: string | string[] }
-        const to = Array.isArray(body.to) ? body.to.join(',') : (body.to ?? '')
-        serviceRefusal.refused.push(to)
-        return new Response(JSON.stringify({ statusCode: 403, name: 'validation_error', message: `You can only send testing emails to your own address. ${to} is not allowed.` }), { status: 403 })
-      }
       if (url.hostname === 'email.us-east-1.amazonaws.com') {
         const to = (JSON.parse(init.body) as { Destination: { ToAddresses: string[] } }).Destination.ToAddresses.join(',')
         serviceRefusal.refused.push(to)
@@ -94,9 +88,9 @@ beforeAll(() => {
         )
       }
     }
-    if (typeof init?.body === 'string' && url.hostname === 'api.resend.com') {
-      const body = JSON.parse(init.body) as { to?: string | string[]; reply_to?: string[]; cc?: unknown; bcc?: unknown }
-      replyTos.push({ to: Array.isArray(body.to) ? body.to.join(',') : (body.to ?? ''), replyTo: body.reply_to ?? [], cc: body.cc, bcc: body.bcc })
+    if (typeof init?.body === 'string' && url.hostname === 'email.us-east-1.amazonaws.com') {
+      const body = JSON.parse(init.body) as { Destination: { ToAddresses: string[]; CcAddresses?: unknown; BccAddresses?: unknown }; ReplyToAddresses?: string[] }
+      replyTos.push({ to: body.Destination.ToAddresses.join(','), replyTo: body.ReplyToAddresses ?? [], cc: body.Destination.CcAddresses, bcc: body.Destination.BccAddresses })
     }
     return harnessFetch(input, init)
   }) as typeof fetch
@@ -122,7 +116,7 @@ beforeEach(() => {
   flags.pagesOn = true
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   holdHour()
 })
 afterEach(() => {
@@ -481,32 +475,29 @@ describe('what every answer carries', () => {
     }
   }, SLOW)
 
-  it('logs a copy the mail service refuses in this file\'s fixed line, beside the seam\'s own line, and no line carries anything the visitor typed, with either sender', async () => {
-    for (const sender of ['resend', 'ses'] as const) {
-      flags.sender = sender
-      const club = await makeClub({ reps: 1 })
-      const admin = await onlyAdmin()
-      const words = visitorWords()
-      serviceRefusal.refused.length = 0
-      serviceRefusal.namesAddress = true
-      let status = 0
-      const lines = await logsOf(async () => {
-        status = (await send(club.slug, words)).status
-      })
-      serviceRefusal.namesAddress = false
-      // Every keeper was tried in order and each refused, so the visitor is told it could not be sent.
-      expect(status, sender).toBe(503)
-      expect(serviceRefusal.refused, sender).toEqual([club.email, club.reps[0].email, admin.email])
-      expect(emailOutbox, sender).toEqual([])
-      // One fixed line of this file for each copy that did not go. The seam logs its own line for each as well (WS09
-      // checkpoint X's review, F3), which may carry the service's words and so a keeper's address; never the
-      // visitor's, since no copy goes to the visitor's address.
-      expect(lines.filter((line) => line === COPY_NOT_SENT_LOG), sender).toHaveLength(3)
-      expect(lines, sender).toHaveLength(6)
-      for (const line of lines) {
-        for (const secret of [words.email, words.name, words.message]) {
-          expect(line, `${sender} ${secret}`).not.toContain(secret)
-        }
+  it('logs a copy the mail service refuses in this file\'s fixed line, beside the seam\'s own line, and no line carries anything the visitor typed', async () => {
+    const club = await makeClub({ reps: 1 })
+    const admin = await onlyAdmin()
+    const words = visitorWords()
+    serviceRefusal.refused.length = 0
+    serviceRefusal.namesAddress = true
+    let status = 0
+    const lines = await logsOf(async () => {
+      status = (await send(club.slug, words)).status
+    })
+    serviceRefusal.namesAddress = false
+    // Every keeper was tried in order and each refused, so the visitor is told it could not be sent.
+    expect(status).toBe(503)
+    expect(serviceRefusal.refused).toEqual([club.email, club.reps[0].email, admin.email])
+    expect(emailOutbox).toEqual([])
+    // One fixed line of this file for each copy that did not go. The seam logs its own line for each as well (WS09
+    // checkpoint X's review, F3), which may carry the service's words and so a keeper's address; never the
+    // visitor's, since no copy goes to the visitor's address.
+    expect(lines.filter((line) => line === COPY_NOT_SENT_LOG)).toHaveLength(3)
+    expect(lines).toHaveLength(6)
+    for (const line of lines) {
+      for (const secret of [words.email, words.name, words.message]) {
+        expect(line, secret).not.toContain(secret)
       }
     }
   }, SLOW)
