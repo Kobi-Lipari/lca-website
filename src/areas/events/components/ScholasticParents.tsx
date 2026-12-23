@@ -1,6 +1,6 @@
 // src/areas/events/components/ScholasticParents.tsx
 //
-// The Scholastic page for parents (Schol-Final): one page, seven jump links in
+// The Scholastic page for parents (Schol-Final): one page, its jump links in
 // page order, no hero, no doors and no audience switch. It reads today's
 // clearinghouse feed for the upcoming events and the champions list for the
 // honor roll, and sends Ask a person through the board contact. The look
@@ -41,6 +41,9 @@ const JUMPS = [
   ['honor-roll', 'Honor roll'],
   ['ask', 'Ask a person'],
 ] as const
+
+/** The jump links the page draws: the season block, and its link, wait for seasonSchedule, so a parent is never sent to a schedule that is not there yet. */
+const jumps = () => JUMPS.filter(([id]) => id !== 'season' || FEATURES.seasonSchedule)
 
 const SEASON = '2026 to 2027'
 
@@ -199,7 +202,7 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
         <p className="mt-2 text-xl text-ink-muted">For parents of players in kindergarten through grade 12</p>
         <nav aria-label="On this page" className="mt-5">
           <ul className="flex flex-wrap gap-2">
-            {JUMPS.map(([id, label]) => (
+            {jumps().map(([id, label]) => (
               <li key={id}>
                 <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-field bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2">{label}</a>
               </li>
@@ -260,7 +263,7 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
               <ul className="list-disc space-y-1 pl-5 text-base text-ink">
                 {KEPT_ABOUT_CHILD.map((k) => <li key={k}>{k}</li>)}
               </ul>
-              <p className="mt-3 text-base text-ink">Nothing else. Kids under 13 get no login.</p>
+              <p className="mt-3 text-base text-ink">LCA asks for nothing else about your child. With their name it keeps their entries and results and, if you gave a US Chess ID, the rating US Chess publishes. A child's profile on your account has no login of its own.</p>
             </div>
           </div>
         </div>
@@ -284,9 +287,11 @@ export function ScholasticParents({ afterBring }: { afterBring?: ReactNode } = {
         <UpcomingEvents events={events} loading={loading} />
       </Section>
 
-      <Section id="season" title="This season's schedule">
-        <SeasonSchedule season={SEASON} />
-      </Section>
+      {FEATURES.seasonSchedule && (
+        <Section id="season" title="This season's schedule">
+          <SeasonSchedule season={SEASON} />
+        </Section>
+      )}
 
       <Section id="clubs" title="Clubs near you">
         <div className={card}>
