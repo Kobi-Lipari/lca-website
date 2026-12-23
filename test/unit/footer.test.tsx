@@ -238,7 +238,7 @@ describe('the four columns and every link an entry by id', () => {
     expect(byWords.get('Minutes')).toBe('/governance/minutes')
     // No Governance link under the column's own title (decision 121).
     expect(byWords.has('Governance')).toBe(false)
-    expect(byWords.get('LouisianaChess@gmail.com')).toBe('mailto:LouisianaChess@gmail.com')
+    expect(byWords.get('info@louisianachess.org')).toBe('mailto:info@louisianachess.org')
     expect(byWords.get('Membership help')).toBe('/contact?subject=membership')
     expect(byWords.get('Website help')).toBe('/support')
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
@@ -306,7 +306,7 @@ describe('the four columns and every link an entry by id', () => {
     expect(facebook.getAttribute('target')).toBe('_blank')
     expect(facebook.getAttribute('rel')).toBe('noopener noreferrer')
     const email = within(footer()).getByRole('link', { name: navLabel('email') })
-    expect(email.getAttribute('href')).toBe('mailto:LouisianaChess@gmail.com')
+    expect(email.getAttribute('href')).toBe('mailto:info@louisianachess.org')
     expect(email.hasAttribute('target')).toBe(false)
     // The Contact column opens with it.
     expect(columns()[3].querySelector('li a')).toBe(email)
@@ -314,7 +314,7 @@ describe('the four columns and every link an entry by id', () => {
 
   it('names no label, address or column of its own in its source: every one comes from src/lib/nav.ts', () => {
     const source = readFileSync(join(ROOT, 'src/components/layout/SiteFooter.tsx'), 'utf8')
-    for (const words of ['Board and regions', 'Bylaws and rules', 'State champions', 'Membership help', 'Website help', 'LouisianaChess@gmail.com', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
+    for (const words of ['Board and regions', 'Bylaws and rules', 'State champions', 'Membership help', 'Website help', 'info@louisianachess.org', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
       expect(source, words).not.toContain(words)
     }
   })

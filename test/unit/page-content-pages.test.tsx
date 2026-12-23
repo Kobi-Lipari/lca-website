@@ -126,7 +126,7 @@ describe('Contact', () => {
   it('shows the old address, no response time and no mailing address while nothing is filled, and a link to Board & Regions', async () => {
     await draw('/contact', <ContactPage />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(screen.getByRole('link', { name: 'LouisianaChess@gmail.com' }).getAttribute('href')).toBe('mailto:LouisianaChess@gmail.com')
+    expect(screen.getByRole('link', { name: 'info@louisianachess.org' }).getAttribute('href')).toBe('mailto:info@louisianachess.org')
     expect(screen.queryByTestId('response-time')).toBeNull()
     expect(screen.queryByText('Mailing address')).toBeNull()
     const board = screen.getByRole('link', { name: 'Contact a board member or regional representative' })
@@ -147,13 +147,13 @@ describe('Contact', () => {
     await draw('/contact', <ContactPage />)
     const link = await screen.findByRole('link', { name: 'office@example.org' })
     expect(link.getAttribute('href')).toBe('mailto:office@example.org')
-    expect(screen.queryByText('LouisianaChess@gmail.com')).toBeNull()
+    expect(screen.queryByText('info@louisianachess.org')).toBeNull()
     cleanup()
     resetSiteSettingsForTests()
     answerWith({ organization: { contactEmail: 'not an address' } })
     await draw('/contact', <ContactPage />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(screen.getByRole('link', { name: 'LouisianaChess@gmail.com' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'info@louisianachess.org' })).toBeTruthy()
   })
 
   it('reads the organization email only from a text with one address in it', () => {
@@ -169,13 +169,13 @@ describe('Run a tournament', () => {
   it('writes to the old address until the Organization details email is filled, then to that one', async () => {
     await draw('/run-a-tournament', <RunTournamentPage />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(screen.getByRole('link', { name: 'LouisianaChess@gmail.com' }).getAttribute('href')).toBe('mailto:LouisianaChess@gmail.com')
+    expect(screen.getByRole('link', { name: 'info@louisianachess.org' }).getAttribute('href')).toBe('mailto:info@louisianachess.org')
     cleanup()
     resetSiteSettingsForTests()
     answerWith({ organization: { contactEmail: 'office@example.org' } })
     await draw('/run-a-tournament', <RunTournamentPage />)
     expect((await screen.findByRole('link', { name: 'office@example.org' })).getAttribute('href')).toBe('mailto:office@example.org')
-    expect(screen.queryByText('LouisianaChess@gmail.com')).toBeNull()
+    expect(screen.queryByText('info@louisianachess.org')).toBeNull()
   })
 })
 

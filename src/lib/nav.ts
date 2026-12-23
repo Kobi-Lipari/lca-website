@@ -126,7 +126,7 @@ export const FACEBOOK_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 export const INSTAGRAM_URL = 'https://www.instagram.com/chesslouisiana/'
 
 /** The association's email address, as the contact page gives it. */
-export const LCA_EMAIL = 'LouisianaChess@gmail.com'
+export const LCA_EMAIL = 'info@louisianachess.org'
 
 const ENTRIES = {
   // The phone's Home tab (tabBarHome): the site's front page, never a section and never a search result.
