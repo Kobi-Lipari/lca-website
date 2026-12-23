@@ -273,7 +273,7 @@ export function AdminPage() {
                 <AdminGuide available={guideAvailable} />
               ) : section === 'site-health' && FEATURES.controlRoom ? (
                 <>
-                  <SectionHeading title="Site health" description="How the website is doing, the controls that change it, and how the association is doing." />
+                  <SectionHeading title="Site health" description="How the website is doing, the controls that change it, and how the association is doing." guide="site-health" />
                   <SiteHealth automations={queueState.automations} canChange={!viewOnly} siteSettings={FEATURES.siteSettings && role === 'lca_admin'} secondStep={assuranceLevel === 'aal2'} onJobsChanged={() => void queueState.reload()} recipients={role === 'lca_admin' && !viewOnly ? <QueueRecipients /> : undefined} />
                 </>
               ) : section === 'site' ? (

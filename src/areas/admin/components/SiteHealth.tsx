@@ -118,14 +118,16 @@ interface Props {
   secondStep?: boolean
   /** The data, given by a page that draws from fixed data; otherwise it is read. */
   data?: ControlRoomResponse
+  /** The tab that opens; Summary unless a test page asks for another. */
+  initialTab?: HealthTab
   /** Who gets the morning Needs attention email, drawn for an LCA admin who may change it. */
   recipients?: ReactNode
 }
 
-export function SiteHealth({ automations, canChange, siteSettings, secondStep = false, onJobsChanged, data: given, recipients }: Props) {
+export function SiteHealth({ automations, canChange, siteSettings, secondStep = false, onJobsChanged, data: given, recipients, initialTab = 'summary' }: Props) {
   const [read, setRead] = useState<ControlRoomResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<HealthTab>('summary')
+  const [tab, setTab] = useState<HealthTab>(initialTab)
   const target = useRef<string | null>(null)
 
   const [turn, setTurn] = useState(0)
