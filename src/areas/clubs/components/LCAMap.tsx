@@ -211,10 +211,23 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
   // the parent re-renders with a new array identity.
   const clubsKey = clubs.map((c) => `${c.id}:${c.color ?? ''}:${c.latitude ?? ''}:${c.longitude ?? ''}`).join(',')
 
+  // One club's page: its map sits well down the page, so Google's script is asked for only once the map is near the
+  // window. A browser with no way to tell asks at once, as the Clubs page does.
+  const [near, setNear] = useState(() => isAll || typeof IntersectionObserver === 'undefined')
   useEffect(() => {
-    if (!apiKey) return
+    const el = mapRef.current
+    if (near || !el) return
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNear(true)
+    }, { rootMargin: '300px 0px' })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [near, singlePin?.lat, singlePin?.lng])
+
+  useEffect(() => {
+    if (!apiKey || !near) return
     loadMapsScript(apiKey, () => setLoaded(true))
-  }, [apiKey])
+  }, [apiKey, near])
 
   // Create the map ONCE per mount. The effect runs when the script has
   // loaded, as it always has; what it draws it reads through an effect

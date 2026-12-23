@@ -116,7 +116,7 @@ export function Masthead({ folded = false, form: forced }: MastheadProps) {
       data-slot="masthead-brand"
       className={cn('flex flex-none items-center rounded-md', phone ? "relative gap-[9px] after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']" : tablet ? 'gap-3' : 'gap-[14px]')}
     >
-      <LcaLogo width={phone ? 38 : tablet ? 54 : 58} height={phone ? 38 : tablet ? 54 : 58} alt="" />
+      <LcaLogo width={phone ? 38 : tablet ? 54 : 58} height={phone ? 38 : tablet ? 54 : 58} alt="" sized />
       {phone ? (
         <span className="hh-head text-[19px] leading-[1.08] tracking-[-0.01em]">
           <span className="block">The Louisiana</span>

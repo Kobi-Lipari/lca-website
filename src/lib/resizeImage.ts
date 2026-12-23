@@ -135,7 +135,7 @@ export function squareSide(width: number, height: number, size: number): number 
  * most size x size, never up. 720 is enough for the Board page's large
  * picture to stay sharp on a screen with up to three pixels to each of the page's.
  */
-export async function cropToSquare(file: Blob, size = 720, quality = 0.85): Promise<Blob> {
+export async function cropToSquare(file: Blob, size = 720, quality = 0.8): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const side = Math.min(bitmap.width, bitmap.height)
   const sx = (bitmap.width - side) / 2

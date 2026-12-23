@@ -41,6 +41,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The champions' photographs are kept a week without asking again, and for a month after that the kept copy is shown
+# while a new one is fetched. Their names carry no hash, so a replacement photograph is given a new file name (and the
+# new address is put on the champion's entry); one saved over an old name is seen late by returning visitors.
+/champions/photos/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
 # Every page and answer also carries three plain headers (below the policy line): browsers keep to https for a year (no
 # subdomains are named, because the mail records live on subdomains of their own), do not guess a file's type, and send only
 # the site's address when a link leaves it.
