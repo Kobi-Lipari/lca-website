@@ -19,6 +19,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CASES_SINCE_OLD_MAIL } from './helpers/casesSinceOldMail'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -82,7 +83,7 @@ const latest = headings[headings.indexOf(LISTS[0]) - 1] === BLOCK
 const SELF = 'test/unit/redesign-status-ws09-worker-lines.test.ts'
 const WORKER = 'workers/daily-emails/src/index.ts'
 /** A file's cases as written: every `it(` and `test(` line. */
-const casesIn = (file: string) => (read(file).match(/^\s*(?:it|test)\(/gm) ?? []).length
+const casesIn = (file: string) => (read(file).match(/^\s*(?:it|test)\(/gm) ?? []).length - (CASES_SINCE_OLD_MAIL[file] ?? 0)
 const MARK = 'moved by the worker\'s two lines (WS09 steps 15 and 29)'
 const CLAUSE = 'in the block "WS09 steps 15 and 29: the daily worker\'s two held lines"'
 

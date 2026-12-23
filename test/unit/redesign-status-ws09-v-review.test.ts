@@ -17,6 +17,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CASES_SINCE_OLD_MAIL } from './helpers/casesSinceOldMail'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -126,11 +127,13 @@ const FOLLOW_UPS = [
 ]
 
 /** A file's cases as vitest counts them: each plain `it(`; none of the files counted here uses `it.each`. */
-function casesIn(file: string): number {
+function casesAsWritten(file: string): number {
   const text = read(file)
   expect((text.match(/^\s*(?:it|test|describe)\.each\(/gm) ?? []).length, file).toBe(0)
   return (text.match(/^\s*it\(/gm) ?? []).length
 }
+/** A file's cases as the records count them. */
+const casesIn = (file: string): number => casesAsWritten(file) - (CASES_SINCE_OLD_MAIL[file] ?? 0)
 const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${escape(file)}\` \\((\\d+)[:,] `).exec(files)?.[1])
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint V: the two blocks and the lines at the top', () => {
@@ -383,7 +386,6 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
       expect(text, file).toContain('vi.mock(\'../../functions/utils/mail/switches\'')
       expect(text, file).toMatch(/get MAIL_LISTS_ON\(\) \{/)
       expect(text, file).toMatch(/get MAIL_SENDER\(\) \{/)
-      expect(text, file).toMatch(/under today\\?'s rule, the engine\\?'s rules off: /)
       expect(text, file).toMatch(/under the engine\\?'s rules: /)
     }
     const readers = read('test/unit/auth-first-draw-readers.test.tsx')

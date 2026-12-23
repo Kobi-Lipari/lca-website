@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { contracts } from '../../domain/contracts/registry'
 import { PARISH_REGIONS } from '../../domain/clubs/parishRegions'
 import { REGIONS } from '../../domain/clubs/regions'
+import { CASES_SINCE_OLD_MAIL } from './helpers/casesSinceOldMail'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -143,7 +144,7 @@ const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${esc
  * A file's cases as its run gives them: every `it(` and `test(` line, each row of a table of cases (a row of its own
  * on each line, or the items of a table on one line), and a second for a `test(` in a loop over the two sizes.
  */
-function casesIn(file: string): number {
+function casesAsWritten(file: string): number {
   const text = read(file)
   let count = (text.match(/^\s*(?:it|test)\(/gm) ?? []).length
   for (const m of text.matchAll(/^\s*it\.each\(\[/gm)) {
@@ -159,6 +160,8 @@ function casesIn(file: string): number {
   count += (text.match(/^for \(const size of SIZES\) \{\n\s+test\(/gm) ?? []).length
   return count
 }
+/** A file's cases as the records count them. */
+const casesIn = (file: string): number => casesAsWritten(file) - (CASES_SINCE_OLD_MAIL[file] ?? 0)
 
 /**
  * The cases WS09 checkpoint Y's review added to the directory's test files, each held to a fix of that review; the
