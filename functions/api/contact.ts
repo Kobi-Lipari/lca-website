@@ -18,6 +18,7 @@ import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
 import { verifyFormSpamCheck } from '../utils/spamCheck'
 import { limit } from '../utils/rateLimit'
 import { CONTACT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
+import { pauseRefusal } from '../utils/pauses'
 
 /** The count for messages sent from the honor roll's Missing years card: a few an hour from one place. */
 export const MISSING_YEARS_ROUTE = 'contact-missing-years'
@@ -39,6 +40,9 @@ interface ContactBody {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Public forms paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'formsPaused')
+  if (paused) return paused
   const body = await parseJsonBody<ContactBody>(context.request)
 
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {

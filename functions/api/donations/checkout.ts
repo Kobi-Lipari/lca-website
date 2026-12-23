@@ -6,6 +6,7 @@ import { createCheckoutSession } from '../../utils/stripe'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { NEW_MEMBERSHIP_ON } from '../../utils/membershipSwitch'
 import { limit } from '../../utils/rateLimit'
+import { pauseRefusal } from '../../utils/pauses'
 
 /** How many gift checkouts one place may open in an hour: far more than a room of donors on one connection needs. */
 export const CHECKOUTS_AN_HOUR = 30
@@ -55,6 +56,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (amount > 10000) {
     return errorResponse('For donations over $10,000, please contact the board directly', 400)
   }
+
+  // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
+  const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
+  if (paused) return paused
 
   // Counted by place, once the amount is one that can be given. A count that cannot be kept never stops a gift.
   const counted = await limit(context.env, context.request, 'donations/checkout', { perHour: CHECKOUTS_AN_HOUR })

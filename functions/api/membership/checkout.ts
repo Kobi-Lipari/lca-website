@@ -5,6 +5,7 @@ import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../..
 import { createCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
+import { pauseRefusal } from '../../utils/pauses'
 
 interface CheckoutBody {
   tier?: string
@@ -31,6 +32,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!isMembershipTier(tier)) {
     return errorResponse('Invalid membership tier', 400)
   }
+
+  // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
+  const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
+  if (paused) return paused
 
   const paymentId = `pay-membership-${authed.member.id}-${Date.now().toString(36)}`
   const amount = MEMBERSHIP_TIER_PRICES[tier]
