@@ -47,7 +47,7 @@ describe('who may open a game', () => {
       const res = await get(who, id)
       expect(res.status, who).toBe(200)
       expect(res.response.headers.get('Cache-Control')).toBe('no-store')
-      expect((await res.json<Detail>()).game).toMatchObject({ id, memberId: child, junior: true, sharingAllowed: false })
+      expect((await res.json<Detail>()).game).toMatchObject({ id, memberId: child, junior: true })
     }
     for (const who of [await seedMember(), await seedAdmin(), opponent]) {
       const res = await get(who, id)

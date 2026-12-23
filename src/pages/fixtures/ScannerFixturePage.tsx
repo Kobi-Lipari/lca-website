@@ -64,8 +64,8 @@ const SELF = 'fx-member-avery'
 const CHILD = 'fx-member-lena'
 
 const PROFILES: GameProfile[] = [
-  { memberId: SELF, name: 'Avery', self: true, junior: false, sharingAllowed: true },
-  { memberId: CHILD, name: 'Lena', self: false, junior: true, sharingAllowed: false },
+  { memberId: SELF, name: 'Avery', self: true, junior: false },
+  { memberId: CHILD, name: 'Lena', self: false, junior: true },
 ]
 
 const FINAL = 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4'
@@ -106,7 +106,6 @@ function summary(id: string, over: Partial<ScannedGameDetail> = {}): ScannedGame
     linkedAt: null,
     hiddenByOpponent: false,
     junior: false,
-    sharingAllowed: true,
     sheetResult: '1-0',
     suggestedMemberId: null,
     suggestedGameId: null,
@@ -206,7 +205,7 @@ export function ScannerFixturePage() {
 
         <section aria-labelledby="fx-cards" data-fixture-part="my-games-cards" className="space-y-4">
           <h2 id="fx-cards" className="text-2xl font-semibold">My games: cards</h2>
-          <MyGamesView data={data} onSetSharing={() => {}} />
+          <MyGamesView data={data} />
         </section>
 
         <section aria-labelledby="fx-list" data-fixture-part="my-games-list" className="space-y-4">

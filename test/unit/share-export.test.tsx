@@ -161,10 +161,4 @@ describe('Share & export', () => {
     expect((screen.getByRole('button', { name: 'Download PGN' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByRole('link', { name: /Open in lichess/ }).hasAttribute('href')).toBe(false)
   })
-
-  it("gives a junior's game no Anyone with the link until a guardian allows it", () => {
-    share({ sharingBlocked: "Sharing a junior's game needs a guardian's OK" })
-    expect((screen.getByRole('radio', { name: /Anyone with the link/ }) as HTMLInputElement).disabled).toBe(true)
-    expect(screen.getByText("Sharing a junior's game needs a guardian's OK")).toBeTruthy()
-  })
 })

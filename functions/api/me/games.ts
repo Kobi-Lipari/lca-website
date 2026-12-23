@@ -27,7 +27,6 @@ interface ProfileRow {
   full_name: string
   first_name: string | null
   guardian_id: string | null
-  game_sharing_allowed_at: string | null
 }
 
 interface TournamentRow {
@@ -65,7 +64,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const marks = owners.map(() => '?').join(', ')
 
   const { results: people } = await db
-    .prepare(`SELECT id, full_name, first_name, guardian_id, game_sharing_allowed_at FROM members WHERE id IN (${marks})`)
+    .prepare(`SELECT id, full_name, first_name, guardian_id FROM members WHERE id IN (${marks})`)
     .bind(...owners)
     .all<ProfileRow>()
   const byId = new Map((people ?? []).map((p) => [p.id, p]))
@@ -146,7 +145,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const p = byId.get(id)
       if (!p) return []
       const junior = p.guardian_id !== null
-      return [{ memberId: id, name: firstName(p), self: id === callerId, junior, sharingAllowed: !junior || p.game_sharing_allowed_at !== null }]
+      return [{ memberId: id, name: firstName(p), self: id === callerId, junior }]
     }),
     tournaments,
     otherGames: others.map(gameSummary),

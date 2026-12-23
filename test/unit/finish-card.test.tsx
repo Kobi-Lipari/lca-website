@@ -28,7 +28,7 @@ function game(over: Partial<ScannedGameDetail> = {}): ScannedGameDetail {
     finalFen: FINAL, moveCount: 4, tournamentGameId: 'tg-4', linked: false, shared: false,
     photoKept: false, photoAvailable: true, photoDeletesOn: '2026-10-06', createdAt: '2026-09-06 19:40:00',
     jobId: 'job-1', pages: 1, stage: 'ready', reading: [], notes: [], fixes: [], pgn: null, shareSlug: null,
-    linkedAt: null, hiddenByOpponent: false, junior: false, sharingAllowed: true, sheetResult: '1-0',
+    linkedAt: null, hiddenByOpponent: false, junior: false, sheetResult: '1-0',
     suggestedMemberId: null, suggestedGameId: null,
     ...over,
   }
@@ -154,18 +154,11 @@ describe('the finish card', () => {
     expect(onPatch).toHaveBeenCalledWith({ linked: true })
   })
 
-  it("gives a junior's game no share link or crosstable link without a guardian's OK", () => {
-    card({ junior: true, sharingAllowed: false })
-    expect((within(whoCanSee()).getByRole('radio', { name: /Anyone with the link/ }) as HTMLInputElement).disabled).toBe(true)
-    expect(screen.getAllByText("Sharing a junior's game needs a guardian's OK").length).toBe(2)
-    expect((screen.getByRole('checkbox', { name: /Link this game/ }) as HTMLInputElement).disabled).toBe(true)
-  })
-
   it("lets a guardian say whose game it is, and points to the child's when the sheet does", () => {
     const { onPatch } = card({ suggestedMemberId: 'm-child' }, {
       profiles: [
-        { memberId: 'm-self', name: 'Avery', self: true, junior: false, sharingAllowed: true },
-        { memberId: 'm-child', name: 'Lena', self: false, junior: true, sharingAllowed: false },
+        { memberId: 'm-self', name: 'Avery', self: true, junior: false },
+        { memberId: 'm-child', name: 'Lena', self: false, junior: true },
       ],
     })
     const whose = screen.getByRole('group', { name: 'Whose game is it?' })

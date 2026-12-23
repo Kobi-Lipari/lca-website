@@ -215,8 +215,6 @@ import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponse
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
-  gameSharingRequestSchema,
-  gameSharingResponseSchema,
   myGamesResponseSchema,
   myTournamentGamesResponseSchema,
   scanJobCreatedResponseSchema,
@@ -749,9 +747,6 @@ export const contracts = {
   },
   'me/tournament-games': {
     GET: { response: myTournamentGamesResponseSchema },
-  },
-  'me/children/[id]/game-sharing': {
-    PUT: { request: gameSharingRequestSchema, response: gameSharingResponseSchema },
   },
   'games/[id]': {
     GET: { response: scannedGameResponseSchema },

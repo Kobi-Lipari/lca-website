@@ -68,7 +68,6 @@ describe('matching names to the pairings', () => {
 
 describe('the words', () => {
   it('names the junior rule and the second link exactly as the spec writes them', () => {
-    expect(WORDS.juniorNeedsOk).toBe("Sharing a junior's game needs a guardian's OK")
     expect(WORDS.alreadyLinked).toBe('This game is already on the crosstable')
     expect(WORDS.dailyLimit).toBe("You've used all 20 scans for today. The limit resets at midnight.")
     expect(WORDS.photoNotKept).toBe('Photo not kept')

@@ -11,8 +11,6 @@
 // - GET, PATCH and DELETE /api/games/:id, one game, for its owner and the
 //   owner's guardians alone;
 // - GET /api/games/shared/:slug, a game its owner shares by link, read only;
-// - PUT /api/me/children/:id/game-sharing, a guardian's OK to share a
-//   junior's games;
 // - GET /api/tournaments/:id/scanned-games, the games linked from an event's
 //   crosstable;
 // - POST /api/admin/tournaments/:id/scanned-games/:scannedGameId/unlink, a
@@ -111,9 +109,8 @@ export const scannedGameDetailSchema = scannedGameSummarySchema.extend({
   shareSlug: z.string().nullable(),
   linkedAt: storedTimestampSchema.nullable(),
   hiddenByOpponent: z.boolean(),
-  /** The profile has a guardian (D15's test), so sharing it needs a guardian's OK. */
+  /** The profile has a guardian (D15's test). */
   junior: z.boolean(),
-  sharingAllowed: z.boolean(),
   sheetResult: z.enum(['1-0', '0-1', '1/2-1/2']).nullable(),
   /** "This looks like Priya's game": the profile the names on the sheet point to. */
   suggestedMemberId: idSchema.nullable(),
@@ -195,7 +192,6 @@ export const myGamesProfileSchema = z.strictObject({
   name: z.string(),
   self: z.boolean(),
   junior: z.boolean(),
-  sharingAllowed: z.boolean(),
 })
 
 /** GET /api/me/games. */
@@ -251,19 +247,6 @@ export const sharedGameResponseSchema = z.strictObject({
   }),
 })
 
-/** PUT /api/me/children/:id/game-sharing. */
-export const gameSharingRequestSchema = z.looseObject({ allowed: z.boolean() })
-
-export const gameSharingResponseSchema = z.strictObject({
-  memberId: idSchema,
-  allowed: z.boolean(),
-  allowedAt: storedTimestampSchema.nullable(),
-  /** Share links stopped by turning it off. */
-  sharesStopped: z.number().int().min(0),
-  /** Games taken off a crosstable by turning it off. */
-  linksRemoved: z.number().int().min(0),
-})
-
 /** One game linked from an event's crosstable. */
 export const eventScannedGameSchema = z.strictObject({
   id: idSchema,
@@ -301,6 +284,5 @@ export type MyGamesSlot = z.infer<typeof myGamesSlotSchema>
 export type TournamentGameChoice = z.infer<typeof tournamentGameChoiceSchema>
 export type MyTournamentGamesResponse = z.infer<typeof myTournamentGamesResponseSchema>
 export type SharedGameResponse = z.infer<typeof sharedGameResponseSchema>
-export type GameSharingResponse = z.infer<typeof gameSharingResponseSchema>
 export type EventScannedGame = z.infer<typeof eventScannedGameSchema>
 export type EventScannedGamesResponse = z.infer<typeof eventScannedGamesResponseSchema>

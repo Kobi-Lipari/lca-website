@@ -125,12 +125,6 @@ describe('the crosstable tick', () => {
     expect(screen.getByText('Resolve 1 flagged move first')).toBeTruthy()
   })
 
-  it("is closed for a junior's game without a guardian's OK", () => {
-    picker({ tiedId: 'tg-k1', linkBlocked: "Sharing a junior's game needs a guardian's OK" })
-    expect(tick().disabled).toBe(true)
-    expect(screen.getByText("Sharing a junior's game needs a guardian's OK")).toBeTruthy()
-  })
-
   it('is closed for a tournament game that already has a linked game', () => {
     picker({ tiedId: 'tg-f4' })
     expect(tick().disabled).toBe(true)

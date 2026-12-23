@@ -96,7 +96,6 @@ export const FinishCard = forwardRef<HTMLHeadingElement, FinishCardProps>(functi
   const closed = flagsOpen > 0
   const owner = profiles.find((p) => p.memberId === game.memberId)
   const suggested = game.suggestedMemberId && game.suggestedMemberId !== game.memberId ? profiles.find((p) => p.memberId === game.suggestedMemberId && !p.self) : undefined
-  const juniorBlocked = game.junior && !game.sharingAllowed ? WORDS.juniorNeedsOk : null
   const who = game.linked ? 'on the crosstable' : game.shared ? 'anyone with the link' : 'only you'
   const facts = [
     game.eventName,
@@ -213,7 +212,6 @@ export const FinishCard = forwardRef<HTMLHeadingElement, FinishCardProps>(functi
           suggestedId={game.suggestedGameId}
           linked={game.linked}
           flagsOpen={flagsOpen}
-          linkBlocked={juniorBlocked}
           cellCodes={cellCodes}
           saving={saving}
           onTie={(id) => onPatch({ tournamentGameId: id })}
@@ -228,7 +226,6 @@ export const FinishCard = forwardRef<HTMLHeadingElement, FinishCardProps>(functi
           flagsOpen={flagsOpen}
           shared={game.shared}
           shareSlug={game.shareSlug}
-          sharingBlocked={juniorBlocked}
           saving={saving}
           onSetShared={(shared) => onPatch({ shared })}
         />

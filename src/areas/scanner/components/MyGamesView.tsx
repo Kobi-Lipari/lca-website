@@ -40,14 +40,10 @@ export interface MyGamesViewProps {
   initialView?: 'cards' | 'list'
   onChanged?: (game: ScannedGameDetail) => void
   onDeleted?: (id: string) => void
-  /** A guardian allows sharing a child's games, or stops it. */
-  onSetSharing?: (childId: string, allowed: boolean) => void
-  /** A guardian's change of sharing is being saved. */
-  sharingBusy?: string | null
   className?: string
 }
 
-export function MyGamesView({ data, offlineAsOf, initialView = 'cards', onChanged, onDeleted, onSetSharing, sharingBusy, className }: MyGamesViewProps) {
+export function MyGamesView({ data, offlineAsOf, initialView = 'cards', onChanged, onDeleted, className }: MyGamesViewProps) {
   const ids = useId()
   const [profile, setProfile] = useState<string>('everyone')
   const [filter, setFilter] = useState<GamesFilter>('all')
@@ -118,26 +114,6 @@ export function MyGamesView({ data, offlineAsOf, initialView = 'cards', onChange
                 <FilterChip key={child.memberId} label={child.name} pressed={profile === child.memberId} onPressedChange={() => setProfile(child.memberId)} className="h-12" />
               ))}
             </div>
-            {children
-              .filter((child) => child.junior)
-              .map((child) => (
-                <p key={child.memberId} data-slot="sharing-ok" data-child={child.memberId} className="flex flex-wrap items-center gap-2 text-sm text-ink">
-                  <span>
-                    Sharing {child.name}'s games: {child.sharingAllowed ? 'allowed' : 'not allowed yet'}
-                  </span>
-                  {onSetSharing && (
-                    <button
-                      type="button"
-                      disabled={sharingBusy === child.memberId}
-                      aria-label={child.sharingAllowed ? `Stop sharing ${child.name}'s games` : `Allow sharing ${child.name}'s games`}
-                      onClick={() => onSetSharing(child.memberId, !child.sharingAllowed)}
-                      className={cn(TARGET, FOCUS_RING, 'rounded-md border border-hairline bg-surface px-3 font-medium text-ink hover:bg-surface-2 disabled:opacity-50')}
-                    >
-                      {child.sharingAllowed ? 'Stop sharing' : 'Allow'}
-                    </button>
-                  )}
-                </p>
-              ))}
           </div>
         )}
 

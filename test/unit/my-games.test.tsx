@@ -28,7 +28,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
 
 const api = vi.hoisted(() => ({
   getMyGames: vi.fn(),
-  setChildGameSharing: vi.fn(),
   deleteGame: vi.fn(),
   getGame: vi.fn(),
   patchGame: vi.fn(),
@@ -64,8 +63,8 @@ function answer(over: Partial<MyGamesResponse> = {}): MyGamesResponse {
     scansPerDay: 20,
     scansLeftToday: 17,
     profiles: [
-      { memberId: 'm-self', name: 'Avery', self: true, junior: false, sharingAllowed: true },
-      { memberId: 'm-child', name: 'Lena', self: false, junior: true, sharingAllowed: false },
+      { memberId: 'm-self', name: 'Avery', self: true, junior: false },
+      { memberId: 'm-child', name: 'Lena', self: false, junior: true },
     ],
     tournaments: [
       {
@@ -197,20 +196,16 @@ describe('filters, search and the list', () => {
 
 describe("a guardian's view", () => {
   it('gives the Everyone and per-child chips, and each child’s sharing line with Allow', () => {
-    const onSetSharing = vi.fn()
-    view(answer(), { onSetSharing })
+    view(answer())
     const whose = screen.getByRole('group', { name: 'Whose games' })
     expect(within(whose).getAllByRole('button').map((b) => b.textContent)).toEqual(['Everyone', 'You', 'Lena'])
-    expect(screen.getByText("Sharing Lena's games: not allowed yet")).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: "Allow sharing Lena's games" }))
-    expect(onSetSharing).toHaveBeenCalledWith('m-child', true)
     fireEvent.click(within(whose).getByRole('button', { name: 'Lena' }))
     expect(document.querySelector('[data-slot="event-card"]')).toBeNull()
     expect([...document.querySelectorAll<HTMLElement>('[data-slot="other-games"] [data-game]')].map((g) => g.dataset.game)).toEqual(['g-kid'])
   })
 
   it('gives a person with no children no chips', () => {
-    view(answer({ profiles: [{ memberId: 'm-self', name: 'Avery', self: true, junior: false, sharingAllowed: true }] }))
+    view(answer({ profiles: [{ memberId: 'm-self', name: 'Avery', self: true, junior: false }] }))
     expect(screen.queryByRole('group', { name: 'Whose games' })).toBeNull()
   })
 })
@@ -298,17 +293,8 @@ describe('the page', () => {
   })
 
   it('a junior’s own list says only they and their parents can see it', async () => {
-    api.getMyGames.mockResolvedValue(answer({ profiles: [{ memberId: 'm-self', name: 'Lena', self: true, junior: true, sharingAllowed: false }] }))
+    api.getMyGames.mockResolvedValue(answer({ profiles: [{ memberId: 'm-self', name: 'Lena', self: true, junior: true }] }))
     page()
     expect(await screen.findByText('The games you’ve scanned. Only you and your parents can see this list.')).toBeTruthy()
-  })
-
-  it('a guardian’s Allow sends the OK and loads the games again', async () => {
-    api.getMyGames.mockResolvedValue(answer())
-    api.setChildGameSharing.mockResolvedValue({ memberId: 'm-child', allowed: true, allowedAt: '2026-10-24 20:00:00', sharesStopped: 0, linksRemoved: 0 })
-    page()
-    fireEvent.click(await screen.findByRole('button', { name: "Allow sharing Lena's games" }))
-    await waitFor(() => expect(api.setChildGameSharing).toHaveBeenCalledWith('m-child', true))
-    await waitFor(() => expect(api.getMyGames).toHaveBeenCalledTimes(2))
   })
 })

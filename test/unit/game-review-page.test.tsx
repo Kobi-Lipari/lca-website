@@ -52,7 +52,7 @@ function draft(over: Partial<ScannedGameDetail> = {}): ScannedGameDetail {
     finalFen: null, moveCount: null, tournamentGameId: null, linked: false, shared: false,
     photoKept: false, photoAvailable: true, photoDeletesOn: '2026-11-23', createdAt: '2026-10-24 19:40:00',
     jobId: 'job-1', pages: 1, stage: 'ready', reading: [smudgedMate()], notes: [], fixes: null, pgn: null, shareSlug: null,
-    linkedAt: null, hiddenByOpponent: false, junior: false, sharingAllowed: true, sheetResult: '1-0',
+    linkedAt: null, hiddenByOpponent: false, junior: false, sheetResult: '1-0',
     suggestedMemberId: null, suggestedGameId: null,
     ...over,
   }
@@ -70,7 +70,7 @@ beforeEach(() => {
     return { game: server }
   })
   api.getGamePhotoUrl.mockResolvedValue('blob:fixture/page-1')
-  api.getMyGames.mockResolvedValue({ scansPerDay: 20, scansLeftToday: 20, profiles: [{ memberId: 'm-self', name: 'Avery', self: true, junior: false, sharingAllowed: true }], tournaments: [], otherGames: [] })
+  api.getMyGames.mockResolvedValue({ scansPerDay: 20, scansLeftToday: 20, profiles: [{ memberId: 'm-self', name: 'Avery', self: true, junior: false }], tournaments: [], otherGames: [] })
   api.getMyTournamentGames.mockResolvedValue([])
 })
 

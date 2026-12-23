@@ -38,7 +38,6 @@ export const WORDS = {
   stuck: 'The reading took too long and was stopped. Nothing was counted; please try again.',
   notYourTournamentGame: 'You can only pick a game you, or a child you look after, played.',
   notYourProfile: 'A game can only be filed under your own profile or a child you look after.',
-  juniorNeedsOk: "Sharing a junior's game needs a guardian's OK",
   alreadyLinked: 'This game is already on the crosstable',
   tieFirst: 'Tie this game to its tournament game first.',
   checkFirst: 'Resolve every move marked Check this first.',
