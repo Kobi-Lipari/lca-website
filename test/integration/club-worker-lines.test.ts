@@ -423,7 +423,7 @@ describe('the 14 days in the daily run', () => {
     expect(mailTo(admin.email)).toEqual([])
   })
 
-  it('does nothing while CLUB_KEEPERS_ON is unset, with the mail engine\'s rules off and on', async () => {
+  it('does nothing while CLUB_KEEPERS_ON is unset, with MAIL_LISTS_ON off and on', async () => {
     const admin = await onlyAdmin()
     await suggestion(RUN, 20)
     flags.keepersOn = false
@@ -436,7 +436,7 @@ describe('the 14 days in the daily run', () => {
     expect(mailTo(admin.email)).toEqual([])
   })
 
-  it('a throw in it logs one line, and the reminders and the rating lookups still run, with the mail engine\'s rules off and on', async () => {
+  it('a throw in it logs one line, and the reminders and the rating lookups still run, with MAIL_LISTS_ON off and on', async () => {
     for (const listsOn of [false, true]) {
       resetHarness()
       flags.listsOn = listsOn

@@ -17,8 +17,8 @@
 // MAIL_LISTS_ON, MAIL_SENDER, WORKERS_PLAN and COMPLAINT_STOPS_OTHER_SENDERS
 // are read through getters on the mocked functions/utils/mail/switches, set
 // before every case, as test/integration/campaigns-once.test.ts sets them.
-// Nothing here reaches an outside service: the harness answers Resend,
-// Amazon SES and the sign-in service. Every name and address is made up.
+// Nothing here reaches an outside service: the harness answers Amazon
+// SES and the sign-in service. Every name and address is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'

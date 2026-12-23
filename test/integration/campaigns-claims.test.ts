@@ -7,7 +7,7 @@
 // with the rules off, unchanged. MAIL_LISTS_ON, MAIL_SENDER, WORKERS_PLAN
 // and COMPLAINT_STOPS_OTHER_SENDERS are read through getters on the mocked
 // functions/utils/mail/switches, set before every case. Nothing here reaches
-// an outside service: the harness answers Resend. The pause between two
+// an outside service: the harness answers Amazon SES. The pause between two
 // sends calls back at once (quickPauses), and a case about time holds the
 // clock and never sleeps.
 //

@@ -9,10 +9,9 @@
 //   an LCA admin who holds a seat is emailed the seat's clubs, not every
 //   club as the page shows an admin;
 // - (b) the do-not-send gate, read once for a run, with the mail engine's
-//   rules off and on;
-// - (c) a send worth another try in the middle of a run, under today's rule
-//   (a 500) and under the mail engine's rules (a 503, while a 500 there is
-//   never tried again), a press that meets one, a person with no address on
+//   MAIL_LISTS_ON off and on;
+// - (c) a send worth another try in the middle of a run, a 503, while a
+//   500 is never tried again, a press that meets one, a person with no address on
 //   a press, and the Central day boundaries of the mark's month;
 // - (d) the words of an email drawn from a club name and a statement that
 //   carry markup, and a club with no statement;

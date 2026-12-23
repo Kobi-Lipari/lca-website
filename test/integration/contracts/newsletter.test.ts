@@ -12,10 +12,7 @@
 // - POST /api/admin/mail/newsletter/stop, the stop.
 // Every refusal answers the shared error bodies. MAIL_LISTS_ON and
 // MAIL_SENDER are read through getters on the mocked switches module, set
-// before every case, with the module's other constants set beside it. The
-// send's 201 needs a sender other than Resend, so that one case reads the
-// sender as Amazon SES's, which has no transport until WS16 step 7: the
-// answer is the endpoint's own, and the send behind it reaches no service.
+// before every case, with the module's other constants set beside it.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema, fieldErrorBodySchema } from '../../../domain/contracts'

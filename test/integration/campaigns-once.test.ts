@@ -6,7 +6,7 @@
 // and COMPLAINT_STOPS_OTHER_SENDERS are read through getters on the mocked
 // functions/utils/mail/switches, set before every case, so no value the
 // code ships with decides one. Nothing here reaches an outside service: the
-// harness answers Resend and the sign-in service. The pause between two
+// harness answers Amazon SES and the sign-in service. The pause between two
 // sends calls back at once (quickPauses), and a case about a deadline holds
 // the clock and never sleeps.
 //

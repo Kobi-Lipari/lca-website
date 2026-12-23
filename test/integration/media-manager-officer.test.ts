@@ -7,8 +7,8 @@
 // functions/utils/auth.ts) and the real seat read, on the D1 database every
 // integration test builds from the migrations. The switches are read through
 // getters on the mocked functions/utils/mail/switches, set before every
-// case. Nothing here reaches an outside service: the harness answers Resend
-// and the sign-in service.
+// case. Nothing here reaches an outside service: the harness answers Amazon
+// SES and the sign-in service.
 //
 // - (a) The guard, with MAIL_LISTS_ON set: an officer who holds the seat and
 //   is signed in with a second factor reads, tests and stops the newsletter

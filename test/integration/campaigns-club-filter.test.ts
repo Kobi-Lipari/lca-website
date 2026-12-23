@@ -9,8 +9,8 @@
 // one, went with the dead readers on Saturday, December 5, 2026, so this
 // case holds the refusal through the endpoint itself. The send refuses
 // before it reads anything, so the club pages switch no longer changes the
-// answer and is not set here. The mail switches are held to today's path as
-// in test/integration/campaigns.test.ts. Every club, person and address is made
+// answer and is not set here. The mail switches are held with MAIL_LISTS_ON
+// unset. Every club, person and address is made
 // up, under campaign.test.lca, a name the do-not-send gate lets through.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

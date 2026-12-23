@@ -13,10 +13,9 @@
 //   nothing, says so, and nothing sends it again;
 // - a send the service refuses with a 429 does not end the approval's loop
 //   or the announce's: the next address is still tried;
-// - with the rules off, as before that switch, the same addresses are sent to.
 // The cases set every switch they read themselves, through getters on the
 // mocked modules: REGION_EVENTS_ON and CLUB_KEEPERS_ON, MAIL_LISTS_ON and
-// MAIL_SENDER 'resend'. None reads a switch as it ships. Every club, person,
+// MAIL_SENDER. None reads a switch as it ships. Every club, person,
 // address and event is made up, and mail is read from the test outbox.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

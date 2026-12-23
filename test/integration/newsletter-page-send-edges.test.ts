@@ -15,8 +15,8 @@
 //   "[TEST]" and no postal address, and both its links open.
 // - The page's "Send a test to me" draws the same page for the same person.
 // - The sweep sends the rest in the same look; a stop fails the untried rows
-//   with STOPPED_WORDS; back on Resend the rest waits with WAIT_FOR_SES_WORDS,
-//   and the tab says so; a letter changed by hand after the send changes no
+//   with STOPPED_WORDS; with no Amazon SES key the rest waits with the words
+//   for it, and the tab says so; a letter changed by hand after the send changes no
 //   email; a look this deployment cannot draw stops the send untried; a
 //   member deleted mid-send drops out.
 // - The tab's plain send is today's page, wrapBrandedEmail with the footer,

@@ -7,7 +7,7 @@
 // MAIL_SENDER, WORKERS_PLAN and COMPLAINT_STOPS_OTHER_SENDERS are read
 // through getters on the mocked functions/utils/mail/switches, set before
 // every case. Nothing here reaches an outside service: the harness answers
-// Resend and the sign-in service, and a case about a pause between sends
+// Amazon SES and the sign-in service, and a case about a pause between sends
 // takes it out of its time (quickPauses).
 //
 // - The summary's five counts and its history, read from rows this file
@@ -39,7 +39,6 @@ import {
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign, newsletterSummary } from '../../functions/utils/mail/lists'
 import { LINK_KEY_MISSING, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
-import { WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'

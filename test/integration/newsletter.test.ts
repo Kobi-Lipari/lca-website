@@ -9,11 +9,10 @@
 // ships with decides one. Every token is signed with the key the harness
 // binds, read from the environment; a second, made-up key stands for a
 // deployment whose copy differs. Nothing here reaches an outside service:
-// the harness answers Resend and the sign-in service.
+// the harness answers Amazon SES and the sign-in service.
 //
-// The newsletter goes out only through Amazon SES, whose sender comes in
-// WS16 step 7, so the newsletter's own sends, and the POST's 201 with the
-// send behind it, are in that step's suite. This one proves who is on the
+// The newsletter's own sends, and the POST's 201 with the send behind it,
+// are in test/integration/ses-path.test.ts. This one proves who is on the
 // list from the rows createListCampaign writes when it is called directly,
 // and the rest of what this step builds:
 // - (a) who may use the four methods: an LCA admin with a second factor and
@@ -32,8 +31,6 @@
 // - (h) the test send carries the real footer and headers, whose links open,
 //   and puts the address on no list; (i) event mail in the same case carries
 //   neither;
-// - (j) while Resend sends, the POST is 409 and writes nothing, and a list
-//   campaign waits with its rows back;
 // - (k) the stop, its words, its close and its activity row, and the sweep
 //   and the next send passing over a stopped newsletter;
 // - (m) a list campaign made under another link key sends nothing and says

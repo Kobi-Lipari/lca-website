@@ -8,7 +8,7 @@
 // functions/utils/mail/switches, set before every case, so no value the
 // code ships with decides one. Every token is signed here with the key the
 // harness binds, read from the environment. Nothing here reaches an
-// outside service: the harness answers Resend and the sign-in service.
+// outside service: the harness answers Amazon SES and the sign-in service.
 //
 // - The one-click POST of RFC 8058, in multipart and urlencoded form and as
 //   the page's empty JSON: 200 with no Location and no Set-Cookie, the
@@ -31,9 +31,9 @@
 //   spam report's mark on a list that is not a main mailer, lifted by the
 //   person's own choice, read by the gate's own rule.
 // - The seam: list mail without its list or its one-click headers refused
-//   before the gate and any service, list mail never handed to Resend, a
-//   test send through Resend with its headers from noreply@, and event
-//   mail's request carrying no headers.
+//   before the gate and any service, the gate's refusals of list mail
+//   final, a test send with its headers from the From it was given, and
+//   event mail's request carrying no headers.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'

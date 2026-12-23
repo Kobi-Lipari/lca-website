@@ -36,8 +36,7 @@
 // - The harness's knobs: reset by resetHarness and counted as documented.
 //
 // Since WS16 step 3 every list message here carries the one-click headers
-// list mail must carry, and list mail the gate lets through waits for
-// Amazon SES while Resend sends.
+// list mail must carry.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM } from '../../domain/mail/addresses'

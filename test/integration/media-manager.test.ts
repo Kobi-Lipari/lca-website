@@ -10,7 +10,7 @@
 // MAIL_SENDER, WORKERS_PLAN and COMPLAINT_STOPS_OTHER_SENDERS are read through
 // getters on the mocked functions/utils/mail/switches, set before every case,
 // so no value the code ships with decides one. Nothing here reaches an outside
-// service: the harness answers Resend and the sign-in service.
+// service: the harness answers Amazon SES and the sign-in service.
 //
 // It tries what a person who should not send would try, and what a media
 // manager who may send would try beyond their reach:

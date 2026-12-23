@@ -69,8 +69,8 @@ const place = () => `${seq++ % 2 === 0 ? '198.51.100' : '203.0.113'}.${(seq % 25
 
 const replyTos: Array<{ to: string; replyTo: string[]; cc: unknown; bcc: unknown }> = []
 /**
- * While set, the mail service refuses every copy in words that name the address it refused, as Resend's own words
- * and Amazon SES's sandbox refusal do, and the addresses refused are kept here.
+ * While set, the mail service refuses every copy in words that name the address it refused, as Amazon SES's sandbox
+ * refusal does, and the addresses refused are kept here.
  */
 const serviceRefusal = { namesAddress: false, refused: [] as string[] }
 let harnessFetch: typeof fetch

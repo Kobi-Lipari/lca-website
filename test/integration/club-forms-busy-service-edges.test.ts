@@ -8,7 +8,7 @@
 // there: the contact relay tells the visitor it was not sent, the new-club
 // request writes to no further tier, and nothing is sent twice. Each case
 // stands in the mail switches itself, so none reads a shipped value of any
-// switch, and runs the loop twice, once with the rules off and once on.
+// switch, and runs the loop twice, once with MAIL_LISTS_ON unset and once set.
 // Every club, person and address is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,11 +115,11 @@ async function club(region: string): Promise<{ slug: string; email: string }> {
 
 const busyWays = [429, 503] as const
 
-describe('a busy service is no verdict on an address, with the engine\'s rules off and on', () => {
+describe('a busy service is no verdict on an address, with MAIL_LISTS_ON off and on', () => {
   it('the contact relay stops at the club\'s address: the visitor is told it was not sent, no representative or admin is written to, and nothing goes twice', async () => {
     for (const listsOn of [false, true]) {
       for (const status of busyWays) {
-        const way = `rules ${listsOn ? 'on' : 'off'}, ${status}`
+        const way = `lists ${listsOn ? 'on' : 'off'}, ${status}`
         flags.listsOn = listsOn
         emailOutbox.length = 0
         const region = `Example Region ${mark()}`
@@ -151,7 +151,7 @@ describe('a busy service is no verdict on an address, with the engine\'s rules o
   it('a new-club request stops at the region\'s representative: no admin is written to, the row waits in My region, and the person is told it was sent', async () => {
     for (const listsOn of [false, true]) {
       for (const status of busyWays) {
-        const way = `rules ${listsOn ? 'on' : 'off'}, ${status}`
+        const way = `lists ${listsOn ? 'on' : 'off'}, ${status}`
         flags.listsOn = listsOn
         emailOutbox.length = 0
         const admin = await onlyAdmin()
