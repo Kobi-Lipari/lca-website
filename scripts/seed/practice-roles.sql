@@ -6,7 +6,7 @@
 --
 --   player     takes Newt Unrated's seat in the event under way, games and all, with a board in the round now on
 --   parent     becomes the guardian of Dot Demoiselle and Pip Pawnington, who play in its Scholastic section
---   director   is added to all three events beside Dana Directorson
+--   director   is added to all four events beside Dana Directorson
 --
 -- Run last by npm run db:practice:load, after scripts/db/preview-guard.ts. Never run it on lca-db.
 

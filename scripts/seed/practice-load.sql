@@ -1,7 +1,7 @@
 -- scripts/seed/practice-load.sql
 --
--- Three made-up events for trying the site's event features on a branch preview, dated from the day it is loaded, so
--- there is always one event under way, one finished and one open for sign-up. Loading again puts all three back as
+-- Four made-up events for trying the site's event features on a branch preview, dated from the day it is loaded, so
+-- there is always one event under way, one finished and two open for sign-up. Loading again puts all four back as
 -- written here. Run by npm run db:practice:load (practice-clear.sql, this file, then practice-roles.sql), after
 -- scripts/db/preview-guard.ts, which stops unless the target is lca-db-preview. Never load it into lca-db.
 --
@@ -9,8 +9,10 @@
 --                          published, starts within two hours (11:30 PM at the latest) and has two results in.
 --                          Rounds 4 and 5 are tomorrow. Two sections, 15 players, sign-up closed.
 --   practice-fall-quick    finished, on a Saturday one to two weeks ago: 3 rounds, 6 players.
---   practice-family-day    open for sign-up, on a Saturday three to four weeks ahead: Open ($20), Scholastic ($10) and
---                          a free section. No LCA membership is asked for, so the free section needs no payment.
+--   practice-family-day    open for sign-up, on a Saturday three to four weeks ahead: Open ($20) and Scholastic ($10).
+--                          Run by LCA, so the family order adds an LCA membership for anyone without one.
+--   practice-club-night    open for sign-up a week after that, run by a made-up club, free, no membership needed: the
+--                          whole sign-up can be tried without a payment.
 --
 -- Every person is made up, no one has a US Chess ID, and every address is at example.org. Event ids start "practice-"
 -- and member ids "7e57a000-", which is how practice-clear.sql finds them. "Today" is Louisiana's day, six hours
@@ -58,8 +60,16 @@ VALUES ('practice-family-day', 'practice-family-day', 'Practice Family Day (made
   'Everything here is made up: the event, the players and the results. It exists only on a test copy of the site.',
   '7e57a000-0000-4000-8000-000000000002', 0, 1, 0, 'G/60;d5', 20, 40, 0, 0,
   date('now', '-6 hours', '+21 days', 'weekday 6'), date('now', '-6 hours', '+21 days', 'weekday 6'), 4, 'upcoming', 'open', date('now', '-6 hours', '+21 days', 'weekday 6', '-1 day'), 'idle', NULL,
-  json_array(json_object('name', 'Open', 'entryFee', 20), json_object('name', 'Scholastic', 'entryFee', 10, 'gradeMin', 0, 'gradeMax', 12, 'rulesSet', json('true')), json_object('name', 'Try it for free', 'entryFee', 0)),
+  json_array(json_object('name', 'Open', 'entryFee', 20), json_object('name', 'Scholastic', 'entryFee', 10, 'gradeMin', 0, 'gradeMax', 12, 'rulesSet', json('true'))),
   json_array(json_object('round', 1, 'date', date('now', '-6 hours', '+21 days', 'weekday 6'), 'time', '10:00'), json_object('round', 2, 'date', date('now', '-6 hours', '+21 days', 'weekday 6'), 'time', '11:30'), json_object('round', 3, 'date', date('now', '-6 hours', '+21 days', 'weekday 6'), 'time', '13:30'), json_object('round', 4, 'date', date('now', '-6 hours', '+21 days', 'weekday 6'), 'time', '15:00')));
+INSERT INTO clubs (id, name, city, description) VALUES ('practice-club', 'Practice Chess Club (made-up)', 'Baton Rouge', 'A made-up club that runs one of the practice events. It exists only on a test copy of the site.');
+INSERT INTO tournaments (id, slug, name, location, venue, description, created_by, club_id, is_rated, is_visible, requires_lca_membership, time_control, entry_fee, max_players, reminder_1_enabled, reminder_2_enabled, date, end_date, rounds, status, registration_status, registration_closes_at, live_state, current_round, sections, round_schedule)
+VALUES ('practice-club-night', 'practice-club-night', 'Practice Club Night (made-up, free sign-up)', 'Baton Rouge, LA', 'Pretend Hall',
+  'Everything here is made up: the event, the players and the results. It exists only on a test copy of the site.',
+  '7e57a000-0000-4000-8000-000000000002', 'practice-club', 0, 1, 0, 'G/25;d5', 0, 40, 0, 0,
+  date('now', '-6 hours', '+28 days', 'weekday 6'), date('now', '-6 hours', '+28 days', 'weekday 6'), 3, 'upcoming', 'open', date('now', '-6 hours', '+28 days', 'weekday 6', '-1 day'), 'idle', NULL,
+  json_array(json_object('name', 'Everyone', 'entryFee', 0)),
+  json_array(json_object('round', 1, 'date', date('now', '-6 hours', '+28 days', 'weekday 6'), 'time', '18:00'), json_object('round', 2, 'date', date('now', '-6 hours', '+28 days', 'weekday 6'), 'time', '19:00'), json_object('round', 3, 'date', date('now', '-6 hours', '+28 days', 'weekday 6'), 'time', '20:00')));
 
 -- The triggers on tournaments made section and schedule rows of their own; these take their place with known ids.
 DELETE FROM tournament_schedule_rounds WHERE schedule_id IN (SELECT id FROM tournament_schedules WHERE tournament_id LIKE 'practice-%');
@@ -71,11 +81,12 @@ INSERT INTO tournament_sections (id, tournament_id, position, name, fee_regular,
   ('practice-c0', 'practice-fall-quick', 0, 'Open', 20, NULL, NULL, 0),
   ('practice-b0', 'practice-family-day', 0, 'Open', 20, NULL, NULL, 0),
   ('practice-b1', 'practice-family-day', 1, 'Scholastic', 10, 0, 12, 1),
-  ('practice-b2', 'practice-family-day', 2, 'Try it for free', 0, NULL, NULL, 0);
+  ('practice-d0', 'practice-club-night', 0, 'Everyone', 0, NULL, NULL, 0);
 INSERT INTO tournament_schedules (id, tournament_id, position, label, is_primary) VALUES
   ('practice-a', 'practice-winter-open', 0, 'Main schedule', 1),
   ('practice-c', 'practice-fall-quick', 0, 'Main schedule', 1),
-  ('practice-b', 'practice-family-day', 0, 'Main schedule', 1);
+  ('practice-b', 'practice-family-day', 0, 'Main schedule', 1),
+  ('practice-d', 'practice-club-night', 0, 'Main schedule', 1);
 INSERT INTO tournament_schedule_rounds (schedule_id, round, date, time)
 SELECT c.id, value ->> 'round', value ->> 'date', value ->> 'time'
   FROM tournament_schedules c JOIN tournaments t ON t.id = c.tournament_id, json_each(t.round_schedule)

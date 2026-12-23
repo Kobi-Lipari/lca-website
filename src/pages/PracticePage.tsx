@@ -24,7 +24,7 @@ const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en
 const PARTS = [
   { part: 'player', name: 'Player', gives: 'Newt Unrated’s seat in the event under way, with a game in round 3.' },
   { part: 'parent', name: 'Parent', gives: 'Dot and Pip as your children, playing in Scholastic.' },
-  { part: 'director', name: 'Director', gives: 'The director’s side of all three events.' },
+  { part: 'director', name: 'Director', gives: 'The director’s side of all four events. While you hold it, My card shows the director’s view.' },
 ] as const
 const PAGES: [string, string][] = [
   ['/tournaments', 'Tournaments list'],
@@ -32,7 +32,8 @@ const PAGES: [string, string][] = [
   ['/tournaments/practice-winter-open/pairings', 'Pairings and results'],
   ['/tournaments/practice-winter-open/standings', 'Standings'],
   ['/tournaments/practice-winter-open/tv', 'Hall TV'],
-  ['/tournaments/practice-family-day/register', 'Family sign-up'],
+  ['/tournaments/practice-club-night/register', 'Family sign-up, free'],
+  ['/tournaments/practice-family-day/register', 'Family sign-up, paid'],
   ['/tournaments/practice-fall-quick/standings', 'Finished event'],
   ['/dashboard/card', 'My card (event-day card)'],
   ['/admin/tournaments/practice-winter-open', 'Director: run the event under way'],
@@ -80,7 +81,7 @@ export function PracticePage() {
         </ul>
         {stale && <p className="font-medium">These were loaded for another day. Press Load or reset.</p>}
         <div className="flex flex-wrap gap-3">
-          <Button disabled={busy} onClick={() => void doSteps([{ step: 'clear' }, { step: 'load' }, { step: 'roles' }], 'Loaded. All three events are as new.')}>Load or reset</Button>
+          <Button disabled={busy} onClick={() => void doSteps([{ step: 'clear' }, { step: 'load' }, { step: 'roles' }], 'Loaded. All four events are as new.')}>Load or reset</Button>
           <Button variant="outline" disabled={busy} onClick={() => void doSteps([{ step: 'clear' }], 'Cleared. No made-up event is left.')}>Clear</Button>
         </div>
       </section>

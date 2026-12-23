@@ -5,7 +5,7 @@
 -- Run by npm run db:practice:clear, and first by npm run db:practice:load, both after scripts/db/preview-guard.ts,
 -- which stops unless the target is lca-db-preview. Never run it on lca-db.
 --
--- It owns only ids starting "practice-" (events and all they hold) and members whose id starts "7e57a000-". Real
+-- It owns only ids starting "practice-" (events, all they hold, and one club) and members whose id starts "7e57a000-". Real
 -- accounts that signed in on a preview keep their row. Who plays which part ('practice.roles' in site_settings) is
 -- kept, so loading again gives each person their part back. No statement holds a semicolon of its own.
 
@@ -26,6 +26,11 @@ DELETE FROM tournament_schedule_rounds WHERE schedule_id IN (SELECT id FROM tour
 DELETE FROM tournament_schedules WHERE tournament_id LIKE 'practice-%';
 DELETE FROM tournament_sections WHERE tournament_id LIKE 'practice-%';
 DELETE FROM tournaments WHERE id LIKE 'practice-%';
+UPDATE members SET club_id = NULL WHERE club_id = 'practice-club';
+DELETE FROM club_reports WHERE club_id = 'practice-club';
+DELETE FROM club_rep_requests WHERE club_id = 'practice-club';
+DELETE FROM club_slug_history WHERE club_id = 'practice-club';
+DELETE FROM clubs WHERE id = 'practice-club';
 
 -- Walk-ins a tester added are guest members of their own; with their entry gone nothing else holds them.
 UPDATE admin_audit_log SET target_member_id = NULL
