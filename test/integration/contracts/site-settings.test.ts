@@ -131,7 +131,7 @@ describe('GET /api/admin/site-settings', () => {
     const live = body.settings.find((s) => s.name === 'live')!
     const card = body.settings.find((s) => s.name === 'eventDayCard')!
     expect(live.locked).toBe(lockedReason('live'))
-    expect(live.locked).toMatch(/round publishing and the director console/)
+    expect(live.locked).toMatch(/round publishing turned on first/)
     expect(card.locked).toMatch(/event-day card/)
     expect(body.settings.find((s) => s.name === 'memberImport')!.locked).toBeNull()
     expect(body.settings.find((s) => s.name === 'emailPaused')!.locked).toBeNull()

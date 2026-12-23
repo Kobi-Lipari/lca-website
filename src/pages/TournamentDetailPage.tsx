@@ -1132,7 +1132,7 @@ export function TournamentDetailPage() {
                       </Button>
                     </div>
                   ) : (
-                    FEATURES.householdCheckout ? <HouseholdRegisterLinks tournamentId={tournament.id} signedIn={!!user} /> : <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
+                    FEATURES.householdCheckout && !isFull ? <HouseholdRegisterLinks tournamentId={tournament.id} signedIn={!!user} /> : <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
                       {registerError && (
                         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                           {registerError}
@@ -1258,6 +1258,11 @@ export function TournamentDetailPage() {
                     finishProfile={finishProfile}
                     viewing={viewing}
                   />
+                )}
+
+                {/* The household checkout, for someone already entered (or looking at a child's page) who has more players to enter. */}
+                {FEATURES.householdCheckout && user && authMember && (myRegistration || viewing) && !isFull && regStatus === 'open' && tournament.status === 'upcoming' && (
+                  <HouseholdRegisterLinks tournamentId={tournament.id} signedIn familyOnly />
                 )}
 
                 {/* Registration not open */}

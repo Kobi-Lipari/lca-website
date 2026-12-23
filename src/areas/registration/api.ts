@@ -277,8 +277,8 @@ export async function cancelHouseholdOrder(orderId: string): Promise<{ orderId: 
 }
 
 /** What the checkout page needs before it prices anything (GET /api/registrations/household). */
-export async function getHouseholdCheckoutInfo(): Promise<{ membershipRequiredForAll: boolean }> {
-  const response = await fetch('/api/registrations/household', { headers: await authHeaders() })
+export async function getHouseholdCheckoutInfo(tournamentId: string): Promise<{ membershipRequiredForAll: boolean; openOrderId: string | null }> {
+  const response = await fetch(`/api/registrations/household?tournamentId=${encodeURIComponent(tournamentId)}`, { headers: await authHeaders() })
   return handleResponse(response)
 }
 

@@ -3,6 +3,7 @@ import type { Env } from '../../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../../utils/response'
 import { recordAdminAction } from '../../../../../utils/admin/audit'
+import { followPublishedRounds } from '../../../../../utils/live/publishRound'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -68,6 +69,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   )
     .bind(tournamentId, round, tournamentId, section)
     .run()
+  await followPublishedRounds(context.env.DB, tournamentId)
 
   const t = await context.env.DB.prepare('SELECT name FROM tournaments WHERE id = ?')
     .bind(tournamentId).first<{ name: string }>()

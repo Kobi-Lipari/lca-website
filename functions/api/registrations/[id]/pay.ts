@@ -62,9 +62,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // An entry in a household order is paid through its order, once: a second checkout would charge it twice.
   // A lagging migration (no orders table yet) means no order holds it.
   const inOrder = await context.env.DB.prepare(
-    `SELECT 1 AS held FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
+    `SELECT o.id, o.status, o.payer_member_id FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
       WHERE l.registration_id = ? AND l.kind = 'entry' AND o.status IN ('pending', 'review') LIMIT 1`,
-  ).bind(registrationId).first().catch(() => null)
+  ).bind(registrationId).first<{ id: string; status: string; payer_member_id: string }>().catch(() => null)
+  // Whoever made the order is sent back to it, where it can be paid or cancelled; it is the only way back to an order
+  // whose payment page was closed.
+  if (inOrder && inOrder.status === 'pending' && inOrder.payer_member_id === authed.member.id) {
+    const { origin } = new URL(context.request.url)
+    return jsonResponse({ paymentUrl: `${origin}/tournaments/${registration.tournament_id}/register?order=${encodeURIComponent(inOrder.id)}` })
+  }
   if (inOrder) return errorResponse(IN_ORDER, 409)
 
   // Amount comes from the payment row, not recomputed from the section —

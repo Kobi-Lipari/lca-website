@@ -490,10 +490,13 @@ describe('the roster before the event, the entrants list D15 is about', () => {
       const { roster, standings } = await answerFor(tournamentId, viewer)
       expect(roster.map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.map(([, short]) => short))
       expect(roster.map((r) => ({ ...r, full_name: '' })), viewer.label).toEqual(before.roster.map((r) => ({ ...r, full_name: '' })))
-      // No game is paired, so the standings are the same entrants at no score, each in full as before (D3).
-      expect(standings.map((s) => s.score), viewer.label).toEqual(roster.map(() => 0))
+      // No game is paired, so the standings are the same entrants at no score, each in full as before (D3), without
+      // the one who withdrew before playing.
+      const playing = roster.filter((r) => !r.withdrawn_at)
+      expect(playing, viewer.label).toHaveLength(roster.length - 1)
+      expect(standings.map((s) => s.score), viewer.label).toEqual(playing.map(() => 0))
       expect(standings, viewer.label).toEqual(before.standings)
-      expect(standings.map((s) => s.full_name).sort(), viewer.label).toEqual(ENTRANTS.map(([stored]) => stored).sort())
+      expect(standings.map((s) => s.full_name).sort(), viewer.label).toEqual(ENTRANTS.map(([stored]) => stored).filter((name) => name !== 'Pat Grownup').sort())
     }
   })
 

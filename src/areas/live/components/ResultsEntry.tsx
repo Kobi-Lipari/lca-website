@@ -209,7 +209,15 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, wai
                   <td className="px-3 py-2">{bye ? <span className="text-muted-foreground">Bye</span> : g.black_name ?? g.black_member_id}</td>
                   <td className="px-3 py-2">
                     {bye ? (
-                      <span className="text-muted-foreground">{g.result === 'bye-half' ? '½ point (requested)' : '1 point'}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-muted-foreground">{g.result === 'bye-half' ? '½ point' : '1 point'}</span>
+                        <button type="button" onClick={() => onResult(g.id, g.result === 'bye-half' ? 'bye' : 'bye-half')}
+                          aria-label={`Board ${g.board}: ${g.result === 'bye-half' ? 'make it a full-point bye' : 'make it a half-point bye'}`}
+                          className="rounded-md border px-2 py-1 text-xs font-medium hover:border-ink/40">
+                          {g.result === 'bye-half' ? 'Make it 1 point' : 'Make it ½ point'}
+                        </button>
+                        {savedGameId === g.id && <Check className="size-4 text-ok-600" aria-label="Saved" />}
+                      </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-1">
                         {QUICK.map((q) => (
