@@ -7,6 +7,7 @@
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { siteFooter } from './chrome'
 import { expect, openDrawn, test } from './support'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -33,7 +34,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await turnOn(page)
         await openDrawn(page, '/privacy', [page.getByRole('heading', { level: 1, name: 'Privacy' }), page.getByRole('heading', { level: 2, name: 'Your choices' })])
         await expect(page.locator('main h2')).toHaveCount(5)
-        await expect(page.locator('footer a[href="/privacy"]')).toHaveCount(1)
+        await expect(siteFooter(page).locator('a[href="/privacy"]')).toHaveCount(1)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'sideways scroll').toBeLessThanOrEqual(0)
         const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.map(String).join(' ')}`))).toEqual([])
