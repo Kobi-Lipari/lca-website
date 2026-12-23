@@ -3,7 +3,7 @@
 // The Site health page (controlRoom), drawn from fixed made-up data: the one line at the top; the Summary tab that
 // opens first with only what needs a look, each line opening the right tab at the right place; every check on Health
 // with its state in words, when its trouble began and how to fix it; the wellness numbers; and that a role that looks
-// only is told so and gets no button that changes anything. With the switch off, as it ships, Admin has no row for it.
+// only is told so and gets no button that changes anything. With the switch on, Admin has a row for it.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -292,8 +292,9 @@ describe('the Pauses card', () => {
 })
 
 describe('the menu', () => {
-  it('has no Site health row while the switch is off, as it ships', () => {
-    expect(FEATURES.controlRoom).toBe(false)
-    expect(homeGroups('Email', true).flatMap((g) => g.items).map((i) => i.id)).not.toContain('site-health')
+  it('has a Site health row first in the Site group, now that the switch is on', () => {
+    expect(FEATURES.controlRoom).toBe(true)
+    const site = homeGroups('Email', true).find((g) => g.label === 'Site')!
+    expect(site.items.map((i) => [i.id, i.label])).toEqual([['site-health', 'Site health'], ['site', 'Scheduled jobs']])
   })
 })

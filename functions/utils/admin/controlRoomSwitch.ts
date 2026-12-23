@@ -9,7 +9,7 @@
  * reading who asks or the database. Turned on with controlRoom in src/lib/features.ts, in the same change;
  * test/unit/control-room-switch.test.ts holds the two equal.
  */
-export const CONTROL_ROOM_ON = false
+export const CONTROL_ROOM_ON = true
 
 /**
  * Set: the control room's pauses on the server. While it is unset no pause can be turned on (PATCH

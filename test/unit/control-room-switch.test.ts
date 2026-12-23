@@ -4,7 +4,8 @@
 // src/lib/features.ts: CONTROL_ROOM_ON in functions/utils/admin/controlRoomSwitch.ts. The two are turned on in the
 // same change, so they are held equal here: as the modules export them; as each file writes its value, once; by the
 // comment above the constant, which says what it turns on and names the switch and this file; and by the constant's
-// file reading no setting of its environment, so nothing outside the code can turn it on. The switch ships off.
+// file reading no setting of its environment, so nothing outside the code can turn it on. controlRoom is on; the
+// pauses' switch, sitePauses, is off.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -30,9 +31,9 @@ function written(path: string, pattern: RegExp): boolean {
 }
 
 describe('CONTROL_ROOM_ON follows controlRoom', () => {
-  it('the two are equal, and both are off', () => {
+  it('the two are equal, and both are on', () => {
     expect(CONTROL_ROOM_ON).toBe(FEATURES.controlRoom)
-    expect(CONTROL_ROOM_ON).toBe(false)
+    expect(CONTROL_ROOM_ON).toBe(true)
   })
 
   it('each file writes the same value, once', () => {

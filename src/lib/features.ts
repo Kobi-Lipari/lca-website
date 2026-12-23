@@ -348,11 +348,11 @@ const DECLARED = {
 
   /**
    * The control room: one Admin page for the health of the site's parts, the wellness of the association and, later,
-   * its controls. So far only its read is built, GET /api/admin/control-room, and no page shows it yet. The server reads
+   * its controls: the Site health page at /admin/site-health, read from GET /api/admin/control-room. The server reads
    * the same switch as CONTROL_ROOM_ON in functions/utils/admin/controlRoomSwitch.ts, and
-   * test/unit/control-room-switch.test.ts holds the two equal. Off.
+   * test/unit/control-room-switch.test.ts holds the two equal. On.
    */
-  controlRoom: false,
+  controlRoom: true,
 
   /**
    * The control room's pauses: an LCA admin with the second sign-in step can pause online payments, scoresheet scanning
