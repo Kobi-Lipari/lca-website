@@ -6,7 +6,7 @@
 // only is told so and gets no button that changes anything. With the switch off, as it ships, Admin has no row for it.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ControlRoomResponse } from '@domain/contracts'
 import { controlRoomResponseSchema } from '@domain/contracts/controlRoom'
 
@@ -46,16 +46,34 @@ const DATA = controlRoomResponseSchema.parse({
     messages: { open: 5, waitingLong: 3, oldestSince: '2026-12-11 12:00:00' },
     stale: { clubs: 4, events: 2 },
   },
+  controls: {
+    pauses: [
+      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out.', visitorWords: null, paused: true, changedAt: '2026-12-19 22:15:00' },
+      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started.', visitorWords: 'Online payment is paused for a short while.', paused: false, changedAt: null },
+    ],
+  },
 }) as ControlRoomResponse
 
 const CALM: ControlRoomResponse = {
   ...DATA,
   health: { ...DATA.health, overall: 'ok', needLook: 0, checks: DATA.health.checks.map((c) => (c.state === 'ok' || c.state === 'unknown' ? c : { ...c, state: 'ok', since: null, fix: [] })) },
+  controls: { pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
   wellness: { ...DATA.wellness, memberships: { ...DATA.wellness.memberships, lapsing30: 0 }, stuckPayments: { count: 0, oldestSince: null }, messages: { open: 0, waitingLong: 0, oldestSince: null }, stale: { clubs: 0, events: 0 } },
 }
 
-const draw = (data: ControlRoomResponse = DATA, canChange = true) =>
-  render(<MemoryRouter><SiteHealth data={data} automations={{ needLook: 0, jobs: [] }} canChange={canChange} siteSettings={canChange} /></MemoryRouter>)
+const draw = (data: ControlRoomResponse = DATA, canChange = true, secondStep = true) =>
+  render(<MemoryRouter><SiteHealth data={data} automations={{ needLook: 0, jobs: [] }} canChange={canChange} siteSettings={canChange} secondStep={secondStep} /></MemoryRouter>)
+
+const calls: { url: string; method: string; body: unknown }[] = []
+let answerStatus = 200
+beforeEach(() => {
+  calls.length = 0
+  answerStatus = 200
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    calls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null })
+    return new Response(JSON.stringify(answerStatus === 200 ? {} : { error: 'Sign in with your second sign-in step.' }), { status: answerStatus })
+  }))
+})
 
 /** A press as the tabs and the buttons both hear it. */
 const press = async (el: HTMLElement) => {
@@ -64,7 +82,10 @@ const press = async (el: HTMLElement) => {
   await Promise.resolve()
 }
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('the words worked out from the data', () => {
   it('the one line counts what needs a look, and says all is well when nothing does', () => {
@@ -102,7 +123,7 @@ describe('the words worked out from the data', () => {
 describe('the Site health page', () => {
   it('opens on Summary with the one line and only what needs a look', () => {
     draw()
-    expect(screen.getByRole('status').textContent).toContain('2 things need a look. Everything else is working.')
+    expect(screen.getByRole('status').textContent).toContain('2 things need a look. Everything else is working. 1 pause is on.')
     expect(screen.getByRole('tab', { name: 'Summary' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Summary', 'Health2 need a look', 'Controls', 'Wellness'])
     const needs = screen.getByRole('region', { name: 'Needs you now · 2' })
@@ -163,6 +184,90 @@ describe('the Site health page', () => {
     await press(screen.getByRole('tab', { name: 'Controls' }))
     expect(screen.getByRole('link', { name: 'Site settings' }).getAttribute('href')).toBe('/admin/site-settings')
     expect(container.textContent).not.toContain('@')
+  })
+})
+
+describe('the Pauses card', () => {
+  const openControls = () => press(screen.getByRole('tab', { name: 'Controls' }))
+  const dialog = () => screen.getByRole('dialog')
+
+  it('the Summary lists what is paused and opens Controls at that pause', async () => {
+    draw()
+    const paused = screen.getByRole('region', { name: 'Paused now · 1' })
+    expect(within(paused).getByText('All newsletter and group email')).toBeTruthy()
+    await press(within(paused).getByRole('button', { name: /See in Controls/ }))
+    await waitFor(() => expect(document.activeElement?.id).toBe('control-emailPaused'))
+    expect(within(document.getElementById('control-emailPaused')!).getByText('Paused')).toBeTruthy()
+    expect(within(document.getElementById('control-paymentsPaused')!).getByText('Running')).toBeTruthy()
+  })
+
+  it('a role that looks only sees how each pause stands and gets no button', async () => {
+    draw(DATA, false)
+    await openControls()
+    expect(screen.getByText('Only an admin can change a pause.')).toBeTruthy()
+    expect(screen.getByText('Pause online payments')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Pause|^Turn back on/ })).toBeNull()
+  })
+
+  it('an admin without the second sign-in step gets no button either, and is told why', async () => {
+    draw(DATA, true, false)
+    await openControls()
+    expect(screen.getByText('Sign in with your second sign-in step to change a pause.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Pause|^Turn back on/ })).toBeNull()
+  })
+
+  it('pausing asks first: it says what stops and what visitors are told, and will not go on without a reason', async () => {
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Pause: online payments' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Pause online payments?' })).toBeTruthy()
+    expect(dialog().textContent).toContain('Visitors are told: “Online payment is paused for a short while.”')
+    expect(dialog().textContent).toContain('Your name, the time and your reason go in the log.')
+    const go = within(dialog()).getByRole('button', { name: 'Pause it' }) as HTMLButtonElement
+    expect(go.disabled).toBe(true)
+    fireEvent.change(within(dialog()).getByLabelText('Reason (required)'), { target: { value: '   ' } })
+    expect(go.disabled).toBe(true)
+    expect(calls).toEqual([])
+  })
+
+  it('Cancel changes nothing', async () => {
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Pause: online payments' }))
+    fireEvent.change(within(dialog()).getByLabelText('Reason (required)'), { target: { value: 'A made-up reason' } })
+    await press(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  it('with a reason, the confirm button sends the one change with its reason', async () => {
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Pause: online payments' }))
+    fireEvent.change(within(dialog()).getByLabelText('Reason (required)'), { target: { value: '  Card errors at checkout.  ' } })
+    await press(within(dialog()).getByRole('button', { name: 'Pause it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'PATCH', body: { name: 'paymentsPaused', value: 'on', reason: 'Card errors at checkout.' } }])
+  })
+
+  it('turning a pause back on asks too, and needs no reason', async () => {
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Turn back on: all newsletter and group email' }))
+    expect(within(dialog()).getByLabelText('Reason (optional)')).toBeTruthy()
+    await press(within(dialog()).getByRole('button', { name: 'Turn it back on' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toEqual([{ url: '/api/admin/site-settings', method: 'PATCH', body: { name: 'emailPaused', value: 'off' } }])
+  })
+
+  it('a refusal from the server is shown in its own words and the step stays open', async () => {
+    answerStatus = 403
+    draw()
+    await openControls()
+    await press(screen.getByRole('button', { name: 'Pause: online payments' }))
+    fireEvent.change(within(dialog()).getByLabelText('Reason (required)'), { target: { value: 'A reason' } })
+    await press(within(dialog()).getByRole('button', { name: 'Pause it' }))
+    await waitFor(() => expect(within(dialog()).getByRole('alert').textContent).toBe('Sign in with your second sign-in step.'))
   })
 })
 

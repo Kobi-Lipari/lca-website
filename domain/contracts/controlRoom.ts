@@ -3,6 +3,7 @@
 //
 // The response schema is strict, like the other contracts.
 import { z } from 'zod'
+import { PAUSE_SETTINGS } from '../settings/siteSettings'
 import { storedTimestampSchema } from './common'
 
 /** How a check reads. 'unknown' is a check this read cannot make, or whose data is not there yet. */
@@ -80,12 +81,31 @@ export const controlRoomWellnessSchema = z.strictObject({
   }),
 })
 
+/** One pause as the page lists it. No person is named: who paused it is in Site settings and the log, for an LCA admin. */
+export const controlPauseSchema = z.strictObject({
+  name: z.enum(['emailPaused', ...PAUSE_SETTINGS]),
+  label: z.string().min(1),
+  /** One line on what stops while it is paused. */
+  help: z.string().min(1),
+  /** What a visitor is told while it is paused; null where no visitor meets it (email). */
+  visitorWords: z.string().min(1).nullable(),
+  paused: z.boolean(),
+  /** When it was last changed, as the database stores a time (UTC); null when nobody has changed it. */
+  changedAt: storedTimestampSchema.nullable(),
+})
+
+export const controlRoomControlsSchema = z.strictObject({
+  /** The pauses this site has: the pause of email always, and the control room's own once they are on (sitePauses). */
+  pauses: z.array(controlPauseSchema),
+})
+
 /** GET /api/admin/control-room. */
 export const controlRoomResponseSchema = z.strictObject({
   /** When this was read, as the database stores a time (UTC). */
   checkedAt: storedTimestampSchema,
   health: controlRoomHealthSchema,
   wellness: controlRoomWellnessSchema,
+  controls: controlRoomControlsSchema,
 })
 
 export type HealthState = z.infer<typeof healthStateSchema>
@@ -94,4 +114,6 @@ export type HealthCheckShape = z.infer<typeof healthCheckSchema>
 export type HealthLimitShape = z.infer<typeof healthLimitSchema>
 export type ControlRoomHealth = z.infer<typeof controlRoomHealthSchema>
 export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
+export type ControlPauseShape = z.infer<typeof controlPauseSchema>
+export type ControlRoomControls = z.infer<typeof controlRoomControlsSchema>
 export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

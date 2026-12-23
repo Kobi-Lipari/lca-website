@@ -9,10 +9,12 @@
 //
 // The scheduled jobs come from ./health.ts and the stuck checkouts follow the rule of the Card payments to check page;
 // neither is worked out a second time here.
-import type { ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
+import type { ControlRoomControls, ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
 import { RECONCILE_WINDOW_DAYS } from '../payments/reconcileTournament'
 import { settingOn } from '../siteSettings'
-import { emailPaused } from '../siteSettingsRead'
+import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
+import { emailPaused, readSiteSettings } from '../siteSettingsRead'
+import { PAUSES_ON } from './controlRoomSwitch'
 import { loadAutomationHealth } from './health'
 
 const HOUR = 3_600_000
@@ -383,4 +385,20 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
   }, { clubs: 0, events: 0 })
 
   return { memberships, events, stuckPayments, messages, stale }
+}
+
+/** The pauses as they stand: the pause of email, and the control room's own once they are on this site. Names no person. */
+export async function loadControls(db: D1Database): Promise<ControlRoomControls> {
+  const settings = await readSiteSettings(db)
+  const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
+  return {
+    pauses: names.map((name) => ({
+      name,
+      label: SETTING_WORDS[name].label,
+      help: SETTING_WORDS[name].help,
+      visitorWords: name === 'emailPaused' ? null : PAUSE_VISITOR_WORDS[name],
+      paused: switchOn(name, true, settings.stored[name]),
+      changedAt: wholeStored(settings.changed[name]?.at),
+    })),
+  }
 }

@@ -25,6 +25,7 @@ import { onRequestPost as payPost } from '../../functions/api/registrations/[id]
 import { onRequestPost as scanPost } from '../../functions/api/scan/index'
 import { onRequestPost as scanJobPost } from '../../functions/api/scan/jobs/index'
 import { onRequestPost as supportPost } from '../../functions/api/support'
+import { loadControls } from '../../functions/utils/admin/controlRoom'
 import { pausedNow, pauseRefusal } from '../../functions/utils/pauses'
 import { clearSiteSettingsCache, settingKey } from '../../functions/utils/siteSettingsRead'
 import { seedAdmin, seedMember, seedRegistration, seedTournament } from './factories'
@@ -141,6 +142,19 @@ describe('turning a pause on or off', () => {
       { setting: 'paymentsPaused', from: 'Off', to: 'On', events: [], reason: 'Card errors reported at checkout.' },
       { setting: 'paymentsPaused', from: 'On', to: 'Off', events: [], reason: null },
     ])
+  })
+
+  it('the control room lists each pause as it stands, with when it changed and no person', async () => {
+    const admin = await seedMember({ role: 'lca_admin', fullName: 'Madeup Adminname' })
+    await change(admin, 'formsPaused', 'on', 'A made-up reason')
+    const { pauses } = await loadControls(env.DB)
+    expect(pauses.map((p) => [p.name, p.paused])).toEqual([['emailPaused', false], ['paymentsPaused', false], ['scanPaused', false], ['formsPaused', true]])
+    expect(pauses[3].changedAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    expect(pauses[3].visitorWords).toBe(PAUSE_VISITOR_WORDS.formsPaused)
+    expect(pauses[0]).toMatchObject({ visitorWords: null, changedAt: null })
+    expect(JSON.stringify(pauses)).not.toContain('Adminname')
+    flags.pauses = false
+    expect((await loadControls(env.DB)).pauses.map((p) => p.name)).toEqual(['emailPaused'])
   })
 
   it('pausing what is already paused writes no second line', async () => {

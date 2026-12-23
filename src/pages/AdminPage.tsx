@@ -274,7 +274,7 @@ export function AdminPage() {
               ) : section === 'site-health' && FEATURES.controlRoom ? (
                 <>
                   <SectionHeading title="Site health" description="How the website is doing, the controls that change it, and how the association is doing." />
-                  <SiteHealth automations={queueState.automations} canChange={!viewOnly} siteSettings={FEATURES.siteSettings && role === 'lca_admin'} onJobsChanged={() => void queueState.reload()} />
+                  <SiteHealth automations={queueState.automations} canChange={!viewOnly} siteSettings={FEATURES.siteSettings && role === 'lca_admin'} secondStep={assuranceLevel === 'aal2'} onJobsChanged={() => void queueState.reload()} />
                 </>
               ) : section === 'site' ? (
                 <>

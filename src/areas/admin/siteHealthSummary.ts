@@ -45,6 +45,16 @@ export function needsYouLines(health: ControlRoomResponse['health']): SummaryLin
     .map((c) => ({ key: `check:${c.id}`, title: c.label, note: c.summary, since: c.since, tone: c.state === 'bad' ? 'bad' : 'warn', tab: 'health', target: checkTarget(c.id) }))
 }
 
+/** The id a pause's row carries on the Controls tab. */
+export const pauseTarget = (name: string): string => `control-${name}`
+
+/** The pauses that are on. */
+export function pausedLines(controls: ControlRoomResponse['controls']): SummaryLine[] {
+  return controls.pauses
+    .filter((p) => p.paused)
+    .map((p) => ({ key: `pause:${p.name}`, title: p.label.replace(/^Pause /, '').replace(/^./, (c) => c.toUpperCase()), note: p.help, since: p.changedAt, tone: 'warn', tab: 'controls', target: pauseTarget(p.name) }))
+}
+
 /** The wellness numbers worth a look: only those that are not zero. */
 export function worthALookLines(wellness: ControlRoomResponse['wellness']): SummaryLine[] {
   const out: SummaryLine[] = []

@@ -11,7 +11,8 @@ import { Link } from 'react-router-dom'
 
 import { adminGetControlRoom } from '@/areas/admin/api'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
-import { bytesWords, checkTarget, needsYouLines, overallWords, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
+import { ControlPauses, LOOK_ONLY_WORDS, SECOND_STEP_WORDS } from '@/areas/admin/components/ControlPauses'
+import { bytesWords, checkTarget, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDate, formatTime } from '@domain/format'
@@ -113,16 +114,19 @@ interface Props {
   /** Whether the person may open Site settings (an LCA admin). */
   siteSettings: boolean
   onJobsChanged?: () => void
+  /** Whether the person is signed in with the second sign-in step, which every change of a control needs. */
+  secondStep?: boolean
   /** The data, given by a page that draws from fixed data; otherwise it is read. */
   data?: ControlRoomResponse
 }
 
-export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged, data: given }: Props) {
+export function SiteHealth({ automations, canChange, siteSettings, secondStep = false, onJobsChanged, data: given }: Props) {
   const [read, setRead] = useState<ControlRoomResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<HealthTab>('summary')
   const target = useRef<string | null>(null)
 
+  const [turn, setTurn] = useState(0)
   useEffect(() => {
     if (given) return
     adminGetControlRoom()
@@ -131,7 +135,7 @@ export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged
         setError(null)
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Site health could not be loaded. Try again in a moment.'))
-  }, [given])
+  }, [given, turn])
   const data = given ?? read
 
   // After a summary line opens a tab, bring its place into view and move focus there. The tab's content is drawn a
@@ -159,8 +163,11 @@ export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged
 
   const { health, wellness } = data
   const overall = overallWords(health)
+  const pausedCount = data.controls.pauses.filter((p) => p.paused).length
   const OverallIcon = STATE[overall.tone].icon
   const needs = needsYouLines(health)
+  const paused = pausedLines(data.controls)
+  const cannotChange = !siteSettings ? LOOK_ONLY_WORDS : !secondStep ? SECOND_STEP_WORDS : null
   const worth = worthALookLines(wellness)
   const core = health.checks.filter((c) => c.group === 'core')
   const connections = health.checks.filter((c) => c.group === 'connection')
@@ -173,7 +180,7 @@ export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged
       {error && <p role="alert" className="mb-3 text-sm text-bad-800">{error}</p>}
       <p role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-sm', LINE_TONE[overall.tone])}>
         <OverallIcon className="size-5 shrink-0" aria-hidden="true" />
-        <span><strong className="font-semibold">{overall.head}</strong> {overall.rest}</span>
+        <span><strong className="font-semibold">{overall.head}</strong> {overall.rest}{pausedCount > 0 ? ` ${pausedCount === 1 ? '1 pause is' : `${pausedCount} pauses are`} on.` : ''}</span>
         <span className="sm:ml-auto">Checked {when(data.checkedAt)}</span>
       </p>
 
@@ -187,6 +194,7 @@ export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged
 
         <TabsContent value="summary" className="mt-5 max-w-3xl space-y-5">
           <SummaryCard title="Needs you now" lines={needs} empty="Nothing needs you now." onOpen={open} />
+          <SummaryCard title="Paused now" lines={paused} empty="Nothing is paused." onOpen={open} />
           <SummaryCard title="Worth a look this week" lines={worth} empty="Nothing stands out this week." onOpen={open} />
           <p className="text-sm text-ink-muted">Open Health, Controls or Wellness for the full picture.</p>
         </TabsContent>
@@ -218,6 +226,9 @@ export function SiteHealth({ automations, canChange, siteSettings, onJobsChanged
         </TabsContent>
 
         <TabsContent value="controls" className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <ControlPauses pauses={data.controls.pauses} cannotChange={cannotChange} onChanged={() => setTurn((t) => t + 1)} />
+          </div>
           <section aria-labelledby="controls-places-h" className={CARD}>
             <h2 id="controls-places-h" className="text-base font-bold text-ink">Where the controls are</h2>
             <ul className="mt-1 divide-y divide-hairline text-sm">

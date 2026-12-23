@@ -21,6 +21,7 @@ import { expectContract, invoke, resetHarness } from '../harness'
 
 const flags = vi.hoisted(() => ({ on: false }))
 vi.mock('../../../functions/utils/admin/controlRoomSwitch', () => ({
+  PAUSES_ON: false,
   get CONTROL_ROOM_ON() {
     return flags.on
   },
@@ -104,6 +105,7 @@ describe('GET /api/admin/control-room', () => {
     const body = await expectContract(answer, contracts['admin/control-room'].GET.response)
     expect(body.health.checks.map((c) => c.id)).toEqual([...HEALTH_CHECK_IDS])
     expect(body.wellness.events.find((e) => e.id === tournament)).toMatchObject({ name: 'Made Up Open', entries: 1, paid: 1, capacity: 40 })
+    expect(body.controls.pauses).toEqual([expect.objectContaining({ name: 'emailPaused', paused: false, visitorWords: null, changedAt: null })])
     const text = JSON.stringify(body)
     expect(text).not.toContain('Personname')
     expect(text).not.toContain('@')
