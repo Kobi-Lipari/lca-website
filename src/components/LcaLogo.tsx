@@ -16,13 +16,15 @@
 // the page around it is navy or dark; on a light page a caller may frame it
 // with a mat.
 //
-// The new footer's 56 pixel place (WS02 step 8) passes `sized`, which its
-// type allows only at 56 by 56: the img then offers the two copies
+// A small place, such as the top header's 38 to 58 pixels, passes `sized`,
+// which its type allows only at those sizes: the img then offers the two copies
 // scripts/images.mjs makes of the same file for that place,
 // src/assets/lca-logo-56.webp for a screen of ordinary density and
 // src/assets/lca-logo-112.webp for a sharp one, with the 400 pixel file as
-// the fallback for a browser that reads no srcset. A caller that passes
-// nothing draws exactly what it drew before, and no caller names a file.
+// the fallback for a browser that reads no srcset. A place far down the page,
+// such as the footer's, passes `later`, so its file is asked for only when
+// the visitor scrolls near it. A caller that passes neither draws exactly
+// what it drew before, and no caller names a file.
 
 import lcaLogo from '@/assets/lca-logo.webp'
 import lcaLogo56 from '@/assets/lca-logo-56.webp'
@@ -30,8 +32,7 @@ import lcaLogo112 from '@/assets/lca-logo-112.webp'
 
 /**
  * The logo's size and its words: at any size from the 400 pixel file, or,
- * with `sized`, at the new footer's 56 pixels from the two copies made for
- * that place.
+ * with `sized`, at a small size from the two small copies.
  */
 export type LcaLogoProps =
   | {
@@ -46,19 +47,23 @@ export type LcaLogoProps =
        */
       alt?: string
       sized?: false
+      /** Asked for only when scrolled near. */
+      later?: boolean
     }
   | {
-      width: 56
-      height: 56
+      width: 38 | 54 | 56 | 58
+      height: 38 | 54 | 56 | 58
       alt?: string
+      later?: boolean
       /** Drawn from the 56 and 112 pixel copies, as the browser's density asks. */
       sized: true
     }
 
 export function LcaLogo(props: LcaLogoProps) {
   const { width, height, alt = 'Louisiana Chess Association' } = props
+  const loading = props.later ? 'lazy' : undefined
   if (props.sized) {
-    return <img data-slot="lca-logo" src={lcaLogo} srcSet={`${lcaLogo56} 1x, ${lcaLogo112} 2x`} width={56} height={56} alt={alt} className="rounded-xl object-contain" />
+    return <img data-slot="lca-logo" src={lcaLogo} srcSet={`${lcaLogo56} 1x, ${lcaLogo112} 2x`} width={width} height={height} alt={alt} loading={loading} className="rounded-xl object-contain" />
   }
-  return <img data-slot="lca-logo" src={lcaLogo} width={width} height={height} alt={alt} className="rounded-xl object-contain" />
+  return <img data-slot="lca-logo" src={lcaLogo} width={width} height={height} alt={alt} loading={loading} className="rounded-xl object-contain" />
 }
