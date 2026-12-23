@@ -51,14 +51,17 @@ export function HouseholdCheckoutPage() {
   const [order, setOrder] = useState<ApiHouseholdOrder | null>(null)
   const keyRef = useRef(newKey())
 
+  // Nothing is read for a visitor who is not signed in: the children's list would refuse them, and they are asked to sign in.
+  const memberId = member?.id
   useEffect(() => {
+    if (!memberId) return
     let cancelled = false
     Promise.all([getTournament(id), getMyChildren(id), getHouseholdCheckoutInfo(id).catch(() => ({ membershipRequiredForAll: false, openOrderId: null }))])
       .then(([t, kids, info]) => { if (!cancelled) { setTournament(t.tournament); setMyEntry(t.myRegistration ?? null); setChildren(kids); setForceAll(info.membershipRequiredForAll); setOpenOrderId(info.openOrderId) } })
       .catch(() => { if (!cancelled) setLoadFailed(true) })
     return () => { cancelled = true }
     // Read again on coming back from an order's own page, which may have cancelled it.
-  }, [id, orderId])
+  }, [id, orderId, memberId])
 
   // Reads the order again: a pending one is checked with Stripe by the server, so it settles even if the webhook was late.
   const loadOrder = useCallback(async () => {
@@ -115,9 +118,6 @@ export function HouseholdCheckoutPage() {
     )
   }
 
-  if (loadFailed) {
-    return <div className="mx-auto max-w-2xl px-4 py-8"><h1 className="text-2xl font-semibold text-ink">Register your household</h1><p role="alert" className="mt-3 text-sm text-destructive">This event could not be loaded. Reload the page to try again.</p></div>
-  }
   if (!member) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
@@ -126,6 +126,9 @@ export function HouseholdCheckoutPage() {
         <Link className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" to={`/login?redirect=${encodeURIComponent(`/tournaments/${id}/register`)}`}>Sign in</Link>
       </div>
     )
+  }
+  if (loadFailed) {
+    return <div className="mx-auto max-w-2xl px-4 py-8"><h1 className="text-2xl font-semibold text-ink">Register your household</h1><p role="alert" className="mt-3 text-sm text-destructive">This event could not be loaded. Reload the page to try again.</p></div>
   }
   if (!tournament) return <div className="mx-auto max-w-2xl px-4 py-8"><p className="text-sm text-muted-foreground">Loading&hellip;</p></div>
 
