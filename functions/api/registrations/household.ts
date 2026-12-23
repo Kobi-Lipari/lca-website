@@ -90,13 +90,19 @@ async function membershipRequiredForAll(db: D1Database): Promise<boolean> {
 
 /**
  * GET /api/registrations/household: what the checkout page needs before it prices anything, so the total it shows is
- * the total Stripe charges: whether the site asks an LCA membership for every event.
+ * the total Stripe charges: whether the site asks an LCA membership for every event. With ?tournamentId= it also names
+ * the caller's own unpaid order for that event, if there is one.
  */
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!HOUSEHOLD_CHECKOUT_ON) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
-  return jsonResponse({ membershipRequiredForAll: await membershipRequiredForAll(context.env.DB) }, 200, { 'Cache-Control': 'private, no-store' })
+  // An order this person began for the event and has not paid: its players are held, so the page offers it instead of a new one.
+  const tournamentId = new URL(context.request.url).searchParams.get('tournamentId') ?? ''
+  const open = tournamentId === '' ? null : await context.env.DB.prepare(
+    `SELECT id FROM registration_orders WHERE payer_member_id = ? AND tournament_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1`,
+  ).bind(authed.member.id, tournamentId).first<{ id: string }>()
+  return jsonResponse({ membershipRequiredForAll: await membershipRequiredForAll(context.env.DB), openOrderId: open?.id ?? null }, 200, { 'Cache-Control': 'private, no-store' })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {

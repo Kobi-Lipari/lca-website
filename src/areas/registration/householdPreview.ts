@@ -33,6 +33,10 @@ export interface PreviewTournament extends PriceTournament {
 export interface PreviewChoice {
   selected: boolean
   section: string
+  /** The grade boxes ticked for the section (src/areas/events/gradeConfirm.ts); left out, none is. */
+  ticks?: { section: boolean; prizes: string[] }
+  /** The rounds asked to sit out; left out, none. */
+  byes?: number[]
 }
 
 /** The payer's own word that they are 65 or older, as /membership asks it; LCA stores no age. */
