@@ -14,9 +14,8 @@
 //   domain/mail/addresses.ts, the service that sends now, and the summary:
 //   the audience's counts and the last 10 sends (functions/utils/mail/lists.ts).
 // - POST takes { subject, bodyHtml } through parseBody and makes one send
-//   on the list, refusing, with nothing written before each refusal: 409
-//   while Resend sends, since the newsletter goes out only through Amazon
-//   SES (Q41); 503 without the link key, since no link could be signed;
+//   on the list, refusing, with nothing written before each refusal: 503
+//   without the link key, since no link could be signed;
 //   400 when nobody is on the list; and 409 while a newsletter is sending,
 //   when createListCampaign makes none. A send is logged as Group email's
 //   are, 'group_email_sent', with the campaign's id, its count and the
@@ -54,7 +53,6 @@ import {
   ALREADY_SENDING,
   LINK_KEY_MISSING,
   NOBODY_ON_THE_LIST,
-  WAITS_FOR_SES,
   letterListOf,
   newsletterNotFound,
   noSenderRefusal,
@@ -107,7 +105,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (noSender) return noSender
   if (listId === TOURNAMENTS_LIST_ID) return errorResponse(TOURNAMENT_FROM_PAGE_WORDS, 409)
 
-  if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)
   const secret = context.env.MAIL_LINK_SECRET
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 

@@ -70,16 +70,15 @@ export function configFault(result: SendResult): boolean {
 /**
  * The rule under the engine's rules: sent; later only for an answer that proves the service did not take the message
  * (a 429 or a 503, one of Amazon's codes for a throttle or a pause, a fault in the key or the account's setup, list mail
- * held back because the gate could not be read or because Resend sends, a message for Amazon SES with no key here, or
+ * held back because the gate could not be read, a message for Amazon SES with no key here, or
  * a request the runtime would not make); never for everything else, the seam's and the gate's refusals, a request with
  * no answer, a 500, a 502, a 504, a 408, every other 4xx and every code not named here among them, since each may come
- * after the service took the message, or would fail the same way again. Resend's answers fall into the same rule by
- * their status. List mail is always under the rules, so classifyToday is never asked about it.
+ * after the service took the message, or would fail the same way again. List mail is always under the rules, so classifyToday is never asked about it.
  */
 export function classifyOnce(result: SendResult): OutcomeKind {
   if (result.ok) return 'sent'
   if (result.refused) return 'never'
-  if (result.gateUnread || result.waitForSes || result.limitRefused) return 'later'
+  if (result.gateUnread || result.limitRefused) return 'later'
   if (result.status !== undefined && NOT_TAKEN_STATUSES.has(result.status)) return 'later'
   if (result.code !== undefined && NOT_TAKEN_CODES.has(result.code)) return 'later'
   if (configFault(result)) return 'later'
@@ -109,8 +108,7 @@ export function classify(result: SendResult): OutcomeKind {
  * again cannot help. That is the seam's own refusal for an address on the do-not-send list (do_not_send) or one the
  * site does not send to (not_sendable), which also covers a real address on the site's own domain for list and test
  * mail. False for everything else: a sent message, a person who turned the email off (opted_out, their choice, not the
- * address), list mail without its headers, no answer, a missing key, a gate that could not be read, a message held for
- * Amazon SES, a limit, a configuration fault, and every answer Amazon SES or Resend gives at send time, 4xx and
+ * address), list mail without its headers, no answer, a missing key, a gate that could not be read, a a limit, a configuration fault, and every answer Amazon SES gives at send time, 4xx and
  * Amazon's invalid address error included. It reads no switch, so it is the same with the engine's rules on or off. A
  * caller may not store anything from a true answer, and may not tell anyone the mailbox is bad; a caller that gets
  * false and 'never' from classify says plainly that the message was not sent.

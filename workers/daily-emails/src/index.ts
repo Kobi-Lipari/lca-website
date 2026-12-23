@@ -142,7 +142,6 @@ import { anyStuckJob, retentionDue, runScanRetention, runStuckSweep, SCAN_RETENT
 
 interface Env {
   DB: D1Database
-  RESEND_API_KEY: string
   FROM_EMAIL?: string
   SITE_URL?: string
   /**

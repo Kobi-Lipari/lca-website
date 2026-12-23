@@ -58,8 +58,7 @@ SITE_URL = "https://www.louisianachess.org"
 # FROM_EMAIL is optional (transport falls back to noreply@louisianachess.org).
 # FROM_EMAIL = "noreply@louisianachess.org"
 
-# Secrets (set once, from repo root):
-#   npx wrangler secret put RESEND_API_KEY --config workers/daily-emails/wrangler.toml
+# Secrets are set once, from the repo root, with the commands below.
 # Note: plain `wrangler secret put`, NOT `wrangler pages secret put` — this is
 # a standalone Worker, not a Pages project.
 # The mail link key, set before the newsletter is switched on, with the

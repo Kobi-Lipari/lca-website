@@ -52,7 +52,6 @@ import { emailPaused } from '../siteSettingsRead'
  */
 export interface CampaignEnv extends SiteEnv {
   DB: D1Database
-  RESEND_API_KEY: string
   FROM_EMAIL?: string
   REPLY_TO_EMAIL?: string
   MAIL_LINK_SECRET?: string
@@ -207,13 +206,8 @@ async function sendOne(
   if (result.refused) return { ok: false, retryable: false, error: result.error }
   if (result.gateUnread || result.limitRefused) return { ok: false, retryable: true, error: result.error }
   // Amazon SES's answers, and a message for it on a deployment without its keys, carry their own words, which name the
-  // service; only Resend's answers take today's form, word for word.
-  if (result.fromSes || result.keyMissing) return { ok: false, retryable: classifyToday(result) === 'later', error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
-  return {
-    ok: false,
-    retryable: classifyToday(result) === 'later',
-    error: `Resend ${result.status}: ${result.error}`,
-  }
+  // service.
+  return { ok: false, retryable: classifyToday(result) === 'later', error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
 }
 
 /** Sends a single one-off email through the same branded template a real
@@ -232,7 +226,7 @@ export async function sendTestEmail(
 }
 
 export interface CampaignRunResult {
-  /** Handed to Resend successfully on this run. */
+  /** Handed to the mail service successfully on this run. */
   sent: number
   /** Given up on during this run. */
   failed: number
@@ -621,18 +615,17 @@ export const EVENT_OVER_WORDS = 'Not sent: the event is over, so nothing more is
 
 /**
  * The words a failure is recorded with under the rules. An answer that reached no service carries the seam's own words
- * (a refusal's, list mail held back while Resend sends or while the gate cannot be read, a call the runtime would not
- * make, a message for Amazon SES on a deployment without its keys); a request with no answer, NO_CLEAR_ANSWER_WORDS;
- * an answer from Amazon SES, its own words, which name the service, its status and its code; for Resend, a refusal of
- * the key, MAIL_KEY_MISSING_WORDS; and any other refusal by Resend, its status and its words, as today's
- * "Resend <status>: <body>".
+ * (a refusal's, list mail held back while the gate cannot be read, a call the runtime would not make, a message for
+ * Amazon SES on a deployment without its keys); a request with no answer, NO_CLEAR_ANSWER_WORDS; an answer from Amazon
+ * SES, its own words, which name the service, its status and its code; and, for an answer with no such mark, a refusal
+ * of the key, MAIL_KEY_MISSING_WORDS, or else its words.
  */
 export function wordsUnderRules(result: Exclude<SendResult, { ok: true }>): string {
-  if (result.refused || result.gateUnread || result.waitForSes || result.limitRefused || result.keyMissing) return result.error
+  if (result.refused || result.gateUnread || result.limitRefused || result.keyMissing) return result.error
   if (result.noAnswer) return NO_CLEAR_ANSWER_WORDS
   if (result.fromSes) return result.error
   if (configFault(result)) return MAIL_KEY_MISSING_WORDS
-  return result.status === undefined ? result.error : `Resend ${result.status}: ${result.error}`
+  return result.error
 }
 
 /** The parts of one email on an LCA list for one person, as the seam takes them. */
@@ -1141,12 +1134,12 @@ async function sendRuled(
   const result = await deliver(env, mail, gate)
   if (result.ok) return { kind: 'sent', words: '', endRun: false, untried: false }
   const kind = classifyOnce(result)
-  const reachedNone = !!(result.waitForSes || result.gateUnread || result.limitRefused)
+  const reachedNone = !!(result.gateUnread || result.limitRefused)
   return {
     kind,
     words: wordsUnderRules(result),
-    // List mail held back, while Resend sends or while its gate cannot be read, waits on this campaign alone.
-    endRun: kind === 'later' && !result.waitForSes && !result.gateUnread,
+    // List mail held back while its gate cannot be read waits on this campaign alone.
+    endRun: kind === 'later' && !result.gateUnread,
     untried: kind === 'later' && (reachedNone || configFault(result)),
   }
 }

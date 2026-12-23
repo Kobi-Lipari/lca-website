@@ -55,7 +55,6 @@ The highest migration on `main` is 0112; the next free number is 0113. Numbers 0
 - Keys for wallet passes and web push, and for the Instagram feed, entered as Cloudflare secrets.
 - The two storage buckets for scanner 2.0, before its storage is turned back on.
 - A real-event dry run before `newLive`, `publishRounds` and `householdCheckout`.
-- WS16 step 12, not before Sunday, December 27, 2026.
 
 ## Where else to read
 

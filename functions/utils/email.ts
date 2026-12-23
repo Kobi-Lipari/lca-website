@@ -44,7 +44,6 @@ export interface EmailMessage {
  */
 export interface EmailEnv {
   DB: D1Database
-  RESEND_API_KEY: string
   FROM_EMAIL?: string
   REPLY_TO_EMAIL?: string
   SES_ACCESS_KEY_ID?: string
@@ -79,7 +78,7 @@ function deliverEmail(env: EmailEnv, message: EmailMessage, gate?: MailGate): Pr
  * The words a failed send is reported with: a request that threw carries the words it threw with, and a message that
  * reached no service (the gate's refusal, a limit of the runtime, or Amazon SES's keys missing on this deployment) the
  * seam's own plain words, which name no address; a refusal by Amazon SES, Amazon's own words, which name the service,
- * its status and its code; and a refusal by Resend, its status and its words, as before.
+ * its status and its code; and any other refusal, its status and its words.
  */
 export function failureWords(result: Exclude<SendResult, { ok: true }>): string {
   if (result.noAnswer || result.refused || result.gateUnread || result.limitRefused || result.keyMissing) return result.error

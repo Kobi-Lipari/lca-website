@@ -4,9 +4,9 @@
 // Signature Version 4 by ./sigv4, from the region and through the
 // configuration set below. It sends one message in one request and answers
 // what Amazon said, in the seam's terms; classifyOnce in ./outcome reads the
-// answer as sent, worth another try later, or never. This file and
-// ./resend are the transports, and with ./sns, the check of the reports
-// Amazon SNS posts back (WS16 step 8), the only files under functions/
+// answer as sent, worth another try later, or never. This file is the one
+// transport, and with ./sns, the check of the reports Amazon SNS posts
+// back (WS16 step 8), the only files under functions/
 // that name a mail service's address (test/unit/mail-one-seam.test.ts).
 // It takes only types from
 // ./send, so the seam and its transports never import each other when the
@@ -16,15 +16,13 @@
 //   deployment without the keys, a preview or a test, sends nothing.
 // - The body is made into a string once, and that one string is signed and
 //   sent; the clock is read once, at the send.
-// - The From line is formed as Resend's transport forms it, the display
-//   name and then the address in angle brackets, so a message reads the
-//   same through either service; a test send goes from the From address it
-//   was given (Resend's transport alone sends a test from DEFAULT_FROM).
+// - The From line is the display name and then the address in angle
+//   brackets.
 // - Each message is tagged with its kind and, for list mail and a test of a
 //   list's mail, its list, so Amazon's reports name both.
 // - A fetch that throws is not caught here: the seam reads it as a request
 //   with no answer or, under the engine's rules, as the runtime's refusal of
-//   an outside call past the invocation's limit, as for Resend.
+//   an outside call past the invocation's limit.
 // - A refusal keeps Amazon's status, its code and its words, the words cut
 //   to AMAZON_WORDS_MAX characters, with the key and the signature taken out
 //   should an answer ever quote them back, and any Amazon resource name and

@@ -20,8 +20,8 @@
 // test/integration/public-answer-trim.test.ts does for the trim's
 // constants. Nothing here reads a setting of the environment.
 
-/** The services that can send the site's mail: Resend, and from WS16 step 7 Amazon SES, each with its transport. */
-export type MailSender = 'resend' | 'ses'
+/** The services that can send the site's mail, each with its transport: Amazon SES alone. */
+export type MailSender = 'ses'
 
 /** The Cloudflare Workers plans the account can be on. */
 export type WorkersPlan = 'free' | 'paid'
@@ -116,9 +116,8 @@ export const MAIL_PICTURES_ON = true
 export const MAIL_ARCHIVE_ON = true
 
 /**
- * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
- * only in a pull request of its own (the way back is the same line back to 'resend'), never by a setting, so one
- * deploy and one service send each message. 'ses' only with WORKERS_PLAN 'paid', which
+ * Which service sends every email: 'ses' (Amazon SES). A second service would be one more transport and one more value
+ * of MailSender; it changes only in a pull request, never by a setting. 'ses' only with WORKERS_PLAN 'paid', which
  * test/unit/mail-switches.test.ts holds.
  */
 export const MAIL_SENDER: MailSender = 'ses'
