@@ -746,9 +746,11 @@ describe('the gold guard on the tree', () => {
     // one in each file: 52 in 19, 50 on navy.
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
     // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
-    expect(gold).toHaveLength(56)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(20)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(54)
+    // The State champions honor board page (behind championsPage) adds five in a 21st file, all on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and each plaque's heading.
+    expect(gold).toHaveLength(61)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(21)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(59)
+    expect(gold.filter((u) => u.file === 'src/areas/events/components/ChampionsBoard.tsx').map((u) => u.ground)).toEqual(['navy', 'navy', 'navy', 'navy', 'navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05), and one more with the payment check on return from a checkout.

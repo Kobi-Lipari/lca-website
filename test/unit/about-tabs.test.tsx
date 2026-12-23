@@ -4,6 +4,7 @@
 // governance addresses redirecting, aria-current, one main, "Last updated"
 // under each tab's title, State champions as the fifth tab (aboutChampions is on), and
 // no em or en dash or old initials in the pages' words.
+import './holdChampionsPageOff'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
