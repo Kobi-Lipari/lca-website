@@ -51,13 +51,12 @@ let seq = 0
 const nextId = (prefix: string) => `${prefix}-${++seq}-${Date.now().toString(36)}`
 
 /** A child profile its guardian looks after (members.guardian_id), with an active membership unless told. */
-export async function seedChild(guardianId: string, opts: { fullName?: string; membershipStatus?: string; sharingAllowed?: boolean } = {}): Promise<string> {
+export async function seedChild(guardianId: string, opts: { fullName?: string; membershipStatus?: string } = {}): Promise<string> {
   const id = nextId('child')
   await env.DB.prepare(
-    `INSERT INTO members (id, email, full_name, membership_status, guardian_id, game_sharing_allowed_by, game_sharing_allowed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, `${id}@test.lca`, opts.fullName ?? `Child ${id}`, opts.membershipStatus ?? 'active', guardianId,
-    opts.sharingAllowed ? guardianId : null, opts.sharingAllowed ? '2026-10-01 12:00:00' : null).run()
+    `INSERT INTO members (id, email, full_name, membership_status, guardian_id)
+     VALUES (?, ?, ?, ?, ?)`,
+  ).bind(id, `${id}@test.lca`, opts.fullName ?? `Child ${id}`, opts.membershipStatus ?? 'active', guardianId).run()
   return id
 }
 

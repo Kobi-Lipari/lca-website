@@ -54,7 +54,6 @@ export interface GameRow {
   job_photos_deleted_at: string | null
   job_created_at: string
   owner_guardian_id: string | null
-  owner_sharing_allowed_at: string | null
 }
 
 /** The columns every reader here selects, from scanned_games g, scan_jobs j and the owner's row m. */
@@ -62,7 +61,7 @@ export const GAME_COLUMNS = `g.*,
   j.status AS job_status, j.pages AS job_pages, j.started_by AS job_started_by, j.reading_json AS job_reading_json,
   j.notes_json AS job_notes_json, j.sheet_result AS job_sheet_result, j.photos_deleted_at AS job_photos_deleted_at,
   j.created_at AS job_created_at,
-  m.guardian_id AS owner_guardian_id, m.game_sharing_allowed_at AS owner_sharing_allowed_at`
+  m.guardian_id AS owner_guardian_id`
 
 export const GAME_FROM = `scanned_games g JOIN scan_jobs j ON j.id = g.job_id JOIN members m ON m.id = g.member_id`
 
@@ -143,13 +142,9 @@ export function gameSummary(row: GameRow): ScannedGameSummary {
   }
 }
 
-/** A junior's game: the profile has a guardian (D15's test). Sharing it needs the guardian's OK. */
+/** A junior's game: the profile has a guardian (D15's test). */
 export function isJunior(row: Pick<GameRow, 'owner_guardian_id'>): boolean {
   return row.owner_guardian_id !== null
-}
-
-export function sharingAllowed(row: Pick<GameRow, 'owner_guardian_id' | 'owner_sharing_allowed_at'>): boolean {
-  return !isJunior(row) || row.owner_sharing_allowed_at !== null
 }
 
 export function gameDetail(row: GameRow): ScannedGameDetail {
@@ -166,7 +161,6 @@ export function gameDetail(row: GameRow): ScannedGameDetail {
     linkedAt: row.game_id !== null ? row.linked_at : null,
     hiddenByOpponent: row.hidden_by_opponent_at !== null,
     junior: isJunior(row),
-    sharingAllowed: sharingAllowed(row),
     sheetResult: row.job_sheet_result,
     suggestedMemberId: row.suggested_member_id,
     suggestedGameId: row.suggested_game_id,

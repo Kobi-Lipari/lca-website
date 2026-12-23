@@ -29,7 +29,6 @@ import { onRequestGet as tournamentGamesGet } from '../../functions/api/me/tourn
 import { onRequestDelete as gameDelete, onRequestGet as gameGet, onRequestPatch as gamePatch } from '../../functions/api/games/[id]'
 import { onRequestGet as gamePhotoGet } from '../../functions/api/games/[id]/photos/[page]'
 import { onRequestGet as sharedGameGet } from '../../functions/api/games/shared/[slug]'
-import { onRequestPut as gameSharingPut } from '../../functions/api/me/children/[id]/game-sharing'
 import { onRequestGet as eventScannedGamesGet } from '../../functions/api/tournaments/[id]/scanned-games'
 import { onRequestPost as scannedGameUnlink } from '../../functions/api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink'
 import { membershipRequiredBodySchema } from '../../domain/contracts'
@@ -315,7 +314,7 @@ describe('the scanner\'s routes (WS15)', () => {
   /** A child's linked, shared game in an event with a director, and everyone who must not reach it. */
   async function scannerWorld() {
     const parent = await seedMember()
-    const child = await seedChild(parent, { sharingAllowed: true })
+    const child = await seedChild(parent)
     const opponent = await seedMember()
     const tournamentId = await seedTournament()
     const director = await seedMember()
@@ -375,6 +374,18 @@ describe('the scanner\'s routes (WS15)', () => {
     for (const who of [w.child, w.parent]) expect((await invoke(gameGet, { as: who, params: { id: w.id } })).status).toBe(200)
   })
 
+  it('a child\'s game is shared by the child or the guardian with no separate OK, and by nobody else', async () => {
+    const w = await scannerWorld()
+    for (const who of [w.admin, w.stranger, w.opponent, w.director]) {
+      const res = await invoke(gamePatch, { method: 'PATCH', as: who, params: { id: w.id }, body: { shared: false } })
+      expect(res.status, who).toBe(404)
+      await expectContract(res, errorBodySchema)
+    }
+    for (const who of [w.child, w.parent]) {
+      expect((await invoke(gamePatch, { method: 'PATCH', as: who, params: { id: w.id }, body: { shared: true } })).status, who).toBe(200)
+    }
+  })
+
   it('My games and the picker answer each person with their own games alone', async () => {
     const w = await scannerWorld()
     for (const who of [w.stranger, w.admin, w.opponent, w.director]) {
@@ -383,19 +394,6 @@ describe('the scanner\'s routes (WS15)', () => {
     }
     const picker = await (await invoke(tournamentGamesGet, { as: w.stranger })).json<{ games: unknown[] }>()
     expect(picker.games).toEqual([])
-  })
-
-  it('a guardian\'s OK: another parent, the child, an LCA admin and a stranger get 404, signed out 401, and nothing is written', async () => {
-    const w = await scannerWorld()
-    const before = await env.DB.prepare('SELECT game_sharing_allowed_by, game_sharing_allowed_at FROM members WHERE id = ?').bind(w.child).first()
-    for (const who of [w.child, w.admin, w.stranger, w.opponent]) {
-      const res = await invoke(gameSharingPut, { method: 'PUT', as: who, params: { id: w.child }, body: { allowed: false } })
-      expect(res.status, who).toBe(404)
-      await expectContract(res, errorBodySchema)
-    }
-    expect((await invoke(gameSharingPut, { method: 'PUT', params: { id: w.child }, body: { allowed: false } })).status).toBe(401)
-    expect(await env.DB.prepare('SELECT game_sharing_allowed_by, game_sharing_allowed_at FROM members WHERE id = ?').bind(w.child).first()).toEqual(before)
-    expect((await invoke(sharedGameGet, { params: { slug: w.slug } })).status).toBe(200)
   })
 
   it('taking a game off the crosstable: the owner, the opponent, a stranger and another event\'s director get 403, signed out 401, and nothing is written; the event\'s director may', async () => {

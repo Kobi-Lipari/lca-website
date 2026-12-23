@@ -11,8 +11,8 @@
 // Then the one public step, encouraged and never forced (D28): "Link this
 // game from both players' Round 4 results", unticked until the member ticks
 // it, with "Anyone who opens the results page can play it through." It is
-// closed while a move is left to check, for a junior's game without a
-// guardian's OK, and for a tournament game that already has a linked game.
+// closed while a move is left to check and for a tournament game that already
+// has a linked game.
 // The component sends nothing itself: onTie and onLink hand the choice to
 // the page.
 import { useId, useMemo, useRef } from 'react'
@@ -38,8 +38,6 @@ export interface TournamentGamePickerProps {
   linked: boolean
   /** Moves still marked Check this: linking waits for none. */
   flagsOpen: number
-  /** Why the game cannot be linked yet (a junior's game without a guardian's OK), or null. */
-  linkBlocked?: string | null
   /** The crosstable codes of the two cells it would show in ("W12" and "L3"), where the page knows them. */
   cellCodes?: { mine: string; theirs: string } | null
   /** A change is being saved. */
@@ -57,7 +55,6 @@ export function TournamentGamePicker({
   suggestedId,
   linked,
   flagsOpen,
-  linkBlocked,
   cellCodes,
   saving = false,
   onTie,
@@ -72,7 +69,7 @@ export function TournamentGamePicker({
   const takenByAnother = tied !== null && tied.linked && !linked
 
   const linkClosedBy =
-    flagsOpen > 0 ? resolveFirstWords(flagsOpen) : linkBlocked ? linkBlocked : takenByAnother ? WORDS.alreadyLinked : null
+    flagsOpen > 0 ? resolveFirstWords(flagsOpen) : takenByAnother ? WORDS.alreadyLinked : null
 
   return (
     <section aria-labelledby={`${ids}-title`} data-slot="tournament-picker" className={cn('flex flex-col gap-4', className)}>

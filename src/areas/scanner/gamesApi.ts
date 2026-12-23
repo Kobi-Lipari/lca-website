@@ -7,8 +7,6 @@
 // - one game, for its owner and the owner's guardians (GET, PATCH and
 //   DELETE /api/games/:id), and its scoresheet photo while it is kept;
 // - a game shared with Anyone with the link (GET /api/games/shared/:slug);
-// - a guardian's OK to share a child's games
-//   (PUT /api/me/children/:id/game-sharing);
 // - the games linked from an event's crosstable
 //   (GET /api/tournaments/:id/scanned-games), and a director or an LCA admin
 //   taking one off (POST .../scanned-games/:scannedGameId/unlink).
@@ -18,7 +16,6 @@
 
 import type {
   EventScannedGamesResponse,
-  GameSharingResponse,
   MyGamesResponse,
   ScannedGameDetail,
   ScannedGamePatchRequest,
@@ -30,7 +27,6 @@ import { ApiError, authHeaders, handleResponse } from '@/lib/http'
 export type {
   EventScannedGame,
   EventScannedGamesResponse,
-  GameSharingResponse,
   MyGamesResponse,
   MyGamesSlot,
   MyGamesTournament,
@@ -117,15 +113,6 @@ export async function getSharedGame(slug: string): Promise<SharedGame> {
   return data.game
 }
 
-/** A guardian's OK to share one child's games, given or taken back. */
-export async function setChildGameSharing(childId: string, allowed: boolean): Promise<GameSharingResponse> {
-  const response = await fetch(`/api/me/children/${encodeURIComponent(childId)}/game-sharing`, {
-    method: 'PUT',
-    headers: await authHeaders(),
-    body: JSON.stringify({ allowed }),
-  })
-  return handleResponse<GameSharingResponse>(response)
-}
 
 /** The games linked from an event's crosstable, with the key game's id. */
 export async function getEventScannedGames(tournamentId: string): Promise<EventScannedGamesResponse> {

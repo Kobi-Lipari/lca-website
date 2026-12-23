@@ -30,9 +30,7 @@
 // - linked, the crosstable link of a tied game (400 untied), with at most
 //   one linked game for a tournament game (409 "This game is already on the
 //   crosstable", and this copy stays private).
-// Sharing and linking stay closed while a move is left to check (409), and a
-// junior's game (a profile with a guardian, D15's test) gets neither without
-// a guardian's OK: 403 "Sharing a junior's game needs a guardian's OK".
+// Sharing and linking stay closed while a move is left to check (409).
 //
 // DELETE: takes a linked game off the crosstable first, then removes the row
 // and its kept photo, and the upload's photos too unless another player's
@@ -123,16 +121,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   // Whose game.
   let memberId = row.member_id
-  let owner = { guardian_id: row.owner_guardian_id, game_sharing_allowed_at: row.owner_sharing_allowed_at }
-  const fileUnder = async (to: string) => {
+  const fileUnder = (to: string) => {
     memberId = to
     set.member_id = to
-    owner = (await db.prepare('SELECT guardian_id, game_sharing_allowed_at FROM members WHERE id = ?').bind(to)
-      .first<{ guardian_id: string | null; game_sharing_allowed_at: string | null }>()) ?? owner
   }
   if (body.memberId !== undefined && body.memberId !== row.member_id) {
     if (!owners.includes(body.memberId)) return noStore(errorResponse(WORDS.notYourProfile, 403))
-    await fileUnder(body.memberId)
+    fileUnder(body.memberId)
   }
 
   // Details, fixes and the moves left to check.
@@ -158,7 +153,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       const played = pairing ? ownerIn(pairing, owners) : null
       if (!pairing || !played) return noStore(errorResponse(WORDS.notYourTournamentGame, 403))
       // The profile that played it owns the game, unless the game is already filed under one of its two players.
-      if (pairing.white_member_id !== memberId && pairing.black_member_id !== memberId) await fileUnder(played)
+      if (pairing.white_member_id !== memberId && pairing.black_member_id !== memberId) fileUnder(played)
       tiedId = pairing.id
     }
     set.game_id = tiedId
@@ -177,13 +172,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }
 
   // Anyone with the link, and the crosstable.
-  const juniorWithoutOk = owner.guardian_id !== null && owner.game_sharing_allowed_at === null
   const turnShareOn = body.shared === true && row.share_slug === null
   const turnLinkOn = body.linked === true && !linkedNow
   if (turnLinkOn && tiedId === null) return noStore(errorResponse(WORDS.tieFirst, 400))
   if (turnShareOn || turnLinkOn) {
     if (flags !== 0 || pgn === null) return noStore(errorResponse(WORDS.checkFirst, 409))
-    if (juniorWithoutOk) return noStore(errorResponse(WORDS.juniorNeedsOk, 403))
   }
   if (turnLinkOn) {
     const taken = await db.prepare('SELECT 1 AS one FROM scanned_games WHERE game_id = ? AND linked_at IS NOT NULL AND id != ?')
@@ -194,11 +187,6 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (body.linked === false && linkedNow) Object.assign(set, UNLINKED)
   if (turnShareOn) set.share_slug = newShareSlug()
   if (body.shared === false && row.share_slug !== null) set.share_slug = null
-  // Filed under a junior with no OK: whatever was shared or linked stops.
-  if (juniorWithoutOk && set.member_id !== undefined) {
-    set.share_slug = null
-    if (linkedNow) Object.assign(set, UNLINKED)
-  }
 
   // The photo, kept with the game or not.
   let dropKept = false

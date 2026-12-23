@@ -44,9 +44,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const row = await context.env.DB
     .prepare(`SELECT g.white_name, g.black_name, g.event_name, g.section, g.round, g.board, g.played_on, g.result, g.pgn,
                      g.final_fen, g.move_count
-                FROM scanned_games g JOIN members m ON m.id = g.member_id
-               WHERE g.share_slug = ? AND g.pgn IS NOT NULL
-                 AND (m.guardian_id IS NULL OR m.game_sharing_allowed_at IS NOT NULL)`)
+                FROM scanned_games g
+               WHERE g.share_slug = ? AND g.pgn IS NOT NULL`)
     .bind(slug)
     .first<Row>()
   if (!row) return notFound()

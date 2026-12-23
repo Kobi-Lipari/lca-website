@@ -5,7 +5,7 @@
 // database every integration test runs on, with the reading service stubbed
 // by the harness: the upload's 202 and its 429 and 403; a job's state; My
 // games with a tournament card and a game outside tournaments; the picker;
-// one game read, changed and removed; a shared game; a guardian's OK; an
+// one game read, changed and removed; a shared game; an
 // event's linked games; and a director taking a game off. The refusals are
 // the shared error body, or the two bodies of their own the scanner adds.
 // Every person and event here is made up.
@@ -18,7 +18,6 @@ import { onRequestGet as myGames } from '../../../functions/api/me/games'
 import { onRequestGet as picker } from '../../../functions/api/me/tournament-games'
 import { onRequestDelete as gameDelete, onRequestGet as gameGet, onRequestPatch as gamePatch } from '../../../functions/api/games/[id]'
 import { onRequestGet as sharedGet } from '../../../functions/api/games/shared/[slug]'
-import { onRequestPut as sharingPut } from '../../../functions/api/me/children/[id]/game-sharing'
 import { onRequestGet as eventGames } from '../../../functions/api/tournaments/[id]/scanned-games'
 import { onRequestPost as unlinkPost } from '../../../functions/api/admin/tournaments/[id]/scanned-games/[scannedGameId]/unlink'
 import { seedMember, seedTournament, seedTournamentDirector } from '../factories'
@@ -113,17 +112,6 @@ describe('GET /api/games/shared/:slug, to its contract', () => {
     const body = await expectContract(await invoke(sharedGet, { params: { slug: 'abcdefghijkmnpqr' } }), contracts['games/shared/[slug]'].GET.response)
     expect(Object.keys(body.game)).not.toContain('photo')
     await expectContract(await invoke(sharedGet, { params: { slug: 'zzzzzzzzzzzzzzzz' } }), errorBodySchema)
-  })
-})
-
-describe('PUT /api/me/children/:id/game-sharing, to its contract', () => {
-  it('answers the OK given and taken away', async () => {
-    const parent = await seedMember()
-    const child = await seedChild(parent)
-    const put = (allowed: boolean) => invoke(sharingPut, { method: 'PUT', as: parent, params: { id: child }, body: { allowed } })
-    expect(await expectContract(await put(true), contracts['me/children/[id]/game-sharing'].PUT.response)).toMatchObject({ allowed: true })
-    expect(await expectContract(await put(false), contracts['me/children/[id]/game-sharing'].PUT.response)).toMatchObject({ allowed: false, allowedAt: null })
-    expect(contracts['me/children/[id]/game-sharing'].PUT.request.safeParse({ allowed: 'yes' }).success).toBe(false)
   })
 })
 

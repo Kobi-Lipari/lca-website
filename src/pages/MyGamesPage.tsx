@@ -15,7 +15,7 @@ import { Loader2, TriangleAlert } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { MyGamesView } from '@/areas/scanner/components/MyGamesView'
-import { getMyGames, setChildGameSharing, type MyGamesResponse } from '@/areas/scanner/gamesApi'
+import { getMyGames, type MyGamesResponse } from '@/areas/scanner/gamesApi'
 import { MY_GAMES_KEPT_KEY } from '@/areas/scanner/myGamesModel'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
@@ -55,7 +55,6 @@ type View =
 export function MyGamesPage() {
   usePageTitle('My games')
   const [view, setView] = useState<View>({ kind: 'loading' })
-  const [sharingBusy, setSharingBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   /** Asks for the answer; shows the kept one, with its time, when offline. */
@@ -91,19 +90,6 @@ export function MyGamesPage() {
   const self = view.kind === 'ready' ? view.data.profiles.find((p) => p.self) : undefined
   const subtitle = self?.junior ? 'The games you’ve scanned. Only you and your parents can see this list.' : 'The games you’ve scanned. Only you can see this list.'
 
-  async function setSharing(childId: string, allowed: boolean) {
-    setSharingBusy(childId)
-    setNotice(null)
-    try {
-      await setChildGameSharing(childId, allowed)
-      await load()
-    } catch {
-      setNotice("Couldn't save that change. Try again.")
-    } finally {
-      setSharingBusy(null)
-    }
-  }
-
   return (
     <div>
       <PageHero title="My games" subtitle={subtitle} backTo={{ to: '/dashboard', label: 'My LCA' }} />
@@ -135,8 +121,6 @@ export function MyGamesPage() {
             offlineAsOf={view.asOf}
             onChanged={() => void load()}
             onDeleted={() => void load()}
-            onSetSharing={(childId, allowed) => void setSharing(childId, allowed)}
-            sharingBusy={sharingBusy}
           />
         )}
       </div>

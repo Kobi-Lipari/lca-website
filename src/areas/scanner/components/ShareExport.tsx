@@ -36,8 +36,6 @@ export interface ShareExportProps {
   shared: boolean
   /** The link's slug while shared. */
   shareSlug: string | null
-  /** Why the game cannot be shared yet (a junior's game without a guardian's OK), or null. */
-  sharingBlocked?: string | null
   /** A change of who can see it is being saved. */
   saving?: boolean
   /** Called with the choice; the page sends it. */
@@ -60,7 +58,6 @@ export function ShareExport({
   flagsOpen,
   shared,
   shareSlug,
-  sharingBlocked,
   saving = false,
   onSetShared,
   origin,
@@ -124,7 +121,7 @@ export function ShareExport({
         </div>
       </div>
 
-      <fieldset disabled={closed || saving} className="flex flex-col gap-2" aria-describedby={sharingBlocked ? `${ids}-blocked` : undefined}>
+      <fieldset disabled={closed || saving} className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold text-ink">Who can see it</legend>
         <Choice
           name={`${ids}-who`}
@@ -136,16 +133,10 @@ export function ShareExport({
         <Choice
           name={`${ids}-who`}
           checked={shared}
-          disabled={Boolean(sharingBlocked) && !shared}
           onChange={() => onSetShared(true)}
           title="Anyone with the link"
           words="Not listed anywhere; whoever has the link can open it"
         />
-        {sharingBlocked && (
-          <p id={`${ids}-blocked`} className="text-sm text-ink">
-            {sharingBlocked}
-          </p>
-        )}
       </fieldset>
 
       {link && !closed && (
