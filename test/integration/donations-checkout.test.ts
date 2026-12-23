@@ -8,7 +8,7 @@
 // the harness's stand-in; no outside service is called.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke, resetHarness, stripeSessions } from './harness'
-import { onRequestPost as donationPost } from '../../functions/api/donations/checkout'
+import { CHECKOUTS_AN_HOUR, TOO_MANY_CHECKOUTS, onRequestPost as donationPost } from '../../functions/api/donations/checkout'
 
 const flags = vi.hoisted(() => ({ on: false }))
 vi.mock('../../functions/utils/membershipSwitch', () => ({
@@ -72,5 +72,25 @@ describe('where a donor comes back to', () => {
       expect(ok.status).toBe(200)
       expect(Object.keys(await ok.json()).sort()).toEqual(['paymentId', 'paymentUrl'])
     }
+  })
+})
+
+describe('how many payment pages one place may open', () => {
+  const env = { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' }
+  const give = (address: string, amount = 25, extra: Record<string, unknown> = env) =>
+    invoke(donationPost, { method: 'POST', body: { amount }, env: extra, headers: { 'CF-Connecting-IP': address } })
+
+  it('answers 429 past the hour\'s count, opens nothing more, and leaves another place alone', async () => {
+    for (let i = 0; i < CHECKOUTS_AN_HOUR; i += 1) expect((await give('192.0.2.10')).status).toBe(200)
+    const opened = stripeSessions.length
+    const refused = await give('192.0.2.10')
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toEqual({ error: TOO_MANY_CHECKOUTS })
+    expect(stripeSessions.length).toBe(opened)
+    expect((await give('192.0.2.11')).status).toBe(200)
+  })
+
+  it('never stops a gift when the count cannot be kept', async () => {
+    expect((await give('192.0.2.12', 25, { SIGNING_SECRET: '' })).status).toBe(200)
   })
 })

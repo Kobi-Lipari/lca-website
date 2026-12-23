@@ -200,6 +200,23 @@ describe('the claim comes before the memberships', () => {
     expect(emailOutbox).toHaveLength(0)
   })
 
+  it('an order recorded as paid with its membership still waiting is finished by the same event sent again, once', async () => {
+    const { payer } = await household(0)
+    const t = await seedTournament({ sections: SECTIONS })
+    const { body, session } = await order(payer, t, [{ section: 'Open' }])
+    const send = () => hook('checkout.session.completed', session, body.totalCents, 'evt_cut_off')
+    await send()
+    expect((await member(payer))!.membership_status).toBe('active')
+    // The run as it stands when it is cut off after the claim: the order paid, the event kept, the membership not in yet.
+    await env.DB.prepare(`UPDATE payments SET status = 'pending', stripe_payment_intent = NULL WHERE member_id = ? AND type = 'membership'`).bind(payer).run()
+    await env.DB.prepare(`UPDATE members SET membership_status = 'none', membership_expiry = NULL WHERE id = ?`).bind(payer).run()
+    expect((await send()).status).toBe(200)
+    expect((await member(payer))!.membership_status).toBe('active')
+    const expiry = await one<{ e: string }>('SELECT membership_expiry AS e FROM members WHERE id = ?', payer)
+    await send()
+    expect(await one('SELECT membership_expiry AS e FROM members WHERE id = ?', payer)).toEqual(expiry)
+  })
+
   it('an activation that throws leaves the entries paid, the order in review, and settling again finishes it', async () => {
     const { payer } = await household(0)
     const t = await seedTournament({ sections: SECTIONS })

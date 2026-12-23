@@ -124,14 +124,53 @@ function decodeEntities(text: string): string {
  * only ever drawn as text, never as HTML, so this is a reading aid and not a sanitizer.
  */
 export function htmlToText(html: string): string {
-  const withoutHidden = html
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|head|title)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-  const withBreaks = withoutHidden
+  const withoutHidden = dropHiddenParts(dropComments(html))
+  // No tag ends after the last ">", so only the text up to it is read for tags: every "<" there finds an end, and the
+  // reading takes one pass however the message is written.
+  const end = withoutHidden.lastIndexOf('>') + 1
+  const plain = withoutHidden
+    .slice(0, end)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|tr|h[1-6]|blockquote|table|ul|ol)\s*>/gi, '\n')
     .replace(/<(p|div|li|tr|h[1-6]|blockquote)\b[^>]*>/gi, '\n')
-  return decodeEntities(withBreaks.replace(/<[^>]*>/g, ''))
+  // The breaks above may have taken the last ">", so the end is found again.
+  const rest = plain.lastIndexOf('>') + 1
+  return decodeEntities(plain.slice(0, rest).replace(/<[^>]*>/g, '') + plain.slice(rest) + withoutHidden.slice(end))
+}
+
+/** The text with each HTML comment made a space; a comment that never ends is left as it is. One pass. */
+function dropComments(html: string): string {
+  let out = ''
+  let at = 0
+  for (;;) {
+    const open = html.indexOf('<!--', at)
+    const close = open < 0 ? -1 : html.indexOf('-->', open + 4)
+    if (close < 0) return out + html.slice(at)
+    out += `${html.slice(at, open)} `
+    at = close + 3
+  }
+}
+
+/** The text with each script, style, head and title made a space; one that never ends is left as it is. One pass. */
+function dropHiddenParts(html: string): string {
+  const opening = /<(script|style|head|title)\b/gi
+  const unclosed = new Set<string>()
+  let out = ''
+  let at = 0
+  for (let open = opening.exec(html); open; open = opening.exec(html)) {
+    const name = open[1].toLowerCase()
+    if (unclosed.has(name)) continue
+    const closing = new RegExp(`</${name}\\s*>`, 'gi')
+    closing.lastIndex = opening.lastIndex
+    if (!closing.exec(html)) {
+      unclosed.add(name)
+      continue
+    }
+    out += `${html.slice(at, open.index)} `
+    at = closing.lastIndex
+    opening.lastIndex = at
+  }
+  return out + html.slice(at)
 }
 
 // Control characters other than tab and line breaks, the zero-width and direction-control characters that can make
@@ -147,6 +186,13 @@ export function cutText(text: string, max: number): string {
   return chars.length <= max ? text.slice(0, max * 2) : chars.slice(0, max).join('')
 }
 
+/** A line without the spaces and tabs at its end, found from the end, so a long run of them is read once. */
+function withoutEndSpaces(line: string): string {
+  let end = line.length
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1
+  return line.slice(0, end)
+}
+
 /**
  * Text made safe to show: line breaks made plain, hidden and direction-control characters removed, long runs of blank
  * lines shortened, and cut to `max` characters. Shown only as text; nothing here makes HTML.
@@ -156,7 +202,9 @@ export function safeText(text: string, max: number = TEXT_SHOWN_MAX): string {
     .replace(/\r\n?/g, '\n')
     .replace(/\u2028|\u2029/g, '\n')
     .replace(HIDDEN, '')
-    .replace(/[ \t]+\n/g, '\n')
+    .split('\n')
+    .map(withoutEndSpaces)
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   return cutText(plain, max)
