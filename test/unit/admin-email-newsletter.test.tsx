@@ -63,9 +63,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // before the Not delivered list, which the switch draws under the page; the list itself is in
       // test/unit/not-delivered-panel.test.tsx.
       mailTools: false,
-      // Held off here too: the copy is from before Group email's own Stop, which groupEmailStop draws in Send history, with
-      // a status line beside a send still going out. The Stop, off and on, is in test/unit/admin-email-stop.test.tsx.
-      groupEmailStop: false,
     },
   }
 })
@@ -176,6 +173,12 @@ function peopleOnly(html: string): string {
     .replace(TODAY_NOBODY, PEOPLE_NOBODY)
 }
 
+/** Group email's Stop reports into an empty status line over the history, which today's page from before it does not have;
+ * only that element is taken out. The Stop itself is in test/unit/admin-email-stop.test.tsx. */
+function withoutStopLine(html: string): string {
+  return html.replace('<div tabindex="-1" role="status" class="mb-3 rounded-sm text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"></div>', '')
+}
+
 /** Today's Specific people flow, as a person meets it, with the markup after each step; today's page opens on Groups of members. */
 async function statesOf(Page: typeof AdminEmailPage, embedded: boolean): Promise<string[]> {
   const { container } = draw(<Page embedded={embedded} />)
@@ -256,7 +259,7 @@ describe('Group email with mailLists off', () => {
     const today = await statesOf(AdminEmailPageToday, embedded)
     const now = await statesOf(AdminEmailPage, embedded)
     expect(now).toHaveLength(3)
-    expect(now).toEqual(today.map(peopleOnly))
+    expect(now.map(withoutStopLine)).toEqual(today.map(peopleOnly))
   })
 })
 
@@ -1033,7 +1036,7 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
         cleanup()
         return html
       }
-      expect(await drawn(AdminEmailPage)).toBe(peopleOnly(await drawn(AdminEmailPageToday)))
+      expect(withoutStopLine(await drawn(AdminEmailPage))).toBe(peopleOnly(await drawn(AdminEmailPageToday)))
     })
   })
 })
@@ -1197,7 +1200,7 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
       }
       const today = await parts(AdminEmailPageToday)
       const now = await parts(AdminEmailPage)
-      expect(now).toEqual({ ...today, html: peopleOnly(today.html) })
+      expect({ ...now, html: withoutStopLine(now.html) }).toEqual({ ...today, html: peopleOnly(today.html) })
       expect(now.subject).not.toContain('max-sm:min-h-11')
       expect(now.editor).not.toContain('data-tall-on-phone')
       for (const look of ['-ml-2.5', 'right-full', 'mt-0.5 text-sm text-ink']) expect(now.html, look).not.toContain(look)

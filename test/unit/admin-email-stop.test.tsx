@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Group email's own Stop in Send history, with its switch, groupEmailStop, off and on: while it is on, a Group email
+// Group email's own Stop in Send history: a Group email
 // row that is still sending carries "Stop sending" (44px tall, the subject in its name for a screen reader), a
 // newsletter's sending row and a finished row carry none, and a press asks first, naming the subject, then says in
 // the history's status line how many were sent it and how many were not, and reads the history again. A refusal's
@@ -14,7 +14,6 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import { AuthContext } from '@/contexts/auth-context'
 import { groupStopWords } from '@domain/mail/groupSendWords'
 
-const flags = vi.hoisted(() => ({ groupEmailStop: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -23,9 +22,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       mailLists: false,
       mailTools: false,
-      get groupEmailStop() {
-        return flags.groupEmailStop
-      },
     },
   }
 })
@@ -73,7 +69,6 @@ function draw() {
 const stopButtons = () => screen.queryAllByRole('button', { name: /^Stop sending/ })
 
 beforeEach(() => {
-  flags.groupEmailStop = false
   api.getCampaigns.mockReset().mockResolvedValue(ROWS)
   api.stopCampaign.mockReset().mockResolvedValue({ stopped: 30, sent: 12 })
 })
@@ -83,16 +78,7 @@ afterEach(() => {
 })
 
 describe('Group email\'s Stop in Send history', () => {
-  it('draws no Stop and no status line while groupEmailStop is off', async () => {
-    draw()
-    await settle()
-    expect(screen.getByText('Sample group message')).toBeTruthy()
-    expect(stopButtons()).toEqual([])
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
   it('offers Stop on the Group email row that is sending alone, 44px tall, with the subject in its name', async () => {
-    flags.groupEmailStop = true
     draw()
     await settle()
     const buttons = stopButtons()
@@ -104,7 +90,6 @@ describe('Group email\'s Stop in Send history', () => {
   })
 
   it('asks first, naming the subject, and sends nothing when the answer is no', async () => {
-    flags.groupEmailStop = true
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     draw()
     await settle()
@@ -116,7 +101,6 @@ describe('Group email\'s Stop in Send history', () => {
   })
 
   it('stops it on yes, says how many were sent it and how many were not, and reads the history again', async () => {
-    flags.groupEmailStop = true
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     draw()
     await settle()
@@ -136,7 +120,6 @@ describe('Group email\'s Stop in Send history', () => {
   })
 
   it('puts a refusal\'s words in the same status line', async () => {
-    flags.groupEmailStop = true
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     api.stopCampaign.mockRejectedValue(new Error('This email is not sending now, so there is nothing to stop.'))
     draw()

@@ -194,6 +194,11 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           ))}
         </ul>
       )}
+      {entered.some((c) => !c.registration!.withdrawn_at && !c.registration!.waitlisted_at && c.registration!.payment_status === 'pending') && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          To pay for a pending entry, <Link to="/dashboard" className="font-medium text-ink underline">go to My LCA</Link>.
+        </p>
+      )}
 
       {done && (
         <p className="mt-3 rounded-lg border border-ok-200 bg-ok-50 p-3 text-sm text-ok">{done.message}</p>

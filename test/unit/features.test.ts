@@ -147,8 +147,6 @@ const SITE_SEARCH = ['siteSearch'] as const
 /** The mail tools of checkpoint N (decision 107): on, turned on in a change of their own with MAIL_TOOLS_ON, and off the same way. */
 const MAIL_TOOLS = ['mailTools'] as const
 
-/** Group email's "Stop sending" in Send history: on. */
-const GROUP_EMAIL_STOP = ['groupEmailStop'] as const
 /** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
 const LETTER_PICTURES = ['letterPictures'] as const
 
@@ -525,12 +523,6 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is on', (key) => {
-    expect(Object.hasOwn(FEATURES, key)).toBe(true)
-    expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(true)
-  })
-
   it.each(LETTER_PICTURES)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -607,8 +599,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, Add past members\', the mail tools\', the one mail page\'s, the letter\'s pictures\' and the family view\'s', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
   })
 
   it('runs in node, the default test environment', () => {
