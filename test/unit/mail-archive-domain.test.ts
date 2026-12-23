@@ -96,6 +96,19 @@ describe('text', () => {
     expect(htmlToText('a&#0;b&#xD800;c&#9999999;d')).toBe('a b c d')
   })
 
+  it('reads a comment, script or tag that never ends as it always did, and takes one pass over a long run of them', () => {
+    expect(htmlToText('a<!-- b')).toBe('a<!-- b')
+    expect(htmlToText('a<script>b')).toBe('ab')
+    expect(htmlToText('a<b <c>d <e')).toBe('ad <e')
+    expect(htmlToText('<title>t</title>a<TITLE >u</Title  >b<title>c')).toBe(' a bc')
+    expect(htmlToText('<p>one</p')).toBe('\none</p')
+    const size = 400_000
+    const started = performance.now()
+    for (const piece of ['<', '<!--', '<p ', '<title ', '<style>', '</p ', '<br ']) htmlToText(piece.repeat(size / piece.length))
+    expect(safeText(`${' '.repeat(size)}x`)).toBe('x')
+    expect(performance.now() - started).toBeLessThan(3000)
+  })
+
   it('makes text safe: plain line breaks, no hidden or direction control characters, runs of blank lines shortened', () => {
     expect(safeText('a\r\nb\rc\u2028d\n\n\n\n\ne')).toBe('a\nb\nc\nd\n\ne')
     expect(safeText('x\u0000y\u202Ez\u200Bw\ufeffv\u0007u')).toBe('xyzwvu')

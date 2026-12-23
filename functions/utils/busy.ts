@@ -1,7 +1,7 @@
 // functions/utils/busy.ts
 //
 // The hourly cap for a public door that costs something when called again and
-// again (an outside lookup, a payment page, a message). It counts with the
+// again (an outside lookup, a message). It counts with the
 // shared limiter and refuses only when the hour's count is used up: a limiter
 // that cannot count never closes these doors.
 import type { Env } from '../types'

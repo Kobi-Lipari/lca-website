@@ -1,11 +1,15 @@
 // functions/api/donations/checkout.ts
 import type { Env } from '../../types'
 import { isResponse, optionalAuthedMember } from '../../utils/auth'
-import { tooBusy } from '../../utils/busy'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { NEW_MEMBERSHIP_ON } from '../../utils/membershipSwitch'
+import { limit } from '../../utils/rateLimit'
+
+/** How many gift checkouts one place may open in an hour: far more than a room of donors on one connection needs. */
+export const CHECKOUTS_AN_HOUR = 30
+export const TOO_MANY_CHECKOUTS = 'Too many payment pages were opened from here. Please try again in an hour.'
 
 /**
  * Only the amount comes from the body.
@@ -52,8 +56,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('For donations over $10,000, please contact the board directly', 400)
   }
 
-  const busy = await tooBusy(context.env, context.request, 'donation-checkout', 30)
-  if (busy) return busy
+  // Counted by place, once the amount is one that can be given. A count that cannot be kept never stops a gift.
+  const counted = await limit(context.env, context.request, 'donations/checkout', { perHour: CHECKOUTS_AN_HOUR })
+  if (!counted.ok && counted.status === 429) return errorResponse(TOO_MANY_CHECKOUTS, 429)
 
   const paymentId = `pay-donation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const origin = new URL(context.request.url).origin
