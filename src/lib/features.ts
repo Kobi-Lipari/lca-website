@@ -617,6 +617,14 @@ const DECLARED = {
   aboutChampions: true,
 
   /**
+   * State champions as a page of its own at /champions: the site's page header, the reigning champion with their photograph, the
+   * other champions in pictures, then an honor board of plaques with a State and Scholastic switch and a name search; no governance
+   * side menu and no About tabs, and /about/champions leads to it. Off, the honor roll is where aboutChampions and newAbout put it.
+   * Site only: the server needs no switch.
+   */
+  championsPage: false,
+
+  /**
    * The member's event-day card and digital membership card, at
    * /dashboard/card: today's events for the person and their children in the
    * event-mode words, and a card with their name, membership and US Chess ID.
