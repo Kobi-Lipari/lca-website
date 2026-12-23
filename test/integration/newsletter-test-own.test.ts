@@ -111,6 +111,17 @@ describe('the media manager\'s test goes to their own address', () => {
     expect(TEST_TO_OWN_ADDRESS).toBe("A test goes to your own account's email address.")
   })
 
+  it('reads the role from the session and never from the body: a role of an LCA admin written into the request is still held to the own address', async () => {
+    const seated = await holder()
+    const before = await traces()
+    for (const extra of [{ role: 'lca_admin' }, { member: { role: 'lca_admin' } }, { as: 'lca_admin' }, { admin: true }]) {
+      const res = await invoke(testPost, { as: seated.id, method: 'POST', body: { to: address('other'), ...SAMPLE, ...extra } })
+      expect(res.status, JSON.stringify(extra)).toBe(403)
+      expect(await res.json(), JSON.stringify(extra)).toEqual({ error: TEST_TO_OWN_ADDRESS })
+    }
+    expect(await traces()).toEqual(before)
+  })
+
   it('holds an officer who holds the seat to their own address the same way', async () => {
     const seated = await holder('lca_officer')
     const before = await traces()

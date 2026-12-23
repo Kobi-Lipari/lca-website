@@ -1,8 +1,8 @@
 // test/integration/ses-path-edges.test.ts
 //
 // The edges of Amazon SES's path, beside test/integration/ses-path.test.ts:
-// the test through Amazon SES asked in ways the page never asks (a service
-// that is not 'ses', a role written into the body, an officer, an address
+// the newsletter's test asked in ways the page never asks (an officer, an
+// address
 // the gate refuses, no link key, every answer that may come after Amazon
 // took the message, a request with no answer, a refusal whose words quote
 // Amazon's resource names); the harness's catch point
@@ -16,8 +16,7 @@
 // MAIL_LISTS_ON, MAIL_SENDER and WORKERS_PLAN are read through getters on
 // the mocked functions/utils/mail/switches, set before every case to the
 // cutover's values and changed where a case says. Nothing here reaches an
-// outside service: the harness answers Amazon SES, Resend and the sign-in
-// service. AKIDEXAMPLE, the key id the pool binds, is AWS's own documentation
+// outside service: the harness answers Amazon SES and the sign-in service. AKIDEXAMPLE, the key id the pool binds, is AWS's own documentation
 // value and opens nothing; the secret beside it is made up. Every name,
 // address, club and subject here is plainly made up.
 import { createHash, createHmac } from 'node:crypto'
@@ -31,7 +30,7 @@ import { onRequestDelete as memberDelete } from '../../functions/api/admin/membe
 import { STOPPED_WORDS, processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign, stopListCampaign } from '../../functions/utils/mail/lists'
-import { SES_TEST_ADMINS_ONLY } from '../../functions/utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING } from '../../functions/utils/mail/newsletterAnswers'
 import { GATE_UNREAD_WORDS, REFUSAL_WORDS } from '../../functions/utils/mail/send'
 import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
@@ -58,7 +57,6 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
 })
 
 const SES = 'email.us-east-1.amazonaws.com'
-const RESEND = 'api.resend.com'
 const SES_URL = `https://${SES}/v2/email/outbound-emails`
 const SAMPLE = { subject: 'Sample newsletter one', bodyHtml: '<p>Example words for a sample newsletter.</p>' }
 const key = () => (env as unknown as Env).MAIL_LINK_SECRET as string
@@ -67,20 +65,19 @@ let seq = 0
 const address = (name: string) => `${name}-${++seq}@ses-edges.test.lca`
 const member = (email: string, opts: { role?: string; membershipStatus?: string } = {}) => seedMember({ email, fullName: 'Player One', ...opts })
 
-interface MailCall { via: 'ses' | 'resend'; to: string }
+interface MailCall { via: 'ses'; to: string }
 const unwrap: Array<() => void> = []
 
-/** Keeps every request to either mail service, over the harness's own fetch. */
+/** Keeps every request to Amazon SES, over the harness's own fetch. */
 function watchMail(): MailCall[] {
   const underneath = globalThis.fetch
   const calls: MailCall[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input as RequestInfo, init)
     const host = new URL(request.url).hostname
-    if (host === SES || host === RESEND) {
-      const body = (await request.clone().json()) as { to?: string | string[]; Destination?: { ToAddresses: string[] } }
-      const to = host === SES ? body.Destination!.ToAddresses[0] : Array.isArray(body.to) ? body.to[0] : body.to!
-      calls.push({ via: host === SES ? 'ses' : 'resend', to })
+    if (host === SES) {
+      const body = (await request.clone().json()) as { Destination: { ToAddresses: string[] } }
+      calls.push({ via: 'ses', to: body.Destination.ToAddresses[0] })
     }
     return await underneath(input as RequestInfo, init)
   }) as typeof fetch
@@ -125,40 +122,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('the test through Amazon SES, asked in ways the page never asks', () => {
-  it.each([['resend'], ['SES'], [' ses'], [1], [true], [null], [''], [['ses']], [{ name: 'ses' }]])('a service of %j is a 400 for an LCA admin, writing nothing and sending nothing', async (service) => {
-    flags.sender = 'resend'
-    const admin = await seedAdmin()
-    const calls = watchMail()
-    const before = await contacts()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service } })
-    expect(res.status).toBe(400)
-    expect(await contacts()).toBe(before)
-    expect(calls).toEqual([])
-  })
-
-  it('reads the role from the session and never from the body: the president writing a role of an LCA admin into the request is refused', async () => {
-    flags.sender = 'resend'
-    const president = await member(address('president'), { role: 'lca_observer' })
-    await seedPresident(president)
-    const calls = watchMail()
-    const before = await contacts()
-    for (const extra of [{ role: 'lca_admin' }, { member: { role: 'lca_admin' } }, { as: 'lca_admin' }, { admin: true }]) {
-      const res = await invoke(testPost, { as: president, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses', ...extra } })
-      expect(res.status, JSON.stringify(extra)).not.toBe(200)
-      expect(res.status, JSON.stringify(extra)).toBeGreaterThanOrEqual(400)
-    }
-    expect(await contacts()).toBe(before)
-    expect(calls.filter((c) => c.via === 'ses')).toEqual([])
-  })
-
+describe('the newsletter\'s test, asked in ways the page never asks', () => {
   it('refuses an officer and a plain member the guard\'s answer, never the data, and nothing is sent', async () => {
-    flags.sender = 'resend'
     const calls = watchMail()
     const before = await contacts()
     for (const role of ['lca_officer', 'member', 'tournament_director']) {
       const who = await member(address(role), { role })
-      const res = await invoke(testPost, { as: who, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+      const res = await invoke(testPost, { as: who, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE } })
       expect([401, 403], role).toContain(res.status)
       expect(JSON.stringify(await res.json()), role).not.toMatch(/sent|Amazon/i)
     }
@@ -166,49 +136,45 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     expect(calls).toEqual([])
   })
 
-  it('answers 401 with no session even with the box ticked, MAIL_LISTS_ON set, and sends nothing', async () => {
-    flags.sender = 'resend'
+  it('answers 401 with no session, MAIL_LISTS_ON set, and sends nothing', async () => {
     const calls = watchMail()
-    const res = await invoke(testPost, { method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(res.status).toBe(401)
     expect(calls).toEqual([])
   })
 
-  it('stops an address the gate refuses before any request, in the gate\'s words, as a test through Resend is stopped', async () => {
-    flags.sender = 'resend'
+  it('stops an address the gate refuses before any request, in the gate\'s words', async () => {
     const admin = await seedAdmin()
     const gone = address('gone')
     await noLongerReceives(gone)
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: gone, ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: gone, ...SAMPLE } })
     expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${REFUSAL_WORDS.do_not_send}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers 503 for an LCA admin with no link key, before any write and any request, and 403 for the president first, with the same missing key', async () => {
-    flags.sender = 'resend'
+  it('answers 503 for an LCA admin and for the president with no link key, before any write and any request', async () => {
     const admin = await seedAdmin()
     const president = await member(address('president'), { role: 'lca_observer' })
     await seedPresident(president)
     const calls = watchMail()
     const before = await contacts()
     const noKey = { MAIL_LINK_SECRET: '' }
-    expect((await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: noKey })).status).toBe(503)
-    const refused = await invoke(testPost, { as: president, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: noKey })
-    expect(refused.status).toBe(403)
-    expect(await refused.json()).toEqual({ error: SES_TEST_ADMINS_ONLY })
+    expect((await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: noKey })).status).toBe(503)
+    const refused = await invoke(testPost, { as: president, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: noKey })
+    expect(refused.status).toBe(503)
+    expect(await refused.json()).toEqual({ error: LINK_KEY_MISSING })
     expect(await contacts()).toBe(before)
     expect(calls).toEqual([])
   })
 
   it('with only one of the two keys, makes no request and says the key is missing, whichever is the one', async () => {
-    flags.sender = 'resend'
     const admin = await seedAdmin()
     const calls = watchMail()
     for (const missing of [{ SES_ACCESS_KEY_ID: '' }, { SES_SECRET_ACCESS_KEY: '' }]) {
-      const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: missing })
+      const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: missing })
       expect(res.status).toBe(424)
       expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     }
@@ -224,25 +190,23 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     ['a 503', { status: 503 }, /^Failed to send test email: Amazon SES 503 ServiceUnavailable: /],
     ['a 403', { status: 403 }, /^Failed to send test email: Amazon SES 403 AccessDeniedException: /],
     ['a 404', { status: 404 }, /^Failed to send test email: Amazon SES 404 NotFoundException: /],
-  ])('%s makes one request to Amazon and none to Resend, and answers 424 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
-    flags.sender = 'resend'
+  ])('%s makes one request to Amazon and answers 424 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = answer.status
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(res.status).toBe(424)
     expect((await res.json<{ error: string }>()).error).toMatch(words)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
   })
 
-  it('a request with no answer is one request, in the seam\'s words, and is never handed to Resend instead', async () => {
-    flags.sender = 'resend'
+  it('a request with no answer is one request, in the seam\'s words', async () => {
     const admin = await seedAdmin()
     emailBehavior.noAnswer = 1
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(res.status).toBe(424)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
@@ -267,14 +231,12 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
       globalThis.fetch = underneath
     })
     const calls = watchMail()
-    flags.sender = 'resend'
     const admin = await seedAdmin()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
-    flags.sender = 'ses'
     for (let i = 0; i < 2; i += 1) await member(address('reader'))
     const made = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, ...SAMPLE, createdBy: admin, linkCheck: await linkKeyCheck(key()) })
     const id = made!.campaignId
@@ -320,15 +282,13 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     }
     const words = 'Amazon SES 400 MessageRejected: Email address is not verified. The following identities failed the check in region US-EAST-1: an address'
 
-    flags.sender = 'resend'
     const admin = await seedAdmin()
     const tester = address('tester')
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: tester, ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: tester, ...SAMPLE } })
     expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
-    flags.sender = 'ses'
     const readers = [address('reader'), address('reader')]
     for (const reader of readers) await member(reader)
     const made = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, ...SAMPLE, createdBy: admin, linkCheck: await linkKeyCheck(key()) })
@@ -365,12 +325,10 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const words = 'Amazon SES 400 MessageRejected: Rejected (an address) and [an address].'
     const admin = await seedAdmin()
 
-    flags.sender = 'resend'
-    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(newsletter.status).toBe(424)
     expect(await newsletter.json()).toEqual({ error: `Failed to send test email: ${words}` })
 
-    flags.sender = 'ses'
     const group = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
     expect(group.status).toBe(424)
     expect(await group.json()).toEqual({ error: `Failed to send test email: ${words}` })
@@ -378,15 +336,6 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const lines = warn.mock.calls.map(([line]) => String(line)).filter((line) => / test: not sent, /.test(line))
     expect(lines).toEqual([`newsletter test: not sent, ${words}`, `group email test: not sent, ${words}`])
     for (const line of lines) expect(line).not.toMatch(/@|player|neil/)
-  })
-
-  it('with MAIL_SENDER already \'ses\', a test without the box goes through Amazon SES too, from the same newsletter line, and never reaches Resend', async () => {
-    flags.sender = 'ses'
-    const admin = await seedAdmin()
-    const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
-    expect(res.status).toBe(200)
-    expect(calls.map((c) => c.via)).toEqual(['ses'])
   })
 })
 
@@ -564,7 +513,6 @@ describe('a finished send replayed, and one send run twice at once', () => {
     const calls = watchMail()
     await Promise.all([runDaily(), runDaily()])
     for (const to of addresses) expect(calls.filter((c) => c.to === to), to).toHaveLength(1)
-    expect(calls.filter((c) => c.via === 'resend')).toEqual([])
   })
 })
 
@@ -643,6 +591,6 @@ describe('the member delete and the stop, at their edges', () => {
 
   it('the gate\'s words for an unread table and the stop\'s are plain words with no dash', () => {
     const dashes = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)
-    for (const words of [STOPPED_WORDS, GATE_UNREAD_WORDS, SES_TEST_ADMINS_ONLY]) expect(words).not.toMatch(dashes)
+    for (const words of [STOPPED_WORDS, GATE_UNREAD_WORDS]) expect(words).not.toMatch(dashes)
   })
 })
