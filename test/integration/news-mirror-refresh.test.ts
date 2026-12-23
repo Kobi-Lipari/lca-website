@@ -53,7 +53,7 @@ describe('refreshMirror', () => {
     const get = graph([])
     await refreshMirror(WITH_TOKEN, { fetch: get as unknown as typeof fetch, cache: cacheOf(), now: NOW })
     const url = new URL(String(get.mock.calls[0][0]))
-    expect(url.pathname).toBe('/v19.0/12345/posts')
+    expect(url.pathname).toBe('/v27.0/12345/posts')
     expect(url.searchParams.get('limit')).toBe(String(MIRROR_LIMIT))
   })
 

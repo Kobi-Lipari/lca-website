@@ -100,7 +100,7 @@ export function withoutExpiredPictures(post: FacebookFeedPost, now: number = Dat
   return next;
 }
 
-const GRAPH_VERSION = "v19.0";
+const GRAPH_VERSION = "v27.0";
 
 /**
  * The title Facebook gives a shared post it will not show to apps — a share
