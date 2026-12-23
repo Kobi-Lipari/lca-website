@@ -226,6 +226,17 @@ describe('when the last spot goes while the dialog is open', () => {
   })
 })
 
+describe('joining the waitlist', () => {
+  it('says so, and not that a registration was submitted', async () => {
+    api.createRegistration.mockResolvedValue({ registration: { waitlisted: true }, message: 'The director will email you.', paymentUrl: null })
+    await draw({ who: MEMBER, players: 4 })
+    fireEvent.click(screen.getByRole('button', { name: 'Join the waitlist' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Join waitlist' }))
+    expect(await screen.findByText('You\u2019re on the waitlist')).toBeTruthy()
+    expect(screen.queryByText('Registration submitted')).toBeNull()
+  })
+})
+
 describe('while the event loads', () => {
   it('draws the page\'s header and quiet blocks, with one status line', () => {
     api.getTournament.mockReturnValue(new Promise(() => {}))

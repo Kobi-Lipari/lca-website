@@ -323,7 +323,7 @@ export function TournamentDetailPage() {
   const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
   const [confirmation, setConfirmation] = useState<{
-    message: string; paymentUrl: string | null; section: string
+    message: string; paymentUrl: string | null; section: string; waitlisted: boolean
   } | null>(null)
   // The time the prices are shown for. Checkout prices the entry on the
   // server at the moment it is made, so this follows the clock (a timer, plus
@@ -414,7 +414,7 @@ export function TournamentDetailPage() {
         waitlist: full,
       })
       setWarnings(result.warnings ?? [])
-      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection })
+      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted })
       setShowModal(false)
       const data = await getTournament(id)
       setRoster(data.roster)
@@ -1122,7 +1122,7 @@ export function TournamentDetailPage() {
                       <div className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 size-5 flex-shrink-0 text-ok-700" />
                         <div>
-                          <p className="font-medium text-ok-900">Registration submitted</p>
+                          <p className="font-medium text-ok-900">{confirmation.waitlisted ? 'You\u2019re on the waitlist' : 'Registration submitted'}</p>
                           <p className="mt-1 text-sm text-ok">{confirmation.message}</p>
                         </div>
                       </div>
