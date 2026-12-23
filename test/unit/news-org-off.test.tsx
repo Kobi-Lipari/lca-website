@@ -5,7 +5,7 @@
 // for and not drawn: the News page is the social feed alone, with no empty heading, the band on the home page is that feed
 // alone, and a post's address reads as a missing page. With it on they are as they were. Every post here is made up and the
 // answers are given in the test; nothing reaches a network.
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -37,6 +37,12 @@ const POST = { id: 'p1', slug: 'fixture-announcement', title: 'Fixture announcem
 const FACEBOOK = { posts: [{ id: 'f1', message: 'Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.', createdAt: '2026-12-07T18:00:00+0000', permalinkUrl: 'https://example.org/fb/1', imageUrl: null }] }
 const auth = { user: null, member: null, role: 'member', managedClubs: [] } as unknown as AuthContextValue
 
+/**
+ * Lets the answers above arrive and be drawn. Each is given at once, so one turn of the timers inside act does it. A findBy
+ * gives up after a second by the clock, which drawing the home page's band can outlast on a loaded machine.
+ */
+const answered = () => act(() => new Promise<void>((done) => { setTimeout(done, 0) }))
+
 beforeEach(() => {
   state.orgNews = false
   api.getPosts.mockReset()
@@ -55,7 +61,8 @@ afterEach(() => {
 describe('the News page', () => {
   it('with orgNews off asks for no association post, draws none and is the social feed alone, with no empty heading', async () => {
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
-    expect(await screen.findByText('Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.')).toBeTruthy()
+    await answered()
+    expect(screen.getByText('Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.')).toBeTruthy()
     expect(api.getPosts).not.toHaveBeenCalled()
     expect(screen.queryByText('Fixture announcement')).toBeNull()
     expect(screen.queryByText('LCA announcements')).toBeNull()
@@ -70,14 +77,16 @@ describe('the News page', () => {
   it('with orgNews off and the feed empty says so in a line, with no empty block', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
-    expect(await screen.findByText('No recent posts to show here. See everything on our Facebook page.')).toBeTruthy()
+    await answered()
+    expect(screen.getByText('No recent posts to show here. See everything on our Facebook page.')).toBeTruthy()
     expect(screen.queryByText('LCA announcements')).toBeNull()
   })
 
   it('with orgNews on asks for the posts and draws them under the feed, as it did', async () => {
     state.orgNews = true
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
-    expect(await screen.findByText('Fixture announcement')).toBeTruthy()
+    await answered()
+    expect(screen.getByText('Fixture announcement')).toBeTruthy()
     expect(api.getPosts).toHaveBeenCalledTimes(1)
     expect(screen.getByText('LCA announcements')).toBeTruthy()
   })
@@ -89,7 +98,8 @@ describe('a post\'s own page', () => {
   it('with orgNews off and the server answering that it is not there reads as a missing page', async () => {
     api.getPost.mockRejectedValue(new Error('Post not found'))
     open()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
+    await answered()
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
     expect(screen.queryByText("This post isn't available.")).toBeNull()
     // The way out leads to the list of news, then Home, and the tab says what the page is.
     expect(screen.getByRole('link', { name: 'News' }).getAttribute('href')).toBe('/news')
@@ -100,14 +110,16 @@ describe('a post\'s own page', () => {
   it('with orgNews off still draws a post the server has a page for, such as a Facebook post given its own page', async () => {
     api.getPost.mockResolvedValue({ ...POST, title: 'A promoted story' })
     open()
-    expect(await screen.findByRole('heading', { level: 1, name: 'A promoted story' })).toBeTruthy()
+    await answered()
+    expect(screen.getByRole('heading', { level: 1, name: 'A promoted story' })).toBeTruthy()
   })
 
   it('with orgNews on keeps its own words for a post that is not there', async () => {
     state.orgNews = true
     api.getPost.mockRejectedValue(new Error('Post not found'))
     open()
-    expect(await screen.findByText("This post isn't available.")).toBeTruthy()
+    await answered()
+    expect(screen.getByText("This post isn't available.")).toBeTruthy()
     expect(screen.queryByText('Page not found')).toBeNull()
   })
 })
@@ -117,7 +129,8 @@ describe('the homepage\'s news band', () => {
 
   it('with orgNews off asks for no association post and is the social feed alone', async () => {
     draw()
-    expect(await screen.findByText('Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.')).toBeTruthy()
+    await answered()
+    expect(screen.getByText('Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.')).toBeTruthy()
     expect(api.getPosts).not.toHaveBeenCalled()
     expect(screen.queryByText('Fixture announcement')).toBeNull()
   })
@@ -125,7 +138,8 @@ describe('the homepage\'s news band', () => {
   it('with orgNews on asks for the posts and lists them beside the feed, as it did', async () => {
     state.orgNews = true
     draw()
-    expect(await screen.findByText('Fixture announcement')).toBeTruthy()
-    await waitFor(() => expect(api.getPosts).toHaveBeenCalledTimes(1))
+    await answered()
+    expect(screen.getByText('Fixture announcement')).toBeTruthy()
+    expect(api.getPosts).toHaveBeenCalledTimes(1)
   })
 })
