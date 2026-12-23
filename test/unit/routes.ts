@@ -14,7 +14,8 @@ export interface RouteFile {
 
 /**
  * Every .ts file under dir with the route it serves: index.ts takes its
- * folder's route, .test.ts and .d.ts files are skipped, and nothing else is
+ * folder's route; .test.ts, .d.ts and _middleware.ts files are skipped (a
+ * middleware runs around routes and serves none), and nothing else is
  * filtered, so helper folders such as utils/ come back too.
  */
 export function collectRouteFiles(dir: string, prefix: string[] = []): RouteFile[] {
@@ -23,7 +24,7 @@ export function collectRouteFiles(dir: string, prefix: string[] = []): RouteFile
     const full = join(dir, entry)
     if (statSync(full).isDirectory()) {
       routes.push(...collectRouteFiles(full, [...prefix, entry]))
-    } else if (entry.endsWith('.ts') && !entry.endsWith('.test.ts') && !entry.endsWith('.d.ts')) {
+    } else if (entry.endsWith('.ts') && !entry.endsWith('.test.ts') && !entry.endsWith('.d.ts') && entry !== '_middleware.ts') {
       const name = entry.replace(/\.ts$/, '')
       routes.push({ segments: name === 'index' ? [...prefix] : [...prefix, name], file: full })
     }

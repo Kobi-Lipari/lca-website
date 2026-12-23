@@ -1,6 +1,7 @@
 // functions/api/donations/checkout.ts
 import type { Env } from '../../types'
 import { isResponse, optionalAuthedMember } from '../../utils/auth'
+import { tooBusy } from '../../utils/busy'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
@@ -50,6 +51,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (amount > 10000) {
     return errorResponse('For donations over $10,000, please contact the board directly', 400)
   }
+
+  const busy = await tooBusy(context.env, context.request, 'donation-checkout', 30)
+  if (busy) return busy
 
   const paymentId = `pay-donation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const origin = new URL(context.request.url).origin

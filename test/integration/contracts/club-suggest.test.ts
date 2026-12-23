@@ -10,6 +10,7 @@
 // contract, a key the contract does not name is dropped before the handler
 // reads the body, each answer is strict, and every refusal is the plain
 // error body. Every club and person is made up; the ZIP code is Louisiana's.
+import { aalFor } from '../admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema, fieldErrorBodySchema } from '../../../domain/contracts'
@@ -71,8 +72,8 @@ const siteBody = (over: Record<string, unknown> = {}) => ({
 
 const post = (body: unknown) =>
   invoke(requestPost, { method: 'POST', body, env: KEYED, path: '/api/clubs/reports', headers: { [ADDRESS_HEADER]: `192.0.2.${++n}` } })
-const mark = (reportId: number, body: unknown, as: string) =>
-  invoke(handledPost, { method: 'POST', params: { reportId: String(reportId) }, body, env: KEYED, as, aal: 'aal1', path: `/api/admin/club-reports/${reportId}` })
+const mark = async (reportId: number, body: unknown, as: string) =>
+  invoke(handledPost, { method: 'POST', params: { reportId: String(reportId) }, body, env: KEYED, as, aal: await aalFor(as), path: `/api/admin/club-reports/${reportId}` })
 
 async function onlyAdmin(): Promise<string> {
   await env.DB.prepare(`UPDATE members SET role = 'member' WHERE role = 'lca_admin'`).run()

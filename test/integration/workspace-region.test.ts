@@ -9,6 +9,7 @@
 // each case makes its own regions, so one case's seats never cover
 // another's clubs, and the 25 clubs the migrations seed are met only where a
 // case says so.
+import { aalFor } from './admin-step'
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as regionGet, REGION_CLOSED, REGION_FOR_SEATS } from '../../functions/api/workspace/region'
@@ -72,11 +73,11 @@ async function club(region: string, name = 'Example Chess Club'): Promise<string
   return id
 }
 
-const get = (as?: string, aal: Aal = 'aal1', extra: { env?: Partial<Env> } = {}) => invoke(regionGet, { as, aal, ...extra })
-const confirm = (as: string | undefined, clubId: string, body: unknown = {}, extra: { env?: Partial<Env>; rawBody?: string } = {}) =>
-  invoke(confirmPost, { method: 'POST', as, aal: 'aal1', params: { id: clubId }, body, ...extra })
+const get = async (as?: string, aal?: Aal, extra: { env?: Partial<Env> } = {}) => invoke(regionGet, { as, aal: aal ?? await aalFor(as), ...extra })
+const confirm = async (as: string | undefined, clubId: string, body: unknown = {}, extra: { env?: Partial<Env>; rawBody?: string } = {}) =>
+  invoke(confirmPost, { method: 'POST', as, aal: await aalFor(as), params: { id: clubId }, body, ...extra })
 
-async function answer(as: string, aal: Aal = 'aal1'): Promise<WorkspaceRegionResponse> {
+async function answer(as: string, aal?: Aal): Promise<WorkspaceRegionResponse> {
   const res = await get(as, aal)
   expect(res.status, as).toBe(200)
   return res.json<WorkspaceRegionResponse>()

@@ -32,7 +32,7 @@
 //   409 ALREADY_HANDLED   the row was handled already, by this keeper or
 //                         another
 import type { Env } from '../../../types'
-import { isResponse, requireAuthedMember } from '../../../utils/auth'
+import { adminStepMissing, isResponse, requireAuthedMember } from '../../../utils/auth'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { CLUB_KEEPERS_ON } from '../../../utils/clubs/pages'
@@ -79,6 +79,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { member } = authed
   if (member.role === 'guest') return refuse(REQUESTS_FOR_KEEPERS, 403)
   const db = env.DB
+  const step = adminStepMissing(request, member)
+  if (step) return step
   const isAdmin = member.role === 'lca_admin'
   const covered = isAdmin ? [] : await seatRegionsCovered(db, member.id)
   if (!isAdmin && covered.length === 0) return refuse(REQUESTS_FOR_KEEPERS, 403)

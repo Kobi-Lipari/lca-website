@@ -221,9 +221,11 @@ describe('naming: requireCanAssign in the directors endpoint (D21)', () => {
     expect(rule).toBeGreaterThan(person)
     expect(callsOf(statements[missing], source, 'errorResponse').map((c) => [(c.arguments[0] as ts.StringLiteral).text, c.arguments[1].getText(source)])).toEqual([['Tournament not found', '404']])
     expect(callsOf(statements[rule], source, 'errorResponse').map((c) => [(c.arguments[0] as ts.StringLiteral).text, c.arguments[1].getText(source)])).toEqual([[NAMING_WORDS, '403']])
-    // The only other answer the gate gives is requireAuthedMember's own, before anything is read.
+    // The only other answers the gate gives are requireAuthedMember's own and the second step's, before anything is read.
     expect(nodesOf(gate).filter(ts.isReturnStatement).map((r) => flat(r.getText(source)))).toEqual([
       'return authed',
+      // An LCA admin without the second step is refused before anything is read (adminStepMissing).
+      'return step',
       "return errorResponse('Tournament not found', 404)",
       `return errorResponse('Only admins and the organizing club\\'s rep can assign directors', 403)`,
       // WS09 checkpoint V's review: the gate also hands back the person it built and the event's club.

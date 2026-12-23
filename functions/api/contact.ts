@@ -5,6 +5,7 @@
 // board seat, so every message that reaches LCA is tracked and replyable in
 // one place.
 
+import { MESSAGE_FIELDS_WORDS, messageFields } from '../utils/formLimits'
 import type { Env } from '../types'
 import { isResponse, optionalAuthedMember, requireAdminView } from '../utils/auth'
 import {
@@ -43,6 +44,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {
     return errorResponse('All fields are required', 400)
   }
+  const fields = messageFields(body)
+  if (!fields) return errorResponse(MESSAGE_FIELDS_WORDS, 400)
+  Object.assign(body, fields)
 
   // The spam check, when the site key is set: before a count is kept, a ticket opened or a mail sent.
   const notPerson = await verifyFormSpamCheck(context.env, body.token, context.request)

@@ -8,12 +8,12 @@ import { contracts } from '../../domain/contracts'
 import { exportedMethods } from '../unit/routes'
 
 const modules = import.meta.glob(
-  ['../../functions/api/**/*.ts', '../../functions/tournaments/*.ts', '../../functions/clubs/*.ts', '../../functions/news/*.ts'],
+  ['../../functions/api/**/*.ts', '../../functions/tournaments/*.ts', '../../functions/clubs/*.ts', '../../functions/news/*.ts', '!../../functions/api/_middleware.ts'],
   { eager: true },
 ) as Record<string, Record<string, unknown>>
 
 const sources = import.meta.glob(
-  ['../../functions/api/**/*.ts', '../../functions/tournaments/*.ts', '../../functions/clubs/*.ts', '../../functions/news/*.ts'],
+  ['../../functions/api/**/*.ts', '../../functions/tournaments/*.ts', '../../functions/clubs/*.ts', '../../functions/news/*.ts', '!../../functions/api/_middleware.ts'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>
 
