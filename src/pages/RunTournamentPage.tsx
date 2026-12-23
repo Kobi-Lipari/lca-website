@@ -67,7 +67,7 @@ export function RunTournamentPage() {
             <li>
               <h3 className="text-base font-semibold text-ink">3. See it on the calendar</h3>
               <p className="mt-1 text-ink">
-                LCA adds the event to the calendar on the <Link to={tournaments.href ?? '/'} className={LINK}>Tournaments</Link> page. An event run by another group shows with a Partner event label.
+                LCA adds the event to the calendar on the <Link to={tournaments.href ?? '/'} className={LINK}>Tournaments</Link> page. An event run by another group shows with an Outside organizer label.
               </p>
             </li>
             <li>

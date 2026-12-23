@@ -139,7 +139,7 @@ function ScholasticPageToday() {
               <h2 className="text-xl font-bold text-ink">Scholastic tournaments</h2>
             </div>
             <p className="-mt-2 mb-4 text-xs text-muted-foreground">
-              LCA events listed first, then regional youth tournaments from the Gulf South tournament calendar.
+              LCA events and regional youth tournaments from the Gulf South tournament calendar, by date.
             </p>
 
             {loading ? (
@@ -210,7 +210,7 @@ function ScholasticPageToday() {
                 Interested in bringing chess to your school, starting a scholastic club,
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
-              <Button asChild variant="outline" className="mt-4 min-h-11">
+              <Button asChild variant="outline" className="mt-4 min-h-11 text-ink">
                 <Link to="/contact">Contact LCA about scholastic chess</Link>
               </Button>
             </div>
