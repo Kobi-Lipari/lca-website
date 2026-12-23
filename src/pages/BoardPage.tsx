@@ -483,7 +483,7 @@ export function BoardPage() {
               <div className="mb-4 flex items-center gap-2">
                 <ShieldCheck className="size-5 text-gold-ink" />
                 <h2 className="text-base font-bold text-ink">Officers</h2>
-                <span className="text-xs text-muted-foreground">· {officers.length}</span>
+                <span className="text-xs text-muted-foreground">· {officers.flatMap(peopleOf).length}</span>
               </div>
               {isAdmin || !FEATURES.boardBios ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -576,7 +576,7 @@ export function BoardPage() {
             <p className="mt-2 text-sm text-white/65">
               Send it as a general inquiry and we'll route it to the right person. Every message opens a ticket you can follow.
             </p>
-            <Button asChild variant="outline" className="mt-4 min-h-11">
+            <Button asChild variant="outline" className="mt-4 min-h-11 text-ink">
               <Link to="/contact">Contact us</Link>
             </Button>
           </div>
