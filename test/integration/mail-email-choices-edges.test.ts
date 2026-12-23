@@ -28,7 +28,7 @@
 // read from the environment. Nothing here reaches an outside service.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
+import { SENDER_NAME } from '../../domain/mail/addresses'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as preferencesGet, onRequestPatch as preferencesPatch } from '../../functions/api/mail/preferences/[token]'
 import { onRequestGet as unsubscribeGet, onRequestPost as unsubscribePost } from '../../functions/api/mail/unsubscribe/[token]'

@@ -244,7 +244,6 @@ describe('each kind of email through Amazon SES', () => {
     const admin = await seedAdmin()
     const reader = address('reader')
     await member(reader)
-    const calls = watchMail()
     const res = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE })
     expect(res.status).toBe(201)
     await flushWaitUntil()
@@ -615,7 +614,6 @@ describe('the sent newsletter, the cases WS16 steps 4 and 6 left to this step', 
 
     // MAIL_LISTS_ON unset: the row decides, and the sweep sends the rest with its footers, headers and gate.
     flags.listsOn = false
-    const calls = watchMail()
     const dead = (await rowsOf(campaignId)).find((r) => r.status === 'pending')!.email
     await noLongerReceives(dead)
     for (let run = 0; run < 5 && (await campaignOf(campaignId))!.status === 'sending'; run += 1) await sweepPendingCampaigns(bindings)

@@ -31,7 +31,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import {
-  drainCampaign, MAIL_KEY_MISSING_WORDS, NO_CLEAR_ANSWER_WORDS, processCampaign, sweepPendingCampaigns, WRITTEN_OFF_WORDS,
+  drainCampaign, NO_CLEAR_ANSWER_WORDS, processCampaign, sweepPendingCampaigns, WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
 import { TOO_MANY_OUTSIDE_CALLS } from '../../functions/utils/mail/send'
 import { seedAdmin, seedMember } from './factories'

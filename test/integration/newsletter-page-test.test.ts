@@ -34,7 +34,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { maskAddress } from '../../domain/mail/address'
-import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
+import { SENDER_NAME } from '../../domain/mail/addresses'
 import { defaultSubject } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../domain/mail/newsletterLayout'

@@ -401,7 +401,7 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
 
   it('through the daily run on the free plan, 50 IDs the ratings service does not know and 60 it does all hold a checked time after three nights', async () => {
     const clock = holdClock()
-    const unknown = await unknownMembers(50)
+    await unknownMembers(50)
     await ratedMembers(60)
     // 45 lookups a night with no reminder due: 45, 90, then the last 20 and 25 checked before.
     const nights: number[] = []
