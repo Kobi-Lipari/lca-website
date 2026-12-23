@@ -333,6 +333,8 @@ describe('signed out, joining', () => {
     fireEvent.click(continueButton())
     await waitFor(() => expect(heading().textContent).toBe('Check your email'))
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
+    // The emailed link opens the home page, so the way to payment is this page's own Sign in.
+    expect(screen.getByText(/come back to this page and press Sign in to pay/)).toBeTruthy()
   })
 })
 
