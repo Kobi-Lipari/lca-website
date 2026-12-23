@@ -273,7 +273,7 @@ const DECLARED = {
   // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
   // rounds that are published, so before turning newLive on, all of this must be true:
   //  - publishRounds is on (with PUBLISH_ROUNDS_ON in functions/utils/live/publishSwitch.ts, set in the same
-  //    change), so the console's Publish round control works and POST/DELETE
+  //    change), so the Publish round control (Manage's Rounds tab, and the console) works and POST/DELETE
   //    /api/admin/tournaments/:id/rounds/:round/publish write round_publications;
   //  - every event that is under way has the rounds it has already shown players published, since a round that
   //    was never published shows no pairings once newLive is on;

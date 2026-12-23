@@ -196,7 +196,8 @@ export async function loadLive(d1: D1Database, tournamentId: string, nowMs: numb
       timeControl: t.time_control,
       rounds: Number(t.rounds) || 0,
       status: t.status,
-      liveState: t.live_state === 'live' || t.live_state === 'finished' ? t.live_state : 'idle',
+      // Completing the event is what finishes it: nothing writes 'finished' to live_state, so the pages are told here.
+      liveState: over ? 'finished' : t.live_state === 'live' ? 'live' : 'idle',
       currentRound,
       tvLayout: t.tv_layout === 'all' ? 'all' : 'cycle',
       tvShowStandings: Boolean(t.tv_show_standings),

@@ -62,7 +62,11 @@ async function prepare(db: D1Database, tournamentId: string, round: number, sect
   if (!validRound(round)) return refuse(400, 'Invalid round')
   const event = await readEvent(db, tournamentId)
   if (!event) return refuse(404, 'Event not found')
-  if (round > event.rounds) return { error: { ok: false, status: 400, error: `This event has ${event.rounds} rounds` } satisfies PublishOutcome }
+  // An extra round (a playoff) can be paired past the advertised number, so it can be published too, once it has pairings.
+  if (round > event.rounds) {
+    const extra = await db.prepare('SELECT 1 AS paired FROM tournament_games WHERE tournament_id = ? AND round = ? LIMIT 1').bind(tournamentId, round).first()
+    if (!extra) return refuse(400, `This event has ${event.rounds} rounds`)
+  }
   const sections = await readSections(db, tournamentId)
   if (sectionIds) {
     const known = new Set(sections.map((s) => s.id))
@@ -141,6 +145,22 @@ export async function publishRoundFor(
   return summary(db, tournamentId, round, sections, true, fresh.map((s) => s.id))
 }
 
+/**
+ * Puts the event's current round back to the latest round still published, or the event back to not live when none is.
+ * Run after anything that takes a publication away: a take-back, a deleted round, a board paired again.
+ */
+export async function followPublishedRounds(db: D1Database, tournamentId: string): Promise<void> {
+  const left = await db.prepare('SELECT MAX(round) AS latest FROM round_publications WHERE tournament_id = ?')
+    .bind(tournamentId).first<{ latest: number | null }>()
+  if (left?.latest == null) {
+    await db.prepare(`UPDATE tournaments SET live_state = 'idle', current_round = NULL WHERE id = ? AND live_state = 'live'`)
+      .bind(tournamentId).run()
+  } else {
+    await db.prepare(`UPDATE tournaments SET current_round = ? WHERE id = ? AND live_state = 'live'`)
+      .bind(left.latest, tournamentId).run()
+  }
+}
+
 export async function unpublishRoundFor(
   db: D1Database,
   ask: { tournamentId: string; round: number; sectionIds?: readonly string[] | null; force?: boolean },
@@ -178,14 +198,6 @@ export async function unpublishRoundFor(
     'DELETE FROM round_publications WHERE tournament_id = ? AND round = ? AND section_id = ?',
   ).bind(tournamentId, round, s.id)))
 
-  const left = await db.prepare('SELECT MAX(round) AS latest FROM round_publications WHERE tournament_id = ?')
-    .bind(tournamentId).first<{ latest: number | null }>()
-  if (left?.latest == null) {
-    await db.prepare(`UPDATE tournaments SET live_state = 'idle', current_round = NULL WHERE id = ? AND live_state = 'live'`)
-      .bind(tournamentId).run()
-  } else {
-    await db.prepare(`UPDATE tournaments SET current_round = ? WHERE id = ? AND live_state = 'live'`)
-      .bind(left.latest, tournamentId).run()
-  }
+  await followPublishedRounds(db, tournamentId)
   return summary(db, tournamentId, round, sections, true)
 }

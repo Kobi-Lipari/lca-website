@@ -269,6 +269,8 @@ function colorCost(a: State, b: State, system: PairingSystem): number {
 const SCORE_UNIT = 1_000_000_000 // per (half-point gap)^2
 const AVOID_COST = 500_000_000
 const PLACEMENT_UNIT = 1_000 // per rating point of deviation
+/** Less than half a point's gap, so the bye stays in the lowest score group. */
+const UNRATED_BYE_COST = 100_000_000
 const REMATCH_COST = 1_000_000_000_000
 const FORBIDDEN_COLOR_COST = 100_000_000_000
 
@@ -301,14 +303,21 @@ function placementCost(a: State, b: State, groups: State[][], system: PairingSys
   return Math.max(0, hi.rating - lowestOfHigh) + Math.max(0, highestOfLow - lo.rating)
 }
 
-function roundOne(states: State[], firstBoardWhite: boolean, avoid: Set<string> = new Set()): PairingOutcome {
+/** Who sits out round one: the lowest-rated player who has a rating (US Chess rule 28L2), and an unrated one only when nobody has. */
+function roundOneBye(sorted: State[], system: PairingSystem): State {
+  const last = sorted[sorted.length - 1]
+  return system === 'uscf' ? sorted.filter((s) => s.rating > 0).at(-1) ?? last : last
+}
+
+function roundOne(states: State[], firstBoardWhite: boolean, avoid: Set<string> = new Set(), system: PairingSystem = 'uscf'): PairingOutcome {
   const sorted = [...states].sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
   const pairings: Pairing[] = []
   let bye: State | null = null
   let pool = sorted
   if (pool.length % 2 === 1) {
-    bye = pool[pool.length - 1]
-    pool = pool.slice(0, -1)
+    const out = roundOneBye(sorted, system)
+    bye = out
+    pool = sorted.filter((s) => s !== out)
   }
   const half = pool.length / 2
   // Bottom half in order; swap neighbours to keep "avoid" pairs apart, the
@@ -357,7 +366,7 @@ export function pairRound(
   const playedAny = games.some((g) => g.result !== 'pending' && g.blackId)
   if (round === 1 || (!playedAny && states.every((s) => s.score2 === 0) && bonus.size === 0)) {
     const avoidSet = new Set((options.avoid ?? []).map(([x, y]) => [x, y].sort().join('|')))
-    if (bonus.size === 0) return roundOne(states, firstBoardWhite, avoidSet)
+    if (bonus.size === 0) return roundOne(states, firstBoardWhite, avoidSet, system)
     // Accelerated round 1: pair the top group and the rest separately,
     // each top half against bottom half, boards numbered straight on.
     const top = states.filter((s) => bonus.has(s.id))
@@ -365,10 +374,10 @@ export function pairRound(
     // An odd top group would hand the bye to a strong player: the lowest of
     // the top group joins the rest instead.
     if (top.length % 2 === 1) rest.unshift(top.pop() as State)
-    const a = roundOne(top, firstBoardWhite, avoidSet)
+    const a = roundOne(top, firstBoardWhite, avoidSet, system)
     // Keep colors alternating down the boards across the two groups.
     const topBoards = a.pairings.filter((p) => p.blackId).length
-    const b = roundOne(rest, topBoards % 2 === 0 ? firstBoardWhite : !firstBoardWhite, avoidSet)
+    const b = roundOne(rest, topBoards % 2 === 0 ? firstBoardWhite : !firstBoardWhite, avoidSet, system)
     const games1 = [...a.pairings.filter((p) => p.blackId), ...b.pairings.filter((p) => p.blackId)]
     const byes = [...a.pairings, ...b.pairings].filter((p) => !p.blackId)
     const pairings = [...games1, ...byes].map((p, i) => ({ ...p, board: i + 1 }))
@@ -411,14 +420,18 @@ export function pairRound(
     }
     if (odd) {
       // The bye goes to the lowest-ranked player of the lowest score group
-      // who hasn't already had an unplayed point.
+      // who hasn't already had an unplayed point. Under US Chess rules an
+      // unrated player gets it only when nobody rated in the group can (28L2).
       const lowestScore = states[n - 1].score2
       const allHad = anyBye || states.every((s) => s.hadUnplayedPoint)
       for (let i = 0; i < n; i++) {
         const s = states[i]
         if (s.hadUnplayedPoint && !allHad) continue
         const gap = s.score2 - lowestScore
-        const cost = gap * gap * SCORE_UNIT + (n - s.rank) * PLACEMENT_UNIT * 10
+        const unrated = system === 'uscf' && s.rating <= 0 ? UNRATED_BYE_COST : 0
+        // Twice a pairing's cost for the same gap: otherwise a bye one score group up tied with pairing one player down,
+        // and the lowest group could be passed over.
+        const cost = gap * gap * SCORE_UNIT * 2 + unrated + (n - s.rank) * PLACEMENT_UNIT * 10
         raw.push([i, BYE, cost])
       }
     }

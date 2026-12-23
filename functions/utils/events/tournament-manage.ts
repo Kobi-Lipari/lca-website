@@ -34,8 +34,9 @@ interface StandingRow {
 
 /**
  * Standings per section, ordered by score then US Chess tiebreaks
- * (utils/live/swiss/tiebreaks). Withdrawn players are included: their played
- * results stand.
+ * (utils/live/swiss/tiebreaks). A player who withdrew after playing is
+ * included, since their results stand; one who withdrew without a game never
+ * took part, so is left out.
  */
 export function computeStandings(
   games: GameRow[],
@@ -45,13 +46,15 @@ export function computeStandings(
     section: string
     rating_at_entry?: number | null
     uscf_rating?: number | null
+    withdrawn_at?: string | null
   }>,
   totalRounds?: number,
 ): StandingRow[] {
   const sections = [...new Set(roster.map((r) => r.section))]
+  const played = new Set(games.flatMap((g) => [g.white_member_id, g.black_member_id]))
   const out: StandingRow[] = []
   for (const section of sections) {
-    const players = roster.filter((r) => r.section === section)
+    const players = roster.filter((r) => r.section === section && (!r.withdrawn_at || played.has(r.member_id)))
     const ids = new Set(players.map((p) => p.member_id))
     const sectionGames = games
       .filter((g) => g.section === section && g.white_member_id && ids.has(g.white_member_id))
