@@ -324,7 +324,8 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
       }
       if (SPONSOR_FILES.includes(file) || SITE_PHOTO_FILES.includes(file)) continue
       // An answer that names the caller, such as a list of who did what, is compared with the two officers' ids made one.
-      const same = (answer: { body: string }) => answer.body.split(plain.id).join('officer').split(seated.id).join('officer')
+      // The control room's read also says when it was read, to the second, which may tick between the two calls: that one time is left out.
+      const same = (answer: { body: string }) => answer.body.split(plain.id).join('officer').split(seated.id).join('officer').replace(/"checkedAt":"[^"]*"/, '"checkedAt":""')
       if (without.status !== withSeat.status || same(without) !== same(withSeat)) differ.push(`${method} ${file}: ${without.status} and ${withSeat.status}`)
     }
     expect(emailOutbox).toEqual([])

@@ -10,6 +10,7 @@ import { createCheckoutSession } from '../../../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { markCheckoutStarted } from '../../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payments/staleCheckouts'
+import { pauseRefusal } from '../../../utils/pauses'
 
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
@@ -93,6 +94,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   ).bind(registration.tournament_id).first<{ name: string }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
+  const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
+  if (paused) return paused
 
   // The checkout is marked as begun before Stripe is asked, so an LCA admin's member delete that comes while Stripe
   // answers sees a payment in progress and waits (functions/api/admin/members/[id].ts).

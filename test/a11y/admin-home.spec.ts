@@ -24,6 +24,11 @@ const ROUTES = [
   { route: '/__fixtures/admin-queue', ready: /Wrong date on a partner listing/, current: 'Needs attention', value: 'needs-attention' },
   { route: '/__fixtures/admin-guide', ready: /Open Audit log/, current: 'How do I…?', value: 'guide' },
   { route: '/__fixtures/admin-jobs', ready: /More about this page/, current: 'Scheduled jobs', value: 'site' },
+  // Site health (controlRoom), on each of its four tabs.
+  { route: '/__fixtures/admin-health', ready: /Needs you now/, current: 'Site health', value: 'site-health' },
+  { route: '/__fixtures/admin-health-health', ready: /Keys are kept in the host settings/, current: 'Site health', value: 'site-health' },
+  { route: '/__fixtures/admin-health-controls', ready: /Who holds admin/, current: 'Site health', value: 'site-health' },
+  { route: '/__fixtures/admin-health-wellness', ready: /Stale listings/, current: 'Site health', value: 'site-health' },
 ] as const
 
 /** The controls that are drawn and reachable, with their boxes. */

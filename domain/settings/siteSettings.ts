@@ -22,6 +22,9 @@ export const SETTING_NAMES = [
   'memberImport',
   'feedStaleNote',
   'instagram',
+  'paymentsPaused',
+  'scanPaused',
+  'formsPaused',
 ] as const
 
 export type SettingName = (typeof SETTING_NAMES)[number]
@@ -31,6 +34,23 @@ export const PER_EVENT_SETTINGS = ['eventDayCard', 'live'] as const satisfies re
 export type PerEventSetting = (typeof PER_EVENT_SETTINGS)[number]
 
 export const isPerEvent = (name: SettingName): name is PerEventSetting => (PER_EVENT_SETTINGS as readonly string[]).includes(name)
+
+/**
+ * The pauses of the control room (sitePauses): each stops one part of the site, for everyone, until it is turned back
+ * on. Like the pause of email they are off until someone pauses, and a reason is needed to pause. Their build switch
+ * is PAUSES_ON in functions/utils/admin/controlRoomSwitch.ts: while it is unset no pause can be turned on and none applies.
+ */
+export const PAUSE_SETTINGS = ['paymentsPaused', 'scanPaused', 'formsPaused'] as const satisfies readonly SettingName[]
+export type PauseSetting = (typeof PAUSE_SETTINGS)[number]
+
+export const isPause = (name: SettingName): name is PauseSetting => (PAUSE_SETTINGS as readonly string[]).includes(name)
+
+/** What a visitor is told while a part is paused. */
+export const PAUSE_VISITOR_WORDS: Record<PauseSetting, string> = {
+  paymentsPaused: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.',
+  scanPaused: 'The scoresheet scanner is paused for a short while. Your saved games are safe. Please try again later.',
+  formsPaused: 'This form is closed for a short while. Please try again later, or email the association.',
+}
 
 export type SwitchValue = 'on' | 'off'
 export type PerEventValue = 'off' | 'all' | 'chosen'
@@ -51,7 +71,7 @@ export interface StoredSetting {
   events: string[]
 }
 
-export type SettingGroup = 'Email' | 'Privacy' | 'Events' | 'Members' | 'News'
+export type SettingGroup = 'Email' | 'Privacy' | 'Events' | 'Members' | 'News' | 'Pauses'
 
 export interface SettingWords {
   group: SettingGroup
@@ -106,11 +126,26 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
     label: 'Instagram posts in the news feed',
     help: 'The home page and News show LCA Instagram posts beside Facebook.',
   },
+  paymentsPaused: {
+    group: 'Pauses',
+    label: 'Pause online payments',
+    help: 'While paused, no new card checkout can be started for a membership, an entry or a donation. Nothing already paid is touched, and free entries still work.',
+  },
+  scanPaused: {
+    group: 'Pauses',
+    label: 'Pause scoresheet scanning',
+    help: 'While paused, the scanner takes no new pictures. Saved games stay as they are.',
+  },
+  formsPaused: {
+    group: 'Pauses',
+    label: 'Pause public forms',
+    help: 'While paused, the Contact form, club reports, new support messages and the feed report take no new messages.',
+  },
 }
 
 /** The value a setting nobody has changed runs with: its build switch's (the pause of email and short names on rosters start off). */
 export function defaultValue(name: SettingName, build: boolean): SettingValue {
-  if (name === 'emailPaused') return 'off'
+  if (name === 'emailPaused' || isPause(name)) return 'off'
   // Children's short names on rosters stay off until an admin turns them on, whatever the build switch says.
   if (name === 'rosterShortNames') return 'off'
   // The Results button on Tournaments stays off until an admin turns it on: there are no results to show yet.

@@ -29,6 +29,7 @@ import { errorResponse, handleOptions, jsonResponse, parseBody } from '../utils/
 import { feedStaleReportRequestSchema, type FeedName, type FeedStaleReportResponse } from '../../domain/contracts/feedStale'
 import { savedDay } from '../../domain/feeds/savedDay'
 import { settingOn } from '../utils/siteSettings'
+import { pauseRefusal } from '../utils/pauses'
 
 /** support_tickets.kind of the report. */
 export const FEED_STALE_KIND = 'feed_stale'
@@ -61,6 +62,9 @@ export function reportWords(feed: FeedName, cachedAt: string | null): { subject:
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Public forms paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'formsPaused')
+  if (paused) return paused
   if (!FEED_STALE_REPORT_ON) return errorResponse('Not found', 404)
   const { env, request } = context
   if (!(await settingOn(env.DB, 'feedStaleNote'))) return errorResponse('Not found', 404)
