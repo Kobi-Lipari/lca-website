@@ -181,6 +181,8 @@ const ENTRIES = {
   glossary: { label: 'Glossary', kind: 'page', href: '/glossary', liveWith: 'glossary' },
   // The page for people and businesses who want to sponsor, linked from the footer and the Website help page while becomeSponsor is on.
   becomeSponsor: { label: PAGES.sponsor.name, kind: 'page', href: '/sponsor', liveWith: 'becomeSponsor' },
+  // What the site keeps about people, linked from the footer while the privacyPage switch is on.
+  privacy: { label: PAGES.privacy.name, kind: 'page', href: '/privacy', liveWith: 'privacyPage' },
 
   // The utilities and the account. Donate, which the desktop More menu's
   // Support LCA group and the Menu sheet's More card hold, never the bar
@@ -799,7 +801,7 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'runTournament', 'calendar', 'results', 'glossary'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'Governance', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
-  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'] },
+  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor', 'privacy'] },
 ]
 
 /** The footer's four columns, each link an entry by id, with the links that are not live yet left out. */

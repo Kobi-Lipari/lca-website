@@ -114,6 +114,11 @@ export const PAGES = {
     path: '/sponsor',
     description: 'Support chess in Louisiana as a sponsor of the Louisiana Chess Association. See where your gift goes and the seven sponsorship levels, and talk with us.',
   },
+  privacy: {
+    name: 'Privacy',
+    path: '/privacy',
+    description: 'What the Louisiana Chess Association website keeps about you, who else can see it, what is public, and how to see, correct or remove your details.',
+  },
   search: {
     name: 'Search',
     path: '/search',
