@@ -62,5 +62,6 @@ The highest migration on `main` is 0112; the next free number is 0113. Numbers 0
 - [`docs/decisions.md`](docs/decisions.md): every numbered decision, one line each.
 - [`docs/redesign/REDESIGN_SPEC.md`](docs/redesign/REDESIGN_SPEC.md): the redesign brief.
 - [`docs/offline-console.md`](docs/offline-console.md), [`docs/member-card-qr.md`](docs/member-card-qr.md), [`docs/security-headers.md`](docs/security-headers.md).
+- [`docs/handover.md`](docs/handover.md): for new volunteers; [`docs/backup.md`](docs/backup.md): backup and restore.
 - [`docs/runbook.md`](docs/runbook.md): the everyday jobs, and what to do when something on the live site breaks.
 - [`migrations/README.md`](migrations/README.md): migration rules and order.
