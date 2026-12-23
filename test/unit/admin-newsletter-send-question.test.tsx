@@ -8,21 +8,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SendQuestion } from '@/areas/admin/newsletter/SendQuestion'
 
-// mailExtrasThousand, read at each use, so a case can turn it on: the box then takes the newsletter's 1,000.
-const flags = vi.hoisted(() => ({ extrasThousand: false }))
-vi.mock('@/lib/features', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/features')>()
-  return {
-    ...real,
-    FEATURES: {
-      ...real.FEATURES,
-      get mailExtrasThousand() {
-        return flags.extrasThousand
-      },
-    },
-  }
-})
-
 let root: HTMLElement
 let opener: HTMLButtonElement
 
@@ -37,7 +22,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   root.remove()
-  flags.extrasThousand = false
 })
 
 function ask(props: Partial<Parameters<typeof SendQuestion>[0]> = {}) {
@@ -181,17 +165,7 @@ describe('the question before a newsletter is sent', () => {
       expect(screen.getByRole('alert').textContent).toBe('Not a valid email address: no, address, here')
     })
 
-    it('refuses one over 200 with Group email\'s words', () => {
-      const { onChange } = widened()
-      const many = Array.from({ length: 201 }, (_, i) => `person${i}@example.com`).join('\n')
-      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: many } })
-      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-      expect(onChange).not.toHaveBeenCalled()
-      expect(screen.getByRole('alert').textContent).toBe('At most 200 typed-in addresses per email')
-    })
-
-    it('with mailExtrasThousand on, takes 1,000 and refuses 1,001, the number written with a comma', () => {
-      flags.extrasThousand = true
+    it('takes 1,000 and refuses 1,001, the number written with a comma', () => {
       const { onChange } = widened()
       expect(screen.getByText(/then press Add\. At most 1,000\./)).not.toBeNull()
       const thousand = Array.from({ length: 1000 }, (_, i) => `person${i}@example.com`)
