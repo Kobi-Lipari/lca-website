@@ -3,29 +3,12 @@
 // What an answer from the seam means for a message that may be tried
 // again: sent, worth another try later, or never.
 //
-// Two rules. classifyToday is the one Group email has always used, and
-// holds while the engine's rules are off. classifyOnce holds once they are
-// on: a message is tried again only when the answer proves the service did
-// not take it, so no message is ever sent twice. classify picks between
-// them at each call.
+// One rule, classifyOnce: a message is tried again only when the answer
+// proves the service did not take it, so no message is ever sent twice.
 
-import { engineRulesOn } from './rules'
 import type { SendResult } from './send'
 
 export type OutcomeKind = 'sent' | 'later' | 'never'
-
-/**
- * Today's rule, moved word for word from Group email's sender in ../admin/campaigns. A request that threw is a
- * network problem, not a verdict on the address, so it is tried again. 429 is us sending too fast and 5xx is the
- * service having a bad moment: both are worth retrying. Anything else is a rejection of this specific message (bad
- * address, blocked domain) and will fail identically next time, so retrying it only delays the campaign.
- */
-export function classifyToday(result: SendResult): OutcomeKind {
-  if (result.ok) return 'sent'
-  if (result.noAnswer) return 'later'
-  const status = result.status ?? 0
-  return status === 429 || status >= 500 ? 'later' : 'never'
-}
 
 /** The statuses that prove the message was not taken: too many requests, and the service unavailable. */
 const NOT_TAKEN_STATUSES = new Set([429, 503])
@@ -68,12 +51,12 @@ export function configFault(result: SendResult): boolean {
 }
 
 /**
- * The rule under the engine's rules: sent; later only for an answer that proves the service did not take the message
+ * The rule: sent; later only for an answer that proves the service did not take the message
  * (a 429 or a 503, one of Amazon's codes for a throttle or a pause, a fault in the key or the account's setup, list mail
  * held back because the gate could not be read, a message for Amazon SES with no key here, or
  * a request the runtime would not make); never for everything else, the seam's and the gate's refusals, a request with
  * no answer, a 500, a 502, a 504, a 408, every other 4xx and every code not named here among them, since each may come
- * after the service took the message, or would fail the same way again. List mail is always under the rules, so classifyToday is never asked about it.
+ * after the service took the message, or would fail the same way again.
  */
 export function classifyOnce(result: SendResult): OutcomeKind {
   if (result.ok) return 'sent'
@@ -98,20 +81,15 @@ export function tooFast(result: SendResult): boolean {
   return result.status === 429 || (result.code !== undefined && TOO_FAST_CODES.has(result.code))
 }
 
-/** The rule that holds now: classifyOnce under the engine's rules, classifyToday otherwise, read at each call. */
-export function classify(result: SendResult): OutcomeKind {
-  return engineRulesOn() ? classifyOnce(result) : classifyToday(result)
-}
-
 /**
  * True only when the failure is a verdict on this address: the site will not send to it, nothing was sent, and trying
  * again cannot help. That is the seam's own refusal for an address on the do-not-send list (do_not_send) or one the
  * site does not send to (not_sendable), which also covers a real address on the site's own domain for list and test
  * mail. False for everything else: a sent message, a person who turned the email off (opted_out, their choice, not the
- * address), list mail without its headers, no answer, a missing key, a gate that could not be read, a a limit, a configuration fault, and every answer Amazon SES gives at send time, 4xx and
- * Amazon's invalid address error included. It reads no switch, so it is the same with the engine's rules on or off. A
+ * address), list mail without its headers, no answer, a missing key, a gate that could not be read, a limit, a configuration fault, and every answer Amazon SES gives at send time, 4xx and
+ * Amazon's invalid address error included. A
  * caller may not store anything from a true answer, and may not tell anyone the mailbox is bad; a caller that gets
- * false and 'never' from classify says plainly that the message was not sent.
+ * false and 'never' from classifyOnce says plainly that the message was not sent.
  */
 export function addressRefused(result: SendResult): boolean {
   return !result.ok && (result.refused === 'do_not_send' || result.refused === 'not_sendable')

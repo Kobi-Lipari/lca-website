@@ -161,7 +161,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     replyTo: message.replyTo,
     subject,
     html: message.html,
-    shape: 'campaign',
   })
   if (!result.ok) {
     if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)
@@ -274,7 +273,6 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
     subject,
     html,
     ...(text !== undefined ? { text } : {}),
-    shape: 'campaign',
   })
   if (!result.ok) {
     if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)

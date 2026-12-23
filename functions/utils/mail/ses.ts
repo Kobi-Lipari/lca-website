@@ -21,7 +21,7 @@
 // - Each message is tagged with its kind and, for list mail and a test of a
 //   list's mail, its list, so Amazon's reports name both.
 // - A fetch that throws is not caught here: the seam reads it as a request
-//   with no answer or, under the engine's rules, as the runtime's refusal of
+//   with no answer or as the runtime's refusal of
 //   an outside call past the invocation's limit.
 // - A refusal keeps Amazon's status, its code and its words, the words cut
 //   to AMAZON_WORDS_MAX characters, with the key and the signature taken out

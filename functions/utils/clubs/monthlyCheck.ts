@@ -50,7 +50,6 @@
 
 import { sendEmailOutcome, type EmailEnv } from '../email'
 import { openLoopGate } from '../mail/gate'
-import { engineRulesOn } from '../mail/rules'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { MIN_SECRET_LENGTH, signToken } from '../tokens'
 import { recordRun, type RunOutcome } from '../admin/automations'
@@ -82,7 +81,7 @@ export const TIMED_SENDS = 10
  * The most emails one press of the admin's button sends. A Pages Function on Workers Free may make 50 outside calls
  * and 50 queries (functions/utils/mail/plan.ts). A press makes one outside call to check the admin's sign-in and one
  * for each email, and no other; its queries are fixed, none for each person: the admin's member row, the seat
- * holders, the gate (one for each 90 addresses, once the mail engine's rules are on), the run record's two and, on the
+ * holders, the gate (one for each 90 addresses), the run record's two and, on the
  * first Monday from 8:00 AM Central, a batch of marks and at most one batch giving some back. So the
  * outside calls decide: 50 less the sign-in's one leaves 49, and four are kept in hand.
  */
@@ -264,7 +263,7 @@ export async function runMonthlyCheck(
     // The people this run may try, for the one gate read over their addresses.
     const tried = force ? people.filter((person) => person.addressable).slice(0, PRESS_SENDS) : people.slice(0, TIMED_SENDS)
     const addresses = tried.filter((person) => person.addressable).map((person) => person.email)
-    const gate = engineRulesOn() && addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined
+    const gate = addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined
     const triedIds = new Set(tried.map((person) => person.id))
     // A press while the check is due counts as the month's send for each person it sends to.
     const pressMade = force && isCheckDue(now) ? await pressMarks(env.DB, tried, key) : new Set<string>()

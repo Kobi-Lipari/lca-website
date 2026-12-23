@@ -313,8 +313,6 @@ export interface ApiNewsletter {
   list: { id: string; name: string }
   /** The newsletter's From line, as the server gives it. */
   from: string
-  /** The service that sends now: 'resend' while the newsletter waits for Amazon SES. */
-  sendsThrough: string
   summary: {
     /** Every address in the audience; the three after it may overlap. */
     addresses: number
@@ -376,7 +374,7 @@ export async function getNewsletter(kind: NewsletterKind = 'newsletter'): Promis
   return handleResponse(response)
 }
 
-/** Sends the newsletter to its list. Refused with 409 while Resend sends and while one is sending. */
+/** Sends the newsletter to its list. Refused with 409 while one is sending. */
 export async function sendNewsletter(payload: { subject: string; bodyHtml: string }): Promise<ApiNewsletterSent> {
   const response = await fetch('/api/admin/mail/newsletter', {
     method: 'POST',
@@ -387,11 +385,10 @@ export async function sendNewsletter(payload: { subject: string; bodyHtml: strin
 }
 
 /**
- * Sends one test of the newsletter as written to one address, with the real footer and links for it. `service` asks
- * for the test through Amazon SES, which the server allows an LCA admin alone. For the media manager the server takes
- * only their own account's address.
+ * Sends one test of the newsletter as written to one address, with the real footer and links for it. For the media
+ * manager the server takes only their own account's address.
  */
-export async function sendNewsletterTest(payload: { to: string; subject: string; bodyHtml: string; service?: 'ses' }): Promise<{ sent: true }> {
+export async function sendNewsletterTest(payload: { to: string; subject: string; bodyHtml: string }): Promise<{ sent: true }> {
   const response = await fetch('/api/admin/mail/newsletter/test', {
     method: 'POST',
     headers: await authHeaders(),

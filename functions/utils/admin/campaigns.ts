@@ -1,21 +1,14 @@
 // functions/utils/admin/campaigns.ts
 //
-// Group email's sender, and the LCA newsletter's (WS16). Today's path sends
-// a campaign as it always has. Under the mail engine's rules
-// (engineRulesOn() in ../mail/rules) every campaign takes the rules path
-// instead, and a campaign that names a list (email_campaigns.list_id) takes
-// it whatever the constants say: the row decides, so a revert of the change
-// that switches the newsletter on, or a worker running this file whose
-// deploy lags the site's, can never send the rest of a newsletter the old
-// way, without its footer, its headers and its gate. A worker still on the
-// code from before WS16 step 4 takes a campaign's rows by their status
-// alone, so the newsletter is switched on only once the worker runs this
-// file. Under the rules no message is sent twice: a row is marked just
-// before its send and never claimed again once marked; an answer that does
-// not prove the service refused the message is never tried again; and an
-// answer that proves it (a throttle, an account on hold, a key fault) ends
-// the run and puts the untried rows back. The sizes are ../mail/plan's, by
-// the hosting plan.
+// Group email's sender, and the LCA newsletter's (WS16). A campaign that
+// names a list (email_campaigns.list_id) goes with its list's footer, headers
+// and gate: the row decides, so a worker running this file whose deploy lags
+// the site's can never send the rest of a newsletter without them. No message
+// is sent twice: a row is marked just before its send and never claimed again
+// once marked; an answer that does not prove the service refused the message
+// is never tried again; and an answer that proves it (a throttle, an account
+// on hold, a key fault) ends the run and puts the untried rows back. The
+// sizes are ../mail/plan's, by the hosting plan.
 import { LIST_SENDERS } from '../../../domain/mail/addresses'
 import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
 import { listFooterWords } from '../../../domain/mail/footer'
@@ -31,9 +24,8 @@ import { GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } fr
 import { requestCloseStatement, tellRequesters } from '../mail/announceClose'
 import { letterEvent } from '../mail/eventFacts'
 import { linkKeyCheck, MailLinkKeyMissing } from '../mail/links'
-import { classifyOnce, classifyToday, configFault, type OutcomeKind } from '../mail/outcome'
+import { classifyOnce, configFault, type OutcomeKind } from '../mail/outcome'
 import { SEND_INTERVAL_MS, sizes } from '../mail/plan'
-import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
 import { resolveSiteUrl, type SiteEnv } from '../site'
@@ -48,7 +40,7 @@ import { emailPaused } from '../siteSettingsRead'
  * be called from either side without the two learning about each other.
  * The two link keys are read for list mail only: the key its links are
  * signed with, and while it is being changed, the one before it. The two
- * keys of Amazon SES are read by its transport, once it sends.
+ * keys of Amazon SES are read by its transport.
  */
 export interface CampaignEnv extends SiteEnv {
   DB: D1Database
@@ -122,44 +114,20 @@ export function wrapBrandedEmail(
 
 // ── Sending ───────────────────────────────────────────────────────────────────
 
-/**
- * How many recipients the request path sends before handing off.
- *
- * Kept small on purpose. This work runs in waitUntil() on the admin request
- * that created the campaign, and waitUntil is the least durable place in the
- * system — the isolate can be evicted out from under it. At the pacing below
- * a full batch is about 16 seconds, so a modest campaign still finishes
- * before the admin has looked away, and anything larger is the sweep's.
- */
-const REQUEST_PATH_BATCH = 40
-
-/**
- * How many recipients one cron sweep sends.
- *
- * Much larger, because a scheduled invocation has real headroom and the
- * work is almost entirely waiting on the mail service rather than burning CPU. At 150
- * per five-minute run, a stalled send of any size the LCA actually has
- * finishes on the next sweep rather than trickling out over an hour.
- */
-const SWEEP_BATCH = 150
-
 /** A claim older than this is assumed to belong to a run that died. */
 const CLAIM_TIMEOUT = '-15 minutes'
 
 /**
- * Under the engine's rules, how long a run keeps sending on one claim: two thirds of CLAIM_TIMEOUT's 15 minutes, so a
+ * How long a run keeps sending on one claim: two thirds of CLAIM_TIMEOUT's 15 minutes, so a
  * run ends itself, its unmarked rows put back, before another run may take its claim, with 5 minutes left for the one
  * send in flight, hundreds of times a normal send's time, while a run that is only slow keeps most of its claim's life.
  */
 const CLAIM_HELD_MS = 10 * 60_000
 
-/** Transient failures are retried by later sweeps, but not forever. */
-const MAX_ATTEMPTS = 3
-
 /**
- * How long a Group email campaign may stay sending under the engine's rules: once it was made more than a day ago, the
+ * How long a Group email campaign may stay sending: once it was made more than a day ago, the
  * sweep fails what it has left (GAVE_UP_WORDS) and closes it, so a send that cannot get through stops being tried.
- * This is the one bound on a stuck send under the rules: a later answer (a throttle, an account on hold) is about the
+ * This is the one bound on a stuck send: a later answer (a throttle, an account on hold) is about the
  * whole account, not the row, so no row is failed for how many times it was put back.
  */
 const GIVE_UP_AFTER_MS = 24 * 60 * 60_000
@@ -167,26 +135,17 @@ const GIVE_UP_AFTER_MS = 24 * 60 * 60_000
 /** Pacing between sends, stays comfortably under the mail service's rate limit; kept in ../mail/plan with the other group sends'. */
 export { SEND_INTERVAL_MS }
 
-type SendOutcome =
-  | { ok: true }
-  /** Worth another go later: rate limits, upstream 5xx, network errors. */
-  | { ok: false; retryable: true; error: string; fromSes?: true }
-  /** Will never succeed: malformed or rejected address, bad payload. */
-  | { ok: false; retryable: false; error: string; fromSes?: true }
-
-/**
- * Sends one campaign email through the mail seam, in the request shape Group
- * email has always sent, and reads the answer as this sender always has:
- * whether a failure is worth another try is classifyToday's rule in
- * ../mail/outcome, and the error keeps the words the recipients' error
- * column and the history show.
- */
-async function sendOne(
+/** Sends a single one-off email through the same branded template a real
+ *  campaign uses, without touching the campaigns/recipients tables at all —
+ *  used by the "send test email" tool so admins can check formatting before
+ *  committing to a real send. Not tied to a member; any address works.
+ *  The error keeps the seam's or the service's words. */
+export async function sendTestEmail(
   env: CampaignEnv,
   to: string,
   subject: string,
-  html: string,
-): Promise<SendOutcome> {
+  bodyHtml: string,
+): Promise<{ ok: true } | { ok: false; error: string; fromSes?: true }> {
   // reply_to matters: the From address has no mailbox behind it, so
   // without it every reply to a group email was lost.
   const result = await deliver(env, {
@@ -194,34 +153,8 @@ async function sendOne(
     to,
     replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO,
     subject,
-    html,
-    shape: 'campaign',
+    html: wrapBrandedEmail(env, subject, bodyHtml),
   })
-  if (result.ok) return { ok: true }
-  // A thrown fetch is a network problem, not a verdict on the address.
-  if (result.noAnswer) return { ok: false, retryable: true, error: result.error }
-  // Under the mail engine's rules a message can also reach no service, and then carries the seam's own words: the
-  // gate's refusal is never tried again, while a gate that could not be read or a call the runtime refused waits for
-  // another run.
-  if (result.refused) return { ok: false, retryable: false, error: result.error }
-  if (result.gateUnread || result.limitRefused) return { ok: false, retryable: true, error: result.error }
-  // Amazon SES's answers, and a message for it on a deployment without its keys, carry their own words, which name the
-  // service.
-  return { ok: false, retryable: classifyToday(result) === 'later', error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
-}
-
-/** Sends a single one-off email through the same branded template a real
- *  campaign uses, without touching the campaigns/recipients tables at all —
- *  used by the "send test email" tool so admins can check formatting before
- *  committing to a real send. Not tied to a member; any address works. */
-export async function sendTestEmail(
-  env: CampaignEnv,
-  to: string,
-  subject: string,
-  bodyHtml: string,
-): Promise<{ ok: true } | { ok: false; error: string; fromSes?: true }> {
-  const html = wrapBrandedEmail(env, subject, bodyHtml)
-  const result = await sendOne(env, to, subject, html)
   return result.ok ? { ok: true } : { ok: false, error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
 }
 
@@ -252,9 +185,8 @@ interface ClaimedRecipient {
  * already claimed — two runs can never come away holding the same recipient
  * and mail somebody twice. Rows whose claim has gone stale are fair game
  * again, which is what lets a killed run's batch be finished by someone else.
- * A row marked sending (sending_at, written under the engine's rules just
- * before its send) is never claimed again, by any run on either path:
- * today's path never marks a row, so it claims exactly what it always did.
+ * A row marked sending (sending_at, written just before its send) is never
+ * claimed again, by any run.
  */
 async function claimRecipients(
   db: D1Database,
@@ -306,8 +238,8 @@ interface CampaignRun extends CampaignRunResult {
  * decides whether to come back. Safe to call concurrently with itself — see
  * claimRecipients — and safe to call on a campaign with nothing outstanding,
  * which is what makes the cron sweep harmless when there is no work to do.
- * The batch is `limit` rows, or by default today's 40, and under the
- * engine's rules the request path's size of ../mail/plan.
+ * The batch is `limit` rows, or by default the request path's size of
+ * ../mail/plan.
  */
 export async function processCampaign(
   env: CampaignEnv,
@@ -318,10 +250,7 @@ export async function processCampaign(
   return { sent, failed, remaining, done }
 }
 
-/**
- * One batch of a campaign, on the path its row and the rules decide: a campaign that names a list, or any campaign
- * under the engine's rules, takes the rules path below; any other takes today's, statement for statement as before.
- */
+/** One batch of a campaign, or nothing while Site settings pause its sends. */
 async function runCampaign(
   env: CampaignEnv,
   campaignId: string,
@@ -347,60 +276,7 @@ async function runCampaign(
     return { sent: 0, failed: 0, remaining: left?.n ?? 0, done: false, endRun: true }
   }
 
-  // The row decides: a list campaign is sent only under the rules, whatever MAIL_LISTS_ON says.
-  if (campaign.list_id != null || engineRulesOn()) {
-    return runUnderRules(env, campaignId, campaign, limit ?? sizes().requestBatch, deadline)
-  }
-
-  const html = wrapBrandedEmail(env, campaign.subject, campaign.body_html)
-  const claimed = await claimRecipients(db, campaignId, limit ?? REQUEST_PATH_BATCH)
-
-  let sent = 0
-  let failed = 0
-
-  for (const [index, recipient] of claimed.entries()) {
-    // Pace between sends, not before the first — an idle wait on a
-    // one-recipient batch is pure latency.
-    if (index > 0) await new Promise((r) => setTimeout(r, SEND_INTERVAL_MS))
-
-    const result = await sendOne(env, recipient.email, campaign.subject, html)
-
-    if (result.ok) {
-      sent++
-      await db.batch([
-        db
-          .prepare(`UPDATE email_campaign_recipients SET status = 'sent', sent_at = datetime('now'), error = NULL WHERE id = ?`)
-          .bind(recipient.id),
-        db
-          .prepare(`UPDATE email_campaigns SET sent_count = sent_count + 1 WHERE id = ?`)
-          .bind(campaignId),
-      ])
-      continue
-    }
-
-    if (result.retryable && recipient.attempts < MAX_ATTEMPTS) {
-      // Stays pending and goes back in the pool. The error is recorded so a
-      // campaign that is quietly struggling is visible before it gives up.
-      await db
-        .prepare(`UPDATE email_campaign_recipients SET claimed_at = NULL, error = ? WHERE id = ?`)
-        .bind(result.error, recipient.id)
-        .run()
-      continue
-    }
-
-    failed++
-    await db.batch([
-      db
-        .prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ? WHERE id = ?`)
-        .bind(result.error, recipient.id),
-      db
-        .prepare(`UPDATE email_campaigns SET failed_count = failed_count + 1 WHERE id = ?`)
-        .bind(campaignId),
-    ])
-  }
-
-  const remaining = await remainingAfterRun(env, campaignId)
-  return { sent, failed, remaining, done: remaining === 0, endRun: false }
+  return runBatch(env, campaignId, campaign, limit ?? sizes().requestBatch, deadline)
 }
 
 /**
@@ -442,7 +318,7 @@ async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<
   return remaining
 }
 
-// ── Under the engine's rules ─────────────────────────────────────────────────
+// ── Outcomes and runs ─────────────────────────────────────────────────────────
 //
 // The words below go into a recipient's error column, which Group email's
 // history shows. None of them names an address.
@@ -487,12 +363,6 @@ export const SAME_GROUP_EMAIL_SENDING_WORDS = 'This email is still going out. Wa
 
 /** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
 export const SAME_EMAIL_MINUTES = 10
-
-/**
- * The 409 of a stop while the mail engine's rules are off: the old path does not mark a row before its send, so a stop
- * could not keep a row it had already taken from going.
- */
-export const STOP_NEEDS_RULES_WORDS = 'Group email cannot be stopped on this site while the new mail rules are off.'
 
 /** The 409 of a stop for a Group email campaign that is not sending. */
 export const NOT_SENDING_WORDS = 'This email is not sending now, so there is nothing to stop.'
@@ -614,7 +484,7 @@ export const TOURNAMENT_LOOK_ELSEWHERE_WORDS = 'Not sent: a tournament announcem
 export const EVENT_OVER_WORDS = 'Not sent: the event is over, so nothing more is sent for this announcement.'
 
 /**
- * The words a failure is recorded with under the rules. An answer that reached no service carries the seam's own words
+ * The words a failure is recorded with. An answer that reached no service carries the seam's own words
  * (a refusal's, list mail held back while the gate cannot be read, a call the runtime would not make, a message for
  * Amazon SES on a deployment without its keys); a request with no answer, NO_CLEAR_ANSWER_WORDS; an answer from Amazon
  * SES, its own words, which name the service, its status and its code; and, for an answer with no such mark, a refusal
@@ -971,7 +841,7 @@ async function putBackRows(
  * The two statements that write off, with WRITTEN_OFF_WORDS and counted in failed_count, the rows of every campaign a
  * stop (or Group email's give-up) has closed that are still marked sending once their claim has expired: the stop
  * leaves a marked row to its run, and when that run dies between the mark and the outcome no run reads the closed send
- * again, so the sweep does, as the write-off of a sending campaign does in runUnderRules. A row still under a live claim
+ * again, so the sweep does, as the write-off of a sending campaign does in runBatch. A row still under a live claim
  * is left to its run. Since Group email has a stop of its own this covers its campaigns as well as the lists'.
  */
 function writeOffClosed(db: D1Database): D1PreparedStatement[] {
@@ -1094,8 +964,8 @@ function noteOnNext(db: D1Database, campaignId: string, words: string): D1Prepar
     .bind(campaignId, words)
 }
 
-/** What came of one send under the rules. */
-interface RuledOutcome {
+/** What came of one send. */
+interface SendOutcome {
   kind: OutcomeKind
   /** For a row failed or put back: the words its error keeps. */
   words: string
@@ -1105,26 +975,26 @@ interface RuledOutcome {
   untried: boolean
 }
 
-/** One send under the rules: Group email's message as today's, or a list's with the person's footer, headers and the list's sender. */
-async function sendRuled(
+/** One send: Group email's message, or a list's with the person's footer, headers and the list's sender. */
+async function sendOne(
   env: CampaignEnv,
   campaign: CampaignRow,
   recipient: ClaimedRecipient,
   html: string,
   gate: MailGate,
   look: ListLook | null,
-): Promise<RuledOutcome> {
+): Promise<SendOutcome> {
   const listId = campaign.list_id
   let mail: OutgoingMail
   if (listId == null) {
-    mail = { from: env.FROM_EMAIL ?? DEFAULT_FROM, to: recipient.email, replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO, subject: campaign.subject, html, shape: 'campaign' }
+    mail = { from: env.FROM_EMAIL ?? DEFAULT_FROM, to: recipient.email, replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO, subject: campaign.subject, html }
   } else {
     try {
       if (recipient.contact_id === null) throw new Error('A list row names its contact.')
       const message = await listMessage(env, { listId, contactId: recipient.contact_id, subject: campaign.subject, bodyHtml: campaign.body_html, look: look ?? undefined })
       mail = {
         kind: 'optional', listId, headers: message.headers, from: message.from, fromName: message.fromName, to: recipient.email, replyTo: message.replyTo,
-        subject: campaign.subject, html: message.html, ...(message.text !== undefined ? { text: message.text } : {}), shape: 'campaign',
+        subject: campaign.subject, html: message.html, ...(message.text !== undefined ? { text: message.text } : {}),
       }
     } catch (err) {
       if (err instanceof MailLinkKeyMissing) return { kind: 'later', words: MAIL_KEY_MISSING_WORDS, endRun: false, untried: true }
@@ -1145,12 +1015,12 @@ async function sendRuled(
 }
 
 /**
- * The two statements that record one row's outcome under the rules, sent or failed with its words, each written only
+ * The two statements that record one row's outcome, sent or failed with its words, each written only
  * while the row is still pending: the campaign's count first, then the row. A row the sweep wrote off while its run's
  * one send outlived the claim keeps that outcome and is not counted a second time, and the write-off skips a row
  * already recorded, so the counts follow the row's final state, whichever write lands first (checkpoint M's review).
  */
-function recordOutcome(db: D1Database, campaignId: string, rowId: string, outcome: RuledOutcome): D1PreparedStatement[] {
+function recordOutcome(db: D1Database, campaignId: string, rowId: string, outcome: SendOutcome): D1PreparedStatement[] {
   const pending = `EXISTS (SELECT 1 FROM email_campaign_recipients WHERE id = ?2 AND status = 'pending')`
   if (outcome.kind === 'sent') {
     return [
@@ -1166,14 +1036,14 @@ function recordOutcome(db: D1Database, campaignId: string, rowId: string, outcom
   ]
 }
 
-/** What a run under the rules comes to, with what the campaign has left. */
+/** What a run comes to, with what the campaign has left. */
 async function finishRun(env: CampaignEnv, campaignId: string, sent: number, failed: number, endRun: boolean): Promise<CampaignRun> {
   const remaining = await remainingAfterRun(env, campaignId)
   return { sent, failed, remaining, done: remaining === 0, endRun }
 }
 
 /**
- * One batch under the engine's rules, for Group email's campaigns and, whatever the constants say, every list campaign:
+ * One batch, for Group email's campaigns and every list campaign:
  * a. the campaign's rows marked sending by a run that died are written off, never sent again;
  * b. a list campaign is checked before anything is claimed: its list's sender and footer words, and the link key it was
  *    made with (listFault); a fault sends nothing, claims nothing and puts its words on the next row;
@@ -1193,7 +1063,7 @@ async function finishRun(env: CampaignEnv, campaignId: string, sent: number, fai
  *    call cut short is a request with no answer, never tried again, so a limit would fail a slow send that would have
  *    arrived, while a send that hangs past its claim is still sent at most once, its row marked, and counted once.
  */
-async function runUnderRules(
+async function runBatch(
   env: CampaignEnv,
   campaignId: string,
   campaign: CampaignRow,
@@ -1270,7 +1140,7 @@ async function runUnderRules(
       return finishRun(env, campaignId, sent, failed, true)
     }
 
-    const outcome = await sendRuled(env, campaign, recipient, html, gate, look)
+    const outcome = await sendOne(env, campaign, recipient, html, gate, look)
 
     if (outcome.kind === 'later') {
       await putBackRows(db, campaignId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
@@ -1299,11 +1169,6 @@ async function runUnderRules(
 }
 
 /**
- * How long the request path keeps working before leaving the rest to cron.
- */
-const REQUEST_DRAIN_MS = 60_000
-
-/**
  * Sends as much of a fresh campaign as the request path reasonably can.
  *
  * Runs in waitUntil, so this is best-effort by construction: it stops at a
@@ -1311,28 +1176,13 @@ const REQUEST_DRAIN_MS = 60_000
  * left is the sweep's problem. That split is the point — the request path
  * is fast when it works and costs nothing when it is cut off, because no
  * recipient is ever the responsibility of this run alone.
+ *
+ * It goes by the plan's sizes (../mail/plan): on the free plan one batch, and the rest is the sweep's; on Workers Paid,
+ * batches until the deadline, each checking it before every send and claiming no more rows than fit in the time left,
+ * with the pause between two sends kept between two batches as well, so the work ends well inside the 30 seconds
+ * waitUntil lasts after the answer.
  */
 export async function drainCampaign(env: CampaignEnv, campaignId: string): Promise<void> {
-  if (engineRulesOn()) return drainUnderRules(env, campaignId)
-  const deadline = Date.now() + REQUEST_DRAIN_MS
-  while (Date.now() < deadline) {
-    const run = await processCampaign(env, campaignId)
-    if (run.done) return
-    // Nothing claimed: either another run holds every pending row, or the
-    // remainder is waiting out a retry backoff. Either way, not ours.
-    if (run.sent + run.failed === 0) return
-  }
-}
-
-/**
- * The request path under the engine's rules, by the plan's sizes (../mail/plan): on the free plan one batch, and the
- * rest is the sweep's; on Workers Paid, batches until the deadline, each checking it before every send and claiming no
- * more rows than fit in the time left, with the pause between two sends kept between two batches as well, so the
- * work ends well inside the 30 seconds waitUntil lasts after the answer. REQUEST_DRAIN_MS is not read here. Only the
- * two POSTs that start a campaign call this, and the newsletter's answers 404 unless MAIL_LISTS_ON, which turns the
- * rules on, so a list campaign is always drained here.
- */
-async function drainUnderRules(env: CampaignEnv, campaignId: string): Promise<void> {
   const { requestBatch, requestDeadlineMs } = sizes()
   if (requestDeadlineMs === null) {
     await runCampaign(env, campaignId, requestBatch)
@@ -1363,40 +1213,18 @@ export async function sweepPendingCampaigns(
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   // Paused in Site settings: the sweep touches nothing, so no send is given up while it waits.
   if (await emailPaused(env.DB)) return { campaignsTouched: 0, sent: 0, failed: 0 }
-  if (engineRulesOn()) return sweepUnderRules(env, budget)
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT 20`,
-  ).all<{ id: string }>()
-
-  let campaignsTouched = 0
-  let sent = 0
-  let failed = 0
-  let left = budget ?? SWEEP_BATCH
-
-  for (const { id } of results ?? []) {
-    if (left <= 0) break
-    const run = await processCampaign(env, id, left)
-    // A campaign with nothing claimable — every pending row held by a live
-    // run — costs nothing and should not count against the budget.
-    if (run.sent === 0 && run.failed === 0) continue
-    campaignsTouched++
-    sent += run.sent
-    failed += run.failed
-    left -= run.sent + run.failed
-  }
-
-  return { campaignsTouched, sent, failed }
+  return sweepBySize(env, budget)
 }
 
 /**
- * The sweep under the engine's rules, by the plan's sizes (../mail/plan): on the free plan 20 sends from the oldest
+ * The sweep, by the plan's sizes (../mail/plan): on the free plan 20 sends from the oldest
  * campaign that is sending, one campaign a run; on Workers Paid up to 300 across up to 20 campaigns, oldest first. An
  * answer every send would meet (a throttle, an account on hold, a key fault, the limit) ends the run, and the untried rows
  * wait in the pool for the next one. Its first query, one batch, also gives up each Group email campaign made more than a
  * day ago that is still sending (giveUpGroupEmail), and writes off a stopped send's rows whose run died after their
  * mark (writeOffClosed); the rows of both count in the run's failed, and the campaigns in its campaignsTouched.
  */
-async function sweepUnderRules(
+async function sweepBySize(
   env: CampaignEnv,
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {

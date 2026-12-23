@@ -11,7 +11,7 @@
 // nothing read or written.
 //
 // - GET answers the list, the newsletter's From line from
-//   domain/mail/addresses.ts, the service that sends now, and the summary:
+//   domain/mail/addresses.ts, and the summary:
 //   the audience's counts and the last 10 sends (functions/utils/mail/lists.ts).
 // - POST takes { subject, bodyHtml } through parseBody and makes one send
 //   on the list, refusing, with nothing written before each refusal: 503
@@ -57,7 +57,6 @@ import {
   newsletterNotFound,
   noSenderRefusal,
 } from '../../../utils/mail/newsletterAnswers'
-import { senderNow } from '../../../utils/mail/rules'
 import { tabWhileScheduled } from '../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
@@ -85,7 +84,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const body: NewsletterSummaryResponse = {
     list: { id: list.id, name: list.name },
     from: fromLine(listId),
-    sendsThrough: senderNow(),
     summary: await listSummary(db, listId),
   }
   return jsonResponse(body)

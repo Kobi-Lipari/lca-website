@@ -15,20 +15,16 @@
 // The daily half was migrated out of functions/cron/ (Pages Functions never
 // run scheduled handlers — that logic had never executed in production).
 // Changes made in that migration:
-//  - sendEmail → trySendEmail: one bad address no longer aborts the loop.
-//  - Sent-flags are only written when the send actually succeeded, so a
-//    failed send retries on the next daily run instead of being lost.
+//  - One bad address no longer aborts the loop.
 //  - Each phase is isolated: a D1 error in one phase logs and moves on
 //    rather than killing the remaining phases.
 // The queries themselves are ported unchanged.
 //
-// Under the mail engine's rules (engineRulesOn() in
-// functions/utils/mail/rules.ts, on since the newsletter was switched on and
-// whenever Amazon SES sends) the daily run changes in three ways. Its reminder phases run before the
+// The daily run's reminder phases run before the
 // rating lookups, so on the free plan the invocation's 50 outside calls go
 // to mail first. Each phase reads one do-not-send gate over all its rows
-// before its loop, and claims each row before its send with today's mark
-// made conditional, sending only when the claim took: two runs over the
+// before its loop, and claims each row before its send with its sent mark
+// written only where it is unset, sending only when the claim took: two runs over the
 // same rows send each reminder once, and a run cut between a send and its
 // mark can never send that reminder again. And on the free plan the run
 // claims at most 25 reminder rows and gives the rating lookups what is
@@ -42,8 +38,7 @@
 // week-before query names the day a week ahead and the attendee query the
 // day each reminder falls on, so a row of theirs that the cap leaves
 // unclaimed, or that a 'later' gives back, is not read again after its
-// day; that holds with the rules off too, for a send that failed. So under
-// the rules the attendee reminders and the week-before reminder run first
+// day. So the attendee reminders and the week-before reminder run first
 // and the registration-open reminders last, and the cap falls first on the
 // rows that can wait. A 'later' among the attendee and week-before
 // reminders is sent again in the same run, with the claim held, three
@@ -54,18 +49,15 @@
 // sent, and the run logs how many rows of each such phase it left, naming
 // no address: on the free plan a day with more than 25 of them together
 // sends 25, and a reminder still answered later after its three sends ends
-// its phase with the rows after it, as REDESIGN_STATUS.md records. With the
-// rules off the run is today's, in today's order, marked only after a send
-// that worked.
+// its phase with the rows after it, as REDESIGN_STATUS.md records.
 //
 // Two club jobs run here too (WS09 steps 15 and 29), each in a phase of its
 // own and each a no-op while CLUB_KEEPERS_ON is unset. The monthly check runs
 // in the five-minute run, after the newsletter's phases: a date and hour test
 // first, so every run but those of a first Monday from 8:00 AM Central ends
 // before any query, and none in a run where a held letter was due, so it never
-// takes from that run's budget. The 14 days run in the daily run: under the
-// rules after the reminders and before the rating lookups, and with the rules
-// off last. Under the rules on a plan with a cap they run only while
+// takes from that run's budget. The 14 days run in the daily run,
+// after the reminders and before the rating lookups. On a plan with a cap they run only while
 // CLOCK_ROOM outside calls are left after the reminders, and their emails
 // come out of the lookups' share.
 //
@@ -89,8 +81,7 @@
 // passing reason, sent again after a wait that grows, five sends at most.
 // An attendee or week-before reminder still turned away after its tries in
 // the daily run is kept there too, its claim held, so its day does not pass
-// it by, and so is each row of its phase after it, kept unsent; with the rules off such a reminder goes through sendKept and is
-// marked whatever came of it.
+// it by, and so is each row of its phase after it, kept unsent.
 //
 // The scanner (WS15) has two phases here, each isolated like the others: the
 // daily run's scanner retention (functions/utils/scan/retention.ts), which
@@ -111,14 +102,13 @@
 
 
 import {
-  trySendEmail,
   registrationOpenReminderEmail,
   weekBeforeReminderEmail,
   attendeeReminderEmail,
   type EmailMessage,
 } from '../../../functions/utils/email'
-import { deliverLogged, keepForLater, notSentReason, recordNotSent, runKeptMail, sendKept } from '../../../functions/utils/mail/kept'
-import { classify } from '../../../functions/utils/mail/outcome'
+import { deliverLogged, keepForLater, notSentReason, recordNotSent, runKeptMail } from '../../../functions/utils/mail/kept'
+import { classifyOnce } from '../../../functions/utils/mail/outcome'
 import { recordRun } from '../../../functions/utils/admin/automations'
 import { noticeDue, runNeedsAttentionNotice } from '../../../functions/utils/admin/queueNotice'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
@@ -128,7 +118,6 @@ import { finishEntrantSends } from '../../../functions/utils/mail/entrantSends'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { laterJobOf, laterRunsFor, letterDue, sendDueLetter } from '../../../functions/utils/mail/later'
 import { dailyBudget } from '../../../functions/utils/mail/plan'
-import { engineRulesOn } from '../../../functions/utils/mail/rules'
 import { resolveSiteUrl } from '../../../functions/utils/site'
 import { expireLapsedMemberships } from '../../../functions/utils/membership/membershipExpiry'
 import { snapshotMemberRatings } from '../../../functions/utils/membership/ratingSnapshots'
@@ -309,14 +298,12 @@ async function reportClock(env: Env, now: Date): Promise<number> {
 }
 
 /**
- * One reminder a phase found due: its address, its email, and its row's three statements. Today's mark is written
- * after a send that worked; under the rules the claim, the same mark made conditional, is written before the send,
- * and the release gives the claim back.
+ * One reminder a phase found due: its address, its email, and its row's two statements. The claim, its sent mark
+ * written only where it is unset, goes in before the send, and the release gives the claim back.
  */
 interface DueReminder {
   to: string
   message: () => Omit<EmailMessage, 'to'>
-  mark: () => D1PreparedStatement
   claim: () => D1PreparedStatement
   release: () => D1PreparedStatement
 }
@@ -352,7 +339,6 @@ async function dueRegistrationOpen(env: Env, siteUrl: string): Promise<DueRemind
   return newlyOpenedReminders.results.map((row) => ({
     to: row.email,
     message: () => registrationOpenReminderEmail({ siteUrl, memberName: row.full_name, tournament: eventOf(siteUrl, row) }),
-    mark: () => env.DB.prepare('UPDATE tournament_reminders SET sent_registration_open = 1 WHERE id = ?').bind(row.id),
     // Both marks, as the notice sent when registration opens writes them, so neither sends it again.
     claim: () => env.DB.prepare(
       `UPDATE tournament_reminders SET sent_registration_open = 1, registration_opened_notified_at = datetime('now')
@@ -388,7 +374,6 @@ async function dueWeekBefore(env: Env, siteUrl: string, today: Date): Promise<Du
   return weekBeforeReminders.results.map((row) => ({
     to: row.email,
     message: () => weekBeforeReminderEmail({ siteUrl, memberName: row.full_name, tournament: eventOf(siteUrl, row) }),
-    mark: () => env.DB.prepare('UPDATE tournament_reminders SET sent_week_before = 1 WHERE id = ?').bind(row.id),
     claim: () => env.DB.prepare('UPDATE tournament_reminders SET sent_week_before = 1 WHERE id = ? AND sent_week_before = 0').bind(row.id),
     release: () => env.DB.prepare('UPDATE tournament_reminders SET sent_week_before = 0 WHERE id = ?').bind(row.id),
   }))
@@ -424,7 +409,7 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
 
   return attendees.results.map((row) => {
     const remId = `ar-${row.tournament_id}-${row.member_id}-${reminderNum}`
-    // INSERT OR IGNORE, as today: the row's existence is the mark, so the insert is its own claim.
+    // INSERT OR IGNORE: the row's existence is the mark, so the insert is its own claim.
     const insert = () => env.DB.prepare(
       `INSERT OR IGNORE INTO tournament_attendee_reminders
        (id, tournament_id, member_id, reminder_number)
@@ -439,33 +424,13 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
         daysUntil: row.days_before,
         tournament: eventOf(siteUrl, row),
       }),
-      mark: insert,
       claim: insert,
       release: () => env.DB.prepare('DELETE FROM tournament_attendee_reminders WHERE id = ?').bind(remId),
     }
   })
 }
 
-/**
- * Today's loop: each reminder sent, and marked only after a send that worked. In a phase whose query names one day
- * (`oneDay`), no later run reads the row, so the reminder goes through sendKept instead and is marked whatever came of
- * it: sent, kept for the five-minute run to send again, or written down in the activity log as not sent.
- */
-async function sendAsToday(env: Env, due: DueReminder[], oneDay = false): Promise<void> {
-  for (const reminder of due) {
-    const message = { ...reminder.message(), to: reminder.to }
-    if (oneDay) {
-      await sendKept(env, 'reminder', message)
-      await reminder.mark().run()
-      continue
-    }
-    const ok = await trySendEmail(env, message)
-    if (!ok) continue // retry on the next run; don't burn the flag
-    await reminder.mark().run()
-  }
-}
-
-/** Under the rules, the most sends one reminder row of a phase that names one day takes in a run: the first and two more. */
+/** The most sends one reminder row of a phase that names one day takes in a run: the first and two more. */
 const LATER_TRIES = 3
 
 /**
@@ -485,7 +450,7 @@ const SLOWED_GAP_MS = 500
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
- * The daily run's reminders under the rules: the rows it may still claim on this plan, the sends it has tried, first
+ * The daily run's reminders: the rows it may still claim on this plan, the sends it has tried, first
  * and repeated, each one outside call, which the rating lookups take what is left of, and whether a send of the run has
  * been answered 'later'.
  */
@@ -532,7 +497,7 @@ class ReminderBudget {
 }
 
 /**
- * One phase's loop under the rules: one gate over all its rows, each row claimed before its send. In a phase whose
+ * One phase's loop: one gate over all its rows, each row claimed before its send. In a phase whose
  * query names one day (`oneDay`: the attendee reminders and the week-before reminder), a 'later' is sent again with the
  * claim held, three sends at most, since no later day reads the row; still 'later' after that, the reminder is kept,
  * claim and all, for the five-minute run to send again (functions/utils/mail/kept.ts), and so is each row after it,
@@ -559,13 +524,13 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
       }
       const message = { ...reminder.message(), to: reminder.to }
       let result = await deliverLogged(env, message, gate)
-      let outcome = classify(result)
+      let outcome = classifyOnce(result)
       let sends = 1
       for (; oneDay && outcome === 'later' && sends < LATER_TRIES && budget.again(); sends++) {
         budget.slowed = true
         await wait(LATER_WAIT_MS * sends)
         result = await deliverLogged(env, message, gate)
-        outcome = classify(result)
+        outcome = classifyOnce(result)
       }
       // No later day reads the row: the reminder is kept, with its claim, for the five-minute run to send again.
       if (outcome === 'later' && oneDay && (await keepForLater(env, 'reminder', message, sends))) {
@@ -596,7 +561,7 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
 
 /**
  * Records each member's US Chess rating: at most `limit` lookups when one is given, and with `stampUnanswered` a
- * checked time for an ID whose lookup finds nothing, which the run asks for under the rules.
+ * checked time for an ID whose lookup finds nothing, which the daily run asks for.
  */
 async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered?: boolean } = {}): Promise<void> {
   const { checked, changed, unreachable } = await snapshotMemberRatings(env.DB, opts)
@@ -696,63 +661,32 @@ export default {
       await recordRun(env.DB, SCAN_RETENTION_JOB, () => runScanRetention(env))
     })
 
-    if (engineRulesOn()) {
-      // Under the rules: the reminders first, within the plan's budget, then the rating lookups with what is left.
-      // The reminders whose queries name one day go first and the registration-open reminders, whose rows a later run
-      // reads again, last, so the cap falls first on the rows that can wait (see the header).
-      const budget = new ReminderBudget()
-      // A phase whose query names one day reads its rows even once the budget is spent, so the rows it leaves are
-      // counted in the log; the registration-open phase, whose rows a later run reads again, does not.
-      const remind = (name: string, due: () => Promise<DueReminder[]>, oneDay: boolean) =>
-        phase(name, async () => {
-          if (budget.spent && !oneDay) return
-          await sendClaimed(env, name, await due(), budget, oneDay)
-        })
-      for (const reminderNum of [1, 2] as const) {
-        await remind(`attendee reminder ${reminderNum}`, () => dueAttendee(env, SITE_URL, todayStr, reminderNum), true)
-      }
-      await remind('week-before reminders', () => dueWeekBefore(env, SITE_URL, today), true)
-      await remind('registration-open reminders', () => dueRegistrationOpen(env, SITE_URL), false)
-      // The 14 days' share: after the reminders, out of what the rating lookups would have had.
-      await phase('club report clock', async () => {
-        // The clock reads its switch first; with it unset there is nothing to wait for and no line.
-        if (!CLUB_KEEPERS_ON) return
-        if (!budget.clockFits()) return console.warn(CLOCK_WAITS_LOG)
-        budget.spend(await reportClock(env, today))
+    // The reminders first, within the plan's budget, then the rating lookups with what is left.
+    // The reminders whose queries name one day go first and the registration-open reminders, whose rows a later run
+    // reads again, last, so the cap falls first on the rows that can wait (see the header).
+    const budget = new ReminderBudget()
+    // A phase whose query names one day reads its rows even once the budget is spent, so the rows it leaves are
+    // counted in the log; the registration-open phase, whose rows a later run reads again, does not.
+    const remind = (name: string, due: () => Promise<DueReminder[]>, oneDay: boolean) =>
+      phase(name, async () => {
+        if (budget.spent && !oneDay) return
+        await sendClaimed(env, name, await due(), budget, oneDay)
       })
-      await phase('rating snapshots', () => {
-        const limit = budget.ratingLimit()
-        return ratingSnapshots(env, { ...(limit === undefined ? {} : { limit }), stampUnanswered: true })
-      })
-      return
-    }
-
-    // 1d. Record each member's US Chess rating.
-    //
-    // Last of the bookkeeping phases on purpose: it makes one outbound call
-    // per member with a USCF id, so it is the slowest thing here and the most
-    // likely to be interrupted. Nothing below depends on it, and a partial
-    // pass is fine — the next night picks up where it left off, because
-    // members are ordered by how long it has been since they were checked.
-    await phase('rating snapshots', () => ratingSnapshots(env))
-
-    // 2. Send registration-open reminders
-    await phase('registration-open reminders', async () => {
-      await sendAsToday(env, await dueRegistrationOpen(env, SITE_URL))
-    })
-
-    // 3. Send week-before opt-in reminders (7 days away, not yet registered)
-    await phase('week-before reminders', async () => {
-      await sendAsToday(env, await dueWeekBefore(env, SITE_URL, today), true)
-    })
-
-    // 4 & 5. Send attendee reminders (reminder 1 and 2)
     for (const reminderNum of [1, 2] as const) {
-      await phase(`attendee reminder ${reminderNum}`, async () => {
-        await sendAsToday(env, await dueAttendee(env, SITE_URL, todayStr, reminderNum), true)
-      })
+      await remind(`attendee reminder ${reminderNum}`, () => dueAttendee(env, SITE_URL, todayStr, reminderNum), true)
     }
-
-    await phase('club report clock', () => reportClock(env, today).then(() => undefined))
+    await remind('week-before reminders', () => dueWeekBefore(env, SITE_URL, today), true)
+    await remind('registration-open reminders', () => dueRegistrationOpen(env, SITE_URL), false)
+    // The 14 days' share: after the reminders, out of what the rating lookups would have had.
+    await phase('club report clock', async () => {
+      // The clock reads its switch first; with it unset there is nothing to wait for and no line.
+      if (!CLUB_KEEPERS_ON) return
+      if (!budget.clockFits()) return console.warn(CLOCK_WAITS_LOG)
+      budget.spend(await reportClock(env, today))
+    })
+    await phase('rating snapshots', () => {
+      const limit = budget.ratingLimit()
+      return ratingSnapshots(env, { ...(limit === undefined ? {} : { limit }), stampUnanswered: true })
+    })
   },
 }

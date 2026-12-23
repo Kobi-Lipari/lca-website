@@ -8,9 +8,7 @@
 // only, so the daily-emails worker bundles the seam with no package.
 //
 // Before any service is called, the do-not-send gate in ./gate is asked
-// about the message once the engine's rules are on (engineRulesOn() in
-// ./rules), and for list mail always, whatever the constants say. With the
-// rules off, event mail reads no table and goes as it always has.
+// about every message.
 //
 // List mail, kind 'optional', has one rule more, whatever the constants
 // say. It must carry its list and its two one-click headers, as
@@ -19,20 +17,16 @@
 // checks the headers a message carries; it never builds them, so the
 // daily-emails worker bundles nothing of the links or the footer.
 //
-// Amazon SES is the one service, in ./ses. A message handed to it is always
-// under the engine's rules.
+// Amazon SES is the one service, in ./ses.
 
 import type { MailKind } from '../../../domain/mail/lists'
 import { GATE_UNREAD_LOG, emptyGate, openGate, type MailGate, type Refusal } from './gate'
-import { engineRulesOn, senderNow } from './rules'
+import { senderNow } from './rules'
 import { sendThroughSes } from './ses'
 import type { MailSender } from './switches'
 
 /** The display name a message carries when it names none, kept with every other address in domain/mail/addresses.ts. */
 export { SENDER_NAME } from '../../../domain/mail/addresses'
-
-/** The two shapes a message is built in: 'single' is sendEmail's in ../email, 'campaign' Group email's in ../admin/campaigns. */
-export type MailShape = 'single' | 'campaign'
 
 /** A header a message carries beside the ones its transport writes: list mail's two one-click headers. */
 export interface MailHeader {
@@ -53,7 +47,6 @@ interface MailParts {
   html: string
   /** The plain-text part, sent only when it is given and not empty. */
   text?: string
-  shape: MailShape
 }
 
 /**
@@ -200,18 +193,14 @@ export async function deliver(env: MailEnv, mail: OutgoingMail, gate?: MailGate)
   // A sender with no transport here can only come from a mocked module. The message was handed to no service, so it is
   // answered as a refusal, without noAnswer, the mark of a message that may have gone.
   if (!transport) return { ok: false, error: `No transport for ${String(sender)}` }
-  // Whatever goes to Amazon SES is under the rules.
-  const ruled = engineRulesOn() || kind === 'optional' || sender === 'ses'
-  if (ruled) {
-    const refused = await gateAnswer(env, mail, kind, gate)
-    if (refused) return refused
-  }
+  const refused = await gateAnswer(env, mail, kind, gate)
+  if (refused) return refused
   try {
     return await transport(env, mail)
   } catch (err) {
     const error = err instanceof Error ? err.message : 'Unknown send error'
-    // Under the rules, a request the runtime refused for the invocation's limit never left, so it is not a lost answer.
-    if (ruled && LIMIT_REFUSED.test(error)) return { ok: false, limitRefused: true, error }
+    // A request the runtime refused for the invocation's limit never left, so it is not a lost answer.
+    if (LIMIT_REFUSED.test(error)) return { ok: false, limitRefused: true, error }
     return { ok: false, noAnswer: true, error }
   }
 }

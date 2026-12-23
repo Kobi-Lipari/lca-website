@@ -860,7 +860,7 @@ export const emailCampaignRecipients = sqliteTable('email_campaign_recipients', 
   attempts: integer().default(0).notNull(),
   /** The list recipient's contact (mail_contacts.id, with no foreign key); null for today's audiences. */
   contactId: text('contact_id'),
-  /** Written just before the message is handed to the mail service; the engine's rules never send a row with it set a second time. */
+  /** Written just before the message is handed to the mail service; a row with it set is never sent a second time. */
   sendingAt: text('sending_at'),
 },
 (table) => [
