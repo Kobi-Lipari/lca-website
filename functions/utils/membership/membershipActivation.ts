@@ -44,6 +44,12 @@ export function renewalExpiry(
   return from.toISOString().slice(0, 10)
 }
 
+/**
+ * renewalExpiry written for the UPDATE itself, so it adds the year to the expiry the row holds at that moment: two
+ * payments for one member recorded together each add theirs. A test holds the two equal.
+ */
+export const RENEWED_EXPIRY_SQL = "date(max(coalesce(date(membership_expiry), date('now')), date('now')), '+1 year')"
+
 const KNOWN_TIERS = new Set(['adult', 'scholastic', 'family', 'senior'])
 
 export type ActivationResult = 'activated' | 'already-completed' | 'no-member'
@@ -70,9 +76,9 @@ export async function activateMembershipPayment(
   params: { paymentId: string; memberId: string; paymentIntent?: string | null },
 ): Promise<ActivationResult> {
   const member = await db
-    .prepare('SELECT membership_expiry FROM members WHERE id = ?')
+    .prepare('SELECT 1 AS found FROM members WHERE id = ?')
     .bind(params.memberId)
-    .first<{ membership_expiry: string | null }>()
+    .first<{ found: number }>()
 
   if (!member) return 'no-member'
 
@@ -89,12 +95,12 @@ export async function activateMembershipPayment(
     db
       .prepare(
         `UPDATE members
-            SET membership_status = 'active', membership_expiry = ?,
+            SET membership_status = 'active', membership_expiry = ${RENEWED_EXPIRY_SQL},
                 membership_type = COALESCE(?, membership_type)
           WHERE id = ?
             AND EXISTS (SELECT 1 FROM payments WHERE id = ? AND status != 'completed')`,
       )
-      .bind(renewalExpiry(member.membership_expiry), tier, params.memberId, params.paymentId),
+      .bind(tier, params.memberId, params.paymentId),
     db
       .prepare(
         `UPDATE payments

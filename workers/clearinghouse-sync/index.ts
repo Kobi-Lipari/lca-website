@@ -39,16 +39,6 @@ function isLCA(link: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname !== '/sync') {
-      return new Response('LCA Clearinghouse Worker. POST /sync to trigger.', { status: 200 })
-    }
-    const result = await runSync(env)
-    return new Response(JSON.stringify(result, null, 2), {
-      headers: { 'Content-Type': 'application/json' },
-    })
-  },
-
   async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
     await runSync(env)
   },

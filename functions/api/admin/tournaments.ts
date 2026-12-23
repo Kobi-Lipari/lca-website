@@ -1,6 +1,6 @@
 // functions/api/admin/tournaments.ts
 import type { Env, TournamentRow } from '../../types'
-import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { adminStepMissing, isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { recordAdminAction } from '../../utils/admin/audit'
 import { getDb } from '../../db/client'
@@ -35,6 +35,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (isResponse(authed)) return authed
 
   const { member } = authed
+  const step = adminStepMissing(context.request, member)
+  if (step) return step
 
   // Who may create is the creation rules' answer (domain/events/creation.ts)
   // for the person their database half reads. CREATION_ROLES_ON is read here,

@@ -13,11 +13,15 @@
 import type { Env } from '../../../types'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { handleOptions, jsonResponse } from '../../../utils/response'
+import { limit } from '../../../utils/rateLimit'
 import { resolveSiteUrl } from '../../../utils/site'
 import { pendingTournamentCheckouts, reconcileTournamentCheckouts } from '../../../utils/payments/reconcileTournament'
 
 /** The most of the caller's checkouts one return asks about: a parent with several children's entries is the most. */
 const OWN_LIMIT = 10
+
+/** How many times one member's returns are looked up in an hour. */
+export const CHECKS_AN_HOUR = 30
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -25,6 +29,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const tournamentId = context.params.id as string
+
+  // Past the hour's count the page is answered as if nothing were waiting; the webhook still records a payment.
+  const counted = await limit(context.env, context.request, 'tournaments/payment-check', { perHour: CHECKS_AN_HOUR, key: authed.member.id })
+  if (!counted.ok && counted.status === 429) return jsonResponse({ checked: 0, settled: 0 }, 200, { 'Cache-Control': 'private, no-store' })
 
   const { results } = await context.env.DB.prepare(
     `SELECT r.id FROM registrations r JOIN members m ON m.id = r.member_id

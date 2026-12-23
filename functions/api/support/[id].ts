@@ -1,4 +1,5 @@
 // functions/api/support/[id].ts
+import { tooBusy } from '../../utils/busy'
 import type { Env } from '../../types'
 import { isResponse, requireUser } from '../../utils/auth'
 import {
@@ -33,7 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!ticket) return errorResponse('Ticket not found', 404)
 
   const messages = await context.env.DB.prepare(
-    `SELECT * FROM support_messages WHERE ticket_id = ? ORDER BY created_at ASC`,
+    `SELECT * FROM support_messages WHERE ticket_id = ? AND is_note = 0 ORDER BY created_at ASC`,
   ).bind(ticketId).all()
 
   // Ticket numbers are for staff and board members only.
@@ -50,6 +51,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = await parseJsonBody<{ body: string }>(context.request)
 
   if (!body?.body) return errorResponse('Message body is required', 400)
+  if (typeof body.body !== 'string' || body.body.length > 10000) return errorResponse('Message is too long', 400)
 
   const ticket = await context.env.DB.prepare(
     `SELECT * FROM support_tickets WHERE ${OWNS_TICKET}`,
@@ -57,6 +59,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     .first<{ email: string; name: string; subject: string; member_id: string | null; number: number | null }>()
 
   if (!ticket) return errorResponse('Ticket not found', 404)
+
+  const busy = await tooBusy(context.env, context.request, 'support-reply', 60, user.id)
+  if (busy) return busy
 
   const messageId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 

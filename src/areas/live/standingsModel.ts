@@ -3,6 +3,7 @@
 // The plain functions behind the standings table, the Download menu and the
 // page: a player's cell for a round, the row ids, the column choices, the
 // crosstable CSV and the name match for Find a player.
+import { defuseFormula } from '@domain/csv/formula'
 import type { LiveGame, LiveStanding } from '@/areas/live/api'
 import type { PieceColor, ResultCode } from '@/components/ResultCell'
 import { formatScore } from '@/lib/format'
@@ -72,7 +73,7 @@ export function crosstableCsv(rows: LiveStanding[], games: LiveGame[], sectionNa
       const c = tableCell(game, p.member_id, numbers, i + 1, finished)
       return c ? `${c.code}${c.opponent ?? ''}` : ''
     })
-    return [p.placeLabel || p.place, p.full_name, p.rating ?? '', formatScore(p.score), `${p.wins}-${p.draws}-${p.losses}`, ...cells,
+    return [p.placeLabel || p.place, defuseFormula(p.full_name), p.rating ?? '', formatScore(p.score), `${p.wins}-${p.draws}-${p.losses}`, ...cells,
       formatScore(p.tiebreaks.modifiedMedian), formatScore(p.tiebreaks.solkoff), formatScore(p.tiebreaks.cumulative), formatScore(p.tiebreaks.oppCumulative)].map(q).join(',')
   })
   return [head.map(q).join(','), ...lines].join('\n')

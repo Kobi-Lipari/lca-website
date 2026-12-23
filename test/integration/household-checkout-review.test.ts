@@ -117,13 +117,14 @@ describe('which children a Family membership covers', () => {
 })
 
 describe('an entry is paid once', () => {
-  it('refuses Pay now on an entry in a waiting order, and the order still settles once', async () => {
+  it('leads Pay now on an entry in a waiting order back to that order, never to a second checkout, and the order still settles once', async () => {
     const { payer } = await household(0)
     const t = await seedTournament({ sections: SECTIONS })
     const { body } = await order(payer, t, [{ section: 'Open' }])
     const reg = (await one<{ id: string }>('SELECT id FROM registrations WHERE tournament_id = ?', t))!.id
     const res = await invoke(payPost, { method: 'POST', as: payer, params: { id: reg } })
-    expect(res.status).toBe(409)
+    expect(res.status).toBe(200)
+    expect((await res.json<{ paymentUrl: string }>()).paymentUrl).toContain(`/tournaments/${t}/register?order=${body.orderId}`)
     expect(stripeSessions).toHaveLength(1)
     await paid(stripeSessions[0], body.totalCents)
     expect((await statusOf(body.orderId)).status).toBe('paid')

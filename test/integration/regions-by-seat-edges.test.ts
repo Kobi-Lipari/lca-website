@@ -13,6 +13,7 @@
 // - the Board seats list answers each region's count of clubs and each
 //   regional seat's one region, and the seat regions endpoint answers 401 to a
 //   visitor.
+import { aalFor } from './admin-step'
 import { describe, it, expect } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke } from './harness'
@@ -138,7 +139,7 @@ describe('the correction by hand, after the migration', () => {
 
     const admin = await seedAdmin()
     const res = await invoke(adminClubPatch, {
-      method: 'PATCH', as: admin, aal: 'aal1', params: { id: 'gonzales-chess-club' }, body: { region: 'Lafayette / South Central' },
+      method: 'PATCH', as: admin, aal: 'aal2', params: { id: 'gonzales-chess-club' }, body: { region: 'Lafayette / South Central' },
     })
     expect(res.status).toBe(200)
     expect(await regionOf('gonzales-chess-club')).toBe('Lafayette / South Central')
@@ -159,7 +160,7 @@ describe('the correction by hand, after the migration', () => {
     const body = { region: 'North Louisiana' }
 
     for (const [label, who] of [['club rep', rep], ['seat holder', holder], ['member', member]] as const) {
-      const res = await invoke(adminClubPatch, { method: 'PATCH', as: who, aal: 'aal1', params: { id: 'baton-rouge' }, body })
+      const res = await invoke(adminClubPatch, { method: 'PATCH', as: who, aal: await aalFor(who), params: { id: 'baton-rouge' }, body })
       expect(res.status, label).toBe(403)
       expect(await regionOf('baton-rouge'), label).toBe('Baton Rouge / East Central')
     }
