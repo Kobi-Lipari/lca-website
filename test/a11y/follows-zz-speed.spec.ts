@@ -20,7 +20,7 @@ test('speed', async ({ browser }, info) => {
           new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__m.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
           new MutationObserver(() => {
             if (!w.__m.root && document.querySelector('#root > *')) w.__m.root = performance.now()
-            if (!w.__m.join && document.querySelector('header a[href="/membership"], header a[href="/login"]')) w.__m.join = performance.now()
+            if (!w.__m.join && document.querySelector('a[href="/membership"]')) w.__m.join = performance.now()
           }).observe(document, { childList: true, subtree: true })
         }, mode === 'on')
         const cdp = await context.newCDPSession(page)
