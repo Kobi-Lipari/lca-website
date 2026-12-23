@@ -70,6 +70,9 @@ import {
   type JoinStep,
   type UsChessAnswer,
   type UsChessPick,
+  AGE_BOX,
+  AGE_LINE,
+  AGE_PROBLEM,
 } from '@/areas/membership/joinPath'
 
 type Mode = 'join' | 'renew'
@@ -573,20 +576,25 @@ function usChessWords(answer: UsChessAnswer | null): string {
 function TierBox({ tier, ticked, onChange, error }: { tier: MembershipTier; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   const confirmation = TIER_FACTS[tier].confirmation
   if (!confirmation) return null
+  return <TickBox id="jp-confirm" words={confirmation} ticked={ticked} onChange={onChange} error={error} />
+}
+
+/** One required tick box in a gold frame, with what is wrong with it above. */
+function TickBox({ id, words, ticked, onChange, error }: { id: string; words: string; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   return (
     <div className="mt-6">
-      {error && <p id="jp-confirm-error" className="mb-2 text-sm font-semibold text-destructive">{error}</p>}
-      <label htmlFor="jp-confirm" className={cn('flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 bg-card px-5 py-4 text-base font-medium text-ink', error ? 'border-destructive' : 'border-lca-gold')}>
+      {error && <p id={`${id}-error`} className="mb-2 text-sm font-semibold text-destructive">{error}</p>}
+      <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 bg-card px-5 py-4 text-base font-medium text-ink', error ? 'border-destructive' : 'border-lca-gold')}>
         <input
-          id="jp-confirm"
+          id={id}
           type="checkbox"
           checked={ticked}
           onChange={(event) => onChange(event.target.checked)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'jp-confirm-error' : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           className="size-6 shrink-0 accent-ink"
         />
-        <span>{confirmation}</span>
+        <span>{words}</span>
       </label>
     </div>
   )
@@ -614,6 +622,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
   usePageTitle('Check your answers')
   const { signUp, syncMember } = useAuth()
   const [ticked, setTicked] = useState(false)
+  const [ofAge, setOfAge] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<JoinProblem | null>(null)
@@ -622,12 +631,15 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (facts.confirmation && !ticked) {
-      setErrors({ confirm: 'Tick the box to say this membership fits you.' })
-      document.getElementById('jp-confirm')?.focus()
+    const found: Record<string, string> = {}
+    if (facts.confirmation && !ticked) found.confirm = 'Tick the box to say this membership fits you.'
+    if (!ofAge) found.age = AGE_PROBLEM
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) {
+      document.getElementById(`jp-${first}`)?.focus()
       return
     }
-    setErrors({})
     setProblem(null)
     setBusy(true)
     const firstName = answers.firstName.trim()
@@ -671,7 +683,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
     <Column>
       <StepTop back={{ to: pathTo('join', 'password', tier) }} step="check" />
       <form onSubmit={submit} noValidate>
-        <ErrorSummary errors={errors} labels={{ confirm: facts.short }} />
+        <ErrorSummary errors={errors} labels={{ confirm: facts.short, age: 'Your age' }} />
         <h1 ref={ref} className="text-3xl font-bold text-ink">Check your answers</h1>
         <dl className="mt-4 border-t">
           <CheckRow label="Membership" value={`${facts.short}, $${facts.price} a year`} change={change('tier')} changeName="membership" />
@@ -681,6 +693,8 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
           <CheckRow label="Password" value="Set" change={change('password')} changeName="password" />
         </dl>
         <TierBox tier={tier} ticked={ticked} onChange={(t) => { setTicked(t); setErrors({}) }} error={errors.confirm} />
+        <TickBox id="jp-age" words={AGE_BOX} ticked={ofAge} onChange={(t) => { setOfAge(t); setErrors({}) }} error={errors.age} />
+        <p className="mt-2 text-sm text-ink-muted">{AGE_LINE}</p>
         <p className="mt-6 text-base text-ink">Pressing Continue to payment makes your LCA account. {payWords(tier)}</p>
         <div role="alert">
           {problem?.kind === 'error' && <p className="mt-4 rounded-lg border-2 border-destructive px-4 py-3 text-base text-ink">{problem.message}</p>}
