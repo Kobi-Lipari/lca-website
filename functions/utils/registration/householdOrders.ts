@@ -168,6 +168,23 @@ async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: 
   if (covers) await coverNamedChildren(db, order.payer_member_id)
 }
 
+/** Activates the memberships of a paid order that are still waiting; nothing when there are none. 'retry' when one could not be. */
+async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: string | null): Promise<HouseholdSettleOutcome> {
+  const lines = await loadOrderLines(db, order.id)
+  const membershipPayments = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id).map((l) => l.payment_id as string)
+  if (membershipPayments.length === 0) return 'ok'
+  const waiting = await db.prepare(`SELECT 1 AS waiting FROM payments WHERE id IN (SELECT value FROM json_each(?)) AND status = 'pending' LIMIT 1`)
+    .bind(JSON.stringify(membershipPayments)).first()
+  if (!waiting) return 'ok'
+  try {
+    await activateOrderMemberships(db, order, lines, paymentIntent)
+    return 'ok'
+  } catch (err) {
+    console.error('household order membership activation failed:', err)
+    return 'retry'
+  }
+}
+
 /**
  * Settles the order once. `chargedCents` is what Stripe says it charged; null, which is an answer that did not say,
  * holds the order for review, as does a charge that is not the order's total. `eventId` is the Stripe event, looked
@@ -180,12 +197,15 @@ export async function settleHouseholdOrder(
   params: { orderId: string; paymentIntent: string | null; chargedCents: number | null; eventId?: string | null; force?: boolean },
 ): Promise<HouseholdSettleOutcome> {
   const db = env.DB
+  const order = await loadOrder(db, params.orderId)
+  if (!order) return 'ok'
+  // Paid, with a membership on it still waiting: an earlier run was cut off after the claim. It is finished here, before the
+  // event is looked up, because that run recorded the event with the claim.
+  if (order.status === 'paid') return finishPaidOrder(db, order, params.paymentIntent)
   if (params.eventId) {
     const seen = await db.prepare('SELECT 1 AS seen FROM stripe_events WHERE id = ?').bind(params.eventId).first()
     if (seen) return 'ok'
   }
-  const order = await loadOrder(db, params.orderId)
-  if (!order) return 'ok'
   // Money for an order that was cancelled or let lapse is never dropped: its entries are gone, so it goes to review.
   if (order.status === 'cancelled' || order.status === 'expired') {
     await holdForReview(

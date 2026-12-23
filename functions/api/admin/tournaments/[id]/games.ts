@@ -9,6 +9,7 @@
 import type { Env } from '../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../utils/auth'
 import { recordAdminAction } from '../../../../utils/admin/audit'
+import { followPublishedRounds } from '../../../../utils/live/publishRound'
 import {
   errorResponse,
   handleOptions,
@@ -138,6 +139,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ).bind(tournamentId, round, tournamentId, section))
   }
   await db.batch(statements)
+  await followPublishedRounds(db, tournamentId)
 
   const t = await db.prepare('SELECT name FROM tournaments WHERE id = ?').bind(tournamentId).first<{ name: string }>()
   await recordAdminAction(db, authResult.member, {

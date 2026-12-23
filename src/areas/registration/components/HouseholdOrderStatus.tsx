@@ -27,7 +27,7 @@ export function HouseholdOrderStatus({ order, busy = false, onCancel, onRefresh 
       <h2 id="household-order-title" className="text-base font-semibold text-ink">{HEADINGS[order.status]}</h2>
       <p role="status" className="mt-2 text-sm text-muted-foreground">
         {order.status === 'pending' && 'Nothing is confirmed until the payment goes through. Your places are held while you pay.'}
-        {order.status === 'paid' && 'A confirmation for each player is on its way by email. Each player has their own Withdraw link there.'}
+        {order.status === 'paid' && 'A confirmation is on its way by email. To withdraw a player later, open their entry in My LCA.'}
         {order.status === 'review' && (order.message ?? REVIEW_FALLBACK)}
         {order.status === 'expired' && 'Nothing was charged and the places were let go. You can start again.'}
         {order.status === 'cancelled' && 'Nothing was charged and the places were let go. You can start again.'}

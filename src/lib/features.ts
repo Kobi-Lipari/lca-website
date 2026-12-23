@@ -273,7 +273,7 @@ const DECLARED = {
   // newLive stays off until round publishing is on and in use. The live pages show an event under way only for
   // rounds that are published, so before turning newLive on, all of this must be true:
   //  - publishRounds is on (with PUBLISH_ROUNDS_ON in functions/utils/live/publishSwitch.ts, set in the same
-  //    change), so the console's Publish round control works and POST/DELETE
+  //    change), so the Publish round control (Manage's Rounds tab, and the console) works and POST/DELETE
   //    /api/admin/tournaments/:id/rounds/:round/publish write round_publications;
   //  - every event that is under way has the rounds it has already shown players published, since a round that
   //    was never published shows no pairings once newLive is on;
@@ -871,6 +871,14 @@ const DECLARED = {
    * server answers the same posts either way, so it needs no switch.
    */
   newsTidy: true,
+
+  /**
+   * The News page's posts as one wide lead card, the newest or the pinned one, over a short list of the older ones, a date and a
+   * title each, with titles shown without emoji. On the older News page, where saved posts are being served, the note that they
+   * may be out of date sits in the lead card's footer. It applies to whichever News page newNews draws. Off, both are as they
+   * were. Site only: the server needs no switch.
+   */
+  newsLeadCard: false,
 
   /**
    * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above

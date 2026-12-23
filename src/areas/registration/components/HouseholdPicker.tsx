@@ -3,7 +3,7 @@
 // "Who's playing?": the payer and the children on their account, each a checkbox with a section to pick once chosen.
 // A child already entered is shown, locked, with its words and no checkbox. Every control is at least 44 pixels
 // tall. Controlled: the page holds the choices.
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { formatCents } from '@domain/registration/householdCart'
 import { cn } from '@/lib/utils'
 import type { PreviewChoice } from '../householdPreview'
@@ -21,11 +21,13 @@ export interface PickerSection {
   priceCents: number
 }
 
-export function HouseholdPicker({ members, sections, choices, onChange }: {
+export function HouseholdPicker({ members, sections, choices, onChange, extra }: {
   members: readonly PickerMember[]
   sections: readonly PickerSection[]
   choices: Readonly<Record<string, PreviewChoice | undefined>>
   onChange: (memberId: string, choice: PreviewChoice) => void
+  /** What else a chosen player is asked, under their section: the grade box, byes, or why the section will not do. */
+  extra?: (member: PickerMember, choice: PreviewChoice) => ReactNode
 }) {
   const groupId = useId()
   const defaultSection = sections[0]?.name ?? ''
@@ -63,12 +65,13 @@ export function HouseholdPicker({ members, sections, choices, onChange }: {
                         id={sectionId}
                         className="min-h-11 w-full rounded-md border bg-background px-2.5 text-sm"
                         value={choice.section}
-                        onChange={(e) => onChange(m.id, { ...choice, section: e.target.value })}
+                        onChange={(e) => onChange(m.id, { ...choice, section: e.target.value, ticks: undefined })}
                       >
                         {sections.map((s) => (
                           <option key={s.name} value={s.name}>{s.name}{s.priceCents > 0 ? `, ${formatCents(s.priceCents)}` : ', free'}</option>
                         ))}
                       </select>
+                      {extra?.(m, choice)}
                     </div>
                   )}
                 </>

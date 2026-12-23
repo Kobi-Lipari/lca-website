@@ -36,7 +36,8 @@ export function PageHeaderPhoto({ page }: { page: HeaderPhotoPage }) {
           width={1024}
           height={slide.height}
           alt=""
-          loading="lazy"
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
           className="absolute inset-0 size-full object-cover"
           style={{ objectPosition: at, transformOrigin: at, transform: `scale(${PHOTO_ZOOM})`, filter: `blur(${SOFTENING_CSS})` }}

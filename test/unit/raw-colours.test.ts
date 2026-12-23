@@ -103,12 +103,23 @@ interface Use {
   kind: string
 }
 
+/** A TSX file under <root>/src with its text and its class strings. */
+function readTree(root: string) {
+  return tsxFiles(root).map((file) => {
+    const source = readFileSync(join(root, file), 'utf8')
+    return { file, source, strings: classStrings(file, source) }
+  })
+}
+
+// The site's tree is read and parsed once, as this file loads. Parsing every page takes seconds on a busy machine, more than a
+// single test is given, and several tests below look at the same strings.
+const TREE = readTree(ROOT)
+
 /** Every raw colour class in the TSX files under <root>/src. */
 function rawUses(root: string): Use[] {
   const out: Use[] = []
-  for (const file of tsxFiles(root)) {
-    const source = readFileSync(join(root, file), 'utf8')
-    for (const s of classStrings(file, source)) {
+  for (const { file, source, strings } of root === ROOT ? TREE : readTree(root)) {
+    for (const s of strings) {
       for (const { token, offset } of tokensOf(s.escaped ? s.value : s.text)) {
         const kind = rawKind(token)
         if (kind) out.push({ file, line: source.slice(0, s.start + offset).split('\n').length, token: token.text, kind })
@@ -526,8 +537,8 @@ describe('the gold hex text classes are raw to the ratchet again (step 25)', () 
 describe('club colours stay user data', () => {
   it('no class is built from a value at run time, so a club colour can only be an inline style', () => {
     const built: string[] = []
-    for (const file of tsxFiles(ROOT)) {
-      for (const s of classStrings(file, read(file))) {
+    for (const { file, strings } of TREE) {
+      for (const s of strings) {
         // A class that runs into a ${} substitution: "-[" or "-[#" right before it.
         if (s.joinedEnd && /-\[#?$/.test(s.text)) built.push(`${file}: ${s.text.slice(-40)}`)
       }
@@ -544,8 +555,8 @@ describe('club colours stay user data', () => {
     const prefix = new RegExp(`(?:^|\\s)(?:[^\\s]*:)?!?${COLOUR_PREFIX}-(?:[a-z]+-)?$`)
     const rest = new RegExp(`^-?(?:(?:${FAMILIES.join('|')})-)?(?:50|[1-9]00|950)(?:/\\S*)?(?:\\s|$)`)
     const built: string[] = []
-    for (const file of tsxFiles(ROOT)) {
-      for (const s of classStrings(file, read(file))) {
+    for (const { file, strings } of TREE) {
+      for (const s of strings) {
         if (s.joinedEnd && prefix.test(s.text)) built.push(`${file}: ...${s.text.slice(-30)}\${`)
         if (s.joinedStart && rest.test(s.text)) built.push(`${file}: }${s.text.slice(0, 30)}...`)
       }

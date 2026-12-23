@@ -587,10 +587,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     await startAuth.current()
     const supabase = await loadAuthClient()
+    // The session made for this view, closed below once the admin's own is back.
+    const { data: viewed } = await supabase.auth.getSession()
+    const viewedToken = viewed.session?.access_token
     await supabase.auth.setSession(adminTokens)
     sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
     sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
     setImpersonating(null)
+
+    // 'local' closes that one session and no other the member has. By its own token, so the admin's session and the
+    // page are not touched. Best effort: a failed call leaves it to run out.
+    if (viewedToken && viewedToken !== adminTokens.access_token) {
+      await supabase.auth.admin.signOut(viewedToken, 'local').catch(() => undefined)
+    }
 
     // After setSession, so the entry is attributed to the admin rather than
     // to the member they were acting as. Best-effort: closing the tab ends

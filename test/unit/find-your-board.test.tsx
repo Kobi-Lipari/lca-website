@@ -27,6 +27,23 @@ function view(memberId: string | null, registrations: unknown[] = []) {
   )
 }
 
+describe('when the round starts', () => {
+  afterEach(() => { vi.useRealTimers() })
+  const row = LIVE_FIXTURE.schedule.find((r) => r.round === LIVE_FIXTURE.tournament.currentRound)!
+  const words = () => screen.getAllByRole('status').map((el) => el.textContent).join(' ')
+
+  it('gives only the time on the day itself, and names the day when it is another one', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(`${row.date}T18:00:00Z`))
+    view(null)
+    expect(words()).toMatch(/First move at \d/)
+    cleanup()
+    vi.setSystemTime(new Date(Date.parse(`${row.date}T18:00:00Z`) - 86_400_000))
+    view(null)
+    expect(words()).toMatch(/First move on \w{3}, \w{3} \d+ at \d/)
+  })
+})
+
 describe('type to find', () => {
   it('highlights the matching row after three letters, scrolls to it, and writes nothing beside the box', () => {
     const { container } = view(null)

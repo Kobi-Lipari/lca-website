@@ -25,7 +25,7 @@ import { FEED_STALE_REPORT_ON } from './feedStale'
 import { INSTAGRAM_ON } from './instagram'
 import { NEW_LIVE_ON } from './live/published'
 import { PUBLISH_ROUNDS_ON } from './live/publishSwitch'
-import { EVENT_DAY_CARD_ON, TD_CONSOLE_ON, TOURNAMENT_RESULTS_ON } from './siteSettingsSwitch'
+import { EVENT_DAY_CARD_ON, TOURNAMENT_RESULTS_ON } from './siteSettingsSwitch'
 import { readSiteSettings, type SiteSettings } from './siteSettingsRead'
 
 // The read side lives in ./siteSettingsRead, which the daily-emails worker reaches without the build switches' files.
@@ -77,7 +77,7 @@ export function buildSwitch(name: SettingName): boolean {
  */
 export function lockedReason(name: SettingName, env?: InstagramKeys): string | null {
   if (name === 'live') {
-    if (!PUBLISH_ROUNDS_ON || !TD_CONSOLE_ON) return 'Needs round publishing and the director console turned on first, and one event run on the console.'
+    if (!PUBLISH_ROUNDS_ON) return 'Needs round publishing turned on first, and one event run with it.'
     if (!NEW_LIVE_ON) return 'Needs the live pages added to the site first.'
     return null
   }

@@ -73,12 +73,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const held = (existing as { result?: string }).result
   if (typeof body.expectedResult === 'string' && held !== undefined && held !== body.expectedResult && held !== body.result) {
     // Who set it last, from the audit log, when the log has an entry for this board (a name only, never an address).
+    // The id is read out of the JSON, not matched with LIKE: D1 refuses a LIKE pattern over 50 bytes, and a game id is longer.
     const last = await context.env.DB.prepare(
       `SELECT m.full_name AS name, a.created_at AS at
          FROM admin_audit_log a LEFT JOIN members m ON m.id = a.actor_id
-        WHERE a.action = 'pairing_edit' AND a.detail LIKE ?
+        WHERE a.action = 'pairing_edit' AND CASE WHEN json_valid(a.detail) THEN json_extract(a.detail, '$.game_id') END = ?
         ORDER BY a.created_at DESC, a.rowid DESC LIMIT 1`,
-    ).bind(`%"game_id":"${gameId}"%`).first<{ name: string | null; at: string }>()
+    ).bind(gameId).first<{ name: string | null; at: string }>()
     const entered = last?.name ? { enteredBy: last.name, enteredAt: `${last.at.replace(' ', 'T')}Z` } : {}
     return jsonResponse({ error: 'This board has a different result now.', current: { result: held, ...entered } }, 409)
   }

@@ -49,6 +49,18 @@ describe('round 1', () => {
     const { pairings } = pairRound(players, [], 1)
     expect(pairings.at(-1)).toMatchObject({ whiteId: 'r1300', blackId: null })
   })
+
+  it('gives the bye to a rated player before an unrated one (28L2), and to an unrated one only when nobody is rated', () => {
+    const players = [{ id: 'a', rating: 1500 }, { id: 'b', rating: 1300 }, { id: 'new', rating: null }]
+    const byeOf = (r: ReturnType<typeof pairRound>) => r.pairings.find((p) => !p.blackId)?.whiteId
+    expect(byeOf(pairRound(players, [], 1))).toBe('b')
+    expect(byeOf(pairRound(players, [], 1, { system: 'fide' }))).toBe('new')
+    expect(byeOf(pairRound(players.map((p) => ({ ...p, rating: null })), [], 1))).toBeTruthy()
+    // Later rounds: the lowest rated player of the lowest score group, still not the unrated one beside them.
+    const four = [...players, { id: 'c', rating: 1400 }, { id: 'd', rating: 1200 }]
+    const games: SwissGame[] = [{ whiteId: 'a', blackId: 'd', result: '1-0' }, { whiteId: 'c', blackId: 'new', result: '1-0' }, { whiteId: 'b', blackId: null, result: 'bye' }]
+    expect(byeOf(pairRound(four, games, 2))).toBe('d')
+  })
 })
 
 describe('later rounds', () => {
