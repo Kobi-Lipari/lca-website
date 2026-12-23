@@ -65,10 +65,10 @@ function event(over: Record<string, unknown> = {}): ApiTournamentDetail {
 const entrant = (n: number) => ({ member_id: `p${n}`, section: 'Open', withdrawn_at: null, full_name: `Player ${n}`, uscf_id: null, uscf_rating: null })
 const MEMBER = { id: 'm1', email: 'player@example.org', full_name: 'Player Three', uscf_id: '12345678', uscf_rating: 1100, membership_status: 'active', role: 'member' } as ApiMember
 
-interface Draw { over?: Record<string, unknown>; players?: number; who?: ApiMember | null; mine?: ApiMyRegistration | null }
+interface Draw { over?: Record<string, unknown>; players?: number; who?: ApiMember | null; mine?: ApiMyRegistration | null; search?: string }
 
 /** The page with the dock's place for a page's bar beside it, as the phone's dock holds one. */
-async function draw({ over = {}, players = 3, who = null, mine = null }: Draw = {}) {
+async function draw({ over = {}, players = 3, who = null, mine = null, search = '' }: Draw = {}) {
   api.getTournament.mockResolvedValue({ tournament: event(over), roster: Array.from({ length: players }, (_, i) => entrant(i + 1)), pairings: [], myRegistration: mine })
   const bars = createDockBars()
   const value = { user: who ? { id: who.id } : null, member: who, session: null, role: 'member', loading: false } as unknown as AuthContextValue
@@ -76,7 +76,7 @@ async function draw({ over = {}, players = 3, who = null, mine = null }: Draw = 
     <AuthContext.Provider value={value}>
       <DockContext.Provider value={{ bars } as unknown as Dock}>
         <div data-testid="dock" ref={bars.placeRef('action')} />
-        <MemoryRouter initialEntries={['/tournaments/t1']}>
+        <MemoryRouter initialEntries={[`/tournaments/t1${search}`]}>
           <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
         </MemoryRouter>
       </DockContext.Provider>
@@ -234,6 +234,25 @@ describe('joining the waitlist', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Join waitlist' }))
     expect(await screen.findByText('You\u2019re on the waitlist')).toBeTruthy()
     expect(screen.queryByText('Registration submitted')).toBeNull()
+  })
+})
+
+describe('back from the payment page without paying', () => {
+  const words = /You left the payment page before paying, so nothing was charged/
+  const pending = { id: 'r1', section: 'Open', payment_status: 'pending', bye_rounds: [], withdrawn_at: null, waitlisted_at: null } as unknown as ApiMyRegistration
+
+  it('says nothing was charged and where to finish', async () => {
+    await draw({ who: MEMBER, mine: pending, search: '?payment=cancelled' })
+    expect(screen.getByText(words)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Finish paying in My LCA' }).getAttribute('href')).toBe('/dashboard')
+  })
+
+  it('is silent on a plain visit, and once the entry is paid', async () => {
+    await draw({ who: MEMBER, mine: pending })
+    expect(screen.queryByText(words)).toBeNull()
+    cleanup()
+    await draw({ who: MEMBER, mine: { ...pending, payment_status: 'paid' } as ApiMyRegistration, search: '?payment=cancelled' })
+    expect(screen.queryByText(words)).toBeNull()
   })
 })
 

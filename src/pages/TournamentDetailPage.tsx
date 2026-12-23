@@ -343,6 +343,9 @@ export function TournamentDetailPage() {
   // when Stripe's notice to the site is late or never comes.
   const backFromStripe = new URLSearchParams(location.search).get('payment') === 'success'
 
+  // Stripe's Back link lands here; without a word the page looks as if nothing happened.
+  const leftPayment = new URLSearchParams(location.search).get('payment') === 'cancelled'
+
   useEffect(() => {
     if (!id) return
     async function load() {
@@ -793,6 +796,12 @@ export function TournamentDetailPage() {
             {FEATURES.newEventPage ? (
               <>
                 <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
+                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && (
+                    <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
+                      You left the payment page before paying, so nothing was charged. An entry shows as payment pending
+                      until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
+                    </p>
+                  )}
                   <StageNotice stage={stage}>{stageNote}</StageNotice>
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
