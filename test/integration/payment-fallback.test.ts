@@ -23,7 +23,7 @@ import { onRequestPost as membershipCheckout } from '../../functions/api/members
 import { onRequestPost as registrationsPost } from '../../functions/api/registrations'
 import { onRequestPost as batchPost } from '../../functions/api/registrations/batch'
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
-import { onRequestPost as paymentCheckPost } from '../../functions/api/tournaments/[id]/payment-check'
+import { CHECKS_AN_HOUR, onRequestPost as paymentCheckPost } from '../../functions/api/tournaments/[id]/payment-check'
 import { onRequestGet as attentionGet } from '../../functions/api/admin/payments-attention'
 import { onRequestPost as attentionCheckPost } from '../../functions/api/admin/payments-attention/check'
 
@@ -267,5 +267,23 @@ describe('the admin list of card payments to check', () => {
     await startedAgo(session.id, 8 * 24 * 60)
     expect(await (await invoke(attentionCheckPost, { method: 'POST', as: admin })).json()).toEqual({ checked: 0, settled: 0, unpaid: 0, failed: 0 })
     expect(stripeSessionReads).toEqual([])
+  })
+})
+
+describe('how often one member\'s returns are looked up', () => {
+  it('asks Stripe nothing past the hour\'s count, and the webhook still records the payment', async () => {
+    const { member, tournamentId, session } = await singleEntry()
+    const check = () => invoke(paymentCheckPost, {
+      method: 'POST', as: member, params: { id: tournamentId }, env: { SIGNING_SECRET: 'harness-made-up-signing-key-for-the-limiter-0042' },
+    })
+    stripeBehavior.sessionPaymentStatus = 'unpaid'
+    for (let i = 0; i < CHECKS_AN_HOUR; i += 1) await check()
+    const reads = stripeSessionReads.length
+    const last = await check()
+    expect(last.status).toBe(200)
+    expect(await last.json()).toEqual({ checked: 0, settled: 0 })
+    expect(stripeSessionReads.length).toBe(reads)
+    await deliver('checkout.session.completed', { id: session.id, payment_intent: 'pi_late', payment_status: 'paid', amount_total: 3000, metadata: session.metadata })
+    expect(await entryStatus(member, tournamentId)).toBe('paid')
   })
 })
