@@ -11,6 +11,7 @@ import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
 import { extractRawScan, type ImageMediaType } from '../../utils/scan/extract'
+import { pauseRefusal } from '../../utils/pauses'
 
 export const DAILY_SCAN_LIMIT = 20
 
@@ -54,6 +55,9 @@ async function releaseScan(db: D1Database, memberId: string, day: string): Promi
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Scanning paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'scanPaused')
+  if (paused) return paused
   const { request, env } = context
 
   const authed = await requireAuthedMember(request, env)

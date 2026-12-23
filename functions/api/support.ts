@@ -11,6 +11,7 @@ import {
 import { createTicket, siteUrlFromRequest } from '../utils/admin/tickets'
 import { verifyFormSpamCheck } from '../utils/spamCheck'
 import { SUPPORT_ROUTE, ticketAbuseRefusal } from '../utils/ticketAbuseGuard'
+import { pauseRefusal } from '../utils/pauses'
 
 interface CreateTicketBody {
   name: string
@@ -32,6 +33,9 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
  * holder notification behave identically no matter which form was used.
  */
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Public forms paused on Admin (sitePauses): nothing is read or written.
+  const paused = await pauseRefusal(context.env.DB, 'formsPaused')
+  if (paused) return paused
   const body = await parseJsonBody<CreateTicketBody>(context.request)
 
   if (!body?.name || !body?.email || !body?.subject || !body?.body) {

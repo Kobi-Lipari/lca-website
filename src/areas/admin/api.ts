@@ -1041,7 +1041,7 @@ import type {
   AnnounceRequestOne,
   AnnounceRequestMine,
   AnnounceRequestOpen,
-  AutomationsResponse,
+  AutomationsResponse, ControlRoomResponse,
   NotDeliveredClearResponse,
   NotDeliveredResponse,
   QueueResponse,
@@ -1192,6 +1192,12 @@ export async function adminGetQueue(): Promise<QueueResponse> {
 /** GET /api/admin/automations: the health of the scheduled jobs. */
 export async function adminGetAutomations(): Promise<AutomationsResponse> {
   const response = await fetch('/api/admin/automations', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** GET /api/admin/control-room: the health of the site's parts and the wellness numbers (controlRoom). */
+export async function adminGetControlRoom(): Promise<ControlRoomResponse> {
+  const response = await fetch('/api/admin/control-room', { headers: await authHeaders() })
   return handleResponse(response)
 }
 

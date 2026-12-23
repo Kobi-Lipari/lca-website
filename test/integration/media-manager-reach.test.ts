@@ -68,6 +68,14 @@ vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({
   SPONSORS_ON: true,
 }))
 
+// The control room's read answers 404 to everyone while CONTROL_ROOM_ON is unset, before it asks who is signed in; set
+// here, the sweep holds the guard behind it: the holder is no admin and no role that looks only, so 403.
+// test/integration/contracts/control-room.test.ts holds who passes.
+vi.mock('../../functions/utils/admin/controlRoomSwitch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../functions/utils/admin/controlRoomSwitch')>()),
+  CONTROL_ROOM_ON: true,
+}))
+
 type Handler = Parameters<typeof invoke>[0]
 
 const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: true }) as Record<string, Record<string, unknown>>

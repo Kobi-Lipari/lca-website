@@ -17,7 +17,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
-import { SETTING_NAMES } from '../../../domain/settings/siteSettings'
+import { SETTING_NAMES, isPause } from '../../../domain/settings/siteSettings'
 import {
   CHOOSE_EVENTS_WORDS,
   PAUSE_REASON_WORDS,
@@ -112,7 +112,9 @@ describe('GET /api/admin/site-settings', () => {
     flags.cardOn = true
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
-    expect(body.settings.map((s) => s.name)).toEqual([...SETTING_NAMES])
+    // The control room's three pauses are listed only once they are on this site (sitePauses, off).
+    expect(body.settings.map((s) => s.name)).toEqual(SETTING_NAMES.filter((n) => !isPause(n)))
+    expect(body.settings).toHaveLength(9)
     const values = Object.fromEntries(body.settings.map((s) => [s.name, s.value]))
     expect(values).toEqual({
       emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'all',

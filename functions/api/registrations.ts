@@ -28,6 +28,7 @@ import {
   newRegistrationId,
   type GuardedEntry,
 } from '../utils/registration/guardedEntries'
+import { pauseRefusal } from '../utils/pauses'
 
 /** The answer for a member who already has an entry in the event, on the waitlist or withdrawn. */
 function alreadyEntered(existing: { withdrawn_at: string | null; waitlisted_at: string | null }): Response {
@@ -236,6 +237,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // ── Paid section: create the Checkout Session BEFORE inserting rows ──────
   // (Reverse order would leave an orphaned registration blocking
   // re-registration whenever Stripe errors.)
+  // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
+  const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
+  if (paused) return paused
   const origin = new URL(context.request.url).origin
   let session: { id: string; url: string }
   try {

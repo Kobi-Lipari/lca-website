@@ -59,7 +59,7 @@ describe('collectRoutes', () => {
 describe('collectRoutes on the real functions folder', () => {
   const real = collectRoutes(join(__dirname, '../../functions')).map((s) => s.join('/'))
 
-  it('finds the 202 handler files under api plus the page routes', () => {
+  it('finds the 203 handler files under api plus the page routes', () => {
     // 88 at the end of checkpoint F; functions/api/search.ts, a new route rather than a moved one, is the 89th since WS02 step 9;
     // functions/api/me/tournament-creation.ts and functions/api/me/payout-request.ts, two new routes, are the 90th and 91st since WS08 step 7;
     // functions/api/mail/unsubscribe/[token].ts and functions/api/mail/preferences/[token].ts, two new routes, are the 92nd and 93rd since WS16 step 3;
@@ -113,7 +113,8 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/admin/mail-archive/routes.ts, the forwarding addresses an LCA admin or the President saves and removes (mailArchive): 196.
     // functions/api/admin/mail-archive/[id]/attachment/[index].ts, one attachment of a message as a download (mailArchive): 197.
     // functions/api/admin/queue/recipients.ts, who else gets the morning Needs attention email, made it 202.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(202)
+    // functions/api/admin/control-room.ts, the control room's read, made it 203.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(203)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).
