@@ -157,7 +157,7 @@ export function NewsPage() {
             {instagramOn && <InstagramIcon className="size-4 text-gold-ink" />}
             {instagramOn ? 'Latest from Facebook and Instagram' : 'Latest from Facebook'}
           </h2>
-          <SocialFeed variant="full" limit={9} hold />
+          <SocialFeed variant="full" limit={9} hold lead={FEATURES.newsLeadCard} />
         </div>
 
         {/* ── LCA posts (written in the admin panel → News posts), each shown until its end date; with none showing

@@ -59,7 +59,7 @@ describe('PageHold', () => {
     for (const file of ['src/areas/clubs/components/DirectoryLoading.tsx', 'src/pages/NewsFeedPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/layouts/HeritageLayout.tsx', 'src/components/SocialFeed.tsx']) {
       expect(read(file), file).toContain('<PageHold')
     }
-    expect(read('src/pages/NewsPage.tsx')).toContain('<SocialFeed variant="full" limit={9} hold />')
+    expect(read('src/pages/NewsPage.tsx')).toContain('<SocialFeed variant="full" limit={9} hold lead={FEATURES.newsLeadCard} />')
   })
 })
 

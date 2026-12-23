@@ -871,6 +871,14 @@ const DECLARED = {
   newsTidy: true,
 
   /**
+   * The News page's posts as one wide lead card, the newest or the pinned one, over a short list of the older ones, a date and a
+   * title each, with titles shown without emoji. On the older News page, where saved posts are being served, the note that they
+   * may be out of date sits in the lead card's footer. It applies to whichever News page newNews draws. Off, both are as they
+   * were. Site only: the server needs no switch.
+   */
+  newsLeadCard: false,
+
+  /**
    * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above
    * the club's name, and the city line under it, as every other section page has them, in place of the club's coloured
    * cover. The club's logo or initials tile, its photo, Follow, Contact the club, Directions and Share stand under the

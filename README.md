@@ -206,6 +206,12 @@ checks that today's colours and fonts still match `baseline.json`
 (`A11Y_BASELINE=record npm run test:a11y` rewrites it, on purpose only).
 Pull requests run it in CI's Accessibility job.
 
+On a machine it gives Playwright one project at a time (`test/a11y/run.ts`),
+a11y-on and a11y-off together, so only that turn's servers exist. Each server
+holds several hundred megabytes, and all of them at once can use up 16 GB; a
+server that then loses a process refuses every connection after. Each turn's
+report is in `playwright-report/<project>`.
+
 `VITE_FLAGS` (a comma-separated list of switch names) is read only by that
 `--mode a11y` build. Every other build uses the values in
 `src/lib/features.ts` as written, and the `/__fixtures/:name` test page

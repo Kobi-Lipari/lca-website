@@ -92,6 +92,12 @@ describe('docs/decisions.md, the decisions index', () => {
     .filter((m): m is RegExpExecArray => Boolean(m))
   const numbers = rows.map((m) => Number(m[1]))
 
+  // Every source file is read once, as this file loads: reading the whole tree takes longer on a busy machine than a single
+  // test is given.
+  let cited = 0
+  const sources = ['src', 'functions', 'domain', 'workers', 'scripts', 'test'].flatMap(walk).filter((f) => /\.(?:ts|tsx|js|mjs|css|json|sql)$/.test(f))
+  for (const file of sources) for (const m of read(file).matchAll(/\bdecision (\d+)\b/gi)) cited = Math.max(cited, Number(m[1]))
+
   it('has one row for each number from 1 up, with no gap and no repeat, each saying what was decided', () => {
     expect(numbers.length).toBeGreaterThan(0)
     expect(numbers).toEqual(Array.from({ length: numbers.length }, (_, i) => i + 1))
@@ -99,11 +105,6 @@ describe('docs/decisions.md, the decisions index', () => {
   })
 
   it('reaches the highest decision the code cites, and the status page names it as the latest', () => {
-    const files = ['src', 'functions', 'domain', 'workers', 'scripts', 'test']
-      .flatMap(walk)
-      .filter((f) => /\.(?:ts|tsx|js|mjs|css|json|sql)$/.test(f))
-    let cited = 0
-    for (const file of files) for (const m of read(file).matchAll(/\bdecision (\d+)\b/gi)) cited = Math.max(cited, Number(m[1]))
     expect(cited).toBeGreaterThan(0)
     expect(Math.max(...numbers)).toBeGreaterThanOrEqual(cited)
     expect(PAGE).toContain(`the latest decision is ${Math.max(...numbers)}.`)
