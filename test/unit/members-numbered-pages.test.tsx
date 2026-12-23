@@ -78,6 +78,12 @@ function open(at = '/admin/members') {
 }
 
 const where = () => screen.getByTestId('where').textContent
+/**
+ * Lets the page asked for be answered and drawn, its effects run included. The read waits on a timer of no length and the
+ * answer comes at once, so one turn of the timers inside act does it, however busy the machine is. A waitFor gives up after a
+ * second by the clock, which a loaded machine can spend between drawing the page and running the effect that moves the focus.
+ */
+const answered = () => act(() => new Promise<void>((done) => { setTimeout(done, 0) }))
 const pages = () => screen.getByRole('navigation', { name: 'Members pages' })
 const countLine = () => document.querySelector('[data-slot="pager-count"]')?.textContent
 const names = () => screen.getAllByText(/@example\.org$/).map((cell) => cell.textContent!.replace(/^player-|@example\.org$/g, ''))
@@ -258,12 +264,14 @@ describe('Admin\'s Members tab in numbered pages', () => {
 
   it('keeps the focus in the links when Next stops being a link on the last page', async () => {
     open('/admin/members?filter=all&page=24')
-    await waitFor(() => expect(countLine()).toBe('Showing 1,151 to 1,200 of 1,203 members'))
+    await answered()
+    expect(countLine()).toBe('Showing 1,151 to 1,200 of 1,203 members')
     const next = within(pages()).getByRole('link', { name: 'Next page' })
     next.focus()
     await act(async () => { fireEvent.click(next) })
-    await waitFor(() => expect(countLine()).toBe('Showing 1,201 to 1,203 of 1,203 members'))
-    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Page 25'))
+    await answered()
+    expect(countLine()).toBe('Showing 1,201 to 1,203 of 1,203 members')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Page 25')
     expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
   })
 

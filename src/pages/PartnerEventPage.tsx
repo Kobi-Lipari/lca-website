@@ -130,7 +130,7 @@ export function PartnerEventPage() {
             <p className="flex items-start gap-2 text-sm text-ink">
               <MapPin className="mt-0.5 size-4 flex-none text-ink-muted" aria-hidden="true" />
               <span>
-                {target.approximate ? 'The listing has no venue, so directions are from the city centre. ' : ''}
+                {target.approximate ? 'The listing has no venue, so directions are from the city center. ' : ''}
                 <a href={directionsUrl(null, target.query)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
                   Get directions to {target.query}<span className="sr-only"> (opens in a new tab)</span>
                 </a>
