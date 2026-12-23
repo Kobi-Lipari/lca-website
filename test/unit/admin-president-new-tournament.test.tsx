@@ -19,7 +19,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMySeat } from '@/areas/governance/api'
-import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ standingDirectors: true }))
 vi.mock('@/lib/supabase', () => ({

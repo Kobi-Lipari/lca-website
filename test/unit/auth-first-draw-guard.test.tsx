@@ -26,7 +26,6 @@ import { useLayoutEffect, type ReactNode } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ clubKeepers: true }))
 vi.mock('@/lib/features', async (importOriginal) => {

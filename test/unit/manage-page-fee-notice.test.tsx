@@ -25,7 +25,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { FEES_NEED_PAYOUT_ACCOUNT } from '@domain/events/creation'
-import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ standingDirectors: true }))
 vi.mock('@/lib/supabase', () => ({

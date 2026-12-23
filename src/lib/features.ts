@@ -653,7 +653,7 @@ const DECLARED = {
    * the library loads with the page and the first draw waits for it, as it
    * always has. Site only: the server needs no switch.
    */
-  lazyAuth: true,
+  lazyAuth: false,
 
   /** The console's Publish round and Take back control, which writes round_publications. On before newLive (see the note above it). */
   publishRounds: false,

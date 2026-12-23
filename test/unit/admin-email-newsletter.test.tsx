@@ -45,7 +45,6 @@ import { ApiError } from '@/lib/http'
 import { EVENT_MAIL_STILL_COMES, LIST_FOOTER_WORDS, PREFERENCES_LABEL } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { builder, setBy, sizeClassOf, spaceBelowChildren } from './helpers/tailwindPx'
-import { keepStoredSession } from './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ mailLists: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -217,7 +216,6 @@ beforeEach(() => {
   api.getNewsletter.mockResolvedValue(newsletter())
   api.adminGetAuditLog.mockResolvedValue([])
   window.localStorage.clear()
-  keepStoredSession()
   session.token = 'sample-session-token'
 })
 afterEach(() => {

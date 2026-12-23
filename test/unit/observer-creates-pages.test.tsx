@@ -17,7 +17,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
-import './fixtures/storedSession'
 
 const flags = vi.hoisted(() => ({ standingDirectors: true }))
 vi.mock('@/lib/supabase', () => ({

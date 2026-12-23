@@ -24,7 +24,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { REPLY_FIELD_WORDS, replySentWords } from '@domain/clubs/replyMessage'
-import { keepStoredSession } from './fixtures/storedSession'
 
 vi.setConfig({ testTimeout: 15000 })
 
@@ -69,7 +68,6 @@ let answers: Record<string, () => Response | Promise<Response>> = {}
 
 beforeEach(() => {
   window.localStorage.clear()
-  keepStoredSession()
   window.sessionStorage.clear()
   window.localStorage.setItem(REPLY_HELP_SHOWN_KEY, 'shown')
   flags.newClubs = false
@@ -321,8 +319,7 @@ describe('Help and what the browser keeps', () => {
     await screen.findByText(replySentWords('Player'))
     const kept = JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage })
     expect(kept).not.toMatch(/example answer|Player|Example Chess Club|v1\.x/i)
-    // Beside it only the stand-in session, which the sign-in put there and not this page.
-    expect(Object.keys(window.localStorage).filter((k) => k !== 'sb-stand-in-auth-token')).toEqual([REPLY_HELP_SHOWN_KEY])
+    expect(Object.keys(window.localStorage)).toEqual([REPLY_HELP_SHOWN_KEY])
   })
 
   it('asks for no referrer and no index while drawn, and keeps the token out of the title', async () => {
