@@ -36,7 +36,7 @@ function allGovLinks() {
       { label: PAGES.bylaws.name,  href: '/about/bylaws' },
       { label: PAGES.minutes.name, href: '/about/minutes' },
       { label: PAGES.annualMeeting.name, href: '/meeting' },
-      { label: PAGES.champions.name, href: FEATURES.aboutChampions ? '/about/champions' : '/champions' },
+      { label: PAGES.champions.name, href: FEATURES.aboutChampions && !FEATURES.championsPage ? '/about/champions' : '/champions' },
     ]
   }
   if (!chromeOn()) {
