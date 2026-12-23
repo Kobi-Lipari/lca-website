@@ -6,8 +6,7 @@
 // change D and before the WS16 decisions; the bold names of its bullets, in
 // order; that every file it names is in the tree; the claims that keep the
 // record and the code from drifting, each read from the source: the shared
-// limit and its words, Group email's 200, the switch still off and the
-// worker's size; and the plain-language rules over what the block wrote. Its
+// limit and its words, Group email's 200 and the worker's size; and the plain-language rules over what the block wrote. Its
 // date is the commit's day.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -112,18 +111,13 @@ describe('REDESIGN_STATUS.md, the newsletter takes 1,000 typed addresses: the cl
     for (const file of ['functions/api/admin/mail/newsletter/issue/send.ts', 'functions/api/admin/mail/newsletter/issue/schedule.ts']) {
       expect(read(file), file).toMatch(/typedAddresses\((?:named|asked)\.extraEmails, NEWSLETTER_MAX_EXTRA_EMAILS\)/)
     }
-    expect(read(QUESTION)).toContain('FEATURES.mailExtrasThousand ? NEWSLETTER_MAX_EXTRA_EMAILS : MAX_EXTRA_EMAILS')
+    expect(read(QUESTION)).toContain('all.length > NEWSLETTER_MAX_EXTRA_EMAILS')
   })
 
   it("keeps Group email's 200 and its words", () => {
     expect(read(CAMPAIGNS)).toMatch(/^export const MAX_EXTRA_EMAILS = 200$/m)
     expect(read('functions/api/admin/campaigns.ts')).toContain('typedAddresses(body.extraEmails)')
     expect(bullet('Group email.')).toContain(`"${tooManyTypedWords(200)}"`)
-  })
-
-  it('the switch ships on', () => {
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailExtrasThousand: true,$/m)
-    expect(bullet('The switch.')).toContain('`mailExtrasThousand` in `src/lib/features.ts`, on')
   })
 
   it("gives the worker's size as measured, the same before and after", () => {

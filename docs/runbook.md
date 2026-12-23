@@ -92,6 +92,9 @@ written after that moment is lost unless it is copied out first.
 Read the live database one `SELECT` at a time, and never copy member details
 out of it to a shared place.
 
+A copy of the database, the uploaded pictures and the mail files, and how to
+put them back, is in [`backup.md`](backup.md).
+
 ## Changing a secret
 
 Secrets are set in the Cloudflare dashboard, on the Pages project, under
@@ -247,12 +250,49 @@ the posts it already has.
   own; its row opens Facebook.
 - The association's own posts show on the public site only while `orgNews` is
   on. With it off, `/news/<post>` for one of them answers as a missing page.
+- The calls name a Graph API version (`GRAPH_VERSION` in
+  `functions/api/facebook-posts.ts`, `functions/api/instagram-posts.ts` and
+  `functions/utils/news/refresh.ts`). Meta retires each version about two years
+  after the next one ships. Once a year, read
+  [Meta's changelog](https://developers.facebook.com/docs/graph-api/changelog),
+  move all three together, and look at the News page on a preview that holds a
+  token.
 - If the News page says there are no posts yet, check the two secrets and that
   the page's token has not expired.
 
 ## Who finds out when something breaks
 
-Nothing pages anyone today. GitHub emails whoever started a workflow when it
-fails, and Cloudflare shows failed builds on the Pages project. After any
-merge, look at the Actions tab and the latest Pages deployment, and run the
-checks above.
+The **Site watch** workflow (`.github/workflows/site-watch.yml`, script
+`scripts/watch/watch.mjs`) runs four times a day. It only reads. When a check
+fails the run fails, and GitHub emails the person who last changed the
+workflow's schedule line. That person needs email for failed workflows turned on
+(GitHub, Settings, Notifications, **Actions**). To run it now: Actions tab,
+**Site watch**, **Run workflow**. The red lines in the run say what stopped.
+
+| Line in the run | Fails when | What to do |
+|---|---|---|
+| Health, Home page, News page | The live site does not answer as it should | "Checking the live site" and "Rolling back the site" above |
+| Facebook copy | The saved copy is a day old, or there are no posts | Replace `FACEBOOK_PAGE_TOKEN` ("Changing a secret") |
+| News freshness | No Facebook post for 30 days | Post something, or check the page and its token |
+| Daily emails | The daily run has recorded no rating check for 50 hours | Cloudflare, Workers and Pages, `lca-daily-emails`, **Logs** and the cron triggers |
+| Emails not sent | 3 or more emails did not go in a day | Admin, Activity, then the mail service's own page |
+| Job (name) | Its last run failed and no one has marked it seen, or it is overdue | Admin's Needs attention list; **Mark seen** once dealt with |
+| Listing sync | No Gulf South listing has been synced for 36 hours | Logs of `lca-clearinghouse-sync`, and the sheet it reads |
+| Mail archive, Mail forwarding | No message kept for 7 days, or 3 or more reached no one in a day | "Starting the mail archive" above; the Worker's logs |
+
+The limits are at the top of the script. The daily run keeps no record of its
+own, so the check reads the last time it checked a rating, its final step; a day
+when US Chess does not answer is why the limit is two days.
+
+The job checks read the live database with the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` Actions secrets the migration workflow already uses.
+Without them those checks are skipped with a warning. The run's log is public,
+so it shows job names, times and counts only.
+
+GitHub turns a schedule off in a public repository after 60 days with no commits.
+It sends an email first; turn it back on from the Actions tab. Nothing checks
+the watch itself, and the five-minute run of the email Worker is not watched
+unless one of its jobs records a failure.
+
+Cloudflare also shows failed builds on the Pages project. After any merge, look
+at the Actions tab and the latest Pages deployment, and run the checks above.
