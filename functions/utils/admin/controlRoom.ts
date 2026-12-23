@@ -127,11 +127,10 @@ export async function loadHealth(db: D1Database, nowMs: number = Date.now()): Pr
 
   const checks = await Promise.all([
     check('database', async () => {
-      const began = Date.now()
       const read = await db.prepare('SELECT 1 AS one').all()
       const size = (read.meta as { size_after?: number } | undefined)?.size_after
       if (typeof size === 'number' && size >= 0) databaseBytes = size
-      return { state: 'ok', summary: `Answered in ${Math.max(1, Date.now() - began)} ms.` }
+      return { state: 'ok', summary: 'The database answered.' }
     }),
 
     check('jobs', async () => {

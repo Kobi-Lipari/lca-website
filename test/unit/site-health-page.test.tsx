@@ -24,7 +24,7 @@ const DATA = controlRoomResponseSchema.parse({
     overall: 'bad',
     needLook: 2,
     checks: [
-      check('database', 'core', 'Database', 'ok', 'Answered in 4 ms.'),
+      check('database', 'core', 'Database', 'ok', 'The database answered.'),
       check('jobs', 'core', 'Scheduled jobs', 'warn', '1 job needs a look: Monthly club check emails.', '2026-12-10 12:00:00', ['Open Scheduled jobs.']),
       check('facebook', 'connection', 'Facebook', 'bad', 'Posts last read from Facebook 4 days ago.', '2026-12-16 12:00:00', ['Open the News page.', 'Tell the webmaster.']),
       check('instagram', 'connection', 'Instagram', 'unknown', 'Instagram posts are turned off in Site settings.'),

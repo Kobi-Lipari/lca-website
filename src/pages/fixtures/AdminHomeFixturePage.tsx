@@ -63,7 +63,7 @@ const HEALTH: ControlRoomResponse = {
     overall: 'bad',
     needLook: 2,
     checks: [
-      check('database', 'core', 'Database', 'ok', 'Answered in 4 ms.'),
+      check('database', 'core', 'Database', 'ok', 'The database answered.'),
       check('jobs', 'core', 'Scheduled jobs', 'warn', '1 job needs a look: Monthly club check emails.', daysAgo(40, 6), ['Open Scheduled jobs and read the last run of each job named here.', 'A missed run clears when the job next runs.']),
       check('facebook', 'connection', 'Facebook', 'bad', 'Posts last read from Facebook 4 days ago. The site is showing the saved posts.', daysAgo(4, 6), ['Open the News page and see whether new Facebook posts show.', 'If they do not, the webmaster renews the saved sign-in in the host settings.']),
       check('instagram', 'connection', 'Instagram', 'unknown', 'Instagram posts are turned off in Site settings.'),
