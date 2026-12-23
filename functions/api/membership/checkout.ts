@@ -5,6 +5,7 @@ import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../..
 import { createCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
+import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 
 interface CheckoutBody {
   tier?: string
@@ -15,6 +16,26 @@ const TIER_LABELS: Record<MembershipTier, string> = {
   scholastic: 'LCA Scholastic Membership (1 year)',
   family: 'LCA Family Membership (1 year)',
   senior: 'LCA Senior Membership (1 year)',
+}
+
+/**
+ * One open membership checkout at a time: a page left open in another tab could otherwise be paid as well, charging
+ * twice and adding two years. A checkout that also pays for something else (a household order) is left alone. A page
+ * already paid or lapsed cannot be closed, and nothing changes for it. Never fails the new checkout.
+ */
+async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0], memberId: string, keepPaymentId: string): Promise<void> {
+  try {
+    const { results } = await context.env.DB.prepare(
+      `SELECT p.stripe_session_id AS id FROM payments p
+        WHERE p.member_id = ? AND p.type = 'membership' AND p.status = 'pending' AND p.id <> ? AND p.stripe_session_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = p.stripe_session_id AND o.id <> p.id)
+          AND NOT EXISTS (SELECT 1 FROM registration_orders r WHERE r.stripe_session_id = p.stripe_session_id)
+        ORDER BY p.created_at DESC, p.rowid DESC LIMIT 5`,
+    ).bind(memberId, keepPaymentId).all<{ id: string }>()
+    expireCheckoutsLater(context, (results ?? []).map((row) => row.id))
+  } catch {
+    console.warn('earlier membership checkouts could not be read, so none were closed')
+  }
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -66,6 +87,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
      VALUES (?, ?, ?, 'membership', ?, 'pending', ?)`
   ).bind(paymentId, authed.member.id, amount, tier, session.id).run()
   await markCheckoutStarted(context.env.DB, [paymentId])
+  await closeEarlierCheckouts(context, authed.member.id, paymentId)
 
   return jsonResponse({
     paymentId,
