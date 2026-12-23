@@ -47,6 +47,11 @@ const DATA = controlRoomResponseSchema.parse({
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    holders: [
+      { id: 'm1', name: 'Made Up Webmaster', role: 'Admin', canChange: true, secondStep: true },
+      { id: 'm2', name: 'Made Up Secretary', role: 'Admin', canChange: true, secondStep: false },
+      { id: 'm3', name: 'Made Up Watcher', role: 'Observer (looks only)', canChange: false, secondStep: null },
+    ],
     pauses: [
       { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out.', visitorWords: null, paused: true, changedAt: '2026-12-19 22:15:00' },
       { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started.', visitorWords: 'Online payment is paused for a short while.', paused: false, changedAt: null },
@@ -57,7 +62,7 @@ const DATA = controlRoomResponseSchema.parse({
 const CALM: ControlRoomResponse = {
   ...DATA,
   health: { ...DATA.health, overall: 'ok', needLook: 0, checks: DATA.health.checks.map((c) => (c.state === 'ok' || c.state === 'unknown' ? c : { ...c, state: 'ok', since: null, fix: [] })) },
-  controls: { pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
+  controls: { holders: null, pauses: DATA.controls.pauses.map((p) => ({ ...p, paused: false })) },
   wellness: { ...DATA.wellness, memberships: { ...DATA.wellness.memberships, lapsing30: 0 }, stuckPayments: { count: 0, oldestSince: null }, messages: { open: 0, waitingLong: 0, oldestSince: null }, stale: { clubs: 0, events: 0 } },
 }
 
@@ -184,6 +189,21 @@ describe('the Site health page', () => {
     await press(screen.getByRole('tab', { name: 'Controls' }))
     expect(screen.getByRole('link', { name: 'Site settings' }).getAttribute('href')).toBe('/admin/site-settings')
     expect(container.textContent).not.toContain('@')
+  })
+
+  it('Controls lists who holds admin with the second sign-in step in words, and leaves the card out when the list is not sent', async () => {
+    draw()
+    await press(screen.getByRole('tab', { name: 'Controls' }))
+    const card = screen.getByRole('region', { name: 'Who holds admin' })
+    expect(within(card).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Made Up WebmasterAdminSecond step: on',
+      'Made Up SecretaryAdminSecond step: not set up',
+      'Made Up WatcherObserver (looks only)Second step: not known',
+    ])
+    cleanup()
+    draw(CALM, false)
+    await press(screen.getByRole('tab', { name: 'Controls' }))
+    expect(screen.queryByRole('region', { name: 'Who holds admin' })).toBeNull()
   })
 })
 

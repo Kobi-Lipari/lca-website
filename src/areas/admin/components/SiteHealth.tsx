@@ -118,9 +118,11 @@ interface Props {
   secondStep?: boolean
   /** The data, given by a page that draws from fixed data; otherwise it is read. */
   data?: ControlRoomResponse
+  /** Who gets the morning Needs attention email, drawn for an LCA admin who may change it. */
+  recipients?: ReactNode
 }
 
-export function SiteHealth({ automations, canChange, siteSettings, secondStep = false, onJobsChanged, data: given }: Props) {
+export function SiteHealth({ automations, canChange, siteSettings, secondStep = false, onJobsChanged, data: given, recipients }: Props) {
   const [read, setRead] = useState<ControlRoomResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<HealthTab>('summary')
@@ -239,6 +241,28 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
             </ul>
           </section>
           <AutomationHealth data={automations} canMark={canChange} onChanged={onJobsChanged} />
+          {data.controls.holders && (
+            <section aria-labelledby="controls-holders-h" className={CARD}>
+              <h2 id="controls-holders-h" className="text-base font-bold text-ink">Who holds admin</h2>
+              <p className="text-sm text-ink-muted">A change to any control needs an admin signed in with the second sign-in step.</p>
+              <ul className="mt-1 divide-y divide-hairline">
+                {data.controls.holders.map((h) => (
+                  <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{h.name}</p>
+                      <p className="text-ink-muted">{h.role}</p>
+                    </div>
+                    <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs font-medium', h.secondStep === true ? 'bg-ok-100 text-ok-800' : h.secondStep === false && h.canChange ? 'bg-warn-100 text-warn-800' : 'bg-muted text-ink')}>
+                      {h.secondStep === true ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : h.secondStep === false && h.canChange ? <AlertTriangle className="size-3.5" aria-hidden="true" /> : <CircleHelp className="size-3.5" aria-hidden="true" />}
+                      Second step: {h.secondStep === true ? 'on' : h.secondStep === false ? 'not set up' : 'not known'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2"><Link to="/admin/members" className={LINK}>Change a role in Members</Link></p>
+            </section>
+          )}
+          {recipients && <div className="lg:col-span-2">{recipients}</div>}
         </TabsContent>
 
         <TabsContent value="wellness" className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">

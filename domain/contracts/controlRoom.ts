@@ -1,5 +1,6 @@
 // The contract of the control room's read (controlRoom): GET /api/admin/control-room, the health of the site's parts
-// and the wellness of the association as numbers. Read only. Nothing here names a person or carries an address.
+// and the wellness of the association as numbers. Read only. Nothing here carries an address, and the one part that
+// names people, who holds admin, is sent to an LCA admin alone.
 //
 // The response schema is strict, like the other contracts.
 import { z } from 'zod'
@@ -94,7 +95,21 @@ export const controlPauseSchema = z.strictObject({
   changedAt: storedTimestampSchema.nullable(),
 })
 
+/** One person whose role opens Admin. Sent to an LCA admin alone. */
+export const adminHolderSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  /** The role in words: "Admin", or a role that looks only. */
+  role: z.string().min(1),
+  /** Whether the role may change things, with the second sign-in step. */
+  canChange: z.boolean(),
+  /** Whether the second sign-in step is set up; null when the sign-in service could not say. */
+  secondStep: z.boolean().nullable(),
+})
+
 export const controlRoomControlsSchema = z.strictObject({
+  /** Who holds admin, for an LCA admin; null for a role that looks only. */
+  holders: z.array(adminHolderSchema).nullable(),
   /** The pauses this site has: the pause of email always, and the control room's own once they are on (sitePauses). */
   pauses: z.array(controlPauseSchema),
 })
@@ -114,6 +129,7 @@ export type HealthCheckShape = z.infer<typeof healthCheckSchema>
 export type HealthLimitShape = z.infer<typeof healthLimitSchema>
 export type ControlRoomHealth = z.infer<typeof controlRoomHealthSchema>
 export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
+export type AdminHolderShape = z.infer<typeof adminHolderSchema>
 export type ControlPauseShape = z.infer<typeof controlPauseSchema>
 export type ControlRoomControls = z.infer<typeof controlRoomControlsSchema>
 export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

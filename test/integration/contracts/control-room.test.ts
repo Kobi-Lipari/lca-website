@@ -14,6 +14,7 @@ import { contracts } from '../../../domain/contracts'
 import { HEALTH_CHECK_IDS, type HealthCheckId } from '../../../domain/contracts/controlRoom'
 import { onRequestGet as controlRoomGet } from '../../../functions/api/admin/control-room'
 import { clearSiteSettingsCache, settingKey } from '../../../functions/utils/siteSettingsRead'
+import { HOLDER_ROLE_WORDS, loadAdminHolders } from '../../../functions/utils/admin/adminHolders'
 import { loadHealth, loadWellness, NOT_READ, overallOf, stored } from '../../../functions/utils/admin/controlRoom'
 import { laggingDb } from '../clubTables'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from '../factories'
@@ -106,9 +107,43 @@ describe('GET /api/admin/control-room', () => {
     expect(body.health.checks.map((c) => c.id)).toEqual([...HEALTH_CHECK_IDS])
     expect(body.wellness.events.find((e) => e.id === tournament)).toMatchObject({ name: 'Made Up Open', entries: 1, paid: 1, capacity: 40 })
     expect(body.controls.pauses).toEqual([expect.objectContaining({ name: 'emailPaused', paused: false, visitorWords: null, changedAt: null })])
+    // Who holds admin is for the LCA admin: it names the admins and nobody else, and never an address.
+    expect(body.controls.holders!.map((h) => h.id)).toContain(admin)
+    expect(body.controls.holders!.every((h) => h.secondStep === null)).toBe(true)
     const text = JSON.stringify(body)
     expect(text).not.toContain('Personname')
     expect(text).not.toContain('@')
+  })
+})
+
+describe('who holds admin', () => {
+  it('is not sent to a role that looks only', async () => {
+    flags.on = true
+    await seedMember({ role: 'lca_admin', fullName: 'Madeup Adminname' })
+    const body = await expectContract(await invoke(controlRoomGet, { as: await seedMember({ role: 'lca_observer' }) }), contracts['admin/control-room'].GET.response)
+    expect(body.controls.holders).toBeNull()
+    expect(JSON.stringify(body)).not.toContain('Adminname')
+  })
+
+  it('lists admins first, then the roles that look only, each with the second sign-in step as the sign-in service says', async () => {
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE role IN ('lca_admin', 'lca_observer', 'lca_officer')`).run()
+    const withStep = await seedMember({ role: 'lca_admin', fullName: 'B Admin' })
+    const without = await seedMember({ role: 'lca_admin', fullName: 'A Admin' })
+    const watcher = await seedMember({ role: 'lca_observer', fullName: 'A Watcher' })
+    const officer = await seedMember({ role: 'lca_officer', fullName: 'B Officer' })
+    await seedMember({ role: 'tournament_director', fullName: 'Not Listed' })
+    const asked: string[] = []
+    const holders = await loadAdminHolders(env.DB, async (id) => {
+      asked.push(id)
+      return id === withStep ? true : id === without ? false : null
+    })
+    expect(holders).toEqual([
+      { id: without, name: 'A Admin', role: HOLDER_ROLE_WORDS.lca_admin, canChange: true, secondStep: false },
+      { id: withStep, name: 'B Admin', role: HOLDER_ROLE_WORDS.lca_admin, canChange: true, secondStep: true },
+      { id: watcher, name: 'A Watcher', role: HOLDER_ROLE_WORDS.lca_observer, canChange: false, secondStep: null },
+      { id: officer, name: 'B Officer', role: HOLDER_ROLE_WORDS.lca_officer, canChange: false, secondStep: null },
+    ])
+    expect(asked.sort()).toEqual([officer, watcher, withStep, without].sort())
   })
 })
 

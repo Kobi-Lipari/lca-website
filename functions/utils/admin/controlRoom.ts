@@ -9,7 +9,7 @@
 //
 // The scheduled jobs come from ./health.ts and the stuck checkouts follow the rule of the Card payments to check page;
 // neither is worked out a second time here.
-import type { ControlRoomControls, ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
+import type { AdminHolderShape, ControlRoomControls, ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
 import { RECONCILE_WINDOW_DAYS } from '../payments/reconcileTournament'
 import { settingOn } from '../siteSettings'
 import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
@@ -387,11 +387,15 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
   return { memberships, events, stuckPayments, messages, stale }
 }
 
-/** The pauses as they stand: the pause of email, and the control room's own once they are on this site. Names no person. */
-export async function loadControls(db: D1Database): Promise<ControlRoomControls> {
+/**
+ * The pauses as they stand: the pause of email, and the control room's own once they are on this site. `holders` is
+ * who holds admin, read by the caller for an LCA admin (./adminHolders.ts); without it the answer names no person.
+ */
+export async function loadControls(db: D1Database, holders: AdminHolderShape[] | null = null): Promise<ControlRoomControls> {
   const settings = await readSiteSettings(db)
   const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
   return {
+    holders,
     pauses: names.map((name) => ({
       name,
       label: SETTING_WORDS[name].label,
