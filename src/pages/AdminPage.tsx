@@ -427,7 +427,8 @@ function SiteSettingsLink() {
 function ErrorNote({ error }: { error: string | null }) {
   if (!error) return null
   return (
-    <p className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+    // An alert, so a change that did not save is heard, and not only seen above the table by someone looking there.
+    <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
   )
 }
 
