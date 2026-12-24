@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Help for the Board page's photos and bios while boardBios is on: which
+// Help for the Board page's photos and bios : which
 // entries still need a photo or a bio (src/areas/governance/boardEntries.ts),
 // the reminder on My Profile (BoardEntryPrompt) and the list in Admin, Board
 // seats (BoardPageChecklist). An open seat needs nothing; a shared seat names
@@ -14,17 +14,6 @@ import type { ApiBoardSeat } from '@/lib/api'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 const viewOnly = vi.hoisted(() => ({ on: false }))
 vi.mock('@/hooks/useViewOnly', () => ({ useViewOnly: () => viewOnly.on }))
-const flags = vi.hoisted(() => ({ boardPhotosSelf: false }))
-vi.mock('@/lib/features', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/features')>()
-  return {
-    ...real,
-    FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'boardPhotosSelf' ? flags.boardPhotosSelf : Reflect.get(target, key)),
-    }),
-  }
-})
-
 const seat = (id: string, role: string, holders: Array<[string, string, string | null, string | null]>, extra: Partial<ApiBoardSeat> = {}): ApiBoardSeat => ({
   id, slug: id, role, category: 'officer', sort_order: 0, is_shared: holders.length > 1 ? 1 : 0,
   holder_name: holders.length ? holders.map((h) => h[1]).join(' & ') : 'TBD', holder_count: holders.length, photo_url: null,
@@ -51,7 +40,6 @@ const UNLINKED = seat('rep-south', 'South Region Representative', [], { holder_n
 beforeEach(() => {
   SEATS = [FULL, NO_PHOTO, SHARED, OPEN, UNLINKED]
   fail = false
-  flags.boardPhotosSelf = false
   viewOnly.on = false
   window.localStorage.clear()
 })
@@ -84,15 +72,14 @@ describe('boardEntryGaps', () => {
 })
 
 describe('the reminder on My Profile', () => {
-  it('tells a holder with no photo and no bio, and points to an LCA admin while boardPhotosSelf is off', async () => {
+  it('tells a holder with no photo and no bio, and points to the boxes below', async () => {
     await draw(<BoardEntryPrompt memberId="m4" />)
     const box = await screen.findByRole('region', { name: 'Your entry on the Board page' })
     expect(box.textContent).toContain('Your entry as US Chess Delegate has no photo and no short bio yet.')
-    expect(within(box).getByRole('link', { name: 'Send them to an LCA admin' }).getAttribute('href')).toBe('/contact')
+    expect(within(box).getByRole('link', { name: 'Add them below' }).getAttribute('href')).toBe('#board-photo-heading')
   })
 
-  it('points to the boxes below while boardPhotosSelf is on', async () => {
-    flags.boardPhotosSelf = true
+  it('says a photo alone is missing when the bio is there', async () => {
     await draw(<BoardEntryPrompt memberId="m2" />)
     const box = await screen.findByRole('region', { name: 'Your entry on the Board page' })
     expect(box.textContent).toContain('has no photo yet.')

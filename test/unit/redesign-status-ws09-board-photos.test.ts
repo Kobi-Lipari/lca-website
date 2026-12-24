@@ -99,18 +99,18 @@ const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includ
 const NEW_TESTS: Record<string, number> = {
   'test/integration/contracts/board-my-photo.test.ts': 18,
   'test/unit/board-photo-card.test.tsx': 11,
-  'test/unit/board-photos-switch.test.ts': 4,
 }
-/** A new test's cases today, where later work has added to it: moved by the Board page bios (boardBios), four cases for the bio box beside the photo card. */
+/** A test's cases today, where later work has moved them: the Board page bios added four for the bio box beside the photo card, and the two Board page switches leaving took their off cases out. */
 const GROWN: Record<string, number> = {
-  'test/unit/board-photo-card.test.tsx': 15,
+  'test/integration/contracts/board-my-photo.test.ts': 16,
+  'test/unit/board-photo-card.test.tsx': 13,
 }
 /** The tests this change changes in place, with their written cases, which it neither adds to nor takes from. */
 const CHANGED_TESTS: Record<string, number> = {
   'test/integration/officer-photos.test.ts': 2,
   'test/unit/features.test.ts': 2,
 }
-const NEW_PRODUCT = ['domain/contracts/board.ts', 'functions/utils/admin/officerPhoto.ts', 'functions/utils/boardPhotos.ts', 'src/areas/governance/components/BoardPhotoCard.tsx']
+const NEW_PRODUCT = ['domain/contracts/board.ts', 'functions/utils/admin/officerPhoto.ts', 'src/areas/governance/components/BoardPhotoCard.tsx']
 const CHANGED_PRODUCT = [
   'domain/contracts/index.ts', 'domain/contracts/registry.ts', 'functions/api/admin/officer-photo.ts', 'functions/api/board/my-seats.ts', 'functions/api/officer-photos/[key].ts',
   'functions/utils/admin/audit.ts', 'src/areas/admin/components/AuditLogPanel.tsx', 'src/areas/governance/api.ts', 'src/lib/features.ts', 'src/pages/DashboardPage.tsx',
@@ -166,15 +166,12 @@ describe('REDESIGN_STATUS.md, the Board page photos: the block', () => {
 })
 
 describe('REDESIGN_STATUS.md, the Board page photos: the parts against the files', () => {
-  it('says what the switch off does, against the constant, the switch and the serve, with both now on', () => {
+  it('says what the switch off did, and holds the serve header it names', () => {
     const ships = bullet(block, '- **What ships with the switch off.**')
     for (const piece of ['One header and nothing else', '`BOARD_PHOTOS_SELF_ON`', '`boardPhotosSelf`', 'is false', '404', '`X-Content-Type-Options: nosniff`', '`functions/api/officer-photos/[key].ts`']) {
       expect(ships, piece).toContain(piece)
     }
-    expect(read('functions/utils/boardPhotos.ts')).toContain('export const BOARD_PHOTOS_SELF_ON = true')
-    expect(read('src/lib/features.ts')).toMatch(/boardPhotosSelf: true,/)
     expect(read('functions/api/officer-photos/[key].ts')).toContain("'X-Content-Type-Options': 'nosniff'")
-    expect(read('functions/api/board/my-seats.ts')).toContain("if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)")
   })
 
   it('gives the endpoint, the box, the Board page and the admins as the code holds them', () => {
@@ -191,7 +188,7 @@ describe('REDESIGN_STATUS.md, the Board page photos: the parts against the files
     for (const piece of ['"Your photo on the Board page"', '`DashboardPage`', '`BoardPhotoCard`', 'Upload', '"Yes, remove it"', '"Keep it"', '"See the Board page"']) expect(box, piece).toContain(piece)
     const card = read('src/areas/governance/components/BoardPhotoCard.tsx')
     for (const words of ['Your photo on the Board page', 'Yes, remove it', 'Keep it', 'See the Board page', 'Choose a photo']) expect(card, words).toContain(words)
-    expect(read('src/pages/DashboardPage.tsx')).toContain('FEATURES.boardPhotosSelf && seats.length > 0 && member')
+    expect(read('src/pages/DashboardPage.tsx')).toContain('seats.length > 0 && member && (\n    <BoardPhotoCard')
     expect(sub(on, '  - LCA admins.')).toContain('`?member=<id>`')
   })
 
@@ -267,10 +264,10 @@ describe('REDESIGN_STATUS.md, the Board page photos: the files and the pins', ()
     const count = read('test/unit/redesign-status-ws02-step2.test.ts')
     // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk, then to 54 by club photos, then to 55 by Add past members (decision 103), then to 56 by familyView, a parent switching to a child's page (decision 104).
     expect(count).toContain("it('holds 97 switches, and the eighteen") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by Group email's stop (groupEmailStop), then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
-    expect(count).toContain('expect(declared).toHaveLength(133)') // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
-    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(133)') // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
+    expect(count).toContain('expect(declared).toHaveLength(131)') // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
+    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(131)') // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
     expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 97 switches')") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by Group email's stop (groupEmailStop), then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings
-    expect(Object.keys(FEATURES)).toHaveLength(133) // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
+    expect(Object.keys(FEATURES)).toHaveLength(131) // moved by jobRuns, scheduledChanges and wellnessView, after moved by newsLeadCard, after moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note, then by My LCA's tabs, then by the Requests tab (mailRequestsTab), then by the Champions tab (aboutChampions), then by the guided join path (joinPath), then by the navy header and footer family (navyFamily), then by the parent guide (parentGuide), then by Site settings' siteSettings, then by the mail archive (mailArchive)
   })
 })
 
@@ -302,9 +299,6 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
       'The admin upload checks the declared type only (WS09 board photos).',
     ])
     expect(bullet(block, '- **Follow-ups.**')).toContain('Three, in the lists below')
-    // The switch is on since its switch-on change, which added it to the spec's SHIPPED_ON, its one line there.
-    expect(read('test/a11y/builds.spec.ts').match(/boardPhotosSelf/g)).toEqual(['boardPhotosSelf'])
-    expect(read('test/a11y/builds.spec.ts')).toMatch(/^const SHIPPED_ON = \[[^\]]*'boardPhotosSelf'[^\]]*\]$/m)
     // The Observers' two follow-ups, the people rework's four and the aside's two stay last, as their own record tests hold them.
     const all = entries(followUps)
     expect(all.at(-6)?.startsWith('- **A child\'s removal can still fail')).toBe(true)

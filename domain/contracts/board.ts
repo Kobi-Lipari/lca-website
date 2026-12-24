@@ -1,7 +1,6 @@
 // domain/contracts/board.ts
 // The contracts of a seat holder's own picture for the Board page (decision
-// 19): POST and DELETE on /api/board/my-seats, answered only while
-// BOARD_PHOTOS_SELF_ON is set in functions/utils/boardPhotos.ts. POST's body
+// 19): POST and DELETE on /api/board/my-seats. POST's body
 // is the picture itself, a JPEG the browser has cut square, not JSON, so it
 // has no request schema; each answer is the one an LCA admin's upload gives.
 //

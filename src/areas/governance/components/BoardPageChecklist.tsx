@@ -1,6 +1,6 @@
 // src/areas/governance/components/BoardPageChecklist.tsx
 //
-// Admin, Board seats, while boardBios is on: which entries on the Board page
+// Admin, Board seats: which entries on the Board page
 // still have no photo or no short bio, each with a link to that seat's card
 // on the Board page, where an LCA admin adds both. Read from the Board page's
 // own seat list, so it names exactly the people the page shows; an open seat

@@ -397,11 +397,6 @@ const DECLARED = {
   // functions/utils/clubs/photoSwitch.ts, which
   // test/unit/club-photos-switch.test.ts holds equal to it, and only while
   // clubKeepers is on.
-  // boardPhotosSelf, last, stands apart from that order: it is turned on with
-  // its own constant in functions/utils/boardPhotos.ts, which
-  // test/unit/board-photos-switch.test.ts holds equal to it. boardBios, after
-  // it, is turned on with BOARD_BIOS_ON in functions/utils/boardBios.ts, which
-  // test/unit/board-bios-switch.test.ts holds equal to it.
 
   /** The one club editor, Your club's page, My region and the monthly check, for the people who keep club listings. On, together with CLUB_KEEPERS_ON. */
   clubKeepers: true,
@@ -411,12 +406,6 @@ const DECLARED = {
 
   /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. On, turned on with CLUB_PHOTOS_ON, in the same change. */
   clubPhotos: true,
-
-  /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). On, turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
-  boardPhotosSelf: true,
-
-  /** The Board page's photos and short bios: the first officer in a seat featured with a large photo and their bio, the other officers as square photos and the representatives in rows, each role first in bold capitals; an LCA admin's box for each bio, and with boardPhotosSelf on a seat holder's own on My Profile. On since the owner's yes on Friday, December 4, 2026; turned on with BOARD_BIOS_ON, in the same change. */
-  boardBios: true,
 
   // Redesign, mail. mailLists is on since the switch-on change, mailPage
   // since the page's own switch-on change, and mailPageSend since the Send's

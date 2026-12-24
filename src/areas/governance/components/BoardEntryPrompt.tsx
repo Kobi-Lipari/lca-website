@@ -1,19 +1,15 @@
 // src/areas/governance/components/BoardEntryPrompt.tsx
 //
-// A short reminder on My Profile, while boardBios is on, for someone the
-// Board page lists who has no photo or no bio there yet. With
-// boardPhotosSelf on it points to their own boxes below; with it off, to an
-// LCA admin through the contact form. "Not now" hides it in this browser
+// A short reminder on My Profile for someone the Board page lists who has no
+// photo or no bio there yet. It points to their own boxes below. "Not now" hides it in this browser
 // (localStorage, every read and write wrapped, so a browser that blocks
 // storage simply shows it again next time). It draws nothing for anyone
 // else, or when the seat list cannot be read.
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Info } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { getBoardSeats } from '@/lib/api'
-import { FEATURES } from '@/lib/features'
 import { boardEntryGaps, boardPromptKey, type BoardEntryGap } from '../boardEntries'
 
 
@@ -80,15 +76,9 @@ export function BoardEntryPrompt({ memberId, version = 0, headingLevel = 2 }: { 
             {' '}Members see the Board page to know who to ask, so a photo and a few lines about you help them.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {FEATURES.boardPhotosSelf ? (
-              <Button asChild className="min-h-11 px-4">
-                <a href="#board-photo-heading">Add them below</a>
-              </Button>
-            ) : (
-              <Button asChild className="min-h-11 px-4">
-                <Link to="/contact">Send them to an LCA admin</Link>
-              </Button>
-            )}
+            <Button asChild className="min-h-11 px-4">
+              <a href="#board-photo-heading">Add them below</a>
+            </Button>
             <Button type="button" variant="outline" className="min-h-11 px-4" onClick={notNow}>Not now</Button>
           </div>
         </div>

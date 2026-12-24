@@ -2,7 +2,7 @@
 //
 // A seat holder's own photo for the Board page (decision 19): POST and DELETE
 // on /api/board/my-seats, to their contracts in domain/contracts/board.ts.
-// With BOARD_PHOTOS_SELF_ON set, a member with a current term on an active
+// A member with a current term on an active
 // seat the Board page lists puts up a photo, which the Board page's seat list
 // then shows at its new address; the type and size checks answer as an LCA
 // admin's upload answers, and the member's own also read the first bytes as a
@@ -11,31 +11,19 @@
 // audit log in the member's name. A member with no such seat, whatever their
 // role, an ended term, an unlisted or retired seat, and a signed-out caller
 // may not put one up. Any signed-in member may take their own down, seat or
-// no seat, and with no photo nothing is written. With it unset both methods
-// answer 404 and nothing is written. The constant is read
-// through a getter on the mocked switch module, set before every case. Every
+// no seat, and with no photo nothing is written.
+// Every
 // name here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
-import { onRequestDelete as mineDelete, onRequestGet as mineGet, onRequestPost as minePost, BOARD_PHOTO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
+import { onRequestDelete as mineDelete, onRequestPost as minePost, BOARD_PHOTO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
 import { onRequestDelete as adminDelete, onRequestPost as adminPost } from '../../../functions/api/admin/officer-photo'
 import { onRequestGet as seatsGet } from '../../../functions/api/board/seats'
 import { onRequestGet as photoGet } from '../../../functions/api/officer-photos/[key]'
 import { seedAdmin, seedMember, seedSeat } from '../factories'
 import { accessToken, expectContract, invoke, resetHarness } from '../harness'
 import type { Env } from '../../../functions/types'
-
-const flags = vi.hoisted(() => ({ on: true }))
-vi.mock('../../../functions/utils/boardPhotos', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../functions/utils/boardPhotos')>()
-  return {
-    ...real,
-    get BOARD_PHOTOS_SELF_ON() {
-      return flags.on
-    },
-  }
-})
 
 const PATH = '/api/board/my-seats'
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9])
@@ -95,7 +83,6 @@ async function holder(role = 'member') {
 
 beforeEach(() => {
   resetHarness()
-  flags.on = true
 })
 
 describe('POST /api/board/my-seats, a seat holder\'s own photo, to its contract', () => {
@@ -353,28 +340,3 @@ describe('who may put up a photo: role safety', () => {
   })
 })
 
-describe('with BOARD_PHOTOS_SELF_ON unset', () => {
-  it('answers both methods 404, for a seat holder too, and writes nothing', async () => {
-    flags.on = false
-    const { member, seat } = await holder()
-
-    for (const res of [await put(member), await takeDown(member), await put(undefined)]) {
-      expect(res.status).toBe(404)
-      expect(await res.json()).toEqual({ error: 'Not found' })
-    }
-    expect(await storedPhoto(member)).toBeNull()
-    expect(await inBucket(member)).toBe(false)
-    expect(await shownOn(seat, member)).toBeNull()
-    expect(await auditRows(member)).toEqual([])
-  })
-
-  it('leaves the GET as it was: the seats the member holds and their clubs', async () => {
-    flags.on = false
-    const { member, seat } = await holder()
-    const res = await invoke(mineGet, { as: member, path: PATH })
-    expect(res.status).toBe(200)
-    const body = await res.json<{ seats: Array<{ id: string }>; managedClubs: unknown[] }>()
-    expect(Object.keys(body)).toEqual(['seats', 'managedClubs'])
-    expect(body.seats.map((s) => s.id)).toEqual([seat])
-  })
-})
