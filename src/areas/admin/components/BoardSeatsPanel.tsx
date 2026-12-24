@@ -23,6 +23,7 @@ import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
+import { removeHolderQuestion, vacateSeatQuestion } from '@/areas/admin/seatWords'
 
 /** A term's start or end as the site writes a date, in Louisiana, read as the UTC that datetime('now') wrote. */
 function termDate(value: string | null): string {
@@ -85,8 +86,8 @@ function SeatRow({
   history: ApiSeatAssignment[]
   busy: boolean
   clubsByRegion: Map<string, number>
-  onAssign: (seatId: string, memberId: string) => void
-  onRemove: (seatId: string, memberId: string) => void
+  onAssign: (seatId: string, memberId: string, memberName: string) => void
+  onRemove: (seatId: string, memberId: string, memberName: string) => void
   onVacate: (seatId: string) => void
   onSetRegions: (seatId: string, regions: string[]) => void
   onReactivate: (seatId: string) => void
@@ -141,7 +142,8 @@ function SeatRow({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => onRemove(seat.id, h.member_id)}
+                    // One press ended a term at once. It asks first now: the holder loses what the seat opens.
+                    onClick={() => { if (window.confirm(removeHolderQuestion(h.member_name, seat.role))) onRemove(seat.id, h.member_id, h.member_name) }}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
                     aria-label={`Remove ${h.member_name} from ${seat.role}`}
                   >
@@ -195,7 +197,7 @@ function SeatRow({
             <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> {addLabel}
           </Button>
           {holders.length > 1 && (
-            <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} aria-label={`Vacate all of ${seat.role}`} onClick={() => onVacate(seat.id)}>
+            <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} aria-label={`Vacate all of ${seat.role}`} onClick={() => { if (window.confirm(vacateSeatQuestion(seat.role, holders.length))) onVacate(seat.id) }}>
               Vacate all
             </Button>
           )}
@@ -235,7 +237,7 @@ function SeatRow({
                 type="button"
                 disabled={busy}
                 onClick={() => {
-                  onAssign(seat.id, m.id)
+                  onAssign(seat.id, m.id, m.full_name)
                   setPicking(false)
                   setQuery('')
                 }}
@@ -293,7 +295,7 @@ export function BoardSeatsPanel() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Said once a seat is back in use; the focus then goes to that seat's title.
+  // Said once a seat is back in use (the focus then goes to that seat's title), and after a holder is set or removed.
   const [status, setStatus] = useState('')
   const focusSeatId = useRef<string | null>(null)
 
@@ -390,24 +392,27 @@ export function BoardSeatsPanel() {
                 'Could not save those regions. Try again.',
               )
             }
-            onAssign={(seatId, memberId) =>
-              run(
+            onAssign={async (seatId, memberId, memberName) => {
+              const done = await run(
                 () => adminAssignBoardSeat(seatId, memberId),
                 'That change didn\u2019t save. Try again.',
               )
-            }
-            onRemove={(seatId, memberId) =>
-              run(
+              if (done) setStatus(`${memberName} now holds ${seat.role}.`)
+            }}
+            onRemove={async (seatId, memberId, memberName) => {
+              const done = await run(
                 () => adminRemoveBoardSeatHolder(seatId, memberId),
                 'Could not remove that holder.',
               )
-            }
-            onVacate={(seatId) =>
-              run(
+              if (done) setStatus(`${memberName} no longer holds ${seat.role}.`)
+            }}
+            onVacate={async (seatId) => {
+              const done = await run(
                 () => adminAssignBoardSeat(seatId, null),
                 'Could not vacate that seat.',
               )
-            }
+              if (done) setStatus(`Nobody holds ${seat.role} now.`)
+            }}
             onReactivate={async (seatId) => {
               // The list read after the press moves the focus to this seat's title.
               focusSeatId.current = seatId

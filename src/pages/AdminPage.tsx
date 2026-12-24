@@ -97,6 +97,7 @@ import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { removeHolderQuestion } from '@/areas/admin/seatWords'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -529,6 +530,10 @@ function MembersSection() {
   }
 
   async function handleSeatRemove(seatId: string, memberId: string) {
+    // The chip's small x ended a term at one press. It asks first now, as Board seats does.
+    const holder = seatHolders.find((h) => h.seat_id === seatId && h.member_id === memberId)
+    const seat = boardSeats.find((s) => s.id === seatId)
+    if (!window.confirm(removeHolderQuestion(holder?.member_name ?? 'this member', seat?.role ?? 'this seat'))) return
     setSavingId(memberId)
     try {
       await adminRemoveBoardSeatHolder(seatId, memberId)
