@@ -112,6 +112,77 @@ function NameCell({
   )
 }
 
+/** The first and last year an expiry typed in the members table may hold; the server keeps the same two (membership.ts). */
+const EXPIRY_YEARS = { first: 2000, last: 2100 }
+
+/** Whether a date box's value is a whole date in a year a membership can end in. */
+function plausibleExpiry(value: string): boolean {
+  const year = Number(value.slice(0, 4))
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && year >= EXPIRY_YEARS.first && year <= EXPIRY_YEARS.last
+}
+
+/**
+ * Inline expiry editor for the members table.
+ *
+ * A date box tells the page about every key: typing the year 2027 passes through the years 2, 20 and 202, each a whole
+ * date. Saving on each one wrote the year 0002 to the member and, because the box is held while a save runs, threw the
+ * typist out of it. So the box keeps what is typed and saves once, on leaving it or on Enter, as the name box does. A
+ * date picked from the calendar is saved the same way, when the box is left. An emptied box clears the expiry; a date
+ * in a year no membership ends in is put back as it was, and so is everything on Escape.
+ */
+function ExpiryCell({
+  value,
+  label,
+  disabled,
+  onSave,
+}: {
+  value: string
+  /** Who the box is for, as the row's other controls name them. */
+  label: string
+  disabled: boolean
+  onSave: (next: string) => void
+}) {
+  const [draft, setDraft] = useState(value)
+  const [lastSaved, setLastSaved] = useState(value)
+
+  // Follow the row when the stored date changes underneath us, as the name box does.
+  if (value !== lastSaved) {
+    setLastSaved(value)
+    setDraft(value)
+  }
+
+  const commit = () => {
+    if (draft === value) return
+    if (draft !== '' && !plausibleExpiry(draft)) {
+      setDraft(value)
+      return
+    }
+    onSave(draft)
+  }
+
+  return (
+    <Input
+      type="date"
+      className="h-8 w-[140px] text-xs"
+      value={draft}
+      min={`${EXPIRY_YEARS.first}-01-01`}
+      max={`${EXPIRY_YEARS.last}-12-31`}
+      disabled={disabled}
+      aria-label={`Expires for ${label}`}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          setDraft(value)
+        }
+      }}
+    />
+  )
+}
+
 /** Edit handlers: required when isAdmin, unused in the read-only lookup. */
 export interface MembersTableAdminProps {
   clubs: ApiClubListItem[]
@@ -323,13 +394,11 @@ export function MembersTable({ members, admin, page }: {
                   </td>
                   <td className="px-3 py-2.5">
                     {canEdit ? (
-                      <Input
-                        type="date"
-                        className="h-8 w-[140px] text-xs"
+                      <ExpiryCell
                         value={m.membership_expiry ?? ''}
-                        aria-label={`Expires for ${rowName(m)}`}
+                        label={rowName(m)}
                         disabled={admin!.savingId === m.id}
-                        onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
+                        onSave={(next) => admin!.onMembershipChange(m.id, 'expiry', next)}
                       />
                     ) : (
                       <span className="text-muted-foreground">{m.membership_expiry ? formatDate(m.membership_expiry, { year: true }) : 'No expiry'}</span>
