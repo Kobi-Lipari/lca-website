@@ -21,6 +21,7 @@ import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from 
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { tooManyTypedWords } from '../../../domain/mail/typedAddresses'
+import { tidyAddress } from '../../../domain/mail/pastedAddresses'
 import { newsletterPlainText, renderNewsletter } from '../../../domain/mail/newsletterLayout'
 import { holdsPicture } from '../../../domain/mail/letterPictures'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
@@ -511,11 +512,12 @@ export const MAX_EXTRA_EMAILS = 200
 
 /**
  * Addresses typed in by hand, as Group email takes them (POST /api/admin/campaigns) and the newsletter's Send since
- * decision 85: each trimmed and lowercased, empties dropped, once each. Answers them, or the words of the 400 for more
+ * decision 85: each tidied as a pasted address is (tidyAddress: trimmed, lowercased, the brackets and quotes around
+ * it and the comma after it taken off), empties dropped, once each. Answers them, or the words of the 400 for more
  * than `max` (Group email's MAX_EXTRA_EMAILS unless given) or for text that is no address, naming at most three.
  */
 export function typedAddresses(raw: readonly string[] | undefined, max: number = MAX_EXTRA_EMAILS): { extras: string[] } | { error: string } {
-  const extras = [...new Set((raw ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))]
+  const extras = [...new Set((raw ?? []).map(tidyAddress).filter(Boolean))]
   if (extras.length > max) return { error: tooManyTypedWords(max) }
   const invalid = extras.filter((e) => !EMAIL_ADDRESS.test(e))
   if (invalid.length > 0) return { error: `Not a valid email address: ${invalid.slice(0, 3).join(', ')}` }
