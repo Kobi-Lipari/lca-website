@@ -117,6 +117,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     .filter((r) => !skip.has(r.member_id))
     .map((r) => ({ id: r.member_id, rating: r.rating_at_entry ?? r.uscf_rating ?? null, name: r.full_name }))
 
+  // Nobody to put on a board: say so and change nothing. Without this an empty round was reported as paired,
+  // the event was marked under way, and the director was told the section was done.
+  if (players.length === 0) {
+    return errorResponse(
+      body.onlyCheckedIn
+        ? `No one in ${section} is checked in, so there is nobody to pair. Check players in, or untick "Only pair checked-in players".`
+        : `There is nobody to pair in ${section}.`,
+      400,
+    )
+  }
+
   const prior = await db.prepare(
     `SELECT white_member_id, black_member_id, result FROM tournament_games
       WHERE tournament_id = ? AND section = ? AND round < ?`,

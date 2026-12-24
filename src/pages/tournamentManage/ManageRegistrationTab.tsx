@@ -12,7 +12,7 @@ import { FeeNotice } from '@/areas/admin/components/FeeNotice'
 import { WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { gradeNote } from '@/areas/events/manageForm'
 import type { ApiManageRosterPlayer, ApiTournamentDetail } from '@/lib/api'
-import { DATE_RING, goldButtonClass } from './classes'
+import { CHOSEN, DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
 interface ManageRegistrationTabProps {
@@ -31,8 +31,10 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
     showMembershipSwitch, requiresMembership, setRequiresMembership, saving,
     handleSaveRegistrationSettings, roster, rosterSaving, handleRosterUpdate, isRated, sections,
     waitlist, offering, handleOfferSpot, handleAddWalkIn, walkIn, setWalkIn, handleWalkInLookup,
-    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving,
+    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole,
   } = m
+  // Only an LCA admin may mark an entry refunded, or change one that is (functions/api/registrations/[id].ts).
+  const canRefund = authRole === 'lca_admin'
   return (
     <ViewOnlyFieldset viewOnly={viewOnly}>
     <div className="space-y-8">
@@ -55,13 +57,15 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
             <div className="flex gap-2">
               <button type="button"
                 onClick={() => setIsVisible(true)}
+                aria-pressed={isVisible}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  isVisible ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}
+                  isVisible ? CHOSEN : 'border-border text-muted-foreground hover:border-ink/40')}
               >Visible to public</button>
               <button type="button"
                 onClick={() => setIsVisible(false)}
+                aria-pressed={!isVisible}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !isVisible ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}
+                  !isVisible ? CHOSEN : 'border-border text-muted-foreground hover:border-ink/40')}
               >Hidden (draft)</button>
             </div>
           </div>
@@ -166,8 +170,10 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
           </span>
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Withdrawing removes a player from future pairings. Played games stand. Refunds are
-          handled manually in the Stripe dashboard. Nothing is refunded automatically.
+          Withdrawing removes a player from future pairings. Played games stand.{' '}
+          {canRefund
+            ? 'Refunds are handled manually in the Stripe dashboard. Nothing is refunded automatically.'
+            : 'Nothing is refunded automatically: an LCA admin makes refunds and marks them here.'}
         </p>
         {roster.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">No players registered yet.</p>
@@ -197,8 +203,10 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                           type="button"
                           disabled={busy || withdrawn}
                           onClick={() => handleRosterUpdate(player, { checkedIn: !player.checked_in_at })}
+                          aria-pressed={!!player.checked_in_at}
+                          aria-label={`${player.checked_in_at ? 'Present' : 'Check in'}: ${player.full_name}`}
                           className={cn(
-                            'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                            'whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                             player.checked_in_at
                               ? 'border-ok-fill bg-ok-fill text-white'
                               : 'border-border text-muted-foreground hover:border-emerald-600/50',
@@ -255,10 +263,12 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                             'rounded-md border px-2 py-1 text-xs font-medium',
                             player.payment_status === 'paid'
                               ? 'bg-ok-100 text-ok'
-                              : 'bg-lca-gold/20 text-ink',
+                              : player.payment_status === 'refunded'
+                                ? 'bg-muted text-ink'
+                                : 'bg-lca-gold/20 text-ink',
                           )}
                           value={player.payment_status}
-                          disabled={busy || withdrawn}
+                          disabled={busy || withdrawn || (!canRefund && player.payment_status === 'refunded')}
                           onChange={(e) =>
                             handleRosterUpdate(player, {
                               paymentStatus: e.target.value as 'paid' | 'pending' | 'refunded',
@@ -267,11 +277,13 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                         >
                           <option value="pending">pending</option>
                           <option value="paid">paid</option>
-                          <option value="refunded">refunded</option>
+                          {/* The server takes a refund mark from an LCA admin only, so nobody else is offered it. */}
+                          <option value="refunded" disabled={!canRefund}>{canRefund ? 'refunded' : 'refunded (admin)'}</option>
                         </select>
                       </td>
                       <td className="px-3 py-2">
-                        <div className="flex flex-wrap gap-1">
+                        {/* One line, however narrow the screen: wrapped, four rounds made each row five times as tall on a phone. */}
+                        <div className="flex gap-1">
                           {Array.from({ length: roundsCount }, (_, i) => i + 1).map((round) => {
                             const isSel = (player.bye_rounds ?? []).includes(round)
                             return (
@@ -280,6 +292,8 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                                 type="button"
                                 disabled={busy || withdrawn}
                                 title={`Round ${round} bye`}
+                                aria-label={`Round ${round} bye for ${player.full_name}`}
+                                aria-pressed={isSel}
                                 onClick={() => {
                                   const current = player.bye_rounds ?? []
                                   const next = isSel
@@ -288,9 +302,9 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                                   handleRosterUpdate(player, { byeRounds: next })
                                 }}
                                 className={cn(
-                                  'size-6 rounded-full border text-[11px] font-medium transition-colors',
+                                  'size-6 shrink-0 rounded-full border text-[11px] font-medium transition-colors',
                                   isSel
-                                    ? 'border-brand-navy bg-brand-navy text-white'
+                                    ? CHOSEN
                                     : 'border-border text-muted-foreground hover:border-ink/40',
                                 )}
                               >
@@ -366,8 +380,8 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
         <p className="mt-1 text-sm text-muted-foreground">
           Registers a player without a site account. Collect payment at the door.
         </p>
-        <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="space-y-2 lg:col-span-1">
+        <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-2">
             <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
             <div className="flex gap-1.5">
               <Input id="wi-uscf" value={walkIn.uscfId}
@@ -405,22 +419,22 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               ))}
             </select>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 lg:col-span-2">
             <Label>Payment</Label>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setWalkInMarkPaid(true)}
+              <button type="button" onClick={() => setWalkInMarkPaid(true)} aria-pressed={walkInMarkPaid}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                  walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
                 Paid (cash/check)
               </button>
-              <button type="button" onClick={() => setWalkInMarkPaid(false)}
+              <button type="button" onClick={() => setWalkInMarkPaid(false)} aria-pressed={!walkInMarkPaid}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                  !walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
                 Pending
               </button>
             </div>
           </div>
-          <div className="sm:col-span-2 lg:col-span-5">
+          <div className="sm:col-span-2 lg:col-span-3">
             <Button type="submit" className={goldButtonClass} disabled={walkInSaving}>
               {walkInSaving ? 'Adding…' : 'Add walk-in'}
             </Button>
