@@ -93,6 +93,7 @@ function fillAccount() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'player.one@example.org' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample-password-1' } })
   fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'sample-password-1' } })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'I am 13 or older.' }))
 }
 
 describe('sign-up', () => {
@@ -131,6 +132,25 @@ function drawFinish() {
     </MemoryRouter>,
   )
 }
+
+describe('the age box on sign-up', () => {
+  it('has to be ticked before an account is made, and asks for no date of birth', async () => {
+    drawRegister()
+    fireEvent.change(nameBox('Your name', 'First name'), { target: { value: 'Player' } })
+    fireEvent.change(nameBox('Your name', 'Last name'), { target: { value: 'One' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'player.one@example.org' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample-password-1' } })
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'sample-password-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getAllByText('Tick the box to say you are 13 or older.').length).toBeGreaterThan(0)
+    expect(screen.getByText(/A parent or guardian creates their own account and adds the child/)).toBeTruthy()
+    expect(document.querySelector('input[type="date"]')).toBeNull()
+    expect(calls.signUp).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I am 13 or older.' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() => expect(calls.signUp).toHaveBeenCalledTimes(1))
+  })
+})
 
 describe('Finish your profile', () => {
   it('asks for First name and Last name, refuses either empty, and saves the two', async () => {

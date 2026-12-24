@@ -92,9 +92,9 @@ describe('the Scholastic page for parents', () => {
     expect(screen.getByText('Texas Youth Open')).toBeTruthy()
   })
 
-  it('says kids under 13 get no login, and shows no member price, sibling discount or lunch discount', () => {
+  it('says children under 13 have no account of their own, and shows no member price, sibling discount or lunch discount', () => {
     const { container } = draw()
-    expect(screen.getByText(/Kids under 13 get no login/)).toBeTruthy()
+    expect(screen.getByText(/Children under 13 do not have their own account/)).toBeTruthy()
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/member price|members save|member discount|sibling (discount|price)|lunch discount|free or reduced|reduced-price|\$10 off/i)
   })
@@ -129,7 +129,8 @@ describe('the Scholastic page for parents', () => {
 
   it('shows no personal email address, and the page file calls no fetch', () => {
     const { container } = draw()
-    expect(container.innerHTML).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/)
+    // The association's shared address, given for concerns, is the one address the page shows.
+    expect(container.innerHTML.replaceAll('info@louisianachess.org', '')).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/)
     const root = join(__dirname, '../..')
     for (const f of ['src/pages/ScholasticPage.tsx', 'src/areas/events/components/ScholasticParents.tsx']) {
       expect(readFileSync(join(root, f), 'utf8'), f).not.toMatch(/\bfetch\(/)

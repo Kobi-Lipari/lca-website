@@ -69,6 +69,9 @@ function MembershipSuccessContent() {
   const state = check?.paymentState ?? null
   const tier = check?.tier ?? null
   const copy = state ? paymentStateCopy(state, check?.startedAt) : null
+  // A parent's payment for a child's membership: the words name the child, and the way back is the child's page.
+  const child = check?.child ?? null
+  const childPage = child ? `/family/${encodeURIComponent(child.id)}` : null
 
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
@@ -92,7 +95,14 @@ function MembershipSuccessContent() {
         <>
           <CheckCircle2 className="mx-auto size-12 text-ok-600" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold text-ink">{copy.heading}</h1>
-          {tier === 'family' ? (
+          {child && childPage ? (
+            <>
+              <p className="mt-2 text-muted-foreground">{child.fullName}'s LCA Scholastic membership is now active.</p>
+              <Button asChild className={cn('mt-8', goldButtonClass)}>
+                <Link to={childPage}>Go to {child.fullName}'s page</Link>
+              </Button>
+            </>
+          ) : tier === 'family' ? (
             <>
               <p className="mt-2 text-muted-foreground">
                 Your LCA family membership is now active and covers you and up to {FAMILY_MEMBERSHIP_CHILDREN} children.
@@ -129,6 +139,7 @@ function MembershipSuccessContent() {
             : <CreditCard className="mx-auto size-12 text-muted-foreground" aria-hidden="true" />}
           <h1 className="mt-4 text-2xl font-bold text-ink">{copy.heading}</h1>
           <p className="mt-2 text-muted-foreground">{copy.body}</p>
+          {child && <p className="mt-2 text-muted-foreground">This payment is for {child.fullName}'s Scholastic membership.</p>}
           <div className="mt-8 flex flex-col items-center gap-3">
             {copy.canFinishPaying && check?.paymentUrl && (
               <Button asChild className={goldButtonClass}>
@@ -142,7 +153,9 @@ function MembershipSuccessContent() {
             )}
             <Button asChild variant={copy.canFinishPaying || copy.canCheckAgain ? 'outline' : 'default'}
               className={copy.canFinishPaying || copy.canCheckAgain ? undefined : goldButtonClass}>
-              <Link to="/membership">{state === 'none' || state === 'expired' ? 'Go to the membership page' : 'Back to membership'}</Link>
+              {childPage
+                ? <Link to={childPage}>Back to {child!.fullName}'s page</Link>
+                : <Link to="/membership">{state === 'none' || state === 'expired' ? 'Go to the membership page' : 'Back to membership'}</Link>}
             </Button>
             {copy.offerSupport && (
               <Link to="/support" className="text-sm font-medium text-ink underline">

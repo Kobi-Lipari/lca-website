@@ -18,7 +18,7 @@ export interface DayStep {
 export const SAMPLE_DAY: readonly DayStep[] = [
   { time: '7:45 AM', title: 'Check in', note: "Give your child's name at the front table. Running late? Tell the tournament director (the number is on the event page)." },
   { time: '8:45 AM', title: 'Welcome and rules talk', note: 'The director explains touch-move, raising a hand for help and where parents wait.' },
-  { time: '9:00 AM', title: 'Round 1', note: "Find your child on the pairings: board number and color. Walk them to the door." },
+  { time: '9:00 AM', title: 'Round 1', note: "Find your child on the pairings: board number and color. You may go in to help them settle." },
   { time: '~10:15 AM', title: 'Round 2', note: 'Starts when the last round 1 game ends.' },
   { time: '~11:30 AM', title: 'Round 3', note: 'Starts when the last round 2 game ends.' },
   { time: '12:30 PM', title: 'Lunch', note: 'Pack lunch, or check the event page for food nearby.' },
@@ -101,7 +101,7 @@ export const QUESTIONS: readonly { q: string; a: string }[] = [
   { q: 'My child has never played in a tournament. Is that OK?', a: 'Yes. Scholastic events are full of first-timers, and nobody is knocked out, so your child plays every round.' },
   { q: 'Does my child need a US Chess membership?', a: 'Only for events marked as US Chess rated. The event page says which.' },
   { q: 'Can I register two or three kids at once?', a: 'Yes. Add your children to your LCA account, then register everyone in one checkout, each in their own section.' },
-  { q: 'Can I watch the games?', a: 'Parents wait outside the playing room during rounds. It keeps play quiet and fair. Ask the director whether parents may look in at the start of a round.' },
+  { q: 'Can I watch the games?', a: 'Parents and coaches may come in at the start of a round to help players settle, and wait outside once games begin. It keeps play quiet and fair.' },
   { q: 'What if my child loses every game?', a: "It happens, and it's how everyone starts. Your child still plays every round. Ask about one good move on the drive home." },
   { q: 'We have to leave early. What do we do?', a: "Ask for a bye for the rounds you will miss when you register, or tell the director before you go, so no one waits at an empty board." },
   { q: 'When do results appear?', a: 'Standings go up on this site the same day. For rated events, the new rating appears at US Chess after the director reports the event.' },
