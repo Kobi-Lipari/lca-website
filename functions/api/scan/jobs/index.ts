@@ -15,7 +15,9 @@
 //
 // Each page claims one of the day's SCANS_PER_DAY, counted in scan_usage on
 // the Louisiana date; a sheet that would pass the limit is refused with 429
-// and nothing is read. Then the photos are written under scans/<jobId>/ in
+// and nothing is read. Each page also counts as one paid reading, which is
+// never handed back, up to READS_PER_MEMBER_PER_DAY and, for the site,
+// READS_PER_SITE_PER_DAY (429). Then the photos are written under scans/<jobId>/ in
 // the SCANS bucket, the job and its draft are written, so the draft is in My
 // games from this moment, and the answer is 202 { jobId, gameIds,
 // scansLeftToday }. The pages are read side by side in waitUntil
@@ -33,12 +35,13 @@ import { scanDay } from '../../../../domain/scanner/scanDay'
 import { MAX_PAGES, SCANS_PER_DAY, WORDS } from '../../../../domain/scanner/words'
 import { isResponse, requireActiveMember } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
+import { pictureTypeOf } from '../../../utils/imageBytes'
 import type { ImageMediaType } from '../../../utils/scan/extract'
 import { ownedProfiles } from '../../../utils/scan/games'
 import { readScanJob, type ScanPage } from '../../../utils/scan/jobs'
 import { ownerIn, pairingById } from '../../../utils/scan/match'
 import { scanKey } from '../../../utils/scan/photos'
-import { claimScans, releaseScans } from '../../../utils/scan/usage'
+import { claimReads, claimScans, releaseScans } from '../../../utils/scan/usage'
 import { MAX_SCAN_BYTES } from '../index'
 import { pauseRefusal } from '../../../utils/pauses'
 
@@ -81,11 +84,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const pages: ScanPage[] = []
   for (const file of files) {
     const type = (file.type ?? '').split(';')[0].trim().toLowerCase()
-    const mediaType = ACCEPTED_TYPES.find((t) => t === type)
-    if (!mediaType) return errorResponse(WORDS.notAPhoto, 415)
+    if (!ACCEPTED_TYPES.some((t) => t === type)) return errorResponse(WORDS.notAPhoto, 415)
     if (file.size === 0) return errorResponse(WORDS.emptyPhoto, 400)
     if (file.size > MAX_SCAN_BYTES) return errorResponse(WORDS.photoTooLarge, 413)
-    pages.push({ bytes: await file.arrayBuffer(), mediaType })
+    // Stored and read as what its bytes say it is, not what the form calls it.
+    const bytes = await file.arrayBuffer()
+    const mediaType = ACCEPTED_TYPES.find((t) => t === pictureTypeOf(bytes))
+    if (!mediaType) return errorResponse(WORDS.notAPhoto, 415)
+    pages.push({ bytes, mediaType })
   }
 
   const memberId = authed.member.id
@@ -109,6 +115,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       ? WORDS.dailyLimit
       : `You have ${left} ${left === 1 ? 'scan' : 'scans'} left today, and this sheet has ${pages.length} pages. The limit resets at midnight.`
     return jsonResponse({ error, scansLeftToday: left }, 429)
+  }
+
+  const refused = await claimReads(env.DB, memberId, day, pages.length)
+  if (refused !== null) {
+    await releaseScans(env.DB, memberId, day, pages.length)
+    return jsonResponse({ error: refused, scansLeftToday: Math.max(SCANS_PER_DAY - (used - pages.length), 0) }, 429)
   }
 
   const jobId = crypto.randomUUID()

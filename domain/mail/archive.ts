@@ -125,17 +125,20 @@ function decodeEntities(text: string): string {
  */
 export function htmlToText(html: string): string {
   const withoutHidden = dropHiddenParts(dropComments(html))
-  // No tag ends after the last ">", so only the text up to it is read for tags: every "<" there finds an end, and the
-  // reading takes one pass however the message is written.
+  // No tag ends after the last ">", so only the text up to it is read for tags: every "<" there finds an end. All tags
+  // are read in that one pass, each replaced by what it stands for, so no later reading meets a "<" whose end an earlier
+  // replacement took away, and the work grows with the length of the message however it is written.
   const end = withoutHidden.lastIndexOf('>') + 1
-  const plain = withoutHidden
-    .slice(0, end)
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote|table|ul|ol)\s*>/gi, '\n')
-    .replace(/<(p|div|li|tr|h[1-6]|blockquote)\b[^>]*>/gi, '\n')
-  // The breaks above may have taken the last ">", so the end is found again.
-  const rest = plain.lastIndexOf('>') + 1
-  return decodeEntities(plain.slice(0, rest).replace(/<[^>]*>/g, '') + plain.slice(rest) + withoutHidden.slice(end))
+  return decodeEntities(withoutHidden.slice(0, end).replace(/<[^>]*>/g, breakFor) + withoutHidden.slice(end))
+}
+
+/** What one tag stands for in the plain text: a line break for a break or the end or start of a block, else nothing. */
+function breakFor(tag: string): string {
+  return /^<br\s*\/?>$/i.test(tag)
+    || /^<\/(p|div|li|tr|h[1-6]|blockquote|table|ul|ol)\s*>$/i.test(tag)
+    || /^<(p|div|li|tr|h[1-6]|blockquote)\b/i.test(tag)
+    ? '\n'
+    : ''
 }
 
 /** The text with each HTML comment made a space; a comment that never ends is left as it is. One pass. */

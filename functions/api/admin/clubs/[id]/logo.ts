@@ -1,5 +1,6 @@
 // functions/api/admin/clubs/[id]/logo.ts
 import type { Env } from '../../../../types'
+import { pictureTypeOf } from '../../../../utils/imageBytes'
 import { isResponse, requireClubRep } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
@@ -20,13 +21,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = await context.request.arrayBuffer()
   if (body.byteLength === 0) return errorResponse('Empty upload', 400)
   if (body.byteLength > MAX_BYTES) return errorResponse('Image too large', 413)
+  const type = pictureTypeOf(body)
+  if (!type) return errorResponse('Expected an image upload', 400)
 
   // Deterministic key — re-uploading a club's logo overwrites the previous
   // file in R2 instead of accumulating orphaned objects over time.
   const key = `clubs/${clubId}/logo.jpg`
 
   await context.env.CLUB_LOGOS.put(key, body, {
-    httpMetadata: { contentType: 'image/jpeg' },
+    httpMetadata: { contentType: type },
   })
 
   // Cache-busting query param so browsers/CDN don't keep serving the old

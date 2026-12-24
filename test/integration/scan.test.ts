@@ -8,6 +8,10 @@ import {
   resetHarness,
 } from './harness'
 import { seedMember } from './factories'
+import { postScan, standInPhoto } from './scannerFixtures'
+import { scanDay } from '../../domain/scanner/scanDay'
+import { READS_PER_MEMBER_PER_DAY, READS_PER_SITE_PER_DAY, WORDS } from '../../domain/scanner/words'
+import { readsDay } from '../../functions/utils/scan/usage'
 
 import {
   DAILY_SCAN_LIMIT,
@@ -17,16 +21,15 @@ import {
 import { SCAN_MODEL } from '../../functions/utils/scan/extract'
 import type { RawScan } from '../../functions/utils/scan/rawScan'
 
-// Stand-in image bytes. The endpoint never decodes the image, it only
-// forwards it, so any bytes do; ASCII keeps the base64 check simple.
-const PHOTO = 'not-really-a-jpeg-but-close-enough'
+// A stand-in photo is the opening bytes of its type and then text: the
+// endpoint reads those bytes and decodes nothing.
 
 function scan(as: string | undefined, options: { body?: string; type?: string } = {}) {
   return invoke(scanPost, {
     method: 'POST',
     path: '/api/scan',
     as,
-    rawBody: options.body ?? PHOTO,
+    ...(options.body === undefined ? { bytes: standInPhoto((options.type ?? 'image/jpeg').split(';')[0]) } : { rawBody: options.body }),
     headers: { 'Content-Type': options.type ?? 'image/jpeg' },
   })
 }
@@ -52,6 +55,14 @@ describe('POST /api/scan: access and input', () => {
     const res = await scan(await seedMember(), { type: 'application/pdf' })
     expect(res.status).toBe(415)
     expect(anthropicRequests).toHaveLength(0)
+  })
+
+  it('refuses bytes that are not a picture, whatever the request calls them, before spending a scan', async () => {
+    const member = await seedMember()
+    const res = await scan(member, { body: '<html>not a photo</html>' })
+    expect(res.status).toBe(415)
+    expect(anthropicRequests).toHaveLength(0)
+    expect(await usageToday(member)).toBe(0)
   })
 
   it('refuses an empty upload', async () => {
@@ -83,7 +94,7 @@ describe('POST /api/scan: the model call', () => {
     expect(sent.apiKey).toBe('sk-ant-test-harness')
     expect(sent.model).toBe(SCAN_MODEL)
     expect(sent.mediaType).toBe('image/png')
-    expect(sent.imageBase64).toBe(btoa(PHOTO))
+    expect(sent.imageBase64).toBe(btoa(String.fromCharCode(...standInPhoto('image/png'))))
     // The rule the whole design leans on. If this ever disappears from the
     // prompt, the model starts correcting moves and the decoder's numbers
     // stop meaning anything.
@@ -204,5 +215,34 @@ describe('POST /api/scan: daily limit', () => {
 
     const res = await scan(await seedMember())
     expect(res.status).toBe(200)
+  })
+})
+
+describe('POST /api/scan: paid readings', () => {
+  const reads = (member: string, count: number) =>
+    env.DB.prepare('INSERT INTO scan_usage (member_id, day, count) VALUES (?, ?, ?)').bind(member, readsDay(scanDay()), count).run()
+
+  it('counts a failed reading though its scan is handed back, so it cannot be repeated without end', async () => {
+    const member = await seedMember()
+    await reads(member, READS_PER_MEMBER_PER_DAY - 1)
+    anthropicBehavior.status = 500
+    expect((await scan(member)).status).toBe(424)
+    expect(await usageToday(member)).toBe(0)
+    const again = await scan(member)
+    expect(again.status).toBe(429)
+    expect((await again.json<{ error: string }>()).error).toBe(WORDS.tooManyTries)
+    expect(anthropicRequests).toHaveLength(1)
+    expect(await usageToday(member)).toBe(0)
+  })
+
+  it('stops the whole site at its cap for the day, for this endpoint and the reading jobs alike', async () => {
+    await reads(await seedMember(), READS_PER_SITE_PER_DAY)
+    const member = await seedMember()
+    for (const res of [await scan(member), await postScan(member)]) {
+      expect(res.status).toBe(429)
+      expect((await res.json<{ error: string }>()).error).toBe(WORDS.siteLimit)
+    }
+    expect(anthropicRequests).toHaveLength(0)
+    expect(await usageToday(member)).toBe(0)
   })
 })

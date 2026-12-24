@@ -10,7 +10,10 @@
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
+import { pictureTypeOf } from '../../utils/imageBytes'
 import { extractRawScan, type ImageMediaType } from '../../utils/scan/extract'
+import { claimReads } from '../../utils/scan/usage'
+import { scanDay } from '../../../domain/scanner/scanDay'
 import { pauseRefusal } from '../../utils/pauses'
 
 export const DAILY_SCAN_LIMIT = 20
@@ -68,14 +71,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const contentType = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-  const mediaType = ACCEPTED_TYPES.find((type) => type === contentType)
-  if (!mediaType) {
+  if (!ACCEPTED_TYPES.some((type) => type === contentType)) {
     return errorResponse('Expected a JPEG, PNG or WebP photo of the scoresheet.', 415)
   }
 
   const image = await request.arrayBuffer()
   if (image.byteLength === 0) return errorResponse('Empty upload', 400)
   if (image.byteLength > MAX_SCAN_BYTES) return errorResponse('Photo too large', 413)
+  // The photo is sent on as what its bytes say it is, not what the request calls it.
+  const mediaType = ACCEPTED_TYPES.find((type) => type === pictureTypeOf(image))
+  if (!mediaType) return errorResponse('Expected a JPEG, PNG or WebP photo of the scoresheet.', 415)
 
   const memberId = authed.member.id
   const day = utcDay()
@@ -91,6 +96,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       },
       429,
     )
+  }
+
+  // The paid readings count, never handed back, shared with POST /api/scan/jobs and so on the Louisiana day.
+  const refused = await claimReads(env.DB, memberId, scanDay(), 1)
+  if (refused !== null) {
+    await releaseScan(env.DB, memberId, day)
+    return jsonResponse({ error: refused, scansLeftToday: Math.max(DAILY_SCAN_LIMIT - used + 1, 0) }, 429)
   }
 
   const result = await extractRawScan(env.ANTHROPIC_API_KEY, image, mediaType)

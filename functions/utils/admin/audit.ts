@@ -244,6 +244,26 @@ export interface AuditEntry {
 /** A new row's id, as recordAdminAction makes one, for a row written inside another statement's batch; in ./auditId.ts, which imports nothing. */
 export { auditId }
 
+/** Writes the line and throws when it cannot, for an action that must not happen unrecorded. */
+export async function writeAdminAction(db: D1Database, actor: MemberRow, entry: AuditEntry): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO admin_audit_log
+         (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      auditId(),
+      actor.id,
+      actor.email,
+      entry.action,
+      entry.targetMemberId ?? null,
+      entry.targetLabel ?? null,
+      entry.detail ? JSON.stringify(entry.detail) : null,
+    )
+    .run()
+}
+
 /**
  * Writes one row to the admin audit log.
  *
@@ -259,22 +279,7 @@ export async function recordAdminAction(
   entry: AuditEntry,
 ): Promise<void> {
   try {
-    await db
-      .prepare(
-        `INSERT INTO admin_audit_log
-           (id, actor_id, actor_email, action, target_member_id, target_label, detail)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        auditId(),
-        actor.id,
-        actor.email,
-        entry.action,
-        entry.targetMemberId ?? null,
-        entry.targetLabel ?? null,
-        entry.detail ? JSON.stringify(entry.detail) : null,
-      )
-      .run()
+    await writeAdminAction(db, actor, entry)
   } catch (err) {
     console.warn(
       `admin audit write failed (${entry.action}):`,

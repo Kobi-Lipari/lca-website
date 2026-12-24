@@ -132,6 +132,7 @@ describe('POST /api/scan/jobs: the form', () => {
     const member = await seedMember()
     expect((await postScan(member, [{ type: 'application/pdf' }])).status).toBe(415)
     expect((await postScan(member, [{ bytes: '' }])).status).toBe(400)
+    expect((await postScan(member, [{ bytes: '<html>not a photo</html>' }])).status).toBe(415)
     expect((await postScan(member, [{ bytes: 'x'.repeat(3.5 * 1024 * 1024 + 1) }])).status).toBe(413)
     expect(await usageToday(member)).toBe(0)
     expect(anthropicRequests).toHaveLength(0)
@@ -352,5 +353,22 @@ describe('matching the sheet to the pairings', () => {
     const { gameIds } = await (await postScan(parent)).json<{ gameIds: string[] }>()
     await flushWaitUntil()
     expect(await gameRow(gameIds[0])).toMatchObject({ suggested_game_id: null, suggested_member_id: child })
+  })
+})
+
+describe('paid readings are not handed back', () => {
+  it('refuses another reading once the day\'s paid readings are used up, though every failed one was handed back', async () => {
+    const member = await seedMember()
+    const { scanDay } = await import('../../domain/scanner/scanDay')
+    await env.DB.prepare('INSERT INTO scan_usage (member_id, day, count) VALUES (?, ?, 39)').bind(member, `${scanDay()}#reads`).run()
+    anthropicBehavior.status = 500
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await postScan(member)).status).toBe(202)
+    await flushWaitUntil()
+    expect(await usageToday(member)).toBe(0)
+    const refused = await postScan(member)
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toEqual({ error: 'You have tried too many scans today. Please try again tomorrow.', scansLeftToday: 20 })
+    expect(anthropicRequests).toHaveLength(1)
   })
 })

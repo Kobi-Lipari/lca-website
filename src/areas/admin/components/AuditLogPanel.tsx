@@ -284,14 +284,14 @@ export function AuditLogPanel() {
   // clicking "stop impersonating". Worth surfacing, but as "unknown", not as
   // "still active": nothing here can actually know that.
   const unclosedImpersonations = useMemo(() => {
-    const ended = new Set(
-      entries
-        .filter((e) => e.action === 'impersonation_end')
-        .map((e) => e.target_member_id),
-    )
-    return entries.filter(
-      (e) => e.action === 'impersonation_start' && !ended.has(e.target_member_id),
-    ).length
+    const open = new Map<string, number>() // starts with no end yet, admin by admin and member by member
+    for (const e of [...entries].reverse()) { // oldest first, so an end closes a start that came before it
+      if (e.action !== 'impersonation_start' && e.action !== 'impersonation_end') continue
+      const key = `${e.actor_id ?? e.actor_email} ${e.target_member_id}`
+      const count = (open.get(key) ?? 0) + (e.action === 'impersonation_start' ? 1 : -1)
+      open.set(key, Math.max(count, 0))
+    }
+    return [...open.values()].reduce((sum, n) => sum + n, 0)
   }, [entries])
 
   return (

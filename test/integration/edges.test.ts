@@ -401,11 +401,11 @@ describe('a profile edit survives the next sign-in', () => {
     authBehavior.extraMetadata = { uscf_id: '12345677' }
     const id = await seedMember({ uscfId: '12345677' })
 
-    expect((await invoke(mePatch, { method: 'PATCH', as: id, body: { uscfId: '87654321' } })).status).toBe(200)
-    expect((await rowOf(id))?.uscf_id).toBe('87654321')
+    expect((await invoke(mePatch, { method: 'PATCH', as: id, body: { uscfId: '87654329' } })).status).toBe(200)
+    expect((await rowOf(id))?.uscf_id).toBe('87654329')
 
     expect((await invoke(mePost, { method: 'POST', as: id })).status).toBe(201)
-    expect((await rowOf(id))?.uscf_id).toBe('87654321')
+    expect((await rowOf(id))?.uscf_id).toBe('87654329')
   })
 
   it('keeps a cleared USCF ID cleared', async () => {

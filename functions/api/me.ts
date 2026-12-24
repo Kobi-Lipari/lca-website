@@ -5,6 +5,7 @@ import {
   readName,
   SignupsPausedError,
   updateMemberProfile,
+  uscfIdTaken,
   upsertMemberFromAuth,
 } from '../utils/admin/members'
 import { signupsPausedResponse } from '../utils/pauses'
@@ -161,11 +162,18 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
   }
 
+  // An ID another account holds is refused, in plain words, before anything is written. Saving the ID already on
+  // the account again is left alone.
+  const uscfId = body.uscfId === '' ? null : body.uscfId?.trim() ?? body.uscfId
+  if (uscfId && uscfId !== ((before ?? made)?.uscf_id ?? null) && await uscfIdTaken(context.env.DB, uscfId, authResult.id)) {
+    return errorResponse('That US Chess ID already belongs to another LCA account. Contact us if it should be moved to yours.', 409)
+  }
+
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {
     name,
     // An empty string means "remove it", same as null — the form sends one
     // or the other depending on whether the field was cleared or never set.
-    uscfId: body.uscfId === '' ? null : body.uscfId?.trim() ?? body.uscfId,
+    uscfId,
   })
 
   if (!updated) {
