@@ -209,6 +209,14 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
   const [status, setStatus] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // Coming back with the browser's Back button can restore the page from memory with the buttons still waiting.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) { setBusy(null); setStatus(null) }
+    }
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
   const comingHeading = useRef<HTMLHeadingElement>(null)
   const alert = useRef<HTMLParagraphElement>(null)
   // A Pay now or a Withdraw that failed leaves its button; the focus goes to the words that say why.
@@ -226,7 +234,8 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
     } catch (err) {
       setStatus(null)
       setProblem(err instanceof Error ? err.message : 'The payment page could not be opened.')
-    } finally {
+      // Only a failure gives the buttons back: after a success the payment page is loading, and a second press
+      // would make a second checkout and close the first.
       setBusy(null)
     }
   }
