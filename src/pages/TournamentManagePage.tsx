@@ -906,7 +906,18 @@ function useManageEditor() {
 
   async function handleSetStatus(status: 'active' | 'completed') {
     if (!id) return
-    if (status === 'completed' && !window.confirm('Finish this event? The public page will show final standings.')) return
+    if (status === 'completed') {
+      // A section with players that has not reached the last round: finishing now is allowed (an event cut short),
+      // but never by a stray tap, so the question names what is still unplayed.
+      const short = sections
+        .filter((sec) => roster.some((p) => !p.withdrawn_at && p.section === sec.name))
+        .map((sec) => ({ name: sec.name, paired: nextRoundFor(sec.name) - 1 }))
+        .filter((sec) => sec.paired < (tournament?.rounds ?? 0))
+      const question = short.length > 0
+        ? `Not every round has been played: ${short.map((sec) => `${sec.name} has ${sec.paired} of ${tournament?.rounds} rounds paired`).join(', ')}. Finish this event anyway? The public page will show these as final standings.`
+        : 'Finish this event? The public page will show final standings.'
+      if (!window.confirm(question)) return
+    }
     setSavingStatus(true)
     setError(null)
     try {
