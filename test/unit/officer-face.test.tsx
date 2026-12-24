@@ -15,6 +15,23 @@ const { OfficerPhoto, OfficerPortrait } = await import('@/areas/governance/compo
 afterEach(cleanup)
 
 describe('OfficerPhoto', () => {
+  it('leaves a chess title or a form of address before the name out of the initials', () => {
+    const drawn = (name: string) => {
+      const { container, unmount } = render(<OfficerPhoto name={name} size={56} />)
+      const text = (container.firstElementChild as HTMLElement).textContent
+      unmount()
+      return text
+    }
+    expect(drawn('FM Player One')).toBe('PO')
+    expect(drawn('Dr. Player One')).toBe('PO')
+    expect(drawn('WGM Dr Player One')).toBe('PO')
+    expect(drawn('Player One')).toBe('PO')
+    // A first name that only looks like such a word is still read when nothing follows it, and a later one is a name.
+    expect(drawn('Im')).toBe('I')
+    expect(drawn('Player Im')).toBe('PI')
+    expect(drawn('  ')).toBe('?')
+  })
+
   it('draws the initials in a box of the given size when there is no photo', () => {
     const { container } = render(<OfficerPhoto name="Player One" size={56} />)
     const box = container.firstElementChild as HTMLElement
