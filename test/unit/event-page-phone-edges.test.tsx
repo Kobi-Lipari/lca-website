@@ -27,8 +27,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: {
       ...real.FEATURES,
       newEventPage: false,
-      // On since the switch-on of the glossary; held off here, so the words stand as plain text. test/unit/plain-words.test.tsx holds them with it on.
-      glossary: false,
       get newLook() {
         return flags.newLook
       },
@@ -69,6 +67,11 @@ afterEach(() => {
   flags.newLook = false
   api.registerForTournament.mockReset()
 })
+
+/** The Format line, read whole: "Swiss" in it is a link to the glossary. */
+function formatLine(words: string): HTMLElement {
+  return screen.getByText((_, el) => el?.textContent === words && el.querySelector(':scope > a[href="/glossary#swiss"]') !== null)
+}
 
 function event(rated: boolean): ApiTournamentDetail {
   return {
@@ -174,7 +177,7 @@ describe('the states the six wordings meet', () => {
       flags.newLook = on
       await draw(true, null, [])
       expect(screen.queryByText(new RegExp(`${THE_ID} \\d`))).toBeNull()
-      expect(screen.getByText('5-round Swiss, US Chess-rated')).toBeTruthy()
+      expect(formatLine('5-round Swiss, US Chess-rated')).toBeTruthy()
       expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
