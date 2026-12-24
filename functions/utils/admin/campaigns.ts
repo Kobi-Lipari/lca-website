@@ -25,7 +25,7 @@ import { newsletterPlainText, renderNewsletter } from '../../../domain/mail/news
 import { holdsPicture } from '../../../domain/mail/letterPictures'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
-import { renderEmail } from '../emailLayout'
+import { renderEmail, writtenBody } from '../emailLayout'
 import { listMailParts } from '../mail/footer'
 import { GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../mail/gate'
 import { requestCloseStatement, tellRequesters } from '../mail/announceClose'
@@ -116,7 +116,8 @@ export function wrapBrandedEmail(
   return renderEmail({
     siteUrl: resolveSiteUrl(env),
     heading: subject,
-    body: bodyHtml,
+    // The letter is someone's own words and links: a long link breaks inside the message, not past a phone's edge.
+    body: writtenBody(bodyHtml),
     ...(listFooter === undefined ? {} : { listFooter }),
   })
 }
