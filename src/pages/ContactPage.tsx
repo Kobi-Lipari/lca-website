@@ -14,6 +14,8 @@ import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { WhatNext } from '@/components/forms/WhatNext'
 import { FEATURES } from '@/lib/features'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
+import { ApiError } from '@/lib/http'
+import { MESSAGE_LIMITS } from '@domain/format/messageLimits'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ACTION_SIZE } from '@/lib/brand'
@@ -30,6 +32,19 @@ function seatLabel(seat: ApiBoardSeat): string {
 }
 
 const LCA_EMAIL = 'info@louisianachess.org'
+
+/** What the page says when a send fails and the server gave no reason of its own. */
+const SEND_FAILED = 'That message didn\u2019t send. Check your connection and try again.'
+
+/** The answers the contact endpoint gives in words meant for the sender: a field it refuses, the spam check, too many messages, forms paused. */
+const SAID_BY_SERVER = new Set([400, 403, 429, 503])
+
+/** Why a send failed, in words: the server's own when it refused the message, otherwise that it did not send. */
+function sendFailureWords(err: unknown): string {
+  return err instanceof ApiError && err.fromApi && SAID_BY_SERVER.has(err.status) && err.message.trim() !== '' ? err.message : SEND_FAILED
+}
+
+const count = (n: number) => n.toLocaleString('en-US')
 
 /** ?to= read once from window.location as the page first draws (?subject= comes through the router); with the chrome on a new address resets the seat from its own ?to=, empty when it has none, and fills the subject when it names one, the person's own words staying through one that names none. */
 function initialSeatRef(): string {
@@ -110,11 +125,19 @@ export function ContactPage() {
   /** The values the page has always required, each with the words for when it is missing, in the order the form draws them. */
   function findProblems(): FieldProblem[] {
     const found: FieldProblem[] = []
-    if (form.name === '') found.push({ field: 'name', words: 'Enter your name.' })
+    // Counted as the server counts them, with the ends trimmed, so a field of spaces alone, or one longer than the server
+    // takes, is said here in words and nothing is sent.
+    const name = form.name.trim()
+    const subject = form.subject.trim()
+    const body = form.body.trim()
+    if (name === '') found.push({ field: 'name', words: 'Enter your name.' })
+    else if (name.length > MESSAGE_LIMITS.name) found.push({ field: 'name', words: `Keep your name to ${count(MESSAGE_LIMITS.name)} characters or fewer.` })
     if (form.email === '') found.push({ field: 'email', words: 'Enter your email address.' })
-    else if (!isEmailAddress(form.email)) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
-    if (form.subject === '') found.push({ field: 'subject', words: 'Enter a subject.' })
-    if (form.body === '') found.push({ field: 'body', words: 'Enter your message.' })
+    else if (!isEmailAddress(form.email) || form.email.trim().length > MESSAGE_LIMITS.email) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
+    if (subject === '') found.push({ field: 'subject', words: 'Enter a subject.' })
+    else if (subject.length > MESSAGE_LIMITS.subject) found.push({ field: 'subject', words: `Keep the subject to ${count(MESSAGE_LIMITS.subject)} characters or fewer. It has ${count(subject.length)}.` })
+    if (body === '') found.push({ field: 'body', words: 'Enter your message.' })
+    else if (body.length > MESSAGE_LIMITS.body) found.push({ field: 'body', words: `Keep the message to ${count(MESSAGE_LIMITS.body)} characters or fewer. It has ${count(body.length)}.` })
     return found
   }
 
@@ -145,10 +168,10 @@ export function ContactPage() {
       await submitContact({ ...form, token: spam.token })
       setStatus('success')
       setForm({ name: '', email: '', subject: '', body: '', seatRef: '' })
-    } catch {
+    } catch (err) {
       spam.renew()
       setStatus('error')
-      setError('That message didn\u2019t send. Check your connection and try again.')
+      setError(sendFailureWords(err))
     }
   }
 
