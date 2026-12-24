@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { getCampaigns, getNewsletter, stopNewsletter } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
+import { serverWords } from '@/lib/http'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { scheduledForWords } from '@domain/mail/sendLater'
@@ -78,6 +79,8 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
   const headingId = useId()
   const [rows, setRows] = useState<SentRow[] | null>(null)
   const [failed, setFailed] = useState(false)
+  /** True once a list has been read and drawn. */
+  const drawn = useRef(false)
   const [stopping, setStopping] = useState<string | null>(null)
   const [said, setSaid] = useState('')
   // Whether the rows are the server's answer of every send the person may see, or the lists alone (the seat, refused).
@@ -91,6 +94,7 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
   const keep = useCallback((read: { rows: SentRow[]; fromServer: boolean }) => {
     setRows(read.rows)
     setFromServer(read.fromServer)
+    drawn.current = true
   }, [])
 
   const load = useCallback(async () => {
@@ -98,7 +102,9 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
       keep(await readRows(sender))
       setFailed(false)
     } catch {
-      setFailed(true)
+      // A read that fails while a list is already drawn (one of the reads made every few seconds during a send)
+      // keeps the list: the next read mends it. Only a page with nothing to show says it could not be loaded.
+      setFailed(!drawn.current)
     }
   }, [sender, keep])
 
@@ -137,7 +143,7 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
       setSaid(`Stopped. ${stopped.toLocaleString('en-US')} ${stopped === 1 ? 'person was' : 'people were'} not sent it.`)
       await load()
     } catch (err) {
-      setSaid(err instanceof Error && err.message ? err.message : 'It could not be stopped. Try again.')
+      setSaid(serverWords(err, 'It could not be stopped. Try again.'))
     } finally {
       setStopping(null)
     }

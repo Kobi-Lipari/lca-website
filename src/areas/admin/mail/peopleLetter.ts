@@ -7,7 +7,8 @@
 // "now".
 
 import { centralInstant, checkSendAt, timeRefusalWords } from '@domain/mail/sendLater'
-import { ApiError, type ApiCampaignRecipient } from '@/lib/api'
+import type { ApiCampaignRecipient } from '@/lib/api'
+import { serverWords } from '@/lib/http'
 
 const count = (n: number) => n.toLocaleString('en-US')
 
@@ -85,9 +86,9 @@ export function pickedTime(day: string, time: string, nowMs: number): PickedTime
   return checked.ok ? { ok: true, sendAt: checked.sendAt } : { ok: false, words: checked.words }
 }
 
-/** Why a call failed, in the server's words where it gave some, else `fallback`. */
+/** Why a call failed, in the server's words where it gave some, else `fallback`: never the browser's own "Failed to fetch". */
 export function refusalWords(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.message ? err.message : err instanceof Error && err.message ? err.message : fallback
+  return serverWords(err, fallback)
 }
 
 /** What the page says once a letter is stopped, when the server gives no words of its own. */

@@ -10,6 +10,7 @@ import { Ban, MailX, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { adminClearNotDelivered, adminGetNotDelivered } from '@/areas/admin/api'
+import { serverWords } from '@/lib/http'
 import { cn } from '@/lib/utils'
 import { AMAZON_PAUSE_PERCENT, AMAZON_REVIEW_PERCENT, storedTimeWords } from '@domain/mail/notDelivered'
 import type { NotDeliveredAddress, NotDeliveredResponse } from '@domain/contracts'
@@ -51,14 +52,14 @@ export function NotDeliveredPanel() {
       setAnswer(await adminGetNotDelivered())
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The list could not be loaded. Try again in a moment.')
+      setError(serverWords(err, 'The list could not be loaded. Try again in a moment.'))
     }
   }
 
   useEffect(() => {
     adminGetNotDelivered()
       .then(setAnswer)
-      .catch((err) => setError(err instanceof Error ? err.message : 'The list could not be loaded. Try again in a moment.'))
+      .catch((err) => setError(serverWords(err, 'The list could not be loaded. Try again in a moment.')))
   }, [])
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export function NotDeliveredPanel() {
       setAsking(null)
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The address could not be cleared. Try again in a moment.')
+      setError(serverWords(err, 'The address could not be cleared. Try again in a moment.'))
       focusNext.current = asking
       setAsking(null)
     } finally {
