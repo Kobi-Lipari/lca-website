@@ -12,7 +12,8 @@
 //   arrow keys, Home and End, with only the shown tab a tab stop
 // - the message list sits in a scroll region (a named region the keyboard reaches, 70 percent of the screen at most, scrolling
 //   inside itself) with the filters and the pager outside it; on a wide screen a row has two columns, on a phone one
-// - the Forwarding addresses section: axe, 44 pixels and no sideways scroll as an editor, while changing one, with the remove
+// - the Forwarding addresses section: the whole address typed in the name box is the same address; adding an address that has a
+//   row is refused in words; axe, 44 pixels and no sideways scroll as an editor, while changing one, with the remove
 //   question open, as the Treasurer (who only sees it) and with none; adding, changing and removing one; mistakes said in words
 //   before anything is sent; the keyboard, the focus after a change and after a remove
 // - the filters narrow the list and say how many match; Clear filters brings it all back; Enter in a field searches; the words
@@ -185,6 +186,31 @@ test.describe('the Mail archive page', () => {
     await expect(section.getByText('tournaments@louisianachess.org', { exact: true })).toBeVisible()
     await expect(section.getByText('Also passed on to one.person@sample.test.lca, two@sample.test.lca')).toBeVisible()
     await expect(section.getByLabel('Address (the part before the @)')).toHaveValue('')
+  })
+
+  test('takes the whole address typed in the name box as the same address, never doubled', async ({ page }) => {
+    await openForwarding(page, SIZES[1], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    await section.getByLabel('Address (the part before the @)').fill(' Info@LouisianaChess.org ')
+    await section.getByLabel(/^People it is passed on to/).fill('one.person@sample.test.lca')
+    await section.getByRole('button', { name: 'Save address' }).click()
+    await expect(section.getByRole('status')).toHaveText('info@louisianachess.org is saved. It takes effect for the next message.')
+    await expect(section.getByText('info@louisianachess.org', { exact: true })).toBeVisible()
+    await expect(section.getByRole('listitem')).toHaveCount(3)
+  })
+
+  test('adding an address that already has a row is refused in words, and its people stay as they were', async ({ page }) => {
+    await openForwarding(page, SIZES[1], 'light')
+    const section = page.getByRole('region', { name: 'Forwarding addresses' })
+    await section.getByLabel('Address (the part before the @)').fill('President')
+    await section.getByLabel(/^People it is passed on to/).fill('someone.else@sample.test.lca')
+    await section.getByRole('button', { name: 'Save address' }).click()
+    await expect(section.getByRole('alert')).toHaveText('president@louisianachess.org already has a row. Choose Change on its row to change who it is passed on to.')
+    await expect(section.getByText('Also passed on to president.holder@sample.test.lca')).toBeVisible()
+    await expect(section.getByRole('listitem')).toHaveCount(2)
+    // What was typed is kept, so nothing has to be written again.
+    await expect(section.getByLabel(/^People it is passed on to/)).toHaveValue('someone.else@sample.test.lca')
+    expect(await axe(page)).toEqual([])
   })
 
   test('says in words what is wrong before anything is sent: the name, no one, a person that is no address, an LCA address, too many', async ({ page }) => {
