@@ -951,7 +951,8 @@ function ClubsSection() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-region">Region</Label>
-              <select id="nc-region" className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              {/* Asked for, as the name and city are: a club with no region is on no representative's list and gets no monthly check. */}
+              <select id="nc-region" required className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={newClub.region} onChange={(e) => setNewClub((p) => ({ ...p, region: e.target.value }))}>
                 <option value="">Select a region…</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
