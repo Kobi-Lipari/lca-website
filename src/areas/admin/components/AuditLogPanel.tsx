@@ -440,9 +440,8 @@ function memberDetail(entry: ApiAuditEntry): string | null {
 
 /**
  * A seat holder putting up or removing their own photo for the Board page
- * (decision 19, boardPhotosSelf), read by actionMeta after ACTION_META. No
- * such row is written while the switch is off. The four bio rows sit here
- * too: an LCA admin's, and a holder's own, which waits on the same switch.
+ * (decision 19), read by actionMeta after ACTION_META. The four bio rows sit
+ * here too: an LCA admin's, and a holder's own.
  */
 const OWN_PHOTO_META: typeof ACTION_META = {
   board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },

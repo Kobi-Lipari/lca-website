@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // A link from Admin's Board page list (#seat-card-<seat id>) opens the Board
-// page on that seat's card, with boardBios on: the card an LCA admin edits
+// page on that seat's card: the card an LCA admin edits
 // carries the id, takes the focus itself (so no field is entered, and left,
 // which would save it) and is scrolled into view once, even when the signed-in
 // role arrives after the seats. A visitor's page has no such ids. Every name
@@ -11,10 +11,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-vi.mock('@/lib/features', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, boardBios: true } }
-})
 vi.mock('@/lib/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/api')>()
   const { heritageApi } = await import('./helpers/heritageAnswers')

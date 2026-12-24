@@ -134,18 +134,6 @@ const CLUBS_PAGES = ['newClubs'] as const
 /** A club's photos in the club editor (WS09 step 36): on, turned on with CLUB_PHOTOS_ON in the same change. */
 const CLUB_PHOTOS = ['clubPhotos'] as const
 
-/**
- * A seat holder's own photo on the Board page (decision 19): on, turned on with BOARD_PHOTOS_SELF_ON in
- * functions/utils/boardPhotos.ts, in the same change; test/unit/board-photos-switch.test.ts holds the two equal.
- */
-const BOARD_PHOTOS = ['boardPhotosSelf'] as const
-
-/**
- * The Board page's photos and short bios: on, turned on with BOARD_BIOS_ON in functions/utils/boardBios.ts in the
- * same change, with the owner's yes on Friday, December 4, 2026; test/unit/board-bios-switch.test.ts holds the two equal.
- */
-const BOARD_BIOS = ['boardBios'] as const
-
 /** Asking LCA to announce an event (WS16 part 3, change F): on, turned on with MAIL_ASK_ON in the same change. */
 const ASK = ['mailAsk'] as const
 
@@ -517,18 +505,6 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(BOARD_BIOS)('%s exists, is a boolean and is on', (key) => {
-    expect(Object.hasOwn(FEATURES, key)).toBe(true)
-    expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(true)
-  })
-
-  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is on', (key) => {
-    expect(Object.hasOwn(FEATURES, key)).toBe(true)
-    expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(true)
-  })
-
   it.each(ASK)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -623,8 +599,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, Add past members\', the mail tools\', the one mail page\'s, the letter\'s pictures\' and the family view\'s', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...ROSTER_SHORT_NAMES, ...HOME_TOP, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUBS_PAGES, ...CLUB_PHOTOS, ...GOVERNANCE_TIDY, ...SHIPPED_ON, ...SPONSOR_LADDER, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...SITE_SEARCH, ...DASHBOARD_RAIL, ...EVENT_DAY_CARD, ...MEMBER_CARD_QR, ...GLOSSARY, ...NEWS_TIDY, ...CLUB_PAGE_HEADER, ...CLUB_REVIEW, ...HOME_SIDE_PANEL, ...NEW_HOME, ...PAGE_HEADER_SEAL, ...JOIN_PATH, ...HOME_LIGHTER, ...PHONE_HEADER_COMPACT, ...CLUBS_STICKY_MAP, ...CLUBS_HEADER_PREVIEW, ...PAGE_HEADER_PHOTOS, ...CHAMPIONS_PAGE, ...TAB_BAR_HOME, ...ORG_NEWS, ...TYPE_SWITCHES, ...NEWS_LEAD]))
   })
 
   it('runs in node, the default test environment', () => {

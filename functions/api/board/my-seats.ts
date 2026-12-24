@@ -3,7 +3,7 @@
 // GET: the seats the signed-in member holds now, and the clubs those seats
 // give them.
 //
-// POST and DELETE (decision 19, while BOARD_PHOTOS_SELF_ON is set): the
+// POST and DELETE (decision 19): the
 // member's own picture for the Board page. POST takes the JPEG the browser
 // has already cut square, as an LCA admin's upload does, and only a member
 // with a current term on an active seat the Board page lists may send one;
@@ -17,11 +17,9 @@
 // CLUB_LOGOS bucket and the column it is recorded in are the admin upload's
 // own (../../utils/admin/officerPhoto.ts), so an LCA admin can still replace
 // or remove it there. Each change is written to the audit log with the
-// member as actor and target. While the constant is unset both answer 404
-// and nothing is read or written.
+// member as actor and target.
 //
-// PUT, on the same switch and BOARD_BIOS_ON (../../utils/boardBios.ts) as
-// well: writing a bio takes the same listed seat as POST (in words of its
+// PUT: writing a bio takes the same listed seat as POST (in words of its
 // own), and taking one down (an empty bio or null) any signed-in member, as
 // DELETE does for the photo. The
 // member's own short bio for the Board page, { bio }, kept by the rule in
@@ -43,8 +41,6 @@ import {
   OFFICER_PHOTO_PROBLEM_STATUS,
   type OfficerPhotoProblem,
 } from '../../utils/admin/officerPhoto'
-import { BOARD_PHOTOS_SELF_ON } from '../../utils/boardPhotos'
-import { BOARD_BIOS_ON } from '../../utils/boardBios'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { boardBioRequestSchema, type BoardBioSavedResponse, type BoardPhotoRemovedResponse, type BoardPhotoSavedResponse } from '../../../domain/contracts/board'
 import { cleanBoardBio } from '../../../domain/members/boardBio'
@@ -70,7 +66,6 @@ const PROBLEM: Record<OfficerPhotoProblem, string> = {
  * the photo's key cannot carry (the admin upload refuses the same).
  */
 async function seatHolder(request: Request, env: Env) {
-  if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(request, env)
   if (isResponse(authed)) return authed
   if (!(await holdsListedSeat(env.DB, authed.member.id))) return errorResponse(BOARD_PHOTO_SEAT_ONLY, 403)
@@ -106,7 +101,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
-  if (!BOARD_PHOTOS_SELF_ON || !BOARD_BIOS_ON) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const member = authed.member
@@ -129,7 +123,6 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
-  if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const member = authed.member

@@ -1,7 +1,6 @@
 // src/areas/governance/components/BoardPhotoCard.tsx
 //
-// "Your photo on the Board page" on My Profile (decision 19, behind
-// boardPhotosSelf): a person who holds a seat the Board page lists puts up or
+// "Your photo on the Board page" on My Profile (decision 19): a person who holds a seat the Board page lists puts up or
 // removes their own photo there. It reads the Board page's own seat list
 // (GET /api/board/seats), so it is drawn exactly for the people that page
 // shows as holders, and draws nothing for anyone else or when the list
@@ -10,7 +9,7 @@
 // upload is, and its new address shows on the Board page at once. An LCA
 // admin can still replace or remove it from the Board page.
 //
-// Below it, in a section of its own while boardBios is on, "Your bio on the Board page": the same
+// Below it, in a section of its own, "Your bio on the Board page": the same
 // person writes the short bio shown beside their photo (PUT on
 // /api/board/my-seats), kept by the rule of domain/members/boardBio.ts, which
 // an LCA admin's edit on the Board page keeps too. An empty box takes it down.
@@ -23,7 +22,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, getBoardSeats, removeMyBoardPhoto, setMyBoardBio, uploadMyBoardPhoto } from '@/lib/api'
 import { BOARD_BIO_MAX, cleanBoardBio } from '@domain/members/boardBio'
-import { FEATURES } from '@/lib/features'
 import { cropToSquare } from '@/lib/resizeImage'
 import { OfficerPhoto } from './OfficerPhoto'
 
@@ -250,7 +248,7 @@ export function BoardPhotoCard({ memberId, memberName, onChanged, headingLevel =
       <p role="status" className={status ? 'mt-3 text-sm text-ink' : 'sr-only'}>{status}</p>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </section>
-    {FEATURES.boardBios && <BoardBioSection headingLevel={headingLevel} bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />}
+    <BoardBioSection headingLevel={headingLevel} bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />
     </>
   )
 }

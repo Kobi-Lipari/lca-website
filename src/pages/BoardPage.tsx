@@ -93,8 +93,8 @@ function MemberCard({
 
   const card = (
     <div
-      id={editing && FEATURES.boardBios ? seatCardId(seat.id) : undefined}
-      tabIndex={editing && FEATURES.boardBios ? -1 : undefined}
+      id={editing ? seatCardId(seat.id) : undefined}
+      tabIndex={editing ? -1 : undefined}
       data-heritage={editing ? undefined : hook('card')}
       className="rounded-xl border bg-card p-4 shadow-sm"
       style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
@@ -134,14 +134,14 @@ function MemberCard({
                         onChanged={(url) => onPhoto(seat.id, { member: h.member_id }, url)} />
                     </div>
                   )
-                  // With boardBios on, each holder's bio box sits under their photo.
-                  return FEATURES.boardBios ? (
+                  // Each holder's bio box sits under their photo.
+                  return (
                     <div key={h.member_id} className="space-y-1">
                       {photo}
                       <BoardBioControl seatId={seat.id} target={{ member: h.member_id }} bio={h.bio}
                         onSaved={(bio) => onBio({ member: h.member_id }, bio)} />
                     </div>
-                  ) : photo
+                  )
                 })}
               </div>
               <p className="text-sm font-semibold text-ink">{seat.holder_name}</p>
@@ -165,10 +165,8 @@ function MemberCard({
                 <OfficerPhotoControl target={{ seat: seat.id }} hasPhoto={!!seat.photo_url}
                   onChanged={(url) => onPhoto(seat.id, { seat: seat.id }, url)} />
               </div>
-              {FEATURES.boardBios && (
-                <BoardBioControl seatId={seat.id} target={{ seat: seat.id }} bio={seat.bio}
-                  onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
-              )}
+              <BoardBioControl seatId={seat.id} target={{ seat: seat.id }} bio={seat.bio}
+                onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
               <p className="text-[11px] leading-snug text-muted-foreground">
                 No member account linked. Messages go to the LCA inbox. Link one in
                 Admin → Board seats.
@@ -371,7 +369,7 @@ export function BoardPage() {
   const { hash } = useLocation()
   const reached = useRef<string | null>(null)
   useEffect(() => {
-    if (loading || !isAdmin || !FEATURES.boardBios || !hash.startsWith('#seat-card-') || reached.current === hash) return
+    if (loading || !isAdmin || !hash.startsWith('#seat-card-') || reached.current === hash) return
     const target = document.getElementById(hash.slice(1))
     if (!target) return
     reached.current = hash
@@ -485,7 +483,7 @@ export function BoardPage() {
                 <h2 className="text-base font-bold text-ink">Officers</h2>
                 <span className="text-xs text-muted-foreground">· {officers.flatMap(peopleOf).length}</span>
               </div>
-              {isAdmin || !FEATURES.boardBios ? (
+              {isAdmin ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {officers.map((s) => (
                   <MemberCard
@@ -517,7 +515,7 @@ export function BoardPage() {
                 <h2 className="text-base font-bold text-ink">Regional representatives</h2>
                 <span className="text-xs text-muted-foreground">· {reps.length}</span>
               </div>
-              {isAdmin || !FEATURES.boardBios ? (
+              {isAdmin ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {reps.map((s) => (
                   <MemberCard

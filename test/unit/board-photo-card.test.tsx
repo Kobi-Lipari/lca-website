@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 //
-// "Your photo on the Board page" on My Profile (decision 19). With
-// boardPhotosSelf on, the box is drawn for a person the Board page's seat
+// "Your photo on the Board page" on My Profile (decision 19). The box is drawn for a person the Board page's seat
 // list shows as a holder, with their photo or the words for none, a labelled
 // file field, Upload, and Remove behind a question in words; what happens is
 // said in words, and so is each refusal. It is not drawn for a member who
 // holds no seat, nor for one whose only seat the Board page does not list.
-// With the switch off it is drawn for nobody and the page asks nothing new.
 // The real Profile page runs with fetch stubbed, opened on its roles tab at Board;
 // every name is made up.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -15,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ dashboardRail: false, boardPhotosSelf: false, boardBios: false }))
+const flags = vi.hoisted(() => ({ dashboardRail: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -94,8 +92,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  flags.boardPhotosSelf = false
-  flags.boardBios = false
 })
 
 function draw(withSeat: boolean) {
@@ -122,22 +118,7 @@ const photoCalls = () => asked.filter((a) => a.url.startsWith('/api/board/my-sea
 const choose = (el: HTMLElement, name = 'me.png') =>
   fireEvent.change(within(el).getByLabelText('Choose a photo'), { target: { files: [new File(['example'], name, { type: 'image/png' })] } })
 
-describe('the Board page photo box, switch off', () => {
-  it('is not drawn for a seat holder, and the page asks nothing new', async () => {
-    flags.boardPhotosSelf = false
-    draw(true)
-    await settled()
-    expect(screen.queryByRole('heading', { name: HEADING })).toBeNull()
-    expect(seatsAsked()).toEqual([])
-    expect(photoCalls()).toEqual([])
-  })
-})
-
-describe('the Board page photo box, switch on', () => {
-  beforeEach(() => {
-    flags.boardPhotosSelf = true
-  })
-
+describe('the Board page photo box', () => {
   it('is not drawn for a member who holds no seat, who is not asked about seats', async () => {
     draw(false)
     await settled()
@@ -150,7 +131,8 @@ describe('the Board page photo box, switch on', () => {
     seatList = boardSeats([], null)
     draw(true)
     await settled()
-    await waitFor(() => expect(seatsAsked()).toHaveLength(1))
+    // The photo box asks for the seat list, and so does the reminder about the holder's entry.
+    await waitFor(() => expect(seatsAsked()).toHaveLength(2))
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('heading', { name: HEADING })).toBeNull()
   })
@@ -281,15 +263,10 @@ describe('the Board page photo box, switch on', () => {
   })
 })
 
-describe('Your bio on the Board page, beside the photo card, with boardBios on as well', () => {
-  beforeEach(() => {
-    flags.boardBios = true
-  })
-
+describe('Your bio on the Board page, beside the photo card', () => {
   const bioBox = async () => (await screen.findByRole('region', { name: 'Your bio on the Board page' })) as HTMLElement
 
   it('shows the bio the seat list gives, and saves the new one trimmed with PUT', async () => {
-    flags.boardPhotosSelf = true
     seatList = boardSeats(['Sample Seat'], null).map((s) => ({ ...s, holders: s.holders.map((h) => ({ ...h, bio: h.member_id === MEMBER.id ? 'Plays on Saturdays.' : null })) }))
     draw(true)
     const box = await bioBox()
@@ -302,7 +279,6 @@ describe('Your bio on the Board page, beside the photo card, with boardBios on a
   })
 
   it('refuses a bio over the limit in words, and sends nothing', async () => {
-    flags.boardPhotosSelf = true
     draw(true)
     const box = await bioBox()
     fireEvent.change(within(box).getByLabelText('A few lines about you'), { target: { value: 'x'.repeat(401) } })
@@ -311,16 +287,7 @@ describe('Your bio on the Board page, beside the photo card, with boardBios on a
     expect(putBodies).toEqual([])
   })
 
-  it('is not drawn with boardBios off, while the photo card is', async () => {
-    flags.boardPhotosSelf = true
-    flags.boardBios = false
-    draw(true)
-    await screen.findByRole('region', { name: HEADING })
-    expect(screen.queryByRole('region', { name: 'Your bio on the Board page' })).toBeNull()
-  })
-
   it('is not drawn when the Board page lists no seat of the member\'s', async () => {
-    flags.boardPhotosSelf = true
     seatList = boardSeats([], null)
     draw(true)
     await settled()

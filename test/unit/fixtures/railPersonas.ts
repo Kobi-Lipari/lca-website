@@ -106,7 +106,6 @@ function personOf(key: PersonaKey, extra: Partial<RailPerson> = {}, mediaManager
     sendsNewsletter: false,
     mailAsk: false,
     mailOnePage: false,
-    boardEntryOn: true,
     ...extra,
   }
 }
