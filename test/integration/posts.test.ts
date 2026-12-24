@@ -132,7 +132,7 @@ describe('LCA news posts', () => {
     const post = await create(admin, { title: 'With picture' })
     const res = await invoke(imageUpload, {
       method: 'POST', as: admin, params: { id: post.id },
-      headers: { 'Content-Type': 'image/jpeg' }, rawBody: 'fake-jpeg-bytes',
+      headers: { 'Content-Type': 'image/jpeg' }, rawBody: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) as unknown as string,
     })
     expect(res.status).toBe(200)
     const { imageUrl } = await res.json<{ imageUrl: string }>()

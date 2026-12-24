@@ -65,7 +65,7 @@ async function holdsEveryContract(as: string) {
   const saved = await expectContract(edited, contracts['admin/posts/[id]'].PATCH.response)
   expect(saved.post.status).toBe('published')
 
-  const picture = await invoke(imagePost, { method: 'POST', as, params: { id: post.id }, rawBody: 'sample-picture-bytes', headers: { 'Content-Type': 'image/jpeg' } })
+  const picture = await invoke(imagePost, { method: 'POST', as, params: { id: post.id }, rawBody: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) as unknown as string, headers: { 'Content-Type': 'image/jpeg' } })
   expect(picture.status).toBe(200)
   await expectContract(picture, contracts['admin/posts/[id]/image'].POST.response)
   await expectContract(await invoke(imageDelete, { method: 'DELETE', as, params: { id: post.id } }), contracts['admin/posts/[id]/image'].DELETE.response)

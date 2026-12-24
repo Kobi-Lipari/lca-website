@@ -140,13 +140,59 @@ function loadFailureMessage(err: unknown): string {
   return err instanceof Error && err.message ? err.message : 'Sign-in could not be loaded. Check your connection and try again.'
 }
 
+/**
+ * The view this tab is in. The target's name is also kept in localStorage, which every tab shares as it shares the
+ * viewed session, so a tab opened later, or after this one was closed, still says it is viewing and can end it. The
+ * admin's own tokens stay in the tab that started the view.
+ */
+/** localStorage for that shared name. A browser that refuses storage keeps the view to its own tab. */
+const shared = {
+  get(): string | null {
+    try {
+      return localStorage.getItem(IMPERSONATION_TARGET_KEY)
+    } catch {
+      return null
+    }
+  },
+  set(value: string) {
+    try {
+      localStorage.setItem(IMPERSONATION_TARGET_KEY, value)
+    } catch {
+      // Refused: nothing to share.
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(IMPERSONATION_TARGET_KEY)
+    } catch {
+      // Refused: nothing was shared.
+    }
+  },
+}
+
 function readStashedTarget(): ImpersonationTarget | null {
   try {
-    const stashed = sessionStorage.getItem(IMPERSONATION_TARGET_KEY)
-    return stashed ? (JSON.parse(stashed) as ImpersonationTarget) : null
+    const own = sessionStorage.getItem(IMPERSONATION_TARGET_KEY)
+    const stashed = own ?? shared.get()
+    if (!stashed) return null
+    const target = JSON.parse(stashed) as ImpersonationTarget
+    if (!own) sessionStorage.setItem(IMPERSONATION_TARGET_KEY, stashed)
+    return target
   } catch {
     return null
   }
+}
+
+function clearViewStash() {
+  sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
+  sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
+  shared.clear()
+}
+
+/** True for a view this tab only heard of (it holds no admin tokens) whose session is no longer the one signed in. */
+function viewLeftBehind(signedInId: string | undefined): boolean {
+  if (sessionStorage.getItem(ADMIN_SESSION_STASH_KEY) || !shared.get()) return false
+  return readStashedTarget()?.id !== signedInId
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -281,6 +327,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) restoreNow()
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       if (!initialSession && restoredOffline.current) { setLoading(false); return }
+      if (viewLeftBehind(initialSession?.user?.id)) {
+        clearViewStash()
+        setImpersonating(null)
+      }
       currentToken.current = initialSession?.access_token ?? null
       setSession(initialSession)
       setUser(initialSession?.user ?? null)
@@ -521,7 +571,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  /**
+   * Ends a view of a member: the admin's own session comes back and the end is recorded. Where this tab has no way back
+   * to it (the view was started in another tab, or the admin's session can no longer be restored), the viewed session is
+   * ended on this device instead, so nobody is left signed in as the member.
+   */
+  const endView = useCallback(async () => {
+    const stashed = sessionStorage.getItem(ADMIN_SESSION_STASH_KEY)
+    const targetId = readStashedTarget()?.id ?? null
+    if (!stashed && targetId === null) return
+
+    await startAuth.current()
+    const supabase = await loadAuthClient()
+    // The session made for this view, closed below once the admin's own is back.
+    const { data: viewed } = await supabase.auth.getSession()
+    const viewedToken = viewed.session?.access_token
+    let adminToken: string | null = null
+    if (stashed) {
+      try {
+        const adminTokens = JSON.parse(stashed) as { access_token: string; refresh_token: string }
+        const { error } = await supabase.auth.setSession(adminTokens)
+        if (!error) adminToken = adminTokens.access_token
+      } catch {
+        // No way back: ended below.
+      }
+    }
+    if (adminToken === null) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      removeStoredSessions()
+    }
+    clearViewStash()
+    setImpersonating(null)
+    if (adminToken === null) return
+
+    // 'local' closes that one session and no other the member has. By its own token, so the admin's session and the
+    // page are not touched. Best effort: a failed call leaves it to run out.
+    if (viewedToken && viewedToken !== adminToken) {
+      await supabase.auth.admin.signOut(viewedToken, 'local').catch(() => undefined)
+    }
+
+    // After setSession, so the entry is attributed to the admin rather than
+    // to the member they were acting as. Best-effort: an unclosed entry is
+    // better than blocking the exit on a logging call.
+    try {
+      await adminEndImpersonation(targetId)
+    } catch {
+      // Leaves a start with no end, which the log view reports honestly.
+    }
+  }, [])
+
+  // Another tab started or ended a view: this one says the same, and drops the tokens of a view that is over.
+  useEffect(() => {
+    const heard = (event: StorageEvent) => {
+      if (event.key !== IMPERSONATION_TARGET_KEY) return
+      if (event.newValue === null) {
+        clearViewStash()
+        setImpersonating(null)
+      } else {
+        sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
+        setImpersonating(readStashedTarget())
+      }
+    }
+    window.addEventListener('storage', heard)
+    return () => window.removeEventListener('storage', heard)
+  }, [])
+
   const signOut = useCallback(async () => {
+    // Signing out of a view ends the view first: the sign-out below is then the admin's own, is recorded as the end of
+    // the view, and never signs the member out of their devices.
+    try {
+      await endView()
+    } catch { /* offline: everything kept on this device is removed below */ }
     // Signing out always works, with or without a signal. The library's own sign-out needs the network to end the
     // session on the server; with none it answers an error and keeps the session stored. So: try it, fall back to
     // ending it on this device only, and then remove what is stored here whatever the library said. Nothing scary is
@@ -536,8 +656,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetOfflineIdentity()
     restoredOffline.current = false
     currentToken.current = null
-    sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
-    sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
+    clearViewStash()
     clearKeptCard()
     keepEventDay(null)
     setImpersonating(null)
@@ -548,7 +667,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setManagedClubs([])
     setDirectedTournaments([])
     setRegistrations([])
-  }, [])
+  }, [endView])
 
   const startImpersonation = useCallback(async (memberId: string) => {
     await startAuth.current()
@@ -571,46 +690,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       IMPERSONATION_TARGET_KEY,
       JSON.stringify(result.member),
     )
+    shared.set(JSON.stringify(result.member))
 
     await supabase.auth.setSession(result.session)
     setImpersonating(result.member)
   }, [])
-
-  const exitImpersonation = useCallback(async () => {
-    const stashed = sessionStorage.getItem(ADMIN_SESSION_STASH_KEY)
-    if (!stashed) return
-    const adminTokens = JSON.parse(stashed) as {
-      access_token: string
-      refresh_token: string
-    }
-    const targetId = impersonating?.id ?? null
-
-    await startAuth.current()
-    const supabase = await loadAuthClient()
-    // The session made for this view, closed below once the admin's own is back.
-    const { data: viewed } = await supabase.auth.getSession()
-    const viewedToken = viewed.session?.access_token
-    await supabase.auth.setSession(adminTokens)
-    sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
-    sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
-    setImpersonating(null)
-
-    // 'local' closes that one session and no other the member has. By its own token, so the admin's session and the
-    // page are not touched. Best effort: a failed call leaves it to run out.
-    if (viewedToken && viewedToken !== adminTokens.access_token) {
-      await supabase.auth.admin.signOut(viewedToken, 'local').catch(() => undefined)
-    }
-
-    // After setSession, so the entry is attributed to the admin rather than
-    // to the member they were acting as. Best-effort: closing the tab ends
-    // the session without ever reaching here, and an unclosed entry is
-    // better than blocking the exit on a logging call.
-    try {
-      await adminEndImpersonation(targetId)
-    } catch {
-      // Leaves a start with no end, which the log view reports honestly.
-    }
-  }, [impersonating])
 
   const syncMember = useCallback(async () => {
     const synced = await apiSyncMember()
@@ -668,7 +752,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshMember,
       impersonating,
       startImpersonation,
-      exitImpersonation,
+      exitImpersonation: endView,
     }),
     [
       user,
@@ -693,7 +777,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshMember,
       impersonating,
       startImpersonation,
-      exitImpersonation,
+      endView,
     ],
   )
 

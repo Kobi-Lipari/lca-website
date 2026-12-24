@@ -2,9 +2,9 @@
 //
 // What the scanner's suites (WS15) share: the upload form as a browser sends
 // it, the rows a scanned game needs written straight in, a pairing, a child
-// profile, and the day's count. Stand-in photo bytes are ASCII: the endpoint
-// never decodes an image, it only stores and forwards it. Every person and
-// event here is made up.
+// profile, and the day's count. A stand-in photo is the opening bytes of its
+// type and then text: the endpoint reads those bytes and decodes nothing.
+// Every person and event here is made up.
 import { env } from 'cloudflare:test'
 import { invoke } from './harness'
 import { scanDay } from '../../domain/scanner/scanDay'
@@ -13,26 +13,48 @@ import type { Env } from '../../functions/types'
 
 export const PHOTO = 'not-really-a-jpeg-but-close-enough'
 
+const OPENINGS: Record<string, number[]> = {
+  'image/jpeg': [0xff, 0xd8, 0xff, 0xe0],
+  'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  'image/webp': [...'RIFF0000WEBP'].map((c) => c.charCodeAt(0)),
+}
+
+/** A stand-in photo of a type: its opening bytes, then PHOTO. */
+export function standInPhoto(type = 'image/jpeg'): Uint8Array {
+  return new Uint8Array([...(OPENINGS[type] ?? []), ...new TextEncoder().encode(PHOTO)])
+}
+
 export interface FormFile {
   type?: string
+  /** Text sent as the file, in place of the stand-in photo of its type. */
   bytes?: string
   name?: string
 }
 
 /** A multipart form body with the photos under "photos" and the fields beside them. */
-export function scanForm(files: FormFile[], fields: Record<string, string> = {}): { rawBody: string; headers: Record<string, string> } {
+export function scanForm(files: FormFile[], fields: Record<string, string> = {}): { bytes: Uint8Array; headers: Record<string, string> } {
   const boundary = '----scanner-form-boundary-0042'
-  const parts: string[] = []
+  const parts: Array<string | Uint8Array> = []
   for (const [name, value] of Object.entries(fields)) {
     parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`)
   }
   files.forEach((file, i) => {
     parts.push(
       `--${boundary}\r\nContent-Disposition: form-data; name="photos"; filename="${file.name ?? `page-${i + 1}.jpg`}"\r\n`
-      + `Content-Type: ${file.type ?? 'image/jpeg'}\r\n\r\n${file.bytes ?? PHOTO}\r\n`,
+      + `Content-Type: ${file.type ?? 'image/jpeg'}\r\n\r\n`,
+      file.bytes ?? standInPhoto(file.type ?? 'image/jpeg'),
+      '\r\n',
     )
   })
-  return { rawBody: `${parts.join('')}--${boundary}--\r\n`, headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` } }
+  const encoder = new TextEncoder()
+  const chunks = [...parts, `--${boundary}--\r\n`].map((part) => (typeof part === 'string' ? encoder.encode(part) : part))
+  const bytes = new Uint8Array(chunks.reduce((n, chunk) => n + chunk.length, 0))
+  let at = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, at)
+    at += chunk.length
+  }
+  return { bytes, headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` } }
 }
 
 /** POST /api/scan/jobs as `as`, with one photo unless more are given. */

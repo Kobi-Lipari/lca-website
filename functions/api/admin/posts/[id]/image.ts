@@ -3,6 +3,7 @@
 // R2 only ever stores a reasonably sized JPEG. With MAIL_TOOLS_ON set the holder of the Media manager seat is let in
 // beside an LCA admin (requirePostWriter in functions/utils/auth.ts); unset, only an LCA admin, as before.
 import type { Env } from '../../../../types'
+import { pictureTypeOf } from '../../../../utils/imageBytes'
 import { isResponse, requirePostWriter } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
@@ -24,9 +25,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = await context.request.arrayBuffer()
   if (body.byteLength === 0) return errorResponse('Empty upload', 400)
   if (body.byteLength > MAX_BYTES) return errorResponse('Image too large', 413)
+  const type = pictureTypeOf(body)
+  if (!type) return errorResponse('Expected an image upload', 400)
 
   await context.env.CLUB_LOGOS.put(`posts/${id}.jpg`, body, {
-    httpMetadata: { contentType: 'image/jpeg' },
+    httpMetadata: { contentType: type },
   })
 
   const imageUrl = `/api/post-images/${id}?v=${Date.now()}`

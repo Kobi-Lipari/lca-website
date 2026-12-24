@@ -39,6 +39,21 @@ export async function getMemberById(
     .first<MemberRow>()
 }
 
+/** The sample rows the first migrations wrote (0002): no sign-in has their ids, so none of them is anybody's account. */
+const SAMPLE_ROWS = '00000000-0000-4000-8000-0000000000%'
+
+/**
+ * Whether another account already holds this US Chess ID. A walk-in guest's row does not count, nor a sample row: neither has a login, and
+ * the player it names may claim their ID when they make an account. The family pages hold the same rule for a child.
+ */
+export async function uscfIdTaken(db: D1Database, uscfId: string, selfId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 FROM members WHERE uscf_id = ? AND id != ? AND id NOT LIKE ? AND role != 'guest' LIMIT 1")
+    .bind(uscfId, selfId, SAMPLE_ROWS)
+    .first()
+  return row !== null
+}
+
 /** Thrown where a first sign-in would make a member record while new sign-ups are paused (sitePauses). Nothing was written. */
 export class SignupsPausedError extends Error {
   constructor() {
@@ -82,7 +97,13 @@ export async function upsertMemberFromAuth(
     const name = typed
       ?? (tidyName(line) ? storedNameFromLine(line) : null)
       ?? storedNameFromLine(user.email?.split('@')[0] || 'Member', { guessFrom: user.email })
-    const uscfId = (user.user_metadata?.uscf_id as string | undefined) ?? null
+    // The sign-up's own record is written by whoever signed up, so an ID another account holds is not taken from it:
+    // the row is made without one, and the profile form then says why. An admin's invite writes what the admin typed.
+    let uscfId = (user.user_metadata?.uscf_id as string | undefined) ?? null
+    if (uscfId !== null && !byAdmin) {
+      uscfId = typeof uscfId === 'string' && uscfId.trim() ? uscfId.trim() : null
+      if (uscfId !== null && await uscfIdTaken(db, uscfId, user.id)) uscfId = null
+    }
     await withNameParts(
       () => db
         .prepare(
@@ -119,19 +140,35 @@ export async function upsertMemberFromAuth(
   return member
 }
 
+/** The words that refuse taking the LCA admin role from the only account that holds it. */
+export const LAST_ADMIN_WORDS = 'This is the only LCA admin account. Make someone else an LCA admin first.'
+
+/** The sample admin row the first migrations wrote (0002): no sign-in has its id, so it is nobody who could act. */
+export const SEEDED_ADMIN_ID = '00000000-0000-4000-8000-000000000001'
+
+/**
+ * SQL, true when the member ?1 is an LCA admin and no other account that can sign in is one: a child's profile and the
+ * sample row have no login, so they are not counted.
+ */
+export const ONLY_ADMIN_SQL = `(EXISTS (SELECT 1 FROM members WHERE id = ?1 AND role = 'lca_admin')
+  AND NOT EXISTS (SELECT 1 FROM members WHERE id != ?1 AND id != '${SEEDED_ADMIN_ID}' AND role = 'lca_admin' AND guardian_id IS NULL))`
+
+/** Sets a member's role. Answers 'last_admin', having changed nothing, when it would leave the site with no LCA admin. */
 export async function updateMemberRole(
   db: D1Database,
   env: Env,
   memberId: string,
   role: string,
-): Promise<MemberRow | null> {
+): Promise<MemberRow | null | 'last_admin'> {
   const existing = await getMemberById(db, memberId)
   if (!existing) return null
 
-  await db
-    .prepare('UPDATE members SET role = ? WHERE id = ?')
-    .bind(role, memberId)
+  // The check is part of the write, so two admins taking the role from each other at once cannot both succeed.
+  const done = await db
+    .prepare(`UPDATE members SET role = ?2 WHERE id = ?1 AND (?2 = 'lca_admin' OR NOT ${ONLY_ADMIN_SQL})`)
+    .bind(memberId, role)
     .run()
+  if ((done.meta?.changes ?? 0) === 0) return 'last_admin'
 
   const updated = await getMemberById(db, memberId)
   if (updated) {

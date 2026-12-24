@@ -764,15 +764,16 @@ export async function requireTournamentManager(
 // lives in board_seat_assignments, so members.role — and everything attached
 // to the member's identity — is untouched when a term starts or ends.
 
-/** Seat ids the member currently holds. Empty for almost everyone. */
+/** Seat ids the member currently holds. Empty for almost everyone. A retired seat is nobody's, whatever its terms say. */
 export async function getActiveSeatIds(
   db: D1Database,
   memberId: string,
 ): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `SELECT seat_id FROM board_seat_assignments
-        WHERE member_id = ?1 AND ended_at IS NULL`,
+      `SELECT a.seat_id FROM board_seat_assignments a
+         JOIN board_members s ON s.id = a.seat_id
+        WHERE a.member_id = ?1 AND a.ended_at IS NULL AND s.is_active = 1`,
     )
     .bind(memberId)
     .all<{ seat_id: string }>()
