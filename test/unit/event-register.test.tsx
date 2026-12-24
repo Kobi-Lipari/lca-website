@@ -271,3 +271,22 @@ describe('while the event loads', () => {
     expect(container.querySelectorAll('[data-loading-block]').length).toBeGreaterThan(3)
   })
 })
+
+describe('back from the payment page after paying', () => {
+  const words = /Thank you\. An entry you paid for shows as Paid here and in My LCA/
+  const paid = { id: 'r1', section: 'Open', payment_status: 'paid', bye_rounds: [], withdrawn_at: null, waitlisted_at: null } as unknown as ApiMyRegistration
+
+  it('says thank you, as a status, and where the entries are', async () => {
+    await draw({ who: MEMBER, mine: paid, search: '?payment=success' })
+    expect(screen.getByText(words).getAttribute('role')).toBe('status')
+    expect(screen.getByRole('link', { name: 'See my registrations' }).getAttribute('href')).toBe('/dashboard?tab=registrations')
+  })
+
+  it('is silent on a plain visit, and for a visitor who is signed out', async () => {
+    await draw({ who: MEMBER, mine: paid })
+    expect(screen.queryByText(words)).toBeNull()
+    cleanup()
+    await draw({ search: '?payment=success' })
+    expect(screen.queryByText(words)).toBeNull()
+  })
+})

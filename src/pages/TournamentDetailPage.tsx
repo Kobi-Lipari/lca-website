@@ -279,6 +279,8 @@ function ByeRoundsEditor({
 // ── Main page ────────────────────────────────────────────────────────────────
 
 /** The register card and its heading, which the phone's register bar goes to (eventRegister). */
+/** Said to someone who comes back from the payment page after paying. It promises nothing the page has not checked: anyone can open the address. */
+const BACK_FROM_PAYMENT = 'Thank you. An entry you paid for shows as Paid here and in My LCA, usually within a minute.'
 const REGISTER_CARD = 'register'
 const REGISTER_HEADING = 'register-title'
 /**
@@ -800,6 +802,12 @@ export function TournamentDetailPage() {
                     <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
                       You left the payment page before paying, so nothing was charged. An entry shows as payment pending
                       until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
+                    </p>
+                  )}
+                  {backFromStripe && user && (
+                    <p role="status" className="rounded-lg border border-ok-200 bg-ok-50 p-4 text-sm text-ink">
+                      {BACK_FROM_PAYMENT}{' '}
+                      <Link className="font-medium underline underline-offset-4" to="/dashboard?tab=registrations">See my registrations</Link>.
                     </p>
                   )}
                   <StageNotice stage={stage}>{stageNote}</StageNotice>
