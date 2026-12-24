@@ -21,6 +21,8 @@ import { lightestBehindWords, type Pixels } from '@/areas/admin/sitePhotoMeasure
 import {
   ALT_MAX, MIN_CONTRAST, NOTE_MAX, PHOTO_FILE_TARGET_BYTES, SOFTENING_WORDS, SOFTENINGS, coverFor, coverGradient, defaultSoftening, photoPath, readingRatio, type SitePhoto, type SlotId, type SlotValue, type Softening, cleanPhoto,
 } from '@domain/settings/sitePhotos'
+import { needsSecondStep } from '@/areas/admin/secondStep'
+import { SecondStepNeeded } from '@/areas/admin/components/SecondStepNeeded'
 
 const when = (stored: string): string => {
   const ms = Date.parse(/[zZ]$/.test(stored) ? stored : `${stored.replace(' ', 'T')}Z`)
@@ -61,13 +63,16 @@ const previewOf = (files: PreparedPhoto['files']): string => URL.createObjectURL
 export function SitePhotosManager() {
   const [slots, setSlots] = useState<AdminSlot[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The server refused for want of the second sign-in step: the page says so, with the way to set it up.
+  const [secondStep, setSecondStep] = useState(false)
   useEffect(() => {
     let cancelled = false
     adminGetSitePhotos()
       .then((d) => { if (!cancelled) setSlots(d.slots) })
-      .catch((e: unknown) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load the photos.') })
+      .catch((e: unknown) => { if (!cancelled) { if (needsSecondStep(e)) setSecondStep(true); else setError(e instanceof Error ? e.message : 'Could not load the photos.') } })
     return () => { cancelled = true }
   }, [])
+  if (secondStep) return <SecondStepNeeded what="manage the site photos" />
   if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>
   if (!slots) return <p className="text-sm text-muted-foreground">Loading&hellip;</p>
   return (
