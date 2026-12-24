@@ -19,7 +19,7 @@ export interface ParentQuestion {
 export const PARENT_QUESTIONS: readonly ParentQuestion[] = [
   {
     q: 'What is a first tournament like?',
-    a: 'Your child plays several games, called rounds, against players in the same section, usually children of a similar grade or strength. Nobody is knocked out, so your child plays every round. Plan to arrive about 30 minutes early to check in. Parents usually wait outside the playing room during games, and many events give trophies or medals at the end.',
+    a: 'Your child plays several games, called rounds, against players in the same section, usually children of a similar grade or strength. Nobody is knocked out, so your child plays every round. Plan to arrive about 30 minutes early to check in. Parents may come in as a round starts and wait outside once games begin, and many events give trophies or medals at the end.',
   },
   {
     q: 'Does my child need a US Chess membership?',

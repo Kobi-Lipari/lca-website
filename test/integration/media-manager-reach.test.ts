@@ -74,6 +74,8 @@ vi.mock('../../functions/utils/siteSettingsSwitch', async (importOriginal) => ({
 vi.mock('../../functions/utils/admin/controlRoomSwitch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../functions/utils/admin/controlRoomSwitch')>()),
   CONTROL_ROOM_ON: true,
+  // Running a job by hand answers 404 to everyone while JOB_RUNS_ON is unset; set here, the sweep holds the guard behind it.
+  JOB_RUNS_ON: true,
 }))
 
 type Handler = Parameters<typeof invoke>[0]

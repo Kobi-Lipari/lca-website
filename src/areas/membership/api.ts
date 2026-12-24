@@ -269,7 +269,7 @@ export async function adminUpdateMemberMembership(
   return data.member
 }
 
-export async function createMembershipCheckout(tier: string): Promise<{
+export async function createMembershipCheckout(tier: string, child?: { childId: string; confirmed: boolean }): Promise<{
   paymentId: string
   tier: string
   amount: number
@@ -279,7 +279,7 @@ export async function createMembershipCheckout(tier: string): Promise<{
   const response = await fetch('/api/membership/checkout', {
     method: 'POST',
     headers: await authHeaders(),
-    body: JSON.stringify({ tier }),
+    body: JSON.stringify({ tier, ...child }),
   })
   return handleResponse(response)
 }
@@ -300,6 +300,8 @@ export async function confirmMembership(paymentId?: string | null): Promise<{
   paymentState: 'paid' | 'processing' | 'open' | 'expired' | 'unknown' | 'none'
   /** The Stripe page to finish paying on, only while the checkout is still open. */
   paymentUrl?: string
+  /** Set when the payment is for a child of the signed-in parent. */
+  child?: { id: string; fullName: string }
   alreadyConfirmed?: boolean
   pending?: boolean
 }> {

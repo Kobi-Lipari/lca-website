@@ -463,7 +463,7 @@ describe('the footer and the trust line', () => {
   it('has four columns of entries by id, adding Calendar, Results and Suggest a club only while they are live', () => {
     const columns = (features: Features) => footerColumns(features).map((c) => [c.title, labels(c.links)])
     expect(columns(ALL_OFF)).toEqual([
-      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament']],
+      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Glossary']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
       ['Governance', ['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
@@ -471,8 +471,8 @@ describe('the footer and the trust line', () => {
     ])
     for (const features of [ALL_OFF, ALL_ON]) expect(footerColumns(features).flatMap((c) => c.links), 'no Donate in a column').not.toContain('donate')
     const play = (features: Features) => labels(footerColumns(features)[0].links)
-    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Calendar'])
-    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Results'])
+    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Calendar', 'Glossary'])
+    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Results', 'Glossary'])
     expect(labels(footerColumns(withOn('newClubs'))[1].links)).toEqual(['Clubs', 'Club map', 'List or update your club', 'Suggest a club', 'News', 'LCA on Facebook ↗'])
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })

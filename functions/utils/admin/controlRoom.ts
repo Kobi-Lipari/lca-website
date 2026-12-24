@@ -12,9 +12,13 @@
 import type { AdminHolderShape, ControlRoomControls, ControlRoomHealth, ControlRoomWellness, HealthCheckId, HealthCheckShape, HealthLimitShape, HealthState } from '../../../domain/contracts/controlRoom'
 import { RECONCILE_WINDOW_DAYS } from '../payments/reconcileTournament'
 import { settingOn } from '../siteSettings'
-import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_WORDS, switchOn } from '../../../domain/settings/siteSettings'
+import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, SETTING_NAMES, SETTING_WORDS, isPause, switchOn, valueWords } from '../../../domain/settings/siteSettings'
+import { readPauseWords } from '../pauses'
 import { emailPaused, readSiteSettings } from '../siteSettingsRead'
-import { PAUSES_ON } from './controlRoomSwitch'
+import { JOB_RUNS_ON, PAUSES_ON, SCHEDULED_CHANGES_ON, WELLNESS_VIEW_ON } from './controlRoomSwitch'
+import { schedulableValues } from '../../../domain/settings/scheduledChanges'
+import { sendAtWords, toSendAt } from '../../../domain/mail/sendLater'
+import { RUNNABLE_JOBS } from './jobRunsList'
 import { loadAutomationHealth } from './health'
 
 const HOUR = 3_600_000
@@ -337,7 +341,21 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
       if (w) w.lapsed += r.n
       if (r.d >= monthAgo) lapsed30 += r.n
     }
-    return { active: counts?.active ?? 0, paid30, lapsed30, lapsing30: counts?.lapsing ?? 0, weeks }
+    // Joins and renewals apart (wellnessView): a join is the first membership payment a person ever completed.
+    let apart: { joined30: number; renewed30: number } | Record<string, never> = {}
+    if (WELLNESS_VIEW_ON) {
+      const joined = await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM payments p
+           WHERE p.type = 'membership' AND p.status = 'completed' AND p.created_at >= ?
+             AND NOT EXISTS (SELECT 1 FROM payments e WHERE e.type = 'membership' AND e.status = 'completed' AND e.member_id = p.member_id AND (e.created_at < p.created_at OR (e.created_at = p.created_at AND e.id < p.id)))`,
+        )
+        .bind(`${monthAgo} 00:00:00`)
+        .first<{ n: number }>()
+      const joined30 = Math.min(paid30, joined?.n ?? 0)
+      apart = { joined30, renewed30: paid30 - joined30 }
+    }
+    return { active: counts?.active ?? 0, paid30, ...apart, lapsed30, lapsing30: counts?.lapsing ?? 0, weeks }
   }, { active: 0, paid30: 0, lapsed30: 0, lapsing30: 0, weeks: [] })
 
   const events = await orEmpty(async () => {
@@ -359,6 +377,16 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
     const stuck = await stuckCheckouts(db, nowMs)
     return { count: stuck.count, oldestSince: stuck.oldest }
   }, { count: 0, oldestSince: null })
+
+  const failedPayments = WELLNESS_VIEW_ON
+    ? await orEmpty(async () => {
+        const row = await db
+          .prepare(`SELECT COUNT(*) AS n, MAX(created_at) AS latest FROM payments WHERE status = 'failed' AND created_at >= ?`)
+          .bind(stored(nowMs - 30 * DAY))
+          .first<{ n: number; latest: string | null }>()
+        return { count: row?.n ?? 0, latestAt: wholeStored(row?.latest) }
+      }, { count: 0, latestAt: null })
+    : undefined
 
   const messages = await orEmpty(async () => {
     const row = await db
@@ -383,7 +411,7 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
     return { clubs: clubs?.n ?? 0, events: past?.n ?? 0 }
   }, { clubs: 0, events: 0 })
 
-  return { memberships, events, stuckPayments, messages, stale }
+  return { memberships, events, stuckPayments, ...(failedPayments ? { failedPayments } : {}), messages, stale }
 }
 
 /**
@@ -392,14 +420,31 @@ export async function loadWellness(db: D1Database, nowMs: number = Date.now()): 
  */
 export async function loadControls(db: D1Database, holders: AdminHolderShape[] | null = null): Promise<ControlRoomControls> {
   const settings = await readSiteSettings(db)
+  const own = PAUSES_ON ? await readPauseWords(db) : null
   const names = ['emailPaused' as const, ...(PAUSES_ON ? PAUSE_SETTINGS : [])]
+  const scheduled = SCHEDULED_CHANGES_ON
+    ? SETTING_NAMES.flatMap((name) => {
+        const change = settings.waiting?.[name]
+        const sendAt = change ? toSendAt(change.ms) : null
+        const when = sendAt ? sendAtWords(sendAt)?.when : null
+        return change && when ? [{ name, label: SETTING_WORDS[name].label, to: valueWords(change.value), at: stored(change.ms), when }] : []
+      }).sort((a, b) => a.at.localeCompare(b.at))
+    : []
+  // What can be scheduled: every setting this site lists, and the pauses once they are on it.
+  const schedulable = SCHEDULED_CHANGES_ON
+    ? SETTING_NAMES.filter((name) => PAUSES_ON || !isPause(name)).map((name) => ({ name, label: SETTING_WORDS[name].label, values: schedulableValues(name).map((value) => ({ value, words: valueWords(value) })) }))
+    : []
   return {
+    scheduled,
+    schedulable,
+    jobs: JOB_RUNS_ON ? RUNNABLE_JOBS.map((j) => ({ ...j })) : [],
     holders,
     pauses: names.map((name) => ({
       name,
       label: SETTING_WORDS[name].label,
       help: SETTING_WORDS[name].help,
-      visitorWords: name === 'emailPaused' ? null : PAUSE_VISITOR_WORDS[name],
+      visitorWords: name === 'emailPaused' ? null : own?.[name] || PAUSE_VISITOR_WORDS[name],
+      ownWords: name !== 'emailPaused' && !!own?.[name],
       paused: switchOn(name, true, settings.stored[name]),
       changedAt: wholeStored(settings.changed[name]?.at),
     })),

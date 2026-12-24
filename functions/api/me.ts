@@ -1,11 +1,13 @@
-import type { Env } from '../types'
+import type { Env, MemberRow } from '../types'
 import { isResponse, requireUser } from '../utils/auth'
 import {
   getMemberById,
   readName,
+  SignupsPausedError,
   updateMemberProfile,
   upsertMemberFromAuth,
 } from '../utils/admin/members'
+import { signupsPausedResponse } from '../utils/pauses'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { syncSupabaseUserFullName } from '../utils/supabase'
@@ -34,7 +36,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   let member = await getMemberById(context.env.DB, authResult.id)
   if (!member) {
-    member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+    try {
+      member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+    } catch (err) {
+      if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
+      throw err
+    }
   }
 
   // The member's own entries plus their children's (family accounts), with
@@ -98,7 +105,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authResult = await requireUser(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
-  const member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+  let member: MemberRow
+  try {
+    member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+  } catch (err) {
+    // New sign-ups paused on Admin (sitePauses): a first sign-in gets no record, and is told so.
+    if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
+    throw err
+  }
   return jsonResponse({ member }, 201)
 }
 
@@ -137,7 +151,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const before = await getMemberById(context.env.DB, authResult.id)
   // The row as it stood before this save: read again once made, so a row made here with the placeholder from the
   // sign-in's own record still has the sign-in record renamed below.
-  const made = before ? null : await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+  let made: MemberRow | null = null
+  if (!before) {
+    try {
+      made = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+    } catch (err) {
+      if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
+      throw err
+    }
+  }
 
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {
     name,

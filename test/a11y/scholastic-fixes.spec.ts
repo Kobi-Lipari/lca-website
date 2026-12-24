@@ -7,7 +7,7 @@
 // - Get involved and Scholastic programs are on the page, with a contact button in the Other role;
 // - from 320 to 1920 pixels, in light and in dark, the page does not scroll sideways and axe finds nothing, and in
 //   dark mode every grade band's words, dot and tile keep their ratios as drawn;
-// - the Safety and "What LCA keeps about your child" blocks are the words they were.
+// - the Safety and "What LCA keeps about your child" blocks say the words chosen for them.
 //
 // Reads only. Every other build skips every test here.
 import AxeBuilder from '@axe-core/playwright'
@@ -137,13 +137,13 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
-test('the Safety and "What LCA keeps about your child" blocks say what they said', async ({ page }, testInfo) => {
+test('the Safety and "What LCA keeps about your child" blocks say their words', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== ON, 'the page is on in the a11y-scholastic build only')
   await page.setViewportSize({ width: 1280, height: 900 })
   await open(page)
   const safety = page.getByRole('heading', { level: 3, name: 'Safety' }).locator('xpath=..')
-  await expect(safety).toContainText('Parents and coaches wait outside the playing room during games. A tournament director runs every event, and children raise a hand for help. LCA events follow US Chess rules and its safe-play policy.')
+  await expect(safety).toContainText('Parents and coaches may come in at the start of a round to help players settle, and wait outside once games begin. A tournament director runs every event, and children raise a hand for help.')
   await expect(safety.getByRole('link', { name: 'Report a concern' })).toHaveAttribute('href', '#ask')
   const kept = page.getByRole('heading', { level: 3, name: 'What LCA keeps about your child' }).locator('xpath=..')
-  await expect(kept).toContainText('Nothing else. Kids under 13 get no login.')
+  await expect(kept).toContainText('Nothing else. Children under 13 do not have their own account.')
 })

@@ -54,6 +54,10 @@ export const controlRoomWellnessSchema = z.strictObject({
     active: count,
     /** Membership payments completed in the last 30 days: new members and renewals together. */
     paid30: count,
+    /** Of paid30, the first membership payment a person ever made; left out until the fuller view is on (wellnessView). */
+    joined30: count.optional(),
+    /** Of paid30, the rest: a payment by someone who had paid before. Left out with joined30. */
+    renewed30: count.optional(),
     /** Memberships whose last day fell in the last 30 days. */
     lapsed30: count,
     /** Active memberships whose last day falls in the next 30 days. */
@@ -72,6 +76,8 @@ export const controlRoomWellnessSchema = z.strictObject({
   })),
   /** Card checkouts begun and never confirmed. */
   stuckPayments: z.strictObject({ count, oldestSince: storedTimestampSchema.nullable() }),
+  /** Card payments that failed in the last 30 days, and when the latest did; left out until the fuller view is on (wellnessView). */
+  failedPayments: z.strictObject({ count, latestAt: storedTimestampSchema.nullable() }).optional(),
   /** Support tickets nobody has closed. */
   messages: z.strictObject({ open: count, waitingLong: count, oldestSince: storedTimestampSchema.nullable() }),
   stale: z.strictObject({
@@ -90,6 +96,8 @@ export const controlPauseSchema = z.strictObject({
   help: z.string().min(1),
   /** What a visitor is told while it is paused; null where no visitor meets it (email). */
   visitorWords: z.string().min(1).nullable(),
+  /** Whether those words are the admin's own, in place of the standard ones. */
+  ownWords: z.boolean(),
   paused: z.boolean(),
   /** When it was last changed, as the database stores a time (UTC); null when nobody has changed it. */
   changedAt: storedTimestampSchema.nullable(),
@@ -107,7 +115,46 @@ export const adminHolderSchema = z.strictObject({
   secondStep: z.boolean().nullable(),
 })
 
+/** A scheduled job that can be run by hand. */
+export const runnableJobSchema = z.strictObject({ job: z.string().min(1), label: z.string().min(1), what: z.string().min(1) })
+
+/** POST /api/admin/control-room: run one listed job now. */
+export const controlRoomRunRequestSchema = z.looseObject({ action: z.literal('run_job'), job: z.string().min(1).max(80) })
+
+/** POST /api/admin/control-room: how the run went. */
+export const controlRoomRunResponseSchema = z.strictObject({
+  job: z.string().min(1),
+  label: z.string().min(1),
+  outcome: z.enum(['ok', 'partial', 'failed']),
+  detail: z.string().min(1),
+})
+
+/** A change set to happen later. No person is named. */
+export const scheduledChangeSchema = z.strictObject({
+  name: z.string().min(1),
+  label: z.string().min(1),
+  /** The value it takes, in words: "On", "Off" or "All events". */
+  to: z.string().min(1),
+  /** When, as the database stores a time (UTC). */
+  at: storedTimestampSchema,
+  /** When, in Central time, in words. */
+  when: z.string().min(1),
+})
+
+/** A setting a change can be scheduled for, with the values it can take. */
+export const schedulableSchema = z.strictObject({
+  name: z.string().min(1),
+  label: z.string().min(1),
+  values: z.array(z.strictObject({ value: z.string().min(1), words: z.string().min(1) })),
+})
+
 export const controlRoomControlsSchema = z.strictObject({
+  /** The changes set to happen later that still wait; empty until that is on this site (scheduledChanges). */
+  scheduled: z.array(scheduledChangeSchema),
+  /** What a change can be scheduled for; empty until that is on this site. */
+  schedulable: z.array(schedulableSchema),
+  /** The jobs that can be run by hand; empty until that is on this site (jobRuns). */
+  jobs: z.array(runnableJobSchema),
   /** Who holds admin, for an LCA admin; null for a role that looks only. */
   holders: z.array(adminHolderSchema).nullable(),
   /** The pauses this site has: the pause of email always, and the control room's own once they are on (sitePauses). */
@@ -132,4 +179,8 @@ export type ControlRoomWellness = z.infer<typeof controlRoomWellnessSchema>
 export type AdminHolderShape = z.infer<typeof adminHolderSchema>
 export type ControlPauseShape = z.infer<typeof controlPauseSchema>
 export type ControlRoomControls = z.infer<typeof controlRoomControlsSchema>
+export type ScheduledChangeShape = z.infer<typeof scheduledChangeSchema>
+export type SchedulableShape = z.infer<typeof schedulableSchema>
+export type RunnableJobShape = z.infer<typeof runnableJobSchema>
+export type ControlRoomRunResponse = z.infer<typeof controlRoomRunResponseSchema>
 export type ControlRoomResponse = z.infer<typeof controlRoomResponseSchema>

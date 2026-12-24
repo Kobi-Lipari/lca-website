@@ -5,7 +5,7 @@
 // whether email is paused and whether the settings came from the database at all.
 //
 // The daily-emails worker reaches this file through the campaign sender and the scheduled sends, so it imports only
-// the switch file and the settings' own rules, which import nothing; no package, no endpoint, no contract.
+// the two switch files and the settings' own rules, which import nothing; no package, no endpoint, no contract.
 //
 // While SITE_SETTINGS_ON (./siteSettingsSwitch) is unset nothing here reads the database, and every setting runs as its
 // build switch says. The same holds if the settings cannot be read, so a database fault never pauses email.
@@ -18,6 +18,8 @@ import {
   type SettingName,
   type StoredSetting,
 } from '../../domain/settings/siteSettings'
+import { parseSchedule, scheduleKey, settleSchedules, type ScheduledChange } from '../../domain/settings/scheduledChanges'
+import { SCHEDULED_CHANGES_ON } from './admin/controlRoomSwitch'
 import { SITE_SETTINGS_ON } from './siteSettingsSwitch'
 
 /** How long one isolate keeps the settings it read. */
@@ -32,11 +34,15 @@ export interface SiteSettings {
   stored: Partial<Record<SettingName, StoredSetting>>
   /** Who changed each stored setting last, and when, for the page. */
   changed: Partial<Record<SettingName, { at: string; byId: string | null }>>
+  /** The changes set to happen later that still wait (scheduledChanges); left out when there is none. */
+  waiting?: Partial<Record<SettingName, ScheduledChange>>
+  /** The changes whose time has come and which already count in `stored`, until they are written there; left out when there is none. */
+  due?: Partial<Record<SettingName, ScheduledChange>>
 }
 
 const NONE: SiteSettings = { fromDatabase: false, stored: {}, changed: {} }
 
-let cache: { at: number; settings: SiteSettings } | null = null
+let cache: { at: number; settings: SiteSettings; schedules: Partial<Record<SettingName, ScheduledChange>> } | null = null
 
 /** Forgets the settings this isolate read, so the next read goes to the database. Called after every change. */
 export function clearSiteSettingsCache(): void {
@@ -64,15 +70,22 @@ export function parseStored(name: SettingName, raw: string): StoredSetting | und
   }
 }
 
-/** The settings from the database, without the cache. */
-async function readFromDatabase(db: D1Database): Promise<SiteSettings> {
-  const keys = SETTING_NAMES.map(settingKey)
+/** The settings from the database, without the cache, and the changes set to happen later, whether or not their time has come. */
+async function readFromDatabase(db: D1Database): Promise<{ settings: SiteSettings; schedules: Partial<Record<SettingName, ScheduledChange>> }> {
+  const keys = [...SETTING_NAMES.map(settingKey), ...(SCHEDULED_CHANGES_ON ? SETTING_NAMES.map(scheduleKey) : [])]
+  const schedules: Partial<Record<SettingName, ScheduledChange>> = {}
   const { results } = await db
     .prepare(`SELECT key, value, updated_by, updated_at FROM site_settings WHERE key IN (${keys.map(() => '?').join(', ')})`)
     .bind(...keys)
     .all<Row>()
   const out: SiteSettings = { fromDatabase: true, stored: {}, changed: {} }
   for (const row of results ?? []) {
+    const later = SCHEDULED_CHANGES_ON ? SETTING_NAMES.find((n) => scheduleKey(n) === row.key) : undefined
+    if (later) {
+      const change = parseSchedule(later, row.value)
+      if (change) schedules[later] = change
+      continue
+    }
     const name = SETTING_NAMES.find((n) => settingKey(n) === row.key)
     if (!name) continue
     const stored = parseStored(name, row.value)
@@ -80,7 +93,14 @@ async function readFromDatabase(db: D1Database): Promise<SiteSettings> {
     out.stored[name] = stored
     out.changed[name] = { at: row.updated_at, byId: row.updated_by }
   }
-  return out
+  return { settings: out, schedules }
+}
+
+/** The settings as they stand at `now`: a change whose time has come counts as made from that moment. */
+function settled(settings: SiteSettings, schedules: Partial<Record<SettingName, ScheduledChange>>, now: number): SiteSettings {
+  if (Object.keys(schedules).length === 0) return settings
+  const { settings: at, waiting, due } = settleSchedules(settings, schedules, now)
+  return { ...at, ...(Object.keys(waiting).length > 0 ? { waiting } : {}), ...(Object.keys(due).length > 0 ? { due } : {}) }
 }
 
 /**
@@ -89,11 +109,11 @@ async function readFromDatabase(db: D1Database): Promise<SiteSettings> {
  */
 export async function readSiteSettings(db: D1Database, now: number = Date.now()): Promise<SiteSettings> {
   if (!SITE_SETTINGS_ON) return NONE
-  if (cache && now - cache.at < SETTINGS_TTL_MS) return cache.settings
+  if (cache && now - cache.at < SETTINGS_TTL_MS) return settled(cache.settings, cache.schedules, now)
   try {
-    const settings = await readFromDatabase(db)
-    cache = { at: now, settings }
-    return settings
+    const { settings, schedules } = await readFromDatabase(db)
+    cache = { at: now, settings, schedules }
+    return settled(settings, schedules, now)
   } catch (err) {
     console.error('site settings: could not be read, every setting runs as its build switch says', err)
     return NONE

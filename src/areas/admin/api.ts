@@ -1041,7 +1041,7 @@ import type {
   AnnounceRequestOne,
   AnnounceRequestMine,
   AnnounceRequestOpen,
-  AutomationsResponse, ControlRoomResponse,
+  AutomationsResponse, ControlRoomResponse, ControlRoomRunResponse,
   NotDeliveredClearResponse,
   NotDeliveredResponse,
   QueueResponse,
@@ -1198,6 +1198,12 @@ export async function adminGetAutomations(): Promise<AutomationsResponse> {
 /** GET /api/admin/control-room: the health of the site's parts and the wellness numbers (controlRoom). */
 export async function adminGetControlRoom(): Promise<ControlRoomResponse> {
   const response = await fetch('/api/admin/control-room', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** POST /api/admin/control-room: runs one listed scheduled job now (jobRuns), and answers how it went. */
+export async function adminRunJob(job: string): Promise<ControlRoomRunResponse> {
+  const response = await fetch('/api/admin/control-room', { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ action: 'run_job', job }) })
   return handleResponse(response)
 }
 

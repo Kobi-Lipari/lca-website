@@ -178,7 +178,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   ).bind(childId, childId).first()
   if (used) {
     return errorResponse(
-      `${child.full_name} has tournament history, so their profile can't be removed. Contact us if you need it changed.`,
+      `${child.full_name} has tournament or payment history, so their profile can't be removed. Contact us if you need it changed.`,
       409,
     )
   }

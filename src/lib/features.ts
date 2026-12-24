@@ -363,6 +363,31 @@ const DECLARED = {
    */
   sitePauses: false,
 
+  /**
+   * Run a scheduled job by hand: on Site health's Controls tab an LCA admin with the second sign-in step can run one of
+   * a short list of jobs that are safe to repeat, after a confirm step, and the run is recorded and logged. The server
+   * reads the same switch as JOB_RUNS_ON in functions/utils/admin/controlRoomSwitch.ts, and
+   * test/unit/control-room-switch.test.ts holds the two equal. Needs controlRoom. Off.
+   */
+  jobRuns: false,
+
+  /**
+   * Scheduled changes: on Site health's Controls tab an LCA admin with the second sign-in step can set a switch or a
+   * pause to change at a day and time, Central, with a reason, after a confirm step, and cancel one that waits. The
+   * change takes effect by itself at its time and is logged. The server reads the same switch as SCHEDULED_CHANGES_ON in
+   * functions/utils/admin/controlRoomSwitch.ts, and test/unit/control-room-switch.test.ts holds the two equal. No change
+   * to the database's shape. Needs controlRoom. Off.
+   */
+  scheduledChanges: false,
+
+  /**
+   * The fuller wellness view on Site health: joins and renewals counted apart, and failed payments beside the stuck
+   * ones. Read only. The server reads the same switch as WELLNESS_VIEW_ON in
+   * functions/utils/admin/controlRoomSwitch.ts, and test/unit/control-room-switch.test.ts holds the two equal. Needs
+   * controlRoom. Off.
+   */
+  wellnessView: false,
+
   // Redesign, clubs. Two switches beside newClubs, so the pages for the people
   // who keep club listings can go on before the public ones. Each is turned on
   // with its constant in functions/utils/clubs/pages.ts, in the order
@@ -854,14 +879,6 @@ const DECLARED = {
    * functions/utils/news/orgNews.ts (test/unit/org-news-switch.test.ts). Site and server, with no other switch.
    */
   orgNews: false,
-
-  /**
-   * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
-   * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
-   * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of
-   * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
-   */
-  glossary: true,
 
   /**
    * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post

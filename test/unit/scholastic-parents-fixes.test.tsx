@@ -5,7 +5,7 @@
 //   national recognition), are on the new page, in a calm place near the end;
 // - on a phone (below 640 pixels) "The day" and "What to bring" fold behind headings that open in place, closed to
 //   begin with, each summary 44 pixels tall, the packing list keeping its ticks; on a wider screen they are plain headings;
-// - the Safety and "What LCA keeps about your child" words are exactly as they were (the board decides them separately).
+// - the Safety and "What LCA keeps about your child" words are exactly the ones the board chose.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -142,12 +142,16 @@ describe('on a phone, The day and What to bring fold behind headings', () => {
   })
 })
 
-describe('the Safety and "What LCA keeps about your child" words are left exactly as they were', () => {
+describe('the Safety and "What LCA keeps about your child" words', () => {
   it('holds the Safety sentences and the kept list word for word', () => {
     const source = read('src/areas/events/components/ScholasticParents.tsx')
-    expect(source).toContain('Parents and coaches wait outside the playing room during games. A tournament director runs every event, and children raise a hand for help. LCA events follow US Chess rules and its safe-play policy.')
+    expect(source).toContain('Parents and coaches may come in at the start of a round to help players settle, and wait outside once games begin. A tournament director runs every event, and children raise a hand for help.')
+    expect(source).toContain('LCA events follow US Chess rules and the US Chess Safe Play Policy.')
+    expect(source).toContain('These are read by volunteers, so for anything urgent, contact 911 or local authorities.')
+    expect(source).toContain('Take concerns to the President or the Scholastic Director,')
+    expect(source).toContain('mailto:info@louisianachess.org')
     expect(source).toContain('<a href="#ask" className="font-semibold text-ink underline underline-offset-2">Report a concern</a>')
-    expect(source).toContain('Nothing else. Kids under 13 get no login.')
+    expect(source).toContain('Nothing else. Children under 13 do not have their own account.')
     expect(source).toContain('{KEPT_ABOUT_CHILD.map((k) => <li key={k}>{k}</li>)}')
     expect(source).toContain('<h3 className="mb-2 text-2xl font-bold text-ink">Safety</h3>')
     expect(source).toContain('<h3 className="mb-2 text-2xl font-bold text-ink">What LCA keeps about your child</h3>')

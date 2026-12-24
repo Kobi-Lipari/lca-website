@@ -1,8 +1,13 @@
 // functions/api/membership/checkout.ts
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { canActFor } from '../../utils/family'
+import { finishProfileFirst, mustFinishProfile } from '../../utils/finishProfile'
+import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
+import { FAMILY_VIEW_ON } from '../../utils/familyView'
+import { CHILD_ALREADY_COVERED, CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic } from '../../../domain/membership/childScholastic'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
-import { createCheckoutSession } from '../../utils/stripe'
+import { createCheckoutSession, retrieveCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
@@ -10,6 +15,19 @@ import { pauseRefusal } from '../../utils/pauses'
 
 interface CheckoutBody {
   tier?: string
+  /** A child of the signed-in parent, when the membership is for the child. */
+  childId?: unknown
+  /** The parent's tick that the child is under 18 and in kindergarten through grade 12. */
+  confirmed?: unknown
+}
+
+/** The child a membership is for, as the server holds them. */
+interface Child {
+  id: string
+  full_name: string
+  membership_status: string | null
+  membership_expiry: string | null
+  membership_type: string | null
 }
 
 const TIER_LABELS: Record<MembershipTier, string> = {
@@ -20,20 +38,66 @@ const TIER_LABELS: Record<MembershipTier, string> = {
 }
 
 /**
+ * The member's unpaid membership checkouts that pay for nothing else, newest first. A checkout that also pays for
+ * something else (a household order) is not one of them.
+ */
+async function earlierCheckouts(db: D1Database, memberId: string, keepPaymentId: string): Promise<Array<{ id: string; session: string }>> {
+  const { results } = await db.prepare(
+    `SELECT p.id, p.stripe_session_id AS session FROM payments p
+      WHERE p.member_id = ? AND p.type = 'membership' AND p.status = 'pending' AND p.id <> ? AND p.stripe_session_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = p.stripe_session_id AND o.id <> p.id)
+        AND NOT EXISTS (SELECT 1 FROM registration_orders r WHERE r.stripe_session_id = p.stripe_session_id)
+      ORDER BY p.created_at DESC, p.rowid DESC LIMIT 5`,
+  ).bind(memberId, keepPaymentId).all<{ id: string; session: string }>()
+  return results ?? []
+}
+
+/**
+ * Whether an earlier checkout for this child turns out to be paid, with Stripe's notice not yet in. It is recorded
+ * then, so the parent is not sent to pay again. A checkout Stripe cannot be asked about is left to be closed.
+ */
+async function alreadyPaid(env: Env, childId: string): Promise<boolean> {
+  let paid = false
+  for (const earlier of await earlierCheckouts(env.DB, childId, '')) {
+    let session
+    try {
+      session = await retrieveCheckoutSession(env.STRIPE_SECRET_KEY, earlier.session)
+    } catch {
+      continue
+    }
+    if (session?.payment_status !== 'paid') continue
+    await activateMembershipPayment(env.DB, { paymentId: earlier.id, memberId: childId, paymentIntent: session.payment_intent })
+    paid = true
+  }
+  return paid
+}
+
+/**
+ * The child a parent may buy this membership for, or the refusal. The id from the page is only a question: the row
+ * must name the signed-in member as its guardian.
+ */
+async function childFor(env: Env, payerId: string, childId: unknown, tier: MembershipTier, confirmed: unknown): Promise<Child | Response> {
+  if (typeof childId !== 'string' || !childId || childId === payerId || !(await canActFor(env.DB, payerId, childId))) {
+    return errorResponse('You can only buy a membership for your own children', 403)
+  }
+  if (tier !== 'scholastic') return errorResponse('Only a Scholastic membership can be bought for a child', 400)
+  if (confirmed !== true) return errorResponse(`Tick the box to say: ${CHILD_SCHOLASTIC_CONFIRM}`, 400)
+  const child = await env.DB.prepare('SELECT id, full_name, membership_status, membership_expiry, membership_type FROM members WHERE id = ?')
+    .bind(childId).first<Child>()
+  if (!child) return errorResponse('You can only buy a membership for your own children', 403)
+  if (!canBuyChildScholastic(child, new Date().toISOString().slice(0, 10))) return errorResponse(CHILD_ALREADY_COVERED, 409)
+  return child
+}
+
+/**
  * One open membership checkout at a time: a page left open in another tab could otherwise be paid as well, charging
- * twice and adding two years. A checkout that also pays for something else (a household order) is left alone. A page
+ * twice and adding two years. A page
  * already paid or lapsed cannot be closed, and nothing changes for it. Never fails the new checkout.
  */
 async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0], memberId: string, keepPaymentId: string): Promise<void> {
   try {
-    const { results } = await context.env.DB.prepare(
-      `SELECT p.stripe_session_id AS id FROM payments p
-        WHERE p.member_id = ? AND p.type = 'membership' AND p.status = 'pending' AND p.id <> ? AND p.stripe_session_id IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = p.stripe_session_id AND o.id <> p.id)
-          AND NOT EXISTS (SELECT 1 FROM registration_orders r WHERE r.stripe_session_id = p.stripe_session_id)
-        ORDER BY p.created_at DESC, p.rowid DESC LIMIT 5`,
-    ).bind(memberId, keepPaymentId).all<{ id: string }>()
-    expireCheckoutsLater(context, (results ?? []).map((row) => row.id))
+    const earlier = await earlierCheckouts(context.env.DB, memberId, keepPaymentId)
+    expireCheckoutsLater(context, earlier.map((row) => row.session))
   } catch {
     console.warn('earlier membership checkouts could not be read, so none were closed')
   }
@@ -58,22 +122,34 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
   if (paused) return paused
 
-  const paymentId = `pay-membership-${authed.member.id}-${Date.now().toString(36)}`
+  // Who the membership is for: the signed-in member, or a child of theirs.
+  let child: Child | null = null
+  if (body?.childId !== undefined) {
+    if (mustFinishProfile(authed.member)) return finishProfileFirst()
+    const found = await childFor(context.env, authed.member.id, body.childId, tier, body.confirmed)
+    if (found instanceof Response) return found
+    child = found
+    if (await alreadyPaid(context.env, child.id)) {
+      return errorResponse(`A payment for ${child.full_name}'s membership has just come through. Nothing more is due.`, 409)
+    }
+  }
+  const memberId = child?.id ?? authed.member.id
+  const paymentId = `pay-membership-${memberId}-${Date.now().toString(36)}`
   const amount = MEMBERSHIP_TIER_PRICES[tier]
   const origin = new URL(context.request.url).origin
 
   let session: { id: string; url: string }
   try {
     session = await createCheckoutSession(context.env.STRIPE_SECRET_KEY, {
-      productName: TIER_LABELS[tier],
+      productName: child ? `${TIER_LABELS[tier]} for ${child.full_name}` : TIER_LABELS[tier],
       amountUsd: amount,
       customerEmail: authed.member.email,
       successUrl: `${origin}/membership/success?paymentId=${paymentId}`,
-      cancelUrl: `${origin}/membership`,
+      cancelUrl: child && FAMILY_VIEW_ON ? `${origin}/family/${encodeURIComponent(child.id)}?payment=cancelled` : `${origin}/membership`,
       clientReferenceId: paymentId,
       metadata: {
         payment_id: paymentId,
-        member_id: authed.member.id,
+        member_id: memberId,
         tier,
         type: 'membership',
       },
@@ -90,9 +166,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   await context.env.DB.prepare(
     `INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id)
      VALUES (?, ?, ?, 'membership', ?, 'pending', ?)`
-  ).bind(paymentId, authed.member.id, amount, tier, session.id).run()
+  ).bind(paymentId, memberId, amount, tier, session.id).run()
   await markCheckoutStarted(context.env.DB, [paymentId])
-  await closeEarlierCheckouts(context, authed.member.id, paymentId)
+  await closeEarlierCheckouts(context, memberId, paymentId)
 
   return jsonResponse({
     paymentId,

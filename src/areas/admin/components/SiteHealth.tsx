@@ -11,8 +11,10 @@ import { Link } from 'react-router-dom'
 
 import { adminGetControlRoom } from '@/areas/admin/api'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
+import { ControlJobs } from '@/areas/admin/components/ControlJobs'
+import { ControlSchedule } from '@/areas/admin/components/ControlSchedule'
 import { ControlPauses, LOOK_ONLY_WORDS, SECOND_STEP_WORDS } from '@/areas/admin/components/ControlPauses'
-import { bytesWords, checkTarget, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
+import { bytesWords, checkTarget, comingUpLines, needsYouLines, overallWords, pausedLines, seeIn, worthALookLines, type HealthTab, type SummaryLine } from '@/areas/admin/siteHealthSummary'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDate, formatTime } from '@domain/format'
@@ -171,6 +173,7 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
   const OverallIcon = STATE[overall.tone].icon
   const needs = needsYouLines(health)
   const paused = pausedLines(data.controls)
+  const comingUp = comingUpLines(data.controls)
   const cannotChange = !siteSettings ? LOOK_ONLY_WORDS : !secondStep ? SECOND_STEP_WORDS : null
   const worth = worthALookLines(wellness)
   const core = health.checks.filter((c) => c.group === 'core')
@@ -199,6 +202,7 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
         <TabsContent value="summary" className="mt-5 max-w-3xl space-y-5">
           <SummaryCard title="Needs you now" lines={needs} empty="Nothing needs you now." onOpen={open} />
           <SummaryCard title="Paused now" lines={paused} empty="Nothing is paused." onOpen={open} />
+          {comingUp.length > 0 && <SummaryCard title="Coming up" lines={comingUp} empty="" onOpen={open} />}
           <SummaryCard title="Worth a look this week" lines={worth} empty="Nothing stands out this week." onOpen={open} />
           <p className="text-sm text-ink-muted">Open Health, Controls or Wellness for the full picture.</p>
         </TabsContent>
@@ -242,7 +246,13 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
               <li className="py-1"><Link to="/admin/activity" className={LINK}>Audit log</Link><p className="text-ink-muted">Who changed what, and when.</p></li>
             </ul>
           </section>
+          {data.controls.schedulable.length > 0 && (
+            <div className="lg:col-span-2">
+              <ControlSchedule scheduled={data.controls.scheduled} schedulable={data.controls.schedulable} cannotChange={cannotChange ? cannotChange.replace('a pause', 'a control') : null} onChanged={() => setTurn((t) => t + 1)} />
+            </div>
+          )}
           <AutomationHealth data={automations} canMark={canChange} onChanged={onJobsChanged} />
+          {data.controls.jobs.length > 0 && <ControlJobs jobs={data.controls.jobs} cannotChange={cannotChange ? cannotChange.replace('a pause', 'a control') : null} onRan={() => onJobsChanged?.()} />}
           {data.controls.holders && (
             <section aria-labelledby="controls-holders-h" className={CARD}>
               <h2 id="controls-holders-h" className="text-base font-bold text-ink">Who holds admin</h2>
@@ -270,8 +280,15 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
         <TabsContent value="wellness" className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
           <WellnessCard id="memberships" title="Memberships">
             <p className="text-sm text-ink-muted">{m.active} active now. The last 30 days and the next.</p>
-            <dl className="mt-3 grid grid-cols-3 gap-3">
-              <Stat label="Joined or renewed" value={m.paid30} />
+            <dl className={cn('mt-3 grid gap-3', m.joined30 !== undefined ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
+              {m.joined30 !== undefined ? (
+                <>
+                  <Stat label="Joined" value={m.joined30} />
+                  <Stat label="Renewed" value={m.renewed30 ?? 0} />
+                </>
+              ) : (
+                <Stat label="Joined or renewed" value={m.paid30} />
+              )}
               <Stat label="Lapsed" value={m.lapsed30} />
               <Stat label="Lapse in 30 days" value={m.lapsing30} />
             </dl>
@@ -308,8 +325,13 @@ export function SiteHealth({ automations, canChange, siteSettings, secondStep = 
             <p className="mt-2"><Link to="/admin/tournaments" className={LINK}>Open Tournaments</Link></p>
           </WellnessCard>
 
-          <WellnessCard id="payments" title={`Stuck payments · ${wellness.stuckPayments.count}`}>
+          <WellnessCard id="payments" title={`${wellness.failedPayments ? 'Stuck or failed payments' : 'Stuck payments'} · ${wellness.stuckPayments.count + (wellness.failedPayments?.count ?? 0)}`}>
             <p className="mt-2 text-sm text-ink-muted">{wellness.stuckPayments.oldestSince ? `The oldest began ${when(wellness.stuckPayments.oldestSince)}.` : 'No checkout is waiting to be confirmed.'}</p>
+            {wellness.failedPayments && (
+              <p id="wellness-failed" className="mt-2 text-sm text-ink-muted">
+                <span className="font-semibold text-ink">{wellness.failedPayments.count} failed</span> in the last 30 days{wellness.failedPayments.latestAt ? `. The latest was ${when(wellness.failedPayments.latestAt)}.` : '.'}
+              </p>
+            )}
             <p className="mt-2"><Link to="/admin/payments" className={LINK}>Open Card payments to check</Link></p>
           </WellnessCard>
 
