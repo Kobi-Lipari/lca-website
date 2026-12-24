@@ -145,10 +145,35 @@ function loadFailureMessage(err: unknown): string {
  * viewed session, so a tab opened later, or after this one was closed, still says it is viewing and can end it. The
  * admin's own tokens stay in the tab that started the view.
  */
+/** localStorage for that shared name. A browser that refuses storage keeps the view to its own tab. */
+const shared = {
+  get(): string | null {
+    try {
+      return localStorage.getItem(IMPERSONATION_TARGET_KEY)
+    } catch {
+      return null
+    }
+  },
+  set(value: string) {
+    try {
+      localStorage.setItem(IMPERSONATION_TARGET_KEY, value)
+    } catch {
+      // Refused: nothing to share.
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(IMPERSONATION_TARGET_KEY)
+    } catch {
+      // Refused: nothing was shared.
+    }
+  },
+}
+
 function readStashedTarget(): ImpersonationTarget | null {
   try {
     const own = sessionStorage.getItem(IMPERSONATION_TARGET_KEY)
-    const stashed = own ?? localStorage.getItem(IMPERSONATION_TARGET_KEY)
+    const stashed = own ?? shared.get()
     if (!stashed) return null
     const target = JSON.parse(stashed) as ImpersonationTarget
     if (!own) sessionStorage.setItem(IMPERSONATION_TARGET_KEY, stashed)
@@ -161,12 +186,12 @@ function readStashedTarget(): ImpersonationTarget | null {
 function clearViewStash() {
   sessionStorage.removeItem(ADMIN_SESSION_STASH_KEY)
   sessionStorage.removeItem(IMPERSONATION_TARGET_KEY)
-  localStorage.removeItem(IMPERSONATION_TARGET_KEY)
+  shared.clear()
 }
 
 /** True for a view this tab only heard of (it holds no admin tokens) whose session is no longer the one signed in. */
 function viewLeftBehind(signedInId: string | undefined): boolean {
-  if (sessionStorage.getItem(ADMIN_SESSION_STASH_KEY) || !localStorage.getItem(IMPERSONATION_TARGET_KEY)) return false
+  if (sessionStorage.getItem(ADMIN_SESSION_STASH_KEY) || !shared.get()) return false
   return readStashedTarget()?.id !== signedInId
 }
 
@@ -665,7 +690,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       IMPERSONATION_TARGET_KEY,
       JSON.stringify(result.member),
     )
-    localStorage.setItem(IMPERSONATION_TARGET_KEY, JSON.stringify(result.member))
+    shared.set(JSON.stringify(result.member))
 
     await supabase.auth.setSession(result.session)
     setImpersonating(result.member)
