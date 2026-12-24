@@ -6,17 +6,20 @@
 // LCA event, where its registration stands (open, opens soon, full, closed), or
 // "In progress" and "Completed". The words are StatusBadge's own, 14 pixels here
 // so a player can read them, and every page says them the same way.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import type { EventRow } from '@domain/contracts'
 import { StatusBadge } from '@/components/StatusBadge'
 
 /** 14 pixels high enough to read, in the tag's own shape. */
 const BIG = 'h-7 text-sm'
 
-export function EventStatus({ row }: { row: Pick<EventRow, 'source' | 'status'> }) {
+export function EventStatus({ row }: { row: Pick<EventRow, 'source' | 'status' | 'organizer'> }) {
   if (row.source === 'partner') {
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <StatusBadge status="partner" on="light" className={BIG}>Outside organizer</StatusBadge>
+        {isLcaOrganizer(row.organizer)
+          ? <StatusBadge status="lca" on="light" className={BIG} />
+          : <StatusBadge status="partner" on="light" className={BIG}>Outside organizer</StatusBadge>}
         {row.status === 'completed' && <StatusBadge tone="muted" on="light" className="text-sm">Completed</StatusBadge>}
       </span>
     )

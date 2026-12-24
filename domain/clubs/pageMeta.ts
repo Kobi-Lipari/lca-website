@@ -20,6 +20,19 @@
 // draw it as React text, which escapes it; whatever writes it into HTML, a
 // page's head among them, escapes it there for where it lands.
 
+// A club keeps its town and no state, and LCA lists a club across the state
+// line, in Picayune, Mississippi (the place file, ./laPlaces.ts, holds it
+// too). Every other town is taken as Louisiana's. Another club outside
+// Louisiana needs its town added here. A Map, so a town typed as
+// "constructor" finds nothing.
+const OUT_OF_STATE = new Map([['picayune', { name: 'Mississippi', code: 'MS' }]])
+const LOUISIANA = { name: 'Louisiana', code: 'LA' }
+
+/** The state of a club's town, by name and by postal code; Louisiana when there is no town. */
+export function townState(city: string | null | undefined): { name: string; code: string } {
+  return OUT_OF_STATE.get((city ?? '').trim().toLowerCase()) ?? LOUISIANA
+}
+
 /** The association's name, which ends every club page's title. */
 export const SITE_NAME = 'Louisiana Chess Association'
 
@@ -52,13 +65,13 @@ export function plainText(text: string | null | undefined): string {
 /**
  * The page's title: the club's name and the association's name, as every page
  * of the site writes its title. A club with no name is called "Chess club in
- * {city}, Louisiana", so the title is never only the association's name.
+ * {city}, {state}", so the title is never only the association's name.
  */
 export function clubPageTitle(name: string | null | undefined, city: string | null | undefined): string {
   const club = plainText(name)
   if (club) return `${club} | ${SITE_NAME}`
   const town = plainText(city)
-  return `${town ? `Chess club in ${town}, Louisiana` : 'Chess club in Louisiana'} | ${SITE_NAME}`
+  return `${town ? `Chess club in ${town}, ${townState(town).name}` : 'Chess club in Louisiana'} | ${SITE_NAME}`
 }
 
 /** The fewest characters of About a description keeps before the meeting statement, when About must be cut to make room for it. */

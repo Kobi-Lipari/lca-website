@@ -3,6 +3,7 @@
 // An event as the homepage says it: its days with their weekdays, where its
 // page is, and how full it is. Every date comes from formatDate, so each has
 // its weekday.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { formatEventDates } from '@/lib/format'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
@@ -17,7 +18,9 @@ export function eventDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>
 /** Where an event opens: its page on this site, or a partner's own page in a new tab. */
 export function eventLink(e: UnifiedTournament): { href: string; external: boolean } | null {
   if (e.source === 'lca') return { href: `/tournaments/${e.id}`, external: false }
-  return e.link ? { href: e.link, external: true } : null
+  if (e.link) return { href: e.link, external: true }
+  // LCA's own listing with no link: its page here says how to register.
+  return isLcaOrganizer(e.organizer) ? { href: `/tournaments/p/${e.id}`, external: false } : null
 }
 
 /** "12 of 40 spots filled", LCA events only, and only when the count is known. */

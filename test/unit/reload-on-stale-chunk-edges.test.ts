@@ -83,7 +83,8 @@ describe('calling the guard', () => {
     win.dispatchEvent(first)
     expect(first.defaultPrevented).toBe(true)
     expect(reload).toHaveBeenCalledTimes(1)
-    expect(store.setItem).toHaveBeenCalledTimes(1)
+    // The mark and when it was set.
+    expect(store.setItem).toHaveBeenCalledTimes(2)
     expect(map.get(STALE_RELOAD_KEY)).toBe('1')
     const next = loaderEvent(scriptGone())
     win.dispatchEvent(next)

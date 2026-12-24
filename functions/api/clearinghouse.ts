@@ -1,4 +1,5 @@
 import type { Env } from '../types'
+import { listingContact } from '../../domain/events/lcaListing'
 import { handleOptions, jsonResponse } from '../utils/response'
 import { getDb } from '../db/client'
 import { listedWhere } from '../utils/events/listing'
@@ -133,6 +134,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     .filter((t) => hasPublicName(t.name as string | null))
     .map(t => ({
       ...t,
+      contact: listingContact(t.organizer as string | null, t.contact as string | null),
       city: knownPlace(t.city as string | null),
       venue: knownPlace(t.venue as string | null),
       is_lca: 0, source: 'clearinghouse', sections: [],

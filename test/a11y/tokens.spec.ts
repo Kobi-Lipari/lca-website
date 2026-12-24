@@ -109,7 +109,9 @@ test.describe('newLook off: today\'s look is untouched', () => {
     expect(html).toEqual({ look: null, className: '', body: 'oklch(1 0 0)' })
     const served = await (await request.get('/')).text()
     expect(served).not.toContain(APPEARANCE_KEY)
-    expect(served.match(/<script\b/g)).toHaveLength(1)
+    // Two scripts: the app's own, and the one that reloads a page opened while a deploy is still going out. Neither is Appearance's.
+    expect(served.match(/<script\b/g)).toHaveLength(2)
+    expect(served).toContain("<script>window.addEventListener('error'")
     await ifToday(testInfo, 'footer', widthOf(page), 'no Appearance control in today\'s footer with newLook off', async () => {
       await expect(appearanceControl(page)).toHaveCount(0)
     })

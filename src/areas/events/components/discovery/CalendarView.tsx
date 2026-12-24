@@ -13,6 +13,7 @@
 // On a phone (W21) the month runs the width of the screen, a day is chosen
 // (not only moved to), and under the month sits just that day's events, in the
 // same rows as the List view, each opening in place.
+import { runByLca } from '@domain/events/lcaListing'
 import { useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
@@ -127,7 +128,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
               {week.map((day, j) => {
                 if (!day) return <div key={j} role="gridcell" aria-hidden="true" />
                 const events = byDay.get(day) ?? []
-                const lca = events.some((e) => e.source === 'lca')
+                const lca = events.some(runByLca)
                 const isToday = day === today
                 const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}${phone && day === chosen ? ', chosen' : ''}`
                 return (
@@ -157,10 +158,12 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
         </div>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 text-sm text-ink-muted">
           {/* The LCA entry shows only when an LCA event is in the list: a key to a mark that is not there says nothing. */}
-          {rows.some((r) => r.source === 'lca') && (
+          {rows.some(runByLca) && (
             <span data-slot="legend-lca" className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full bg-ink" /> LCA event</span>
           )}
-          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-ink" /> Outside organizer</span>
+          {!rows.every(runByLca) && (
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-ink" /> Outside organizer</span>
+          )}
           <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full ring-2 ring-gold-ink" /> Today</span>
         </p>
       </div>

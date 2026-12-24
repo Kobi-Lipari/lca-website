@@ -33,6 +33,16 @@
 // with nothing, in place of the load error; and the reload replaces the
 // page, with whatever its open form or scan held.
 //
+// A reload can land while the deploy is still going out, when the new page
+// names files that are not served yet. So the page the reload brought, if a
+// file fails there too within a minute, waits RETRY_DELAY_MS and reloads one
+// more time, unless the visitor has moved on to another address. That second
+// reload has a mark of its own, so a tab never reloads more than twice.
+//
+// This guard runs only once the app's own files have loaded. When one of those
+// is missing the page stays blank, and the small script in index.html applies
+// the same two reloads, with the same two marks.
+//
 // No switch governs it. What a visitor sees changes only when a file fails
 // to load, and only through the one reload in a tab: a stale tab mends
 // itself, a page asked for while the connection is down reloads into the
@@ -45,6 +55,15 @@ export const PRELOAD_ERROR_EVENT = 'vite:preloadError'
 
 /** The sessionStorage key that marks a tab as already reloaded once. */
 export const STALE_RELOAD_KEY = 'lca-stale-reload'
+
+/** The sessionStorage key that holds when the first reload was asked for, and 'done' once the delayed second one has been. */
+export const STALE_RETRY_KEY = 'lca-stale-retry'
+
+/** How long the second reload waits, for a deploy to finish going out. */
+export const RETRY_DELAY_MS = 15_000
+
+/** How soon after the first reload a failure counts as the same deploy. */
+export const RETRY_WINDOW_MS = 60_000
 
 /** How the build loader's message for a stylesheet it could not load begins. */
 export const STYLESHEET_FAILURE = 'Unable to preload CSS'
@@ -66,12 +85,27 @@ function forStylesheet(event: Event): boolean {
   return payload instanceof Error && payload.message.startsWith(STYLESHEET_FAILURE)
 }
 
+/** What the second reload needs: a timer, a clock and the address now. */
+export interface Retry {
+  later(run: () => void, ms: number): void
+  now(): number
+  address(): string
+}
+
+const browserRetry: Retry = {
+  later: (run, ms) => { setTimeout(run, ms) },
+  now: () => Date.now(),
+  address: () => (typeof window === 'undefined' ? '' : window.location.href),
+}
+
 /**
  * Listens on `win` for the build loader's event. The first time a script
  * fails to load with no mark set, the guard sets the mark, keeps the error
- * from being thrown and reloads the page. Once the mark is set, or when
- * storage throws, it does nothing, and the error goes on to the error screen;
- * a stylesheet's failure it always leaves to the code that asked for it.
+ * from being thrown and reloads the page. On the page that reload brought, a
+ * failure within RETRY_WINDOW_MS goes on to the error screen and the guard
+ * asks for one more reload after RETRY_DELAY_MS. Otherwise, or when storage
+ * throws, it does nothing; a stylesheet's failure it always leaves to the code
+ * that asked for it.
  *
  * `getStorage` is a function, not the storage itself, because some browsers
  * throw on the mere mention of window.sessionStorage when site data is
@@ -81,16 +115,29 @@ export function reloadOnStaleChunk(
   win: EventSourceLike = window,
   getStorage: () => MarkStorage = () => window.sessionStorage,
   reload: () => void = () => window.location.reload(),
+  retry: Retry = browserRetry,
 ): void {
+  // Set once this page has asked for a reload, so a second file failing on the same page spends nothing.
+  let asked = false
   win.addEventListener(PRELOAD_ERROR_EVENT, (event) => {
-    if (forStylesheet(event)) return
+    if (asked || event.defaultPrevented || forStylesheet(event)) return
     try {
       const storage = getStorage()
-      if (storage.getItem(STALE_RELOAD_KEY) !== null) return
+      if (storage.getItem(STALE_RELOAD_KEY) !== null) {
+        const first = Number(storage.getItem(STALE_RETRY_KEY))
+        if (!first || retry.now() - first >= RETRY_WINDOW_MS) return
+        storage.setItem(STALE_RETRY_KEY, 'done')
+        asked = true
+        const from = retry.address()
+        retry.later(() => { if (retry.address() === from) reload() }, RETRY_DELAY_MS)
+        return
+      }
       storage.setItem(STALE_RELOAD_KEY, '1')
+      storage.setItem(STALE_RETRY_KEY, String(retry.now()))
     } catch {
       return
     }
+    asked = true
     event.preventDefault()
     reload()
   })

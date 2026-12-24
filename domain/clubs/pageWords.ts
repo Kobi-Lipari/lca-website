@@ -11,16 +11,17 @@
 // bundle can carry it. What it returns is plain text, not text made safe for
 // HTML; whatever writes it into HTML escapes it there.
 import { formatDate } from '../format/date'
+import { townState } from './pageMeta'
 
 /**
  * The one line the site writes under the club's name: "Chess club in
- * {city}, Louisiana · {region}". With no region the line ends at
+ * {city}, {state} · {region}", the state by ./pageMeta.ts. With no region the line ends at
  * Louisiana, and with no city it reads "Chess club in Louisiana", so it
  * never says "null" and never ends on a dot.
  */
 export function cityLine(city: string | null | undefined, region: string | null | undefined): string {
   const town = (city ?? '').trim()
-  const place = town ? `Chess club in ${town}, Louisiana` : 'Chess club in Louisiana'
+  const place = town ? `Chess club in ${town}, ${townState(town).name}` : 'Chess club in Louisiana'
   const area = (region ?? '').trim()
   return area ? `${place} · ${area}` : place
 }

@@ -7,6 +7,7 @@
 // up the questions take the left column and the event card the right. The
 // events are the list the page has already read, so this draws no request of
 // its own.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
@@ -44,7 +45,13 @@ function EventLink({ t }: { t: UnifiedTournament }) {
       </Button>
     )
   }
-  if (!t.link) return null
+  if (!t.link) {
+    return isLcaOrganizer(t.organizer) ? (
+      <Button asChild className="mt-4 min-h-11">
+        <Link to={`/tournaments/p/${t.id}`}>How to register</Link>
+      </Button>
+    ) : null
+  }
   return (
     <Button asChild variant="outline" className="mt-4 min-h-11">
       <a href={t.link} target="_blank" rel="noopener noreferrer">

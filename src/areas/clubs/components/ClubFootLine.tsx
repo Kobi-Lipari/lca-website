@@ -1,7 +1,7 @@
 // src/areas/clubs/components/ClubFootLine.tsx
 //
 // The new club page's foot line (WS09 step 22), the page's last line before
-// the site's footer: "{Club} · {city}, Louisiana · a club listed by the
+// the site's footer: "{Club} · {city}, {state} · a club listed by the
 // Louisiana Chess Association · {address}", where the address is the page's
 // own, as Share gives it, with no query and no hash, and Copy link, which
 // copies it. What Copy link did is said in the page's one status, under the

@@ -22,6 +22,7 @@
 // A nearest club's distance is the server's words, drawn as given. A
 // component file exports only components, so these live here, apart from
 // src/areas/clubs/clubPage.ts, whose files write no date at all.
+import { townState } from '@domain/clubs/pageMeta'
 import { formatEventDate } from '@/lib/format'
 import { STATUS_LABELS, type BadgeStatus } from '@/lib/badgeStatus'
 import { zonedParts } from '@domain/format/date'
@@ -98,8 +99,8 @@ export function nearbyLine(club: Pick<Nearest, 'city' | 'distance' | 'statement'
   return [club.city.trim(), club.distance.trim(), statement].filter(Boolean).join(' · ')
 }
 
-/** Where the foot line says the club is: "{city}, Louisiana", or Louisiana alone for a club with no city. */
+/** Where the foot line says the club is: "{city}, {state}", or Louisiana alone for a club with no city. */
 export function footPlace(city: string | null | undefined): string {
   const town = (city ?? '').trim()
-  return town ? `${town}, Louisiana` : 'Louisiana'
+  return town ? `${town}, ${townState(town).name}` : 'Louisiana'
 }

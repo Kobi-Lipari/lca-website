@@ -17,6 +17,7 @@
 // can be shared and the browser's Back button steps back through filters.
 // Values at their defaults are left out, so the bare /tournaments is the
 // default view.
+import { runByLca } from '@domain/events/lcaListing'
 import { regionFromSlug, regionOfTown, regionSlug, sameTown } from '@domain/events/eventRegions'
 import type { Region } from '@domain/clubs/regions'
 import { zonedParts } from '@domain/format/date'
@@ -333,8 +334,8 @@ export function matchesRegion(t: Pick<UnifiedTournament, 'city'>, region: Region
 
 /** Whether the event is of the chosen type and, with lcaOnly, hosted by the LCA, or, with partnerOnly, not hosted by it. */
 export function matchesType(t: UnifiedTournament, type: TypeFilter, lcaOnly = false, partnerOnly = false): boolean {
-  if (lcaOnly && t.is_lca !== 1) return false
-  if (partnerOnly && t.is_lca === 1) return false
+  if (lcaOnly && !runByLca(t)) return false
+  if (partnerOnly && runByLca(t)) return false
   switch (type) {
     case 'scholastic':
       return isScholasticTournament(t.name, t.sections)

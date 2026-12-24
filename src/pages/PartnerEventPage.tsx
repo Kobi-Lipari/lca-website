@@ -7,6 +7,8 @@
 // organizer" with Add to calendar held off, a link that cannot be opened
 // replaced by "Contact the organizer", a stale sync told in words, and the
 // source line. The rules are domain/events/partnerPage.ts; this draws them.
+import { RUN_BY_LCA } from '@/lib/eventRowWords'
+import { isLcaOrganizer, LCA_EMAIL, LCA_REGISTER_WORDS } from '@domain/events/lcaListing'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CalendarPlus, MapPin } from 'lucide-react'
@@ -93,7 +95,7 @@ export function PartnerEventPage() {
       <PageHero
         title={listing.name}
         backTo={{ to: '/tournaments', label: 'All tournaments' }}
-        subtitle={`Outside organizer · ${confirmed ? partnerDates(listing) : DATE_TO_CONFIRM}`}
+        subtitle={`${isLcaOrganizer(listing.organizer) ? RUN_BY_LCA : 'Outside organizer'} · ${confirmed ? partnerDates(listing) : DATE_TO_CONFIRM}`}
       />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
@@ -102,6 +104,8 @@ export function PartnerEventPage() {
           <div className="flex flex-wrap gap-2">
             {action.kind === 'site' ? (
               <OrganizerSiteButton href={action.url} />
+            ) : isLcaOrganizer(listing.organizer) ? (
+              <Button asChild className="min-h-11"><a href={`mailto:${LCA_EMAIL}?subject=${encodeURIComponent(listing.name)}`}>Email LCA to register</a></Button>
             ) : (
               <Button asChild className="min-h-11"><a href={listing.contact?.includes('@') ? `mailto:${listing.contact}` : '/contact'}>Contact the organizer</a></Button>
             )}
@@ -110,6 +114,8 @@ export function PartnerEventPage() {
             </Button>
             {!confirmed && <span id="date-note" className="self-center text-sm text-ink-muted">Date to be confirmed</span>}
           </div>
+
+          {action.kind !== 'site' && isLcaOrganizer(listing.organizer) && <p data-slot="lca-register" className="text-base text-ink">{LCA_REGISTER_WORDS}</p>}
 
           <section aria-label="Facts" className="rounded-xl border border-hairline bg-surface p-5">
             <dl className="grid gap-4 sm:grid-cols-2">

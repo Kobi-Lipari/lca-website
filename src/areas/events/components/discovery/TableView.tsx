@@ -11,6 +11,7 @@
 // way it sorts, and aria-sort says which column is. Entries are "23 of 60"
 // with a mini bar and a partner row shows none. There is no bell column.
 // A picked row carries the gold-ink ring and aria-current.
+import { isLcaOrganizer, runByLca } from '@domain/events/lcaListing'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import type { Sort } from '@domain/events/discovery'
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { eventKey, fillPercent, placeOf, statusWords, typeWords } from './eventsView'
 
 /** The Status words: an LCA event's registration, and for an outside organizer's event where it registers. */
-const tableStatus = (row: EventRow) => (row.source === 'partner' ? (row.status === 'completed' ? 'Completed' : 'Registers on their site') : statusWords(row))
+const tableStatus = (row: EventRow) => (row.source === 'partner' ? (row.status === 'completed' ? 'Completed' : isLcaOrganizer(row.organizer) && !row.external_url ? 'Register by email' : 'Registers on their site') : statusWords(row))
 
 interface TableViewProps {
   rows: readonly EventRow[]
@@ -77,7 +78,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                   {row.name}
                 </button>
                 <span className="block text-sm font-normal text-ink-muted">
-                  {place} · {typeWords(row)} · <span className="whitespace-nowrap">{row.source === 'lca' ? 'LCA event' : 'Outside organizer'}</span>
+                  {place} · {typeWords(row)} · <span className="whitespace-nowrap">{runByLca(row) ? 'LCA event' : 'Outside organizer'}</span>
                 </span>
               </TableRowHeader>
               <TableCell className={cell}>
