@@ -93,7 +93,7 @@ function NameCell({
 
   return (
     <Input
-      className="h-8 w-[200px] text-sm"
+      className="h-11 w-[200px] text-sm"
       value={draft}
       disabled={disabled}
       aria-label={`Name for ${label}`}
@@ -163,7 +163,7 @@ function ExpiryCell({
   return (
     <Input
       type="date"
-      className="h-8 w-[140px] text-xs"
+      className="h-11 w-[140px] text-xs"
       value={draft}
       min={`${EXPIRY_YEARS.first}-01-01`}
       max={`${EXPIRY_YEARS.last}-12-31`}
@@ -297,9 +297,10 @@ export function MembersTable({ members, admin, page }: {
             <Input
               type="search"
               placeholder="Search name, email, US Chess ID…"
+              aria-label="Search members by name, email or US Chess ID"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-8 w-56 pl-8 text-sm"
+              className="h-11 w-56 pl-8 text-sm"
             />
           </div>
           <div className={cn('flex gap-1.5 rounded-lg border p-1', typed && 'opacity-50')}>
@@ -314,8 +315,8 @@ export function MembersTable({ members, admin, page }: {
                   // With memberImport on, the choices read in sentence case ("No name yet"), and the one chosen shows
                   // a check mark too, so it is told by shape as well as by colour.
                   FEATURES.memberImport
-                    ? 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-colors'
-                    : 'rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
+                    ? 'inline-flex min-h-11 items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-colors'
+                    : 'min-h-11 rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
                   filter === f ? 'bg-brand-navy text-white' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -338,8 +339,8 @@ export function MembersTable({ members, admin, page }: {
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Role</th>}
               {clubColumn && <th className="px-3 py-2.5 font-semibold">Club</th>}
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Board seats</th>}
-              {canEdit && <th className="w-10 px-3 py-2.5" />}
-              {canEdit && <th className="w-10 px-3 py-2.5" />}
+              {canEdit && <th className="w-11 px-1 py-2.5" />}
+              {canEdit && <th className="w-11 px-1 py-2.5" />}
             </tr>
           </thead>
           <tbody>
@@ -376,7 +377,7 @@ export function MembersTable({ members, admin, page }: {
                   <td className="px-3 py-2.5">
                     {canEdit ? (
                       <select
-                        className="rounded-md border bg-background px-2 py-1 text-xs"
+                        className="min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.membership_status}
                         aria-label={`Membership for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -424,7 +425,7 @@ export function MembersTable({ members, admin, page }: {
                   {canEdit && (
                     <td className="px-3 py-2.5">
                       <select
-                        className="rounded-md border bg-background px-2 py-1 text-sm"
+                        className="min-h-11 rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.role}
                         aria-label={`Role for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -443,7 +444,7 @@ export function MembersTable({ members, admin, page }: {
                   {canEdit && clubColumn && (
                     <td className="px-3 py-2.5">
                       <select
-                        className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
+                        className="min-h-11 max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
                         aria-label={`Club for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -468,12 +469,12 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-1 py-2.5">
                       <button
                         type="button"
                         onClick={() => admin!.onImpersonate(m)}
                         disabled={m.role === 'lca_admin'}
-                        className="text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                         title={m.role === 'lca_admin' ? "Can't log in as another admin" : 'Log in as this member'}
                         aria-label={m.role === 'lca_admin' ? `Log in as ${rowName(m)}. Not for another admin.` : `Log in as ${rowName(m)}`}
                       >
@@ -482,8 +483,8 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
-                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
+                    <td className="px-1 py-2.5">
+                      <button type="button" onClick={() => admin!.onDelete(m)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
                         <Trash2 className="size-4" />
                       </button>
                     </td>
