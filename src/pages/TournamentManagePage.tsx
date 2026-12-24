@@ -54,6 +54,7 @@ import {
   ALL_SECTIONS, TABS, TIME_CONTROL_PRESETS, VALID_TABS, amountOf, normalizeSchedule,
   pricesPaid, refusedForFees, sectionKeys, type TabId, type FormSnapshot, type PricingForm,
 } from '@/areas/events/manageForm'
+import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 import { ManageDetailsTab } from '@/pages/tournamentManage/ManageDetailsTab'
 import { ManageRegistrationTab } from '@/pages/tournamentManage/ManageRegistrationTab'
 import { ManageRoundsTab } from '@/pages/tournamentManage/ManageRoundsTab'
@@ -743,6 +744,14 @@ function useManageEditor() {
       setError('Name, start date, and location are required.')
       return
     }
+    if (endBeforeStart(date, endDate)) {
+      setError(END_BEFORE_START_MESSAGE)
+      return
+    }
+    if (!maxPlayersOk(maxPlayers)) {
+      setError(MAX_PLAYERS_MESSAGE)
+      return
+    }
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
     if (name !== s.name) body.name = name.trim()
     if (date !== s.date) body.date = date
@@ -823,7 +832,13 @@ function useManageEditor() {
     const s = snapshot
     if (!id || !s) return
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
-    if (rounds !== s.rounds) body.rounds = Number(rounds)
+    if (rounds !== s.rounds) {
+      if (!roundsOk(Number(rounds))) {
+        setError(ROUNDS_MESSAGE)
+        return
+      }
+      body.rounds = Number(rounds)
+    }
     if (JSON.stringify(roundSchedule) !== s.roundSchedule) body.roundSchedule = roundSchedule
     if (Object.keys(body).length === 0) return
 

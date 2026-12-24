@@ -41,6 +41,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
 import { formatDate } from '@/lib/format'
+import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MAX, ROUNDS_MESSAGE, ROUNDS_MIN, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -335,7 +336,12 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
   /** The club the event is for, which cannot be changed. */
   fixedClub?: WizardFixedClub
 }) {
-  const basicsComplete = !!(w.name && w.startDate && w.location)
+  // Each problem is said under its own field, and the step does not go on
+  // (or save a draft) while one stands.
+  const endProblem = endBeforeStart(w.startDate, w.endDate)
+  const roundsProblem = !roundsOk(w.rounds)
+  const maxProblem = !maxPlayersOk(w.maxPlayers)
+  const basicsComplete = !!(w.name.trim() && w.startDate && w.location.trim()) && !endProblem && !roundsProblem && !maxProblem
   return (
     <div className="flex gap-6 p-5">
       <div className="flex-1 min-w-0 space-y-4">
@@ -346,7 +352,9 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" /></div>
-          <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" aria-invalid={endProblem || undefined} aria-describedby={endProblem ? 't-end-problem' : undefined} />
+            {endProblem && <p id="t-end-problem" role="alert" className="mt-1 text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>}
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><Label htmlFor="t-loc">Location</Label><Input id="t-loc" placeholder="Baton Rouge, LA" value={w.location} onChange={(e) => set({ location: e.target.value })} className="mt-1" /></div>
@@ -379,10 +387,12 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
                 {n}
               </button>
             ))}
-            <Input type="number" min={1} max={20} placeholder="Other" className="h-8 w-20 text-sm"
-              value={ROUND_OPTIONS.includes(w.rounds) ? '' : w.rounds}
+            <Input type="number" min={ROUNDS_MIN} max={ROUNDS_MAX} step={1} placeholder="Other" aria-label="Another number of rounds" className="h-8 w-20 text-sm"
+              value={ROUND_OPTIONS.includes(w.rounds) || w.rounds === 0 ? '' : w.rounds}
+              aria-invalid={roundsProblem || undefined} aria-describedby={roundsProblem ? 't-rounds-problem' : undefined}
               onChange={(e) => set({ rounds: Number(e.target.value) })} />
           </div>
+          {roundsProblem && <p id="t-rounds-problem" role="alert" className="mt-1 text-xs text-destructive">{ROUNDS_MESSAGE}</p>}
         </div>
         <div>
           <Label>Time control</Label>
@@ -412,7 +422,9 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
               ))}
             </div>
           </div>
-          <div><Label htmlFor="t-max">Max players <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label><Input id="t-max" type="number" min={1} placeholder="No limit" value={w.maxPlayers} onChange={(e) => set({ maxPlayers: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-max">Max players <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label><Input id="t-max" type="number" min={1} placeholder="No limit" value={w.maxPlayers} onChange={(e) => set({ maxPlayers: e.target.value })} className="mt-1" aria-invalid={maxProblem || undefined} aria-describedby={maxProblem ? 't-max-problem' : undefined} />
+            {maxProblem && <p id="t-max-problem" role="alert" className="mt-1 text-xs text-destructive">{MAX_PLAYERS_MESSAGE}</p>}
+          </div>
         </div>
         <div>
           <Label htmlFor="t-desc">Description <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label>
@@ -480,7 +492,8 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
     set({ sections: [...w.sections, { name, entryFee: 0 }] })
   }
   const removeSection = (name: string) => set({ sections: w.sections.filter((s) => s.name !== name) })
-  const updateFee = (name: string, val: string) => set({ sections: w.sections.map((s) => s.name === name ? { ...s, entryFee: Number(val) } : s) })
+  const updateFee = (name: string, val: string) => set({ sections: w.sections.map((s) => s.name === name ? { ...s, entryFee: Math.max(0, Number(val) || 0) } : s) })
+  // (A fee is never below $0: a minus typed in the box reads as $0.)
   // Keep it at $0: every section's fee to 0, as updateFee writes one, in one
   // update, since updateFee called for each section would start each time
   // from the same sections and keep only the last change. For a press from

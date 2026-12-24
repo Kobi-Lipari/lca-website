@@ -15,6 +15,7 @@ import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { SECTION_PRESETS, TIME_CONTROL_PRESETS } from '@/areas/events/manageForm'
 import type { ApiTournamentDetail } from '@/lib/api'
+import { END_BEFORE_START_MESSAGE, endBeforeStart } from '@domain/events/basics'
 import { DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
@@ -63,7 +64,9 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
             <Label htmlFor="d-end-date">End date (optional)</Label>
             <Input id="d-end-date" type="date" className={DATE_RING} value={endDate}
               onChange={(e) => setEndDate(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>
+            {endBeforeStart(date, endDate)
+              ? <p role="alert" className="text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>
+              : <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="d-location">Location (city)</Label>
