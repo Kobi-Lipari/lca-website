@@ -119,7 +119,7 @@ function StepBar({ current }: { current: WizardStep }) {
             : 'border-transparent text-muted-foreground/50')}>
             <span className={cn('flex size-4 flex-shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold',
               idx < currentIdx ? 'border-lca-gold bg-lca-gold text-brand-navy'
-              : idx === currentIdx ? 'border-brand-navy bg-brand-navy text-white'
+              : idx === currentIdx ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold'
               : 'border-border text-muted-foreground')}>
               {idx < currentIdx ? <Check className="size-2.5" /> : idx + 1}
             </span>
@@ -145,7 +145,7 @@ function PreviewBanner({ w }: { w: WizardState }) {
         </p>
       )}
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {w.rounds} rounds · {w.timeControl || w.customTimeControl || 'No time control yet'} · {w.isRated ? 'US Chess Rated' : 'Unrated'}
+        {w.rounds} rounds · {w.timeControl || w.customTimeControl || 'No time control yet'} · {w.isRated ? 'US Chess rated' : 'Unrated'}
       </p>
       {w.sections.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -290,11 +290,11 @@ function StepTemplate({ w, set, tournaments, more, onNext }: {
             {note && <p className="pl-10 mt-1 text-xs italic text-ink">{note}</p>}
             {type === 'existing' && w.templateType === 'existing' && (
               <div className="mt-3 pl-10">
-                <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                <select aria-label="Tournament to copy from" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                   value={w.existingTournamentId} onChange={(e) => set({ existingTournamentId: e.target.value })}
                   onClick={(e) => e.stopPropagation()}>
                   <option value="">Select a tournament…</option>
-                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
+                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({formatDate(t.date, { year: true })})</option>)}
                 </select>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {['Sections','Time control','Rounds','Custom details'].map((p) => (
@@ -375,7 +375,7 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             {ROUND_OPTIONS.map((n) => (
               <button key={n} type="button" onClick={() => set({ rounds: n })}
                 className={cn('rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
-                  w.rounds === n ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}>
+                  w.rounds === n ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-ink/40')}>
                 {n}
               </button>
             ))}
@@ -390,11 +390,11 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             {TC_PRESETS.map((tc) => (
               <button key={tc} type="button" onClick={() => set({ timeControl: tc, customTimeControl: '' })}
                 className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                  w.timeControl === tc ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-lca-gold')}>
+                  w.timeControl === tc ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-lca-gold')}>
                 {tc}
               </button>
             ))}
-            <Input placeholder="Custom…" className="h-8 w-28 text-xs"
+            <Input placeholder="Custom…" aria-label="Custom time control" className="h-8 w-28 text-xs"
               value={!TC_PRESETS.includes(w.timeControl) ? w.timeControl : w.customTimeControl}
               onChange={(e) => set({ timeControl: e.target.value, customTimeControl: e.target.value })} />
           </div>
@@ -403,10 +403,10 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
           <div>
             <Label>Rating</Label>
             <div className="mt-1.5 flex gap-2">
-              {[{ val: true, label: 'US Chess Rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
+              {[{ val: true, label: 'US Chess rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
                 <button key={label} type="button" onClick={() => set({ isRated: val })}
                   className={cn('flex-1 rounded-lg border py-2 text-sm font-medium transition-colors',
-                    w.isRated === val ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                    w.isRated === val ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}>
                   {label}
                 </button>
               ))}
@@ -420,9 +420,9 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             placeholder="Brief description shown on the public tournament page…"
             value={w.description} onChange={(e) => set({ description: e.target.value })} />
         </div>
-        <div className="flex items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" disabled={!basicsComplete} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={!basicsComplete} onClick={onNext}>
               Next: Sections <ArrowRight className="ml-1.5 size-3.5" />
@@ -535,14 +535,14 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
               <button key={name} type="button" onClick={() => addPreset(name)}
                 className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   w.sections.some((s) => s.name === name)
-                    ? 'border-brand-navy bg-brand-navy text-white cursor-default'
+                    ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold cursor-default'
                     : 'border-border text-muted-foreground hover:border-lca-gold')}>
                 {name}
               </button>
             ))}
           </div>
           <div className="mt-2 flex gap-2">
-            <Input placeholder="Custom section…" value={custom} onChange={(e) => setCustom(e.target.value)}
+            <Input placeholder="Custom section…" aria-label="Custom section name" value={custom} onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }} className="h-8 text-sm" />
             <Button type="button" variant="outline" size="sm" onClick={addCustom}><Plus className="mr-1 size-3.5" />Add</Button>
           </div>
@@ -560,15 +560,15 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
                 <div className="flex items-center px-3 py-2 text-sm font-medium">{s.name}</div>
                 <div className="flex items-center px-2 py-1.5">
                   <Input ref={(box) => { if (box) feeBoxes.current.set(s.name, box); else feeBoxes.current.delete(s.name) }}
-                    type="number" min={0} value={s.entryFee} onChange={(e) => updateFee(s.name, e.target.value)}
+                    type="number" min={0} aria-label={`Entry fee for ${s.name}, in dollars`} value={s.entryFee} onChange={(e) => updateFee(s.name, e.target.value)}
                     className="h-8 text-sm" style={{ paddingTop: '6px', paddingBottom: '2px' }} />
                 </div>
                 <div className="flex items-center px-2 py-1.5">
-                  <Input placeholder="e.g. $500" value={s.prizeFund ?? ''} onChange={(e) => updatePrize(s.name, e.target.value)}
+                  <Input placeholder="e.g. $500" aria-label={`Prize fund for ${s.name}`} value={s.prizeFund ?? ''} onChange={(e) => updatePrize(s.name, e.target.value)}
                     className="h-8 text-sm" style={{ paddingTop: '6px', paddingBottom: '2px' }} />
                 </div>
                 <div className="flex items-center justify-center">
-                  <button type="button" onClick={() => removeSection(s.name)} className="text-muted-foreground hover:text-destructive"><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => removeSection(s.name)} aria-label={`Remove section ${s.name}`} className="inline-flex size-8 items-center justify-center text-muted-foreground hover:text-destructive"><X className="size-3.5" aria-hidden="true" /></button>
                 </div>
               </div>
               <div className="px-3 pb-2">
@@ -599,9 +599,9 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
           <Input id="reg-closes" type="datetime-local" value={w.registrationClosesAt} onChange={(e) => set({ registrationClosesAt: e.target.value })} className="mt-1" />
           <p className="mt-1 text-xs text-muted-foreground">Registration will automatically close at this time.</p>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={w.sections.length === 0} onClick={onNext}>
               Next: Schedule <ArrowRight className="ml-1.5 size-3.5" />
@@ -629,9 +629,9 @@ function StepSchedule({ w, onBack, onNext, onDraft }: {
             The auto-fill tool lets you set round 1 and fill the rest automatically.
           </p>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} onClick={onNext}>Review <ArrowRight className="ml-1.5 size-3.5" /></Button>
           </div>
@@ -657,7 +657,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
             {w.venue && <div><dt className="text-muted-foreground">Venue</dt><dd className="font-medium">{w.venue}</dd></div>}
             <div><dt className="text-muted-foreground">Rounds</dt><dd className="font-medium">{w.rounds}</dd></div>
             <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || 'Not set'}</dd></div>
-            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess Rated' : 'Unrated'}</dd></div>
+            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess rated' : 'Unrated'}</dd></div>
           </dl>
           <div>
             <p className="mb-2 text-sm text-muted-foreground">Sections</p>
@@ -681,7 +681,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
           )}
         </div>
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <Button type="button" className={GOLD} onClick={onCreate} disabled={creating}>
             {creating ? 'Creating…' : 'Create tournament'}
