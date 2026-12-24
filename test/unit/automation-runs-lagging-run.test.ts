@@ -232,7 +232,8 @@ const IMPORTERS: string[] = ['functions/api/clubs/confirm/[token].ts', 'function
 const LATER_IMPORTERS: string[] = ['functions/utils/admin/campaignLater.ts', 'functions/utils/mail/later.ts', 'workers/daily-emails/src/index.ts']
 
 /** The admin home's (WS08, adminHome): the health read takes each job's expected interval from the run record's file, and records nothing. */
-const READ_IMPORTERS: string[] = ['functions/utils/admin/health.ts']
+// Site health's run by hand (jobRuns) records its runs and reads the latest one back.
+const READ_IMPORTERS: string[] = ['functions/utils/admin/health.ts', 'functions/utils/admin/jobRuns.ts']
 /** The round-ready emails (WS07) sign their unsubscribe link with the tokens and read it in its endpoint. */
 const ROUND_ALERT_IMPORTERS: string[] = ['functions/api/round-alerts/unsubscribe/[token].ts', 'functions/utils/live/roundAlerts.ts']
 /** The scanner's (WS15): the daily retention phase and the five-minute sweep each answer a RunReport. */

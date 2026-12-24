@@ -100,7 +100,13 @@ export const adminSiteSettingRequestSchema = z.strictObject({
   value: anyValue,
   events: z.array(z.string().min(1).max(100)).max(MAX_CHOSEN_EVENTS).optional(),
   reason: z.string().max(MAX_REASON).optional(),
+  /** To make the change later instead of now (scheduledChanges): the Central day "YYYY-MM-DD" and time "HH:MM". Both or neither. */
+  day: z.string().max(10).optional(),
+  time: z.string().max(5).optional(),
 })
+
+/** DELETE /api/admin/site-settings: cancel the change set to happen later for one setting. */
+export const adminScheduleCancelRequestSchema = z.strictObject({ name: settingName })
 
 const perEvent = z.strictObject({ value: z.enum(PER_EVENT_VALUES as [string, ...string[]]), events: z.array(z.string()) })
 
@@ -120,6 +126,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   sponsors: publicSponsorsSchema.optional(),
   /** The sponsorship package PDF's https address for the Become a sponsor page; left out while sponsors is off and when none is set. */
   sponsorPackage: z.string().optional(),
+  /** What the sign-up pages say while new sign-ups are paused (sitePauses); left out while they are open. */
+  signupsPaused: z.string().min(1).optional(),
   /** The page notes, each empty when not set. */
   pageNotes: publicPageNotesSchema.optional(),
 })

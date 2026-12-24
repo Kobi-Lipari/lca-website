@@ -12,7 +12,7 @@ import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { HEALTH_CHECK_IDS, type HealthCheckId } from '../../../domain/contracts/controlRoom'
-import { onRequestGet as controlRoomGet } from '../../../functions/api/admin/control-room'
+import { onRequestGet as controlRoomGet, onRequestPost as controlRoomPost } from '../../../functions/api/admin/control-room'
 import { clearSiteSettingsCache, settingKey } from '../../../functions/utils/siteSettingsRead'
 import { HOLDER_ROLE_WORDS, loadAdminHolders } from '../../../functions/utils/admin/adminHolders'
 import { loadHealth, loadWellness, NOT_READ, overallOf, stored } from '../../../functions/utils/admin/controlRoom'
@@ -20,9 +20,16 @@ import { laggingDb } from '../clubTables'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ on: false }))
+const flags = vi.hoisted(() => ({ on: false, jobs: false, wellness: false }))
 vi.mock('../../../functions/utils/admin/controlRoomSwitch', () => ({
   PAUSES_ON: false,
+  SCHEDULED_CHANGES_ON: false,
+  get WELLNESS_VIEW_ON() {
+    return flags.wellness
+  },
+  get JOB_RUNS_ON() {
+    return flags.jobs
+  },
   get CONTROL_ROOM_ON() {
     return flags.on
   },
@@ -40,6 +47,8 @@ const id = (prefix: string) => `${prefix}-cr-${++n}`
 beforeEach(async () => {
   resetHarness()
   flags.on = false
+  flags.jobs = false
+  flags.wellness = false
   clearSiteSettingsCache()
   for (const table of ['automation_runs', 'mail_archive', 'mail_retries', 'mail_do_not_send', 'stripe_events', 'email_campaign_recipients', 'email_campaigns', 'facebook_feed_cache', 'instagram_feed_cache', 'support_messages', 'support_tickets', 'registrations', 'payments', 'site_settings']) {
     await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -113,6 +122,16 @@ describe('GET /api/admin/control-room', () => {
     const text = JSON.stringify(body)
     expect(text).not.toContain('Personname')
     expect(text).not.toContain('@')
+  })
+})
+
+describe('POST /api/admin/control-room', () => {
+  it('keeps its contract for a run by hand (test/integration/job-runs.test.ts holds who may and what a run does)', async () => {
+    flags.on = true
+    flags.jobs = true
+    const answer = await invoke(controlRoomPost, { method: 'POST', as: await seedAdmin(), body: { action: 'run_job', job: 'daily:membership_expiry' } })
+    const body = await expectContract(answer, contracts['admin/control-room'].POST.response)
+    expect(body.outcome).toBe('ok')
   })
 })
 
@@ -312,6 +331,39 @@ describe('the wellness numbers', () => {
     expect(sum('paid')).toBe(2)
     expect(sum('lapsed')).toBe(3)
     expect(after.weeks[11].paid - before.weeks[11].paid).toBe(1)
+  })
+
+  it('the fuller view counts joins and renewals apart and failed payments, and is left out while its switch is off', async () => {
+    const plain = await loadWellness(env.DB, NOW)
+    expect(plain.memberships).not.toHaveProperty('joined30')
+    expect(plain).not.toHaveProperty('failedPayments')
+
+    flags.wellness = true
+    const before = await loadWellness(env.DB, NOW)
+    const pay = (member: string, type: string, status: string, at: string) => env.DB.prepare(`INSERT INTO payments (id, member_id, amount, type, reference_id, status, created_at) VALUES (?, ?, 20, ?, 'made-up', ?, ?)`).bind(id('pay'), member, type, status, at).run()
+    const fresh = await seedMember()
+    const returning = await seedMember()
+    const twice = await seedMember()
+    await pay(fresh, 'membership', 'completed', ago(3 * DAY))
+    await pay(returning, 'membership', 'completed', ago(400 * DAY))
+    await pay(returning, 'membership', 'completed', ago(5 * DAY))
+    // Two payments in the window by someone new: the first is the join, the second a renewal.
+    await pay(twice, 'membership', 'completed', ago(20 * DAY))
+    await pay(twice, 'membership', 'completed', ago(2 * DAY))
+    // A failed attempt before a join does not make the join a renewal.
+    const retried = await seedMember()
+    await pay(retried, 'membership', 'failed', ago(6 * DAY))
+    await pay(retried, 'membership', 'completed', ago(6 * DAY))
+    await pay(fresh, 'tournament', 'failed', ago(40 * DAY))
+    await pay(fresh, 'tournament', 'failed', ago(DAY))
+
+    const after = await loadWellness(env.DB, NOW)
+    expect(after.memberships.paid30 - before.memberships.paid30).toBe(5)
+    expect(after.memberships.joined30! - before.memberships.joined30!).toBe(3)
+    expect(after.memberships.renewed30! - before.memberships.renewed30!).toBe(2)
+    expect(after.memberships.joined30! + after.memberships.renewed30!).toBe(after.memberships.paid30)
+    expect(after.failedPayments!.count - before.failedPayments!.count).toBe(2)
+    expect(after.failedPayments!.latestAt).toBe(ago(DAY))
   })
 
   it('events: the coming visible events, soonest first, with entries that still stand', async () => {

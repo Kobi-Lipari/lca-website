@@ -39,6 +39,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { createMembershipCheckout, type ApiMember } from '@/lib/api'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { useSignupsPaused } from '@/lib/siteSettings'
 import { formatDate } from '@/lib/format'
 import { focusFromScript } from '@/lib/routeFocus'
 import { cn } from '@/lib/utils'
@@ -613,6 +614,8 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
   const ref = useStepFocus()
   usePageTitle('Check your answers')
   const { signUp, syncMember } = useAuth()
+  // New sign-ups paused on Admin (sitePauses): the step says so and makes no account.
+  const signupsPaused = useSignupsPaused()
   const [ticked, setTicked] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
@@ -628,6 +631,10 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
       return
     }
     setErrors({})
+    if (signupsPaused) {
+      setProblem({ kind: 'error', message: signupsPaused })
+      return
+    }
     setProblem(null)
     setBusy(true)
     const firstName = answers.firstName.trim()

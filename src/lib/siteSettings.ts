@@ -185,6 +185,12 @@ export function useContactEmail(fallback: string): string {
   return organizationContactEmail(useSiteSettingsRead()) ?? fallback
 }
 
+/** What the sign-up pages say while new sign-ups are paused on Admin (sitePauses), or null while they are open or not yet read. */
+export function useSignupsPaused(): string | null {
+  const read = useSyncExternalStore(subscribe, snapshot, () => null)
+  return FEATURES.sitePauses && typeof read?.signupsPaused === 'string' && read.signupsPaused ? read.signupsPaused : null
+}
+
 /** The sponsorship package PDF's https address for the Become a sponsor page, or null when none is set or it could not be read. */
 export function useSponsorPackage(): string | null {
   const read = useSiteSettingsRead()

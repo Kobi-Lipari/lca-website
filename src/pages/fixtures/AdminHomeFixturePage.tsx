@@ -90,14 +90,20 @@ const HEALTH: ControlRoomResponse = {
     stale: { clubs: 4, events: 2 },
   },
   controls: {
+    scheduled: [{ name: 'tournamentResults', label: 'Results button on Tournaments', to: 'On', at: '2099-01-04 14:00:00', when: 'Sunday, January 4, 2099 at 8:00 AM' }],
+    schedulable: [
+      { name: 'tournamentResults', label: 'Results button on Tournaments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+      { name: 'paymentsPaused', label: 'Pause online payments', values: [{ value: 'on', words: 'On' }, { value: 'off', words: 'Off' }] },
+    ],
+    jobs: [{ job: 'daily:membership_expiry', label: 'Membership expiry sweep', what: 'Marks as expired every membership whose last day has passed. Running it again changes nothing.' }],
     holders: [
       { id: 'fx-a1', name: 'Fixture Webmaster', role: 'Admin', canChange: true, secondStep: true },
       { id: 'fx-a2', name: 'Fixture Secretary', role: 'Admin', canChange: true, secondStep: false },
       { id: 'fx-a3', name: 'Fixture Watcher', role: 'Observer (looks only)', canChange: false, secondStep: null },
     ],
     pauses: [
-      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later.', visitorWords: null, paused: true, changedAt: daysAgo(1, 22) },
-      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started for a membership, an entry or a donation.', visitorWords: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.', paused: false, changedAt: null },
+      { name: 'emailPaused', label: 'Pause all newsletter and group email', help: 'While paused, no newsletter or group email goes out, including sends already under way and letters scheduled for later.', visitorWords: null, ownWords: false, paused: true, changedAt: daysAgo(1, 22) },
+      { name: 'paymentsPaused', label: 'Pause online payments', help: 'While paused, no new card checkout can be started for a membership, an entry or a donation.', visitorWords: 'Online payment is paused for a short while. Nothing has been charged. Please try again later.', ownWords: false, paused: false, changedAt: null },
     ],
   },
 }

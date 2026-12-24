@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
+import { useSignupsPaused } from '@/lib/siteSettings'
 import { joinName } from '@domain/members/nameParts'
 import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
@@ -30,6 +31,8 @@ export function RegisterPage() {
   const { user, loading, signUp, syncMember } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
+  // New sign-ups paused on Admin (sitePauses): the page says so and makes no account.
+  const signupsPaused = useSignupsPaused()
   const [success, setSuccess] = useState<string | null>(null)
   const [existingEmail, setExistingEmail] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -82,6 +85,10 @@ export function RegisterPage() {
     setProblems(found)
     if (found.length > 0) {
       focusField(found[0].field)
+      return
+    }
+    if (signupsPaused) {
+      setError(signupsPaused)
       return
     }
     setSubmitting(true)
@@ -147,6 +154,7 @@ export function RegisterPage() {
 
             <form noValidate onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
+                {signupsPaused && <p role="status" className="rounded-md bg-warn-100 px-3 py-2 text-sm text-warn-800">{signupsPaused}</p>}
                 <ErrorSummary problems={problems} />
                 {success && (
                   <p className="rounded-lg border border-ok-200 bg-ok-50 px-3 py-2 text-sm text-ok">
