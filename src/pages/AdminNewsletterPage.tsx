@@ -113,6 +113,7 @@ import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
 import { FootBar, SheetSendRow, type BarSaid, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
 import { useFocusCarry } from '@/areas/admin/newsletter/focusCarry'
 import { ChangeTime, LaterLine } from '@/areas/admin/newsletter/SendLater'
+import type { ApiNewsletterLater } from '@/areas/admin/api'
 import {
   CLOSED_SEND_NOW,
   STOPPED_SAID,
@@ -379,6 +380,15 @@ const SCHEDULE_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
   waiting: 'Your words are still being saved, so the time was not changed. Try again in a moment.',
   changed: SCHEDULE_CHANGED,
   unchecked: SCHEDULE_FAILED,
+}
+
+/**
+ * Whether the head's own line (LaterLine) says the letter's time or why it was held: a letter given a time, one whose
+ * time has passed, or one that was held. The line under the head is then left out, since it would say the same again.
+ */
+function headSaysWhen(later: ApiNewsletterLater | null | undefined): boolean {
+  if (!later) return false
+  return (later.status !== 'draft' && later.schedule !== null) || Boolean(later.heldReason)
 }
 
 /** A time that did not happen, in words, for the bar; null when it happened. */
@@ -1493,8 +1503,10 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         scheduled={timed !== null}
         later={later ? <LaterLine later={later} nowMs={now} onScheduleAgain={() => void sendPress(carry.find('send'), 'schedule')} /> : undefined}
       />
-      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. */}
-      {!bigger && !tournament && (
+      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. Left out
+          while the head's own line already says the letter's time or why it was held, so the time is not said twice
+          and the letter stays in reach on a phone. */}
+      {!bigger && !tournament && !headSaysWhen(later) && (
         <div className="mx-auto w-full max-w-[1198px] px-4 pt-2.5 sm:px-6">
           <LetterStateLine read={{ state: issue.state, later: issue.later ?? null }} />
         </div>
