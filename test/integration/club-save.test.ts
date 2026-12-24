@@ -231,7 +231,7 @@ describe('the keepers\' save, with CLUB_KEEPERS_ON set', () => {
       expect(text).toContain('One sentence about the club; Email for messages; The club plays on weekends')
       for (const value of ['private.contact@example.org', 'club@example.org', 'Words not yet read by the region.', `rep.${clubId}@example.org`]) expect(text, value).not.toContain(value)
     }
-    expect(notice.text).toContain(`/admin/clubs/${clubId}`)
+    expect(notice.text).toContain(`/workspace/region/clubs/${clubId}`)
   })
 
   it('a failure to send never fails the save', async () => {

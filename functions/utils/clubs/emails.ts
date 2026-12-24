@@ -143,7 +143,8 @@ export function clubSaveNoticeEmail(data: {
   saverName: string
   fields: readonly string[]
 }): EmailMessage {
-  const url = `${data.siteUrl}/admin/clubs/${encodeURIComponent(data.clubId)}`
+  // The club's page in My region, where a representative keeps the club: the same page My region's cards open.
+  const url = `${data.siteUrl}/workspace/region/clubs/${encodeURIComponent(data.clubId)}`
   // A name may hold a comma, so the names are kept apart by semicolons.
   const changed = data.fields.join('; ')
   const clubName = oneLine(data.clubName)
