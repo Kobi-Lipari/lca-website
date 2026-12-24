@@ -1117,7 +1117,9 @@ function useManageEditor() {
         markPaid: walkInMarkPaid,
       })
       setWalkIn({ fullName: '', uscfId: '', uscfRating: '', section: walkIn.section })
-      await loadManage()
+      // The roster alone is read again. A full reload blanked the page, sent the director back to its top
+      // with a line of walk-ins waiting, and threw away anything typed in the settings above.
+      await refreshLive()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add walk-in')
     } finally {
