@@ -4,6 +4,8 @@
 // its month, and the one adapter that lets the Map and the Calendar's list,
 // which were drawn for the clearinghouse feed's rows, draw the new rows.
 // Plain functions, tested without a browser.
+import { RUN_BY_LCA } from '@/lib/eventRowWords'
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import type { EventRow } from '@domain/contracts'
 import { TYPE_LABELS } from '@domain/events/discovery'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -137,8 +139,8 @@ export function toUnified(row: EventRow): UnifiedTournament {
 export const unifiedKey = (row: Pick<EventRow, 'source' | 'id'>): string => `${row.source === 'lca' ? 'lca' : 'clearinghouse'}-${row.id}`
 
 /** The status as plain words, for a table cell or a label a screen reader reads. */
-export function statusWords(row: Pick<EventRow, 'source' | 'status'>): string {
-  if (row.source === 'partner') return row.status === 'completed' ? 'Completed' : 'Outside organizer'
+export function statusWords(row: Pick<EventRow, 'source' | 'status' | 'organizer'>): string {
+  if (row.source === 'partner') return row.status === 'completed' ? 'Completed' : isLcaOrganizer(row.organizer) ? RUN_BY_LCA : 'Outside organizer'
   switch (row.status) {
     case 'open': return 'Registration open'
     case 'announced': return 'Opens soon'

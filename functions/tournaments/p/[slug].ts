@@ -7,6 +7,7 @@
 // in the preview and gets no structured data. A listing that is not in the
 // clearinghouse keeps the generic preview, which is the shell as it is.
 import type { Env } from '../../types'
+import { isLcaOrganizer, LCA_EMAIL } from '../../../domain/events/lcaListing'
 import { eventJsonLd } from '../../../domain/events/jsonLd'
 import { dateIsConfirmed, partnerDates } from '../../../domain/events/partnerPage'
 import { MANUAL_EVENTS_ON, readManualListing } from '../../utils/events/external'
@@ -36,7 +37,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (!found) return shell
 
     const where = [found.venue, [found.city, found.state].filter(Boolean).join(', ')].filter(Boolean).join(', ')
-    const description = [partnerDates(found), where, found.organizer ? `Organized by ${found.organizer}` : null, "Partner event · registers on the organizer's site"]
+    const description = [partnerDates(found), where, found.organizer ? `Organized by ${found.organizer}` : null, isLcaOrganizer(found.organizer) ? `Run by LCA · questions: ${LCA_EMAIL}` : "Partner event · registers on the organizer's site"]
       .filter(Boolean)
       .join(' · ')
     const jsonLd = dateIsConfirmed(found)

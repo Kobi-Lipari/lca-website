@@ -17,6 +17,7 @@
 // never take a registration rung, and out-of-state events never take the hero.
 // The quiet and clubs rungs carry the three doors instead of an event.
 
+import { runByLca } from './lcaListing'
 import { zonedParts, LONG_WEEKDAYS as WEEKDAYS, MONTHS } from '../format/date'
 
 export const LAST_CALL_DAYS = 14
@@ -29,6 +30,7 @@ export interface HeroCandidate {
   id: string
   /** 'lca' for an event run on this site, 'clearinghouse' for a partner's. */
   source: 'lca' | 'clearinghouse'
+  organizer?: string | null
   /** First day, YYYY-MM-DD. */
   start_date: string
   /** Last day, YYYY-MM-DD, when the event runs more than a day. */
@@ -316,6 +318,6 @@ export function nextUpEvent<T extends HeroCandidate>(picked: T | null, events: r
 }
 
 /** The kind tag on the "Next up" card: LCA's own event, or an event run by someone else. */
-export function nextUpKind(e: Pick<HeroCandidate, 'source'>): 'LCA event' | 'Outside organizer' {
-  return e.source === 'lca' ? 'LCA event' : 'Outside organizer'
+export function nextUpKind(e: Pick<HeroCandidate, 'source' | 'organizer'>): 'LCA event' | 'Outside organizer' {
+  return runByLca(e) ? 'LCA event' : 'Outside organizer'
 }

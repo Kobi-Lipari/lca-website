@@ -8,6 +8,7 @@
 // an LCA event that has not opened leads with "Remind me when it opens", and
 // a partner event shows "Register on the organizer's site ↗" in navy (it opens
 // in a new tab and says so), never Register and never a count. Everything it shows comes from the row.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarPlus, Share2, X } from 'lucide-react'
@@ -152,7 +153,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
             <OrganizerSiteButton href={row.external_url} />
           ) : (
             <Button asChild variant="outline" className="min-h-11">
-              <Link to={path}>Contact the organizer</Link>
+              <Link to={path}>{isLcaOrganizer(row.organizer) ? 'How to register' : 'Contact the organizer'}</Link>
             </Button>
           ))}
           {row.status !== 'completed' && <AddToCalendar row={row} />}

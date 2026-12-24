@@ -29,6 +29,7 @@ import { CLUB_PAGES_ON } from '../utils/clubs/pages'
 import { addressAsGiven, asSlug, clubAddress, clubNamedBy, clubPageAnswer } from '../utils/clubs/pageAnswer'
 import { clubJsonLd, clubPageBody, clubPagePath, escapeHtml, pageDescription, pageTitle, sharePhoto } from '../utils/clubs/pageHtml'
 import { isReservedSlug } from '../../domain/clubs/slug'
+import { townState } from '../../domain/clubs/pageMeta'
 
 interface ClubPreviewRow {
   name: string
@@ -51,7 +52,7 @@ async function todaysPreview(context: Parameters<PagesFunction<Env>>[0]): Promis
 
     const meets = [club.meeting_schedule, club.location].filter(Boolean).join(' at ')
     const description = [
-      club.city ? `Chess club in ${club.city}, Louisiana` : 'Chess club in Louisiana',
+      club.city ? `Chess club in ${club.city}, ${townState(club.city).name}` : 'Chess club in Louisiana',
       meets ? `Meets ${meets}` : null,
       club.description,
     ].filter(Boolean).join(' · ')

@@ -27,6 +27,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPinOff } from 'lucide-react'
 import { clubLocation, directionsUrl, type MapPoint } from '@/areas/clubs/clubMap'
+import { townState } from '@domain/clubs/pageMeta'
 import type { MapClub } from '@/areas/clubs/components/LCAMap'
 import { MapPopover } from '@/components/map/MapPopover'
 import { MapSurface } from '@/components/map/MapSurface'
@@ -356,7 +357,7 @@ function ClubCard({ mark, selectedId, onPick, onClose }: { mark: ClubMark; selec
       <div className="flex items-start justify-between gap-2 border-b border-border py-1.5 pl-3.5 pr-1">
         <div className="min-w-0 py-1.5">
           <h3 className="text-sm font-semibold leading-snug text-ink">{shown ? shown.name : `${plural(clubs.length, 'club', 'clubs')} close together`}</h3>
-          {shown && shown.city && <p className="text-xs text-muted-foreground">{shown.city}, LA</p>}
+          {shown && shown.city && <p className="text-xs text-muted-foreground">{shown.city}, {townState(shown.city).code}</p>}
         </div>
         <button
           type="button"
@@ -397,7 +398,7 @@ function ClubCard({ mark, selectedId, onPick, onClose }: { mark: ClubMark; selec
                     className="flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 text-left hover:bg-muted/60"
                   >
                     <span className="text-sm font-medium text-foreground">{c.name}</span>
-                    {c.city && <span className="text-xs text-muted-foreground">{c.city}, LA</span>}
+                    {c.city && <span className="text-xs text-muted-foreground">{c.city}, {townState(c.city).code}</span>}
                   </button>
                 </li>
               ))}

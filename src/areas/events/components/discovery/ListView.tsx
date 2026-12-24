@@ -9,6 +9,7 @@
 // it never shows a count or a price. The picked row takes a cream fill and a
 // ring in the gold-ink token (brand gold on a light ground reads 2.28:1, under
 // the 3:1 a mark that carries meaning needs) and says so with aria-current.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { ExternalLink } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { DateBlock } from '@/components/DateBlock'
@@ -106,7 +107,9 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
             )
           ) : (
             <span className="mt-1 inline-flex items-center gap-1 text-sm text-ink-muted">
-              Registers on the organizer&apos;s site <ExternalLink className="size-3.5" aria-hidden="true" />
+              {isLcaOrganizer(row.organizer) && !row.external_url
+                ? 'Register by email'
+                : <>Registers on the organizer&apos;s site <ExternalLink className="size-3.5" aria-hidden="true" /></>}
             </span>
           )}
           <span className="mt-2 block"><EventStatus row={row} /></span>

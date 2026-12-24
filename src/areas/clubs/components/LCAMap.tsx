@@ -25,6 +25,7 @@
 // The map's style, the whole-state view, finding a club's spot, the
 // directions link and the script loader are in src/areas/clubs/clubMap.ts,
 // shared with ClubLocationPicker.
+import { townState } from '@domain/clubs/pageMeta'
 import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   LOUISIANA_CENTER,
@@ -145,7 +146,7 @@ function pinIcon(club: MapClub, state: PinState): google.maps.Icon {
 }
 
 function infoContent(club: MapClub, pin: MapPoint): string {
-  const meta = [club.city ? `${escapeHtml(club.city)}, LA` : '', club.meeting_schedule ? escapeHtml(club.meeting_schedule) : '']
+  const meta = [club.city ? `${escapeHtml(club.city)}, ${townState(club.city).code}` : '', club.meeting_schedule ? escapeHtml(club.meeting_schedule) : '']
     .filter(Boolean)
     .join(' · ')
   return (

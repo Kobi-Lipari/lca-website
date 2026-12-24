@@ -816,7 +816,8 @@ describe('the gold guard on the tree', () => {
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
     // The home hero's pill sat at line 77 until the sponsors switch put three import lines above it, which move it to 80.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:133', 'src/components/home/HomeHero.tsx:81']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
+    // Later imports moved it on, the last the one that names LCA's own listings, to 82.
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:133', 'src/components/home/HomeHero.tsx:82']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -863,11 +864,11 @@ describe('the gold guard on the tree', () => {
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
-      ...[40, 67].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[42, 69].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
       ...[126, 135].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
-      ...[19, 20, 26, 34, 35, 36, 37, 38, 39].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[21, 22, 23, 29, 37, 38, 39, 40, 41, 42].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
       ...[126, 143, 162].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
       // The event page's register card draws one status tag, on the card's light ground, drawn only with eventRegister on.
       'src/areas/events/components/event/RegisterLead.tsx:31 <StatusBadge> on=light -> light',

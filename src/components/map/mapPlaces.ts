@@ -20,6 +20,7 @@
 //     inside the map, and the zoom's limits.
 //   - City names: the big towns' names are written on the map, more of them
 //     as the map zooms in, each only where it touches no pin and no other name.
+import { runByLca } from '@domain/events/lcaListing'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { STATE_LABELS } from './gulfMapData'
 import { MAP_SIZE, project } from './gulfProjection'
@@ -148,7 +149,7 @@ export function pinsFor(tournaments: UnifiedTournament[]): { pins: TownPin[]; un
     }
     const pin = byTown.get(town.key) ?? { key: town.key, town, events: [], lca: false }
     pin.events.push(t)
-    pin.lca ||= t.is_lca === 1
+    pin.lca ||= runByLca(t)
     byTown.set(town.key, pin)
   }
   const pins = [...byTown.values()].sort((a, b) => a.town.name.localeCompare(b.town.name) || a.town.state.localeCompare(b.town.state))

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { spellTimeControl } from '@domain/format'
 import { ratingWords } from '@/areas/events/ratingWords'
 
+const { RUN_BY_LCA } = await import('@/lib/eventRowWords')
 const { GlossaryLink, GLOSSARY_ENTRIES } = await import('@/areas/glossary')
 const { GlossaryPage } = await import('@/pages/GlossaryPage')
 
@@ -35,14 +36,21 @@ describe('ratingWords', () => {
 })
 
 describe('the glossary', () => {
-  it('defines the thirteen words, each once, with an address of its own', () => {
-    expect(GLOSSARY_ENTRIES.map((e) => e.term)).toEqual(['Rated', 'Unrated', 'Sanctioned', 'Dual rated', 'Time control', 'Section', 'Bye', 'Partner event', 'LCA hosted', 'External', 'Round', 'Swiss', 'Quad'])
-    expect(new Set(GLOSSARY_ENTRIES.map((e) => e.id)).size).toBe(13)
+  it('defines who runs a tournament in the words the lists use', () => {
+    const terms = GLOSSARY_ENTRIES.map((e) => e.term)
+    expect(terms).toContain('Outside organizer')
+    expect(terms).toContain(RUN_BY_LCA)
+    for (const gone of ['Partner event', 'External']) expect(terms).not.toContain(gone)
+  })
+
+  it('defines the twelve words, each once, with an address of its own', () => {
+    expect(GLOSSARY_ENTRIES.map((e) => e.term)).toEqual(['Rated', 'Unrated', 'Sanctioned', 'Dual rated', 'Time control', 'Section', 'Bye', 'Outside organizer', 'Run by LCA', 'Round', 'Swiss', 'Quad'])
+    expect(new Set(GLOSSARY_ENTRIES.map((e) => e.id)).size).toBe(12)
   })
 
   it('draws the page with one entry per word', () => {
     render(<MemoryRouter><GlossaryPage /></MemoryRouter>)
-    expect(screen.getAllByRole('term')).toHaveLength(13)
+    expect(screen.getAllByRole('term')).toHaveLength(12)
   })
 
   it('links a word to its meaning', () => {

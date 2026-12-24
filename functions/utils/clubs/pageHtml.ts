@@ -37,6 +37,7 @@ import {
   eventDates, whenAndWhereHeading,
 } from '../../../domain/clubs/pageWords'
 import { clubDescription } from '../../../domain/clubs/description'
+import { townState } from '../../../domain/clubs/pageMeta'
 import { isFacebookAddress } from '../../../domain/clubs/facebook'
 import { repeatsStatement } from '../../../domain/clubs/sections'
 import type { ClubPageResponse } from '../../../domain/contracts/clubPage'
@@ -155,7 +156,7 @@ export function clubJsonLd(answer: ClubPageResponse, site: string): string {
       '@type': 'PostalAddress',
       ...(street ? { streetAddress: street } : {}),
       ...(hasWords(club.city) ? { addressLocality: club.city.trim() } : {}),
-      addressRegion: 'LA',
+      addressRegion: townState(club.city).code,
       addressCountry: 'US',
     },
     ...(point ? { geo: { '@type': 'GeoCoordinates', latitude: point.latitude, longitude: point.longitude } } : {}),

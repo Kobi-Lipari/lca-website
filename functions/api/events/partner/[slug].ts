@@ -1,5 +1,6 @@
 import type { Env } from '../../../types'
 import { handleOptions, jsonResponse, errorResponse } from '../../../utils/response'
+import { listingContact } from '../../../../domain/events/lcaListing'
 import { loadEvents, readEventsFilter } from '../../../utils/events/discovery'
 import { MANUAL_EVENTS_ON, readManualListing } from '../../../utils/events/external'
 import { settingOn } from '../../../utils/siteSettings'
@@ -33,5 +34,5 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .slice(0, 4)
       .map((e) => ({ id: e.id, source: e.source, slug: e.slug, name: e.name, start_date: e.start_date }))
   }
-  return jsonResponse({ listing: { ...found, slug: found.slug ?? found.id, ...(manual ? { manual: true } : {}) }, also_near: near }, 200, { 'Cache-Control': 'public, max-age=60' })
+  return jsonResponse({ listing: { ...found, contact: listingContact(found.organizer, found.contact), slug: found.slug ?? found.id, ...(manual ? { manual: true } : {}) }, also_near: near }, 200, { 'Cache-Control': 'public, max-age=60' })
 }

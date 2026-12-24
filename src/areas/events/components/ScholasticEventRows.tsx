@@ -3,6 +3,7 @@
 // The Scholastic pages' event rows drawn as the shared event row (the eventRow switch): today's page and the parents' page
 // (newScholastic). The page is all scholastic, so the "Scholastic" tag is left off; the status, the places left and the
 // sections stay under the line as they were.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { EventRow } from '@/components/EventRow'
 import { StatusBadge } from '@/components/StatusBadge'
 import { actionLabel } from '@/lib/eventRowWords'
@@ -17,7 +18,8 @@ function town(t: UnifiedTournament): string {
 function actionOf(t: UnifiedTournament) {
   return t.is_lca === 1
     ? { href: `/tournaments/${t.id}`, external: false, label: actionLabel(t.registration_status === 'open') }
-    : t.link ? { href: t.link, external: true, label: 'Register' } : null
+    : t.link ? { href: t.link, external: true, label: 'Register' }
+      : isLcaOrganizer(t.organizer) ? { href: `/tournaments/p/${t.id}`, external: false, label: 'Details' } : null
 }
 
 /** A row of today's Scholastic page: the status pill and the sections under the line. */

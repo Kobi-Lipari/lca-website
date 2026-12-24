@@ -6,6 +6,7 @@
 // under it names the site it opens. An LCA event that is open for registration
 // has the gold Register button; any other LCA event has an outline button to
 // its own page. Everything comes from the row.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { Link } from 'react-router-dom'
 import type { EventRow } from '@domain/contracts'
 import { venueAndCity } from '@domain/events/publicName'
@@ -55,7 +56,7 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
           {site && <p className="text-sm text-ink-muted">Opens {site} in a new tab.</p>}
         </div>
       ) : (
-        <Button asChild variant="outline" className="min-h-11"><Link to={path}>Contact the organizer</Link></Button>
+        <Button asChild variant="outline" className="min-h-11"><Link to={path}>{isLcaOrganizer(row.organizer) ? 'How to register' : 'Contact the organizer'}</Link></Button>
       )}
     </div>
   )

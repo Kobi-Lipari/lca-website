@@ -10,6 +10,8 @@
     />
     <meta name="theme-color" content="#1a2744" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#131c31" media="(prefers-color-scheme: dark)" />
+    <!-- A file the app starts from that is missing (a deploy still going out) would leave a blank page: reload once, then once more after 15 seconds. Same marks as src/lib/reloadOnStaleChunk.ts. -->
+    <script>window.addEventListener('error',function(e){var t=e.target,s,f;if(!t||t.tagName!=='SCRIPT'||t.type!=='module'||String(t.src).indexOf('/assets/')<0)return;try{s=window.sessionStorage;if(s.getItem('lca-stale-reload')===null){s.setItem('lca-stale-reload','1');s.setItem('lca-stale-retry',String(Date.now()));location.reload()}else{f=Number(s.getItem('lca-stale-retry'));if(f&&Date.now()-f<6e4){s.setItem('lca-stale-retry','done');setTimeout(function(){location.reload()},15e3)}}}catch(x){}},true)</script>
     <title>Louisiana Chess Association</title>
     <!--
       Link previews (Facebook, iMessage, Slack…). These are the site-wide

@@ -41,6 +41,7 @@
 // details and the "By town" list share the right column, the list scrolling
 // under the details so no space sits empty; on a phone they stack as the map,
 // the details, then the list.
+import { runByLca } from '@domain/events/lcaListing'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MapPinOff, Scan, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -102,7 +103,7 @@ function EventRow({ t, selected, onSelect }: { t: UnifiedTournament; selected: b
       <span className={cn('w-[6.25rem] flex-shrink-0 pt-px text-xs font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatEventDate(t.start_date)}</span>
       <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{t.name}</span>
       {/* LCA hosted: the map's own gold mark, the same as in its legend. */}
-      {t.is_lca === 1 && (
+      {runByLca(t) && (
         <span className="mt-0.5 flex flex-shrink-0 items-center">
           <PinFace lca count={null} stack={false} small />
           <span className="sr-only">LCA hosted</span>
@@ -373,7 +374,7 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
 
             {/* What the pins mean. */}
             <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col gap-1.5 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm" aria-hidden="true">
-              {tournaments.some((t) => t.is_lca === 1) && (
+              {tournaments.some(runByLca) && (
                 <span data-slot="legend-lca" className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
               )}
               <span className="flex items-center gap-2"><PinFace lca={false} count={null} stack={false} small /> Other organizers</span>

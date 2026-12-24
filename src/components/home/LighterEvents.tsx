@@ -43,7 +43,7 @@ function SharedRow({ t }: { t: UnifiedTournament }) {
         lca={lca}
         meta={[placeLine(t), !lca && t.organizer ? `Run by ${t.organizer}` : null]}
         tags={eventTags(t)}
-        action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : 'Register' } : null}
+        action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : link.external ? 'Register' : 'Details' } : null}
       />
       </Suspense>
     </li>

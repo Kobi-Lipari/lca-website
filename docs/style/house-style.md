@@ -25,7 +25,7 @@ Use the word a newcomer would understand first, and link the chess word to the g
 | Quick and regular rating | Dual | "Dual rated" links to the glossary. |
 | The group you play in | Section | Say "section (the group you play in)" the first time. |
 
-The glossary page defines: Rated, Unrated, Sanctioned, Dual rated, Time control, Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad.
+The glossary page defines: Rated, Unrated, Sanctioned, Dual rated, Time control, Section, Bye, Outside organizer, Run by LCA, Round, Swiss and Quad.
 
 ## Messages and forms
 

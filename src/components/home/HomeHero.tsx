@@ -5,6 +5,7 @@
 // rung has exactly one primary action. A partner event never gets a Register
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
+import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { cloneElement, isValidElement, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -87,7 +88,7 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
         <h1 className="mt-3 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{e.name}</h1>
         <p className="mt-2 text-base text-white/80">{eventDates(e)}{place ? ` · ${place}` : ''}</p>
         {spots && <p className="mt-1 text-sm text-white/70">{spots}</p>}
-        {partner && <p className="mt-1 text-sm text-white/70">Registers on the organizer's site</p>}
+        {partner && <p className="mt-1 text-sm text-white/70">{isLcaOrganizer(e.organizer) && !e.link ? 'Register by email' : "Registers on the organizer's site"}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
           {link && (
             <Button asChild variant="gold" size="lg" className={ACTION_SIZE}>
