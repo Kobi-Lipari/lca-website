@@ -110,7 +110,7 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
 import { addedLine } from '@/areas/admin/newsletter/countLine'
 import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
-import { FootBar, SheetSendRow, type BarSaid, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
+import { FootBar, SheetSendRow, SheetTestNotice, type BarSaid, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
 import { useFocusCarry } from '@/areas/admin/newsletter/focusCarry'
 import { ChangeTime, LaterLine } from '@/areas/admin/newsletter/SendLater'
 import {
@@ -431,21 +431,6 @@ function testSaid(outcome: TestOutcome): BarSaid | null {
     default:
       return null
   }
-}
-
-/**
- * What the email's sheet says of a test while it hides the page, whose bar line is then out of a screen reader's reach:
- * only what the bar has come to say since the sheet opened, once, in a polite line of the sheet's own. A test on its
- * way is heard and not drawn, as on the bar.
- */
-function SheetTestNotice({ said }: { said: BarSaid | null }) {
-  const [asOpened] = useState(said)
-  const now = said !== asOpened ? said : null
-  return (
-    <p role="status" aria-atomic="true" className={cn('text-[15px] leading-snug text-ink', now && now.tone !== 'busy' && 'mt-2')} data-slot="sheet-test-said">
-      {now && <span className={now.tone === 'busy' ? 'sr-only' : undefined}>{now.words}</span>}
-    </p>
-  )
 }
 
 /** Every control the keyboard stops on inside a part of the page, in the page's order. */
