@@ -273,7 +273,7 @@ describe('no club endpoint gives a regional seat holder a member\'s data', () =>
     answers.push(['news GET', await invoke(newsGet, { ...call, params: { id: clubId } })])
     answers.push(['news POST', await invoke(newsPost, { ...call, method: 'POST', params: { id: clubId }, body: { title: 'Example news', excerpt: 'An example.' } })])
     answers.push(['logo POST', await invoke(logoPost, {
-      ...call, method: 'POST', params: { id: clubId }, headers: { 'content-type': 'image/jpeg' }, rawBody: 'example image bytes',
+      ...call, method: 'POST', params: { id: clubId }, headers: { 'content-type': 'image/jpeg' }, rawBody: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) as unknown as string,
     })])
 
     const officers = await (await invoke(officersGet, { ...call, params: { id: clubId } })).json<{ officers: Array<{ id: string }> }>()

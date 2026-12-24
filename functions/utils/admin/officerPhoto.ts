@@ -7,6 +7,7 @@
 // CLUB_LOGOS bucket, and the same column it is recorded in. Each handler
 // says the problem in its own words. The picture's bytes are never logged.
 // holdsListedSeat, at the end, is who may put up their own.
+import { pictureTypeOf } from '../imageBytes'
 import type { Env } from '../../types'
 
 /** The largest photo either upload takes: 2 MB, after the browser has cut it square. */
@@ -25,18 +26,19 @@ export const OFFICER_PHOTO_PROBLEM_STATUS: Record<OfficerPhotoProblem, number> =
   too_large: 413,
 }
 
-/** The upload's bytes, or what is wrong with it: an image content type, not empty, and no larger than 2 MB. */
+/** The upload's bytes, or what is wrong with it: an image content type, not empty, no larger than 2 MB, and a picture by its first bytes. */
 export async function readOfficerPhoto(request: Request): Promise<{ body: ArrayBuffer } | { problem: OfficerPhotoProblem }> {
   if (!(request.headers.get('content-type') ?? '').startsWith('image/')) return { problem: 'not_image' }
   const body = await request.arrayBuffer()
   if (body.byteLength === 0) return { problem: 'empty' }
   if (body.byteLength > OFFICER_PHOTO_MAX_BYTES) return { problem: 'too_large' }
+  if (!pictureTypeOf(body)) return { problem: 'not_image' }
   return { body }
 }
 
 /**
  * Whether the body opens as a JPEG does (FF D8 FF). Read by a seat holder's
- * own upload alone; the LCA admin's upload checks the content type only.
+ * own upload alone, which takes nothing else; the LCA admin's upload also takes the other pictures readOfficerPhoto allows.
  */
 export function looksLikeJpeg(body: ArrayBuffer): boolean {
   const head = new Uint8Array(body, 0, Math.min(3, body.byteLength))
@@ -52,7 +54,7 @@ const tableOf = (kind: OfficerPhotoKind) => (kind === 'member' ? 'members' : 'bo
  */
 export async function saveOfficerPhoto(env: Env, kind: OfficerPhotoKind, id: string, body: ArrayBuffer): Promise<string> {
   const key = `${kind}-${id}`
-  await env.CLUB_LOGOS.put(`officers/${key}.jpg`, body, { httpMetadata: { contentType: 'image/jpeg' } })
+  await env.CLUB_LOGOS.put(`officers/${key}.jpg`, body, { httpMetadata: { contentType: pictureTypeOf(body) ?? 'image/jpeg' } })
   // A new URL per upload, so caches never show the old photo.
   const photoUrl = `/api/officer-photos/${key}?v=${Date.now()}`
   await env.DB.prepare(`UPDATE ${tableOf(kind)} SET photo_url = ? WHERE id = ?`).bind(photoUrl, id).run()

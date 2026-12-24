@@ -9,6 +9,7 @@ import { ENTRANT_SENDS_UNREAD_LOG, forgetEntrantSends } from '../../../utils/mai
 import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
+import { ONLY_ADMIN_SQL } from '../../../utils/admin/members'
 import { escapeHtml, trySendEmail } from '../../../utils/email'
 import { formatEventDate } from '../../../utils/emailLayout'
 import { centralToday } from '../../../utils/search'
@@ -593,7 +594,9 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     }
     try {
       await db.batch([
-        guard(db, [conds.gone, conds.changed], memberId, '{}', fingerprint),
+        // Two admins turning each other off at once must not leave the site with no LCA admin. A delete cannot: the
+        // first one's activity line already stops the second.
+        guard(db, [conds.gone, conds.changed, ONLY_ADMIN_SQL], memberId, '{}', fingerprint),
         // A walk-in keeps the guest role, which keeps them off the member list and its mail.
         db.prepare("UPDATE members SET role = CASE WHEN role = 'guest' THEN role ELSE 'member' END WHERE id = ?").bind(memberId),
         db.prepare("UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE member_id = ? AND ended_at IS NULL").bind(memberId),

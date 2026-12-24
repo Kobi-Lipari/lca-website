@@ -7,6 +7,15 @@
 /** Scans a member may make in one Louisiana day; each page of a sheet is one scan. */
 export const SCANS_PER_DAY = 20
 
+/**
+ * Paid readings one member may start in one Louisiana day. It is never handed back, so a sheet that fails or cannot be
+ * read cannot be sent again and again; it leaves room over SCANS_PER_DAY for honest retries.
+ */
+export const READS_PER_MEMBER_PER_DAY = SCANS_PER_DAY * 2
+
+/** Paid readings the whole site may start in one Louisiana day, never handed back. */
+export const READS_PER_SITE_PER_DAY = 300
+
 /** Pages in one upload: the front, the back and a continuation sheet. */
 export const MAX_PAGES = 3
 
@@ -25,6 +34,8 @@ export const MEMBERSHIP_REQUIRED_CODE = 'membership_required'
 export const WORDS = {
   membershipRequired: 'The scanner is for LCA members. Join LCA, or renew your membership, to scan a scoresheet.',
   dailyLimit: `You've used all ${SCANS_PER_DAY} scans for today. The limit resets at midnight.`,
+  tooManyTries: 'You have tried too many scans today. Please try again tomorrow.',
+  siteLimit: 'The scanner has reached its limit for today. Please try again tomorrow.',
   tooManyPages: `${MAX_PAGES} of ${MAX_PAGES} pages. Scan the rest as a second game.`,
   noPhoto: 'Add a photo of your scoresheet.',
   notAPhoto: 'Expected a JPEG, PNG or WebP photo of the scoresheet.',

@@ -1,7 +1,7 @@
 // functions/api/admin/impersonate/[memberId].ts
 import { createClient } from '@supabase/supabase-js'
 import type { Env } from '../../../types'
-import { recordAdminAction } from '../../../utils/admin/audit'
+import { writeAdminAction } from '../../../utils/admin/audit'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 
@@ -64,12 +64,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Recorded in admin_audit_log rather than the old impersonation_log: that
   // table was never read by anything and its ended_at was never written, so
   // it could not answer "who acted as whom, and when did it stop".
-  await recordAdminAction(context.env.DB, authResult.member, {
-    action: 'impersonation_start',
-    targetMemberId: target.id,
-    targetLabel: `${target.full_name} <${target.email}>`,
-    detail: { target_role: target.role },
-  })
+  // No view without its line in the log: when the line cannot be written, the session just made is closed and not
+  // handed out.
+  try {
+    await writeAdminAction(context.env.DB, authResult.member, {
+      action: 'impersonation_start',
+      targetMemberId: target.id,
+      targetLabel: `${target.full_name} <${target.email}>`,
+      detail: { target_role: target.role },
+    })
+  } catch {
+    console.warn('view as member: the start could not be recorded, so no session was handed out')
+    await supabaseAdmin.auth.admin.signOut(otpData.session.access_token, 'local').catch(() => undefined)
+    return errorResponse('The view could not be recorded, so it was not started. Try again.', 500)
+  }
 
   return jsonResponse({
     session: {

@@ -113,7 +113,7 @@ async function everyMethod(as: string | undefined, aal: Aal = 'aal2') {
     const res = await invoke(handler, { ...options, as, aal })
     return { status: res.status, body: await res.json<Record<string, unknown>>() }
   }
-  const image = { method: 'POST', rawBody: 'sample-picture-bytes', headers: { 'Content-Type': 'image/jpeg' } }
+  const image = { method: 'POST', rawBody: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) as unknown as string, headers: { 'Content-Type': 'image/jpeg' } }
   return {
     'GET posts': await call(postsGet, {}),
     'POST posts': await call(postPost, { method: 'POST', body: { title: 'Sample news post' } }),

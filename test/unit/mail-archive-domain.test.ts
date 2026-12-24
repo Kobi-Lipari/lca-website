@@ -109,6 +109,14 @@ describe('text', () => {
     expect(performance.now() - started).toBeLessThan(3000)
   })
 
+  it('takes one pass when the only tag end belongs to a later break or block end', () => {
+    const started = performance.now()
+    for (const piece of ['<p ', '<div ', '<li ', '<br ']) {
+      for (const last of ['</p>', '<br>', '<br/>']) htmlToText(`${piece.repeat(100_000)}${last}`)
+    }
+    expect(performance.now() - started).toBeLessThan(3000)
+  })
+
   it('makes text safe: plain line breaks, no hidden or direction control characters, runs of blank lines shortened', () => {
     expect(safeText('a\r\nb\rc\u2028d\n\n\n\n\ne')).toBe('a\nb\nc\nd\n\ne')
     expect(safeText('x\u0000y\u202Ez\u200Bw\ufeffv\u0007u')).toBe('xyzwvu')

@@ -2,7 +2,9 @@
 //
 // Leaving "view as a member" (exitImpersonation in src/contexts/AuthContext.tsx): the admin's own session comes back first,
 // then the session made for the view is closed by its own token and no other the member has. A close that fails keeps
-// nobody in the view.
+// nobody in the view. Signing out ends the view first; a tab that only heard of the view (another tab started it, or the
+// one that did was closed) still shows it and ends it; and where the admin's session cannot come back, the viewed one is
+// ended rather than left signed in.
 //
 // Every person, address and token here is made up.
 import { useLayoutEffect } from 'react'
@@ -19,11 +21,12 @@ vi.mock('@/lib/supabase', () => ({
 }))
 
 const did: string[] = []
-const seen = { exit: null as null | (() => Promise<void>), viewing: false }
+const seen = { exit: null as null | (() => Promise<void>), signOut: null as null | (() => Promise<void>), viewing: false }
 function Probe() {
   const auth = useAuth()
   useLayoutEffect(() => {
     seen.exit = auth.exitImpersonation
+    seen.signOut = auth.signOut
     seen.viewing = !!auth.impersonating
   })
   return null
@@ -37,15 +40,15 @@ beforeEach(() => {
   sessionStorage.setItem('lca_impersonation_target', JSON.stringify({ id: 'm-viewed', fullName: 'Player One', email: 'player@example.com' }))
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
 })
-afterEach(() => { cleanup(); sessionStorage.clear(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); vi.unstubAllGlobals() })
 
-function open(closing: () => Promise<{ error: null }>) {
+function open(closing: () => Promise<{ error: null }>, restore: { error: Error | null } = { error: null }) {
   let token = 'tok-viewed'
   const user = { id: 'm-viewed', email: 'player@example.com', user_metadata: {} }
   holder.client = {
     auth: {
       getSession: async () => ({ data: { session: { access_token: token, refresh_token: 'refresh', user } }, error: null }),
-      setSession: async (next: { access_token: string }) => { did.push(`back to ${next.access_token}`); token = next.access_token; return { error: null } },
+      setSession: async (next: { access_token: string }) => { did.push(`back to ${next.access_token}`); if (!restore.error) token = next.access_token; return restore },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
       signOut: async () => { did.push('signed out here'); return { error: null } },
       admin: { signOut: (jwt: string, scope: string) => { did.push(`closed ${jwt} ${scope}`); return closing() } },
@@ -67,5 +70,46 @@ describe('leaving the view of a member', () => {
     await run(() => seen.exit!())
     expect(did).toEqual(['back to tok-admin', 'closed tok-viewed local'])
     expect(seen.viewing).toBe(false)
+  })
+})
+
+describe('a view that is not left by its Exit button', () => {
+  const closes = async () => ({ error: null })
+  const target = () => JSON.stringify({ id: 'm-viewed', fullName: 'Player One', email: 'player@example.com' })
+
+  it('is ended before signing out, so the sign-out is the admin\'s own', async () => {
+    open(closes)
+    await run()
+    await run(() => seen.signOut!())
+    expect(did).toEqual(['back to tok-admin', 'closed tok-viewed local', 'signed out here'])
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain('/api/admin/impersonate/end')
+  })
+
+  it('still shows in a tab that only heard of it, and its Exit ends the viewed session there', async () => {
+    sessionStorage.clear()
+    localStorage.setItem('lca_impersonation_target', target())
+    open(closes)
+    await run()
+    expect(seen.viewing).toBe(true)
+    await run(() => seen.exit!())
+    expect(did).toEqual(['signed out here'])
+    expect(seen.viewing).toBe(false)
+    expect(localStorage.getItem('lca_impersonation_target')).toBeNull()
+  })
+
+  it('ends the viewed session when the admin\'s own cannot come back', async () => {
+    open(closes, { error: new Error('expired') })
+    await run()
+    await run(() => seen.exit!())
+    expect(did).toEqual(['back to tok-admin', 'signed out here'])
+    expect(seen.viewing).toBe(false)
+  })
+
+  it('is dropped when another tab ends it', async () => {
+    open(closes)
+    await run()
+    await run(async () => { window.dispatchEvent(new StorageEvent('storage', { key: 'lca_impersonation_target', newValue: null })) })
+    expect(seen.viewing).toBe(false)
+    expect(sessionStorage.getItem('lca_admin_session_stash')).toBeNull()
   })
 })

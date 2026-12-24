@@ -1,7 +1,7 @@
 import type { Env } from '../../../../types'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { isResponse, requireAdmin } from '../../../../utils/auth'
-import { getMemberById, updateMemberRole } from '../../../../utils/admin/members'
+import { getMemberById, LAST_ADMIN_WORDS, updateMemberRole } from '../../../../utils/admin/members'
 import { isMemberRole } from '../../../../utils/admin/permissions'
 import {
   errorResponse,
@@ -39,6 +39,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     memberId,
     body.role,
   )
+  if (updated === 'last_admin') return errorResponse(LAST_ADMIN_WORDS, 409)
   if (!updated) {
     return errorResponse('Member not found', 404)
   }

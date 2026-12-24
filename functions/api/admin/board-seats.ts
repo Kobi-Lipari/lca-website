@@ -183,6 +183,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
 
   // ── Add a holder ───────────────────────────────────────────────────────────
+  if (seat.is_active !== 1) {
+    return errorResponse('This seat is retired. Bring it back before adding someone to it.', 409)
+  }
+
   const member = await ctx.env.DB.prepare('SELECT id FROM members WHERE id = ?')
     .bind(body.memberId)
     .first()
