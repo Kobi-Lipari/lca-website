@@ -20,6 +20,7 @@
 // - the list shows 25 messages to a page, and the keyboard turns the page
 // - a message opens from its link, hides the page's intro and its link to Admin, shows From, To, Cc, Sent, Received and Passed
 //   on, folds the rest under Technical details (closed), and Back returns to the same list
+// - a message that reached only some of its people, or no one, says under its facts what to check in Cloudflare
 // - each attachment has its own button, with a warning to open only trusted files, and saves a file named for the attachment
 // - Remove with a reason is there for an LCA admin and not for the Treasurer; it asks first, wants a reason of at least 10
 //   characters, says what is wrong in words, returns the keyboard to its button when it is closed, and after a remove shows the list
@@ -629,6 +630,25 @@ test.describe('the Mail archive page', () => {
     // Back returns to the list, with its intro and its link to Admin again.
     await page.getByRole('link', { name: 'Back to the list' }).click()
     await expect(page.getByRole('link', { name: 'Back to Admin' })).toBeVisible()
+  })
+
+  test('a message that did not reach everyone says what to check, and one that did says nothing more', async ({ page }) => {
+    // In the fixture the tenth message reached some and the fifteenth no one; the second reached everyone.
+    const id = (n: number) => String(n).padStart(32, '0').replace(/0/g, 'a')
+    for (const size of SIZES) {
+      await open(page, size, 'light')
+      await page.goto(`/__fixtures/admin-mail-archive?message=${id(10)}`)
+      const some = page.getByRole('note')
+      await expect(some).toContainText('Someone it should go to did not get it.')
+      await expect(some).toContainText('Destination addresses must show Verified')
+      expect(await axe(page)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await page.goto(`/__fixtures/admin-mail-archive?message=${id(15)}`)
+      await expect(page.getByRole('note')).toContainText('No inbox took it, so the sender was told it did not arrive. It is still kept here.')
+      await page.goto(A_MESSAGE_WITH_FILES)
+      await expect(page.getByRole('heading', { level: 2, name: 'Receipt for the club table' })).toBeVisible()
+      await expect(page.getByRole('note')).toHaveCount(0)
+    }
   })
 
   test('folds the technical details away, closed to begin with, and shows them when opened', async ({ page }) => {
