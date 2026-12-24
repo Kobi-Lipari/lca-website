@@ -54,15 +54,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Why a call failed, for a page to show: the server's own words when the answer was this API's error, else `fallback`.
- * A dropped connection (the browser's "Failed to fetch" or "Load failed") and a proxy's page ("Request failed (502)")
- * are never shown as if the server had said them.
- */
-export function serverWords(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.fromApi && err.message ? err.message : fallback
-}
-
 async function handleResponse<T>(response: Response): Promise<T> {
   let data: T & { error?: string }
   try {

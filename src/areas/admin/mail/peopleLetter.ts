@@ -8,7 +8,7 @@
 
 import { centralInstant, checkSendAt, timeRefusalWords } from '@domain/mail/sendLater'
 import type { ApiCampaignRecipient } from '@/lib/api'
-import { serverWords } from '@/lib/http'
+import { serverWords } from '@/lib/serverWords'
 
 const count = (n: number) => n.toLocaleString('en-US')
 

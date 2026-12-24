@@ -10,7 +10,7 @@ import { Ban, MailX, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { adminClearNotDelivered, adminGetNotDelivered } from '@/areas/admin/api'
-import { serverWords } from '@/lib/http'
+import { serverWords } from '@/lib/serverWords'
 import { cn } from '@/lib/utils'
 import { AMAZON_PAUSE_PERCENT, AMAZON_REVIEW_PERCENT, storedTimeWords } from '@domain/mail/notDelivered'
 import type { NotDeliveredAddress, NotDeliveredResponse } from '@domain/contracts'
