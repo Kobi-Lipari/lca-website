@@ -57,8 +57,6 @@ vi.mock('@/lib/features', async (importOriginal) => {
       aboutChampions: false,
       // On since the page header photos' switch-on (pageHeaderPhotos); held off here, so the heroes are today's. test/unit/page-header-photos-switch.test.tsx holds them with it on.
       pageHeaderPhotos: false,
-      // On since the switch-on of the glossary; held off here, so the words stand as plain text. test/unit/plain-words.test.tsx holds them with it on.
-      glossary: false,
       // Both on since decision 117; held off here, so the header and the footer are today's chrome, and a page
       // drawn on its own is drawn as with themeHeritage off. The layout is drawn by itself where a test needs it.
       newNav: false,
@@ -106,6 +104,8 @@ const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 30)))
 
 /** A page drawn on its own and finished. */
+const GLOSSARY_LINK = '<a class="underline decoration-dotted underline-offset-2 hover:decoration-solid" href="/glossary#sanctioned" data-discover="true">LCA-sanctioned</a>'
+
 async function onItsOwn(name: string, role: (typeof ROLES)[number] = 'member') {
   const page = HERITAGE_PAGES.find((p) => p.name === name)!
   const view = drawOnItsOwn(name, role)
@@ -144,7 +144,9 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
       it.each(HERITAGE_PAGES.map((p) => p.name))(`%s for ${role === 'member' ? 'a visitor' : 'an admin'}, newLook ${look ? 'on' : 'off'}: today's markup to the attribute`, async (name) => {
         flags.newLook = look
         const { container } = await onItsOwn(name, role)
-        const html = container.innerHTML
+        // The stored markup is from before the glossary: the one link it added, on Bylaws, is read as its word.
+        expect(container.innerHTML.includes(GLOSSARY_LINK)).toBe(name === 'bylaws')
+        const html = container.innerHTML.replace(GLOSSARY_LINK, 'LCA-sanctioned')
         const key = `${name} ${role === 'member' ? 'visitor' : 'admin'} newLook ${look ? 'on' : 'off'}`
         expect({ length: html.length, sha256: sha256(html) }, `${key}: ${html}`).toEqual(HERITAGE_PAGES_TODAY[key])
         expect(container.querySelectorAll('[data-heritage], [data-slot="thick-thin-rule"], [data-slot="seal"], [data-theme]')).toHaveLength(0)

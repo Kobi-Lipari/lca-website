@@ -177,8 +177,8 @@ const ENTRIES = {
   email: { label: LCA_EMAIL, kind: 'email', href: `mailto:${LCA_EMAIL}` },
   membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: PAGES.support.name, kind: 'page', href: '/support' },
-  // A page of chess words in plain English, linked from the footer while the glossary switch is on.
-  glossary: { label: 'Glossary', kind: 'page', href: '/glossary', liveWith: 'glossary' },
+  // A page of chess words in plain English, linked from the footer.
+  glossary: { label: 'Glossary', kind: 'page', href: '/glossary' },
   // The page for people and businesses who want to sponsor, linked from the footer and the Website help page while becomeSponsor is on.
   becomeSponsor: { label: PAGES.sponsor.name, kind: 'page', href: '/sponsor', liveWith: 'becomeSponsor' },
 

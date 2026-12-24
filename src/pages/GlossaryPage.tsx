@@ -1,6 +1,6 @@
 // src/pages/GlossaryPage.tsx
 //
-// Chess words in plain English (the glossary switch). One list, each word with its meaning, and an address for each so
+// Chess words in plain English. One list, each word with its meaning, and an address for each so
 // a page can link to it.
 import { PageHero } from '@/components/PageHero'
 import { usePageTitle } from '@/hooks/usePageTitle'

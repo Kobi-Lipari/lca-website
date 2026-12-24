@@ -38,6 +38,7 @@ function fill(container: HTMLElement) {
   set('email', 'made.up@sample.test')
   set('password', 'a-long-made-up-password-42')
   set('confirmPassword', 'a-long-made-up-password-42')
+  fireEvent.click(container.querySelector('input[name="ofAge"]')!)
   fireEvent.submit(container.querySelector('form')!)
 }
 

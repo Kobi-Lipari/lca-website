@@ -40,7 +40,7 @@ import {
   writeAnswers,
 } from '@/areas/membership/joinPath'
 
-const api = vi.hoisted(() => ({ createMembershipCheckout: vi.fn() }))
+const api = vi.hoisted(() => ({ createMembershipCheckout: vi.fn(), getMyChildren: vi.fn(async (): Promise<unknown[]> => []) }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
@@ -278,6 +278,12 @@ describe('signed out, joining', () => {
     expect(screen.getByText('Tick the box to say this membership fits you.')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: 'I am 65 or older.' }))
     fireEvent.click(continueButton())
+    // The tier's box alone is not enough: the age box is its own.
+    expect(signUp).not.toHaveBeenCalled()
+    expect(screen.getByText('Tick the box to say you are 13 or older.')).toBeTruthy()
+    expect(screen.getByText(/A parent or guardian creates their own account and adds the child/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I am 13 or older.' }))
+    fireEvent.click(continueButton())
 
     await waitFor(() => expect(window.location.hash).toBe('#pay'))
     expect(signUp).toHaveBeenCalledWith('avery@example.com', 'chessclub', expect.objectContaining({ fullName: 'Avery Fixture', uscfId: '30000002' }))
@@ -315,6 +321,7 @@ describe('signed out, joining', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'chessclub' } })
     fireEvent.click(continueButton())
     await waitFor(() => expect(heading().textContent).toBe('Check your answers'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I am 13 or older.' }))
     fireEvent.click(continueButton())
     await waitFor(() => expect(screen.getByText('avery@example.com already has an account.')).toBeTruthy())
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
@@ -329,12 +336,33 @@ describe('signed out, joining', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'chessclub' } })
     fireEvent.click(continueButton())
     await waitFor(() => expect(heading().textContent).toBe('Check your answers'))
-    fireEvent.click(screen.getByRole('checkbox'))
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
     fireEvent.click(continueButton())
     await waitFor(() => expect(heading().textContent).toBe('Check your email'))
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
     // The emailed link opens the home page, so the way to payment is this page's own Sign in.
     expect(screen.getByText(/come back to this page and press Sign in to pay/)).toBeTruthy()
+  })
+})
+
+describe('a signed-in parent on the Scholastic path', () => {
+  const kid = { id: 'c1', full_name: 'Child One', membership_status: 'none', membership_expiry: null, membership_type: null }
+
+  it('can buy for a child on the account, apart from their own membership', async () => {
+    api.getMyChildren.mockResolvedValue([kid])
+    api.createMembershipCheckout.mockResolvedValue({ paymentUrl: inThisPage('child'), paymentId: 'pay_fixture_4' })
+    renderAt('/join?tier=scholastic', { who: member('none', null) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Buy Scholastic membership, $5 for Child One' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^My child is under 18/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to payment, $5' }))
+    await waitFor(() => expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { childId: 'c1', confirmed: true }))
+  })
+
+  it('says where to add a child when the account has none', async () => {
+    api.getMyChildren.mockResolvedValue([])
+    renderAt('/join?tier=scholastic', { who: member('none', null) })
+    const link = await screen.findByRole('link', { name: 'Add your child in My LCA' })
+    expect(link.getAttribute('href')).toBe('/dashboard?tab=profile#family')
   })
 })
 

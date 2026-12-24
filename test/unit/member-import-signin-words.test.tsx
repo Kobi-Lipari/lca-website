@@ -80,6 +80,7 @@ describe('RegisterPage, an address that already has an account', () => {
     field('email', ADDRESS)
     field('password', 'a-long-made-up-password')
     field('confirmPassword', 'a-long-made-up-password')
+    fireEvent.click(document.getElementById('ofAge') as HTMLInputElement)
     fireEvent.submit(document.querySelector('form') as HTMLFormElement)
     // The notice's first line: with the switch on the address's own words, said once; off, the old heading.
     const first = flags.memberImport ? 'This address already has an account.' : 'You already have an account'

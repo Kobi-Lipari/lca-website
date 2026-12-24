@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
 import { useSignupsPaused } from '@/lib/siteSettings'
+import { AGE_BOX, AGE_LINE, AGE_PROBLEM } from '@/areas/membership/joinPath'
 import { joinName } from '@domain/members/nameParts'
 import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
@@ -82,6 +83,7 @@ export function RegisterPage() {
     if (uscfIdTyped && !uscfPlayer) {
       found.push({ field: 'uscf-record', words: 'Please select a valid US Chess record from the search results, or clear the US Chess ID field.' })
     }
+    if (formData.get('ofAge') === null) found.push({ field: 'ofAge', words: AGE_PROBLEM })
     setProblems(found)
     if (found.length > 0) {
       focusField(found[0].field)
@@ -302,6 +304,15 @@ export function RegisterPage() {
                     your profile automatically.
                   </p>
                 )}
+
+                <div className="space-y-1">
+                  <label htmlFor="ofAge" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
+                    <input id="ofAge" name="ofAge" type="checkbox" className="size-6 shrink-0 accent-ink" disabled={submitting} onChange={() => clearProblem('ofAge')} {...invalidProps(problems, 'ofAge')} />
+                    {AGE_BOX}
+                  </label>
+                  <FieldError field="ofAge" problems={problems} />
+                  <p className="text-sm text-muted-foreground">{AGE_LINE}</p>
+                </div>
               </CardContent>
 
               <CardFooter className="flex flex-col gap-4">

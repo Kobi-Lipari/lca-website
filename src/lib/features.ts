@@ -892,14 +892,6 @@ const DECLARED = {
   orgNews: false,
 
   /**
-   * A short page of chess words in plain English at /glossary (Rated, Unrated, Sanctioned, Dual rated, Time control,
-   * Section, Bye, Partner event, LCA hosted, External, Round, Swiss and Quad), a Glossary link in the footer, and a link
-   * from each of those words on the Scholastic, Clubs, Tournaments, Contact and Bylaws pages to its meaning (the "US Chess rated" chip on the Tournaments list stays plain text: a link in a chip would be under 44 pixels tall). Off, none of
-   * it is drawn, the route is not routed and the words stand as plain text. Site only: the server needs no switch.
-   */
-  glossary: true,
-
-  /**
    * The tidier news feed on the News page and in the homepage's news band: posts LCA wrote itself come first; a post
    * that is only a link, only a bare web address ("facebook.com") or has no words is left out; each card's title is its
    * own first sentence (leading and trailing runs of "!" and all-capital shouting are softened); and the "Facebook"

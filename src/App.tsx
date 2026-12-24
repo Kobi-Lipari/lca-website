@@ -314,8 +314,8 @@ function App() {
             {/* With joinPath on, the guided join and renew path (src/pages/JoinPathPage.tsx). */}
             {FEATURES.joinPath && <Route path="/join" element={<JoinPage />} />}
             {FEATURES.joinPath && <Route path="/renew" element={<RenewPage />} />}
-            {/* With glossary on, the page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
-            {FEATURES.glossary && <Route path="/glossary" element={<GlossaryPage />} />}
+            {/* The page of chess words in plain English (src/pages/GlossaryPage.tsx). */}
+            <Route path="/glossary" element={<GlossaryPage />} />
             {/* With becomeSponsor on, the Become a sponsor page (src/pages/BecomeSponsorPage.tsx). */}
             {FEATURES.becomeSponsor && <Route path="/sponsor" element={<BecomeSponsorPage />} />}
             <Route path="/contact" element={<ContactPage />} />

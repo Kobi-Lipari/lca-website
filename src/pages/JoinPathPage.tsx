@@ -36,7 +36,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/auth-context'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { createMembershipCheckout, type ApiMember } from '@/lib/api'
+import { createMembershipCheckout, getMyChildren, type ApiChild, type ApiMember } from '@/lib/api'
+import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
+import { membershipWords } from '@/areas/households/childPageWords'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { useSignupsPaused } from '@/lib/siteSettings'
@@ -71,6 +73,9 @@ import {
   type JoinStep,
   type UsChessAnswer,
   type UsChessPick,
+  AGE_BOX,
+  AGE_LINE,
+  AGE_PROBLEM,
 } from '@/areas/membership/joinPath'
 
 type Mode = 'join' | 'renew'
@@ -574,20 +579,25 @@ function usChessWords(answer: UsChessAnswer | null): string {
 function TierBox({ tier, ticked, onChange, error }: { tier: MembershipTier; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   const confirmation = TIER_FACTS[tier].confirmation
   if (!confirmation) return null
+  return <TickBox id="jp-confirm" words={confirmation} ticked={ticked} onChange={onChange} error={error} />
+}
+
+/** One required tick box in a gold frame, with what is wrong with it above. */
+function TickBox({ id, words, ticked, onChange, error }: { id: string; words: string; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   return (
     <div className="mt-6">
-      {error && <p id="jp-confirm-error" className="mb-2 text-sm font-semibold text-destructive">{error}</p>}
-      <label htmlFor="jp-confirm" className={cn('flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 bg-card px-5 py-4 text-base font-medium text-ink', error ? 'border-destructive' : 'border-lca-gold')}>
+      {error && <p id={`${id}-error`} className="mb-2 text-sm font-semibold text-destructive">{error}</p>}
+      <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 bg-card px-5 py-4 text-base font-medium text-ink', error ? 'border-destructive' : 'border-lca-gold')}>
         <input
-          id="jp-confirm"
+          id={id}
           type="checkbox"
           checked={ticked}
           onChange={(event) => onChange(event.target.checked)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'jp-confirm-error' : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           className="size-6 shrink-0 accent-ink"
         />
-        <span>{confirmation}</span>
+        <span>{words}</span>
       </label>
     </div>
   )
@@ -617,6 +627,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
   // New sign-ups paused on Admin (sitePauses): the step says so and makes no account.
   const signupsPaused = useSignupsPaused()
   const [ticked, setTicked] = useState(false)
+  const [ofAge, setOfAge] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<JoinProblem | null>(null)
@@ -625,9 +636,13 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (facts.confirmation && !ticked) {
-      setErrors({ confirm: 'Tick the box to say this membership fits you.' })
-      document.getElementById('jp-confirm')?.focus()
+    const found: Record<string, string> = {}
+    if (facts.confirmation && !ticked) found.confirm = 'Tick the box to say this membership fits you.'
+    if (!ofAge) found.age = AGE_PROBLEM
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) {
+      document.getElementById(`jp-${first}`)?.focus()
       return
     }
     setErrors({})
@@ -678,7 +693,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
     <Column>
       <StepTop back={{ to: pathTo('join', 'password', tier) }} step="check" />
       <form onSubmit={submit} noValidate>
-        <ErrorSummary errors={errors} labels={{ confirm: facts.short }} />
+        <ErrorSummary errors={errors} labels={{ confirm: facts.short, age: 'Your age' }} />
         <h1 ref={ref} className="text-3xl font-bold text-ink">Check your answers</h1>
         <dl className="mt-4 border-t">
           <CheckRow label="Membership" value={`${facts.short}, $${facts.price} a year`} change={change('tier')} changeName="membership" />
@@ -688,6 +703,8 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
           <CheckRow label="Password" value="Set" change={change('password')} changeName="password" />
         </dl>
         <TierBox tier={tier} ticked={ticked} onChange={(t) => { setTicked(t); setErrors({}) }} error={errors.confirm} />
+        <TickBox id="jp-age" words={AGE_BOX} ticked={ofAge} onChange={(t) => { setOfAge(t); setErrors({}) }} error={errors.age} />
+        <p className="mt-2 text-sm text-ink-muted">{AGE_LINE} <Link to="/register" className={TALL_LINK}>Create a parent account</Link></p>
         <p className="mt-6 text-base text-ink">Pressing Continue to payment makes your LCA account. {payWords(tier)}</p>
         <div role="alert">
           {problem?.kind === 'error' && <p className="mt-4 rounded-lg border-2 border-destructive px-4 py-3 text-base text-ink">{problem.message}</p>}
@@ -785,7 +802,36 @@ function MemberCheckScreen({ tier, mode, member }: { tier: MembershipTier; mode:
         </div>
         <ContinueButton busy={busy}>{busy ? 'Starting payment…' : 'Continue to payment'}</ContinueButton>
       </form>
+      {tier === 'scholastic' && !member.guardian_id && <ForYourChild />}
     </Column>
+  )
+}
+
+/** Under a parent's own Scholastic check page: the membership for each child on the account instead. */
+function ForYourChild() {
+  const [children, setChildren] = useState<ApiChild[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    getMyChildren()
+      .then((list) => { if (!cancelled) setChildren(list) })
+      .catch(() => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [])
+  return (
+    <section aria-labelledby="jp-child-h" className="mt-10 border-t pt-6">
+      <h2 id="jp-child-h" className="text-xl font-bold text-ink">Buying for your child?</h2>
+      <p className="mt-2 text-base text-ink">Buy it here for a child on your account. You stay signed in as yourself.</p>
+      {failed && <p role="alert" className="mt-3 text-base text-destructive">Your children could not be loaded. Reload the page to try again.</p>}
+      {children?.map((c) => (
+        <div key={c.id} className="mt-4">
+          <p className="font-semibold text-ink">{c.full_name}</p>
+          <p className="text-sm text-ink-muted">{membershipWords(c)}</p>
+          <ChildScholasticBuy child={c} className="mt-2" />
+        </div>
+      ))}
+      <p className="mt-3"><Link to="/dashboard?tab=profile#family" className={TALL_LINK}>{children && children.length === 0 ? 'Add your child in My LCA' : 'Add another child in My LCA'}</Link></p>
+    </section>
   )
 }
 
