@@ -25,7 +25,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import {
-  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDate, membershipWords, NOT_AVAILABLE,
+  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDateRange, membershipWords, NOT_AVAILABLE,
   splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawnWords, withdrawQuestion, withdrawRefusedWords,
 } from '@/areas/households/childPageWords'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
@@ -267,7 +267,7 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
                     <Link to={`/tournaments/${entry.tournament_id}`} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">{entry.tournament_name}</Link>
                   </h4>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {longDate(entry.tournament_date)}
+                    {longDateRange(entry.tournament_date, entry.tournament_end_date)}
                     {entry.tournament_location ? ` · ${entry.tournament_location}` : ''} · {entry.section}
                   </p>
                 </div>

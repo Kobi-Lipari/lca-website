@@ -26,6 +26,7 @@ import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
 import { FEATURES } from '@/lib/features'
 import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
 import { partsOf } from '@domain/members/nameParts'
+import { longDate } from '@/areas/households/childPageWords'
 
 const STATUS: Record<string, { label: string; className: string }> = {
   active: { label: 'Member', className: 'bg-ok-100 text-ok' },
@@ -231,12 +232,12 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       <p className="text-xs text-muted-foreground">
                         {c.uscf_id ? `US Chess ID ${c.uscf_id}` : 'No US Chess ID yet, needed for rated events'}
                         {c.uscf_rating ? ` · rating ${c.uscf_rating}` : ''}
-                        {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${c.membership_expiry}` : ''}
+                        {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${longDate(c.membership_expiry)}` : ''}
                       </p>
                       {(() => {
                         const st = usChessState(c.uscf_id, c.uscf_expiration)
                         if (st === 'none' || st === 'unknown') return null
-                        const date = (c.uscf_expiration as string).slice(0, 10)
+                        const date = longDate((c.uscf_expiration as string).slice(0, 10))
                         return (
                           <p className={cn('text-xs', st === 'expired' ? 'text-bad-700' : st === 'soon' ? 'text-warn-800' : 'text-muted-foreground')}>
                             US Chess {st === 'expired' ? `expired ${date}` : `through ${date}`}
