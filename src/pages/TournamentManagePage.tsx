@@ -1226,6 +1226,18 @@ function ManageEditor() {
     handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv,
   } = m
 
+  // A save's button sits at the foot of a long tab, and the line that says
+  // why a save did not happen is drawn at the top: when it appears or its
+  // words change, and it is out of view, it is brought into view, so a press
+  // of Save is never followed by nothing the person can see.
+  const errorLine = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    const line = errorLine.current
+    if (!error || !line) return
+    const box = line.getBoundingClientRect()
+    if (box.top < 0 || box.bottom > window.innerHeight) line.scrollIntoView({ block: 'center' })
+  }, [error])
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-12">
@@ -1345,7 +1357,7 @@ function ManageEditor() {
         {/* With standingDirectors on, the line a screen reader hears as G1 shows, under the sections table or under the prices, and after a failed ask the red strip's words. It is visually hidden, and drawn first so that no other child's spacing changes. */}
         {FEATURES.standingDirectors && <FeeNoticeStatus shows={feeNoticeShows} failure={askFailure} />}
         {error && (
-          <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p ref={errorLine} role="alert" className="scroll-mt-20 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
