@@ -12,7 +12,7 @@ repository. Secret values never go in this file, a commit, an issue or a chat.
 | Database | Cloudflare D1: `lca-db` (live), `lca-db-preview` (all previews) | `migrate-db.yml` applies new files in `migrations/` to `lca-db` when they land on `main`. Previews are migrated by hand (README, "Safe previews"). |
 | Daily emails and the newsletter sweep | Worker `lca-daily-emails` (`workers/daily-emails`), daily at 12:00 UTC and every 5 minutes | `deploy-worker.yml`, on a push to `main` that touches `workers/`, `functions/utils/` or `domain/`. |
 | Mail archive | Worker `lca-mail-archive` (`workers/mail-archive`), run by Cloudflare Email Routing for each message sent to an `@louisianachess.org` address; R2 bucket `lca-mail-archive`; tables `mail_archive` and `mail_archive_routes` | `deploy-mail-archive.yml`, on a push to `main` that touches `workers/mail-archive/`, `functions/utils/` or `domain/`; it also makes the bucket. The Email Routing rules are changed by a person in the dashboard: "Starting the mail archive" below. |
-| Clearinghouse sync | Worker `lca-clearinghouse-sync` (`workers/clearinghouse-sync`), daily at 06:00 UTC | No workflow. Deploy it by hand: `npx wrangler deploy --config workers/clearinghouse-sync/wrangler.toml`. |
+| Clearinghouse sync | Worker `lca-clearinghouse-sync` (`workers/clearinghouse-sync`), daily at 06:00 UTC | `deploy-clearinghouse-sync.yml`, on a push to `main` that touches `workers/clearinghouse-sync/`; it can also be run by hand from the Actions tab. |
 | Sign-in | Supabase (shared by the live site and previews) | `supabase-ping.yml` calls it on Mondays and Thursdays so the project is not paused. |
 | Pictures | R2: `lca-club-logos` (live), `lca-club-logos-preview` | Uploads from the site. |
 
