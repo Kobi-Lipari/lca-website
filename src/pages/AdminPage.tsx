@@ -238,7 +238,9 @@ export function AdminPage() {
       : [...groupsWithArchive, { label: 'System', items: [SITE_PHOTOS_ROW] }]
     : groupsWithArchive
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting)
+  // Site settings is an LCA admin's page alone (its route and the server's routes let nobody else in).
+  const settingsRow = FEATURES.siteSettings && role === 'lca_admin'
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting, settingsRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
