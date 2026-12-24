@@ -21,6 +21,12 @@ export async function adminChangeSiteSetting(body: AdminSiteSettingRequest): Pro
   return handleResponse(response)
 }
 
+/** Cancels the change set to happen later for one setting (scheduledChanges). */
+export async function adminCancelScheduledChange(name: string): Promise<AdminSiteSettingsResponse> {
+  const response = await fetch('/api/admin/site-settings', { method: 'DELETE', headers: await authHeaders(), body: JSON.stringify({ name }) })
+  return handleResponse(response)
+}
+
 /** Saves the next annual meeting, or clears it with null (governanceTidy). */
 export async function adminSaveNextMeeting(value: NextMeetingValue | null): Promise<AdminSiteSettingsResponse> {
   const response = await fetch('/api/admin/site-settings/next-meeting', {

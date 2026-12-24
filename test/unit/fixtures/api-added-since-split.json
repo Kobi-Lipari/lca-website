@@ -166,6 +166,7 @@
     "adminReactivateBoardSeat": "governance",
     "adminReleaseHouseholdOrder": "registration",
     "adminReportQueue": "live",
+    "adminRunJob": "admin",
     "adminSaveMeetingDetails": "admin",
     "adminSetBoardBio": "governance",
     "adminSetNewsHidden": "events",

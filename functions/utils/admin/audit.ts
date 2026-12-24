@@ -63,6 +63,9 @@ export type AdminAction =
   // who pressed it and the counts alone, never a club, the visitor's words or
   // an address.
   | 'club_report_clock_sent'
+  // A scheduled job run by hand from Site health (jobRuns): who pressed it, the job and how it went, never a
+  // person the job touched or an address.
+  | 'job_run_by_hand'
   // Mark as handled on a row of Suggest a club or Start a club (WS09 step 30):
   // it names the row's id and kind alone, never the person, their address or
   // anyone's words.

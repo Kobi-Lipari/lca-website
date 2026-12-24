@@ -8,7 +8,7 @@ import { useId, useState } from 'react'
 import { PauseCircle, PlayCircle } from 'lucide-react'
 
 import { pauseTarget } from '@/areas/admin/siteHealthSummary'
-import { adminChangeSiteSetting } from '@/areas/admin/siteSettingsApi'
+import { adminChangeSiteSetting, adminSavePageNote } from '@/areas/admin/siteSettingsApi'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
@@ -38,6 +38,31 @@ export function ControlPauses({ pauses, cannotChange, onChanged }: Props) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const reasonId = useId()
+  // The pause whose words for visitors are being changed, and the words as typed.
+  const [wording, setWording] = useState<ControlPauseShape | null>(null)
+  const [words, setWords] = useState('')
+  const wordsId = useId()
+
+  const closeWords = () => {
+    if (busy) return
+    setWording(null)
+    setFailure(null)
+  }
+
+  async function saveWords() {
+    if (!wording) return
+    setBusy(true)
+    try {
+      await adminSavePageNote(`pauseWords.${wording.name}`, words.trim())
+      setWording(null)
+      setFailure(null)
+      onChanged()
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : 'That could not be saved. Nothing was changed.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const close = () => {
     if (busy) return
@@ -75,6 +100,7 @@ export function ControlPauses({ pauses, cannotChange, onChanged }: Props) {
             <div className="min-w-0 flex-1 basis-64">
               <p className="text-sm font-semibold text-ink">{pause.label}</p>
               <p className="text-sm text-ink-muted">{pause.help}</p>
+              {pause.visitorWords && <p className="text-sm text-ink-muted">Visitors are told{pause.ownWords ? ' (your own words)' : ''}: “{pause.visitorWords}”</p>}
               {pause.changedAt && <p className="text-sm text-ink-muted">Last changed {formatDate(pause.changedAt, { stored: 'utc' })} · {formatTime(pause.changedAt, { stored: 'utc' })}</p>}
             </div>
             <div className="flex items-center gap-2">
@@ -82,6 +108,11 @@ export function ControlPauses({ pauses, cannotChange, onChanged }: Props) {
                 {pause.paused ? <PauseCircle className="size-3.5" aria-hidden="true" /> : <PlayCircle className="size-3.5" aria-hidden="true" />}
                 {pause.paused ? 'Paused' : 'Running'}
               </span>
+              {!cannotChange && pause.visitorWords && (
+                <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => { setWords(pause.ownWords ? pause.visitorWords ?? '' : ''); setWording(pause) }}>
+                  Change the message<span className="sr-only">: {partOf(pause)}</span>
+                </Button>
+              )}
               {!cannotChange && (
                 <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAsking(pause)}>
                   {pause.paused ? 'Turn back on' : 'Pause'}<span className="sr-only">: {partOf(pause)}</span>
@@ -115,6 +146,29 @@ export function ControlPauses({ pauses, cannotChange, onChanged }: Props) {
                 <Button type="button" variant={pausing ? 'destructive' : 'default'} className="min-h-11" disabled={busy || (pausing && reason.trim() === '')} onClick={() => void confirm()}>
                   {pausing ? 'Pause it' : 'Turn it back on'}
                 </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={wording !== null} onOpenChange={(open) => { if (!open) closeWords() }}>
+        <DialogContent>
+          {wording && (
+            <>
+              <DialogHeader>
+                <DialogTitle>What visitors are told: {partOf(wording)}</DialogTitle>
+                <DialogDescription>Shown while this part is paused. Plain words only. Leave it empty to use the standard words.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <label htmlFor={wordsId} className="text-sm font-semibold">Your words (240 characters at most)</label>
+                <Textarea id={wordsId} value={words} maxLength={240} onChange={(e) => setWords(e.target.value)} rows={3} />
+              </div>
+              <p className="text-sm text-ink-muted">Your name, the time and the change go in the log.</p>
+              {failure && <p role="alert" className="text-sm text-bad-800">{failure}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={closeWords}>Cancel</Button>
+                <Button type="button" className="min-h-11" disabled={busy} onClick={() => void saveWords()}>Save the message</Button>
               </DialogFooter>
             </>
           )}

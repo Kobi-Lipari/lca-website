@@ -41,6 +41,7 @@ import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasti
 import { membershipWords } from '@/areas/households/childPageWords'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { useSignupsPaused } from '@/lib/siteSettings'
 import { formatDate } from '@/lib/format'
 import { focusFromScript } from '@/lib/routeFocus'
 import { cn } from '@/lib/utils'
@@ -623,6 +624,8 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
   const ref = useStepFocus()
   usePageTitle('Check your answers')
   const { signUp, syncMember } = useAuth()
+  // New sign-ups paused on Admin (sitePauses): the step says so and makes no account.
+  const signupsPaused = useSignupsPaused()
   const [ticked, setTicked] = useState(false)
   const [ofAge, setOfAge] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -640,6 +643,11 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
     const first = Object.keys(found)[0]
     if (first) {
       document.getElementById(`jp-${first}`)?.focus()
+      return
+    }
+    setErrors({})
+    if (signupsPaused) {
+      setProblem({ kind: 'error', message: signupsPaused })
       return
     }
     setProblem(null)

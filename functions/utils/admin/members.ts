@@ -3,6 +3,7 @@ import { syncSupabaseUserMetadata } from '../supabase'
 import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/members/nameParts'
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
+import { pausedNow } from '../pauses'
 
 /**
  * The one log line when a name's two parts cannot be read or written because
@@ -38,12 +39,25 @@ export async function getMemberById(
     .first<MemberRow>()
 }
 
+/** Thrown where a first sign-in would make a member record while new sign-ups are paused (sitePauses). Nothing was written. */
+export class SignupsPausedError extends Error {
+  constructor() {
+    super('new sign-ups are paused')
+  }
+}
+
+/**
+ * The member record for a signed-in person, made on their first sign-in. While new sign-ups are paused on Admin a
+ * person with no record gets none and SignupsPausedError is thrown, unless `byAdmin` says an admin is adding them.
+ */
 export async function upsertMemberFromAuth(
   db: D1Database,
   user: { id: string; email?: string; user_metadata?: Record<string, unknown> },
   env?: Env,
+  byAdmin = false,
 ): Promise<MemberRow> {
   const existing = await getMemberById(db, user.id)
+  if (!existing && !byAdmin && (await pausedNow(db, 'signupsPaused'))) throw new SignupsPausedError()
   const email = user.email ?? existing?.email ?? ''
 
   if (existing) {
