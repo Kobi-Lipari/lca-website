@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import { CLUB_REQUEST_ROWS_HELP, MARKED_HANDLED, MARK_HANDLED_QUESTION } from '@/areas/clubs/clubRequestRows'
+import { newClubStart } from '@/areas/clubs/newClubStart'
 import { errorWords } from '@/areas/clubs/region'
 import { ageWords } from '@domain/clubs/suggestion'
 import { CLUB_REQUEST_ROW_WORDS, firstNameOf } from '@domain/clubs/newClub'
@@ -171,7 +172,7 @@ export function ClubRequestRows({ rows, isAdmin, onHandled, headingId = 'region-
                       Mark as handled
                     </Button>
                     {isAdmin && (
-                      <Link to="/admin/clubs" className={LINK_BUTTON} aria-label={`Add the club: ${row.clubName}`}>
+                      <Link to="/admin/clubs" state={{ newClub: newClubStart(row) }} className={LINK_BUTTON} aria-label={`Add the club: ${row.clubName}`}>
                         Add the club
                       </Link>
                     )}
