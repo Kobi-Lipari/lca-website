@@ -327,9 +327,9 @@ function StepTemplate({ w, set, tournaments, more, onNext }: {
   )
 }
 
-function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
+function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClub }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  onBack: () => void; onNext: () => void; onDraft: () => void
+  onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
   /** Present only for admins, who choose the organizing club. */
   clubs?: ApiClubListItem[]
   /** The club the event is for, which cannot be changed. */
@@ -423,7 +423,7 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
         <div className="flex items-center justify-between gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" disabled={!basicsComplete} onClick={onDraft}>Save draft</Button>
+            <Button type="button" variant="outline" disabled={!basicsComplete || creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={!basicsComplete} onClick={onNext}>
               Next: Sections <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
@@ -440,9 +440,9 @@ function askFailedWords(err: unknown): string {
   return err instanceof Error ? err.message : 'Could not send the request'
 }
 
-function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, payoutAsked, onAskForAccount, fixedClub }: {
+function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, creation, payoutAsked, onAskForAccount, fixedClub }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  onBack: () => void; onNext: () => void; onDraft: () => void; copiedFrom?: string
+  onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean; copiedFrom?: string
   /** The club the event is for; with waitsForApproval its fees stay at $0 until a payout account exists. */
   fixedClub?: WizardFixedClub
   /** What the signed-in person may do with fees, read with standingDirectors on; null until read, or when the read fails. */
@@ -602,7 +602,7 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
         <div className="mt-5 flex items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
+            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={w.sections.length === 0} onClick={onNext}>
               Next: Schedule <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
@@ -614,8 +614,8 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
   )
 }
 
-function StepSchedule({ w, onBack, onNext, onDraft }: {
-  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void
+function StepSchedule({ w, onBack, onNext, onDraft, creating }: {
+  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
 }) {
   return (
     <div className="flex gap-6 p-5">
@@ -632,7 +632,7 @@ function StepSchedule({ w, onBack, onNext, onDraft }: {
         <div className="mt-5 flex items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
+            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} onClick={onNext}>Review <ArrowRight className="ml-1.5 size-3.5" /></Button>
           </div>
         </div>
@@ -718,6 +718,10 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
   const [step, setStep] = useState<WizardStep>('template')
   const [wizard, setWizard] = useState<WizardState>(defaultWizard())
   const [creating, setCreating] = useState(false)
+  // Held at once, before the next draw, so a second press of Save draft or
+  // Create tournament while the first is on its way sends nothing: two
+  // creates would make two events of the same name.
+  const createSent = useRef(false)
   const [createError, setCreateError] = useState<string | null>(null)
   // The fee notes on the sections step, with standingDirectors on: what the
   // signed-in person may do with fees, and whether their payout request has
@@ -764,6 +768,8 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
     : undefined
 
   async function handleCreate() {
+    if (createSent.current) return
+    createSent.current = true
     setCreating(true)
     setCreateError(null)
     try {
@@ -794,6 +800,7 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       navigate(`/admin/tournaments/${String(result.id)}`)
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create tournament')
+      createSent.current = false
       setCreating(false)
     }
   }
@@ -808,14 +815,14 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       </div>
       {step !== 'template' && <StepBar current={step} />}
       {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
-      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} />}
+      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} creating={creating} />}
       {step === 'sections' && (
         <StepSections
-          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} copiedFrom={copiedFromName}
+          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} creating={creating} copiedFrom={copiedFromName}
           creation={creation} payoutAsked={payoutAsked} onAskForAccount={askForPayoutAccount} fixedClub={fixedClub}
         />
       )}
-      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} />}
+      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} creating={creating} />}
       {step === 'review' && <StepReview w={wizard} onBack={() => setStep('schedule')} onCreate={handleCreate} creating={creating} error={createError} fixedClub={fixedClub} />}
       {createError && step !== 'review' && (
         <p className="border-t border-destructive/30 bg-destructive/10 px-5 py-2 text-sm text-destructive">{createError}</p>
