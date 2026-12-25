@@ -151,3 +151,16 @@ export type NameCheckMember = z.infer<typeof nameCheckMemberSchema>
 export type NameChecksResponse = z.infer<typeof nameChecksResponseSchema>
 export type NamesSplitRequest = z.infer<typeof namesSplitRequestSchema>
 export type NamesSplitResponse = z.infer<typeof namesSplitResponseSchema>
+
+/** PATCH /api/admin/members/[id]: an LCA admin changes a member's sign-in email. */
+export const changeMemberEmailRequestSchema = z.object({
+  email: z.string('Enter a whole email address.'),
+  currentEmail: z.string('Send the address the page showed.'),
+})
+
+/** The answer: the new address, whether each notice went, and whether the activity log line was written. */
+export const changeMemberEmailResponseSchema = z.strictObject({
+  email: z.string(),
+  notified: z.strictObject({ old: z.boolean(), new: z.boolean() }),
+  recorded: z.boolean(),
+})

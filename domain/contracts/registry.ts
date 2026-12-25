@@ -146,7 +146,7 @@ import {
 import {
   adminMembersQuerySchema,
   adminMembersResponseSchema,
-  memberImportRequestSchema,
+  changeMemberEmailRequestSchema, changeMemberEmailResponseSchema, memberImportRequestSchema,
   memberImportResponseSchema,
   nameChecksResponseSchema,
   namesSplitRequestSchema,
@@ -472,6 +472,9 @@ export const contracts = {
   },
   'admin/members': {
     GET: { query: adminMembersQuerySchema, response: adminMembersResponseSchema },
+  },
+  'admin/members/[id]': {
+    PATCH: { request: changeMemberEmailRequestSchema, response: changeMemberEmailResponseSchema },
   },
   'admin/members/import': {
     POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },

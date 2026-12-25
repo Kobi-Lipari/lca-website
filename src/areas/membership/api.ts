@@ -123,6 +123,8 @@ export interface ApiAdminMember
   role?: string
   club_id?: string | null
   club_name?: string | null
+  /** Set on a child's profile: the member who manages it. */
+  guardian_id?: string | null
   uscf_rating?: number | null
   uscf_rating_updated_at?: string | null
   created_at?: string

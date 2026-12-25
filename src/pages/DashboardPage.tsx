@@ -1,5 +1,5 @@
 // src/pages/DashboardPage.tsx
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Building2,
@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import {
+  syncMember,
   updateMe,
   type ApiRegistration,
   type ApiSupportTicket,
@@ -81,6 +82,7 @@ import { NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
+import { confirmationFromHash, emailDiffers } from '@/components/dashboard/emailChange'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
 
@@ -151,6 +153,34 @@ export function DashboardPage() {
   })
 
   usePageTitle('My LCA')
+
+  // What an emailed confirmation link said on the way back here, read once as the page opens.
+  const [linkWords] = useState(() => confirmationFromHash(window.location.hash))
+  // The sign-in's address is ahead of the record just after a change is confirmed: the record is synced before it is
+  // drawn as old.
+  const signInEmail = user?.email
+  const recordEmail = member?.email
+  const syncedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!signInEmail || !recordEmail || !emailDiffers(signInEmail, recordEmail) || syncedFor.current === signInEmail) return
+    syncedFor.current = signInEmail
+    syncMember()
+      .then((synced) => {
+        setMember(synced)
+        setEmailInput(synced.email)
+      })
+      .catch(() => {
+        // The record stays as drawn; the next sign-in syncs it.
+      })
+  }, [signInEmail, recordEmail, setMember])
+
+  // "Change email" opens the profile form at the email box.
+  const toEmail = useRef(false)
+  useEffect(() => {
+    if (!editing || !toEmail.current) return
+    toEmail.current = false
+    document.getElementById('email')?.focus()
+  }, [editing])
   // With dashboardRail on, a window 768 pixels wide or more draws the rail (decision 126).
   const tablet = useTabletScreen()
   const location = useLocation()
@@ -177,7 +207,8 @@ export function DashboardPage() {
    * reset locks the real owner out — so both are gated the same way.
    */
   async function reauthenticate(password: string): Promise<boolean> {
-    const accountEmail = member?.email || user?.email || ''
+    // The sign-in's own address first: the record can lag a change just confirmed.
+    const accountEmail = user?.email || member?.email || ''
     if (!accountEmail) return false
     const { error } = await supabase.auth.signInWithPassword({
       email: accountEmail,
@@ -190,7 +221,7 @@ export function DashboardPage() {
     event.preventDefault()
 
     const trimmedEmail = emailInput.trim()
-    const changingEmail = !!trimmedEmail && trimmedEmail !== member?.email
+    const changingEmail = !!trimmedEmail && emailDiffers(trimmedEmail, member?.email ?? '')
 
     setSaving(true)
     setSaveError(null)
@@ -219,7 +250,10 @@ export function DashboardPage() {
       // gate when it actually takes effect.
       let emailChangeStarted = false
       if (changingEmail) {
-        const { error: emailError } = await supabase.auth.updateUser({ email: trimmedEmail })
+        const { error: emailError } = await supabase.auth.updateUser(
+          { email: trimmedEmail },
+          { emailRedirectTo: `${window.location.origin}/dashboard?tab=profile` },
+        )
         if (emailError) {
           // The profile write above has already committed. Saying only that
           // the email failed would read as "nothing saved", so name the part
@@ -237,7 +271,7 @@ export function DashboardPage() {
       setEmailChangePassword('')
       setSaveNotice(
         emailChangeStarted
-          ? `Saved. Check ${trimmedEmail} for a link to confirm your new email address. It won't change until you do.`
+          ? `Saved. Check ${trimmedEmail} for a link to confirm your new email address. If a link also arrives at your current address, open both. Your email won't change until you do.`
           : null,
       )
     } catch (err) {
@@ -485,6 +519,12 @@ export function DashboardPage() {
         )}
       </div>
 
+      {linkWords && (
+        <p role="status" className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
+          {linkWords}
+        </p>
+      )}
+
       {saveNotice && !editing && (
         <p className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
           {saveNotice}
@@ -546,13 +586,13 @@ export function DashboardPage() {
             />
             <p className="text-[11px] text-muted-foreground">
               Changing this sends a confirmation link to the new address. It
-              won't take effect until you click it.
+              won't take effect until you open it.
             </p>
           </div>
 
           {/* Only asked for when the address actually changed, so
               editing a name stays a one-field edit. */}
-          {emailInput.trim() !== (member?.email ?? '') && (
+          {emailDiffers(emailInput, member?.email ?? '') && (
             <div className="space-y-2 rounded-lg border border-lca-gold/40 bg-lca-gold/5 p-3">
               <Label htmlFor="emailChangePassword" className="text-xs">
                 Confirm your password to change your email
@@ -624,7 +664,21 @@ export function DashboardPage() {
           </div>
           <div>
             <dt className="font-medium text-ink">Email</dt>
-            <dd className="text-muted-foreground">{email}</dd>
+            <dd className="break-all text-muted-foreground">{email}</dd>
+            <dd>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2 min-h-11"
+                onClick={() => {
+                  toEmail.current = true
+                  setEditing(true)
+                }}
+              >
+                Change email
+              </Button>
+            </dd>
           </div>
           {member?.uscf_id && (
             <div>
