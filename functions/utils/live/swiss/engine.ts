@@ -204,10 +204,11 @@ function due(s: State, system: PairingSystem): Due {
 }
 
 /**
- * Who gets White (US Chess 29E): satisfy the stronger claim; on equal
- * claims, compare color histories from the most recent round back and give
- * each the color they had less recently; failing that the higher-ranked
- * player gets their due color.
+ * Who gets White (US Chess 29E): satisfy the stronger claim; when both are
+ * owed the same color to even up, the player further out of balance gets it;
+ * on equal claims, compare color histories from the most recent round back
+ * and give each the color they had less recently; failing that the
+ * higher-ranked player gets their due color.
  */
 function assignColors(a: State, b: State, system: PairingSystem, fallbackAWhite: boolean): { white: State; black: State } {
   const da = due(a, system)
@@ -230,6 +231,14 @@ function assignColors(a: State, b: State, system: PairingSystem, fallbackAWhite:
       const color = winner === 'a' ? da.color : db.color
       if (winner === 'a') return color === 'white' ? aWhite : bWhite
       return color === 'white' ? bWhite : aWhite
+    }
+    // Both have had more of the other color: the one further out of balance
+    // gets it, so nobody falls a third game behind while the opponent evens up.
+    if (Math.abs(a.balance) !== Math.abs(b.balance)) {
+      const further = Math.abs(a.balance) > Math.abs(b.balance) ? a : b
+      return further === a
+        ? (da.color === 'white' ? aWhite : bWhite)
+        : (db.color === 'white' ? bWhite : aWhite)
     }
     // Same strength: walk back through the histories until they differ.
     for (let i = 1; i <= Math.min(a.colors.length, b.colors.length); i++) {
