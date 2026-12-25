@@ -242,11 +242,11 @@ describe('dashboardRail', () => {
     expect(await screen.findByRole('link', { name: 'Support, 1 waiting' })).toBeTruthy()
   })
 
-  it('the rail has an Account group with Profile, Security and Support, and the tabs page keeps its own headings', async () => {
+  it('the rail has an Account group with Profile, Payments, Security and Support, and the tabs page keeps its own headings', async () => {
     draw()
     const nav = await rail()
     const account = nav.querySelector('ul[aria-labelledby="rail-group-account"]') as HTMLElement
-    expect(account.querySelectorAll('li a')).toHaveLength(3)
+    expect(account.querySelectorAll('li a')).toHaveLength(4)
     cleanup()
     draw('/dashboard?view=classic&tab=security')
     await tabs()

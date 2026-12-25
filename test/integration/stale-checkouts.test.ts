@@ -29,7 +29,19 @@ import { onRequestPatch as registrationPatch } from '../../functions/api/registr
 import { ENTRY_GONE, onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
 
-beforeEach(resetHarness)
+// changeSection's server half, as the app ships it (set), except where a block holds it unset: a parent's move then
+// keeps the fee on an open family checkout. Set, the page is closed first instead (section-change.test.ts).
+const flags = vi.hoisted(() => ({ on: true }))
+vi.mock('../../functions/utils/registration/sectionChange', () => ({
+  get SECTION_CHANGE_ON() {
+    return flags.on
+  },
+}))
+
+beforeEach(() => {
+  resetHarness()
+  flags.on = true
+})
 afterEach(() => { vi.restoreAllMocks() })
 
 const SECTIONS = [
@@ -270,6 +282,10 @@ describe('a section change that reprices the unpaid fee closes the old checkout'
 })
 
 describe('a fee held for a family checkout keeps that checkout open', () => {
+  beforeEach(() => {
+    flags.on = false
+  })
+
   it('a director\'s move leaves the fee and the checkout as they were; the parent\'s is refused and closes nothing', async () => {
     const admin = await seedAdmin()
     const { parent, entries, session } = await familyEntry(2)

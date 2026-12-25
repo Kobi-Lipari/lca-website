@@ -126,6 +126,11 @@ export const batchRegistrationResponseSchema = z.strictObject({
 export const updateRegistrationRequestSchema = z.looseObject({
   byeRounds: byeRoundsSchema.optional(),
   section: z.string().optional(),
+  /**
+   * With a section change by the player or their parent (changeSection): the grade range they ticked for the new
+   * section, "min-max" (K = 0), as an entry sends it. Read only while SECTION_CHANGE_ON is set.
+   */
+  gradeRange: gradeRangeSchema.optional(),
   paymentStatus: registrationPaymentStatusSchema.optional(),
   withdrawn: z.boolean().optional(),
   checkedIn: z.boolean().optional(),
