@@ -41,19 +41,32 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!tournament) return errorResponse('Tournament not found', 404)
 
   // Active entrants with real addresses: not withdrawn, not walk-in guests.
-  // Both guest filters are belt-and-suspenders.
+  // Both guest filters are belt-and-suspenders. A child's entry goes to the
+  // parent's address as it is now, as the entry's confirmation does
+  // (functions/utils/registration/registrationEmails.ts).
   const recipients = await context.env.DB.prepare(
-    `SELECT DISTINCT m.email, m.full_name
+    `SELECT DISTINCT COALESCE(g.email, m.email) AS email
      FROM registrations r
      JOIN members m ON m.id = r.member_id
+     LEFT JOIN members g ON g.id = m.guardian_id
      WHERE r.tournament_id = ?
        AND r.withdrawn_at IS NULL
        AND r.waitlisted_at IS NULL
        AND m.role != 'guest'
        AND m.email NOT LIKE '%@walkin.lca.invalid'`,
-  ).bind(tournamentId).all<{ email: string; full_name: string }>()
+  ).bind(tournamentId).all<{ email: string }>()
 
-  const list = recipients.results ?? []
+  // Each address once, whatever its letter case: a parent who entered three
+  // children, and perhaps themselves, gets one email, not four.
+  const seen = new Set<string>()
+  const list: string[] = []
+  for (const row of recipients.results ?? []) {
+    const address = (row.email ?? '').trim()
+    const key = address.toLowerCase()
+    if (!address || seen.has(key)) continue
+    seen.add(key)
+    list.push(address)
+  }
   if (list.length === 0) {
     return errorResponse('No entrants with email addresses to notify', 400)
   }
@@ -66,7 +79,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     startedBy: authResult.member.id,
     subject,
     body: message,
-    emails: list.map((r) => r.email),
+    emails: list,
   })
   if ('refused' in started) {
     return errorResponse(ENTRANT_SEND_REFUSED_WORDS[started.refused], started.refused === 'cap' ? 429 : 409)
