@@ -63,11 +63,11 @@ describe('the save notice says the hour in one plain sentence', () => {
       '',
       sentence('Player One'),
       '',
-      'See the club: https://example.org/admin/clubs/example-chess-club',
+      'See the club: https://example.org/workspace/region/clubs/example-chess-club',
     ].join('\n'))
     const html = notice('Player One').html
     expect(html.indexOf('Nothing needs doing unless something looks wrong.')).toBeLessThan(html.indexOf(sentence('Player One')))
-    expect(html).toContain('https://example.org/admin/clubs/example-chess-club')
+    expect(html).toContain('https://example.org/workspace/region/clubs/example-chess-club')
     expect(html).toContain('See the club')
   })
 

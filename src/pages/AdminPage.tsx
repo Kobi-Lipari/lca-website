@@ -14,7 +14,7 @@
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Award, Building2, Crown, FileText, Handshake, Image as ImageIcon, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
@@ -37,6 +37,7 @@ import { MembersTable } from '@/areas/admin/components/MembersTable'
 import { useMembersPages } from '@/areas/admin/useMembersPages'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { clubPagesOn } from '@/areas/clubs/switches'
+import { readNewClubStart } from '@/areas/clubs/newClubStart'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { AdminEmailPage } from '@/pages/AdminEmailPage'
@@ -869,12 +870,21 @@ function ClubsSection() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void } | null>(null)
-  const [showNew, setShowNew] = useState(false)
-  const [newClub, setNewClub] = useState({ name: '', city: '', region: '' })
+  // Add the club, on a suggested club in My region, hands over what the person typed: the form opens with it filled in.
+  const location = useLocation()
+  const start = readNewClubStart(location.state)
+  const [showNew, setShowNew] = useState(start !== null)
+  const [newClub, setNewClub] = useState(start ?? { name: '', city: '', region: '' })
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
   const viewOnly = useViewOnly()
+
+  // What was handed over is used once: it is taken off this visit, so a reload or a step back opens the page as usual.
+  const handedOver = start !== null
+  useEffect(() => {
+    if (handedOver) navigate(location.pathname, { replace: true, state: null })
+  }, [handedOver, navigate, location.pathname])
 
   useEffect(() => {
     let cancelled = false
@@ -937,7 +947,7 @@ function ClubsSection() {
       />
       <ErrorNote error={error} />
 
-      {showNew && (
+      {showNew && !viewOnly && (
         <form onSubmit={handleCreate} className="mb-6 rounded-xl border bg-card p-5 shadow-sm">
           <p className="mb-4 text-sm font-semibold text-ink">New club</p>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -951,7 +961,8 @@ function ClubsSection() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-region">Region</Label>
-              <select id="nc-region" className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              {/* Asked for, as the name and city are: a club with no region is on no representative's list and gets no monthly check. */}
+              <select id="nc-region" required className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={newClub.region} onChange={(e) => setNewClub((p) => ({ ...p, region: e.target.value }))}>
                 <option value="">Select a region…</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
