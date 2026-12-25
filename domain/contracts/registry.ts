@@ -212,6 +212,7 @@ import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from '.
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
 import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
+import { memberPaymentReceiptResponseSchema, memberPaymentsResponseSchema } from './memberPayments'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -647,6 +648,13 @@ export const contracts = {
   // The signed-in member's own card and its signed token (memberCardQr).
   'me/card': {
     GET: { response: memberCardResponseSchema },
+  },
+  // What the signed-in member has paid, and their children's payments (memberPayments); one of them for its receipt.
+  'me/payments': {
+    GET: { response: memberPaymentsResponseSchema },
+  },
+  'me/payments/[id]': {
+    GET: { response: memberPaymentReceiptResponseSchema },
   },
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {

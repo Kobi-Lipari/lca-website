@@ -250,6 +250,15 @@ const DECLARED = {
    */
   whoIsPlaying: false,
 
+  /**
+   * A Payments list in My LCA. A Payments item under Account lists what the person has paid on the site, and what was
+   * paid for their children: what for, for whom, the day and the amount, newest first, each with a receipt that can be
+   * printed or saved as a PDF. It only reads; it moves no money and asks nothing of Stripe. Off until checked on a
+   * preview, with MEMBER_PAYMENTS_ON in functions/utils/payments/memberPayments.ts, which makes the two endpoints
+   * answer; test/unit/member-payments-switch.test.ts holds the two equal.
+   */
+  memberPayments: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 

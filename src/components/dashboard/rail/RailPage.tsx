@@ -22,6 +22,7 @@ import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { PaymentsPanel } from '@/components/dashboard/rail/PaymentsPanel'
 import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
@@ -130,6 +131,7 @@ export function RailPage(props: RailPageProps) {
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security
   else if (current === 'support') panel = account.support
+  else if (current === 'payments') panel = <PaymentsPanel />
   else if (current in roles) panel = roles[current]
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
