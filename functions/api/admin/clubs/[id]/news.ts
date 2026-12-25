@@ -67,7 +67,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const until = readActiveUntil(body?.activeUntil)
   if (!until.ok) return errorResponse(until.message, 400)
 
-  const newsDate = body?.newsDate || new Date().toISOString().split('T')[0]
+  // Today in Louisiana, not the UTC day, which is already tomorrow in the evening.
+  const newsDate = body?.newsDate || louisianaToday()
   // A news date that is not a day leaves the default to today's, so the post still has a last day.
   const activeUntil = until.value ?? defaultActiveUntil(newsDate) ?? defaultActiveUntil(louisianaToday())
   const id = `news-${clubId}-${Date.now().toString(36)}`

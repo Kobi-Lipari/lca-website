@@ -1,5 +1,6 @@
 // functions/utils/posts.ts — shared helpers for LCA news posts.
 import { defaultActiveUntil, isNewsActive, readActiveUntil } from '../../domain/news/activeWindow'
+import { louisianaToday } from './news/dates'
 
 export interface PostRow {
   id: string
@@ -232,8 +233,9 @@ export function normalizeDate(value: string | null | undefined): string | null {
   return m ? m[1] : null
 }
 
+/** Today in Louisiana. The UTC day is already tomorrow from 6:00 or 7:00 PM, and would date an evening post a day late. */
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
+  return louisianaToday()
 }
 
 // ── Create / edit rules ────────────────────────────────────────────────────
