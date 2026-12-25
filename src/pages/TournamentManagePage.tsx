@@ -1,5 +1,6 @@
 // src/pages/TournamentManagePage.tsx
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { applyWalkInLookup, type WalkInFilled } from '@/areas/events/walkInLookup'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EventConsolePage } from '@/pages/EventConsolePage'
 import { EventSetupPage } from '@/pages/EventSetupPage'
@@ -180,6 +181,8 @@ function useManageEditor() {
 
   // Walk-in form
   const [walkIn, setWalkIn] = useState({ fullName: '', uscfId: '', uscfRating: '', section: '' })
+  // What the last US Chess look-up filled in, so the next look-up can replace it (src/areas/events/walkInLookup.ts).
+  const walkInFilled = useRef<WalkInFilled>(null)
   const [walkInSaving, setWalkInSaving] = useState(false)
   const [walkInLookingUp, setWalkInLookingUp] = useState(false)
   const [walkInMarkPaid, setWalkInMarkPaid] = useState(true)
@@ -1119,11 +1122,11 @@ function useManageEditor() {
     setWalkInLookingUp(true)
     try {
       const r = await lookupUscfRating(walkIn.uscfId.trim())
-      setWalkIn((p) => ({
-        ...p,
-        uscfRating: r.rating != null ? String(r.rating) : p.uscfRating,
-        fullName: p.fullName || (r.name ?? ''),
-      }))
+      setWalkIn((p) => {
+        const next = applyWalkInLookup(p, r, walkInFilled.current)
+        walkInFilled.current = next.filled
+        return next.form
+      })
     } catch { /* lookup is best-effort */ } finally {
       setWalkInLookingUp(false)
     }
@@ -1143,6 +1146,7 @@ function useManageEditor() {
         markPaid: walkInMarkPaid,
       })
       setWalkIn({ fullName: '', uscfId: '', uscfRating: '', section: walkIn.section })
+      walkInFilled.current = null
       // The roster alone is read again. A full reload blanked the page, sent the director back to its top
       // with a line of walk-ins waiting, and threw away anything typed in the settings above.
       await refreshLive()
