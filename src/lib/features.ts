@@ -259,6 +259,16 @@ const DECLARED = {
    */
   memberPayments: false,
 
+  /**
+   * Straight to payment after entering yourself. On an event with a fee, the confirmation dialog's button reads
+   * "Register and pay $30", and once the entry is in the page goes to the payment page in the same tab, as the family
+   * panel does, instead of stopping at "Registration submitted" with a second button that opens the payment in a new
+   * tab. A free section and the waitlist are as they were. If the browser does not leave, or comes back with the Back
+   * button, the "Registration submitted" box offers the payment as before. Off until checked on a preview. Site only:
+   * the server needs no switch, and no call, price or payment changes.
+   */
+  payAfterEntry: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 
