@@ -5,7 +5,7 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Activity, Award, Building2, CircleHelp, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Send, Settings, SlidersHorizontal, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
+import { Activity, Award, Building2, CircleHelp, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Send, Settings, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site' | 'site-health' | 'guide' | 'meeting' | 'newsletter'
@@ -55,7 +55,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
   ]
   if (emailItems.length > 0) groups.push({ label: 'Email', items: emailItems })
   groups.push(
-    { label: 'Site', items: [...(FEATURES.controlRoom ? [{ id: 'site-health' as const, label: 'Site health', icon: Activity }] : []), { id: 'site', label: 'Scheduled jobs', icon: Settings }, ...(photos ? [{ id: 'site-photos' as const, label: 'Site photos', icon: ImageIcon }] : []), ...(settings ? [{ id: 'site-settings' as const, label: 'Site settings', icon: SlidersHorizontal }] : [])] },
+    { label: 'Site', items: [...(FEATURES.controlRoom ? [{ id: 'site-health' as const, label: 'Site health', icon: Activity }] : []), { id: 'site', label: 'Scheduled jobs', icon: Settings }, ...(photos ? [{ id: 'site-photos' as const, label: 'Site photos', icon: ImageIcon }] : []), ...(settings ? [{ id: 'site-settings' as const, label: 'Site settings', icon: Settings }] : [])] },
     { label: 'Audit', items: [{ id: 'activity', label: 'Audit log', icon: History }] },
   )
   return groups

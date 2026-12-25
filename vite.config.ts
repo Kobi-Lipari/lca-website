@@ -296,6 +296,8 @@ export default defineConfig({
             // The page header and the loading shapes: the first script draws them while a page's code is on its way (loadingShapes),
             // and nearly every page draws the header, so they are one file with the small modules and icons they read.
             { name: 'page-header', test: /([\\/]src[\\/](components[\\/](PageHero|PageSeal|PageHeaderPhoto|LcaLogo|home[\\/]topStyle|layout[\\/](PagePlaceholder|LoadingRows))|contexts[\\/]heritage-layout|lib[\\/](pageNames|pagePlaceholders|pageHeaderPhotos|typeSwitches))\.tsx?$)|([\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](createLucideIcon|Icon|icons[\\/](arrow-left|chevron-right))\.)/ },
+            // What Admin's pages share in small pieces stays in one file.
+            { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
           ],
         },
