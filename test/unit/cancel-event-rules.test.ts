@@ -15,10 +15,10 @@ const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 describe('the cancelEvent switch and CANCEL_EVENT_ON', () => {
-  it('are equal, and both are off', () => {
+  it('are equal, and both are on', () => {
     expect(CANCEL_EVENT_ON).toBe(FEATURES.cancelEvent)
-    expect(DECLARED_SWITCHES.cancelEvent).toBe(false)
-    expect(CANCEL_EVENT_ON).toBe(false)
+    expect(DECLARED_SWITCHES.cancelEvent).toBe(true)
+    expect(CANCEL_EVENT_ON).toBe(true)
   })
 
   it('each file writes its value once, and the server file reads nothing from its environment', () => {

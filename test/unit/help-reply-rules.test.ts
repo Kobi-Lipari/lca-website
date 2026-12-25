@@ -3,7 +3,7 @@
 // same change, so they are held equal here, and both start off. Every name and address is made up.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   HELP_REPLIES_PER_DAY, HELP_REPLY_MAX, fromAddress, helpReplyAddress, helpReplyVerdict, helpTicketOf, isAutomatic, isMailMessage,
   mailMessageId, replyWords, type HelpReplyFacts,
@@ -17,10 +17,10 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 const TICKET = 'ticket-1766000000000-ab12cd'
 
 describe('the helpReplies switch and HELP_REPLIES_ON', () => {
-  it('are equal, and both are off', () => {
+  it('are equal, and both are on', () => {
     expect(HELP_REPLIES_ON).toBe(FEATURES.helpReplies)
-    expect(DECLARED_SWITCHES.helpReplies).toBe(false)
-    expect(HELP_REPLIES_ON).toBe(false)
+    expect(DECLARED_SWITCHES.helpReplies).toBe(true)
+    expect(HELP_REPLIES_ON).toBe(true)
   })
 
   it('each file writes its value once, and the server file reads nothing from its environment', () => {
@@ -30,9 +30,17 @@ describe('the helpReplies switch and HELP_REPLIES_ON', () => {
     expect(server).not.toMatch(/\benv\b|process\.|import /)
   })
 
-  it('while it is off, the site\'s emails keep their usual reply address', () => {
-    expect(helpReplyTo({}, TICKET)).toBeUndefined()
-    expect(helpReplyTo({ REPLY_TO_EMAIL: 'reply@example.org' }, TICKET)).toBeUndefined()
+  it('while it is off, the site\'s emails keep their usual reply address', async () => {
+    vi.resetModules()
+    vi.doMock('../../functions/utils/mail/helpRepliesSwitch', () => ({ HELP_REPLIES_ON: false }))
+    const off = await import('../../functions/utils/mail/helpReplies')
+    expect(off.helpReplyTo({}, TICKET)).toBeUndefined()
+    expect(off.helpReplyTo({ REPLY_TO_EMAIL: 'reply@example.org' }, TICKET)).toBeUndefined()
+    vi.doUnmock('../../functions/utils/mail/helpRepliesSwitch')
+  })
+
+  it('while it is on, an email about a request carries the request\'s own reply address', () => {
+    expect(helpReplyTo({ REPLY_TO_EMAIL: 'reply@example.org' }, TICKET)).toBe(`reply+help-${TICKET}@example.org`)
   })
 
   it('adds no migration and no column', () => {

@@ -12,4 +12,4 @@
  * with helpReplies in src/lib/features.ts, in the same change; test/unit/help-reply-rules.test.ts holds the two equal.
  * The Worker is deployed from the same code, so it follows the same constant.
  */
-export const HELP_REPLIES_ON = false
+export const HELP_REPLIES_ON = true

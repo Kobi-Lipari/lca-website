@@ -78,8 +78,8 @@ async function addWalkIn(name: string) {
 }
 
 describe('the walk-in check-in switch', () => {
-  it('is declared and starts off', () => {
-    expect(DECLARED_SWITCHES.walkInCheckIn).toBe(false)
+  it('is declared and on', () => {
+    expect(DECLARED_SWITCHES.walkInCheckIn).toBe(true)
   })
 })
 

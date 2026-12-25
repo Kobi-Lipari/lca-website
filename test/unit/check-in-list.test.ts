@@ -27,9 +27,9 @@ const roster = [
 const names = (rows: ApiManageRosterPlayer[]) => rows.map((p) => p.full_name)
 
 describe('the check-in list\'s switch', () => {
-  it('is declared and starts off', () => {
-    expect(DECLARED_SWITCHES.checkInList).toBe(false)
-    expect(FEATURES.checkInList).toBe(false)
+  it('is declared and on', () => {
+    expect(DECLARED_SWITCHES.checkInList).toBe(true)
+    expect(FEATURES.checkInList).toBe(true)
   })
 })
 

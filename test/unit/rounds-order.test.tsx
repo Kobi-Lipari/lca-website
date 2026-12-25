@@ -97,8 +97,8 @@ const SETUP = ['Rounds & schedule', 'Pair the next round', 'Manual pairing overr
 const PLAYING = ['Pairings & results', 'Pair the next round', 'Manual pairing override', 'Rounds & schedule']
 
 describe('the rounds order switch', () => {
-  it('is declared and starts off', () => {
-    expect(DECLARED_SWITCHES.roundsResultsFirst).toBe(false)
+  it('is declared and on', () => {
+    expect(DECLARED_SWITCHES.roundsResultsFirst).toBe(true)
   })
 })
 

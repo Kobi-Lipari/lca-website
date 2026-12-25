@@ -54,8 +54,12 @@ interface EventRow {
   cancelled_at: string | null
 }
 
-const readEvent = (db: D1Database, id: string) =>
-  db.prepare('SELECT id, name, date, end_date, status, registration_status, cancelled_at FROM tournaments WHERE id = ?').bind(id).first<EventRow>()
+// The row is read whole: a database migration 0113 has not reached (the site's build can go live a moment before it)
+// has no cancelled_at key, where naming the column would fail.
+const readEvent = (db: D1Database, id: string) => db.prepare('SELECT * FROM tournaments WHERE id = ?').bind(id).first<EventRow>()
+
+/** Whether the row came from a database that has the cancel column. */
+const hasCancelColumn = (event: EventRow) => 'cancelled_at' in event
 
 /** Every entrant still in the event or waiting for a spot, with whether an email can reach them. A withdrawn entry is not told. */
 async function entrants(db: D1Database, tournamentId: string): Promise<{ emails: string[]; noEmail: string[] }> {
@@ -106,6 +110,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!CANCEL_EVENT_ON) return errorResponse(CANCEL_WORDS.off, 409)
   const event = await readEvent(context.env.DB, tournamentId)
   if (!event) return errorResponse('Tournament not found', 404)
+  if (!hasCancelColumn(event)) return errorResponse(CANCEL_WORDS.off, 409)
   return jsonResponse(await stateOf(context.env.DB, event))
 }
 
@@ -119,6 +124,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = await parseJsonBody<{ confirmName?: unknown; note?: unknown }>(context.request)
   const event = await readEvent(db, tournamentId)
   if (!event) return errorResponse('Tournament not found', 404)
+  if (!hasCancelColumn(event)) return errorResponse(CANCEL_WORDS.off, 409)
 
   const refused = cancelRefusal(event, { confirmName: body?.confirmName, note: body?.note })
   if (refused) return errorResponse(refused.words, refused.status)
@@ -183,6 +189,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
 
   const event = await readEvent(db, tournamentId)
   if (!event) return errorResponse('Tournament not found', 404)
+  if (!hasCancelColumn(event)) return errorResponse(CANCEL_WORDS.off, 409)
   if (!isCancelled(event.cancelled_at)) return errorResponse(CANCEL_WORDS.notCancelled, 409)
 
   const cleared = await db.prepare('UPDATE tournaments SET cancelled_at = NULL WHERE id = ? AND cancelled_at IS NOT NULL').bind(tournamentId).run()

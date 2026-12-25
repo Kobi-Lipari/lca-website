@@ -7,7 +7,7 @@
 /**
  * Set: cancelling and restoring an event on the server, POST and DELETE /api/admin/tournaments/:id/cancel, which
  * answer a person who may manage the event 409 while it is unset, before reading the event, and anyone else as they always would. Turned on with cancelEvent in
- * src/lib/features.ts, in the same change, and only once migration 0113 (tournaments.cancelled_at) has been applied;
- * test/unit/cancel-event-switch.test.ts holds the two equal.
+ * src/lib/features.ts, in the same change; test/unit/cancel-event-rules.test.ts holds the two equal. It needs
+ * migration 0113 (tournaments.cancelled_at), and until that has run the handler answers as it does with this unset.
  */
-export const CANCEL_EVENT_ON = false
+export const CANCEL_EVENT_ON = true

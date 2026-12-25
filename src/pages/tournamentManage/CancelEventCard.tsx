@@ -27,6 +27,8 @@ interface CancelEventCardProps {
   canRefund: boolean
   /** Called after a cancel or a restore, so the page reads the event again. */
   onChanged: () => void | Promise<void>
+  /** A view-only visitor, whom the server refuses the card's read: it is not asked, and the tab's fieldset holds every control. */
+  viewOnly?: boolean
 }
 
 const METHOD_WORDS: Record<RefundLine['method'], string> = { card: 'Card', door: 'Cash or check' }
@@ -67,7 +69,7 @@ function RefundList({ state, canRefund }: { state: CancelState; canRefund: boole
   )
 }
 
-export function CancelEventCard({ tournamentId, eventName, finished, cancelledAt, canRefund, onChanged }: CancelEventCardProps) {
+export function CancelEventCard({ tournamentId, eventName, finished, cancelledAt, canRefund, onChanged, viewOnly = false }: CancelEventCardProps) {
   const field = useId()
   const [state, setState] = useState<CancelState | null>(null)
   const [answer, setAnswer] = useState<CancelAnswer | null>(null)
@@ -78,12 +80,13 @@ export function CancelEventCard({ tournamentId, eventName, finished, cancelledAt
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
+    if (viewOnly) return
     let stale = false
     getEventCancel(tournamentId)
       .then((read) => { if (!stale) setState(read) })
       .catch((err) => { if (!stale) setProblem(err instanceof Error ? err.message : 'The cancellation details could not be read.') })
     return () => { stale = true }
-  }, [tournamentId])
+  }, [tournamentId, viewOnly])
 
   const cancelled = state ? state.cancelledAt !== null : cancelledAt !== null
   const when = state?.cancelledAt ?? cancelledAt
@@ -127,7 +130,7 @@ export function CancelEventCard({ tournamentId, eventName, finished, cancelledAt
   }
 
   return (
-    <section aria-labelledby={`${field}-h`} className="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+    <section data-slot="cancel-event" aria-labelledby={`${field}-h`} className="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <div className="flex items-center gap-2">
         <Ban className="size-5 text-ink" aria-hidden="true" />
         <h2 id={`${field}-h`} ref={heading} tabIndex={-1} className="text-lg font-bold text-ink outline-none">

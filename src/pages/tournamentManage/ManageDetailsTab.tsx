@@ -384,7 +384,7 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
 
       {/* Cancel event (the cancelEvent switch): for everyone who manages the event; the server decides. It deletes nothing, so it sits above the danger zone, not in it. */}
       {FEATURES.cancelEvent && id && (
-        <CancelEventCard tournamentId={id} eventName={tournament.name} finished={tournament.status === 'completed'} cancelledAt={tournament.cancelled_at ?? null} canRefund={m.authRole === 'lca_admin'} onChanged={onCancelChanged} />
+        <CancelEventCard tournamentId={id} viewOnly={viewOnly} eventName={tournament.name} finished={tournament.status === 'completed'} cancelledAt={tournament.cancelled_at ?? null} canRefund={m.authRole === 'lca_admin'} onChanged={onCancelChanged} />
       )}
 
       {/* Danger zone: an LCA admin sees it, and with standingDirectors on so does the creator of an unpublished draft with no entries. The server's DELETE decides who may delete. */}

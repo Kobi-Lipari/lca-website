@@ -4,6 +4,7 @@ import { adminStepMissing, isResponse, requireAuthedMember } from '../../utils/a
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { recordAdminAction } from '../../utils/admin/audit'
 import { getDb } from '../../db/client'
+import { createDatabase } from '../../utils/events/cancelColumn'
 import { tournamentDirectors, tournaments } from '../../db/schema'
 import { createTournamentRequestSchema } from '../../../domain/contracts/events'
 import { buildSaveSections, isSectionsConflict, loadSections, runBatch, savedSectionFees, toTournamentResponse } from '../../utils/events/sectionsRepo'
@@ -151,7 +152,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse(LCA_RUN_NEEDS_MEMBERSHIP, 400)
   }
   const requiresLcaMembership = !clubId ? 1 : body.requiresLcaMembership ? 1 : 0
-  const db = getDb(context.env.DB)
+  // Before migration 0113 has run, the insert goes without the cancel column (utils/events/cancelColumn.ts).
+  const db = getDb(await createDatabase(context.env.DB))
 
   // The row goes in with no sections (the column's default, '[]'), then
   // the one section writer adds the rows and the JSON, all in one batch.
