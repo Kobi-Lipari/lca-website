@@ -240,6 +240,16 @@ const DECLARED = {
    */
   eventRegister: true,
 
+  /**
+   * One "Who is playing?" list on the event page. For a signed-in person with children on their account, the register
+   * card draws one list in place of the single Register form and the "Register your family" panel under it: the person
+   * and each child, a box to tick for each, a section and byes for each one ticked, the total, and one gold button that
+   * enters everyone ticked and goes to one payment. Someone already entered is listed with where their entry stands.
+   * A person with no children, a full event (the waitlist) and a signed-out visitor keep the form as it is. Off until
+   * checked on a preview. Site only: the entries go through POST /api/registrations/batch, as the family panel's do.
+   */
+  whoIsPlaying: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 
