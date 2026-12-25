@@ -56,12 +56,12 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               <button type="button"
                 onClick={() => setIsVisible(true)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  isVisible ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}
+                  isVisible ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-ink/40')}
               >Visible to public</button>
               <button type="button"
                 onClick={() => setIsVisible(false)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !isVisible ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}
+                  !isVisible ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-ink/40')}
               >Hidden (draft)</button>
             </div>
           </div>
@@ -290,7 +290,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                                 className={cn(
                                   'size-6 rounded-full border text-[11px] font-medium transition-colors',
                                   isSel
-                                    ? 'border-brand-navy bg-brand-navy text-white'
+                                    ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold'
                                     : 'border-border text-muted-foreground hover:border-ink/40',
                                 )}
                               >
@@ -410,12 +410,12 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
             <div className="flex gap-2">
               <button type="button" onClick={() => setWalkInMarkPaid(true)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                  walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}>
                 Paid (cash/check)
               </button>
               <button type="button" onClick={() => setWalkInMarkPaid(false)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                  !walkInMarkPaid ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}>
                 Pending
               </button>
             </div>
