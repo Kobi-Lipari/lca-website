@@ -8,6 +8,7 @@ import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type Exte
 import { centralDay } from '../../domain/events/discovery'
 import { settingOn } from '../utils/siteSettings'
 import { cleanLocation, hasPublicName, knownPlace } from '../../domain/events/publicName'
+import { registrationStatusAt } from '../utils/events/registrationState'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -121,8 +122,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return true
   })
   const lcaSections = await sectionResponsesFor(getDb(context.env.DB), lcaKept.map((t) => t.id as string))
+  const nowMs = Date.now()
   const lcaTournaments = lcaKept.map((t) => ({
     ...t,
+    // Closed from the closing time itself, as the entry endpoints are, not from the next morning's job.
+    registration_status: registrationStatusAt(t.registration_status as string, t.registration_closes_at as string | null, nowMs),
     // "TBD, LA" reads as "LA": a place part that is only a placeholder is left out.
     city: cleanLocation(t.city as string | null),
     venue: knownPlace(t.venue as string | null),

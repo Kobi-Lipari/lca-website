@@ -8,6 +8,7 @@ import type { Env } from '../types'
 import { eventJsonLd } from '../../domain/events/jsonLd'
 import { formatPreviewDate, pageAddress, withLinkPreview } from '../utils/events/linkPreview'
 import { splitLocation } from '../utils/events/discovery'
+import { registrationStatusAt } from '../utils/events/registrationState'
 
 interface TournamentPreviewRow {
   name: string
@@ -19,6 +20,7 @@ interface TournamentPreviewRow {
   time_control: string | null
   max_players: number | null
   registration_status: string | null
+  registration_closes_at: string | null
   status: string | null
   club_name: string | null
   registered: number
@@ -32,7 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const id = context.params.id as string
     const t = await context.env.DB.prepare(
       `SELECT t.name, t.date, t.end_date, t.location, t.venue, t.rounds, t.time_control,
-              t.max_players, t.registration_status, t.status, c.name AS club_name, t.organizer,
+              t.max_players, t.registration_status, t.registration_closes_at, t.status, c.name AS club_name, t.organizer,
               (SELECT MIN(COALESCE(s.fee_regular, t.entry_fee)) FROM tournament_sections s WHERE s.tournament_id = t.id AND s.archived_at IS NULL) AS min_fee,
               (SELECT COUNT(*) FROM registrations r
                 WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered
@@ -48,9 +50,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const where = [t.venue, t.location].filter(Boolean).join(', ')
     const format = [t.rounds ? `${t.rounds} rounds` : null, t.time_control].filter(Boolean).join(', ')
 
+    // Closed from the closing time itself, as the entry endpoints are, not from the next morning's job.
+    const registration = registrationStatusAt(t.registration_status ?? '', t.registration_closes_at, Date.now())
     let status: string | null = null
     if (t.status === 'completed') status = 'Results posted'
-    else if (t.registration_status === 'open') {
+    else if (registration === 'open') {
       status = t.max_players
         ? `Registration open · ${Math.max(t.max_players - t.registered, 0)} of ${t.max_players} spots left`
         : 'Registration open'
@@ -63,7 +67,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     // Structured data for a listed event (the query above reads listed events only): its place, organizer and entry.
     const place = splitLocation(t.location ?? '')
     const address = pageAddress(context.env, context.request)
-    const open = t.registration_status === 'open'
+    const open = registration === 'open'
     const jsonLd = eventJsonLd({
       name: t.name, start: t.date, end: t.end_date, venue: t.venue, city: place.city, state: place.state,
       organizer: t.organizer ?? t.club_name ?? 'Louisiana Chess Association', url: address,
