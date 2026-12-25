@@ -14,7 +14,7 @@
 // the parent reads whose entry it is before paying. While the view is on, a
 // list that fails to load says so in words, and "Add it on your profile"
 // points at the child's page when that child is the only one missing an ID.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CheckCircle2, Users } from 'lucide-react'
 
@@ -28,6 +28,7 @@ import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
 import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
+import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
 import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
 
 interface Player {
@@ -46,7 +47,10 @@ interface Choice {
   ticks: GradeTicks
 }
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null }: {
+/** What the one list says under its heading (whoIsPlaying). */
+export const WHO_IS_PLAYING_HINT = 'Tick everyone who is playing. One payment covers them all.'
+
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, onFamily }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
@@ -59,6 +63,14 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   finishProfile?: FinishProfileGate
   /** The child a parent has switched to (decision 104), from the page's useFamilyView; null otherwise. */
   viewing?: FamilyViewChild | null
+  /**
+   * The one "Who is playing?" list (whoIsPlaying): the page draws this panel in place of its own Register form, so it
+   * takes the form's place in the card, names itself "Who is playing?", shows the total and keeps every target 44
+   * pixels tall.
+   */
+  oneList?: boolean
+  /** Told how many children the account has once they are read (0 when there are none or the read failed). */
+  onFamily?: (children: number) => void
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice>>({})
@@ -74,12 +86,15 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   // Cleared by an entry that went through, so the switched view's child is not picked again while the page reloads.
   const [preselect, setPreselect] = useState(true)
   const defaultSection = tournament.sections[0]?.name ?? ''
+  // The page's listener, kept in a ref so a new function on each draw does not read the children again.
+  const onFamilyRef = useRef(onFamily)
+  useEffect(() => { onFamilyRef.current = onFamily })
 
   useEffect(() => {
     let cancelled = false
     getMyChildren(tournament.id)
-      .then((list) => { if (!cancelled) { setChildren(list); setLoadFailed(false); refreshNow() } })
-      .catch(() => { if (!cancelled) { setChildren([]); setLoadFailed(true) } })
+      .then((list) => { if (!cancelled) { setChildren(list); setLoadFailed(false); refreshNow(); onFamilyRef.current?.(list.length) } })
+      .catch(() => { if (!cancelled) { setChildren([]); setLoadFailed(true); onFamilyRef.current?.(0) } })
     return () => { cancelled = true }
   }, [tournament.id, refreshNow])
 
@@ -95,6 +110,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const maxByes = Math.max(tournament.rounds - 1, 0)
 
   const entered = children.filter((c) => c.registration)
+  /** An unpaid entry of a child gets Change section (changeSection). */
+  const offersChange = (c: ApiChild) => !!c.registration && shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: c.registration, tournament })
   const players: Player[] = [
     ...(selfRegistered ? [] : [{ name: `${selfName} (me)`, uscfId: selfUscfId, rating: selfRating }]),
     ...children.filter((c) => !c.registration).map((c) => ({
@@ -175,22 +192,44 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
     }
   }
 
+  const Heading = oneList ? 'h3' : 'div'
   return (
-    <div className="mt-6 border-t pt-5">
-      <div className="flex items-center gap-2">
-        <Users className="size-4 text-gold-ink" />
-        <p className="text-sm font-semibold text-ink">Register your family</p>
-      </div>
+    <div className={oneList ? 'mt-5' : 'mt-6 border-t pt-5'} data-slot={oneList ? 'who-is-playing' : undefined}>
+      {/* One heading, drawn as the list's own h3 with whoIsPlaying on and as the panel's line otherwise. */}
+      <Heading id={oneList ? 'who-is-playing-heading' : undefined} className={cn('flex items-center gap-2', oneList && 'text-base font-semibold text-ink')}>
+        <Users className="size-4 text-gold-ink" aria-hidden={oneList ? true : undefined} />
+        {oneList ? 'Who is playing?' : <p className="text-sm font-semibold text-ink">Register your family</p>}
+      </Heading>
+      {oneList && players.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{WHO_IS_PLAYING_HINT}</p>}
 
       {entered.length > 0 && (
-        <ul className="mt-3 space-y-1.5">
+        <ul className="mt-3 space-y-1.5" aria-label={oneList ? 'Already entered' : undefined}>
           {entered.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 text-sm text-ok">
+            <li key={c.id} className={cn('text-sm text-ok', offersChange(c) ? 'space-y-2' : 'flex items-center gap-2')}>
+              {offersChange(c) ? (
+                <>
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 className="size-4 flex-shrink-0" />
+                    <span className="truncate">{c.full_name} · {c.registration!.section} · payment pending</span>
+                  </span>
+                  <ChangeSection
+                    tournament={tournament}
+                    registrationId={c.registration!.id}
+                    currentSection={c.registration!.section}
+                    who={c.full_name}
+                    rating={c.uscf_rating}
+                    onMoved={(section) => setChildren((list) => list && list.map((k) => (k.id === c.id && k.registration ? { ...k, registration: { ...k.registration, section } } : k)))}
+                  />
+                </>
+              ) : (
+              <>
               <CheckCircle2 className="size-4 flex-shrink-0" />
               <span className="truncate">
                 {c.full_name} · {c.registration!.section}
                 {c.registration!.withdrawn_at ? ' · withdrawn' : c.registration!.waitlisted_at ? ' · waitlisted' : c.registration!.payment_status !== 'paid' ? ' · payment pending' : ''}
               </span>
+              </>
+              )}
             </li>
           ))}
         </ul>
@@ -206,22 +245,23 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       )}
 
       {players.length === 0 ? (
-        <p className="mt-3 text-xs text-muted-foreground">Everyone on your account is entered.</p>
+        <p className={cn('mt-3 text-muted-foreground', oneList ? 'text-sm' : 'text-xs')}>Everyone on your account is entered.</p>
       ) : (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2" role={oneList ? 'group' : undefined} aria-labelledby={oneList ? 'who-is-playing-heading' : undefined}>
           {players.map((p) => {
             const c = choiceOf(p)
             return (
-              <div key={keyOf(p)} className={cn('rounded-lg border p-3', c.selected && 'border-ink/40 bg-ink/[0.03]')}>
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-                  <input type="checkbox" className="size-4 accent-ink" checked={c.selected}
+              <div key={keyOf(p)} className={cn('rounded-lg border', oneList ? 'px-3 py-1' : 'p-3', c.selected && 'border-ink/40 bg-ink/[0.03]')}>
+                <label className={cn('flex cursor-pointer items-center gap-2.5 text-sm font-medium', oneList && 'min-h-11 gap-3 text-base')}>
+                  <input type="checkbox" className={cn('accent-ink', oneList ? 'size-5 shrink-0' : 'size-4')} checked={c.selected}
                     onChange={(e) => setChoice(p, { selected: e.target.checked })} />
-                  <span className="truncate">{p.name}</span>
+                  <span className={oneList ? 'min-w-0 break-words' : 'truncate'}>{p.name}</span>
+                  {oneList && c.selected && feeOf(c.section) > 0 && <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-ink">${feeOf(c.section)}</span>}
                 </label>
                 {c.selected && (
-                  <div className="mt-2.5 space-y-2 pl-6">
+                  <div className={cn('space-y-2', oneList ? 'mb-2 mt-1' : 'mt-2.5 pl-6')}>
                     <select aria-label={`Section for ${p.name}`}
-                      className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm"
+                      className={cn('w-full rounded-md border bg-background px-2.5 py-1.5 text-sm', oneList && 'min-h-11 text-base')}
                       value={c.section} onChange={(e) => setChoice(p, { section: e.target.value, ticks: NO_TICKS })}>
                       {tournament.sections.map((s) => {
                         const fee = feeOf(s.name)
@@ -240,7 +280,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                     )}
                     {maxByes > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="mr-1 text-xs text-muted-foreground">Byes:</span>
+                        <span className={cn('mr-1 text-xs', oneList ? 'text-ink' : 'text-muted-foreground')}>Byes:</span>
                         {Array.from({ length: tournament.rounds }, (_, i) => i + 1).map((round) => {
                           const on = c.byes.includes(round)
                           const blocked = !on && c.byes.length >= maxByes
@@ -270,9 +310,16 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
               <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role={oneList ? 'alert' : undefined} className="text-sm text-destructive">{error}</p>}
 
-          <Button type="button" className={cn('w-full', GOLD)}
+          {oneList && picked.length > 0 && (
+            <p className="flex items-baseline justify-between border-t pt-3 text-sm text-ink">
+              <span>{picked.length === 1 ? '1 player' : `${picked.length} players`}</span>
+              <span className="text-base font-semibold tabular-nums">{total > 0 ? `Total $${total}` : 'No entry fee'}</span>
+            </p>
+          )}
+
+          <Button type="button" className={cn('w-full', oneList && 'min-h-11', GOLD)}
             disabled={submitting || picked.length === 0 || missingUscf.length > 0 || blocked}
             onClick={submit}>
             {submitting
@@ -284,10 +331,10 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                     ? `Register ${nameOf(picked[0])}, pay $${total}`
                     : `Register ${nameOf(picked[0])}`
                   : total > 0
-                    ? `Register ${picked.length} · pay $${total}`
+                    ? oneList ? `Register ${picked.length}, pay $${total}` : `Register ${picked.length} · pay $${total}`
                     : `Register ${picked.length}`}
           </Button>
-          <p className="text-center text-[11px] text-muted-foreground">One checkout for everyone you select.</p>
+          {!oneList && <p className="text-center text-[11px] text-muted-foreground">One checkout for everyone you select.</p>}
         </div>
       )}
     </div>

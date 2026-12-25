@@ -147,9 +147,9 @@ for (const scheme of ['light', 'dark'] as const) {
             await expect(page.getByRole('heading', { level: 2, name: item })).toBeVisible()
             await expect(nav.getByRole('link', { name: new RegExp(`^${item}`) })).toHaveAttribute('aria-current', 'page')
             await expect(nav.getByRole('link', { name: /^Home/ })).not.toHaveAttribute('aria-current', 'page')
-            // The group is named Account and holds the three items.
+            // The group is named Account and holds the four items: these three and Payments (memberPayments).
             await expect(nav.getByText('Account', { exact: true })).toBeVisible()
-            await expect(nav.locator('ul[aria-labelledby="rail-group-account"] a')).toHaveCount(3)
+            await expect(nav.locator('ul[aria-labelledby="rail-group-account"] a')).toHaveCount(4)
             if (item === 'Profile') await expect(page.getByRole('heading', { level: 3, name: 'Profile' })).toBeVisible()
             if (item === 'Security') {
               await expect(page.getByRole('heading', { level: 3, name: 'Security' })).toBeVisible()
