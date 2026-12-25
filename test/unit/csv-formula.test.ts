@@ -15,4 +15,15 @@ describe('CSV formulas', () => {
     const report = { tournament: { rounds: 0 }, sections: [{ name: '=Open', players: [{ pairingNum: 1, name: '=cmd', uscfId: null, preRating: null, score: 0, rounds: [] }] }] } as unknown as ApiRatingReport
     expect(buildReportCsv(report).split('\n')[1]).toBe("'=Open,1,'=cmd,,,0")
   })
+
+  it('keeps a name that holds a line break inside one quoted cell, so its second line never starts a row of its own as a formula', () => {
+    for (const breakOf of ['\n', '\r\n', '\r']) {
+      const name = `Ann Lee${breakOf}=cmd|'/c calc'!A1`
+      const report = { tournament: { rounds: 0 }, sections: [{ name: 'Open', players: [{ pairingNum: 1, name, uscfId: null, preRating: null, score: 0, rounds: [] }] }] } as unknown as ApiRatingReport
+      const csv = buildReportCsv(report)
+      expect(csv.slice(csv.indexOf('\n') + 1)).toBe(`Open,1,"${name}",,,0`)
+      // No line of the file starts with the formula outside a quoted cell.
+      expect(csv.split(/\r\n|\r|\n/).slice(1).filter((line) => /^[=+\-@]/.test(line) && !line.includes('"'))).toEqual([])
+    }
+  })
 })

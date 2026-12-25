@@ -61,7 +61,9 @@ export async function notifyRegistrationOpen(
   const room = groupSendRoom()
   const started = Date.now()
   const { results } = await env.DB.prepare(
-    `SELECT r.id as id, r.email as email, m.full_name as full_name
+    // The member's address as it is now: the reminder's own copy was taken when they asked, and an address they have
+    // since changed may be someone else's by now. The copy is used only when the account holds none.
+    `SELECT r.id as id, COALESCE(NULLIF(TRIM(m.email), ''), r.email) as email, m.full_name as full_name
      FROM tournament_reminders r
      LEFT JOIN members m ON m.id = r.member_id
      WHERE r.tournament_id = ?

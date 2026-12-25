@@ -339,7 +339,8 @@ const eventOf = (siteUrl: string, row: ReminderTournament) => ({
 // 2. The registration-open reminders due: subscribers to an event whose registration is now open.
 async function dueRegistrationOpen(env: Env, siteUrl: string): Promise<DueReminder[]> {
   const newlyOpenedReminders = await env.DB.prepare(
-    `SELECT tr.id, tr.email, tr.member_id,
+    // The member's address as it is now, not the copy taken when they asked (an address since changed may be someone else's).
+    `SELECT tr.id, COALESCE(NULLIF(TRIM(m.email), ''), tr.email) AS email, tr.member_id,
             t.id as tournament_id, t.name, t.date, t.end_date, t.location, t.venue,
             m.full_name
      FROM tournament_reminders tr
@@ -372,7 +373,8 @@ async function dueWeekBefore(env: Env, siteUrl: string, today: Date): Promise<Du
   const sevenDaysStr = sevenDaysFromNow.toISOString().split('T')[0]
 
   const weekBeforeReminders = await env.DB.prepare(
-    `SELECT tr.id, tr.email, tr.member_id,
+    // The member's address as it is now, not the copy taken when they asked (an address since changed may be someone else's).
+    `SELECT tr.id, COALESCE(NULLIF(TRIM(m.email), ''), tr.email) AS email, tr.member_id,
             t.id as tournament_id, t.name, t.date, t.end_date, t.location, t.venue,
             m.full_name
      FROM tournament_reminders tr

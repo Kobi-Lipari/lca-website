@@ -67,6 +67,8 @@ const MAX_LIMIT = 12;
 const ASKED_FROM_INSTAGRAM = 20;
 /** The most pictures of one album that are kept, as many as a gallery card shows. */
 const ALBUM_PICTURES = 4;
+/** How long a kept copy is answered without asking Instagram again. */
+const FRESH_MINUTES = 10;
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!INSTAGRAM_ON) return jsonError("Not found", 404);
@@ -78,6 +80,24 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
+
+  // A kept copy a few minutes old is answered as it is, and Instagram is not asked: anyone can ask this address as
+  // often as they like, and each ask once went to Instagram with the account's key.
+  try {
+    const row = await env.DB.prepare(
+      `SELECT posts_json FROM instagram_feed_cache WHERE id = 1 AND cached_at >= datetime('now', ?)`
+    ).bind(`-${FRESH_MINUTES} minutes`).first<{ posts_json: string }>();
+    const fresh = row ? (JSON.parse(row.posts_json) as InstagramPost[]) : [];
+    if (Array.isArray(fresh) && fresh.length > 0) {
+      return new Response(JSON.stringify({ posts: fresh.slice(0, limit) }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_MAX_AGE_SECONDS}` },
+      });
+    }
+  } catch {
+    // No copy to read: Instagram is asked, as before.
+  }
+
   const fields = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
   const graphUrl =
     `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(env.INSTAGRAM_ACCOUNT_ID)}/media` +

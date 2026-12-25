@@ -217,6 +217,10 @@ export const MAX_NAME_LENGTH = 100
  */
 export function validateFullName(value: string): string | null {
   if (!value.trim()) return 'A name is required'
+  // A name is one line. A line break or another control character inside it would break the rows of a downloaded
+  // file and the lines of an email's subject.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(value.trim())) return 'A name cannot hold a line break'
   if (value.trim().length > MAX_NAME_LENGTH) {
     return `Name must be ${MAX_NAME_LENGTH} characters or fewer`
   }

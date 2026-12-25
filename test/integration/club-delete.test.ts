@@ -235,7 +235,7 @@ describe('a club\'s photos (WS09 step 36)', () => {
     expect(res.status).toBe(200)
     expect(await res.response.text()).toBe('{"success":true}')
     expect(asked).toEqual([expect.arrayContaining(keys)])
-    expect((asked[0] as string[])).toHaveLength(2)
+    expect((asked[0] as string[])).toHaveLength(3) // the two photographs and the logo
     expect(warn.mock.calls).toEqual([[CLUB_PHOTO_FILES_LEFT_LOG]])
     expect(JSON.stringify(warn.mock.calls)).not.toContain(clubId)
     expect(await clubExists(clubId)).toBe(false)

@@ -7,7 +7,7 @@
 // CLUB_LOGOS bucket, and the same column it is recorded in. Each handler
 // says the problem in its own words. The picture's bytes are never logged.
 // holdsListedSeat, at the end, is who may put up their own.
-import { pictureTypeOf } from '../imageBytes'
+import { pictureTypeOf, withoutCameraDetails } from '../imageBytes'
 import type { Env } from '../../types'
 
 /** The largest photo either upload takes: 2 MB, after the browser has cut it square. */
@@ -54,7 +54,7 @@ const tableOf = (kind: OfficerPhotoKind) => (kind === 'member' ? 'members' : 'bo
  */
 export async function saveOfficerPhoto(env: Env, kind: OfficerPhotoKind, id: string, body: ArrayBuffer): Promise<string> {
   const key = `${kind}-${id}`
-  await env.CLUB_LOGOS.put(`officers/${key}.jpg`, body, { httpMetadata: { contentType: pictureTypeOf(body) ?? 'image/jpeg' } })
+  await env.CLUB_LOGOS.put(`officers/${key}.jpg`, withoutCameraDetails(body), { httpMetadata: { contentType: pictureTypeOf(body) ?? 'image/jpeg' } })
   // A new URL per upload, so caches never show the old photo.
   const photoUrl = `/api/officer-photos/${key}?v=${Date.now()}`
   await env.DB.prepare(`UPDATE ${tableOf(kind)} SET photo_url = ? WHERE id = ?`).bind(photoUrl, id).run()

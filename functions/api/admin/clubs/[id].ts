@@ -546,12 +546,12 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   }
   // The club is gone: its pictures leave the bucket. One that stays is no
   // longer named by any row, so nothing serves it; the delete still stands.
-  if (photoKeys.length > 0) {
-    try {
-      await context.env.CLUB_LOGOS.delete(photoKeys)
-    } catch {
-      console.warn(CLUB_PHOTO_FILES_LEFT_LOG)
-    }
+  // The logo goes too: it is served by the club's id from the bucket alone (/api/clubs/<id>/logo), whatever rows are
+  // left, so a file that stayed would go on being served for a club that is gone.
+  try {
+    await context.env.CLUB_LOGOS?.delete([...photoKeys, `clubs/${clubId}/logo.jpg`])
+  } catch {
+    console.warn(CLUB_PHOTO_FILES_LEFT_LOG)
   }
 
   return jsonResponse({ success: true })

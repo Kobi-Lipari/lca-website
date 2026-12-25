@@ -5,7 +5,7 @@
 // section change moves the entry by name and section_id together, so the
 // 0053 trigger that re-resolves section_id from the name stays out of it.
 // The entry update and any repriced payment are written in one batch.
-import { eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Env } from '../../types'
 import {
@@ -38,6 +38,9 @@ import { checkByeRequest } from '../../utils/registration/byes'
 import {
   expireUnneededCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions,
 } from '../../utils/payments/staleCheckouts'
+
+/** The refusal a player gets for a move that would change the fee of an entry in a household order that is not settled. */
+export const ORDER_HOLDS_FEE = 'This entry is part of a household order that is waiting for payment, so its fee cannot change yet. Pay for the order or cancel it first, then change the section.'
 
 /**
  * The instant a stored registered_at stands for. SQLite's datetime('now')
@@ -446,6 +449,27 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   //
   // A player is refused. A director or an LCA admin moves the entry and the
   // fee is left as it was, for them to settle by hand.
+  // A household order charges the total it was made with, and settles every entry on it when that total is paid
+  // (functions/utils/registration/householdOrders.ts). A row repriced while the order is waiting, or being checked,
+  // would be marked paid at a fee nobody paid: an entry made in a free section and moved to a dear one would be paid
+  // for nothing. So the fee stays as it is while the order is open. A player is refused; a director or an LCA admin
+  // moves the entry and the fee is left as it was, for them to settle by hand. A database with no orders table yet
+  // holds no order.
+  if (paymentQueries.length > 0) {
+    const inOrder = await context.env.DB.prepare(
+      `SELECT o.id FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
+        WHERE l.registration_id = ? AND l.kind = 'entry' AND o.status IN ('pending', 'review') LIMIT 1`,
+    ).bind(registrationId).first<{ id: string }>().catch(() => null)
+    if (inOrder && !isManager) return errorResponse(ORDER_HOLDS_FEE, 409)
+    if (inOrder) {
+      paymentQueries.length = 0
+      settledFree = false
+      if (paymentStatusBeforeMove === undefined) delete changes.paymentStatus
+      else changes.paymentStatus = paymentStatusBeforeMove
+      feeNote = 'Fee left as it was because this entry is part of a household order that is not settled yet. Settle any difference by hand.'
+    }
+  }
+
   if (paymentQueries.length > 0) {
     const familyEntry = madeByFamilyCheckout(registrationId, registration.tournament_id) ? 1 : 0
     const holdFrom = new Date(Date.now() - FAMILY_CHECKOUT_HOLD_MS).toISOString().slice(0, 19).replace('T', ' ')
@@ -488,10 +512,29 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     : []
 
   if (Object.keys(changes).length > 0) {
-    await runBatch(db, [
-      ...paymentQueries,
-      db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
-    ])
+    // A reprice is planned from the payment row and the entry as they were read above. A card payment can land in
+    // between (the webhook, or the payer's return from Stripe): the row is then completed at what was charged, and
+    // writing the new fee over it would record a payment nobody made, on an entry now in the dearer section. So the
+    // batch first checks that both are still unpaid, and changes nothing when they are not.
+    const repriceGuard = paymentQueries.length > 0
+      ? [db.select({ guard: sql`json_extract('{}', ${sql.raw(`'${REPRICE_GUARD_PATH} '`)} || ${registrations.id})` })
+          .from(registrations)
+          .where(and(
+            eq(registrations.id, registrationId),
+            sql`(${registrations.paymentStatus} <> 'pending' OR NOT EXISTS (
+              SELECT 1 FROM payments p WHERE p.reference_id = ${registrationId} AND p.type = 'tournament' AND p.status = 'pending'))`,
+          ))]
+      : []
+    try {
+      await runBatch(db, [
+        ...repriceGuard,
+        ...paymentQueries,
+        db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
+      ])
+    } catch (err) {
+      if (isRepriceGuard(err)) return errorResponse(PAYMENT_MOVED, 409)
+      throw err
+    }
     expireUnneededCheckoutsLater(context, context.env.DB, checkoutsBefore, [registrationId])
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)
     if (settledFree) {
@@ -550,6 +593,25 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     : null
 
   return jsonResponse({ registration: responseRegistration, feeNote: feeNote ?? null })
+}
+
+/** The answer when a payment for the entry landed while its section was being changed: nothing was changed. */
+export const PAYMENT_MOVED = 'A payment for this entry came in while the section was being changed, so nothing was changed. Please look at the entry again.'
+
+/** What the reprice guard raises: json_extract with a malformed path, as the repo's other batch guards raise it. */
+const REPRICE_GUARD_PATH = '$entry payment changed'
+const REPRICE_GUARD_ERROR = `bad JSON path: '${REPRICE_GUARD_PATH}`
+
+/** True when a batch failed because the reprice guard raised; the error's causes are read too. */
+function isRepriceGuard(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e != null && depth < 5; depth++) {
+    const message = typeof e === 'object' && typeof (e as { message?: unknown }).message === 'string'
+      ? (e as { message: string }).message
+      : String(e)
+    if (message.includes(REPRICE_GUARD_ERROR)) return true
+    e = typeof e === 'object' ? (e as { cause?: unknown }).cause : undefined
+  }
+  return false
 }
 
 /** The refusal a player gets for moving a settled entry to a section with another fee. */

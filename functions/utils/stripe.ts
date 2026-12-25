@@ -53,8 +53,16 @@ export async function createCheckoutSession(
   })
 
   if (!res.ok) {
-    const errText = await res.text()
-    throw new Error(`Stripe API error: ${errText}`)
+    // The card processor's own words can repeat what was sent, a payer's email address among it, and every caller
+    // logs this error: only the kind and the code of the refusal are kept.
+    let kind: string
+    try {
+      const said = (await res.json()) as { error?: { type?: unknown; code?: unknown } }
+      kind = [said.error?.type, said.error?.code].filter((part): part is string => typeof part === 'string' && /^[a-z0-9_]{1,64}$/.test(part)).join(' ')
+    } catch {
+      kind = ''
+    }
+    throw new Error(`Stripe API error: ${res.status}${kind ? ` ${kind}` : ''}`)
   }
 
   return res.json()

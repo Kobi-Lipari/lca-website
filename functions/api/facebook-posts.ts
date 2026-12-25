@@ -126,6 +126,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const url = new URL(request.url);
   const limit = clampLimit(url.searchParams.get("limit"));
 
+  // A kept copy a few minutes old is answered as it is, and Facebook is not asked. Anyone can ask this address as
+  // often as they like, with any query, and each ask once went to Facebook with the page's key: enough of them use
+  // up what Facebook allows the page in an hour, and the feed then stays old for every visitor.
+  const fresh = await freshCopy(env);
+  if (fresh) {
+    return new Response(JSON.stringify({ posts: fresh.slice(0, limit) }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_MAX_AGE_SECONDS}` },
+    });
+  }
+
   // attachments gives a shared link's title, so a post that is only a URL
   // can show "Watch: <video title>" instead of the raw URL. If Facebook ever
   // refuses that field, the request is retried without it rather than
@@ -133,7 +144,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const baseFields = "id,message,created_time,permalink_url,full_picture";
   const graphUrl = (fields: string) =>
     `https://graph.facebook.com/${GRAPH_VERSION}/${env.FACEBOOK_PAGE_ID}/posts` +
-    `?fields=${fields}&limit=${Math.min(limit * OVERFETCH, 100)}&access_token=${env.FACEBOOK_PAGE_TOKEN}`;
+    `?fields=${fields}&limit=${Math.min(MAX_LIMIT * OVERFETCH, 100)}&access_token=${env.FACEBOOK_PAGE_TOKEN}`;
 
   let graphResponse: Response;
   let body: GraphPostsResponse;
@@ -155,7 +166,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return await servedFromCacheOrError(env, "Could not load Facebook posts");
   }
 
-  const posts: FacebookFeedPost[] = (body.data || [])
+  const kept: FacebookFeedPost[] = (body.data || [])
     .map((p) => {
       const link = p.attachments?.data?.find(
         (a) => (a.title && !UNAVAILABLE_TITLE.test(a.title)) || a.unshimmed_url || a.url,
@@ -180,13 +191,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     // text, no picture and only a placeholder title. Photo posts (with or
     // without a caption) and shared links we can name all stay.
     .filter((p) => p.message.replace(URL_RE, "").trim() || p.linkTitle || p.linkUrl || p.imageUrl)
-    .slice(0, limit);
+    .slice(0, MAX_LIMIT);
+  // Facebook is always asked for the most, and the most is kept: the copy every visitor falls back on never
+  // depends on the number one visitor asked for (?limit=1 once left a kept copy of one post).
+  const posts = kept.slice(0, limit);
 
   // Live fetch succeeded — persist it as the new fallback for next time.
   try {
     await env.DB.prepare(
       `UPDATE facebook_feed_cache SET posts_json = ?, cached_at = datetime('now') WHERE id = 1`
-    ).bind(JSON.stringify(posts)).run();
+    ).bind(JSON.stringify(kept)).run();
   } catch (err) {
     // Don't fail the request just because the cache write failed — the
     // user still gets fresh, correct data this time either way.
@@ -233,10 +247,29 @@ async function servedFromCacheOrError(env: Env, failureReason: string): Promise<
   return jsonError(failureReason, 424);
 }
 
+/** The most posts one answer holds, and the number kept. */
+const MAX_LIMIT = 25;
+/** How long a kept copy is answered without asking Facebook again. */
+const FRESH_MINUTES = 10;
+
+/** The kept copy when it was written in the last FRESH_MINUTES and holds a post, else null. Never throws. */
+async function freshCopy(env: Env): Promise<FacebookFeedPost[] | null> {
+  try {
+    const row = await env.DB.prepare(
+      `SELECT posts_json FROM facebook_feed_cache WHERE id = 1 AND cached_at >= datetime('now', ?)`
+    ).bind(`-${FRESH_MINUTES} minutes`).first<{ posts_json: string }>();
+    if (!row) return null;
+    const posts = (JSON.parse(row.posts_json) as FacebookFeedPost[]).map((p) => withoutExpiredPictures(p));
+    return Array.isArray(posts) && posts.length > 0 ? posts : null;
+  } catch {
+    return null;
+  }
+}
+
 function clampLimit(raw: string | null): number {
   const n = raw ? parseInt(raw, 10) : 6;
   if (Number.isNaN(n) || n < 1) return 6;
-  return Math.min(n, 25);
+  return Math.min(n, MAX_LIMIT);
 }
 
 function jsonError(message: string, status: number): Response {

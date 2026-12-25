@@ -14,7 +14,9 @@ export function buildReportCsv(report: ApiRatingReport): string {
   }
   const esc = (v: string | number | null) => {
     const s = v == null ? '' : String(v)
-    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s
+    // A line break is quoted too: unquoted, a name holding one would end its row and start another, whose first cell
+    // a spreadsheet could read as a formula past defuseFormula, which looks at a cell's first character alone.
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const lines = [header.join(',')]
   for (const section of report.sections) {
