@@ -9,7 +9,7 @@
 import './holdChampionsPageOff'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiChampion, ApiChampionshipEvent } from '@/lib/api'
 
 const flags = vi.hoisted(() => ({ aboutChampions: true }))
@@ -55,6 +55,14 @@ async function page(path = '/about/champions') {
   })
   await screen.findByRole('tablist', { name: 'Champions' })
 }
+
+// The next championship is the first one not yet over, and a day carries its year only outside that year in Louisiana, so the
+// clock is held in December 2026, before the fixture's event of March 2027.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('the tab row', () => {
   it('holds five tabs with the switch on and four with it off', () => {

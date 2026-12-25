@@ -67,13 +67,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const amount = priceEntry(section, t, Date.now()).amount
   const paymentId = `pay-${reg.id}`
   const free = amount <= 0
-  await db.batch([
-    db.prepare(`UPDATE registrations SET waitlisted_at = NULL, payment_status = ? WHERE id = ?`).bind(free ? 'paid' : 'pending', reg.id),
+  // The entry leaves the waitlist only while it is still on it, by the same
+  // statement that tests it, so two presses at once make one offer: the
+  // second is answered as a press after the first is, and sends no email.
+  const [offered] = await db.batch([
+    db.prepare(
+      `UPDATE registrations SET waitlisted_at = NULL, payment_status = ?
+        WHERE id = ? AND waitlisted_at IS NOT NULL AND withdrawn_at IS NULL`,
+    ).bind(free ? 'paid' : 'pending', reg.id),
     db.prepare(
       `INSERT OR IGNORE INTO payments (id, member_id, amount, type, reference_id, status)
        VALUES (?, ?, ?, 'tournament', ?, ?)`,
     ).bind(paymentId, reg.member_id, amount, reg.id, free ? 'completed' : 'pending'),
   ])
+  if (!offered.meta.changes) return errorResponse('That player is not on the waitlist', 404)
 
   const siteUrl = resolveSiteUrl(context.env, context.request)
   if (free) {

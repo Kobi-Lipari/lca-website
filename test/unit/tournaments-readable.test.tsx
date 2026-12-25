@@ -5,7 +5,7 @@
 // pixels, and every event is tagged in words with who runs it. Every name here is made up.
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventRow } from '@domain/contracts'
 
 vi.mock('@/components/auth/useFinishProfileFirst', () => ({ useFinishProfileFirst: () => ({ first: () => false, refused: () => false }) }))
@@ -30,6 +30,14 @@ const partner = (over: Partial<Extract<EventRow, { source: 'partner' }>> = {}): 
   source: 'partner', id: 'p1', slug: 'p1', name: 'Partner Open', start_date: '2026-11-07', end_date: null, city: 'Lafayette', state: 'LA', venue: null,
   type: 'classical', rating_system: 'USCF', eligibility: null, organizer: 'Example Partner', status: 'listed', external_url: 'https://partner.example.org/x', ...over,
 })
+
+// A day is written without its year only in that year in Louisiana, so the clock is held on the calendar's today,
+// October 8, 2026.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-08T17:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('the shared pieces take a large setting, and keep their size without it', () => {
   it('DateBlock: 14 pixel weekday and month words in a wider tile, 12 pixel in the default', () => {

@@ -5,7 +5,7 @@
 // section change moves the entry by name and section_id together, so the
 // 0053 trigger that re-resolves section_id from the name stays out of it.
 // The entry update and any repriced payment are written in one batch.
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Env } from '../../types'
 import {
@@ -28,7 +28,7 @@ import { escapeHtml } from '../../utils/email'
 import { sendKept } from '../../utils/mail/kept'
 import { getDb } from '../../db/client'
 import { payments, registrations, tournaments } from '../../db/schema'
-import { loadSections, runBatch } from '../../utils/events/sectionsRepo'
+import { loadSections } from '../../utils/events/sectionsRepo'
 import { priceEntry } from '../../utils/pricing'
 import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../utils/site'
@@ -525,15 +525,24 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
               SELECT 1 FROM payments p WHERE p.reference_id = ${registrationId} AND p.type = 'tournament' AND p.status = 'pending'))`,
           ))]
       : []
+    // A withdrawal or a reinstatement is written only while the entry is
+    // still as it was read, by the same statement that tests it. Two presses
+    // at once then make one change: the second is answered as a press after
+    // the first is, and writes no activity row and sends no email.
+    const stillAsRead = body.withdrawn === undefined
+      ? eq(registrations.id, registrationId)
+      : and(eq(registrations.id, registrationId), body.withdrawn ? isNull(registrations.withdrawnAt) : isNotNull(registrations.withdrawnAt))
+    const entryUpdate = db.update(registrations).set(changes).where(stillAsRead)
+    let results: unknown[]
     try {
-      await runBatch(db, [
-        ...repriceGuard,
-        ...paymentQueries,
-        db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
-      ])
+      results = (await db.batch([...repriceGuard, ...paymentQueries, entryUpdate] as unknown as [typeof entryUpdate])) as unknown[]
     } catch (err) {
       if (isRepriceGuard(err)) return errorResponse(PAYMENT_MOVED, 409)
       throw err
+    }
+    const written = (results[results.length - 1] as { meta?: { changes?: number } } | undefined)?.meta?.changes ?? 0
+    if (body.withdrawn !== undefined && written === 0) {
+      return errorResponse(body.withdrawn ? 'This player is already withdrawn' : 'This player is not withdrawn', 400)
     }
     expireUnneededCheckoutsLater(context, context.env.DB, checkoutsBefore, [registrationId])
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)

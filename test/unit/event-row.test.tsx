@@ -35,6 +35,14 @@ const PARTNER = { id: 'p1', source: 'clearinghouse', is_lca: 0, name: 'Sample Wi
 const LCA = { id: 'l1', source: 'lca', is_lca: 1, name: 'Invitational Qualifier', start_date: '2027-02-27', end_date: null, organizer: null, city: 'Baton Rouge', state: 'LA', venue: null, link: null, sections: [], registration_status: 'closed', status: 'upcoming' } as unknown as UnifiedTournament
 const LCA_OPEN = { ...LCA, id: 'l2', name: 'Louisiana Sample Pro-Am', start_date: '2027-03-13', city: 'Hammond', registration_status: 'open' } as unknown as UnifiedTournament
 
+// A day is written without its year only in that year in Louisiana, so the clock is held in December 2026: the days of
+// 2027 carry theirs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
+
 describe('the date tile with the month first', () => {
   it('writes one day as month, day and weekday, and says it in words once', () => {
     const { container } = render(<DateBlock monthFirst value="2027-01-23" />)
