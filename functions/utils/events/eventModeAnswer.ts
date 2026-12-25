@@ -47,7 +47,7 @@ import { lcaTimeToMs } from '../../../domain/format/centralTime'
 import { zonedParts } from '../../../domain/format/date'
 import { getDb } from '../../db/client'
 import type { Env } from '../../types'
-import { isResponse, requireAuthedMember } from '../auth'
+import { isResponse, requireAuthedMember, steppedMember } from '../auth'
 import { jsonResponse } from '../response'
 import { loadSchedulesFor, roundScheduleResponse } from './schedulesRepo'
 import { settingOnFor, settingsApply } from '../siteSettings'
@@ -342,7 +342,8 @@ export async function answerEventMode(context: Parameters<PagesFunction<Env>>[0]
   if (isResponse(authed)) return authed
   const headers = { 'Cache-Control': EVENT_MODE_CACHE_CONTROL }
 
-  const built = await buildEventModeItems(context.env, authed.member, Date.now())
+  // An LCA admin's role counts only with the second step: without it they are answered their own events alone.
+  const built = await buildEventModeItems(context.env, steppedMember(context.request, authed.member), Date.now())
   // Admin's Site settings choose the events the card is on for; with them off, every event is answered as before.
   const items = (await settingsApply(context.env.DB))
     ? await keepEventDayCards(context.env.DB, built)

@@ -6,6 +6,7 @@ import { activateMembershipPayment } from '../../utils/membership/membershipActi
 import { resolveSiteUrl } from '../../utils/site'
 import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
 import { releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
+import { isReturnEvent, noteMoneyReturned, type ReturnedObject } from '../../utils/payments/moneyReturned'
 
 /**
  * The answer to a delivery that could not be recorded yet: a payment row
@@ -165,6 +166,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (lapsed?.metadata?.type === 'household_order' && lapsed.metadata.order_id) {
       await releaseHouseholdOrder(context.env.DB, lapsed.metadata.order_id, 'expired')
     }
+  }
+
+  // Money that went back, or may: a refund made in the Stripe dashboard, or a cardholder's dispute. The organizers
+  // are told, and an entry whose whole charge went back is marked refunded (functions/utils/payments/moneyReturned.ts).
+  if (isReturnEvent(event.type)) {
+    const object = event.data?.object as ReturnedObject | undefined
+    if (object) await noteMoneyReturned(context.env, event.type, event.id ?? null, object)
   }
 
   return jsonResponse({ received: true })

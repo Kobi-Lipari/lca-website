@@ -304,6 +304,16 @@ export function adminStepMissing(request: Request, member: { role: string }): Re
 }
 
 /**
+ * The member as the reads that ask the role directly may count them: an LCA admin on a session without the second
+ * step is counted as a plain member, so the role opens nothing there either (a hidden event, the event-day card).
+ * Everyone else, and an admin who has the second step, is returned as they are. Read only after the session has
+ * been verified.
+ */
+export function steppedMember<T extends { role: string }>(request: Request, member: T): T {
+  return member.role === 'lca_admin' && !hasSecondFactor(request) ? { ...member, role: 'member' } : member
+}
+
+/**
  * Whether the session carries a second factor: the token's aal claim is
  * exactly 'aal2', as requireAdmin reads it. A missing claim, any other value
  * and a token that is not one all read as no. Read only after the session

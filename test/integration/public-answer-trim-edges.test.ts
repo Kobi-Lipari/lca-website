@@ -482,21 +482,25 @@ describe('the roster before the event, the entrants list D15 is about', () => {
     }
   })
 
-  it('set: anyone who does not run the event reads each child and the marked entry as first name and last initial, a single name whole, every other field and the order as before, and the standings in full', async () => {
+  it('set: anyone who does not run the event reads each child and the marked entry as first name and last initial, a single name whole, without the US Chess ID of anyone under 18, every other field and the order as before, and no standings before a game', async () => {
     const { tournamentId, strangers } = await seedUpcoming()
     const before = await answerFor(tournamentId)
     await shortNamesOn()
     for (const viewer of strangers) {
       const { roster, standings } = await answerFor(tournamentId, viewer)
       expect(roster.map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.map(([, short]) => short))
-      expect(roster.map((r) => ({ ...r, full_name: '' })), viewer.label).toEqual(before.roster.map((r) => ({ ...r, full_name: '' })))
-      // No game is paired, so the standings are the same entrants at no score, each in full as before (D3), without
-      // the one who withdrew before playing.
-      const playing = roster.filter((r) => !r.withdrawn_at)
-      expect(playing, viewer.label).toHaveLength(roster.length - 1)
-      expect(standings.map((s) => s.score), viewer.label).toEqual(playing.map(() => 0))
-      expect(standings, viewer.label).toEqual(before.standings)
-      expect(standings.map((s) => s.full_name).sort(), viewer.label).toEqual(ENTRANTS.map(([stored]) => stored).filter((name) => name !== 'Pat Grownup').sort())
+      // Every other field and the order as before, but a shortened entrant's US Chess ID, which US Chess's public
+      // lookup would turn back into the full name.
+      const shortened = new Set(ENTRANTS.filter(([stored, short]) => stored !== short).map(([, short]) => short))
+      expect(shortened.size, viewer.label).toBe(3) // Zed, a child with a single name, is under 18 too
+      const under18 = (name: string) => shortened.has(name) || name === 'Zed'
+      expect(roster.map((r) => ({ ...r, full_name: '' })), viewer.label).toEqual(before.roster.map((r, i) => ({ ...r, full_name: '', uscf_id: under18(roster[i].full_name) ? null : r.uscf_id })))
+      expect(roster.filter((r) => under18(r.full_name)).map((r) => r.uscf_id), viewer.label).toEqual([null, null, null, null])
+      expect(roster.filter((r) => !under18(r.full_name)).every((r) => /^\d{8}$/.test(r.uscf_id ?? '')), viewer.label).toBe(true)
+      // No game is paired, so there are no standings: ranking every entrant at no score would hand out, under the
+      // roster's own member ids, the full names the roster shortens.
+      expect(before.standings.length, viewer.label).toBe(roster.length - 1)
+      expect(standings, viewer.label).toEqual([])
     }
   })
 

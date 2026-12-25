@@ -1,7 +1,7 @@
 // functions/api/tournaments/[id].ts
 import type { Env, MemberRow, TournamentRow } from '../../types'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
-import { isObserver, requireAuthedMember, isResponse } from '../../utils/auth'
+import { isObserver, requireAuthedMember, isResponse, steppedMember } from '../../utils/auth'
 import { canManageTournament } from '../../utils/admin/permissions'
 import { computeStandings, tournamentPrizes } from '../../utils/events/tournament-manage'
 import { parseJsonArray } from '../../utils/json'
@@ -9,7 +9,7 @@ import { getDb } from '../../db/client'
 import { loadSections, toTournamentResponse } from '../../utils/events/sectionsRepo'
 import { loadSchedules } from '../../utils/events/schedulesRepo'
 import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
-import { ROSTER_SHORT_NAMES, publicRoster, publicTournamentAnswer, type RosterRead } from '../../utils/events/publicAnswer'
+import { ROSTER_SHORT_NAMES, publicRoster, publiclyRanked, publicTournamentAnswer, type RosterRead } from '../../utils/events/publicAnswer'
 import { settingOn, settingOnFor } from '../../utils/siteSettings'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -36,7 +36,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const authed = await requireAuthedMember(context.request, context.env)
     if (!isResponse(authed)) {
       member = authed.member
-      manages = isObserver(member) || await canManageTournament(context.env.DB, member, tournamentId)
+      // An LCA admin's role counts only with the second step, here as on the admin routes.
+      manages = isObserver(member) || await canManageTournament(context.env.DB, steppedMember(context.request, member), tournamentId)
     }
   } catch { /* not logged in */ }
 
@@ -124,9 +125,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // Single standings brain, shared with the manage endpoint
   // It reads the full roster, before publicRoster writes the answer's, so the
   // standings and the prizes keep full names (D3).
+  // While the roster shortens names for this viewer, only the players of a game this answer gives are ranked (every
+  // entrant once the event is over): before a game exists the standings are empty, so the entry list does not leave
+  // in full names through them.
+  const games = (pairings.results ?? []) as unknown as { white_member_id: string | null; black_member_id: string | null }[]
+  const shorten = ROSTER_SHORT_NAMES && !manages && (await settingOn(context.env.DB, 'rosterShortNames'))
+  const ranked = shorten ? publiclyRanked(roster.results ?? [], games, isOver(tournament)) : (roster.results ?? [])
   const standings = computeStandings(
-    (pairings.results ?? []) as never,
-    (roster.results ?? []) as Parameters<typeof computeStandings>[1],
+    games as never,
+    ranked as Parameters<typeof computeStandings>[1],
     Number(tournament.rounds) || undefined,
   )
   // Prize winners are published once the event is finished.
@@ -141,7 +148,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       is_rated: tournament.is_rated ?? 1,
       waitlist_count: waitlist?.n ?? 0,
     },
-    roster: publicRoster(roster.results ?? [], ROSTER_SHORT_NAMES && !manages && (await settingOn(context.env.DB, 'rosterShortNames'))),
+    roster: publicRoster(roster.results ?? [], shorten),
     pairings: pairings.results ?? [],
     standings,
     prizes,

@@ -52,6 +52,7 @@ import {
 } from '../../utils/admin/campaigns'
 import { newScheduleId, repeatWords, scheduleStatements, staleScheduleSql } from '../../utils/admin/campaignLater'
 import { MAIL_LATER_ON } from '../../utils/mail/switches'
+import { sentWords } from '../../utils/mail/sentWords'
 import {
   errorResponse,
   handleOptions,
@@ -149,6 +150,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // without onlySelected once sent account mail, with no unsubscribe, to every member a filter matched; it is refused,
   // whatever its filter, and the filter is never read.
   if (body.onlySelected !== true) return errorResponse(PICKED_PEOPLE_ONLY, 400)
+
+  // The words as they may leave: the letter cleaner's own output, stored and sent in place of what was typed.
+  const words = await sentWords(context.env, body.bodyHtml)
+  if (words instanceof Response) return words
+  body.bodyHtml = words.cleaned
 
   // A time, checked before anything is read or written, by the newsletter's rules.
   let sendAt: string | null = null

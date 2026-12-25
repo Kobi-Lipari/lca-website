@@ -60,6 +60,7 @@ import {
   noSenderRefusal,
 } from '../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../utils/mail/rules'
+import { sentWords } from '../../../utils/mail/sentWords'
 import { tabWhileScheduled } from '../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
@@ -111,6 +112,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const secret = context.env.MAIL_LINK_SECRET
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 
+  // The words as they may leave: the letter cleaner's own output, as a saved letter's are.
+  const words = await sentWords(context.env, newsletter.bodyHtml)
+  if (words instanceof Response) return words
+
   const db = context.env.DB
   if ((await listCounts(db, listId)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)
 
@@ -118,7 +123,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const made = await createListCampaign(db, {
     listId,
     subject: newsletter.subject,
-    bodyHtml: newsletter.bodyHtml,
+    bodyHtml: words.cleaned,
     createdBy: authed.member.id,
     linkCheck: await linkKeyCheck(secret),
     notWhileScheduled,

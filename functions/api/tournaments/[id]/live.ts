@@ -10,7 +10,7 @@
 // tournament_games.result only, so a player's report changes nothing here.
 import type { Env, MemberRow } from '../../../types'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
-import { isObserver, requireAuthedMember, isResponse } from '../../../utils/auth'
+import { isObserver, requireAuthedMember, isResponse, steppedMember } from '../../../utils/auth'
 import { canManageTournament } from '../../../utils/admin/permissions'
 import { loadLive } from '../../../utils/live/liveAnswer'
 import { edgeCache } from '../../../utils/search'
@@ -44,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const authed = await requireAuthedMember(context.request, context.env)
       if (!isResponse(authed)) member = authed.member
     } catch { /* not logged in */ }
-    const manages = member ? isObserver(member) || await canManageTournament(context.env.DB, member, tournamentId) : false
+    const manages = member ? isObserver(member) || await canManageTournament(context.env.DB, steppedMember(context.request, member), tournamentId) : false
     if (!manages) return errorResponse('Tournament not found', 404)
     const live = await loadLive(context.env.DB, tournamentId, Date.now())
     if (!live) return errorResponse('Tournament not found', 404)

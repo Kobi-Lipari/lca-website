@@ -17,7 +17,7 @@
 // calls it from the manage page, about the event, and from the wizard's
 // sections step, about no event yet (WS08 step 10).
 import type { Env, MemberRow } from '../../types'
-import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { isResponse, requireAuthedMember, steppedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
 import { canManageTournament } from '../../utils/admin/permissions'
 import { createTicket, siteUrlFromRequest } from '../../utils/admin/tickets'
@@ -85,7 +85,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const open = await openRequest(db, member.id)
   if (open) return answer(open, false)
 
-  const event = await managedEvent(db, member, body.tournamentId)
+  const event = await managedEvent(db, steppedMember(context.request, member), body.tournamentId)
   const name = member.full_name
   const message = [
     `${name} asked LCA to set up a payout account for them: a connected account inside LCA's Stripe account (Stripe Connect), so their events can charge entry fees and the money reaches them. Until it exists their events run at $0.`,

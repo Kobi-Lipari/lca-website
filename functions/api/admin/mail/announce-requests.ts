@@ -93,7 +93,7 @@ import {
 import { MAX_ANNOUNCEMENTS, centralDate, eventFault, factsJson, isEventFacts, tournamentFacts, type TournamentFactsRow } from '../../../../domain/mail/eventFacts'
 import { startSubject } from '../../../../domain/mail/letterSubject'
 import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
-import { isResponse, requireAuthedMember, requireListMailer, requireTournamentManager } from '../../../utils/auth'
+import { adminStepMissing, isResponse, requireAuthedMember, requireListMailer, requireTournamentManager } from '../../../utils/auth'
 import { canManageTournament } from '../../../utils/admin/permissions'
 import { liveEvent, markedCount } from '../../../utils/mail/eventFacts'
 import { cleanedLetter, sendGap, starterLetter } from '../../../utils/mail/issues'
@@ -460,6 +460,9 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   }
 
   if (!(await canManageTournament(db, signedIn.member, row.event_id))) return errorResponse(NOT_FOUND, 404)
+  // An LCA admin's role counts only with the second step, as requireTournamentManager asks it on the other methods.
+  const step = adminStepMissing(context.request, signedIn.member)
+  if (step) return step
   if (row.status === 'being_written') return errorResponse(STARTED_NO_WITHDRAW_WORDS, 409)
   const reason = withdrawnReason(Date.now())
   const withdrawn = await db

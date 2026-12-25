@@ -42,7 +42,7 @@
 // written, sent or counted; then the body; then the second factor for
 // approve and ask_changes; then, for an LCA admin, the event; then its state.
 import type { Env, MemberRow } from '../../../../types'
-import { isResponse, requireAdmin, requireAuthedMember } from '../../../../utils/auth'
+import { adminStepMissing, isResponse, requireAdmin, requireAuthedMember } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 import { REGION_EVENTS_ON } from '../../../../utils/clubs/pages'
 import { draftedInRegion } from '../../../../utils/events/creation'
@@ -240,6 +240,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (body.action !== 'submit') {
     const admin = await requireAdmin(context.request, context.env)
     if (isResponse(admin)) return admin
+  } else {
+    // An LCA admin's role counts only with the second step, for submit as for the other two moves.
+    const step = adminStepMissing(context.request, member)
+    if (step) return step
   }
 
   event ??= await readEvent(db, tournamentId)

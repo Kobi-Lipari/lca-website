@@ -137,6 +137,7 @@ import {
 } from '../../../../utils/mail/newsletterAnswers'
 import { deliver, type SendResult } from '../../../../utils/mail/send'
 import { MAIL_LISTS_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
+import { sentWords } from '../../../../utils/mail/sentWords'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 import { resolveSiteUrl } from '../../../../utils/site'
 
@@ -170,7 +171,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const to = normalizeAddress(test.to)
   const subject = `[TEST] ${test.subject}`
   const contactId = await contactFor(context.env.DB, to)
-  const message = await listMessage(context.env, { listId, contactId, subject, bodyHtml: test.bodyHtml })
+  const words = await sentWords(context.env, test.bodyHtml)
+  if (words instanceof Response) return words
+  const message = await listMessage(context.env, { listId, contactId, subject, bodyHtml: words.cleaned })
 
   const result = await deliver(context.env, {
     kind: 'test',
