@@ -15,7 +15,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetHarness } from './harness'
 import { seedMember } from './factories'
-import { inBucket, seedScannedGame, usageToday } from './scannerFixtures'
+import { inBucket, jobDay, seedScannedGame, usageOn } from './scannerFixtures'
 import { runScanRetention, SCAN_RETENTION_JOB, SCAN_SWEEP_JOB } from '../../functions/utils/scan/retention'
 import { addDays, scanDay } from '../../domain/scanner/scanDay'
 import worker from '../../workers/daily-emails/src/index'
@@ -146,18 +146,38 @@ describe('in workers/daily-emails', () => {
     const stalled = await seedScannedGame({ memberId: member, status: 'reading', jobStatus: 'reading', pgn: null, pages: 3 })
     const fresh = await seedScannedGame({ memberId: member, status: 'reading', jobStatus: 'reading', pgn: null })
     await env.DB.prepare(`UPDATE scan_jobs SET created_at = datetime('now', '-11 minutes') WHERE id = ?`).bind(stalled.jobId).run()
-    await env.DB.prepare('INSERT INTO scan_usage (member_id, day, count) VALUES (?, ?, 4)').bind(member, scanDay()).run()
+    // The stalled job's scans are counted on the Louisiana day it started, which 11 minutes ago was yesterday when this
+    // runs just after midnight there.
+    const day = await jobDay(stalled.jobId)
+    await env.DB.prepare('INSERT INTO scan_usage (member_id, day, count) VALUES (?, ?, 4)').bind(member, day).run()
 
     await worker.scheduled(FIVE_MINUTES, bindings)
     expect(await job(stalled.jobId)).toMatchObject({ status: 'failed', notes_json: JSON.stringify(['The reading took too long and was stopped. Nothing was counted; please try again.']) })
     expect(await job(fresh.jobId)).toMatchObject({ status: 'reading' })
-    expect(await usageToday(member)).toBe(1)
+    expect(await usageOn(member, day)).toBe(1)
     expect((await runs(SCAN_SWEEP_JOB)).results).toEqual([
       { job: 'five_minute:scan_jobs_stuck', outcome: 'ok', finished_at: expect.any(String), detail: '1 reading job(s) stopped after 10 minutes, their scans handed back' },
     ])
 
     await worker.scheduled(FIVE_MINUTES, bindings)
-    expect(await usageToday(member)).toBe(1)
+    expect(await usageOn(member, day)).toBe(1)
     expect((await runs(SCAN_SWEEP_JOB)).results).toHaveLength(1)
+  })
+
+  it('a job that started before midnight in Louisiana and is stopped after it has its scans handed back on the day it started', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const member = await seedMember()
+    const today = scanDay()
+    const yesterday = addDays(today, -1)
+    // 6:00 PM UTC is noon or 1:00 PM in Louisiana on the same date, in winter and in summer.
+    const stalled = await seedScannedGame({ memberId: member, status: 'reading', jobStatus: 'reading', pgn: null, pages: 3, createdAt: `${yesterday} 18:00:00` })
+    for (const [on, count] of [[yesterday, 5], [today, 4]] as const) {
+      await env.DB.prepare('INSERT INTO scan_usage (member_id, day, count) VALUES (?, ?, ?)').bind(member, on, count).run()
+    }
+
+    await worker.scheduled(FIVE_MINUTES, bindings)
+    expect(await job(stalled.jobId)).toMatchObject({ status: 'failed' })
+    expect(await usageOn(member, yesterday)).toBe(2)
+    expect(await usageOn(member, today)).toBe(4)
   })
 })

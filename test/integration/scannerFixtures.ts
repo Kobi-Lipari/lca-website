@@ -7,7 +7,7 @@
 // Every person and event here is made up.
 import { env } from 'cloudflare:test'
 import { invoke } from './harness'
-import { scanDay } from '../../domain/scanner/scanDay'
+import { scanDay, scanDayOfStored } from '../../domain/scanner/scanDay'
 import { onRequestPost as scanJobsPost } from '../../functions/api/scan/jobs'
 import type { Env } from '../../functions/types'
 
@@ -63,10 +63,24 @@ export function postScan(as: string | undefined, files: FormFile[] = [{}], field
   return invoke(scanJobsPost, { method: 'POST', path: '/api/scan/jobs', as, ...form, env: envOverride })
 }
 
-/** The day's count of scans for a member on the Louisiana date. */
-export async function usageToday(memberId: string): Promise<number> {
-  const row = await env.DB.prepare('SELECT count FROM scan_usage WHERE member_id = ? AND day = ?').bind(memberId, scanDay()).first<{ count: number }>()
+/** A member's count of scans on one Louisiana date. */
+export async function usageOn(memberId: string, day: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT count FROM scan_usage WHERE member_id = ? AND day = ?').bind(memberId, day).first<{ count: number }>()
   return row?.count ?? 0
+}
+
+/** The day's count of scans for a member on the Louisiana date. */
+export const usageToday = (memberId: string): Promise<number> => usageOn(memberId, scanDay())
+
+/**
+ * The Louisiana date a job started on, which is the date its scans are counted on. For a job a test has aged by a few
+ * minutes this is yesterday in the first minutes after midnight in Louisiana.
+ */
+export async function jobDay(jobId: string): Promise<string> {
+  const row = await env.DB.prepare('SELECT created_at FROM scan_jobs WHERE id = ?').bind(jobId).first<{ created_at: string }>()
+  const day = row ? scanDayOfStored(row.created_at) : null
+  if (day === null) throw new Error(`jobDay cannot read when job ${jobId} started`)
+  return day
 }
 
 let seq = 0
