@@ -460,6 +460,14 @@ const DECLARED = {
   /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
   consoleOutbox: false,
 
+  /**
+   * Check-in on a director's phone: a Check-in list at the top of an event's Registration tab, with a search box
+   * (name or US Chess ID), Everyone / Not here / Here filters, a section filter when the event has several, and one
+   * large Check in button for each player. It uses the tab's own check-in, so the table under it shows the same. Off
+   * until checked on a preview. Site only: the server needs no switch and stores nothing new.
+   */
+  checkInList: false,
+
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
   // two are turned off together as well.
