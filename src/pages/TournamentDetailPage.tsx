@@ -324,6 +324,10 @@ export function TournamentDetailPage() {
   const modalOpener = useRef<HTMLElement | null>(null)
   const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
+  // How many children the signed-in person has on their account, told by the family panel once it has read them;
+  // null until then. With whoIsPlaying on, a person with children gets the one "Who is playing?" list in the
+  // Register form's place.
+  const [familyCount, setFamilyCount] = useState<number | null>(null)
   const [confirmation, setConfirmation] = useState<{
     message: string; paymentUrl: string | null; section: string; waitlisted: boolean
   } | null>(null)
@@ -592,6 +596,12 @@ export function TournamentDetailPage() {
     { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings${FEATURES.scoreboard ? '?view=standings' : ''}` : undefined, disabled: !hasPairings },
   ]
   const isFull = !!tournament.max_players && activeRoster.length >= tournament.max_players
+  // The one "Who is playing?" list (whoIsPlaying): for a signed-in person with children, where the event still has
+  // room. A full event keeps the form, which is the way onto the waitlist. Until the children are read the card
+  // says it is loading, so the form is not drawn and then taken away.
+  const listPossible = FEATURES.whoIsPlaying && !FEATURES.householdCheckout && !!user && !!authMember && !isFull && regStatus === 'open' && tournament.status === 'upcoming'
+  const oneList = listPossible && (familyCount ?? 0) > 0
+  const familyLoading = listPossible && familyCount === null && !viewing && !myRegistration && !confirmation
   // Priced as checkout prices it: the section's own prices where it has
   // them, else the tournament's early and late lines. Everyone pays the same
   // for a section; there is no member price. A name with no section (none
@@ -1133,8 +1143,10 @@ export function TournamentDetailPage() {
 
                 {/* Registration open form */}
                 {/* The confirmation stays once the event is read back with the new entry in it. */}
-                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
-                  confirmation ? (
+                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && !(oneList && !confirmation) && (
+                  familyLoading ? (
+                    <p role="status" className="mt-5 text-sm text-muted-foreground">Loading who can play…</p>
+                  ) : confirmation ? (
                     <div ref={submittedBox} tabIndex={-1} className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4 outline-none">
                       <div className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 size-5 flex-shrink-0 text-ok-700" />
@@ -1283,6 +1295,8 @@ export function TournamentDetailPage() {
                     selfRegistered={!!myRegistration || !!confirmation}
                     finishProfile={finishProfile}
                     viewing={viewing}
+                    oneList={oneList}
+                    onFamily={setFamilyCount}
                   />
                 )}
 
