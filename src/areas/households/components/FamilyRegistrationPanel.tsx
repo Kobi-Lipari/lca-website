@@ -28,6 +28,7 @@ import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
 import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
+import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
 import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
 
 interface Player {
@@ -109,6 +110,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const maxByes = Math.max(tournament.rounds - 1, 0)
 
   const entered = children.filter((c) => c.registration)
+  /** An unpaid entry of a child gets Change section (changeSection). */
+  const offersChange = (c: ApiChild) => !!c.registration && shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: c.registration, tournament })
   const players: Player[] = [
     ...(selfRegistered ? [] : [{ name: `${selfName} (me)`, uscfId: selfUscfId, rating: selfRating }]),
     ...children.filter((c) => !c.registration).map((c) => ({
@@ -202,12 +205,31 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       {entered.length > 0 && (
         <ul className="mt-3 space-y-1.5" aria-label={oneList ? 'Already entered' : undefined}>
           {entered.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 text-sm text-ok">
+            <li key={c.id} className={cn('text-sm text-ok', offersChange(c) ? 'space-y-2' : 'flex items-center gap-2')}>
+              {offersChange(c) ? (
+                <>
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 className="size-4 flex-shrink-0" />
+                    <span className="truncate">{c.full_name} · {c.registration!.section} · payment pending</span>
+                  </span>
+                  <ChangeSection
+                    tournament={tournament}
+                    registrationId={c.registration!.id}
+                    currentSection={c.registration!.section}
+                    who={c.full_name}
+                    rating={c.uscf_rating}
+                    onMoved={(section) => setChildren((list) => list && list.map((k) => (k.id === c.id && k.registration ? { ...k, registration: { ...k.registration, section } } : k)))}
+                  />
+                </>
+              ) : (
+              <>
               <CheckCircle2 className="size-4 flex-shrink-0" />
               <span className="truncate">
                 {c.full_name} · {c.registration!.section}
                 {c.registration!.withdrawn_at ? ' · withdrawn' : c.registration!.waitlisted_at ? ' · waitlisted' : c.registration!.payment_status !== 'paid' ? ' · payment pending' : ''}
               </span>
+              </>
+              )}
             </li>
           ))}
         </ul>

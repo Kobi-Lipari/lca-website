@@ -269,6 +269,17 @@ const DECLARED = {
    */
   payAfterEntry: false,
 
+  /**
+   * Change section on an entry that is not paid yet. On the event page, the person's own unpaid entry and each unpaid
+   * entry of a child get a "Change section" button: pick another section, tick the grade box if the section asks for
+   * one, and save, without asking the director. The server checks the rating and the grade as an entry does and says
+   * what the fee is now. A fee on a family payment page that is still open changes only after that page is closed, so
+   * nothing can be paid at the old price. A paid entry, a closed registration and a player already paired are refused
+   * as before. Off until checked on a preview, with SECTION_CHANGE_ON in
+   * functions/utils/registration/sectionChange.ts; test/unit/section-change-switch.test.ts holds the two equal.
+   */
+  changeSection: false,
+
   /** The public festival page and the festivals admin. */
   festivals: false,
 
