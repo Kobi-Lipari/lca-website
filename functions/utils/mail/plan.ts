@@ -8,7 +8,7 @@
 // to the service that sends it, and so is each US Chess rating lookup.
 //
 // This file holds the daily run's budget, and the sizes of the campaign
-// sender's batches under the engine's rules (functions/utils/admin/campaigns.ts):
+// sender's batches (functions/utils/admin/campaigns.ts):
 // Group email's and the LCA newsletter's, for the request that starts a
 // campaign and for each run of the five-minute sweep.
 //
@@ -65,7 +65,7 @@ export function dailyBudget(): DailyBudget {
   return { reminders: 25, outsideCalls: 45 }
 }
 
-/** How much the campaign sender may send in one invocation under the engine's rules. */
+/** How much the campaign sender may send in one invocation. */
 export interface CampaignSizes {
   /** The most rows the request that starts a campaign claims at once. */
   requestBatch: number

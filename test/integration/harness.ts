@@ -16,15 +16,14 @@ export interface SentEmail {
   text?: string
   from: string
   /**
-   * The message's own headers, keyed by name, as the request carried them: Resend's headers object, or Amazon SES's
-   * list of headers read into the same form. Only a message with headers of its own has them, such as a test send's
-   * one-click pair.
+   * The message's own headers, keyed by name, read from Amazon SES's list of headers. Only a message with headers of
+   * its own has them, such as a test send's one-click pair.
    */
   headers?: Record<string, string>
   /** Amazon SES's tags on the message, keyed by name: its kind and, for list mail and a test of it, its list. */
   tags?: Record<string, string>
-  /** The catch point that took the message: Resend's or Amazon SES's. */
-  via?: 'resend' | 'ses'
+  /** The catch point that took the message: Amazon SES's. */
+  via?: 'ses'
 }
 
 export interface CreatedStripeSession {
@@ -44,7 +43,7 @@ export interface CreatedStripeSession {
   cancelUrl: string | null
 }
 
-/** Every email "sent" via Resend or Amazon SES during the current test file, each marked with the catch point that took it. */
+/** Every email "sent" via Amazon SES during the current test file, each marked with the catch point that took it. */
 export const emailOutbox: SentEmail[] = []
 
 /** The signature of every request Amazon SES's catch point took as signed, so a case can look for one where it must not be. */
@@ -63,7 +62,7 @@ export const stripeExpireCalls: string[] = []
 export const stripeLineItemReads: string[] = []
 
 /**
- * Resend behaviour knobs.
+ * The mail service's behaviour knobs, read by Amazon SES's catch point.
  *
  * succeed=false simulates an outage. status picks which kind: 500 is a
  * transient failure the campaign sender will retry, 422 is a rejection of
@@ -78,12 +77,11 @@ export const stripeLineItemReads: string[] = []
  * Workers runtime's words for an invocation that has used its outside
  * calls, as production does past the plan's limit.
  *
- * Amazon SES's catch point reads the same knobs, answering a refusal with
- * Amazon's code for its status (AMAZON_CODES below) in the x-amzn-errortype
- * header and the body, and two of its own: code, the code a refusal is
- * answered with in place of that one, and noAnswer, a count of requests
- * that get no answer at all: each of the next that many throws before the
- * message is taken.
+ * A refusal is answered with Amazon's code for its status (AMAZON_CODES
+ * below) in the x-amzn-errortype header and the body; code is the code it is
+ * answered with in place of that one, and noAnswer a count of requests that
+ * get no answer at all: each of the next that many throws before the message
+ * is taken.
  */
 export const emailBehavior: {
   succeed: boolean
@@ -557,50 +555,10 @@ export function installFetchInterceptor(): void {
       return Response.json({ error: { message: 'not implemented' } }, { status: 400 })
     }
 
-    // Resend: capture the outbox.
-    if (url.hostname === 'api.resend.com') {
-      const body = (await request.json()) as {
-        from: string
-        // sendEmail sends an array; the campaign sender sends a bare string.
-        to: string[] | string
-        subject: string
-        html: string
-        text?: string
-        headers?: Record<string, string>
-      }
-      const recipient = Array.isArray(body.to) ? body.to[0] : body.to
-
-      const targeted = emailBehavior.failFor === null
-        || emailBehavior.failFor.includes(recipient)
-      if (!emailBehavior.succeed && targeted) {
-        return Response.json(
-          { message: 'harness: simulated Resend outage' },
-          { status: emailBehavior.status },
-        )
-      }
-      emailOutbox.push({
-        to: recipient,
-        subject: body.subject,
-        html: body.html,
-        text: body.text,
-        from: body.from,
-        // Kept only when the request carried it, so every entry without one is as before.
-        ...(body.headers ? { headers: body.headers } : {}),
-        via: 'resend',
-      })
-      if (emailBehavior.loseAnswer !== null && emailBehavior.loseAnswer > 0) {
-        // The service has the message; the site never hears so.
-        emailBehavior.loseAnswer--
-        throw new Error('harness: the connection was lost before the answer came')
-      }
-      return Response.json({ id: `email_${emailOutbox.length}` })
-    }
-
     // Amazon SES: SES's v2 SendEmail, in the site's region. Every request's Signature Version 4 header is held to its
     // form, and its signature worked out again from the request as it came, with node:crypto and the secret the pool
     // binds, apart from the signer under test, so a request signed for one body and sent with another is refused, as
-    // Amazon would refuse it. The outbox entry is read into the form Resend's catch point writes, so every outbox suite
-    // reads the same entry through either service.
+    // Amazon would refuse it.
     if (url.hostname === SES_HOST && url.pathname === SES_PATH) {
       if (emailBehavior.noAnswer !== null && emailBehavior.noAnswer > 0) {
         // No answer at all: from the site, the message may or may not have been taken.

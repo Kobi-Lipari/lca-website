@@ -25,7 +25,6 @@ import { DEFAULT_FROM, DEFAULT_REPLY_TO, LIST_SENDERS, SENDER_NAME } from '../..
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type MailKind } from '../../domain/mail/lists'
 import { listMailParts } from '../../functions/utils/mail/footer'
 import { classifyOnce, configFault } from '../../functions/utils/mail/outcome'
-import { sendThroughResend } from '../../functions/utils/mail/resend'
 import type { MailGate } from '../../functions/utils/mail/gate'
 import { deliver, type OutgoingMail, type SendResult } from '../../functions/utils/mail/send'
 import {
@@ -59,7 +58,6 @@ const EVENT: OutgoingMail = {
   subject: 'You\'re registered: Sample Winter Open',
   html: '<p>Example words.</p>',
   text: 'Example words.',
-  shape: 'single',
 }
 
 const ONE_CLICK = [
@@ -78,7 +76,6 @@ const LIST: OutgoingMail = {
   replyTo: DEFAULT_REPLY_TO,
   subject: 'Sample newsletter one',
   html: '<p>Example news.</p>',
-  shape: 'campaign',
 }
 
 /** A gate that lets every message through, so a case through the seam reads no database. */
@@ -163,22 +160,16 @@ describe('the body SES\'s v2 SendEmail is sent', () => {
   })
 
   it('for a test of the newsletter: the From line it was given, never DEFAULT_FROM, and the newsletter\'s list tag', () => {
-    const test: OutgoingMail = { ...LIST, kind: 'test', through: 'ses', subject: '[TEST] Sample newsletter one' }
+    const test: OutgoingMail = { ...LIST, kind: 'test', subject: '[TEST] Sample newsletter one' }
     const body = sesBody(test)
     expect(body.FromEmailAddress).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
     expect(body.EmailTags).toEqual([{ Name: 'kind', Value: 'test' }, { Name: 'list', Value: NEWSLETTER_LIST_ID }])
-    expect(JSON.stringify(body)).not.toContain('through')
   })
 
-  it('forms the From line as Resend\'s transport does, so event mail and list mail read the same through either service', async () => {
-    const resendFrom = async (mail: OutgoingMail) => {
-      const caught = answerWith(() => new Response('{"id":"sample"}', { status: 200 }))
-      await sendThroughResend({ DB: {} as D1Database, RESEND_API_KEY: 're_sample' }, mail)
-      return (JSON.parse(caught[0].body) as { from: string }).from
-    }
-    for (const mail of [EVENT, { ...EVENT, shape: 'campaign' } as OutgoingMail, LIST]) {
-      expect(sesBody(mail).FromEmailAddress).toBe(await resendFrom(mail))
-    }
+  it('forms the From line as the display name and then the address in angle brackets, for event mail and list mail', () => {
+    expect(sesBody(EVENT).FromEmailAddress).toBe('Louisiana Chess Association <noreply@louisianachess.org>')
+    expect(sesBody({ ...EVENT, fromName: undefined, from: 'from-binding@example.org' }).FromEmailAddress).toBe('Louisiana Chess Association <from-binding@example.org>')
+    expect(sesBody(LIST).FromEmailAddress).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
   })
 
   it('is sent from us-east-1 through the configuration set lca-mail, the region and the set written once each', () => {
@@ -203,9 +194,9 @@ describe('the keys', () => {
     expect(SES_KEY_MISSING).toBe('No Amazon SES key on this deployment.')
   })
 
-  it('through the seam with MAIL_SENDER \'ses\' and no key: no request, and nothing is handed to Resend instead', async () => {
+  it('through the seam with MAIL_SENDER \'ses\' and no key: no request, and nothing is handed anywhere else', async () => {
     const caught = answerWith(() => new Response('{}', { status: 200 }))
-    const result = await deliver({ DB: {} as D1Database, RESEND_API_KEY: 're_sample' }, LIST, OPEN)
+    const result = await deliver({ DB: {} as D1Database }, LIST, OPEN)
     expect(result).toEqual({ ok: false, keyMissing: true, error: SES_KEY_MISSING })
     expect(caught).toEqual([])
   })
@@ -253,7 +244,7 @@ describe('the request', () => {
       throw new Error('network connection lost')
     }))
     await expect(sendThroughSes(KEYS, EVENT)).rejects.toThrow('network connection lost')
-    const env = { DB: {} as D1Database, RESEND_API_KEY: 're_sample', ...KEYS }
+    const env = { DB: {} as D1Database, ...KEYS }
     const lost = await deliver(env, { ...EVENT, kind: 'test' }, OPEN)
     expect(lost).toEqual({ ok: false, noAnswer: true, error: 'network connection lost' })
     expect(classifyOnce(lost)).toBe('never')
@@ -550,7 +541,7 @@ describe('what Amazon takes in a header and a tag', () => {
     for (const listId of [NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID]) expect(listId).toMatch(TAG)
   })
 
-  it('needs no quoting for any display name the site can send, so the From line is the same bytes through either service', () => {
+  it('needs no quoting for any display name the site can send, so the From line needs none', () => {
     // An address header quotes a display name holding a comma, a quote mark, a period, another of RFC 5322's specials
     // or a letter outside ASCII; the site's names are letters and spaces.
     const ATOMS = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~ -]+$/
@@ -618,7 +609,7 @@ describe('Amazon SES\'s two keys live only as Cloudflare secrets set (D33)', () 
       .filter((f) => /\.(?:ts|tsx)$/.test(f) && read(f).includes('AKIDEXAMPLE'))
       .sort()
     expect(files).toEqual([
-      'test/integration/harness.ts', 'test/integration/ses-path-edges.test.ts', 'test/integration/ses-path.test.ts', 'test/unit/ses-edges.test.ts',
+      'test/integration/harness.ts', 'test/integration/ses-path-edges.test.ts', 'test/integration/ses-path.test.ts', 'test/unit/mail-seam-bytes.test.ts', 'test/unit/published-review-notice.test.ts', 'test/unit/ses-edges.test.ts',
       'test/unit/ses-sender.test.ts', 'test/unit/sigv4.test.ts', 'vitest.integration.config.ts',
     ])
     for (const file of files) expect(read(file), file).toMatch(/opens nothing/)

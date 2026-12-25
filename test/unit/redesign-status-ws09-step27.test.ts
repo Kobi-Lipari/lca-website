@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contracts } from '../../domain/contracts/registry'
 import { PENDING_CONTRACTS } from './contracts-pending'
+import { CASES_SINCE_OLD_MAIL } from './helpers/casesSinceOldMail'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -110,7 +111,7 @@ const UNTOUCHED = [
 const num = (text: string) => Number(text.replace(/,/g, ''))
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 /** A file's cases: every `it(` line; none of this step's files draws cases from a table or a loop. */
-function casesIn(file: string): number {
+function casesAsWritten(file: string): number {
   const text = read(file)
   expect((text.match(/^\s*(?:test|describe)\.each\(/gm) ?? []).length, file).toBe(0)
   // A case drawn from a list of files is counted once for each file the list in that same file names.
@@ -124,6 +125,8 @@ function casesIn(file: string): number {
   const drawn = eaches.map((m) => m[1].replace(/^\[|\]$/g, '').split(',').map((n) => listed(n.trim().replace(/^\.\.\./, ''))).reduce((a, n) => a + n, 0))
   return (text.match(/^\s*it\(/gm) ?? []).length + drawn.reduce((a, n) => a + n, 0)
 }
+/** A file's cases as the records count them. */
+const casesIn = (file: string): number => casesAsWritten(file) - (CASES_SINCE_OLD_MAIL[file] ?? 0)
 const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${escape(file)}\` \\((\\d+)[:,] `).exec(files)?.[1])
 /** A file's code with its comments taken out. */
 const codeOf = (file: string) => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -301,7 +304,7 @@ describe('REDESIGN_STATUS.md, WS09 step 27: the parts against the files', () => 
     expect(pins).toContain('no earlier test file changes its count of cases')
     expect(pins).toContain('The file keeps its 19 cases.')
     // WS09 checkpoint X's review adds two cases to the file (F3); the block's 19 is the count at this step.
-    expect(read('test/integration/club-contact-relay.test.ts').match(/^\s*it\(/gm)).toHaveLength(19 + 2)
+    expect(read('test/integration/club-contact-relay.test.ts').match(/^\s*it\(/gm)).toHaveLength(19 + 2 + CASES_SINCE_OLD_MAIL['test/integration/club-contact-relay.test.ts'])
     for (const file of ['test/unit/redesign-status-step27.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/club-confirm-page.test.tsx']) expect(pins, file).toContain(`Not moved: ${file === 'test/unit/redesign-status-step27.test.ts' ? 'WS01\'s ' : ''}\`${file}\``)
   })
 

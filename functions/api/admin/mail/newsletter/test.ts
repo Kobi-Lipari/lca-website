@@ -13,32 +13,15 @@
 // as a test send, kind 'test', so the gate refuses an address that no
 // longer receives mail or that no list may send to, but reads no choice:
 // someone who turned the newsletter off can still send themselves a test.
-// It goes through the service MAIL_SENDER names, and, while that is Resend,
-// from noreply@louisianachess.org, the one address Resend is set up for
-// (functions/utils/mail/resend.ts). It answers 200 { sent: true }, 424
+// It goes through the service MAIL_SENDER names. It answers 200 { sent: true }, 424
 // { error } when it was not sent, and 503 without the link key, before
-// anything is written. A 424 for an answer from the mail service carries
-// the service's own words as Group email's test answers them, "Resend
-// <status>: <body>", a refusal of the key among them; a refusal by the
-// seam or the gate, a request with no answer and a message held back keep
-// the words of the rules. It is 424, not 502: on the live domain the host
-// puts its own page in place of a 502, and the words are lost (decision
-// 84). A refusal from Amazon SES also writes one warning to the log, with
-// Amazon's words as amazonWords left them, and never the address, the
-// subject or the body.
-//
-// Since WS16 step 7 the body may also ask for service: 'ses', which an LCA
-// admin's page sends while Resend sends: the test then goes through Amazon
-// SES whatever MAIL_SENDER says, from the newsletter's own From address and
-// display name, carrying the newsletter's list tag, so the stored key, its
-// policy, the sending domain and the configuration set are proved from the
-// deployed site before the cutover. It is for an LCA admin alone, read from
-// the verified session and never from the body: anyone else who asks for
-// it, after the guard and the 404, gets 403 with SES_TEST_ADMINS_ONLY's
-// words, with nothing written and nothing sent. Without Amazon SES's keys
-// on the deployment the test answers 424 with the words for a missing key,
-// makes no request and is never handed to Resend instead. An answer from
-// Amazon SES keeps Amazon's own words, which name it.
+// anything is written. A 424 for an answer from Amazon SES keeps Amazon's
+// own words, which name it; a refusal by the seam or the gate, a request
+// with no answer and a message held back keep the words of the rules. It is
+// 424, not 502: on the live domain the host puts its own page in place of a
+// 502, and the words are lost (decision 84). A refusal from Amazon SES also
+// writes one warning to the log, with Amazon's words as amazonWords left
+// them, and never the address, the subject or the body.
 //
 // Since checkpoint M's review, a test asked by anyone the Media manager seat
 // admits, an LCA officer who holds it among them, goes only to their own
@@ -125,7 +108,6 @@ import { bodyHasWords, letterToTest, refusalWords, type Letter } from '../../../
 import { contactFor } from '../../../../utils/mail/lists'
 import {
   LINK_KEY_MISSING,
-  SES_TEST_ADMINS_ONLY,
   TEST_NO_SUBJECT,
   TEST_NO_SUBJECT_OR_WORDS,
   TEST_NO_WORDS,
@@ -158,9 +140,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const test = await parseBody(context.request, newsletterTestRequestSchema)
   if (test instanceof Response) return test
-  // A test through Amazon SES is an LCA admin's alone, by the role of the session the guard verified.
-  const throughSes = test.service === 'ses'
-  if (throughSes && authed.member.role !== 'lca_admin') return errorResponse(SES_TEST_ADMINS_ONLY, 403)
   // The media manager's test goes to their own account's address alone; an LCA admin and the President seat's holder,
   // read again only for someone else's address, type theirs.
   if (authed.member.role !== 'lca_admin' && !isOwnAddress(test.to, authed.member.email) && !(await holdsPresidentSeat(context.env.DB, authed.member.id))) {
@@ -178,7 +157,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const result = await deliver(context.env, {
     kind: 'test',
     listId,
-    ...(throughSes ? { through: 'ses' as const } : {}),
     headers: message.headers,
     from: message.from,
     fromName: message.fromName,
@@ -186,7 +164,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     replyTo: message.replyTo,
     subject,
     html: message.html,
-    shape: 'campaign',
   })
   if (!result.ok) {
     if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)
@@ -207,20 +184,17 @@ function isOwnAddress(typed: string, own: string | null | undefined): boolean {
 }
 
 /**
- * Why a test was not sent. An answer from Resend keeps its status and its words, in the form Group email's test send
- * gives them (sendTestEmail in functions/utils/admin/campaigns.ts), so a 401 or a 403 says what the service said rather
- * than that the key is missing; an answer from Amazon SES keeps Amazon's own words, which name it, its status and its
- * code; every other failure, a missing Amazon SES key among them, keeps the words of the rules.
+ * Why a test was not sent. An answer from Amazon SES keeps Amazon's own words, which name it, its status and its code;
+ * every other failure, a missing Amazon SES key among them, keeps the words of the rules.
  */
 function testWords(result: Exclude<SendResult, { ok: true }>): string {
-  if (result.fromSes) return result.error
-  return serviceAnswered(result) ? `Resend ${result.status}: ${result.error}` : wordsUnderRules(result)
+  return result.fromSes ? result.error : wordsUnderRules(result)
 }
 
-/** Whether the failure is the mail service's own answer (Resend's status or Amazon SES's words), not a refusal by the rules. */
+/** Whether the failure is the mail service's own answer, not a refusal by the rules. */
 function serviceAnswered(result: Exclude<SendResult, { ok: true }>): boolean {
   if (result.fromSes) return true
-  return result.status !== undefined && !result.refused && !result.gateUnread && !result.waitForSes && !result.limitRefused && !result.noAnswer
+  return result.status !== undefined && !result.refused && !result.gateUnread && !result.limitRefused && !result.noAnswer
 }
 
 /** The page's answer when the mail service itself did not take the test: plain words, the service's own detail kept out. */
@@ -302,7 +276,6 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
     subject,
     html,
     ...(text !== undefined ? { text } : {}),
-    shape: 'campaign',
   })
   if (!result.ok) {
     if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)

@@ -54,7 +54,7 @@ import { cleanLetterHtml } from '../../functions/utils/mail/letterClean'
 import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, expectContract, invoke, resetHarness, type InvokeOptions } from './harness'
 
-const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {

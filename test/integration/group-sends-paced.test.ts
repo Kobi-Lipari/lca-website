@@ -26,7 +26,7 @@ import { seedAdmin, seedMember, seedRegistration, seedTournament } from './facto
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bell, bindings, nextSeq, noWaits, throttleMail } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'paid' }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'paid' }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -47,7 +47,7 @@ let stopThrottle: (() => void) | null = null
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'paid'
   for (const table of ['entrant_send_rows', 'entrant_sends', 'tournament_reminders', 'mail_do_not_send']) await env.DB.prepare(`DELETE FROM ${table}`).run()
 })

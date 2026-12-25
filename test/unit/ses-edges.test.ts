@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../../domain/mail/addresses'
 import { classifyOnce, configFault } from '../../functions/utils/mail/outcome'
-import { REFUSAL_WORDS, GATE_UNREAD_WORDS, WAIT_FOR_SES_WORDS, type OutgoingMail, type SendResult } from '../../functions/utils/mail/send'
+import { REFUSAL_WORDS, GATE_UNREAD_WORDS, type OutgoingMail, type SendResult } from '../../functions/utils/mail/send'
 import { AMAZON_WORDS_MAX, SES_KEY_MISSING, amazonWords, sendThroughSes, sesBody } from '../../functions/utils/mail/ses'
 
 /** The em dash and the en dash, written by code so no line of this file holds one. */
@@ -36,7 +36,6 @@ const EVENT: OutgoingMail = {
   replyTo: DEFAULT_REPLY_TO,
   subject: 'Sample message one',
   html: '<p>Example words.</p>',
-  shape: 'single',
 }
 
 interface Caught { headers: Record<string, string>; body: string }
@@ -174,7 +173,6 @@ describe('the kind when an answer carries more than one mark', () => {
     ['a refusal by the seam beside a key fault\'s status stays never', fail({ refused: 'opted_out', status: 403 }), 'never', true],
     ['list mail refused for its headers is never, with nothing sent', fail({ refused: 'not_list_mail' }), 'never', false],
     ['a gate that could not be read is later', fail({ gateUnread: true }), 'later', false],
-    ['list mail waiting for Amazon SES is later', fail({ waitForSes: true }), 'later', false],
     ['a request the runtime would not make is later', fail({ limitRefused: true }), 'later', false],
     ['a request with no answer, alone, is never', fail({ noAnswer: true }), 'never', false],
     ['a missing key is later and a fault of the key', fail({ keyMissing: true }), 'later', true],
@@ -200,7 +198,7 @@ describe('the kind when an answer carries more than one mark', () => {
   })
 
   it('reads the seam\'s own words for a refusal and a hold as plain words with no dash and no 24-hour time', () => {
-    const words = [...Object.values(REFUSAL_WORDS), GATE_UNREAD_WORDS, WAIT_FOR_SES_WORDS, SES_KEY_MISSING]
+    const words = [...Object.values(REFUSAL_WORDS), GATE_UNREAD_WORDS, SES_KEY_MISSING]
     for (const line of words) {
       expect(line).not.toMatch(DASHES)
       expect(line).not.toMatch(/\bUSCF\b/)

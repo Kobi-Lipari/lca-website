@@ -45,7 +45,7 @@ import { seedAdmin, seedClub, seedMember, seedSeat, seedTournament, seedTourname
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { countingDb, noWaits } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ regionOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ regionOn: true, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -72,7 +72,7 @@ beforeEach(async () => {
   resetHarness()
   flags.regionOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   noWaits()
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()
 })

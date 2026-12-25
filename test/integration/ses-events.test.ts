@@ -44,7 +44,7 @@ import {
 } from './helpers/sns'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -178,9 +178,9 @@ function requestOf(message: SnsMessage): Request {
 }
 
 /** The handler called with a request of its own, so a case can see afterwards whether the request's body was read. */
-async function direct(handler: PagesFunction<Env>, request: Request) {
+async function direct(handler: PagesFunction<Env>, request: Request, envOver: Partial<Env> = {}) {
   const context = {
-    request, env: env as unknown as Env, params: {}, data: {}, functionPath: '/api/mail/ses-events',
+    request, env: { ...(env as unknown as Env), ...envOver }, params: {}, data: {}, functionPath: '/api/mail/ses-events',
     waitUntil: () => {}, passThroughOnException: () => {}, next: async () => new Response(null, { status: 404 }),
   } as unknown as EventContext<Env, string, Record<string, unknown>>
   const response = await handler(context)
@@ -194,7 +194,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   snsBehavior.certificate = signer.pem
@@ -212,20 +212,17 @@ afterEach(() => {
 })
 
 describe('(a) a stranger\'s request', () => {
-  it('with the switches as shipped, answers 404 to both methods before the body is read, fetching and writing nothing, a well-signed bounce of the topic included', async () => {
-    flags.listsOn = false
-    flags.sender = 'resend'
-    flags.plan = 'free'
+  it('with no topic bound, answers 404 to both methods before the body is read, fetching and writing nothing, a well-signed bounce of the topic included', async () => {
     const bounce = await notify(sesBounce([eventAddress('dead')]))
     const counted = countingDb()
-    const res = await post(bounce, { env: { DB: counted.db } })
+    const res = await post(bounce, { env: { DB: counted.db, SES_SNS_TOPIC_ARN: '' } })
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ error: 'Not found' })
     expect(res.response.headers.get('Cache-Control')).toBe('no-store')
-    const options = await invoke(onRequestOptions, { method: 'OPTIONS' })
+    const options = await invoke(onRequestOptions, { method: 'OPTIONS', env: { SES_SNS_TOPIC_ARN: '' } })
     expect(options.status).toBe(404)
     expect(await options.json()).toEqual({ error: 'Not found' })
-    const { response, bodyUsed } = await direct(onRequestPost, requestOf(bounce))
+    const { response, bodyUsed } = await direct(onRequestPost, requestOf(bounce), { SES_SNS_TOPIC_ARN: '' })
     expect(response.status).toBe(404)
     expect(bodyUsed).toBe(false)
     expect(fetchCount).toBe(0)
@@ -233,7 +230,7 @@ describe('(a) a stranger\'s request', () => {
     expect((await tables()).doNotSend).toEqual([])
   })
 
-  it('with the rules on and no topic bound, answers 404 the same way; with a topic, the rules are on by either constant', async () => {
+  it('with the topic unbound, empty or missing, answers 404 the same way, and with a topic takes the report', async () => {
     const bounce = await notify(sesBounce([eventAddress('dead')]))
     const bound = await direct(onRequestPost, requestOf(bounce))
     expect([bound.response.status, bound.bodyUsed]).toEqual([200, true])

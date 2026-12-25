@@ -27,7 +27,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getCampaigns: vi.fn(async () => []),
   getClubs: vi.fn(async () => []),
   getNewsletter: vi.fn(async () => ({
-    list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '', sendsThrough: 'ses',
+    list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '',
     summary: { addresses: 0, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 0, recent: [], waits: null },
   })),
 }))

@@ -6,12 +6,10 @@
 // migrations, 0060 among them. MAIL_LISTS_ON, MAIL_SENDER, WORKERS_PLAN and
 // COMPLAINT_STOPS_OTHER_SENDERS are read through getters on the mocked
 // functions/utils/mail/switches, set before every case, so one file runs
-// each case with the engine's rules off and on and no shipped value decides
-// one. Nothing here reaches an outside service: the harness answers Resend,
-// US Chess, Stripe and the sign-in service.
+// each case with MAIL_LISTS_ON as it needs it. Nothing here reaches an
+// outside service: the harness answers Amazon SES, US Chess, Stripe and the
+// sign-in service.
 //
-// - (a) With the rules off a row on the do-not-send list changes nothing,
-//   and nothing reads the mail tables.
 // - (b) With the rules on an address on the list gets no registration
 //   confirmation, support reply, waitlist offer, announce email (counted in
 //   failed), registration-open notice or reminder from the daily run, whose
@@ -38,13 +36,8 @@
 //   send each notice once.
 // - (j) A gate that cannot be read lets event mail through, with one log
 //   line that names no address, and holds list mail back.
-// - (k) With the rules off the daily run keeps today's order and today's
-//   marks.
-//
-// Since WS16 step 3 every list message here carries the one-click headers
-// list mail must carry, and list mail the gate lets through waits for
-// Amazon SES while Resend sends, so where these cases once saw it sent they
-// see it wait, and the outbox stays empty of it.
+// - (k) A reminder whose send may have gone keeps its mark, is written down
+//   and is never sent again.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM } from '../../domain/mail/addresses'
@@ -61,7 +54,7 @@ import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook
 import { onRequestPost as supportPost } from '../../functions/api/support'
 import { processCampaign } from '../../functions/utils/admin/campaigns'
 import { GATE_UNREAD_LOG } from '../../functions/utils/mail/gate'
-import { deliver, GATE_UNREAD_WORDS, REFUSAL_WORDS, TOO_MANY_OUTSIDE_CALLS, WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { deliver, GATE_UNREAD_WORDS, REFUSAL_WORDS, TOO_MANY_OUTSIDE_CALLS } from '../../functions/utils/mail/send'
 import { notifyRegistrationOpen } from '../../functions/utils/registration/registrationOpenNotify'
 import { seedAdmin, seedMember, seedRegistration, seedTournament } from './factories'
 import {
@@ -72,7 +65,10 @@ import {
   runDaily,
 } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend', plan: 'free', complaintStops: true }))
+/** What the seam answers for a message Amazon SES took, with the harness's id for it. */
+const SENT = { ok: true, providerId: expect.stringMatching(/^ses-\d+$/) }
+
+const flags = vi.hoisted(() => ({ listsOn: false, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -102,7 +98,7 @@ const attendeeSent = (tournamentId: string, memberId: string) =>
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   // Each case starts with no reminder due anywhere and nothing in the mail tables but the two lists of 0060.
@@ -116,29 +112,6 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
-})
-
-describe('(a) with the engine\'s rules off', () => {
-  it('a row on the do-not-send list changes nothing: the registration confirmation goes as today, and no statement reads a mail table', async () => {
-    await noLongerReceives('free.player@example.org')
-    const memberId = await seedMember({ email: 'free.player@example.org' })
-    const tournamentId = await seedTournament({ name: 'Free Swiss', sections: [{ name: 'Open', entryFee: 0 }] })
-    const { db, ran } = countingDb()
-    const res = await invoke(registrationPost, { method: 'POST', as: memberId, body: { tournamentId, section: 'Open' }, env: { DB: db } })
-    expect(res.status).toBe(201)
-    expect(subjectsTo('free.player@example.org')).toEqual(['You\'re registered: Free Swiss'])
-    expect(ran.length).toBeGreaterThan(0)
-    expect(ran.filter((r) => /\bmail_/.test(r.sql))).toEqual([])
-  })
-
-  it('the daily run mails an address on the list as today, and reads no mail table', async () => {
-    await noLongerReceives('still.mailed@example.org')
-    await dueToday(['still.mailed@example.org'])
-    const { db, ran } = countingDb()
-    await runDaily(db)
-    expect(mailTo('still.mailed@example.org')).toHaveLength(3)
-    expect(ran.filter((r) => /\bmail_/.test(r.sql))).toEqual([])
-  })
 })
 
 describe('(b) with the rules on, an address on the do-not-send list', () => {
@@ -196,7 +169,7 @@ describe('(b) with the rules on, an address on the do-not-send list', () => {
     }
     expect(emailOutbox.map((e) => e.to)).toEqual(['here@example.org'])
     // One call to the mail service, for the entrant who got the email: none was made for the refused one.
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(1)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(1)
   })
 
   it('gets no registration-open notice, and its row is marked so the morning run does not try it either', async () => {
@@ -308,7 +281,7 @@ describe('(d) a person\'s choices', () => {
     await runDaily()
     expect(mailTo('kim.parent@test.lca')).toHaveLength(4)
     // A test send is never refused for a choice either.
-    expect(await deliver(bindings as never, message('kim.parent@test.lca', { kind: 'test' }))).toEqual({ ok: true })
+    expect(await deliver(bindings as never, message('kim.parent@test.lca', { kind: 'test' }))).toEqual(SENT)
   })
 
   it('hold list mail, whatever the constants say: an \'out\' on the list and a stop-all mark stop it, and the do-not-send list too', async () => {
@@ -321,10 +294,10 @@ describe('(d) a person\'s choices', () => {
       expect(await deliver(bindings as never, list('out@test.lca'))).toEqual({ ok: false, refused: 'opted_out', error: REFUSAL_WORDS.opted_out })
       expect(await deliver(bindings as never, list('stopped@test.lca'))).toEqual({ ok: false, refused: 'opted_out', error: REFUSAL_WORDS.opted_out })
       expect(await deliver(bindings as never, list('dead@test.lca'))).toEqual({ ok: false, refused: 'do_not_send', error: REFUSAL_WORDS.do_not_send })
-      // What the gate lets through waits for Amazon SES while Resend sends (WS16 step 3), so nothing reaches the outbox.
-      expect(await deliver(bindings as never, list('reader@test.lca'))).toEqual({ ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS })
+      // What the gate lets through goes, and nothing else reaches the outbox.
+      expect(await deliver(bindings as never, list('reader@test.lca'))).toEqual(SENT)
     }
-    expect(emailOutbox).toEqual([])
+    expect(emailOutbox.map((e) => e.to)).toEqual(['reader@test.lca', 'reader@test.lca'])
   })
 
   it('hold list mail and test sends to the names no list sends to, while event mail still reaches them', async () => {
@@ -335,7 +308,7 @@ describe('(d) a person\'s choices', () => {
         expect(result, `${kind} to ${to}`).toEqual({ ok: false, refused: 'not_sendable', error: REFUSAL_WORDS.not_sendable })
       }
     }
-    expect(await deliver(bindings as never, message('pat.member@example.org'))).toEqual({ ok: true })
+    expect(await deliver(bindings as never, message('pat.member@example.org'))).toEqual(SENT)
     expect(emailOutbox.map((e) => e.to)).toEqual(['pat.member@example.org'])
   })
 
@@ -345,16 +318,14 @@ describe('(d) a person\'s choices', () => {
     const reporter = await contact('reporter@test.lca', { complained: true })
     const club = message('reporter@test.lca', { kind: 'optional', listId: 'club-example', headers: ONE_CLICK_HEADERS })
     const newsletter = message('reporter@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: ONE_CLICK_HEADERS })
-    // Since WS16 step 3 what the gate lets through waits for Amazon SES while Resend sends, so a pass reads waitForSes.
-    const passed = { ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS }
     expect(await deliver(bindings as never, club)).toMatchObject({ ok: false, refused: 'opted_out' })
-    expect(await deliver(bindings as never, newsletter)).toEqual(passed)
+    expect(await deliver(bindings as never, newsletter)).toEqual(SENT)
     flags.complaintStops = false
-    expect(await deliver(bindings as never, club)).toEqual(passed)
+    expect(await deliver(bindings as never, club)).toEqual(SENT)
     flags.complaintStops = true
     await env.DB.prepare(`INSERT INTO mail_list_choices (contact_id, list_id, choice, source) VALUES (?, 'club-example', 'in', 'preferences')`).bind(reporter).run()
-    expect(await deliver(bindings as never, club)).toEqual(passed)
-    expect(emailOutbox).toEqual([])
+    expect(await deliver(bindings as never, club)).toEqual(SENT)
+    expect(emailOutbox.map((e) => e.to)).toEqual(Array(3).fill('reporter@test.lca'))
   })
 })
 
@@ -463,7 +434,7 @@ describe('(g) the daily run on the free plan\'s budget', () => {
     // The reminders went first, and the rating lookups took the 20 calls left of 45.
     const lookups = hosts.hosts.filter((h) => h === 'ratings-api.uschess.org')
     expect(lookups).toHaveLength(20)
-    expect(hosts.hosts.lastIndexOf('api.resend.com')).toBeLessThan(hosts.hosts.indexOf('ratings-api.uschess.org'))
+    expect(hosts.hosts.lastIndexOf('email.us-east-1.amazonaws.com')).toBeLessThan(hosts.hosts.indexOf('ratings-api.uschess.org'))
     expect(fetchCount).toBe(45)
     expect(fetchCount).toBeLessThan(50)
     // One gate query for the 60 rows, 25 claims, and every query of the run under 50: 3 for the bookkeeping phases,
@@ -610,43 +581,22 @@ describe('(j) a gate that cannot be read', () => {
   })
 })
 
-describe('(k) with the rules off, the daily run as today', () => {
-  it('looks ratings up before it sends a reminder, as today, and reads no gate and makes no claim', async () => {
-    await dueToday(['today@example.org'])
-    const { db, ran } = countingDb()
-    const hosts = recordHosts()
-    try {
-      await runDaily(db)
-    } finally {
-      hosts.stop()
-    }
-    expect(mailTo('today@example.org')).toHaveLength(3)
-    const lastLookup = hosts.hosts.lastIndexOf('ratings-api.uschess.org')
-    expect(lastLookup).toBeGreaterThan(-1)
-    expect(lastLookup).toBeLessThan(hosts.hosts.indexOf('api.resend.com'))
-    expect(ran.filter((r) => /\bmail_|AND sent_registration_open = 0|AND sent_week_before = 0/.test(r.sql))).toEqual([])
-  })
-
-  it('marks a registration-open reminder only after a send that worked, as today; a one-day reminder that failed is marked and written down, never sent twice', async () => {
+describe('(k) a send that may have gone', () => {
+  it('keeps the claim of each reminder it met, a registration-open one among them, writes each down, and never sends it again', async () => {
     // The rows other cases of this file wrote, so this case reads its own.
     await env.DB.prepare(`DELETE FROM admin_audit_log WHERE action = 'email_not_sent'`).run()
     const { rows } = await dueToday(['today@example.org'])
     emailBehavior.succeed = false
     await runDaily()
-    expect(await reminderRow(rows['today@example.org'].open)).toMatchObject({ sent_registration_open: 0 })
-    // The week-before and attendee reminders met a 500, which may come after the service took them: marked, not kept.
+    // Each met a 500, which may come after the service took it: marked, not kept.
+    expect(await reminderRow(rows['today@example.org'].open)).toMatchObject({ sent_registration_open: 1 })
     expect(await reminderRow(rows['today@example.org'].soon)).toMatchObject({ sent_week_before: 1 })
     const notSent = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'email_not_sent'`).all<{ detail: string }>()
-    expect(notSent.results.map((r) => JSON.parse(r.detail))).toEqual([
-      expect.objectContaining({ kind: 'reminder', reason: 'unknown' }),
-      expect.objectContaining({ kind: 'reminder', reason: 'unknown' }),
-    ])
+    expect(notSent.results.map((r) => JSON.parse(r.detail))).toEqual(Array.from({ length: 3 }, () => expect.objectContaining({ kind: 'reminder', reason: 'unknown' })))
     expect(JSON.stringify(notSent.results)).not.toContain('today@example.org')
     emailBehavior.succeed = true
-    emailBehavior.loseAnswer = 3
     await runDaily()
-    await runDaily()
-    expect(mailTo('today@example.org')).toHaveLength(2)
+    expect(mailTo('today@example.org')).toEqual([])
     await env.DB.prepare(`DELETE FROM admin_audit_log WHERE action = 'email_not_sent'`).run()
   })
 })

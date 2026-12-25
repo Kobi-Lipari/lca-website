@@ -53,16 +53,6 @@ import type { Env } from '../../functions/types'
 import { seedClub, seedMember, seedPresident, seedTournament, seedTournamentDirector } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 
-/**
- * Resend sends here whatever the tree ships with, since the case on the transport reads the requests made to Resend's
- * address: the cutover's one line, MAIL_SENDER 'ses', leaves this file green, and WS16 step 12 moves that case to
- * Amazon SES's request. Mocked over the real module, so every other constant is the tree's own.
- */
-vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
-  return { ...real, MAIL_SENDER: 'resend' as const }
-})
-
 const flags = vi.hoisted(() => ({ rolesOn: false }))
 vi.mock('../../functions/utils/events/creation', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/events/creation')>()
@@ -536,8 +526,12 @@ describe('the LCA admins\' addresses', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     expect((await save(director.id, id, { isVisible: true })).status).toBe(200)
     const handed = fetchSpy.mock.calls
-      .filter(([input]) => (input instanceof Request ? input.url : String(input)).startsWith('https://api.resend.com/'))
-      .map(([, init]) => JSON.parse(String(init?.body)) as { to: unknown; subject: string; html: string; text?: string })
+      .filter(([input]) => (input instanceof Request ? input.url : String(input)).startsWith('https://email.us-east-1.amazonaws.com/'))
+      .map(([, init]) => JSON.parse(String(init?.body)) as {
+        Destination: { ToAddresses: string[] }
+        Content: { Simple: { Subject: { Data: string }; Body: { Html: { Data: string }; Text?: { Data: string } } } }
+      })
+      .map(({ Destination, Content }) => ({ to: Destination.ToAddresses as unknown, subject: Content.Simple.Subject.Data, html: Content.Simple.Body.Html.Data, text: Content.Simple.Body.Text?.Data }))
     const everyAdmin = await expectedRecipients()
     expect(handed).toHaveLength(everyAdmin.length)
     for (const message of handed) {

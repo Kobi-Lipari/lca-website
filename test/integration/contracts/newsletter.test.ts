@@ -12,10 +12,7 @@
 // - POST /api/admin/mail/newsletter/stop, the stop.
 // Every refusal answers the shared error bodies. MAIL_LISTS_ON and
 // MAIL_SENDER are read through getters on the mocked switches module, set
-// before every case, with the module's other constants set beside it. The
-// send's 201 needs a sender other than Resend, so that one case reads the
-// sender as Amazon SES's, which has no transport until WS16 step 7: the
-// answer is the endpoint's own, and the send behind it reaches no service.
+// before every case, with the module's other constants set beside it.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema, fieldErrorBodySchema } from '../../../domain/contracts'
@@ -29,7 +26,7 @@ import type { Env } from '../../../functions/types'
 import { seedAdmin, seedMember } from '../factories'
 import { expectContract, flushWaitUntil, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
@@ -60,7 +57,7 @@ const key = () => (env as unknown as Env).MAIL_LINK_SECRET as string
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {
@@ -78,7 +75,6 @@ describe('GET /api/admin/mail/newsletter', () => {
     const body = await expectContract(res, summary.response)
     expect(body.list).toEqual({ id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' })
     expect(body.from).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
-    expect(body.sendsThrough).toBe('resend')
     expect(body.summary.recent[0]).toMatchObject({ id: made!.campaignId, subject: SAMPLE.subject, status: 'sending', skippedCount: 0, completedAt: null })
     expect(body.summary.waits).toBeNull()
   })
@@ -87,7 +83,7 @@ describe('GET /api/admin/mail/newsletter', () => {
     const admin = await seedAdmin()
     await seedMember({ email: 'contract.reader@newsletter.test.lca', fullName: 'Player One' })
     const made = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, ...SAMPLE, createdBy: admin, linkCheck: await linkKeyCheck(key()) })
-    const words = 'Not sent yet: list mail goes out through Amazon SES only.'
+    const words = 'No Amazon SES key on this deployment.'
     await env.DB.prepare('UPDATE email_campaign_recipients SET error = ? WHERE campaign_id = ?').bind(words, made!.campaignId).run()
     const res = await invoke(newsletterGet, { as: admin })
     const body = await expectContract(res, summary.response)
@@ -105,7 +101,6 @@ describe('GET /api/admin/mail/newsletter', () => {
 
 describe('POST /api/admin/mail/newsletter', () => {
   it('takes a body its request contract accepts, a key beside the two passing through, and answers its 201 to its contract', async () => {
-    flags.sender = 'ses'
     const admin = await seedAdmin()
     await seedMember({ email: 'contract.reader@newsletter.test.lca', fullName: 'Player One' })
     const body = { ...SAMPLE, from: 'the page' }
@@ -118,11 +113,11 @@ describe('POST /api/admin/mail/newsletter', () => {
     await flushWaitUntil()
   })
 
-  it('answers the wait for Amazon SES with the error body, and a body that is not valid with the field errors', async () => {
+  it('answers a refusal with the error body, and a body that is not valid with the field errors', async () => {
     const admin = await seedAdmin()
-    const waits = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE })
-    expect(waits.status).toBe(409)
-    await expectContract(waits, errorBodySchema)
+    const refused = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
+    expect(refused.status).toBe(503)
+    await expectContract(refused, errorBodySchema)
     const invalid = { subject: SAMPLE.subject, bodyHtml: '' }
     expect(send.request.safeParse(invalid).success).toBe(false)
     const res = await invoke(newsletterPost, { as: admin, method: 'POST', body: invalid })

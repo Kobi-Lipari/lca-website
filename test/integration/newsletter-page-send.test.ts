@@ -19,8 +19,6 @@
 //   with a second factor.
 // - (b) switched off, by MAIL_PAGE_SEND_ON or by MAIL_PAGE_ON: 404 to
 //   everyone, before the session, the body or the database is read.
-// - (c) while the site sends through Resend: WAITS_FOR_SES's 409, nothing
-//   written.
 // - (d) no link key: today's 503.
 // - (e) the letter: another list's or a made-up id, 404; one written to, set
 //   aside or sent since it was read, SEND_CHANGED's 409 with who and when;
@@ -63,7 +61,6 @@ import {
   SEND_NO_SUBJECT,
   SEND_NO_SUBJECT_OR_WORDS,
   SEND_NO_WORDS,
-  WAITS_FOR_SES,
 } from '../../functions/utils/mail/newsletterAnswers'
 import type { Env } from '../../functions/types'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
@@ -249,17 +246,6 @@ describe('(b) switched off', () => {
 })
 
 describe('(c) and (d): the sender and the link key', () => {
-  it('answers WAITS_FOR_SES\'s 409 while the site sends through Resend, with every table as before', async () => {
-    const admin = await seedAdmin()
-    const letter = await saved(admin)
-    flags.sender = 'resend'
-    const before = await tables()
-    const res = await sendOf(admin, named(letter))
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: WAITS_FOR_SES })
-    expect(await tables()).toEqual(before)
-  })
-
   it('answers today\'s 503 with no link key, with every table as before', async () => {
     const admin = await seedAdmin()
     const letter = await saved(admin)
@@ -533,14 +519,11 @@ describe('(l) the order of the refusals', () => {
       return [res.status, await res.json<{ error?: unknown }>()] as const
     }
     flags.sendOn = false
-    flags.sender = 'resend'
     const noKey = { env: { MAIL_LINK_SECRET: '' } }
     expect(await answer(undefined, 'not json {', noKey)).toEqual([404, NOT_FOUND])
     flags.sendOn = true
     expect((await answer(undefined, 'not json {', noKey))[0]).toBe(401)
     expect((await answer(admin, 'not json {', noKey))[0]).toBe(400)
-    expect(await answer(admin, { issueId: 'issue-made-up', version: 1 }, noKey)).toEqual([409, { error: WAITS_FOR_SES }])
-    flags.sender = 'ses'
     expect(await answer(admin, { issueId: 'issue-made-up', version: 1 }, noKey)).toEqual([503, { error: LINK_KEY_MISSING }])
     expect(await answer(admin, { issueId: 'issue-made-up', version: 1 })).toEqual([404, NOT_FOUND])
     expect(await answer(admin, named(letter))).toEqual([400, { error: SEND_NO_SUBJECT }])

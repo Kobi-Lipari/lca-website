@@ -148,7 +148,7 @@ function letter(over: Record<string, unknown> = {}) {
   }
 }
 const count = (willGet: number) => ({
-  list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'Sample Sender <newsletter@example.org>', sendsThrough: 'resend',
+  list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'Sample Sender <newsletter@example.org>',
   summary: { addresses: willGet + 4, turnedOff: 2, stoppedAll: 1, doNotSend: 1, willGet, recent: [], waits: null },
 })
 

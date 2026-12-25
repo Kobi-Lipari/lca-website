@@ -40,7 +40,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness, spamCheckBehavior } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -83,7 +83,7 @@ beforeEach(async () => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   // The middle of the run's own hour, held still, so every call of a case lands in one hour.
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
@@ -403,7 +403,7 @@ describe('where a request goes', () => {
 
 describe('what the row holds', () => {
   it('holds the least, the same for a signed-in sender, grows no table but its own and the limiter\'s, and logs nothing of the person, in each state of the mail switches', async () => {
-    for (const [listsOn, sender] of [[false, 'resend'], [true, 'resend'], [true, 'ses']] as const) {
+    for (const [listsOn, sender] of [[false, 'ses'], [true, 'ses']] as const) {
       resetHarness()
       await env.DB.prepare(`UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE ended_at IS NULL`).run()
       flags.pagesOn = true
@@ -498,29 +498,46 @@ describe('the limit and the spam check', () => {
     expect(emailOutbox.filter((e) => e.to === admin.email)).toHaveLength(1)
   }, 60_000)
 
-  it('a 429, a fault of the service or no answer at the region\'s representative is no verdict on the address: no admin is written to, the row waits, and nothing goes twice (F3)', async () => {
+  it('a 429 or a 503 at the region\'s representative is no verdict on the address: no admin is written to, the row waits, and nothing goes twice (F3)', async () => {
     flags.pagesOn = true
     const busyWays = [
       ['a 429', () => { emailBehavior.succeed = false; emailBehavior.status = 429 }],
-      ['a fault of the service', () => { emailBehavior.succeed = false; emailBehavior.status = 500 }],
-      ['no answer', () => { emailBehavior.loseAnswer = 1 }],
+      ['the service unavailable', () => { emailBehavior.succeed = false; emailBehavior.status = 503 }],
     ] as const
     for (const [way, busy] of busyWays) {
       emailOutbox.length = 0
       emailBehavior.succeed = true
       emailBehavior.status = 500
       emailBehavior.failFor = null
-      emailBehavior.loseAnswer = null
       const admin = await onlyAdmin()
       const holder = await rep(LAKE_CHARLES)
       busy()
-      if (!emailBehavior.succeed) emailBehavior.failFor = [holder.email]
+      emailBehavior.failFor = [holder.email]
       const result = await post(request({ place: 'Sulphur' }))
       expect(result.status, way).toBe(200)
       expect(await result.json(), way).toEqual({ sent: true })
       expect(emailOutbox.filter((e) => e.to === admin.email), way).toHaveLength(0)
-      expect(emailOutbox.map((e) => e.to), way).toEqual(emailBehavior.succeed ? [holder.email] : [])
+      expect(emailOutbox.map((e) => e.to), way).toEqual([])
       expect(await lastRow(), way).toMatchObject({ region: LAKE_CHARLES, status: 'open' })
+      await env.DB.prepare(`UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE ended_at IS NULL`).run()
+    }
+  }, 60_000)
+
+  it('a 500 or no answer at the region\'s representative may have gone, so the walk goes on to the LCA admins and nothing goes twice to one address (F3)', async () => {
+    flags.pagesOn = true
+    for (const lost of [false, true]) {
+      resetHarness()
+      const admin = await onlyAdmin()
+      const holder = await rep(LAKE_CHARLES)
+      if (lost) {
+        emailBehavior.loseAnswer = 1
+      } else {
+        emailBehavior.succeed = false
+        emailBehavior.status = 500
+        emailBehavior.failFor = [holder.email]
+      }
+      expect((await post(request({ place: 'Sulphur' }))).status, String(lost)).toBe(200)
+      expect(emailOutbox.map((e) => e.to), String(lost)).toEqual(lost ? [holder.email, admin.email] : [admin.email])
       await env.DB.prepare(`UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE ended_at IS NULL`).run()
     }
   }, 60_000)

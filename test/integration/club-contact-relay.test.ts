@@ -29,7 +29,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, expectContract, invoke, resetHarness, spamCheckBehavior, spamCheckRequests } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -75,10 +75,10 @@ beforeAll(() => {
   harnessFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-    if (typeof init?.body === 'string' && (url.hostname === 'api.resend.com' || url.hostname === 'email.us-east-1.amazonaws.com')) {
-      const body = JSON.parse(init.body) as { to?: string | string[]; reply_to?: string[]; Destination?: { ToAddresses: string[] }; ReplyToAddresses?: string[] }
-      const to = body.Destination?.ToAddresses[0] ?? (Array.isArray(body.to) ? body.to[0] : body.to) ?? ''
-      replyTos.push({ to, replyTo: body.ReplyToAddresses ?? body.reply_to ?? [] })
+    if (typeof init?.body === 'string' && url.hostname === 'email.us-east-1.amazonaws.com') {
+      const body = JSON.parse(init.body) as { Destination: { ToAddresses: string[] }; ReplyToAddresses?: string[] }
+      const to = body.Destination.ToAddresses[0]
+      replyTos.push({ to, replyTo: body.ReplyToAddresses ?? [] })
     }
     return harnessFetch(input, init)
   }) as typeof fetch
@@ -94,7 +94,7 @@ beforeEach(() => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   // The middle of the run's own hour, held still, so every call of a case lands in one hour.
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
@@ -302,28 +302,45 @@ describe('where a message goes', () => {
     expect(emailOutbox).toEqual([])
   }, SLOW)
 
-  it('a 429, a fault of the service or no answer at the club\'s address is no verdict on it: the visitor is told it was not sent, no further keeper is written to, and nothing goes twice (F3)', async () => {
+  it('a 429 or a 503 at the club\'s address is no verdict on it: the visitor is told it was not sent, no further keeper is written to, and nothing goes twice (F3)', async () => {
     flags.pagesOn = true
     const busyWays = [
       ['a 429', () => { emailBehavior.succeed = false; emailBehavior.status = 429 }],
-      ['a fault of the service', () => { emailBehavior.succeed = false; emailBehavior.status = 500 }],
-      ['no answer', () => { emailBehavior.loseAnswer = 1 }],
+      ['the service unavailable', () => { emailBehavior.succeed = false; emailBehavior.status = 503 }],
     ] as const
     for (const [way, busy] of busyWays) {
       emailOutbox.length = 0
       emailBehavior.succeed = true
       emailBehavior.status = 500
       emailBehavior.failFor = null
-      emailBehavior.loseAnswer = null
       const club = await makeClub({ reps: 1 })
       await onlyAdmin()
       busy()
-      if (!emailBehavior.succeed) emailBehavior.failFor = [club.email!]
+      emailBehavior.failFor = [club.email!]
       const result = await send(club.slug, visitorWords())
       expect(result.status, way).toBe(503)
       expect(await expectContract(result, errorBodySchema), way).toEqual({ error: CONTACT_NOT_SENT })
-      // With no answer the service may have it: the club's own copy alone, once; refused for now, no copy at all.
-      expect(emailOutbox.map((e) => e.to), way).toEqual(emailBehavior.succeed ? [club.email] : [])
+      // Refused for now: no copy at all.
+      expect(emailOutbox.map((e) => e.to), way).toEqual([])
+    }
+  }, SLOW)
+
+  it('a 500 or no answer at the club\'s address may have gone, so it is not tried there again and the walk goes on to the representative (F3)', async () => {
+    flags.pagesOn = true
+    for (const lost of [false, true]) {
+      resetHarness()
+      const club = await makeClub({ reps: 1 })
+      await onlyAdmin()
+      if (lost) {
+        emailBehavior.loseAnswer = 1
+      } else {
+        emailBehavior.succeed = false
+        emailBehavior.status = 500
+        emailBehavior.failFor = [club.email!]
+      }
+      expect((await send(club.slug, visitorWords())).status, String(lost)).toBe(200)
+      // With no answer the service had the club's copy; after a 500 the representative's is the only one.
+      expect(emailOutbox.map((e) => e.to), String(lost)).toEqual(lost ? [club.email, club.reps[0].email] : [club.reps[0].email])
     }
   }, SLOW)
 
@@ -338,7 +355,7 @@ describe('where a message goes', () => {
     const harnessFetch = globalThis.fetch
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-      if (url.hostname === 'api.resend.com' && typeof init?.body === 'string' && init.body.includes(club.reps[0].email)) {
+      if (url.hostname === 'email.us-east-1.amazonaws.com' && typeof init?.body === 'string' && init.body.includes(club.reps[0].email)) {
         return new Response(JSON.stringify({ message: 'example: too many requests' }), { status: 429 })
       }
       return harnessFetch(input, init)
@@ -567,7 +584,7 @@ describe('never an open relay', () => {
 describe('nothing stored, nothing shown', () => {
   it('no table but rate_limits grows and no log line carries the message, the name or an address, in both states of the mail switches', async () => {
     flags.pagesOn = true
-    for (const [listsOn, sender] of [[false, 'resend'], [true, 'ses']] as const) {
+    for (const [listsOn, sender] of [[false, 'ses'], [true, 'ses']] as const) {
       flags.listsOn = listsOn
       flags.sender = sender
       for (const club of [await makeClub({ reps: 1 }), await makeClub({ email: false, reps: 1 }), await makeClub({ email: false, vacantSeat: true })]) {

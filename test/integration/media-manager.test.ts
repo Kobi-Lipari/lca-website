@@ -10,7 +10,7 @@
 // MAIL_SENDER, WORKERS_PLAN and COMPLAINT_STOPS_OTHER_SENDERS are read through
 // getters on the mocked functions/utils/mail/switches, set before every case,
 // so no value the code ships with decides one. Nothing here reaches an outside
-// service: the harness answers Resend and the sign-in service.
+// service: the harness answers Amazon SES and the sign-in service.
 //
 // It tries what a person who should not send would try, and what a media
 // manager who may send would try beyond their reach:
@@ -84,13 +84,13 @@ import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY, MEDIA_MANAGER_SECOND_FACTOR } from '../../functions/utils/auth'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign } from '../../functions/utils/mail/lists'
-import { NOTHING_SENDING, WAITS_FOR_SES } from '../../functions/utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedClub, seedMember, seedPresident, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
 import { emailOutbox, fetchCount, invoke, resetHarness, type InvokeOptions } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true, toolsOn: false }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true, toolsOn: false }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -202,7 +202,7 @@ async function sendingNewsletter(by: string) {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   flags.toolsOn = false
@@ -275,15 +275,15 @@ describe('(a) with MAIL_LISTS_ON unset', () => {
 })
 
 describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second factor', () => {
-  it('reads the newsletter, sends a test, passes the guard on the send, which waits for Amazon SES, and stops one that is sending', async () => {
+  it('reads the newsletter, sends a test, passes the guard on the send, which reaches its own refusal, and stops one that is sending', async () => {
     const seated = await holder()
     const read = await invoke(newsletterGet, { as: seated.id })
     expect(read.status).toBe(200)
     expect((await read.json<{ list: { id: string } }>()).list.id).toBe(NEWSLETTER_LIST_ID)
 
-    const send = await invoke(newsletterPost, { as: seated.id, method: 'POST', body: SAMPLE })
-    expect(send.status).toBe(409)
-    expect(await send.json()).toEqual({ error: WAITS_FOR_SES })
+    const send = await invoke(newsletterPost, { as: seated.id, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
+    expect(send.status).toBe(503)
+    expect(await send.json()).toEqual({ error: LINK_KEY_MISSING })
 
     // The test goes to the media manager's own account's address (checkpoint M's review).
     const to = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(seated.id).first<{ email: string }>())!.email
@@ -374,8 +374,8 @@ describe('(c) the second factor', () => {
     const read = await invoke(newsletterGet, { as: seated.id, aal: 'aal1' })
     expect(read.status).toBe(200)
     expect((await read.json<{ list: { id: string } }>()).list.id).toBe(NEWSLETTER_LIST_ID)
-    const send = await invoke(newsletterPost, { as: seated.id, aal: 'aal1', method: 'POST', body: SAMPLE })
-    expect(await written(send)).toEqual(answerOf(409, { error: WAITS_FOR_SES }))
+    const send = await invoke(newsletterPost, { as: seated.id, aal: 'aal1', method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
+    expect(await written(send)).toEqual(answerOf(503, { error: LINK_KEY_MISSING }))
     const to = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(seated.id).first<{ email: string }>())!.email
     const test = await invoke(testPost, { as: seated.id, aal: 'aal1', method: 'POST', body: { to, ...SAMPLE } })
     expect(await written(test)).toEqual(answerOf(200, { sent: true }))

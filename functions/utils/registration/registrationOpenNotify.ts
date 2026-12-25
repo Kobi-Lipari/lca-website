@@ -8,15 +8,13 @@
 // same table. Both flags are set here, so a subscriber told right away isn't
 // told again the next morning.
 //
-// Under the mail engine's rules (engineRulesOn() in ../mail/rules) the loop
-// reads one do-not-send gate over every subscriber first, and claims each
-// row before its send with the same mark made conditional, sending only when
-// the claim took. So a notice loop that an admin's reopening starts twice,
-// or that meets the daily run's registration-open phase on the same rows,
-// sends each notice once. With the rules off the loop is today's, marked
-// after a send that worked.
+// The loop reads one do-not-send gate over every subscriber first, and claims
+// each row before its send with the same mark made conditional, sending only
+// when the claim took. So a notice loop that an admin's reopening starts
+// twice, or that meets the daily run's registration-open phase on the same
+// rows, sends each notice once.
 //
-// Either way the loop is sendPaced in ../mail/paced: a pause between sends,
+// The loop is sendPaced in ../mail/paced: a pause between sends,
 // a refusal for sending too fast tried again three times with a growing
 // wait, and one address's failure never stopping the rest. It stops, and
 // leaves the rest, only when the service took nothing and every address
@@ -30,7 +28,6 @@ import { registrationOpenReminderEmail, sendEmailResult, type EmailEnv } from '.
 import { openLoopGate } from '../mail/gate'
 import { sendPaced, type PacedOptions, type PacedTally } from '../mail/paced'
 import { groupSendRoom } from '../mail/plan'
-import { engineRulesOn } from '../mail/rules'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 interface NotifyEnv extends SiteEnv, EmailEnv {
@@ -95,36 +92,20 @@ export async function notifyRegistrationOpen(
 
   const options = { deadline: started + room.deadlineMs, maxSends: room.maxSends, ...paced }
 
-  if (engineRulesOn()) {
-    const gate = await openLoopGate(env.DB, results.map((sub) => sub.email))
-    return sendPaced(results, {
-      claim: async (sub) => (await env.DB.prepare(
-        `UPDATE tournament_reminders
-            SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
-          WHERE id = ? AND sent_registration_open = 0`
-      ).bind(sub.id).run()).meta.changes === 1,
-      send: (sub) => sendEmailResult(env, notice(sub), gate),
-      record: async (sub, verdict) => {
-        // Only a row the service took nothing for is given back; the daily run sends it the next morning.
-        if (verdict !== 'left') return
-        await env.DB.prepare(
-          `UPDATE tournament_reminders
-              SET registration_opened_notified_at = NULL, sent_registration_open = 0
-            WHERE id = ?`
-        ).bind(sub.id).run()
-      },
-    }, options)
-  }
-
+  const gate = await openLoopGate(env.DB, results.map((sub) => sub.email))
   return sendPaced(results, {
-    send: (sub) => sendEmailResult(env, notice(sub)),
+    claim: async (sub) => (await env.DB.prepare(
+      `UPDATE tournament_reminders
+          SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
+        WHERE id = ? AND sent_registration_open = 0`
+    ).bind(sub.id).run()).meta.changes === 1,
+    send: (sub) => sendEmailResult(env, notice(sub), gate),
     record: async (sub, verdict) => {
-      // Mark only on success: a failed send is retried by the morning cron.
-      // The row itself stays, since the pre-event reminders also use it.
-      if (verdict !== 'sent') return
+      // Only a row the service took nothing for is given back; the daily run sends it the next morning.
+      if (verdict !== 'left') return
       await env.DB.prepare(
         `UPDATE tournament_reminders
-            SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
+            SET registration_opened_notified_at = NULL, sent_registration_open = 0
           WHERE id = ?`
       ).bind(sub.id).run()
     },

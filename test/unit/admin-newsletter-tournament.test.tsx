@@ -123,7 +123,7 @@ const newsletterLetter = {
   state: 'draft', lastSavedBy: 'Player Two', lastSavedAt: '2026-11-13 20:15:00',
 }
 const count = (willGet: number) => ({
-  list: { id: 'lca-tournaments', name: 'LCA tournament email' }, from: 'LCA Tournaments', sendsThrough: 'ses',
+  list: { id: 'lca-tournaments', name: 'LCA tournament email' }, from: 'LCA Tournaments',
   summary: { addresses: willGet + 2, turnedOff: 1, stoppedAll: 0, doNotSend: 1, willGet, recent: [], waits: null },
 })
 const EVENTS = [

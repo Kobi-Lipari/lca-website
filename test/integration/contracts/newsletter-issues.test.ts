@@ -45,7 +45,7 @@ import { onRequestPost as testPost } from '../../../functions/api/admin/mail/new
 import { seedAdmin, seedClub, seedMember, seedTournament } from '../factories'
 import { emailOutbox, expectContract, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ tournamentsOn: true, pageOn: true, sendOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ tournamentsOn: true, pageOn: true, sendOn: true, listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
@@ -113,7 +113,7 @@ beforeEach(async () => {
   flags.pageOn = true
   flags.sendOn = true
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['newsletter_issues', 'email_campaign_recipients', 'email_campaigns']) await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -431,11 +431,6 @@ describe('POST /api/admin/mail/newsletter/issue/send, the page\'s real Send', ()
       expect(refused.status).toBe(status)
       await expectContract(refused, errorBodySchema)
     }
-    flags.sender = 'resend'
-    const waits = await invoke(sendPost, { as: one, method: 'POST', body: { issueId: saved.id, version: saved.version + 1 } })
-    expect(waits.status).toBe(409)
-    await expectContract(waits, errorBodySchema)
-    flags.sender = 'ses'
     const made = await invoke(sendPost, { as: one, method: 'POST', body: { issueId: saved.id, version: saved.version + 1 } })
     expect(made.status).toBe(201)
     expect(await expectContract(made, send.response)).toMatchObject({ status: 'sending' })

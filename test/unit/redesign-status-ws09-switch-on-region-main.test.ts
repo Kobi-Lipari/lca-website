@@ -20,6 +20,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CASES_SINCE_OLD_MAIL } from './helpers/casesSinceOldMail'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -87,7 +88,7 @@ const ANNOUNCE = 'functions/api/admin/tournaments/[id]/announce.ts'
 const SHEETS = ['1-way-in-and-create.png', '2-waiting-and-review.png', '3-changes-and-approval.png', '4-running-the-event.png', '5-club-rep-and-member.png']
 
 /** A test file's cases as vitest counts them: each plain `it(`. */
-const casesIn = (file: string) => (read(file).match(/^\s*it\(/gm) ?? []).length
+const casesIn = (file: string) => (read(file).match(/^\s*it\(/gm) ?? []).length - (CASES_SINCE_OLD_MAIL[file] ?? 0)
 
 describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: the block', () => {
   it('sits once, right after the approval\'s mend, and before the four lists while it is the latest', () => {
@@ -212,7 +213,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
     expect(handler).toContain('const SEND_INTERVAL_MS = 400\n')
     expect(handler).toContain('reviewPartly: \'Sent for LCA review, but the email did not reach every LCA admin.\',')
     expect(handler).toContain('reviewNotSent: \'Sent for LCA review, but the email to the LCA admins was not sent.\',')
-    expect(read('functions/utils/mail/send.ts')).toContain('const ruled = engineRulesOn() || kind === \'optional\' || sender === \'ses\'')
+    expect(read('functions/utils/mail/send.ts')).toContain('  const refused = await gateAnswer(env, mail, kind, gate)\n  if (refused) return refused\n')
     expect(read('functions/utils/mail/gate.ts')).toContain('if (kind !== \'event\' && !isListAddress(address)) return \'not_sendable\'')
     // moved by the paced group sends: the announce path's loop, and its one gate read, are in functions/utils/mail/entrantSends.ts now.
     expect(read('functions/utils/mail/entrantSends.ts')).toContain('const gate = await openLoopGate(db, rows.map((r) => r.email))')

@@ -65,8 +65,6 @@ export interface KindWords {
   alreadySending: string
   /** Nobody on the kind's list. */
   nobodyOnList: string
-  /** The kind goes out through Amazon SES, which this site does not send through yet. */
-  waitsForSes: string
 }
 
 const count = (n: number) => n.toLocaleString('en-US')
@@ -97,7 +95,6 @@ export const NEWSLETTER_KIND_WORDS: KindWords = {
   jump: 'In this issue',
   alreadySending: 'The newsletter is already sending. Wait for it to finish.',
   nobodyOnList: 'Nobody is on the newsletter list right now.',
-  waitsForSes: 'The newsletter goes out through Amazon SES, which this site does not send through yet. You can write it and send yourself a test.',
 }
 
 /** A club tournament announcement's words. */
@@ -126,7 +123,6 @@ export const TOURNAMENT_KIND_WORDS: KindWords = {
   jump: 'In this email',
   alreadySending: 'A tournament announcement is already sending. Wait for it to finish.',
   nobodyOnList: 'Nobody is on the LCA tournament email list right now.',
-  waitsForSes: 'Tournament announcements go out through Amazon SES, which this site does not send through yet. You can write one and send yourself a test.',
 }
 
 /** Each kind's words. */

@@ -21,7 +21,6 @@ import { formatDate } from '../../../domain/format/date'
 import { emailDetails, escapeHtml, p, renderEmail } from '../emailLayout'
 import { sendEmail, type EmailEnv, type EmailMessage } from '../email'
 import { openLoopGate, type MailGate } from '../mail/gate'
-import { engineRulesOn } from '../mail/rules'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { emailPaused } from '../siteSettingsRead'
 import { loadAutomationHealth, queueRowsOf } from './health'
@@ -200,7 +199,7 @@ export async function runNeedsAttentionNotice(env: QueueNoticeEnv, now: Date = n
   const siteUrl = resolveSiteUrl(env)
   const forAdmins = noticeEmail(adminItems, siteUrl, now.getTime())
   const forOthers = otherItems.length > 0 ? noticeEmail(otherItems, siteUrl, now.getTime()) : null
-  const gate: MailGate | undefined = engineRulesOn() ? await openLoopGate(db, recipients.map((r) => r.email)) : undefined
+  const gate: MailGate = await openLoopGate(db, recipients.map((r) => r.email))
 
   let sent = 0
   let notSent = 0

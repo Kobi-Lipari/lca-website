@@ -44,7 +44,7 @@ import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 /** US Chess's old initials, built in two parts so this file does not spell them. */
 const OLD_NAME = new RegExp(`\\b${'US' + 'CF'}\\b`)
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -88,7 +88,7 @@ beforeEach(async () => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
   vi.useFakeTimers({ toFake: ['Date'] })
