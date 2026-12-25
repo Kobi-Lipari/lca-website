@@ -157,6 +157,39 @@ describe('the question before a newsletter is sent', () => {
       expect(region.getAttribute('tabindex')).toBe('0')
     })
 
+    it('takes "Name <address>" as a mail program copies it: the address without its brackets, the names not counted as mistakes', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.paste(field, { clipboardData: { getData: () => 'Sam Sample <Sam@example.com>; "Lee Sample" <lee@example.com>,' } })
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'lee@example.com'] })
+      expect(screen.getByRole('status').textContent).toBe('Added 2 addresses.')
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Remove sam@example.com' })).toBeTruthy()
+    })
+
+    it('says so when every address given is added already, in place of "Added 0 addresses"', () => {
+      widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.change(field, { target: { value: 'sam@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      fireEvent.change(field, { target: { value: 'SAM@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(screen.getByRole('status').textContent).toBe('Those addresses are already added.')
+    })
+
+    it('leaves out an address at the site\'s own domain and says why, since list email never goes there', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.change(field, { target: { value: 'president@louisianachess.org sam@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com'] })
+      expect(screen.getByRole('alert').textContent).toBe('Left out, because list email cannot go to an @louisianachess.org address: president@louisianachess.org')
+      fireEvent.change(field, { target: { value: 'info@louisianachess.org' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('alert').textContent).toBe('Left out, because list email cannot go to an @louisianachess.org address: info@louisianachess.org')
+    })
+
     it('keeps a refused paste in the box so it can be mended', () => {
       const { onChange } = widened()
       const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement

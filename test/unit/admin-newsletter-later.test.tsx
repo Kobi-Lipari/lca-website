@@ -392,6 +392,8 @@ describe('"Schedule it" in the Send\'s window', () => {
     on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60))) })
     await thePage()
     expect(theHead()).toBeNull()
+    // With no line in the head, the line under it still says where the letter stands.
+    expect(document.querySelector('[data-slot="letter-state"]')?.textContent).toContain('Scheduled to send')
     fireEvent.click(within(theBar()).getByRole('button', { name: '3 Review and send' }))
     const question = await screen.findByRole('alertdialog')
     expect(within(question).queryByRole('button', { name: 'Schedule it' })).toBeNull()
@@ -409,6 +411,9 @@ describe('the page once a letter holds a time', () => {
     expect(head.textContent).toContain(`Scheduled for ${sendAtWords(sendAt)!.when} by Player Two`)
     expect(head.textContent).toContain(`It can be changed until ${sendAtWords(sendAt)!.closes}.`)
     expect(document.body.textContent).toContain(`${MONTH} · Scheduled`)
+    // The head says the time, so the line under it does not say it again.
+    expect(document.querySelector('[data-slot="letter-state"]')).toBeNull()
+    expect(document.body.textContent).not.toContain('Scheduled to send')
     const step = scheduledStep()
     expect(step.textContent).toContain('Sends')
     expect(step.textContent).toContain(shortWhen(sendAt))
@@ -571,6 +576,7 @@ describe('after a hold, and a letter not sent yet (rules 15 and 19)', () => {
     on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAt, { status: 'not_sent_yet', heldReason: reason })) })
     await thePage()
     expect(theHead()!.textContent).toContain(reason)
+    expect(document.querySelector('[data-slot="letter-state"]')).toBeNull()
     const step = scheduledStep()
     expect(step.textContent).toContain('Not sent yet')
     fireEvent.click(step)

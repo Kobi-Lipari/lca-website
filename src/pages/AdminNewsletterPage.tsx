@@ -110,9 +110,10 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
 import { addedLine } from '@/areas/admin/newsletter/countLine'
 import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
-import { FootBar, SheetSendRow, type BarSaid, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
+import { FootBar, SheetSendRow, SheetTestNotice, type BarSaid, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
 import { useFocusCarry } from '@/areas/admin/newsletter/focusCarry'
 import { ChangeTime, LaterLine } from '@/areas/admin/newsletter/SendLater'
+import type { ApiNewsletterLater } from '@/areas/admin/api'
 import {
   CLOSED_SEND_NOW,
   STOPPED_SAID,
@@ -381,6 +382,15 @@ const SCHEDULE_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
   unchecked: SCHEDULE_FAILED,
 }
 
+/**
+ * Whether the head's own line (LaterLine) says the letter's time or why it was held: a letter given a time, one whose
+ * time has passed, or one that was held. The line under the head is then left out, since it would say the same again.
+ */
+function headSaysWhen(later: ApiNewsletterLater | null | undefined): boolean {
+  if (!later) return false
+  return (later.status !== 'draft' && later.schedule !== null) || Boolean(later.heldReason)
+}
+
 /** A time that did not happen, in words, for the bar; null when it happened. */
 function scheduleFailedWords(outcome: Exclude<ScheduleOutcome, { kind: 'scheduled' } | { kind: 'gone' }>): string {
   switch (outcome.kind) {
@@ -431,21 +441,6 @@ function testSaid(outcome: TestOutcome): BarSaid | null {
     default:
       return null
   }
-}
-
-/**
- * What the email's sheet says of a test while it hides the page, whose bar line is then out of a screen reader's reach:
- * only what the bar has come to say since the sheet opened, once, in a polite line of the sheet's own. A test on its
- * way is heard and not drawn, as on the bar.
- */
-function SheetTestNotice({ said }: { said: BarSaid | null }) {
-  const [asOpened] = useState(said)
-  const now = said !== asOpened ? said : null
-  return (
-    <p role="status" aria-atomic="true" className={cn('text-[15px] leading-snug text-ink', now && now.tone !== 'busy' && 'mt-2')} data-slot="sheet-test-said">
-      {now && <span className={now.tone === 'busy' ? 'sr-only' : undefined}>{now.words}</span>}
-    </p>
-  )
 }
 
 /** Every control the keyboard stops on inside a part of the page, in the page's order. */
@@ -1493,8 +1488,10 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         scheduled={timed !== null}
         later={later ? <LaterLine later={later} nowMs={now} onScheduleAgain={() => void sendPress(carry.find('send'), 'schedule')} /> : undefined}
       />
-      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. */}
-      {!bigger && !tournament && (
+      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. Left out
+          while the head's own line already says the letter's time or why it was held, so the time is not said twice
+          and the letter stays in reach on a phone. */}
+      {!bigger && !tournament && !headSaysWhen(later) && (
         <div className="mx-auto w-full max-w-[1198px] px-4 pt-2.5 sm:px-6">
           <LetterStateLine read={{ state: issue.state, later: issue.later ?? null }} />
         </div>
