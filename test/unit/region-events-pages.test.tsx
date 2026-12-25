@@ -172,6 +172,14 @@ async function openStepsToBasics() {
 }
 const fees = () => screen.getAllByRole('spinbutton') as HTMLInputElement[]
 
+// A day is written without its year only in that year in Louisiana, so the clock is held in December 2026: the events of
+// 2027 carry theirs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
+
 describe('the Events tab of a club in My region, with regionEvents on', () => {
   it('Add a club event is drawn for a person the create admits for the club, and not for one it does not', async () => {
     answers[`GET ${CLUB_URL}`] = () => json(clubAnswer(REP_RIGHTS))

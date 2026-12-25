@@ -134,12 +134,16 @@ describe('pictures that have expired', () => {
     expect(pictureExpired('https://scontent.xx.fbcdn.net/v/t39/c.jpg', nowMs)).toBe(false)
   })
   it('takes an expired picture out of a post before the page can ask for it, and marks that it was there', () => {
+    // A post is read against the clock, so the clock is held where the other cases stand: before the second picture's last day.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(nowMs)
     const gone = fromFacebook({ id: '1', message: 'Photos from club night', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/1', imageUrl: past })
     expect(gone.images).toEqual([])
     expect(gone.pictureGone).toBe(true)
     const kept = fromFacebook({ id: '2', message: 'Photos', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/2', imageUrl: future })
     expect(kept.images).toEqual([future])
     expect(kept.pictureGone).toBeUndefined()
+    vi.useRealTimers()
   })
   it('is taken out of a saved copy of the feed on the server as well', () => {
     const saved = { id: '1', message: 'Photos', createdAt: '2026-11-20T18:00:00+0000', permalinkUrl: 'https://example.org/fb/1', imageUrl: past, images: [past, future, future + '2'] }

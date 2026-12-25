@@ -20,6 +20,8 @@ import { EMPTY_MEETING } from '@domain/meeting/details'
 import { MeetingEmailPanel } from '@/areas/admin/components/MeetingEmailPanel'
 
 const YEAR = new Date().getUTCFullYear() + 1
+// The weekday of September 4 next year, which is a Saturday only in some years.
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(Date.UTC(YEAR, 8, 4)).getUTCDay()]
 const SAVED = { ...EMPTY_MEETING, startsAt: `${YEAR}-09-05 16:30`, joinUrl: 'https://example.zoom.us/my/lcasample', title: 'Sample spring meeting' }
 
 beforeEach(() => {
@@ -62,7 +64,7 @@ describe('the Email everyone panel', () => {
     expect((screen.getByLabelText('Send it at (Central time)') as HTMLInputElement).value).toBe(`${YEAR}-09-04T16:30`)
     fireEvent.click(screen.getByRole('button', { name: 'Schedule it' }))
     expect(api.scheduleNewsletterIssue).not.toHaveBeenCalled()
-    expect(screen.getByText(/Send to 42 people on Saturday, September 4, \d{4} at 4:30 PM Central\?/)).toBeTruthy()
+    expect(screen.getByText(`Send to 42 people on ${WEEKDAY}, September 4, ${YEAR} at 4:30 PM Central?`)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Yes, schedule it' }))
     await waitFor(() => expect(api.scheduleNewsletterIssue).toHaveBeenCalledWith({ issueId: 'issue-1', version: 2, day: `${YEAR}-09-04`, time: '16:30' }))
     expect(await screen.findByText(/Scheduled for/)).toBeTruthy()
