@@ -5,7 +5,7 @@
 // month and day, with the year only when it is not the current year in
 // Louisiana. The moment of "now" is given, so the rule is tried on any year.
 import { describe, expect, it } from 'vitest'
-import { formatEventDate, formatEventDates } from '../../domain/format/date'
+import { formatEventDate, formatEventDates, zonedParts } from '../../domain/format/date'
 
 const NOW_2026 = '2026-12-15T12:00:00Z'
 
@@ -37,7 +37,8 @@ describe('formatEventDate', () => {
   })
 
   it('uses today when no moment is given', () => {
-    const year = new Date().getUTCFullYear()
+    // This year in Louisiana, which on the evening of December 31 is a year behind UTC's.
+    const year = zonedParts(Date.now())!.year
     expect(formatEventDate(`${year}-07-04`)).not.toMatch(/\d{4}/)
     expect(formatEventDate(`${year + 3}-07-04`)).toMatch(String(year + 3))
   })

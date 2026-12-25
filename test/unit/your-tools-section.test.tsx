@@ -153,6 +153,14 @@ const section = () => screen.getByRole('region', { name: 'Your tools' })
 const rowNames = () => [...section().querySelectorAll('[data-tool]')].map((li) => li.getAttribute('data-tool'))
 const askedForRequests = () => calls.filter((c) => c === '/api/admin/mail/announce-requests').length
 
+// A day is written without its year only in that year in Louisiana, so the clock is held in December 2026, the month
+// of the fixture's event.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-07T18:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
+
 describe('Your tools, with mailOnePage on', () => {
   it('draws one row per tool, each name a link with its line, for an LCA admin', async () => {
     localStorage.setItem(TOOLS_HELP_KEY, 'seen')

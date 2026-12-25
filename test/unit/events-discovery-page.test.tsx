@@ -64,6 +64,14 @@ const where = () => screen.getByTestId('where').textContent
 beforeEach(() => { calls.queries.length = 0; calls.fail = 0; calls.empty = false; calls.results = false })
 afterEach(cleanup)
 
+// A day is written without its year only in that year in Louisiana, so the clock is held on the day the feed answers
+// as today, October 8, 2026.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-08T17:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
+
 describe('the new Tournaments page', () => {
   it('opens in List view grouped by month, with the page band and the filter line in order', async () => {
     open()
