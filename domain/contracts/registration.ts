@@ -154,6 +154,8 @@ export const walkInRequestSchema = z.looseObject({
   section: z.string({ error: 'Choose a section.' }).min(1, 'Choose a section.'),
   /** Paid at the door (the default) or still owed. */
   markPaid: z.boolean({ error: 'Say whether the entry fee was paid.' }).optional(),
+  /** Check the player in as the entry is made. Left out, the entry is not checked in, as before. */
+  checkIn: z.boolean({ error: 'Say whether to check the player in.' }).optional(),
 })
 
 /** The walk-in's entry, every column, and the guest record made for the player. */

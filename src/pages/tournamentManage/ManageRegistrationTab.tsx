@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { FEATURES } from '@/lib/features'
 import { ViewOnlyFieldset } from '@/lib/viewOnly'
 import { FeeNotice } from '@/areas/admin/components/FeeNotice'
 import { WAITING_FOR_APPROVAL } from '@domain/events/approval'
@@ -31,7 +32,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
     showMembershipSwitch, requiresMembership, setRequiresMembership, saving,
     handleSaveRegistrationSettings, roster, rosterSaving, handleRosterUpdate, isRated, sections,
     waitlist, offering, handleOfferSpot, handleAddWalkIn, walkIn, setWalkIn, handleWalkInLookup,
-    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole,
+    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole, walkInCheckIn, setWalkInCheckIn,
   } = m
   // Only an LCA admin may mark an entry refunded, or change one that is (functions/api/registrations/[id].ts).
   const canRefund = authRole === 'lca_admin'
@@ -434,6 +435,24 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               </button>
             </div>
           </div>
+          {FEATURES.walkInCheckIn && (
+            <label className="flex min-h-11 items-start gap-3 text-sm text-ink sm:col-span-2 lg:col-span-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0"
+                checked={walkInCheckIn}
+                onChange={(e) => setWalkInCheckIn(e.target.checked)}
+              />
+              <span>
+                Check in now
+                <span className="block text-xs text-muted-foreground">
+                  {walkInCheckIn
+                    ? 'The player is here: they are marked present as they are added.'
+                    : 'The player is added but not checked in. Check them in from the list when they arrive.'}
+                </span>
+              </span>
+            </label>
+          )}
           <div className="sm:col-span-2 lg:col-span-3">
             <Button type="submit" className={goldButtonClass} disabled={walkInSaving}>
               {walkInSaving ? 'Adding…' : 'Add walk-in'}

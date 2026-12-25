@@ -155,6 +155,8 @@ export async function adminAddWalkIn(
     uscfRating?: number | null
     section: string
     markPaid?: boolean
+    /** Check the player in as the entry is made (the walkInCheckIn switch); left out, the entry is not checked in. */
+    checkIn?: boolean
   },
 ): Promise<{ registration: ApiRegistration; guestId: string }> {
   const response = await fetch(`/api/admin/tournaments/${tournamentId}/walk-ins`, {

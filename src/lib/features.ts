@@ -459,6 +459,14 @@ const DECLARED = {
   mailRequestsTab: true,
   /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
   consoleOutbox: false,
+  /**
+   * A walk-in is checked in as soon as they are added: the "Add walk-in player" form on an event's Registration tab
+   * gets a "Check in now" box, ticked to start with, and the walk-in is marked present in the same step unless the
+   * director clears it. Off, the form has no box and a walk-in is added not checked in, as before. Site only: the
+   * server checks a walk-in in only when the form asks (checkIn in the request) and stores nothing new.
+   */
+  walkInCheckIn: false,
+
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
