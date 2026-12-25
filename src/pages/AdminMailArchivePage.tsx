@@ -24,7 +24,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { cn } from '@/lib/utils'
 import { formatDate, formatTime } from '@/lib/format'
-import { FORWARD_WORDS, REMOVE_REASON_MAX, REMOVE_REASON_MIN } from '@domain/mail/archive'
+import { FORWARD_HELP, FORWARD_WORDS, REMOVE_REASON_MAX, REMOVE_REASON_MIN } from '@domain/mail/archive'
 import {
   NO_FILTERS, downloadArchivedAttachment, downloadArchivedMessage, getArchivedMessage, getMailArchive, needsSecondStep, removeArchivedMessage, routeProblemWords,
   type MailArchiveFilters, type MailArchiveItem, type MailArchiveListResponse, type MailArchiveMessageResponse,
@@ -433,6 +433,7 @@ function MessageView({ id, back }: { id: string; back: string }) {
         <Header label="Received">{when(message.receivedAt)}</Header>
         <Header label="Passed on">{FORWARD_WORDS[message.forward]}</Header>
       </dl>
+      {FORWARD_HELP[message.forward] && <p role="note" className="rounded-md border border-border p-3 text-sm text-ink">{FORWARD_HELP[message.forward]}</p>}
 
       <details className="group rounded-md border border-border">
         <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">

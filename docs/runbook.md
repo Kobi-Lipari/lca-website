@@ -171,43 +171,57 @@ it is safe to have it deployed long before step 4.
      `CLOUDFLARE_ACCOUNT_ID`); see `.github/workflows/deploy-mail-archive.yml`.
 2. **Check the destination addresses.** In the Cloudflare dashboard, open **Email**, then **Email Routing**, then **Destination
    addresses**. The shared inbox and every person an address goes to must show **Verified**; Cloudflare cannot pass a message on to
-   anyone who is not. The shared inbox is the address in `SHARED_INBOX` in `workers/mail-archive/wrangler.toml`
+   anyone who is not. To add a person, choose **Add destination address** and type their own email address. Cloudflare sends them
+   an email, and they show **Verified** only after they open it and choose the link in it, so ask them to look for it (the junk
+   folder too). The shared inbox is the address in `SHARED_INBOX` in `workers/mail-archive/wrangler.toml`
    (`louisianachess@gmail.com` as the file is written); if it is a different address, change that line in a pull request first.
 3. **Write down where each address goes today.** Under **Routing rules**, list every custom address and the person it forwards
    to, and the catch-all's destination. Take a screenshot as well. This is also the way back.
-4. **Tell the archive who each address goes to.** Turn the page on (last section below) and open Admin, **Mail archive**, and the
-   **Forwarding addresses** section at the bottom. For each custom address that forwards to a person, choose **Add an address**,
-   type the part before the `@` (for example `president`), type the person's email address on a line of its own (up to 5 people),
-   and choose **Save address**. **Change** and **Remove** edit or delete a row. An address with no row goes to the shared inbox
-   alone, and the shared inbox always gets a copy, so it is never listed. Only an LCA admin or the President can change this list;
-   the Treasurer can read it. If the page is not on yet, ask an LCA admin to turn it on after a first test (step 5), or a
-   developer can add the rows to the `mail_archive_routes` table with the database console in the Cloudflare dashboard
-   (**Workers and Pages**, **D1**, `lca-db`, **Console**): `INSERT INTO mail_archive_routes (address, destinations) VALUES ('president@louisianachess.org', '["person@example.org"]')`.
+4. **Tell the archive who each address goes to.** Open Admin, **Mail archive**, and choose the **Forwarding addresses** tab. For
+   each address that goes to a person, under **Add an address** type the part before the `@` (for example `president`), type the
+   person's own email address on a line of its own (up to 5 people, one to a line), and choose **Save address**. To change who an
+   address goes to later, choose **Change** on its row; **Remove** deletes the row. An address with no row goes to the shared
+   inbox alone, and the shared inbox always gets a copy, so it is never listed. Only an LCA admin or the President can change this
+   list; the Treasurer can read it. A change takes effect for the next message. If the page cannot be used, a developer can add a
+   row to the `mail_archive_routes` table with the database console in the Cloudflare dashboard (**Workers and Pages**, **D1**,
+   `lca-db`, **Console**): `INSERT INTO mail_archive_routes (address, destinations) VALUES ('president@louisianachess.org', '["person@example.org"]')`.
 5. **Try it on one new address first.** In **Email Routing**, **Routing rules**, choose **Create address**. Use `archive-test` as
    the name, choose the action **Send to a Worker**, choose `lca-mail-archive`, and save. Send a message to
    `archive-test@louisianachess.org` from any outside account. Within a minute it should arrive in the shared inbox, and the
-   bucket (dashboard, **R2**, `lca-mail-archive`) should hold a file under `mail/`. Once the page is on, the message is listed
-   there with "Passed on to everyone".
+   bucket (dashboard, **R2**, `lca-mail-archive`) should hold a file under `mail/`. In Admin, **Mail archive**, the message is at
+   the top of the list, and opened it says "Passed on to everyone".
 6. **Point the real rules at the Worker.** For the catch-all, and for each custom address rule that forwards to a person, edit the
    rule: change the action to **Send to a Worker**, choose `lca-mail-archive`, and save. A rule for a specific address wins over
    the catch-all, so a custom address you leave alone is not archived. Do one rule, send a test message to it, check it, then do
-   the rest.
+   the rest. The catch-all matters most: the site prints `info@louisianachess.org` on its Contact page and uses it as the reply
+   address of every email it sends, and no rule names it, so it works only through the catch-all. With the catch-all on the
+   Worker, mail to `info@` and to any address with no row goes to the shared inbox.
 7. **To stop the archive at any time, change the rule back.** Edit the same rule, set the action to **Send to an email**, choose
    the address you wrote down in step 3, and save. It takes effect in seconds, mail goes straight to that address as before, and
    nothing is lost: what the archive already kept stays kept.
+
+**Checking an address.** After any change to a rule or to a forwarding address, send a message to the address from an account
+outside the association, then open Admin, **Mail archive**. Within a minute the message is at the top of the list. Open it and read
+the **Passed on** line:
+
+- **Passed on to everyone**: it reached each person and the shared inbox. Ask the person to confirm.
+- **Passed on to some, not all**: someone did not get it. One of the people on the address's row is not **Verified** in Cloudflare
+  (step 2), or their address is misspelled on the row.
+- **Could not be passed on; sent back to the sender**: no inbox took it. The shared inbox itself is not **Verified**.
+- The message is not in the list at all: the Email Routing rule for that address, or the catch-all, does not say **Send to a
+  Worker** (step 6).
 
 If the Worker cannot pass a message to any address, it hands the message back and Cloudflare sends the sender a bounce notice. If
 only the archive's storage fails, the message is still passed on and the problem is in the Worker's logs (dashboard, **Workers and
 Pages**, `lca-mail-archive`, **Logs**; the logs name no address and no subject). A message sent to many people arrives once per
 address, so it is archived once per address.
 
-**Showing the page.** Do this before step 4, or after the first test in step 5. In one pull request: remove the `#` marks from the
-`MAIL_ARCHIVE` lines in `wrangler.toml` (the bucket exists by now), change `mailArchive` in `src/lib/features.ts` and
-`MAIL_ARCHIVE_ON` in `functions/utils/mail/switches.ts` to `true`, take `mailArchive` out of the list of switches that start off in
-`test/unit/features.test.ts`, and set the two pins in `test/unit/wrangler-config.test.ts` and `test/unit/mail-switches.test.ts` back to
-the new values. Merge when the checks are green. The page is at `/admin/mail-archive`, in Admin and in Your tools, for LCA admins
-and the holders of the President and Treasurer seats, each with two-factor sign-in. Every list, message and download someone opens,
-and every change to a forwarding address, is written to the Admin activity log. A message cannot be changed from the page.
+**The page.** The page is on. It is at `/admin/mail-archive`, in Admin and in Your tools, for LCA admins and the holders of the
+President and Treasurer seats, each with two-factor sign-in. Every list, message and download someone opens, and every change to a
+forwarding address, is written to the Admin activity log. A message cannot be changed from the page. To hide the page, in one pull
+request change `mailArchive` in `src/lib/features.ts` and `MAIL_ARCHIVE_ON` in `functions/utils/mail/switches.ts` to `false` and set
+the pins in `test/unit/features.test.ts` and `test/unit/mail-switches.test.ts` to match. The Worker follows no switch: it keeps and
+passes on mail whether or not the page shows.
 
 **Keeping and removing mail.** Messages are kept forever. To remove one for a legal or privacy reason, an LCA admin (not the President
 or the Treasurer) opens the message in Admin, **Mail archive**, chooses **Remove with a reason**, writes the reason (at least 10
