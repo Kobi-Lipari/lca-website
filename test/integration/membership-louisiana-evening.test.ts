@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPatch as membershipPatch } from '../../functions/api/admin/members/[id]/membership'
 import { onRequestPost as statusEmailPost } from '../../functions/api/membership/status-email'
 import { MEMBERSHIP_EXPIRY_JOB, runJobByHand } from '../../functions/utils/admin/jobRuns'
+import { activateMembershipPayment, renewalExpiry } from '../../functions/utils/membership/membershipActivation'
 import { seedAdmin, seedMember } from './factories'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 
@@ -68,5 +69,23 @@ describe('a membership on the evening of its last day in Louisiana', () => {
     await flushWaitUntil()
     expect(emailOutbox).toHaveLength(1)
     expect(emailOutbox[0].text ?? '').toContain('active, through Sat, Dec 12, 2026.')
+  })
+})
+
+describe('a membership paid for in the evening', () => {
+  async function pay(memberId: string) {
+    const paymentId = `pay-evening-${memberId}`
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status) VALUES (?, ?, 30, 'membership', 'adult', 'pending')")
+      .bind(paymentId, memberId).run()
+    await activateMembershipPayment(env.DB, { paymentId, memberId })
+    return (await env.DB.prepare('SELECT membership_expiry FROM members WHERE id = ?').bind(memberId).first<{ membership_expiry: string }>())!.membership_expiry
+  }
+
+  // SQLite reads the machine's clock, not the test's, so the day the row is written from is checked against the same
+  // instant renewalExpiry is given.
+  it('runs a year from that day in Louisiana, not from the next day in UTC', async () => {
+    expect(renewalExpiry(null, new Date(SATURDAY_EVENING))).toBe('2027-12-12')
+    expect(await pay(await seedMember({ membershipStatus: 'none' }))).toBe('2027-12-12')
+    expect(await pay(await memberUntil('2026-11-30'))).toBe('2027-12-12')
   })
 })
