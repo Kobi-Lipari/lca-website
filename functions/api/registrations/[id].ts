@@ -560,16 +560,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     const entryUpdate = db.update(registrations).set(changes).where(stillAsRead)
     let results: unknown[]
     try {
-      results = (await db.batch([
-        ...repriceGuard,
-        ...paymentQueries,
-        // The pages closed above take no payment now, so no unpaid row is left pointing at one.
-        ...(closedCheckouts.length > 0
-          ? [db.update(payments).set({ stripeSessionId: null }).where(and(eq(payments.status, 'pending'), inArray(payments.stripeSessionId, closedCheckouts)))]
-          : []),
-        // Last, so the batch's last answer says whether the entry was written.
-        entryUpdate,
-      ] as unknown as [typeof entryUpdate])) as unknown[]
+      // The pages closed above take no payment now, so no unpaid row is left pointing at one.
+      const pagesCleared = closedCheckouts.length > 0
+        ? [db.update(payments).set({ stripeSessionId: null }).where(and(eq(payments.status, 'pending'), inArray(payments.stripeSessionId, closedCheckouts)))]
+        : []
+      results = (await db.batch([...repriceGuard, ...paymentQueries, ...pagesCleared, entryUpdate] as unknown as [typeof entryUpdate])) as unknown[]
     } catch (err) {
       if (isRepriceGuard(err)) return errorResponse(PAYMENT_MOVED, 409)
       throw err
