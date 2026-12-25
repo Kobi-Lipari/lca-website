@@ -13,7 +13,7 @@ const ELSEWHERE = [
   { to: '/admin/board-seats', label: 'Board seats: officer photos' },
   { to: '/admin/clubs', label: 'Clubs: logo and up to six photos' },
   { to: '/admin/news', label: 'News posts: post picture' },
-  { to: '/admin/site-settings', label: 'Site settings: sponsor logos' },
+  { to: '/admin/sponsors', label: 'Sponsors: sponsor logos' },
   { to: '/admin/champions', label: 'State champions: photo address' },
 ] as const
 

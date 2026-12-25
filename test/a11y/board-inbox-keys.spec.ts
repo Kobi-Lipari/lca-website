@@ -9,7 +9,8 @@
 //   switches say which is on (aria-pressed) and work with the space bar;
 // - the second view, Log an email, which the first spec does not open: axe finds nothing in main, every control is
 //   named and at least 44 pixels each way, its date field is labelled;
-// - no sideways scroll, no script error, no request to another host.
+// - no sideways scroll, no script error, no request to another host;
+// - a ticket with a long subject and a long address does not push the page sideways on a phone, in the list or open.
 // The board's tickets are answered in the browser, so nothing is written.
 import type { Page } from '@playwright/test'
 import { signInAs, waitForMemberAnswers } from './signedIn'
@@ -106,3 +107,24 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     })
   }
 }
+
+test('a long subject and a long address do not push the Board inbox sideways at 390 pixels, in the list or open', async ({ page, baseURL }) => {
+  const long = { ...TICKETS[0], id: 'support-long', number: 1043, subject: 'Sample question for the treasurer about a refund for the autumn open that the sample player could not attend because of a storm', name: 'Player With A Rather Long Name', email: 'player.with.a.rather.long.address.indeed@a-long-sample-domain.example.org' }
+  await page.route((url) => url.pathname.startsWith('/api/board/tickets'), (route) => {
+    const id = route.request().url().split('/api/board/tickets/')[1]?.split('?')[0]
+    if (!id) return route.fulfill({ status: 200, json: { tickets: [long], seatIds: [SEAT.id], isAdmin: true } })
+    return route.fulfill({ status: 200, json: { ticket: long, messages: [message(long.id)] } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const visit = await signInAs(page, navPersona('admin'), baseURL!)
+  await page.goto('/board/inbox')
+  await waitForMemberAnswers(visit)
+  const ticket = page.getByRole('button', { name: /Sample question for the treasurer/ })
+  await expect(ticket).toBeVisible({ timeout: 15_000 })
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(await sideways(), 'the list scrolls sideways').toBeLessThanOrEqual(0)
+  expect((await ticket.boundingBox())!.width).toBeLessThanOrEqual(390)
+  await ticket.click()
+  await expect(page.getByRole('heading', { level: 2, name: /Sample question for the treasurer/ })).toBeVisible()
+  expect(await sideways(), 'the open ticket scrolls sideways').toBeLessThanOrEqual(0)
+})

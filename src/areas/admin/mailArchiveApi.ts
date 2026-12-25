@@ -33,10 +33,7 @@ export function archiveQuery(filters: MailArchiveFilters): string {
   return text ? `?${text}` : ''
 }
 
-/** True when the server said the second sign-in step is missing (mfaRequired in its 403). */
-export function needsSecondStep(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 403 && typeof error.body === 'object' && error.body !== null && (error.body as { mfaRequired?: unknown }).mfaRequired === true
-}
+export { needsSecondStep } from '@/areas/admin/secondStep'
 
 export async function getMailArchive(filters: MailArchiveFilters): Promise<MailArchiveListResponse> {
   const response = await fetch(`/api/admin/mail-archive${archiveQuery(filters)}`, { headers: await authHeaders() })

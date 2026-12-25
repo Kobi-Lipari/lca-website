@@ -56,17 +56,17 @@ export function MemberSeatsCell({
           return (
             <span
               key={h.assignment_id}
-              className="inline-flex items-center gap-1 rounded-full border border-lca-gold/40 bg-lca-gold/10 px-2 py-0.5 text-[10px] font-medium text-gold-ink-badge"
+              className="inline-flex items-center rounded-full border border-lca-gold/40 bg-lca-gold/10 pl-3 text-xs font-medium text-gold-ink-badge"
             >
               {seat?.role ?? 'Seat'}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => onRemove(h.seat_id, member.id)}
-                className="hover:text-destructive disabled:opacity-40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:text-destructive disabled:opacity-40"
                 aria-label={`Remove ${name} from ${seat?.role ?? 'seat'}`}
               >
-                <X className="size-2.5" />
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </span>
           )
@@ -79,11 +79,11 @@ export function MemberSeatsCell({
           // With a seat held, the button shows the plus alone, so its name says what it does and for whom.
           aria-label={`Add a seat for ${name}`}
           className={cn(
-            'inline-flex items-center gap-0.5 rounded-full border border-dashed px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-lca-gold hover:text-gold-ink-badge',
+            'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-dashed px-3 text-xs text-muted-foreground transition-colors hover:border-lca-gold hover:text-gold-ink-badge',
             held.length === 0 && 'border-solid',
           )}
         >
-          <Plus className="size-2.5" /> {held.length === 0 ? 'Seat' : ''}
+          <Plus className="size-3.5" aria-hidden="true" /> {held.length === 0 ? 'Seat' : ''}
         </button>
       </div>
 
@@ -101,7 +101,7 @@ export function MemberSeatsCell({
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
-                    className="flex-1 rounded-md bg-brand-navy px-2 py-1 text-[11px] font-medium text-white"
+                    className="min-h-11 flex-1 rounded-md bg-brand-navy px-2 py-1 text-xs font-medium text-white"
                     onClick={() => {
                       onAdd(confirming.id, member.id)
                       setConfirming(null)
@@ -112,7 +112,7 @@ export function MemberSeatsCell({
                   </button>
                   <button
                     type="button"
-                    className="flex-1 rounded-md border px-2 py-1 text-[11px]"
+                    className="min-h-11 flex-1 rounded-md border px-2 py-1 text-xs"
                     onClick={() => setConfirming(null)}
                   >
                     Cancel
@@ -131,7 +131,7 @@ export function MemberSeatsCell({
                     key={seat.id}
                     type="button"
                     onClick={() => pick(seat)}
-                    className="block w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted"
+                    className="block min-h-11 w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted"
                   >
                     <span className="font-medium text-ink">{seat.role}</span>
                     {seat.is_shared === 1 ? (
