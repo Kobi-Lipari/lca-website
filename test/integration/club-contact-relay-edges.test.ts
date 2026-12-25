@@ -542,6 +542,9 @@ describe('the words of the copies and the refusals', () => {
   const LONG_DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)
   const OLD_ABBREVIATION = new RegExp(String.fromCharCode(85, 83, 67, 70))
   const HALF = /\b\d*\.5\b/
+  // A Reply through LCA link ends in a sealed token: random letters, not words, and they can hold ".5" or any other
+  // run of characters by chance. The words are read with the token taken out.
+  const REPLY_TOKEN = /(\/clubs\/reply\/)[A-Za-z0-9._~-]+/g
 
   it('none of the three copies, nor any refusal, holds a long dash, the old abbreviation for US Chess, or a decimal half', async () => {
     const admin = await onlyAdmin()
@@ -555,7 +558,9 @@ describe('the words of the copies and the refusals', () => {
       expect(result.status).toBe(200)
       expect(emailOutbox).toHaveLength(1)
       const [mail] = emailOutbox
-      for (const text of [mail.subject, mail.text, mail.html]) {
+      // The representative's and the admin's copies carry the link, so there is a token to take out of them.
+      if (club !== withClub) expect(mail.text.match(REPLY_TOKEN)).not.toBeNull()
+      for (const text of [mail.subject, mail.text, mail.html].map((t) => t.replace(REPLY_TOKEN, '$1'))) {
         expect(text).not.toMatch(LONG_DASHES)
         expect(text).not.toMatch(OLD_ABBREVIATION)
         expect(text).not.toMatch(HALF)

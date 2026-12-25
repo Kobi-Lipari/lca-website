@@ -266,8 +266,8 @@ async function roundAlertExpiry(env: Env): Promise<void> {
 }
 
 /** Once a day (the first run of 3 AM Central), deletes the outbox rows older than 60 days. Runs whatever the switch says: old rows are old. */
-async function notificationCleanup(env: Env): Promise<void> {
-  if (!notificationCleanupDue()) return
+async function notificationCleanup(env: Env, at: Date): Promise<void> {
+  if (!notificationCleanupDue(at.getTime())) return
   const report = await recordRun(env.DB, NOTIFICATION_CLEANUP_JOB, () => purgeOldNotifications(env.DB))
   console.log(`notification cleanup: ${report.detail ?? report.outcome}`)
 }
@@ -618,6 +618,9 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
+      // The run's own time of day, the one the schedule gave it: the notification cleanup and the Needs attention email
+      // are chosen by it, so a run that starts late still does its hour's work.
+      const at = new Date(controller.scheduledTime ?? Date.now())
       // First, so that mail a person is waiting for is not held behind a newsletter's sending.
       await phase('kept mail', () => keptMail(env))
       let letterDueNow = false
@@ -640,11 +643,10 @@ export default {
       })
       await phase('round alert expiry', () => roundAlertExpiry(env))
       await phase('round alerts', () => roundAlerts(env))
-      await phase('notification cleanup', () => notificationCleanup(env))
+      await phase('notification cleanup', () => notificationCleanup(env, at))
       // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
       if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
-      // Last, and by the run's own time: a run outside the hour after 12:10 UTC ends here, before any query.
-      const at = new Date(controller.scheduledTime ?? Date.now())
+      // Last: a run outside the hour after 12:10 UTC ends here, before any query.
       if (!letterDueNow && noticeDue(at)) {
         await phase('needs attention email', async () => {
           const done = await runNeedsAttentionNotice(env, at)

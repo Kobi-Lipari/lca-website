@@ -81,6 +81,7 @@ import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedMailContact, seedPresident, seedTournament } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
+import { FIVE_MINUTES } from './helpers/quietRun'
 
 const flags = vi.hoisted(() => ({ tournamentsOn: false, pageOn: true, sendOn: true, listsOn: true, laterOn: true, sender: 'ses', plan: 'paid', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -131,7 +132,6 @@ function setSender(on: boolean) {
 type Row = Record<string, unknown>
 type Handler = Parameters<typeof invoke>[0]
 
-const FIVE_MINUTES = { cron: '*/5 * * * *' } as ScheduledController
 const MONTH = 'January 2027'
 const SUBJECT = 'Sample Winter Open'
 const LETTER = '<h2>Sample heading one</h2><p>Example words for a sample letter.</p>'
