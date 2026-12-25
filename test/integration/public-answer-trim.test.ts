@@ -286,7 +286,7 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
     expect(before.prizes).toEqual([expect.objectContaining({ member_id: leo, cash: 50 })])
   })
 
-  it('set: before the event\'s first result the standings, every entrant at no score, keep full names for everyone, as they do from it, while the roster alone is shortened', async () => {
+  it('set: before the event\'s first game there are no standings for anyone who does not manage it, so no child\'s full name leaves through them; from the first game they keep full names for everyone, while the roster alone is shortened', async () => {
     const clubId = await seedClub()
     const tournamentId = await seedTournament({ clubId, status: 'upcoming', rounds: 3, sections: [{ name: 'Open', entryFee: 20 }] })
     const parent = await seedMember({ fullName: 'Pat Parent' })
@@ -307,12 +307,14 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
     for (const as of [...strangers, ...managers]) expect(await names(as), label(as)).toEqual(full)
 
     // Set, no game paired: the roster shortens the child for anyone who does
-    // not manage the event, and the standings are as they were for everyone.
+    // not manage the event, who is answered no standings; managers read them as before.
     await shortNamesOn()
     for (const as of strangers) {
       const body = await read(tournamentId, as)
       expect(body.roster.map((r) => r.full_name), label(as)).toEqual(['Leo R.', 'Pat Grownup'])
-      expect(body.standings, label(as)).toEqual(before.standings)
+      // No game yet: no standings, so the child's full name does not leave through them under the roster's member id.
+      expect(body.standings, label(as)).toEqual([])
+      expect(JSON.stringify(body), label(as)).not.toContain('Robichaux')
     }
     for (const as of managers) {
       const body = await read(tournamentId, as)

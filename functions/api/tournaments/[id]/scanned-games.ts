@@ -20,7 +20,7 @@
 import type { Env } from '../../../types'
 import type { EventScannedGamesResponse } from '../../../../domain/contracts/scanner'
 import { canManageTournament } from '../../../utils/admin/permissions'
-import { isObserver, isResponse, requireAuthedMember } from '../../../utils/auth'
+import { isObserver, isResponse, requireAuthedMember, steppedMember } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 
 export const PUBLIC_CACHE = 'public, max-age=60'
@@ -60,7 +60,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     let manages = false
     if (context.request.headers.has('Authorization')) {
       const authed = await requireAuthedMember(context.request, context.env)
-      if (!isResponse(authed)) manages = isObserver(authed.member) || await canManageTournament(db, authed.member, tournamentId)
+      if (!isResponse(authed)) manages = isObserver(authed.member) || await canManageTournament(db, steppedMember(context.request, authed.member), tournamentId)
     }
     if (!manages) {
       const notFound = errorResponse('Tournament not found', 404)

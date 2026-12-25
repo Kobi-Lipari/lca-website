@@ -169,7 +169,8 @@ const NEVER: Key[] = ['forbidden', 'forbidden', 'forbidden']
 /** The base's answers on the draft, measured before the order changed. Columns as COLUMNS. */
 const BASE_ON_THE_DRAFT: Record<Person, Key[]> = {
   'an LCA admin with the second factor': ['sentForReview', 'approved', 'notInReview', ...READ],
-  'an LCA admin without the second factor': ['sentForReview', 'secondFactor', 'secondFactor', ...READ],
+  // Since the second-step rule reached submit too: the role counts for nothing here without it, once the body is read.
+  'an LCA admin without the second factor': ['secondFactor', 'secondFactor', 'secondFactor', ...READ],
   'the representative of the region who made the event': ['sentForReview', 'forbidden', 'forbidden', ...READ],
   'a representative of another region': [...NEVER, ...READ],
   'the rep of the event\'s club': [...NEVER, ...READ],
@@ -185,7 +186,8 @@ const BASE_ON_THE_DRAFT: Record<Person, Key[]> = {
 /** The base's answers on an event that does not exist, measured before the order changed. */
 const BASE_ON_NO_EVENT: Record<Person, Key[]> = {
   'an LCA admin with the second factor': ['notFound', 'notFound', 'notFound', ...READ],
-  'an LCA admin without the second factor': ['notFound', 'secondFactor', 'secondFactor', ...READ],
+  // Since the second-step rule reached submit too: the role counts for nothing here without it, once the body is read.
+  'an LCA admin without the second factor': ['secondFactor', 'secondFactor', 'secondFactor', ...READ],
   'the representative of the region who made the event': [...NEVER, ...READ],
   'a representative of another region': [...NEVER, ...READ],
   'the rep of the event\'s club': [...NEVER, ...READ],
@@ -408,7 +410,9 @@ describe('the table itself', () => {
   it('moves exactly the cells the rule names: an untaken body, from a signed-in person the base refused 403 for all three moves on that event', () => {
     for (const event of EVENTS) {
       for (const person of PEOPLE) {
-        const refusedAll = person !== 'nobody signed in' && TAKEN.every((b) => ANSWERS[baseKey(event, person, b)](event).status === 403)
+        // An LCA admin without the second step is refused all three since submit asks the step too, but once the body
+        // is read, so none of their cells moved.
+        const refusedAll = person !== 'nobody signed in' && person !== 'an LCA admin without the second factor' && TAKEN.every((b) => ANSWERS[baseKey(event, person, b)](event).status === 403)
         for (const body of COLUMNS) {
           const moved = movedTo(event, person, body)
           expect(moved !== undefined, `${event}, ${person}, ${body}`).toBe(refusedAll && NOT_TAKEN.includes(body))

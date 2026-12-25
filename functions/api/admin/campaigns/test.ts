@@ -3,6 +3,7 @@ import type { Env } from '../../../types'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { SEAT_TEST_OWN_ONLY, sendsAsSeatOnly } from '../../../utils/admin/chosenPeople'
 import { sendTestEmail } from '../../../utils/admin/campaigns'
+import { sentWords } from '../../../utils/mail/sentWords'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'
 
@@ -31,13 +32,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (!own || body.email.trim().toLowerCase() !== own) return errorResponse(SEAT_TEST_OWN_ONLY, 403)
   }
 
+  // The test shows what a send would send: the letter cleaner's output.
+  const words = await sentWords(context.env, body.bodyHtml)
+  if (words instanceof Response) return words
+
   // Prefixed so it's unmistakable in the recipient's inbox that this isn't
   // a real send to the full list.
   const result = await sendTestEmail(
     context.env,
     body.email.trim(),
     `[TEST] ${body.subject.trim()}`,
-    body.bodyHtml,
+    words.cleaned,
   )
 
   // 424, not 502: on the live domain the host puts its own page in place of a 502, and the words are lost (decision 84).

@@ -32,7 +32,7 @@ import {
   tournamentManageResponseSchema,
 } from '../../domain/contracts'
 import { publicClubAnswer } from '../../functions/utils/clubs/publicAnswer'
-import { eventsManagedBy, publicRoster, publicTournamentAnswer, type RosterRead } from '../../functions/utils/events/publicAnswer'
+import { eventsManagedBy, publicRoster, publiclyRanked, publicTournamentAnswer, type RosterRead } from '../../functions/utils/events/publicAnswer'
 
 // The trim's three keys, review_notified_at, which WS08 step 2 added, and the four of the approval wait, which WS09 step 16 added.
 // The scanner's scan_allowance and key_game_id join the list since WS15 (migration 0098).
@@ -167,12 +167,25 @@ describe('publicRoster', () => {
     }
   })
 
-  it('changes nothing but the name, and not the rows it is handed', () => {
+  it('changes nothing but the name and, for an entrant under 18, the US Chess ID, and not the rows it is handed', () => {
     const given = [{ ...entrant('Leo Robichaux', 1, 0), uscf_id: '12345678', uscf_rating: 1210, rating_at_entry: 1200, withdrawn_at: '2026-10-20 10:00:00' }]
     const copy = structuredClone(given)
     const [row] = publicRoster(given, true)
-    expect(row).toEqual({ member_id: 'm-Leo Robichaux', section: 'Open', withdrawn_at: '2026-10-20 10:00:00', rating_at_entry: 1200, full_name: 'Leo R.', uscf_id: '12345678', uscf_rating: 1210 })
+    // The ID goes with the rest of the name: US Chess's public lookup answers the full name for it.
+    expect(row).toEqual({ member_id: 'm-Leo Robichaux', section: 'Open', withdrawn_at: '2026-10-20 10:00:00', rating_at_entry: 1200, full_name: 'Leo R.', uscf_id: null, uscf_rating: 1210 })
     expect(given).toEqual(copy)
+    // An adult's row keeps its ID, and so does everyone's when names are not shortened.
+    const adult = { ...entrant('Pat Grownup', 0, 0), uscf_id: '87654321' }
+    expect(publicRoster([adult], true)[0].uscf_id).toBe('87654321')
+    expect(publicRoster(given, false)[0].uscf_id).toBe('12345678')
+  })
+
+  it('ranks, before an event is over, only the players of a game the answer gives, and every entrant once it is over', () => {
+    const roster = [{ member_id: 'a' }, { member_id: 'b' }, { member_id: 'c' }]
+    expect(publiclyRanked(roster, [], false)).toEqual([])
+    expect(publiclyRanked(roster, [{ white_member_id: 'a', black_member_id: null }], false)).toEqual([{ member_id: 'a' }])
+    expect(publiclyRanked(roster, [{ white_member_id: 'a', black_member_id: 'c' }], false)).toEqual([{ member_id: 'a' }, { member_id: 'c' }])
+    expect(publiclyRanked(roster, [], true)).toEqual(roster)
   })
 
   it('passes the roster contract', () => {

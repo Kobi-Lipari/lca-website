@@ -106,6 +106,21 @@ export interface RosterRead {
 /** A roster row as the answer gives it. */
 export type RosterEntry = Omit<RosterRead, 'guardian_link' | 'entry_marked'>
 
+/** A player as the standings are worked out from the roster. */
+interface RankedPlayer { member_id: string }
+
+/**
+ * The players the public standings may rank: every entrant once the event is over, and before that only the players
+ * of a game the answer itself gives, as the live answer does (functions/utils/live/liveAnswer.ts). The standings keep
+ * full names (D3), so ranking every entrant at no score before a game exists would hand out, under each member id of
+ * the shortened roster, the very names the roster shortens.
+ */
+export function publiclyRanked<Row extends RankedPlayer>(roster: readonly Row[], games: readonly { white_member_id: string | null; black_member_id: string | null }[], over: boolean): Row[] {
+  if (over) return [...roster]
+  const inGames = new Set(games.flatMap((g) => [g.white_member_id, g.black_member_id]))
+  return roster.filter((r) => inGames.has(r.member_id))
+}
+
 /**
  * The roster as the answer gives it, the two signs left out. With `shorten`
  * (ROSTER_SHORT_NAMES set and a viewer who does not manage the event), each
@@ -117,6 +132,9 @@ export function publicRoster(rows: readonly RosterRead[], shorten: boolean): Ros
   return rows.map(({ guardian_link, entry_marked, ...entry }) => {
     if (!shorten) return entry
     const fullName = publicName({ fullName: entry.full_name, hasActiveGuardianLink: guardian_link === 1, entryMarkedMinor: entry_marked === 1 }, 'entrants')
-    return { ...entry, full_name: fullName }
+    // A shortened entrant's US Chess ID is left out with the rest of the name: US Chess's public lookup (and the
+    // site's own /api/uscf/lookup) answers the full name for an ID, so the ID beside "Priya S." would undo the rule.
+    const under18 = guardian_link === 1 || entry_marked === 1
+    return { ...entry, full_name: fullName, uscf_id: under18 ? null : entry.uscf_id }
   })
 }
