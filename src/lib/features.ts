@@ -484,6 +484,18 @@ const DECLARED = {
    */
   roundsResultsFirst: false,
 
+  /**
+   * Cancel an event in one step: a "Cancel event" card on an event's Details tab, for the people who manage it. The
+   * director types the event's name and may add a note; the event is marked cancelled, its registration is closed,
+   * every entrant with an address is emailed once, and the card lists the entries whose fee was paid, with what each
+   * paid and how, for refunding by hand. Nothing is deleted and no money moves; the event can be restored. A cancelled
+   * event says so on its public page and sends no reminders. Needs migration 0113 (tournaments.cancelled_at). The
+   * server reads the same switch as CANCEL_EVENT_ON in functions/utils/events/cancelSwitch.ts, and
+   * test/unit/cancel-event-switch.test.ts holds the two equal. Off.
+   */
+  cancelEvent: false,
+
+
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the

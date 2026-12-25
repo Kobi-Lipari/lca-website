@@ -252,6 +252,8 @@ const managedTournamentListItemSchema = z.strictObject({
   scan_allowance: z.number().int().min(0).nullable(),
   /** The linked scanned game the results page shows as the Key game; null until one is chosen (0098). */
   key_game_id: idSchema.nullable(),
+  /** When the event was cancelled, as datetime('now') wrote it; null for an event that is on (0113). */
+  cancelled_at: storedTimestampSchema.nullable(),
   /** Live mode (0094): 'idle' until a round is published, then 'live', then 'finished'. */
   live_state: z.enum(['idle', 'live', 'finished']),
   /** The round last published; null until one is. */
@@ -776,6 +778,52 @@ export const tournamentApprovalResponseSchema = z.strictObject({
   email: z.string().min(1),
 })
 
+/**
+ * POST /api/admin/tournaments/[id]/cancel (cancelEvent): the event's name, typed out, and an optional note for the
+ * email. The handler checks both in its own words (domain/events/cancel.ts).
+ */
+export const eventCancelRequestSchema = z.looseObject({
+  confirmName: z.string(),
+  note: z.string().nullable().optional(),
+})
+
+const refundLineSchema = z.strictObject({
+  registrationId: idSchema,
+  name: z.string(),
+  section: z.string(),
+  /** Dollars paid; null when the entry was marked paid with no payment recorded. */
+  amount: dollarsSchema.nullable(),
+  method: z.enum(['card', 'door']),
+  withdrawn: z.boolean(),
+})
+
+/**
+ * GET and DELETE /api/admin/tournaments/[id]/cancel (getEventCancel, restoreEvent): when the event was cancelled, or
+ * null; the entries whose fee was paid, for refunding by hand; how many entrants have an address; and the names of
+ * the players who have none. No address is in it.
+ */
+export const eventCancelStateSchema = z.strictObject({
+  cancelledAt: storedTimestampSchema.nullable(),
+  refunds: z.strictObject({
+    lines: z.array(refundLineSchema),
+    totals: z.strictObject({ card: dollarsSchema, door: dollarsSchema }),
+  }),
+  emailCount: z.number().int().min(0),
+  noEmail: z.array(z.string()),
+})
+
+/** POST /api/admin/tournaments/[id]/cancel: the state after the cancel, and what came of the email to the entrants. */
+export const eventCancelAnswerSchema = eventCancelStateSchema.extend({
+  email: z.strictObject({
+    total: z.number().int().min(0),
+    sent: z.number().int().min(0),
+    failed: z.number().int().min(0),
+    left: z.number().int().min(0),
+    words: z.string(),
+  }).nullable(),
+  emailProblem: z.string().nullable(),
+})
+
 /** US Chess crosstable codes: W, L, D played; X forfeit win, F forfeit loss; B full bye, H half bye; U unplayed. */
 const ratingCodeSchema = z.enum(['W', 'L', 'D', 'X', 'F', 'B', 'H', 'U'])
 
@@ -1028,6 +1076,8 @@ export type RatingReportResponse = z.infer<typeof ratingReportResponseSchema>
 export type ClearinghouseResponse = z.infer<typeof clearinghouseResponseSchema>
 export type EventRow = z.infer<typeof eventRowSchema>
 export type EventsResponse = z.infer<typeof eventsResponseSchema>
+export type EventCancelState = z.infer<typeof eventCancelStateSchema>
+export type EventCancelAnswer = z.infer<typeof eventCancelAnswerSchema>
 export type PartnerEventResponse = z.infer<typeof partnerEventResponseSchema>
 export type TournamentDirectorRequest = z.infer<typeof tournamentDirectorRequestSchema>
 export type TournamentDirectorsResponse = z.infer<typeof tournamentDirectorsResponseSchema>

@@ -46,6 +46,7 @@ import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/componen
 import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'; import { EventPageLoading } from '@/areas/events/components/event/EventPageLoading'; import { MobileRegisterBar } from '@/areas/events/components/event/MobileRegisterBar'; import { RegisterLead } from '@/areas/events/components/event/RegisterLead'; import { fromPrice, spotsWords } from '@/areas/events/registerWords'
 import { eventStage, feeLadder } from '@domain/events/eventPage'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
+import { CANCELLED_NOTICE, isCancelled } from '@domain/events/cancelled'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -794,6 +795,11 @@ export function TournamentDetailPage() {
 
           {/* ── Main column ── */}
           <div className={cn('space-y-8 lg:col-span-2', registerFirst && MAIN_ON_PHONE)}>
+            {isCancelled(tournament.cancelled_at) && (
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-base font-semibold text-ink">
+                {CANCELLED_NOTICE}
+              </p>
+            )}
 
             {FEATURES.newEventPage ? (
               <>
@@ -1296,7 +1302,7 @@ export function TournamentDetailPage() {
                   <div className="mt-5 space-y-3">
                     <p className="text-sm text-muted-foreground">
                       {regStatus === 'closed'
-                        ? 'Registration is closed.'
+                        ? (isCancelled(tournament.cancelled_at) ? 'This event has been cancelled.' : 'Registration is closed.')
                         : 'Registration isn\'t open yet.'}
                     </p>
                     {user && regStatus !== 'closed' && !viewing && (
