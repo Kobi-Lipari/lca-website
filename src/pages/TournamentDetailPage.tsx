@@ -35,7 +35,7 @@ import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
-import { useNow } from '@/hooks/useNow'
+import { useNow } from '@/hooks/useNow'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
@@ -1107,6 +1107,19 @@ export function TournamentDetailPage() {
                       >
                         {payingNow ? 'Redirecting…' : 'Complete payment'}
                       </Button>
+                    )}
+                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && (
+                      <ChangeSection
+                        tournament={tournament}
+                        registrationId={myRegistration.id}
+                        currentSection={myRegistration.section}
+                        who={null}
+                        rating={authMember?.uscf_rating ?? null}
+                        onMoved={(section) => {
+                          setMyRegistration((prev) => (prev ? { ...prev, section } : prev))
+                          getTournament(tournament.id).then((data) => setRoster(data.roster)).catch(() => { /* the roster is read again on the next visit */ })
+                        }}
+                      />
                     )}
                     {!myWaitlisted && (
                       <div>

@@ -117,6 +117,8 @@ export async function updateRegistration(
   body: {
     byeRounds?: number[]
     section?: string
+    /** With a section change by the player or their parent (changeSection): the grade range ticked for the new section. */
+    gradeRange?: string | null
     paymentStatus?: 'paid' | 'pending' | 'refunded'
     withdrawn?: boolean
     checkedIn?: boolean
