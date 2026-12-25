@@ -1259,7 +1259,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:242 ', // 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
+      'src/pages/ContactPage.tsx:265 ', // 242 until the form said the server's reason for a refused message and a field that is too long (23 lines above it); 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [

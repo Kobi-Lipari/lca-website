@@ -1,5 +1,5 @@
 // The most the public message forms take, and the one reading of the address they are counted and answered by.
-const LIMITS = { name: 200, email: 254, subject: 200, body: 10_000 } as const
+import { MESSAGE_LIMITS as LIMITS } from '../../domain/format/messageLimits'
 
 export interface MessageFields { name: string; email: string; subject: string; body: string }
 

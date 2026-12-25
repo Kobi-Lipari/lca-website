@@ -44,6 +44,18 @@ export const FORWARD_WORDS: Record<ForwardStatus, string> = {
   failed: 'Could not be passed on; sent back to the sender',
 }
 
+/**
+ * What to do about a message that did not reach everyone, as the page says it under the status; null when there is nothing
+ * to do. The usual cause is a person on the Forwarding addresses tab, or the shared inbox, that is not yet a verified
+ * destination address in Cloudflare Email Routing: Cloudflare passes mail on to verified addresses only.
+ */
+export const FORWARD_HELP: Record<ForwardStatus, string | null> = {
+  pending: null,
+  forwarded: null,
+  partial: 'It is kept here and reached at least one inbox. Someone it should go to did not get it. The usual cause is a person on the Forwarding addresses tab who has not yet confirmed their address with Cloudflare (Email, Email Routing, Destination addresses must show Verified).',
+  failed: 'No inbox took it, so the sender was told it did not arrive. It is still kept here. The usual cause is that the shared inbox and the people on the Forwarding addresses tab are not yet verified in Cloudflare (Email, Email Routing, Destination addresses).',
+}
+
 export const isForwardStatus = (value: unknown): value is ForwardStatus =>
   value === 'pending' || value === 'forwarded' || value === 'partial' || value === 'failed'
 
@@ -105,16 +117,32 @@ export function withoutPlusTag(address: string): string {
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', hellip: '...', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', copy: '(c)',
+  // Signs a message about money, a date or a place is likely to hold, and the spaces and marks mail programs write by name.
+  euro: '\u20ac', pound: '\u00a3', yen: '\u00a5', cent: '\u00a2', reg: '(R)', trade: '(TM)', deg: '\u00b0', bull: '*', middot: '\u00b7', times: 'x',
+  laquo: '"', raquo: '"', sbquo: "'", bdquo: '"', ensp: ' ', emsp: ' ', thinsp: ' ', shy: '', zwnj: '', zwj: '',
+  frac12: '1/2', frac14: '1/4', frac34: '3/4',
 }
 
+// The accented letters of Western European names, by the names HTML gives them, in the order of their code points from 192
+// (Agrave) to 255 (yuml). Their case is part of the name: Eacute is the capital and eacute the small letter.
+const LETTER_NAMES =
+  'Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig '
+  + 'agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml'
+const LETTER_ENTITIES = new Map<string, string>(LETTER_NAMES.split(' ').map((name, at) => [name, String.fromCharCode(192 + at)]))
+// 215 and 247 are the signs for times and divided by, not letters; times is read as a plain x above.
+LETTER_ENTITIES.delete('times')
+LETTER_ENTITIES.set('divide', '/')
+
 function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (whole, body: string) => {
     if (body[0] === '#') {
       const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10)
       if (!Number.isFinite(code) || code < 32 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return ' '
       return String.fromCodePoint(code)
     }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole
+    // Only a name the table itself holds: "constructor" and the like are names every object answers to, and are not characters.
+    const name = body.toLowerCase()
+    return LETTER_ENTITIES.get(body) ?? (Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole)
   })
 }
 
@@ -132,8 +160,12 @@ export function htmlToText(html: string): string {
   return decodeEntities(withoutHidden.slice(0, end).replace(/<[^>]*>/g, breakFor) + withoutHidden.slice(end))
 }
 
-/** What one tag stands for in the plain text: a line break for a break or the end or start of a block, else nothing. */
+/**
+ * What one tag stands for in the plain text: a line break for a break or the end or start of a block, a tab for the end of a
+ * table's cell, so the words of two cells never run together ("Entry fee" and "$25" are not "Entry fee$25"), else nothing.
+ */
 function breakFor(tag: string): string {
+  if (/^<\/t[dh]\s*>$/i.test(tag)) return '\t'
   return /^<br\s*\/?>$/i.test(tag)
     || /^<\/(p|div|li|tr|h[1-6]|blockquote|table|ul|ol)\s*>$/i.test(tag)
     || /^<(p|div|li|tr|h[1-6]|blockquote)\b/i.test(tag)

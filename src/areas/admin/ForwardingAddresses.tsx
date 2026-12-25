@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ARCHIVE_DOMAIN, ROUTE_MAX_PEOPLE, routeAddressProblem, routeDestinationProblem, routeNameOf, splitPeople } from '@domain/mail/archive'
+import { ARCHIVE_DOMAIN, ROUTE_MAX_PEOPLE, routeAddressOf, routeAddressProblem, routeDestinationProblem, routeNameOf, splitPeople } from '@domain/mail/archive'
 import { removeForwarding, routeProblemWords, saveForwarding, type MailArchiveRoute } from '@/areas/admin/mailArchiveApi'
 
 type Note = { ok: boolean; text: string } | null
@@ -45,12 +45,19 @@ export function ForwardingAddresses({ routes, canEdit, onRoutes }: { routes: Mai
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const problem = (editing ? null : routeAddressProblem(name)) ?? peopleProblem(people)
-    if (problem) { setNote({ ok: false, text: problem }); return }
+    // The address the box means: "president" and the whole "president@louisianachess.org" are the same address.
+    const address = editing ?? routeAddressOf(name)
+    // Adding an address that already has a row would replace its people without a word, so it is said and nothing is sent.
+    const taken = !editing && address !== null && routes.some((route) => route.address === address)
+    const problem = address === null
+      ? routeAddressProblem(name) ?? 'That is not an LCA address.'
+      : taken
+        ? `${address} already has a row. Choose Change on its row to change who it is passed on to.`
+        : peopleProblem(people)
+    if (problem || address === null) { setNote({ ok: false, text: problem ?? '' }); return }
     setBusy(true)
     setNote(null)
     try {
-      const address = editing ?? `${name.trim().toLowerCase()}@${ARCHIVE_DOMAIN}`
       onRoutes(await saveForwarding(address, splitPeople(people)))
       setNote({ ok: true, text: `${address} is saved. It takes effect for the next message.` })
       reset()

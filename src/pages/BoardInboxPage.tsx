@@ -6,9 +6,17 @@
 // For an admin every seat is readable, which makes the list long and flat —
 // hence the filters and the "needs attention" grouping. The point of an admin
 // seeing all of it is catching what nobody answered, not reading everything.
+//
+// On a phone the list and the open message are one column, so the message
+// opens below the whole list. Opening one brings it into view and puts the
+// keyboard on its subject, and "Back to the list" returns to the row it came
+// from. On a wide screen the two sit side by side and nothing moves.
+//
+// A list that could not be loaded says so and offers another try; only a
+// refusal from the server (not signed in, not allowed) reads as "no inbox".
 
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ClipboardPaste, Inbox, MailOpen, Send, Trash2, UserX } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, ArrowLeft, ClipboardPaste, Inbox, MailOpen, Send, Trash2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,6 +33,7 @@ import {
   type ApiBoardTicket,
   type ApiTicketMessage,
 } from '@/lib/api'
+import { ApiError } from '@/lib/http'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { formatDate, formatTime } from '@/lib/format'
 
@@ -67,6 +76,34 @@ export function BoardInboxPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [denied, setDenied] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  // How many times the list has been asked for; Try again asks once more.
+  const [attempt, setAttempt] = useState(0)
+  const listBox = useRef<HTMLDivElement>(null)
+  const detailBox = useRef<HTMLDivElement>(null)
+  const subject = useRef<HTMLHeadingElement>(null)
+  const openId = selected?.id ?? null
+
+  // An opened message that is not on the screen (a phone, where it sits under the list) is brought into view, and the
+  // keyboard goes to its subject. One already in view, as beside the list on a wide screen, is left alone.
+  useEffect(() => {
+    const box = detailBox.current
+    if (!openId || !box || typeof box.scrollIntoView !== 'function') return
+    const top = box.getBoundingClientRect().top
+    if (top >= 0 && top < window.innerHeight * 0.6) return
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    box.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+    subject.current?.focus({ preventScroll: true })
+  }, [openId])
+
+  /** Back to the row the open message came from: on the screen again, with the keyboard on it. */
+  function backToList() {
+    const row = listBox.current?.querySelector<HTMLElement>('button[aria-current="true"]') ?? listBox.current
+    if (!row) return
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+    row.focus({ preventScroll: true })
+  }
   const [deleting, setDeleting] = useState(false)
 
   async function loadList() {
@@ -87,10 +124,15 @@ export function BoardInboxPage() {
         const match = linked ? data.tickets.find((t) => t.id === linked) : undefined
         if (match) void openTicket(match)
       })
-      .catch(() => { if (!cancelled) setDenied(true) })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        // The server's own refusal is "no inbox"; anything else (no connection, a fault) is a list that did not load.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
+        else setLoadFailed(true)
+      })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [])
+  }, [attempt])
 
   // Built from the tickets themselves rather than the seat list: a seat with
   // no messages needs no filter entry.
@@ -195,6 +237,20 @@ export function BoardInboxPage() {
     return <p className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground">Loading…</p>
   }
 
+  if (loadFailed) {
+    return (
+      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+        <h1 className="text-xl font-bold text-ink">The board inbox did not load</h1>
+        <p role="alert" className="mt-2 text-sm text-muted-foreground">
+          Nothing is lost. Check your connection, then try again.
+        </p>
+        <Button type="button" variant="outline" className="mt-4 min-h-11" onClick={() => { setLoadFailed(false); setLoading(true); setAttempt((n) => n + 1) }}>
+          Try again
+        </Button>
+      </div>
+    )
+  }
+
   if (denied) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-16 text-center">
@@ -281,7 +337,7 @@ export function BoardInboxPage() {
             {/* One column that may shrink (grid-cols-1), or a long subject, which is cut with an ellipsis, held the column
                 at its full width and pushed the page sideways on a phone. */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-              <div className="min-w-0 space-y-2">
+              <div ref={listBox} tabIndex={-1} className="min-w-0 space-y-2">
                 {visible.length === 0 && (
                   <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
                     Nothing matches that filter.
@@ -334,15 +390,23 @@ export function BoardInboxPage() {
                 })}
               </div>
 
-              <div className="min-w-0">
+              <div ref={detailBox} className="min-w-0 scroll-mt-20">
                 {selected ? (
                   <div className="rounded-xl border bg-card p-5 shadow-sm">
+                    <button
+                      type="button"
+                      onClick={backToList}
+                      className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-2 lg:hidden"
+                    >
+                      <ArrowLeft className="size-4" aria-hidden="true" />
+                      Back to the list
+                    </button>
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink">
                           {selected.seat_role}
                         </p>
-                        <h2 className="mt-0.5 break-words font-bold text-ink">
+                        <h2 ref={subject} tabIndex={-1} className="mt-0.5 break-words font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           {selected.subject}
                         </h2>
                         <p className="mt-0.5 break-words text-xs text-muted-foreground">

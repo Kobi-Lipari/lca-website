@@ -7,6 +7,7 @@
 /* eslint-disable no-restricted-properties, react-hooks/set-state-in-effect -- a test page for the accessibility build only: it stands in for the page's own requests (so it names window.fetch) and draws the page once the stand-in is in place. */
 import { useEffect, useState } from 'react'
 import { AdminMailArchivePage } from '@/pages/AdminMailArchivePage'
+import { routeAddressOf } from '@domain/mail/archive'
 
 const ADDRESSES = ['info@louisianachess.org', 'president@louisianachess.org', 'tournaments@louisianachess.org', 'treasurer@louisianachess.org']
 const SENDERS = ['Pat Example <pat@sample.test.lca>', 'Riley Sample <riley@sample.test.lca>', 'Sam Placeholder <sam@sample.test.lca>', 'newsletter@sample.test.lca']
@@ -79,7 +80,9 @@ export function AdminMailArchiveFixture({ empty, secondStep = false, reader = fa
       if (secondStep) return new Response(JSON.stringify({ error: 'Two-factor sign-in is required to read the mail archive. Set it up in your account security settings.', mfaRequired: true }), { status: 403, headers: { 'Content-Type': 'application/json' } })
       if (rest === '/routes') {
         const sent = JSON.parse(String(init?.body ?? '{}')) as { address?: string; destinations?: string[] }
-        const address = `${String(sent.address ?? '').toLowerCase().replace(/@.*/, '')}@louisianachess.org`
+        // As the server reads it (routeAddressOf): a name, or the whole address at the association's domain, and nothing else.
+        const address = routeAddressOf(String(sent.address ?? ''))
+        if (!address) return new Response(JSON.stringify({ error: 'That is not an LCA address.' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
         if (init?.method === 'DELETE') routes = routes.filter((r) => r.address !== address)
         else routes = [...routes.filter((r) => r.address !== address), { address, destinations: sent.destinations ?? [] }].sort((a, b) => a.address.localeCompare(b.address))
         return json({ routes })
