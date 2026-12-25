@@ -548,7 +548,7 @@ function TodaysTournamentsPage() {
   return (
     <div>
       {/* ── Hero ── */}
-      <PageHero
+      <PageHero photo="tournaments"
         size="compact"
         title={PAGES.tournaments.name} trail={pageTrail('tournaments')}
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}

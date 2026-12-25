@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import jpeg from 'jpeg-js'
-import { HEADER_PHOTOS, PHOTO_ZOOM, SHADE_RGB, SOFTENING_PX_AT_1280, shadeAt, type HeaderPhotoPage } from '../../src/lib/pageHeaderPhotos'
+import { HEADER_PHOTOS, SHADE_RGB, SOFTENING_PX_AT_1280, shadeAt, zoomOf, type HeaderPhotoPage } from '../../src/lib/pageHeaderPhotos'
 
 export interface LineBox {
   kind: 'breadcrumb' | 'mark' | 'title' | 'subtitle'
@@ -82,7 +82,8 @@ export function drawnPhoto(page: HeaderPhotoPage, width: number, height: number)
   const s = HEADER_PHOTOS[page]
   const full = slide(s.slide)
   const cover = Math.max(width / full.width, height / full.height)
-  const scale = cover * PHOTO_ZOOM
+  const zoom = zoomOf(page)
+  const scale = cover * zoom
   const src = shrink(full, Math.max(1, Math.floor(1 / scale)))
   const k = full.width / src.width
   const ox = (width * s.focusX) / 100, oy = (height * s.focusY) / 100
@@ -90,8 +91,8 @@ export function drawnPhoto(page: HeaderPhotoPage, width: number, height: number)
   const out = new Float32Array(width * height * 3)
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     // Where this output pixel's center lies in the shrunken photo (the inverse of the draw above).
-    const u = (((x + 0.5 - ox) / PHOTO_ZOOM + ox - x0) / cover) / k - 0.5
-    const v = (((y + 0.5 - oy) / PHOTO_ZOOM + oy - y0) / cover) / k - 0.5
+    const u = (((x + 0.5 - ox) / zoom + ox - x0) / cover) / k - 0.5
+    const v = (((y + 0.5 - oy) / zoom + oy - y0) / cover) / k - 0.5
     const iu = Math.min(src.width - 1, Math.max(0, u)), iv = Math.min(src.height - 1, Math.max(0, v))
     const u0 = Math.floor(iu), v0 = Math.floor(iv), u1 = Math.min(src.width - 1, u0 + 1), v1 = Math.min(src.height - 1, v0 + 1)
     const fu = iu - u0, fv = iv - v0

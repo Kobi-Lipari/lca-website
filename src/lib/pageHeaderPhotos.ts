@@ -9,8 +9,11 @@
 // The photos are the five in src/assets (LCA_Slide_1 to LCA_Slide_5; Slide 3 is the Home hero's). The pictures themselves are
 // drawn by src/components/PageHeaderPhoto.tsx; this file holds only numbers and no file, so a test can read it in node.
 
-/** The pages that carry a photo in their header. */
-export const HEADER_PHOTO_PAGES = ['scholastic', 'membership', 'sponsor', 'about', 'champions'] as const
+/** The pages that carry a photo in their header, the five most used first (each of those has a photo of its own). */
+export const HEADER_PHOTO_PAGES = [
+  'tournaments', 'clubs', 'news', 'membership', 'scholastic',
+  'about', 'champions', 'sponsor', 'contact', 'board', 'bylaws', 'minutes', 'results', 'support', 'glossary',
+] as const
 export type HeaderPhotoPage = (typeof HEADER_PHOTO_PAGES)[number]
 
 /** Which of the five hall photos (1 to 5). */
@@ -22,6 +25,10 @@ export interface HeaderPhotoSetting {
   /** What stays in view when the photo is cropped to the header's wide, short shape, as percents from the left and from the top. */
   focusX: number
   focusY: number
+  /** How much larger than its box the photo is drawn, from the focus point: a closer crop, so a photo used twice does not look the same twice. PHOTO_ZOOM when left out. */
+  zoom?: number
+  /** For a header with controls on its right: the shade stays even all the way across instead of falling away. */
+  flat?: boolean
   /** The navy's strength (0 to 1) below 901 pixels, where it is even across the header. */
   evenShade: number
   /** The navy's strength (0 to 1) from 901 pixels, where it holds to the end of the words and then falls to nothing. */
@@ -36,11 +43,21 @@ export interface HeaderPhotoSetting {
  * test/a11y/page-header-photos.spec.ts read 4.47 to 1 at 0.69.
  */
 export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {
-  scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.68, fallShade: 0.68 },
-  membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.67, fallShade: 0.67 },
-  sponsor: { slide: 5, focusX: 50, focusY: 58, evenShade: 0.63, fallShade: 0.63 },
-  about: { slide: 3, focusX: 50, focusY: 50, evenShade: 0.71, fallShade: 0.71 },
-  champions: { slide: 4, focusX: 50, focusY: 45, evenShade: 0.68, fallShade: 0.68 },
+  tournaments: { slide: 5, focusX: 50, focusY: 58, flat: true, evenShade: 0.75, fallShade: 0.75 },
+  clubs: { slide: 4, focusX: 50, focusY: 45, evenShade: 0.66, fallShade: 0.66 },
+  news: { slide: 3, focusX: 50, focusY: 50, zoom: 1.25, evenShade: 0.68, fallShade: 0.68 },
+  membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.7, fallShade: 0.7 },
+  scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.7, fallShade: 0.7 },
+  about: { slide: 3, focusX: 85, focusY: 65, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
+  champions: { slide: 4, focusX: 80, focusY: 70, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
+  sponsor: { slide: 5, focusX: 18, focusY: 40, zoom: 1.6, evenShade: 0.65, fallShade: 0.65 },
+  contact: { slide: 2, focusX: 82, focusY: 65, zoom: 1.6, evenShade: 0.69, fallShade: 0.69 },
+  board: { slide: 1, focusX: 20, focusY: 45, zoom: 1.6, evenShade: 0.66, fallShade: 0.66 },
+  bylaws: { slide: 4, focusX: 15, focusY: 60, zoom: 1.7, evenShade: 0.69, fallShade: 0.69 },
+  minutes: { slide: 5, focusX: 85, focusY: 70, zoom: 1.7, evenShade: 0.66, fallShade: 0.66 },
+  results: { slide: 2, focusX: 15, focusY: 40, zoom: 1.7, evenShade: 0.65, fallShade: 0.65 },
+  support: { slide: 1, focusX: 85, focusY: 60, zoom: 1.7, evenShade: 0.68, fallShade: 0.68 },
+  glossary: { slide: 3, focusX: 20, focusY: 70, zoom: 1.7, evenShade: 0.64, fallShade: 0.64 },
 }
 
 /** The softening: a blur of this many pixels at 1280 pixels wide (the repo's Light level, the least for a photo that shows people), scaled with the width. */
@@ -52,6 +69,9 @@ export const PHOTO_ZOOM = 1.03
 
 /** From this width the shade falls away to the right; below it, the shade is even. The same 901 pixels as the Home hero's. */
 export const FALL_FROM_PX = 901
+/** How large a page's photo is drawn, as a multiple of its box. */
+export const zoomOf = (page: HeaderPhotoPage): number => HEADER_PHOTOS[page].zoom ?? PHOTO_ZOOM
+
 /** The navy of the site's ground. */
 export const SHADE_RGB = '13,19,34'
 /** The page's column is 1152 pixels wide (max-w-6xl) and the words end at most this far (pixels) from the column's left edge. */
@@ -66,6 +86,7 @@ export function evenShadeCss(page: HeaderPhotoPage): string {
 /** The shade from 901 pixels: even to the end of the words (which follow the centered column), then falling to nothing at the right edge. */
 export function fallShadeCss(page: HeaderPhotoPage): string {
   const m = HEADER_PHOTOS[page].fallShade
+  if (HEADER_PHOTOS[page].flat) return `linear-gradient(90deg, rgba(${SHADE_RGB},${m}) 0px, rgba(${SHADE_RGB},${m}) 100%)`
   const plateau = `calc(max(0px, (100% - ${COLUMN_PX}px) / 2) + ${WORDS_END_PX}px)`
   return `linear-gradient(90deg, rgba(${SHADE_RGB},${m}) 0px, rgba(${SHADE_RGB},${m}) ${plateau}, rgba(${SHADE_RGB},0) 100%)`
 }
@@ -74,6 +95,7 @@ export function fallShadeCss(page: HeaderPhotoPage): string {
 export function shadeAt(page: HeaderPhotoPage, width: number, x: number): number {
   const s = HEADER_PHOTOS[page]
   if (width < FALL_FROM_PX) return s.evenShade
+  if (s.flat) return s.fallShade
   const plateau = Math.max(0, (width - COLUMN_PX) / 2) + WORDS_END_PX
   if (x <= plateau) return s.fallShade
   return plateau >= width ? s.fallShade : Math.max(0, s.fallShade * ((width - x) / (width - plateau)))

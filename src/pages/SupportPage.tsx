@@ -209,7 +209,7 @@ export function SupportPage() {
 
   return (
     <div>
-      <PageHero title={PAGES.support.name} trail={pageTrail('support')} subtitle="Get help from the LCA team with your account, a membership or the website." />
+      <PageHero photo="support" title={PAGES.support.name} trail={pageTrail('support')} subtitle="Get help from the LCA team with your account, a membership or the website." />
 
       {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
       <div className="mx-auto max-w-6xl px-6 py-8">

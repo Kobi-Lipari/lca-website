@@ -85,7 +85,7 @@ export function NewsFeedPage() {
 
   return (
     <div>
-      <PageHero
+      <PageHero photo="news"
         title={PAGES.news.name} trail={pageTrail('news')}
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />

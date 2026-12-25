@@ -1,4 +1,4 @@
-// The photo behind five page headers (switch pageHeaderPhotos): the settings in src/lib/pageHeaderPhotos.ts, and the words' contrast over each
+// The photo behind the page headers (switch pageHeaderPhotos): the settings in src/lib/pageHeaderPhotos.ts, and the words' contrast over each
 // page's photo and navy shade, measured from the photo files themselves at nine widths from a phone to a wide desktop. A change of photo,
 // focus point or shade strength that takes any line of words (breadcrumb, "Since 1915" mark, title, line under the title) under 4.5 to 1 fails here.
 import { readFileSync } from 'node:fs'
@@ -13,10 +13,11 @@ const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 describe('the page header photo settings', () => {
-  it('names five pages, each with a different one of the five hall photos', () => {
-    expect([...HEADER_PHOTO_PAGES]).toEqual(['scholastic', 'membership', 'sponsor', 'about', 'champions'])
-    const slides = HEADER_PHOTO_PAGES.map((p) => HEADER_PHOTOS[p].slide)
-    expect([...slides].sort()).toEqual([1, 2, 3, 4, 5])
+  it('gives the five most used pages a different photo each, and every page a crop of its own', () => {
+    expect(HEADER_PHOTO_PAGES.slice(0, 5)).toEqual(['tournaments', 'clubs', 'news', 'membership', 'scholastic'])
+    expect(HEADER_PHOTO_PAGES.slice(0, 5).map((p) => HEADER_PHOTOS[p].slide).sort()).toEqual([1, 2, 3, 4, 5])
+    const crops = HEADER_PHOTO_PAGES.map((p) => { const h = HEADER_PHOTOS[p]; return `${h.slide} ${h.focusX} ${h.focusY} ${h.zoom ?? 1}` })
+    expect(new Set(crops).size).toBe(HEADER_PHOTO_PAGES.length)
   })
 
   it('keeps every focus point inside the photo and every shade between 40 and 95 percent', () => {
@@ -42,12 +43,16 @@ describe('the page header photo settings', () => {
       expect(shadeAt(page, 390, 385)).toBe(s.evenShade)
       expect(shadeAt(page, 1280, 5)).toBe(s.fallShade)
       expect(shadeAt(page, 1280, 844)).toBe(s.fallShade)
-      expect(shadeAt(page, 1280, 1062)).toBeGreaterThan(0)
-      expect(shadeAt(page, 1280, 1062)).toBeLessThan(s.fallShade)
-      expect(shadeAt(page, 1280, 1280)).toBe(0)
+      // A flat page (controls on its right) holds its shade to the edge; every other falls away.
+      if (s.flat) expect(shadeAt(page, 1280, 1280)).toBe(s.fallShade)
+      else {
+        expect(shadeAt(page, 1280, 1062)).toBeGreaterThan(0)
+        expect(shadeAt(page, 1280, 1062)).toBeLessThan(s.fallShade)
+        expect(shadeAt(page, 1280, 1280)).toBe(0)
+      }
       expect(evenShadeCss(page)).toBe(`rgba(13,19,34,${s.evenShade})`)
       expect(fallShadeCss(page)).toContain(`rgba(13,19,34,${s.fallShade}) 0px`)
-      expect(fallShadeCss(page)).toContain('rgba(13,19,34,0) 100%')
+      expect(fallShadeCss(page)).toContain(s.flat ? `rgba(13,19,34,${s.fallShade}) 100%` : 'rgba(13,19,34,0) 100%')
     }
   })
 })
@@ -86,12 +91,20 @@ describe('the words over the photo, from the files', () => {
 })
 
 describe('the pages that carry a photo', () => {
-  it('pass their page to the header: Scholastic, Membership, Become a sponsor, and About LCA and State champions through GovLayout', () => {
-    expect(read('src/pages/ScholasticPage.tsx')).toContain('photo="scholastic"')
-    expect(read('src/pages/MembershipPage.tsx')).toContain('photo="membership"')
-    expect(read('src/pages/BecomeSponsorPage.tsx')).toContain('photo="sponsor"')
-    expect(read('src/areas/governance/components/GovLayout.tsx')).toContain("photo={page === 'about' || page === 'champions' ? page : undefined}")
-    expect(read('src/pages/AboutPage.tsx')).toContain('page="about"')
-    expect(read('src/pages/ChampionsPage.tsx')).toContain('page="champions"')
+  it('pass their page to the header, directly or through GovLayout', () => {
+    const direct: [string, string][] = [
+      ['src/pages/TournamentsPage.tsx', 'tournaments'], ['src/areas/events/components/discovery/EventsDiscovery.tsx', 'tournaments'],
+      ['src/pages/ClubsPage.tsx', 'clubs'], ['src/areas/clubs/components/ClubDirectory.tsx', 'clubs'], ['src/areas/clubs/components/DirectoryLoading.tsx', 'clubs'],
+      ['src/pages/NewsFeedPage.tsx', 'news'], ['src/pages/NewsPage.tsx', 'news'],
+      ['src/pages/MembershipPage.tsx', 'membership'], ['src/pages/NewMembershipPage.tsx', 'membership'],
+      ['src/pages/ScholasticPage.tsx', 'scholastic'], ['src/pages/BecomeSponsorPage.tsx', 'sponsor'], ['src/pages/ContactPage.tsx', 'contact'],
+      ['src/pages/ResultsPage.tsx', 'results'], ['src/pages/SupportPage.tsx', 'support'], ['src/pages/GlossaryPage.tsx', 'glossary'],
+    ]
+    for (const [file, page] of direct) expect(read(file), file).toContain(`photo="${page}"`)
+    const gov = read('src/areas/governance/components/GovLayout.tsx')
+    for (const [file, page] of [['AboutPage', 'about'], ['ChampionsPage', 'champions'], ['BoardPage', 'board'], ['BylawsPage', 'bylaws'], ['MinutesPage', 'minutes']]) {
+      expect(gov).toContain(`page === '${page}'`)
+      expect(read(`src/pages/${file}.tsx`)).toContain(`page="${page}"`)
+    }
   })
 })

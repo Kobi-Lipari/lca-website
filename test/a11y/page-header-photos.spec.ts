@@ -24,6 +24,16 @@ const PAGES = [
   { route: '/sponsor', name: 'Become a sponsor', page: 'sponsor' },
   { route: '/about', name: 'About LCA', page: 'about' },
   { route: '/about/champions', name: 'State champions', page: 'champions' },
+  { route: '/tournaments', name: 'Tournaments', page: 'tournaments' },
+  { route: '/clubs', name: 'Clubs', page: 'clubs' },
+  { route: '/news', name: 'News', page: 'news' },
+  { route: '/contact', name: 'Contact', page: 'contact' },
+  { route: '/about/board', name: 'Board', page: 'board' },
+  { route: '/about/bylaws', name: 'Bylaws', page: 'bylaws' },
+  { route: '/about/minutes', name: 'Minutes', page: 'minutes' },
+  { route: '/results', name: 'Results', page: 'results' },
+  { route: '/support', name: 'Support', page: 'support' },
+  { route: '/glossary', name: 'Glossary', page: 'glossary' },
 ] as const
 const WIDTHS = [320, 360, 390, 640, 900, 901, 1024, 1280, 1440, 1920]
 const ON = 'a11y-on'

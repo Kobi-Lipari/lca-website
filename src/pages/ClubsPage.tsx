@@ -374,7 +374,7 @@ export function ClubsPage() {
   return (
     <div>
       {/* ── Hero ── */}
-      <PageHero
+      <PageHero photo="clubs"
         size="compact"
         title={PAGES.clubs.name} trail={pageTrail('clubs')}
         subtitle="Clubs across Louisiana host weekly meetings, lessons, and local tournaments."

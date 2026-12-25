@@ -31,7 +31,7 @@ export function DirectoryLoading({ words, button, failed = false }: { words: str
       {button}
     </div>
   )
-  const hero = <PageHero size="compact" wide dense={phone} title={DIRECTORY_TITLE} subtitle={SUBTITLE} trail={TRAIL} />
+  const hero = <PageHero photo="clubs" size="compact" wide dense={phone} title={DIRECTORY_TITLE} subtitle={SUBTITLE} trail={TRAIL} />
   if (failed) {
     return (
       <div data-slot="club-directory">

@@ -8,7 +8,7 @@
 // The photos are the five hall photos in src/assets, in the WebP files scripts/images.mjs writes at 1024 pixels wide. A header is at most
 // about 1280 by 250 pixels, softened and under a shade, so that one file is enough on any screen, and each photo is one file in the build
 // (Slides 1 and 3 are files the build already holds), which keeps the count of files under assets/ down.
-import { HEADER_PHOTOS, PHOTO_ZOOM, SOFTENING_CSS, evenShadeCss, fallShadeCss, type HeaderPhotoPage, type SlideNumber } from '@/lib/pageHeaderPhotos'
+import { HEADER_PHOTOS, zoomOf, SOFTENING_CSS, evenShadeCss, fallShadeCss, type HeaderPhotoPage, type SlideNumber } from '@/lib/pageHeaderPhotos'
 import slide1 from '@/assets/generated/LCA_Slide_1-1024.webp'
 import slide2 from '@/assets/generated/LCA_Slide_2-1024.webp'
 import slide3 from '@/assets/generated/LCA_Slide_3-1024.webp'
@@ -40,7 +40,7 @@ export function PageHeaderPhoto({ page }: { page: HeaderPhotoPage }) {
           fetchPriority="high"
           decoding="async"
           className="absolute inset-0 size-full object-cover"
-          style={{ objectPosition: at, transformOrigin: at, transform: `scale(${PHOTO_ZOOM})`, filter: `blur(${SOFTENING_CSS})` }}
+          style={{ objectPosition: at, transformOrigin: at, transform: `scale(${zoomOf(page)})`, filter: `blur(${SOFTENING_CSS})` }}
         />
       </div>
       {/* Below 901 pixels the words run nearly edge to edge, so the shade is even; from 901 it holds to the end of the words and falls to nothing at the right edge. */}

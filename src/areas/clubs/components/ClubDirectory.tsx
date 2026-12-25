@@ -167,7 +167,7 @@ const CLUBS_TRAIL = pageTrail('clubs')
  * site's navy page hero with its trail, as wide as the directory under it.
  */
 function TitleStrip({ line, className, dense, wide = true }: { line: string; className?: string; dense?: boolean; wide?: boolean }) {
-  return <PageHero size="compact" wide={wide} dense={dense} title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} className={className} />
+  return <PageHero photo="clubs" size="compact" wide={wide} dense={dense} title={DIRECTORY_TITLE} subtitle={line} trail={CLUBS_TRAIL} className={className} />
 }
 
 /**
