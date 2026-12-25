@@ -10,7 +10,13 @@
 // - A player's own unplayed rounds contribute no opponent.
 // - Modified Median drops the lowest opponent for a plus score, the highest
 //   for a minus score, both for an even score; two each way from 9 rounds.
-// - Cumulative subtracts one point for each unplayed win.
+// - Cumulative adds the running score after every round and subtracts one
+//   point for each unplayed win.
+// - A round a player has no game in (a late entry, a withdrawal, not paired)
+//   is unplayed too: a draw in their adjusted score, and their running score
+//   stands.
+// - Plus, minus and even scores are measured against the rounds played so
+//   far, so standings during the event use the same rule as the final ones.
 
 import type { GameResult, SwissGame } from './engine'
 
@@ -72,8 +78,16 @@ export function computeStandings(
   const rounds = new Map<string, Round[]>()
   for (const p of players) rounds.set(p.id, [])
 
+  // The latest round with a result in it, and who is still playing in which round.
+  let latest = 0
+  const waiting = new Set<string>()
   for (const g of games) {
-    if (g.result === 'pending') continue
+    if (g.result === 'pending') {
+      waiting.add(`${g.whiteId}|${g.round}`)
+      if (g.blackId) waiting.add(`${g.blackId}|${g.round}`)
+      continue
+    }
+    if (g.round > latest) latest = g.round
     const w = rounds.get(g.whiteId)
     if (!g.blackId) {
       w?.push({ round: g.round, opponent: null, points: points(g.result, 'white'), played: false, color: null })
@@ -93,12 +107,25 @@ export function computeStandings(
     let total = 0
     let adj = 0
     let cum = 0
+    let next = 1
+    // A round with no game at all (a late entry, a withdrawal, not paired) is
+    // unplayed: a draw in the adjusted score, and the running score stands.
+    const satOut = (upTo: number) => {
+      for (; next < upTo; next++) {
+        if (waiting.has(`${id}|${next}`)) continue
+        adj += 0.5
+        cum += total
+      }
+    }
     for (const r of list) {
+      satOut(r.round)
+      next = Math.max(next, r.round + 1)
       total += r.points
       adj += r.played ? r.points : 0.5
       cum += total
       if (!r.played && r.points === 1) cum -= 1
     }
+    satOut(latest + 1)
     score.set(id, total)
     adjusted.set(id, adj)
     cumulative.set(id, cum)
@@ -113,7 +140,8 @@ export function computeStandings(
     const solkoff = oppScores.reduce((s, x) => s + x, 0)
 
     const own = score.get(p.id) ?? 0
-    const half = played / 2
+    // Against the rounds played so far; the wider cut below is for an event of nine rounds or more, however far along.
+    const half = latest / 2
     const cut = played >= 9 ? 2 : 1
     let trimmed = [...oppScores]
     if (own > half) trimmed = trimmed.slice(cut)
