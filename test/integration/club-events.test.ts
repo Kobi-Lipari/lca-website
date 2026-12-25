@@ -616,7 +616,9 @@ describe('every caller of canManageTournament', () => {
     // The console's scan of a member card (memberCardQr) calls requireTournamentManager behind MEMBER_CARD_QR_ON, which is
     // off; test/integration/member-card-qr.test.ts holds a manager of this event through it, and a director of another
     // event, a member and a signed-out visitor refused, so it is named here and kept out of the table too.
-    const outsideTable = ['api/admin/mail/announce-requests.ts', 'api/admin/tournaments/[id]/checkin-card.ts']
+    // Cancelling an event calls requireTournamentManager behind CANCEL_EVENT_ON, which is off; its own test,
+    // test/integration/event-cancel.test.ts, holds who may and who may not through it.
+    const outsideTable = ['api/admin/mail/announce-requests.ts', 'api/admin/tournaments/[id]/cancel.ts', 'api/admin/tournaments/[id]/checkin-card.ts']
     expect(calling.filter((path) => !outsideTable.includes(path))).toEqual([...new Set(callers('e', 'r').map((r) => r.file))].sort())
     for (const path of outsideTable) expect(calling).toContain(path)
     expect(calling.filter((path) => /utils\/mail\/|utils\/admin\/campaigns\.ts|workers\//.test(path))).toEqual([])

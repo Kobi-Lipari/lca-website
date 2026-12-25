@@ -346,6 +346,7 @@ async function dueRegistrationOpen(env: Env, siteUrl: string): Promise<DueRemind
      JOIN tournaments t ON tr.tournament_id = t.id
      JOIN members m ON tr.member_id = m.id
      WHERE t.registration_status = 'open'
+       AND t.cancelled_at IS NULL
        AND tr.sent_registration_open = 0
        AND tr.registration_opened_notified_at IS NULL`,
   ).all<ReminderTournament & { id: string; email: string; member_id: string; full_name: string }>()
@@ -379,6 +380,7 @@ async function dueWeekBefore(env: Env, siteUrl: string, today: Date): Promise<Du
      JOIN tournaments t ON tr.tournament_id = t.id
      JOIN members m ON tr.member_id = m.id
      WHERE date(t.date) = ?
+       AND t.cancelled_at IS NULL
        AND tr.sent_week_before = 0
        AND NOT EXISTS (
          SELECT 1 FROM registrations r
@@ -409,6 +411,7 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
      JOIN tournaments t ON r.tournament_id = t.id
      JOIN members m ON r.member_id = m.id
      WHERE t.${enabledCol} = 1
+       AND t.cancelled_at IS NULL
        AND r.withdrawn_at IS NULL
        AND r.payment_status = 'paid'
        AND m.email NOT LIKE '%@walkin.lca.invalid'

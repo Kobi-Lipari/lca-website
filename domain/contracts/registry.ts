@@ -120,6 +120,9 @@ import {
   registrationSettingsRequestSchema,
   tournamentApprovalRequestSchema,
   tournamentApprovalResponseSchema,
+  eventCancelAnswerSchema,
+  eventCancelRequestSchema,
+  eventCancelStateSchema,
   tournamentDetailResponseSchema,
   tournamentDirectorRequestSchema,
   tournamentDirectorsResponseSchema,
@@ -491,6 +494,11 @@ export const contracts = {
   },
   'admin/tournaments/[id]/approval': {
     POST: { request: tournamentApprovalRequestSchema, response: tournamentApprovalResponseSchema },
+  },
+  'admin/tournaments/[id]/cancel': {
+    GET: { response: eventCancelStateSchema },
+    POST: { request: eventCancelRequestSchema, response: eventCancelAnswerSchema },
+    DELETE: { response: eventCancelStateSchema },
   },
   'admin/tournaments/[id]/directors': {
     GET: { response: tournamentDirectorsResponseSchema },
