@@ -164,7 +164,7 @@ function ScholasticPageToday() {
 
             <div className="mt-5">
               <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
-                <Link to="/tournaments">View all tournaments</Link>
+                <Link to="/tournaments">See all tournaments</Link>
               </Button>
             </div>
           </div>

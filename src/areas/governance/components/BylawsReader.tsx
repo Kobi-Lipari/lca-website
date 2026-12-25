@@ -27,11 +27,11 @@ const items = (): readonly ContentsItem[] => [
 const SECTIONS: readonly GovernanceSection[] = [
   { category: 'bylaws', title: 'Bylaws documents' },
   { category: 'amendments', title: 'Proposed amendments' },
-  { category: 'rules', title: 'Rules & policy documents' },
+  { category: 'rules', title: 'Rules and policy documents' },
 ]
 
 // With governanceTidy on the current bylaws and the amendments are drawn by CurrentBylaws; the rules documents keep their list.
-const TIDY_SECTIONS: readonly GovernanceSection[] = [{ category: 'rules', title: 'Rules & policy documents' }]
+const TIDY_SECTIONS: readonly GovernanceSection[] = [{ category: 'rules', title: 'Rules and policy documents' }]
 const TIDY_MANAGE: readonly GovernanceSection[] = [
   { category: 'bylaws', title: 'Bylaws documents' },
   { category: 'amendments', title: 'Proposed amendments' },

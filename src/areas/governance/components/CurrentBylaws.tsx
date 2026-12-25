@@ -68,8 +68,8 @@ export function CurrentBylaws() {
           <ul className="mt-3 space-y-2">
             {history.map((doc) => (
               <li key={doc.id} data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm">
-                <details>
-                  <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-semibold text-ink">{doc.title}</summary>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink"><span>{doc.title}</span><span aria-hidden="true" data-open-mark="" className="text-muted-foreground group-open:rotate-45">+</span></summary>
                   <div className="px-4 pb-4">
                     {doc.content
                       ? <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(doc.content) }} />

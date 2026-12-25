@@ -183,7 +183,11 @@ describe('Support', () => {
   it('puts seven common answers above the login card for a visitor who is not signed in, closed to start', async () => {
     await draw('/support', <SupportPage />)
     const answers = screen.getByRole('heading', { name: 'Common answers' }).closest('section')!
-    const questions = [...answers.querySelectorAll('summary')].map((s) => s.textContent)
+    // Each row is its question, then the open and close mark, which a screen reader is not told.
+    const marks = [...answers.querySelectorAll('summary')].map((s) => s.lastElementChild!)
+    expect(marks.map((m) => [m.textContent, m.getAttribute('aria-hidden')])).toEqual(Array.from({ length: 7 }, () => ['+', 'true']))
+    const questions = [...answers.querySelectorAll('summary')].map((s) => s.firstElementChild!.textContent)
+    expect([...answers.querySelectorAll('summary')].map((s) => s.textContent)).toEqual(questions.map((q) => `${q}+`))
     expect(questions).toEqual([
       'How do I reset my password?',
       'How do I renew my membership?',
