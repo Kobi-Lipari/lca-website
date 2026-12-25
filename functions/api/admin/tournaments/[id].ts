@@ -31,6 +31,7 @@ import { WAITING_FOR_APPROVAL, mayList } from '../../../../domain/events/approva
 import { SECTIONS_CHANGED_MESSAGE, type TierTournament } from '../../../../domain/events/sections'
 import { SCHEDULE_FORMS_MESSAGE, SCHEDULES_CHANGED_MESSAGE } from '../../../../domain/events/schedules'
 import { FEES_NEED_PAYOUT_ACCOUNT, canChargeFees, canDeleteDraft, feesRaised, type CreationGrant } from '../../../../domain/events/creation'
+import { END_BEFORE_START_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, roundsOk } from '../../../../domain/events/basics'
 import { LCA_RUN_NEEDS_MEMBERSHIP } from '../../../../domain/membership/requirement'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -95,6 +96,16 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (body.roundSchedule !== undefined && body.schedules !== undefined) {
     return errorResponse(SCHEDULE_FORMS_MESSAGE, 400)
   }
+  // A save that sends a date is refused when it would leave the event ending
+  // before it starts, and one that sends a round count when the count is not
+  // one the forms offer. A save that sends neither is not checked, so an
+  // older event can still have its other fields saved.
+  if (body.date != null || body.endDate != null) {
+    if (endBeforeStart(body.date ?? existing.date, body.endDate !== undefined ? body.endDate : existing.endDate)) {
+      return errorResponse(END_BEFORE_START_MESSAGE, 400)
+    }
+  }
+  if (body.rounds != null && body.rounds !== existing.rounds && !roundsOk(body.rounds)) return errorResponse(ROUNDS_MESSAGE, 400)
 
   // An event marked for an LCA admin's approval, a regional representative's
   // club event (WS09 step 17), may not list until an LCA admin approves it:

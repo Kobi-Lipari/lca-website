@@ -11,6 +11,7 @@ import { loadSchedules } from '../../utils/events/schedulesRepo'
 import { CREATION_ROLES_ON, creationPerson } from '../../utils/events/creation'
 import { SECTIONS_CHANGED_MESSAGE } from '../../../domain/events/sections'
 import { FEES_NEED_PAYOUT_ACCOUNT, LCA_RUN_ONLY, canChargeFees, canCreate, feesRaised, regionAlone } from '../../../domain/events/creation'
+import { END_BEFORE_START_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, roundsOk } from '../../../domain/events/basics'
 import { LCA_RUN_NEEDS_MEMBERSHIP } from '../../../domain/membership/requirement'
 
 function slugify(value: string): string {
@@ -61,6 +62,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!body.name || !body.location || !body.date || body.entryFee == null) {
     return errorResponse('name, location, date, and entryFee are required', 400)
   }
+  // The forms say these under their fields; the server refuses what a form
+  // let through, so no event is stored that ends before it starts or has no
+  // rounds to pair.
+  if (endBeforeStart(body.date, body.endDate)) return errorResponse(END_BEFORE_START_MESSAGE, 400)
+  if (body.rounds != null && !roundsOk(body.rounds)) return errorResponse(ROUNDS_MESSAGE, 400)
 
   // A club rep always creates for their own club. A rep with no club would
   // create an event nobody but an admin could ever manage, so refuse instead.

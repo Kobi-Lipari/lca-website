@@ -54,6 +54,7 @@ import {
   ALL_SECTIONS, TABS, TIME_CONTROL_PRESETS, VALID_TABS, amountOf, normalizeSchedule,
   pricesPaid, refusedForFees, sectionKeys, type TabId, type FormSnapshot, type PricingForm,
 } from '@/areas/events/manageForm'
+import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 import { ManageDetailsTab } from '@/pages/tournamentManage/ManageDetailsTab'
 import { ManageRegistrationTab } from '@/pages/tournamentManage/ManageRegistrationTab'
 import { ManageRoundsTab } from '@/pages/tournamentManage/ManageRoundsTab'
@@ -743,6 +744,14 @@ function useManageEditor() {
       setError('Name, start date, and location are required.')
       return
     }
+    if (endBeforeStart(date, endDate)) {
+      setError(END_BEFORE_START_MESSAGE)
+      return
+    }
+    if (!maxPlayersOk(maxPlayers)) {
+      setError(MAX_PLAYERS_MESSAGE)
+      return
+    }
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
     if (name !== s.name) body.name = name.trim()
     if (date !== s.date) body.date = date
@@ -823,7 +832,13 @@ function useManageEditor() {
     const s = snapshot
     if (!id || !s) return
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
-    if (rounds !== s.rounds) body.rounds = Number(rounds)
+    if (rounds !== s.rounds) {
+      if (!roundsOk(Number(rounds))) {
+        setError(ROUNDS_MESSAGE)
+        return
+      }
+      body.rounds = Number(rounds)
+    }
     if (JSON.stringify(roundSchedule) !== s.roundSchedule) body.roundSchedule = roundSchedule
     if (Object.keys(body).length === 0) return
 
@@ -1239,6 +1254,18 @@ function ManageEditor() {
     handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv,
   } = m
 
+  // A save's button sits at the foot of a long tab, and the line that says
+  // why a save did not happen is drawn at the top: when it appears or its
+  // words change, and it is out of view, it is brought into view, so a press
+  // of Save is never followed by nothing the person can see.
+  const errorLine = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    const line = errorLine.current
+    if (!error || !line) return
+    const box = line.getBoundingClientRect()
+    if (box.top < 0 || box.bottom > window.innerHeight) line.scrollIntoView({ block: 'center' })
+  }, [error])
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-12">
@@ -1337,7 +1364,9 @@ function ManageEditor() {
               onClick={() => selectTab(t.id)}
               aria-current={activeTab === t.id ? 'true' : undefined}
               className={cn(
-                'relative whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
+                // shrink-0: the page gives every button a least width, which would otherwise let a tab be
+                // squeezed narrower than its words on a phone, so the names ran together; the bar scrolls instead.
+                'relative shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
                 activeTab === t.id
                   ? 'border-lca-gold text-ink font-semibold'
                   : 'border-transparent text-muted-foreground hover:text-ink',
@@ -1356,7 +1385,7 @@ function ManageEditor() {
         {/* A failed action's words, kept on screen with the tabs: the director is often far down a long roster or a round's boards when something is refused, and words drawn at the top of the page were never seen. A failed payout ask is already said by the fee notice's own status line, so it is not said twice. */}
         {error && (
           <div role={askFailure ? undefined : 'alert'} className="mx-auto flex max-w-6xl items-start gap-2 px-6 pb-2">
-            <p className="min-w-0 flex-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p ref={errorLine} className="min-w-0 flex-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
             <button type="button" onClick={() => m.setError(null)} className="shrink-0 rounded-lg border px-3 text-sm font-medium text-ink hover:border-ink/40">

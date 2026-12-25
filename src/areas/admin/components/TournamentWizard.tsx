@@ -41,6 +41,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
 import { formatDate } from '@/lib/format'
+import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MAX, ROUNDS_MESSAGE, ROUNDS_MIN, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -119,7 +120,7 @@ function StepBar({ current }: { current: WizardStep }) {
             : 'border-transparent text-muted-foreground/50')}>
             <span className={cn('flex size-4 flex-shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold',
               idx < currentIdx ? 'border-lca-gold bg-lca-gold text-brand-navy'
-              : idx === currentIdx ? 'border-brand-navy bg-brand-navy text-white'
+              : idx === currentIdx ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold'
               : 'border-border text-muted-foreground')}>
               {idx < currentIdx ? <Check className="size-2.5" /> : idx + 1}
             </span>
@@ -145,7 +146,7 @@ function PreviewBanner({ w }: { w: WizardState }) {
         </p>
       )}
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {w.rounds} rounds · {w.timeControl || w.customTimeControl || 'No time control yet'} · {w.isRated ? 'US Chess Rated' : 'Unrated'}
+        {w.rounds} rounds · {w.timeControl || w.customTimeControl || 'No time control yet'} · {w.isRated ? 'US Chess rated' : 'Unrated'}
       </p>
       {w.sections.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -290,11 +291,11 @@ function StepTemplate({ w, set, tournaments, more, onNext }: {
             {note && <p className="pl-10 mt-1 text-xs italic text-ink">{note}</p>}
             {type === 'existing' && w.templateType === 'existing' && (
               <div className="mt-3 pl-10">
-                <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                <select aria-label="Tournament to copy from" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                   value={w.existingTournamentId} onChange={(e) => set({ existingTournamentId: e.target.value })}
                   onClick={(e) => e.stopPropagation()}>
                   <option value="">Select a tournament…</option>
-                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
+                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({formatDate(t.date, { year: true })})</option>)}
                 </select>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {['Sections','Time control','Rounds','Custom details'].map((p) => (
@@ -327,15 +328,20 @@ function StepTemplate({ w, set, tournaments, more, onNext }: {
   )
 }
 
-function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
+function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClub }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  onBack: () => void; onNext: () => void; onDraft: () => void
+  onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
   /** Present only for admins, who choose the organizing club. */
   clubs?: ApiClubListItem[]
   /** The club the event is for, which cannot be changed. */
   fixedClub?: WizardFixedClub
 }) {
-  const basicsComplete = !!(w.name && w.startDate && w.location)
+  // Each problem is said under its own field, and the step does not go on
+  // (or save a draft) while one stands.
+  const endProblem = endBeforeStart(w.startDate, w.endDate)
+  const roundsProblem = !roundsOk(w.rounds)
+  const maxProblem = !maxPlayersOk(w.maxPlayers)
+  const basicsComplete = !!(w.name.trim() && w.startDate && w.location.trim()) && !endProblem && !roundsProblem && !maxProblem
   return (
     <div className="flex gap-6 p-5">
       <div className="flex-1 min-w-0 space-y-4">
@@ -346,7 +352,9 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" /></div>
-          <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" aria-invalid={endProblem || undefined} aria-describedby={endProblem ? 't-end-problem' : undefined} />
+            {endProblem && <p id="t-end-problem" role="alert" className="mt-1 text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>}
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><Label htmlFor="t-loc">Location</Label><Input id="t-loc" placeholder="Baton Rouge, LA" value={w.location} onChange={(e) => set({ location: e.target.value })} className="mt-1" /></div>
@@ -375,14 +383,16 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             {ROUND_OPTIONS.map((n) => (
               <button key={n} type="button" onClick={() => set({ rounds: n })}
                 className={cn('rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
-                  w.rounds === n ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-ink/40')}>
+                  w.rounds === n ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-ink/40')}>
                 {n}
               </button>
             ))}
-            <Input type="number" min={1} max={20} placeholder="Other" className="h-8 w-20 text-sm"
-              value={ROUND_OPTIONS.includes(w.rounds) ? '' : w.rounds}
+            <Input type="number" min={ROUNDS_MIN} max={ROUNDS_MAX} step={1} placeholder="Other" aria-label="Another number of rounds" className="h-8 w-20 text-sm"
+              value={ROUND_OPTIONS.includes(w.rounds) || w.rounds === 0 ? '' : w.rounds}
+              aria-invalid={roundsProblem || undefined} aria-describedby={roundsProblem ? 't-rounds-problem' : undefined}
               onChange={(e) => set({ rounds: Number(e.target.value) })} />
           </div>
+          {roundsProblem && <p id="t-rounds-problem" role="alert" className="mt-1 text-xs text-destructive">{ROUNDS_MESSAGE}</p>}
         </div>
         <div>
           <Label>Time control</Label>
@@ -390,11 +400,11 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             {TC_PRESETS.map((tc) => (
               <button key={tc} type="button" onClick={() => set({ timeControl: tc, customTimeControl: '' })}
                 className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                  w.timeControl === tc ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground hover:border-lca-gold')}>
+                  w.timeControl === tc ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground hover:border-lca-gold')}>
                 {tc}
               </button>
             ))}
-            <Input placeholder="Custom…" className="h-8 w-28 text-xs"
+            <Input placeholder="Custom…" aria-label="Custom time control" className="h-8 w-28 text-xs"
               value={!TC_PRESETS.includes(w.timeControl) ? w.timeControl : w.customTimeControl}
               onChange={(e) => set({ timeControl: e.target.value, customTimeControl: e.target.value })} />
           </div>
@@ -403,16 +413,18 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
           <div>
             <Label>Rating</Label>
             <div className="mt-1.5 flex gap-2">
-              {[{ val: true, label: 'US Chess Rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
+              {[{ val: true, label: 'US Chess rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
                 <button key={label} type="button" onClick={() => set({ isRated: val })}
                   className={cn('flex-1 rounded-lg border py-2 text-sm font-medium transition-colors',
-                    w.isRated === val ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
+                    w.isRated === val ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}>
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          <div><Label htmlFor="t-max">Max players <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label><Input id="t-max" type="number" min={1} placeholder="No limit" value={w.maxPlayers} onChange={(e) => set({ maxPlayers: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-max">Max players <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label><Input id="t-max" type="number" min={1} placeholder="No limit" value={w.maxPlayers} onChange={(e) => set({ maxPlayers: e.target.value })} className="mt-1" aria-invalid={maxProblem || undefined} aria-describedby={maxProblem ? 't-max-problem' : undefined} />
+            {maxProblem && <p id="t-max-problem" role="alert" className="mt-1 text-xs text-destructive">{MAX_PLAYERS_MESSAGE}</p>}
+          </div>
         </div>
         <div>
           <Label htmlFor="t-desc">Description <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label>
@@ -420,10 +432,10 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
             placeholder="Brief description shown on the public tournament page…"
             value={w.description} onChange={(e) => set({ description: e.target.value })} />
         </div>
-        <div className="flex items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" disabled={!basicsComplete} onClick={onDraft}>Save draft</Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" disabled={!basicsComplete || creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={!basicsComplete} onClick={onNext}>
               Next: Sections <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
@@ -440,9 +452,9 @@ function askFailedWords(err: unknown): string {
   return err instanceof Error ? err.message : 'Could not send the request'
 }
 
-function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, payoutAsked, onAskForAccount, fixedClub }: {
+function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, creation, payoutAsked, onAskForAccount, fixedClub }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  onBack: () => void; onNext: () => void; onDraft: () => void; copiedFrom?: string
+  onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean; copiedFrom?: string
   /** The club the event is for; with waitsForApproval its fees stay at $0 until a payout account exists. */
   fixedClub?: WizardFixedClub
   /** What the signed-in person may do with fees, read with standingDirectors on; null until read, or when the read fails. */
@@ -480,7 +492,8 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
     set({ sections: [...w.sections, { name, entryFee: 0 }] })
   }
   const removeSection = (name: string) => set({ sections: w.sections.filter((s) => s.name !== name) })
-  const updateFee = (name: string, val: string) => set({ sections: w.sections.map((s) => s.name === name ? { ...s, entryFee: Number(val) } : s) })
+  const updateFee = (name: string, val: string) => set({ sections: w.sections.map((s) => s.name === name ? { ...s, entryFee: Math.max(0, Number(val) || 0) } : s) })
+  // (A fee is never below $0: a minus typed in the box reads as $0.)
   // Keep it at $0: every section's fee to 0, as updateFee writes one, in one
   // update, since updateFee called for each section would start each time
   // from the same sections and keep only the last change. For a press from
@@ -535,14 +548,14 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
               <button key={name} type="button" onClick={() => addPreset(name)}
                 className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   w.sections.some((s) => s.name === name)
-                    ? 'border-brand-navy bg-brand-navy text-white cursor-default'
+                    ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold cursor-default'
                     : 'border-border text-muted-foreground hover:border-lca-gold')}>
                 {name}
               </button>
             ))}
           </div>
           <div className="mt-2 flex gap-2">
-            <Input placeholder="Custom section…" value={custom} onChange={(e) => setCustom(e.target.value)}
+            <Input placeholder="Custom section…" aria-label="Custom section name" value={custom} onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }} className="h-8 text-sm" />
             <Button type="button" variant="outline" size="sm" onClick={addCustom}><Plus className="mr-1 size-3.5" />Add</Button>
           </div>
@@ -560,15 +573,15 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
                 <div className="flex items-center px-3 py-2 text-sm font-medium">{s.name}</div>
                 <div className="flex items-center px-2 py-1.5">
                   <Input ref={(box) => { if (box) feeBoxes.current.set(s.name, box); else feeBoxes.current.delete(s.name) }}
-                    type="number" min={0} value={s.entryFee} onChange={(e) => updateFee(s.name, e.target.value)}
+                    type="number" min={0} aria-label={`Entry fee for ${s.name}, in dollars`} value={s.entryFee} onChange={(e) => updateFee(s.name, e.target.value)}
                     className="h-8 text-sm" style={{ paddingTop: '6px', paddingBottom: '2px' }} />
                 </div>
                 <div className="flex items-center px-2 py-1.5">
-                  <Input placeholder="e.g. $500" value={s.prizeFund ?? ''} onChange={(e) => updatePrize(s.name, e.target.value)}
+                  <Input placeholder="e.g. $500" aria-label={`Prize fund for ${s.name}`} value={s.prizeFund ?? ''} onChange={(e) => updatePrize(s.name, e.target.value)}
                     className="h-8 text-sm" style={{ paddingTop: '6px', paddingBottom: '2px' }} />
                 </div>
                 <div className="flex items-center justify-center">
-                  <button type="button" onClick={() => removeSection(s.name)} className="text-muted-foreground hover:text-destructive"><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => removeSection(s.name)} aria-label={`Remove section ${s.name}`} className="inline-flex size-8 items-center justify-center text-muted-foreground hover:text-destructive"><X className="size-3.5" aria-hidden="true" /></button>
                 </div>
               </div>
               <div className="px-3 pb-2">
@@ -599,10 +612,10 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
           <Input id="reg-closes" type="datetime-local" value={w.registrationClosesAt} onChange={(e) => set({ registrationClosesAt: e.target.value })} className="mt-1" />
           <p className="mt-1 text-xs text-muted-foreground">Registration will automatically close at this time.</p>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={w.sections.length === 0} onClick={onNext}>
               Next: Schedule <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
@@ -614,8 +627,8 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
   )
 }
 
-function StepSchedule({ w, onBack, onNext, onDraft }: {
-  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void
+function StepSchedule({ w, onBack, onNext, onDraft, creating }: {
+  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
 }) {
   return (
     <div className="flex gap-6 p-5">
@@ -629,10 +642,10 @@ function StepSchedule({ w, onBack, onNext, onDraft }: {
             The auto-fill tool lets you set round 1 and fill the rest automatically.
           </p>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onDraft}>Save draft</Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} onClick={onNext}>Review <ArrowRight className="ml-1.5 size-3.5" /></Button>
           </div>
         </div>
@@ -657,7 +670,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
             {w.venue && <div><dt className="text-muted-foreground">Venue</dt><dd className="font-medium">{w.venue}</dd></div>}
             <div><dt className="text-muted-foreground">Rounds</dt><dd className="font-medium">{w.rounds}</dd></div>
             <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || 'Not set'}</dd></div>
-            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess Rated' : 'Unrated'}</dd></div>
+            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess rated' : 'Unrated'}</dd></div>
           </dl>
           <div>
             <p className="mb-2 text-sm text-muted-foreground">Sections</p>
@@ -681,7 +694,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
           )}
         </div>
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <Button type="button" className={GOLD} onClick={onCreate} disabled={creating}>
             {creating ? 'Creating…' : 'Create tournament'}
@@ -718,6 +731,10 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
   const [step, setStep] = useState<WizardStep>('template')
   const [wizard, setWizard] = useState<WizardState>(defaultWizard())
   const [creating, setCreating] = useState(false)
+  // Held at once, before the next draw, so a second press of Save draft or
+  // Create tournament while the first is on its way sends nothing: two
+  // creates would make two events of the same name.
+  const createSent = useRef(false)
   const [createError, setCreateError] = useState<string | null>(null)
   // The fee notes on the sections step, with standingDirectors on: what the
   // signed-in person may do with fees, and whether their payout request has
@@ -764,6 +781,8 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
     : undefined
 
   async function handleCreate() {
+    if (createSent.current) return
+    createSent.current = true
     setCreating(true)
     setCreateError(null)
     try {
@@ -794,6 +813,7 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       navigate(`/admin/tournaments/${String(result.id)}`)
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create tournament')
+      createSent.current = false
       setCreating(false)
     }
   }
@@ -808,14 +828,14 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       </div>
       {step !== 'template' && <StepBar current={step} />}
       {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
-      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} />}
+      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} creating={creating} />}
       {step === 'sections' && (
         <StepSections
-          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} copiedFrom={copiedFromName}
+          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} creating={creating} copiedFrom={copiedFromName}
           creation={creation} payoutAsked={payoutAsked} onAskForAccount={askForPayoutAccount} fixedClub={fixedClub}
         />
       )}
-      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} />}
+      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} creating={creating} />}
       {step === 'review' && <StepReview w={wizard} onBack={() => setStep('schedule')} onCreate={handleCreate} creating={creating} error={createError} fixedClub={fixedClub} />}
       {createError && step !== 'review' && (
         <p className="border-t border-destructive/30 bg-destructive/10 px-5 py-2 text-sm text-destructive">{createError}</p>
