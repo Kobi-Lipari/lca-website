@@ -24,6 +24,7 @@ import { limit } from '../../utils/rateLimit'
 import { NEW_MEMBERSHIP_ON } from '../../utils/membershipSwitch'
 import { mailStatusAnswer } from '../../utils/membership/statusEmail'
 import { isSendableAddress, normalizeAddress } from '../../../domain/mail/address'
+import { scanDay } from '../../../domain/scanner/scanDay'
 import {
   STATUS_ADDRESS_ROUTE,
   STATUS_ASKED_WORDS,
@@ -55,7 +56,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Counted for every address, a member's or not, so the count shows nothing.
   const toAddress = await limit(env, request, STATUS_ADDRESS_ROUTE, { perHour: STATUS_PER_ADDRESS, key: address })
   if (toAddress.ok) {
-    const today = new Date().toISOString().slice(0, 10)
+    // Louisiana's day, not the UTC one, which is already tomorrow in the evening.
+    const today = scanDay()
     context.waitUntil(mailStatusAnswer(env, request, address, today))
   }
 
