@@ -41,7 +41,10 @@ export function ManageStandingsTab({
     <>
       {tournament && !viewOnly && (() => {
         const pendingCount = games.filter((g) => g.result === 'pending').length
-        const roundsDone = sections.every((sec) =>
+        // Sections that have boards. One with no players is never paired, and must not keep the event "in progress".
+        const played = sections.filter((sec) => games.some((g) => g.section === sec.name))
+        const nothingPaired = games.length === 0
+        const roundsDone = !nothingPaired && played.every((sec) =>
           games.some((g) => g.section === sec.name && g.round >= tournament.rounds))
         const finished = tournament.status === 'completed'
         return (
@@ -49,19 +52,23 @@ export function ManageStandingsTab({
             finished ? 'border-ok-200 bg-ok-50' : 'bg-card')}>
             <div className="text-sm">
               <p className="font-semibold text-ink">
-                {finished ? 'This event is finished' : roundsDone && pendingCount === 0 ? 'All rounds are in' : 'Event in progress'}
+                {finished ? 'This event is finished' : nothingPaired ? 'Not started yet' : roundsDone && pendingCount === 0 ? 'All rounds are in' : 'Event in progress'}
               </p>
               <p className="text-muted-foreground">
                 {finished
                   ? 'The public page shows final standings. Reopen it if a result needs correcting.'
-                  : pendingCount > 0
-                    ? `${pendingCount} result${pendingCount === 1 ? '' : 's'} still to enter.`
-                    : 'Finish the event to show final standings and close it out.'}
+                  : nothingPaired
+                    ? 'No round has been paired. Pair round 1 on the Rounds tab.'
+                    : pendingCount > 0
+                      ? `${pendingCount} result${pendingCount === 1 ? '' : 's'} still to enter.`
+                      : roundsDone
+                        ? 'Finish the event to show final standings and close it out.'
+                        : 'Every result so far is in. Pair the next round on the Rounds tab, or finish the event early.'}
               </p>
             </div>
             <Button type="button" variant={finished ? 'outline' : 'default'} size="sm"
               className={finished ? '' : goldButtonClass}
-              disabled={savingStatus || (!finished && pendingCount > 0)}
+              disabled={savingStatus || (!finished && (pendingCount > 0 || nothingPaired))}
               onClick={() => onSetStatus(finished ? 'active' : 'completed')}>
               {finished ? 'Reopen event' : 'Finish event'}
             </Button>

@@ -25,6 +25,12 @@ const OTHER = [
 
 const ALL = '__all__'
 
+/**
+ * A chosen round or result. Navy with white words in the light look; in dark mode the card is navy too, so the chosen
+ * one takes the ink colour instead and still stands out.
+ */
+const CHOSEN = 'border-brand-navy bg-brand-navy text-white dark:border-ink dark:bg-ink dark:text-ground'
+
 export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds, waitingNotes, keyboard }: {
   /** Keyboard-first entry for a laptop: arrow keys move between boards, 1, 0 and D set the result, and the next board waiting is next. */
   keyboard?: boolean
@@ -76,9 +82,9 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
         )}
         <div className="flex flex-wrap gap-1" role="group" aria-label="Round">
           {rounds.map((r) => (
-            <button key={r} type="button" onClick={() => setRoundChoice(r)}
+            <button key={r} type="button" onClick={() => setRoundChoice(r)} aria-pressed={r === round}
               className={cn('rounded-md border px-2.5 py-1 text-sm font-medium',
-                r === round ? 'border-brand-navy bg-brand-navy text-white' : 'text-muted-foreground hover:text-foreground')}>
+                r === round ? CHOSEN : 'text-muted-foreground hover:text-foreground')}>
               Rd {r}
             </button>
           ))}
@@ -138,6 +144,11 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
   )
 }
 
+/** On a phone the column heads are not drawn, so each name carries its colour as a small letter, W or B, which a screen reader skips (the heads are still read). */
+const PHONE_MARK = 'mr-1.5 inline-block w-3.5 text-xs font-semibold text-muted-foreground sm:hidden'
+const PHONE_WHITE = <span aria-hidden="true" className={PHONE_MARK}>W</span>
+const PHONE_BLACK = <span aria-hidden="true" className={PHONE_MARK}>B</span>
+
 function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, waitingNotes, keyboard }: {
   keyboard?: boolean
   waitingNotes?: Readonly<Record<string, string>>
@@ -183,9 +194,11 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, wai
     }
   }
   return (
+      // On a phone each board is a block: the two names, then the result buttons across the full width, so a
+      // result is one tap with no sideways scroll. From 640 pixels up it is the table it always was.
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead>
+        <table className="w-full text-left text-sm max-sm:block sm:min-w-[560px]">
+          <thead className="max-sm:sr-only">
             <tr className="border-b bg-muted/50">
               <th scope={headScope} className="w-12 px-3 py-2">Bd</th>
               <th scope={headScope} className="px-3 py-2">White</th>
@@ -193,21 +206,21 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, wai
               <th scope={headScope} className="px-3 py-2">Result</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {shown.map((g) => {
               const bye = !g.black_member_id
               return (
-                <tr key={g.id} className={cn('border-b last:border-0', g.result === 'pending' && 'bg-lca-gold/[0.06]')}
+                <tr key={g.id} className={cn('border-b last:border-0 max-sm:grid max-sm:grid-cols-[2rem_minmax(0,1fr)] max-sm:gap-x-2 max-sm:px-3 max-sm:py-2', g.result === 'pending' && 'bg-lca-gold/[0.06]')}
                   ref={keyboard ? (el) => { if (el) rowRefs.current.set(g.id, el); else rowRefs.current.delete(g.id) } : undefined}
                   tabIndex={keyboard ? (g.id === activeId ? 0 : -1) : undefined}
                   onKeyDown={keyboard ? (e) => onRowKey(e, g) : undefined}
                   onFocus={keyboard ? () => setActive(g.id) : undefined}
                   aria-keyshortcuts={keyboard && !bye ? '1 0 D Delete N ArrowUp ArrowDown' : undefined}
                   aria-describedby={keyboard ? 'result-keys' : undefined}>
-                  <td className="px-3 py-2 font-medium tabular-nums">{g.board}</td>
-                  <td className="px-3 py-2">{g.white_name ?? g.white_member_id}</td>
-                  <td className="px-3 py-2">{bye ? <span className="text-muted-foreground">Bye</span> : g.black_name ?? g.black_member_id}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2 font-medium tabular-nums max-sm:row-span-2 max-sm:p-0 max-sm:pt-0.5">{g.board}</td>
+                  <td className="px-3 py-2 max-sm:p-0 max-sm:py-0.5">{PHONE_WHITE}{g.white_name ?? g.white_member_id}</td>
+                  <td className="px-3 py-2 max-sm:col-start-2 max-sm:p-0 max-sm:py-0.5">{bye ? <span className="text-muted-foreground">Bye</span> : <>{PHONE_BLACK}{g.black_name ?? g.black_member_id}</>}</td>
+                  <td className="px-3 py-2 max-sm:col-span-2 max-sm:p-0 max-sm:pt-1.5">
                     {bye ? (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-muted-foreground">{g.result === 'bye-half' ? '½ point' : '1 point'}</span>
@@ -223,13 +236,13 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, wai
                         {QUICK.map((q) => (
                           <button key={q.value} type="button" onClick={() => onResult(g.id, q.value)}
                             aria-pressed={g.result === q.value}
-                            className={cn('min-w-[3rem] rounded-md border px-2 py-1 text-sm font-medium tabular-nums',
-                              g.result === q.value ? 'border-brand-navy bg-brand-navy text-white' : 'hover:border-ink/40')}>
+                            className={cn('min-w-[3rem] rounded-md border px-2 py-1 text-sm font-medium tabular-nums whitespace-nowrap max-sm:min-w-11 max-sm:flex-1 max-sm:px-1',
+                              g.result === q.value ? CHOSEN : 'hover:border-ink/40')}>
                             {q.label}
                           </button>
                         ))}
                         <select aria-label={`More results for board ${g.board}`}
-                          className={cn('rounded-md border bg-background px-1.5 py-1 text-xs',
+                          className={cn('rounded-md border bg-background px-1.5 py-1 text-xs max-sm:w-[4.25rem]',
                             g.result.endsWith('F') && 'border-ink font-medium text-ink')}
                           value={OTHER.some((o) => o.value === g.result) && g.result !== 'pending' ? g.result : ''}
                           onChange={(e) => e.target.value && onResult(g.id, e.target.value)}>
