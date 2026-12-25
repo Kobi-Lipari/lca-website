@@ -140,6 +140,14 @@ const tab = (name: string) => screen.getAllByRole('tab').find((t) => t.firstChil
 const EVERYONE = ['Profile', 'Security & support']
 const DIRECTED = [{ id: 't-9', name: 'Sample Fall Open', date: '2027-03-06' }]
 
+// A day is written without its year only in that year in Louisiana, so the clock is held in December 2026: the events of
+// 2027 carry theirs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
+
 describe('the tabs each person is shown, in order', () => {
   it.each([
     ['a regular member', person({ role: 'member' }), ['Overview', ...EVERYONE]],

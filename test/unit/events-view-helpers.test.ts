@@ -2,7 +2,7 @@
 // What the events list's four views share (src/areas/events/components/discovery/eventsView.ts): months, weeks,
 // places, the words for an entry count and a price, and the adapter to the feed's row the Map was drawn for.
 // Every name is made up.
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventRow } from '@domain/contracts'
 import {
   eventPath, fillPercent, groupByMonth, groupByWeek, monthLabel, placeOf, priceWords, rangeWords, registeredWords, statusWords, toUnified, unifiedKey, weekKey, weekLabel,
@@ -16,6 +16,14 @@ const partner = (over: Partial<Extract<EventRow, { source: 'partner' }>> = {}): 
   source: 'partner', id: 'p-1', slug: 'p-1', name: 'Partner Open', start_date: '2026-11-07', end_date: null, city: 'Gulfport', state: 'MS', venue: null, type: 'classical',
   rating_system: null, eligibility: null, organizer: null, status: 'listed', external_url: null, ...over,
 })
+
+// A day is written without its year only in that year in Louisiana, so the clock is held in October 2026, the year of
+// these rows.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-08T17:00:00Z'))
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('months and weeks', () => {
   it('groups consecutive rows under their month and names it', () => {

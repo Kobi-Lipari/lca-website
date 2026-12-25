@@ -45,6 +45,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 const ask = (email: unknown, from = ip) =>
@@ -86,6 +87,9 @@ describe('the answer on the screen is the same for everyone', () => {
 
 describe('only a member\'s own mailbox is told, and only the answer', () => {
   it('mails the typed address the first name, tier, status and end date with its weekday', async () => {
+    // The membership is active through Feb 14, 2027, so the clock is held on a day before it ends.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T18:00:00Z'))
     await member(who('riley.fixture'))
     await ask(` ${who('Riley.Fixture').replace('@example.org', '@Example.org')} `)
     await flushWaitUntil()
