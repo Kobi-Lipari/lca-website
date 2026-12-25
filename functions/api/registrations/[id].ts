@@ -5,7 +5,7 @@
 // section change moves the entry by name and section_id together, so the
 // 0053 trigger that re-resolves section_id from the name stays out of it.
 // The entry update and any repriced payment are written in one batch.
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Env } from '../../types'
 import {
@@ -14,7 +14,9 @@ import {
   requireTournamentManager,
 } from '../../utils/auth'
 import { canActFor } from '../../utils/family'
-import { eligibilityProblem, parseGradeRange } from '../../utils/sectionRules'
+import { eligibilityProblem, formatGradeRange, parseGradeRange } from '../../utils/sectionRules'
+import { SECTION_CHANGE_ON } from '../../utils/registration/sectionChange'
+import { closeCheckoutsNow } from '../../utils/payments/closeCheckouts'
 import { sectionWithRules } from '../../utils/events/sectionsRepo'
 import { formatDate, formatTime } from '../../../domain/format'
 import {
@@ -144,6 +146,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // A settled entry a manager moved to a section with another fee: the organizers are told what to collect or refund.
   let paidSectionMove: { fromSection: string; toSection: string; oldAmount: number; newAmount: number } | null = null
   let selfWithdrawal = false
+  // The payment pages a player's own move closed before its fee changed (changeSection): every unpaid row still
+  // pointing at one is taken off it in the same batch as the move.
+  let closedCheckouts: string[] = []
+  // What a player's own move did to the fee, said back to them (changeSection).
+  let ownFeeNote: string | undefined
   // Written to the activity log only after the update succeeds.
   const auditEntries: AuditEntry[] = []
   const actor = isResponse(managerResult) ? authed.member : managerResult.member
@@ -270,11 +277,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       }
       const rated = await context.env.DB.prepare('SELECT uscf_rating FROM members WHERE id = ?')
         .bind(registration.member_id).first<{ uscf_rating: number | null }>()
+      // The grade range the player or parent ticked for the new section (changeSection), as an entry sends it; else
+      // the one confirmed at entry. A range that does not fit the new section is refused below, as at entry.
+      const ticked = SECTION_CHANGE_ON ? parseGradeRange(body.gradeRange ?? null) : null
       const problem = eligibilityProblem(sectionWithRules(target), {
         rating: rated?.uscf_rating ?? null,
-        gradeRange: parseGradeRange(registration.grade),
+        gradeRange: ticked ?? parseGradeRange(registration.grade),
       })
-      // A move has no box to tick, so a grade section sends the player to the director instead.
+      if (!problem && ticked) changes.grade = formatGradeRange(ticked)
+      // A move with no box ticked sends the player to the director instead.
       if (problem) {
         return errorResponse(problem.replace(/ Tick the box to confirm the player is\.$/, ' Ask the tournament director to move the player.'), 400)
       }
@@ -358,6 +369,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
         settledFree = true
       } else {
         paymentQueries.push(db.update(payments).set({ amount: newAmount }).where(eq(payments.id, payment.id)))
+      }
+      if (SECTION_CHANGE_ON && !isManager && oldAmount !== newAmount) {
+        ownFeeNote = newAmount <= 0 ? 'Nothing is due for this section, so the entry is confirmed.' : `The entry fee is now $${newAmount}.`
       }
     } else if (paidSectionMove) {
       feeNote = paidMoveNote(oldAmount, newAmount)
@@ -481,14 +495,25 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
             OR ?2 = 1)
         LIMIT 1`,
     ).bind(registrationId, familyEntry, holdFrom).first<{ amount: number; created_at: string }>()
-    if (onFamilyCheckout && !isManager) {
+    // With changeSection on, the player's or parent's move goes ahead once that payment page is closed and known to
+    // be unpaid (utils/payments/closeCheckouts.ts): nobody can then pay it at the old price. Every unpaid entry on
+    // the page is taken off it with the move, and each is paid from My LCA after that.
+    if (onFamilyCheckout && !isManager && SECTION_CHANGE_ON) {
+      const open = await pendingCheckoutSessions(context.env.DB, [registrationId])
+      const closed = await closeCheckoutsNow(context.env.STRIPE_SECRET_KEY, open)
+      if (closed === 'paid') return errorResponse(JUST_PAID, 409)
+      if (closed === 'unknown') return errorResponse(PAGE_NOT_CLOSED, 409)
+      closedCheckouts = open
+      feeNote = FAMILY_PAGE_CLOSED
+    }
+    if (onFamilyCheckout && !isManager && !SECTION_CHANGE_ON) {
       const holdEnds = Date.parse(`${onFamilyCheckout.created_at.replace(' ', 'T')}Z`) + FAMILY_CHECKOUT_HOLD_MS
       return errorResponse(
         `This entry's $${onFamilyCheckout.amount} fee is part of a family checkout that can still be paid, so the fee cannot change yet. Pay that checkout first, or the section can change after ${formatDate(holdEnds)}, ${formatTime(holdEnds)}.`,
         409,
       )
     }
-    if (onFamilyCheckout) {
+    if (onFamilyCheckout && isManager) {
       paymentQueries.length = 0
       // Nothing was settled, so no confirmation goes out for a move to a free section.
       settledFree = false
@@ -535,7 +560,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     const entryUpdate = db.update(registrations).set(changes).where(stillAsRead)
     let results: unknown[]
     try {
-      results = (await db.batch([...repriceGuard, ...paymentQueries, entryUpdate] as unknown as [typeof entryUpdate])) as unknown[]
+      // The pages closed above take no payment now, so no unpaid row is left pointing at one.
+      const pagesCleared = closedCheckouts.length > 0
+        ? [db.update(payments).set({ stripeSessionId: null }).where(and(eq(payments.status, 'pending'), inArray(payments.stripeSessionId, closedCheckouts)))]
+        : []
+      results = (await db.batch([...repriceGuard, ...paymentQueries, ...pagesCleared, entryUpdate] as unknown as [typeof entryUpdate])) as unknown[]
     } catch (err) {
       if (isRepriceGuard(err)) return errorResponse(PAYMENT_MOVED, 409)
       throw err
@@ -601,7 +630,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     ? { ...updated, bye_rounds: parseStoredByes(updated.bye_rounds as string | null) }
     : null
 
-  return jsonResponse({ registration: responseRegistration, feeNote: feeNote ?? null })
+  const notes = [ownFeeNote, feeNote].filter((note): note is string => !!note)
+  return jsonResponse({ registration: responseRegistration, feeNote: notes.length > 0 ? notes.join(' ') : null })
 }
 
 /** The answer when a payment for the entry landed while its section was being changed: nothing was changed. */
@@ -622,6 +652,15 @@ function isRepriceGuard(err: unknown): boolean {
   }
   return false
 }
+
+/** A player's move whose payment page turned out to be paid while it was being closed: nothing was changed. */
+export const JUST_PAID = 'A payment for this entry has just gone through, so its section was not changed. Reload the page to see it.'
+
+/** A player's move whose open payment page could not be shown closed: nothing was changed. */
+export const PAGE_NOT_CLOSED = 'A payment page is still open for this entry and could not be closed just now, so its fee cannot change yet. Try again in a few minutes, or ask the tournament director to move the player.'
+
+/** The note a player gets when their move closed a family payment page. */
+export const FAMILY_PAGE_CLOSED = 'The payment page that was open for your family has been closed, so nothing can be paid at the old price. Pay for each entry from My LCA.'
 
 /** The refusal a player gets for moving a settled entry to a section with another fee. */
 export function paidMoveRefusal(oldAmount: number, newAmount: number): string {

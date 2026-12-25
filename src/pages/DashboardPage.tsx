@@ -317,6 +317,7 @@ export function DashboardPage() {
     sendsNewsletter: !!sendsNewsletter,
     mailAsk: FEATURES.mailAsk,
     mailOnePage: FEATURES.mailOnePage,
+    payments: FEATURES.memberPayments,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
   const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)

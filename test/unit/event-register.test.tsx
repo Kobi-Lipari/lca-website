@@ -19,7 +19,9 @@ import type { ApiMember, ApiMyRegistration, ApiTournamentDetail } from '@/lib/ap
 const flags = vi.hoisted(() => ({ on: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newEventPage: true, get eventRegister() { return flags.on } } }
+  // The one "Who is playing?" list and straight to payment are held off: this file reads the register form as it is without them
+  // (who-is-playing.test.tsx, pay-after-entry.test.tsx and member-features-together.test.tsx read them on).
+  return { ...real, FEATURES: { ...real.FEATURES, newEventPage: true, whoIsPlaying: false, payAfterEntry: false, get eventRegister() { return flags.on } } }
 })
 const api = vi.hoisted(() => ({
   getTournament: vi.fn(),

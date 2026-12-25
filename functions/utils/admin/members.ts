@@ -4,6 +4,7 @@ import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/m
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { pausedNow } from '../pauses'
+import { carryChoicesStatements } from '../mail/carryChoices'
 
 /**
  * The one log line when a name's two parts cannot be read or written because
@@ -83,10 +84,12 @@ export async function upsertMemberFromAuth(
     // AuthContext fires POST /api/me on each one, so a page load was
     // enough. Email is the exception: it changes through Supabase's own
     // confirmation flow, so the auth record is genuinely ahead of D1.
-    await db
-      .prepare(`UPDATE members SET email = ? WHERE id = ?`)
-      .bind(email, user.id)
-      .run()
+    // A changed address takes the member's choices about optional email with it, in the same batch, so the new
+    // address is never written without them (utils/mail/carryChoices.ts).
+    await db.batch([
+      db.prepare(`UPDATE members SET email = ? WHERE id = ?`).bind(email, user.id),
+      ...carryChoicesStatements(db, existing.email, email),
+    ])
   } else {
     // No row yet, so metadata is all there is to seed one from: the first
     // and last name when the sign-up form gave them, else the one-line name,
