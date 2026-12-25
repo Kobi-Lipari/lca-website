@@ -135,9 +135,9 @@ describe('the reminder bell on the tournament page', () => {
     } as unknown as ApiTournamentDetail
   }
 
-  function show(t: ApiTournamentDetail) {
+  function show(t: ApiTournamentDetail, who: ApiMember | null = member()) {
     api.getTournament.mockResolvedValue({ tournament: t, roster: [], pairings: [], myRegistration: null })
-    render(withAuth(member(), (
+    render(withAuth(who, (
       <MemoryRouter initialEntries={['/tournaments/fx-t-bell']}>
         <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
       </MemoryRouter>
@@ -175,5 +175,21 @@ describe('the reminder bell on the tournament page', () => {
     show(tournament({ registration_status: 'closed' } as Partial<ApiTournamentDetail>))
     expect(await screen.findByText('Registration is closed.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Notify me|Remove notification/ })).toBeNull()
+  })
+
+  it('a visitor who is not logged in is offered the reminder before registration opens', async () => {
+    show(tournament(), null)
+    const link = await screen.findByRole('link', { name: 'Log in to get notified' })
+    expect(link.getAttribute('href')).toBe('/login')
+  })
+
+  it('a visitor who is not logged in is not offered a reminder once registration has closed or the event is over', async () => {
+    show(tournament({ registration_status: 'closed' } as Partial<ApiTournamentDetail>), null)
+    expect(await screen.findByText('Registration is closed.')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Log in to get notified' })).toBeNull()
+    cleanup()
+    show(tournament({ registration_status: 'closed', status: 'completed' } as Partial<ApiTournamentDetail>), null)
+    expect(await screen.findByText('This tournament has concluded.')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Log in to get notified' })).toBeNull()
   })
 })

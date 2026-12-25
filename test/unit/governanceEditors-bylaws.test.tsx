@@ -112,7 +112,7 @@ async function press(target: Element) {
 }
 
 /** The lists' sections, by their headings. */
-const LISTS = ['Proposed amendments', 'Bylaws documents', 'Rules & policy documents']
+const LISTS = ['Proposed amendments', 'Bylaws documents', 'Rules and policy documents']
 const listOf = (title: string) => screen.getByRole('heading', { level: 3, name: title }).parentElement!.parentElement!
 
 /** The open card of a list, once its editor has loaded. */

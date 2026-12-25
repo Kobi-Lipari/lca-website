@@ -15,6 +15,7 @@ import { FilterChip } from '@/components/ui/filter-chip'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { getResults } from '@/lib/api'
 import { LoadingList } from '@/components/layout/LoadingRows'
+import { PageHold } from '@/components/layout/PageHold'
 
 export function ResultsPage() {
   usePageTitle('Results')
@@ -57,7 +58,8 @@ export function ResultsPage() {
         )}
         <div className="mt-6">
           {!ready ? (
-            <LoadingList words="Loading the results…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList>
+            // The wait holds the page's height and leaves the footer out, as the News page's does, so a short answer never pulls the footer up the screen.
+            <PageHold><LoadingList words="Loading the results…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
           ) : !data ? (
             <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The results could not be loaded. Try again in a moment.</p>
           ) : data.events.length === 0 ? (

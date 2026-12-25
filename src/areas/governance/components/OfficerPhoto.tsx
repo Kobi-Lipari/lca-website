@@ -13,9 +13,6 @@ import { BOARD_BIO_MAX, cleanBoardBio } from '@domain/members/boardBio'
 import { cropToSquare } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'
-
 /**
  * The stand-in for a photo not yet put up: the brand's navy, which stays navy
  * in dark mode, with the initials in the light gold made for dark grounds and the
@@ -23,6 +20,16 @@ const initials = (name: string) =>
  * page rather than an empty box (decision 119).
  */
 const PLACEHOLDER = 'bg-brand-navy font-semibold tracking-wide text-gold-on-dark-badge ring-2 ring-lca-gold/40'
+
+/** A chess title or a form of address written before a name ("FM", "Dr."): part of how the name is shown, never one of its initials. */
+const BEFORE_A_NAME = /^(?:gm|im|fm|cm|nm|wgm|wim|wfm|wcm|dr|mr|mrs|ms)\.?$/i
+
+/** The first letters of a person's first two names: "FM Player One" is "PO", as "Player One" is. A name that is nothing but such a word keeps it. */
+const initials = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean)
+  while (words.length > 1 && BEFORE_A_NAME.test(words[0])) words.shift()
+  return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'
+}
 
 /**
  * The one face of a person on the board: their initials in a box of the size

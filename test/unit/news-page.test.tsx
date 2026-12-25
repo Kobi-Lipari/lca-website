@@ -120,6 +120,24 @@ describe('the page', () => {
     open()
     expect((await screen.findAllByRole('status')).map((n) => n.textContent)).toContain('Loading…')
   })
+
+  it('keeps the Follow block off a narrow screen while the first answer is on its way, so it cannot jump when a short list arrives, and shows it once the list is in', async () => {
+    let answer: (value: unknown) => void = () => {}
+    api.getNewsFeed.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    open()
+    const rail = screen.getByRole('complementary', { name: 'Follow the LCA' })
+    expect(rail.className.split(' ')).toContain('max-lg:hidden')
+    answer(feed())
+    await screen.findByRole('heading', { level: 2, name: 'Recent tournaments' })
+    expect(rail.className.split(' ')).not.toContain('max-lg:hidden')
+  })
+
+  it('shows the Follow block at every width when the news cannot be loaded', async () => {
+    api.getNewsFeed.mockRejectedValue(new Error('offline'))
+    open()
+    await screen.findByRole('alert')
+    expect(screen.getByRole('complementary', { name: 'Follow the LCA' }).className.split(' ')).not.toContain('max-lg:hidden')
+  })
 })
 
 describe('the chips', () => {

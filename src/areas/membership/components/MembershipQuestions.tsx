@@ -28,7 +28,7 @@ export function MembershipQuestions() {
       <div className="mt-4 divide-y rounded-xl border bg-card">
         {QUESTIONS.map((item, i) => (
           <details key={item.q} open={i < 2} className="group px-5">
-            <summary className="flex min-h-11 cursor-pointer items-center py-3 font-semibold text-ink">{item.q}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 font-semibold text-ink"><span>{item.q}</span><span aria-hidden="true" data-open-mark="" className="text-muted-foreground group-open:rotate-45">+</span></summary>
             <p className="pb-4 text-sm text-muted-foreground">{item.a}</p>
           </details>
         ))}
