@@ -1,7 +1,10 @@
 // src/pages/tournamentManage/ManageRoundsTab.tsx
-// The Rounds tab of the tournament manage page, moved unchanged out of
+// The Rounds tab of the tournament manage page, moved out of
 // src/pages/TournamentManagePage.tsx. Its state and handlers come from
 // the page's useManageEditor, and the event is the one the page has loaded.
+// Its cards are as they were; with the roundsResultsFirst switch on, their
+// order changes once a round is paired (src/areas/events/roundsOrder.ts).
+import { Fragment, type ReactNode } from 'react'
 import { Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +14,7 @@ import { ViewOnlyFieldset } from '@/lib/viewOnly'
 import { ResultsEntry } from '@/areas/live/components/ResultsEntry'
 import { FEATURES } from '@/lib/features'
 import { ALL_SECTIONS, ROUND_GAP_OPTIONS } from '@/areas/events/manageForm'
+import { roundsOrder, type RoundsCard } from '@/areas/events/roundsOrder'
 import type { ApiTournamentDetail } from '@/lib/api'
 import { DATE_RING, goldButtonClass } from './classes'
 import { PublishCard } from './PublishCard'
@@ -32,10 +36,11 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
     setPairingForm, savingPairings, deleteSection, setDeleteSection, deletingRound,
     handleDeleteLastRound, games, handleResultChange, handleSwapColors, id, savedGameId,
   } = m
-  return (
-    <ViewOnlyFieldset viewOnly={viewOnly}>
-    <div className="space-y-8">
-      {/* Rounds count + schedule */}
+  // Each card of the tab, built once, then drawn in the order roundsOrder gives (src/areas/events/roundsOrder.ts).
+  // The cards are moved in the page itself, not only on screen, so a keyboard and a screen reader meet them in the same order.
+  const cards: Record<RoundsCard, ReactNode> = {
+    // Rounds count + schedule
+    schedule: (
       <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-bold text-ink">Rounds &amp; schedule</h2>
@@ -119,8 +124,9 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           {saving ? 'Saving…' : 'Save schedule'}
         </Button>
       </div>
-
-      {/* Generate pairings */}
+    ),
+    // Generate pairings
+    pair: (
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex items-center gap-2">
           <Sparkles className="size-5 text-gold-ink" />
@@ -215,10 +221,10 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           )}
         </div>
       </div>
-
-      {FEATURES.publishRounds && id && <PublishCard tournamentId={id} games={games} canEdit={!viewOnly} />}
-
-      {/* Manual pairing */}
+    ),
+    publish: FEATURES.publishRounds && id ? <PublishCard tournamentId={id} games={games} canEdit={!viewOnly} /> : null,
+    // Manual pairing
+    manual: (
       <details className="rounded-xl border bg-card p-6 shadow-sm">
         <summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-ink">
           Manual pairing override
@@ -281,8 +287,9 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           </Button>
         </form>
       </details>
-
-      {/* Pairings & results */}
+    ),
+    // Pairings & results
+    results: (
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-ink">Pairings &amp; results</h2>
@@ -322,6 +329,12 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           savedGameId={savedGameId}
         />
       </div>
+    ),
+  }
+  return (
+    <ViewOnlyFieldset viewOnly={viewOnly}>
+    <div className="space-y-8">
+      {roundsOrder(FEATURES.roundsResultsFirst, games.length).map((card) => <Fragment key={card}>{cards[card]}</Fragment>)}
     </div>
     </ViewOnlyFieldset>
   )

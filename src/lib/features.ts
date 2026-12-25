@@ -476,6 +476,15 @@ const DECLARED = {
    */
   checkInList: false,
 
+  /**
+   * The Rounds tab in the order of event day: once round 1 is paired in any section, "Pairings & results" comes first
+   * on an event's Rounds tab, then "Pair the next round", then publishing and the manual override, and "Rounds &
+   * schedule" goes last. Before the first pairing the tab keeps its order. Every card stays; only the order changes.
+   * Off until checked on a preview. Site only: the server needs no switch.
+   */
+  roundsResultsFirst: false,
+
+
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
   // two are turned off together as well.
