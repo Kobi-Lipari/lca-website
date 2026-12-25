@@ -22,6 +22,8 @@ export interface ApiRegistration {
   tournament_name?: string
   tournament_date?: string
   tournament_location?: string
+  /** Present only when the entry's event was cancelled, with when. */
+  cancelled_at?: string
   /** Who the entry is for — set when it may be one of the member's children. */
   player_name?: string
   is_child_entry?: number

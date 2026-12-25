@@ -14,7 +14,7 @@
 // alone, and only while CLUB_PAGES_ON is set. The club's photos (WS09 step
 // 36) are answered by address and caption alone, never who added them.
 import { z } from 'zod'
-import { idSchema, isoDateSchema } from './common'
+import { idSchema, isoDateSchema, storedTimestampSchema } from './common'
 import { registrationStatusSchema, tournamentStatusSchema } from './events'
 import { CONTACT_GOES_TO } from '../clubs/contactMessage'
 import { SUGGESTION_GOES_TO } from '../clubs/suggestion'
@@ -38,6 +38,8 @@ export const clubPageEventSchema = z.strictObject({
   max_players: z.number().int().min(0).nullable(),
   /** Entries neither withdrawn nor on the waitlist, as GET /api/clearinghouse counts them. */
   registered_count: z.number().int().min(0),
+  /** Only on a cancelled event (0113). */
+  cancelled_at: storedTimestampSchema.optional(),
 })
 
 /** GET /api/clubs/[id]/page (getClubPage). */

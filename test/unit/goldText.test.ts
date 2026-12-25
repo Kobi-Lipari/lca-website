@@ -864,18 +864,20 @@ describe('the gold guard on the tree', () => {
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
       // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
-      ...[42, 69].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[46, 73].map((n) => `src/areas/events/components/ScholasticEventRows.tsx:${n} <StatusBadge> on=light -> light`),
       ...[126, 135].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS04 step 3: the new Tournaments page's status tags (two on one line, the partner's), on its rows' and its preview's light ground,
       // and its filter line's three filters and its Sort in the hero's navy.
-      ...[21, 22, 23, 29, 37, 38, 39, 40, 41, 42].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[22, 23, 24, 30, 38, 39, 40, 41, 43, 44].map((n) => `src/areas/events/components/discovery/EventStatus.tsx:${n} <StatusBadge> on=light -> light`),
       ...[126, 143, 162].map((n) => `src/areas/events/components/discovery/FilterBar.tsx:${n} <FilterDropdown> on=navy -> navy`),
       // The event page's register card draws one status tag, on the card's light ground, drawn only with eventRegister on.
       'src/areas/events/components/event/RegisterLead.tsx:31 <StatusBadge> on=light -> light',
       `src/areas/scanner/components/EventCard.tsx:${gameTile} <StatusBadge> on=light -> light`,
       `src/areas/scanner/components/MyGamesView.tsx:${gameRow} <StatusBadge> on=light -> light`,
+      // A cancelled event's tag in the event lists (the cancelEvent switch), on the row's light ground.
+      'src/components/CancelledTag.tsx:8 <StatusBadge> on=light -> light',
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
-      ...[41, 42, 43, 44].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
+      ...[43, 44, 45, 46].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
       `src/components/layout/ColophonFooter.tsx:${colophon} <AppearanceControl> on=light -> light`,
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,

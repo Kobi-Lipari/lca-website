@@ -8,6 +8,7 @@
 import type { ApiRegistration } from '@/areas/registration/api'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
 import { dayOf, isUpcoming, owesPayment } from '@/components/dashboard/rail/todoRules'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})/
 
@@ -91,10 +92,11 @@ export function dollars(amount: number): string {
 
 export const eventNameOf = (reg: Pick<ApiRegistration, 'tournament_name' | 'tournament_id'>) => reg.tournament_name?.trim() || 'Tournament'
 
-export type EntryStatus = 'paid' | 'pending' | 'waitlisted' | 'refunded'
+export type EntryStatus = 'paid' | 'pending' | 'waitlisted' | 'refunded' | 'cancelled'
 
 /** An entry's status, for a chip: the words are the whole signal, so the color never carries it alone. */
-export function entryStatus(reg: Pick<ApiRegistration, 'payment_status' | 'waitlisted_at'>): EntryStatus {
+export function entryStatus(reg: Pick<ApiRegistration, 'payment_status' | 'waitlisted_at' | 'cancelled_at'>): EntryStatus {
+  if (isCancelled(reg.cancelled_at)) return 'cancelled'
   if (reg.waitlisted_at) return 'waitlisted'
   if (reg.payment_status === 'refunded') return 'refunded'
   return reg.payment_status === 'paid' ? 'paid' : 'pending'
@@ -105,6 +107,7 @@ export const STATUS_WORDS: Record<EntryStatus, string> = {
   pending: 'Payment pending',
   waitlisted: 'Waitlisted',
   refunded: 'Refunded',
+  cancelled: CANCELLED_WORD,
 }
 
 /** Where an entry's event is: its page, which is also where its entry is paid for now. */

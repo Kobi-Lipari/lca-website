@@ -988,7 +988,7 @@ const eventRowBaseShape = {
   rating_system: z.string().nullable(),
   eligibility: z.string().nullable(),
   organizer: z.string().nullable(),
-  status: z.enum(['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed']),
+  status: z.enum(['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed', 'cancelled']),
   external_url: z.string().nullable(),
 }
 const eventLcaRowSchema = z.strictObject({
@@ -999,6 +999,8 @@ const eventLcaRowSchema = z.strictObject({
   price_now: z.number().nonnegative().nullable(),
   price_next: z.number().nonnegative().nullable(),
   next_price_change: isoDateSchema.nullable(),
+  /** Only on a cancelled event, whose status is 'cancelled' (0113). */
+  cancelled_at: storedTimestampSchema.optional(),
 })
 const eventPartnerRowSchema = z.strictObject({
   ...eventRowBaseShape,

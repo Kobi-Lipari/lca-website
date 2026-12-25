@@ -13,5 +13,25 @@ export function isCancelled(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(value)
 }
 
+/**
+ * How a list's read asks for the cancel time. The bare, double-quoted name is the column where migration 0113 has run,
+ * and D1 reads it as plain text where it has not, which isCancelled refuses, so the lists answer in both.
+ */
+export const CANCEL_TIME_COLUMN = '"cancelled_at" AS cancelled_at'
+
+/**
+ * A row as a list answers it: an event that is on carries no cancel time at all, so its answer is as it was before the
+ * column; a cancelled one carries its time, and takes no entries whatever its registration switch says.
+ */
+export function listedRow<Row extends object>(row: Row): Row {
+  const out = { ...row } as Record<string, unknown>
+  if (!isCancelled(out.cancelled_at)) delete out.cancelled_at
+  else if ('registration_status' in out) out.registration_status = 'closed'
+  return out as Row
+}
+
+/** What a list calls a cancelled event. */
+export const CANCELLED_WORD = 'Cancelled'
+
 /** What a cancelled event's public page says at its top. */
 export const CANCELLED_NOTICE = 'This event has been cancelled. It will not be played.'

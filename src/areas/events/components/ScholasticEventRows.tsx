@@ -10,6 +10,8 @@ import { actionLabel } from '@/lib/eventRowWords'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
 import { eventStatus, placesLeft } from '@/areas/events/scholasticEvents'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { isCancelled } from '@domain/events/cancelled'
+import { CancelledTag } from '@/components/CancelledTag'
 
 function town(t: UnifiedTournament): string {
   return `${t.city ?? t.venue ?? ''}${t.state && t.state !== 'LA' ? `, ${t.state}` : ''}`
@@ -39,7 +41,9 @@ export function ScholasticTodayRow({ t }: { t: UnifiedTournament }) {
       >
         {(lca || sections.length > 0) && (
           <span className="mt-2 flex flex-wrap items-center gap-1.5">
-            {lca && <StatusBadge tone={status.tone} on="light">{status.label}</StatusBadge>}
+            {lca && (isCancelled(t.cancelled_at)
+              ? <CancelledTag />
+              : <StatusBadge tone={status.tone} on="light">{status.label}</StatusBadge>)}
             {sections.map((s) => (
               <span key={s.name} className="rounded-full border border-ink/20 bg-ink/7 px-2 py-0.5 text-[13px] font-medium text-ink">{s.name}</span>
             ))}
@@ -66,7 +70,7 @@ export function ScholasticParentsRow({ t }: { t: UnifiedTournament }) {
       >
         {lca && (
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusBadge status={eventStatus(t)} on="light" />
+            {isCancelled(t.cancelled_at) ? <CancelledTag /> : <StatusBadge status={eventStatus(t)} on="light" />}
             {left !== null && <span className="text-sm text-ink">{left} {left === 1 ? 'place' : 'places'} left</span>}
           </span>
         )}
