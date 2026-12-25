@@ -13,6 +13,7 @@
 // The sections are read once, from the tournament_sections table (live rows
 // only, so a removed section takes no new entries), and every entry written
 // here carries its section_id.
+import { mayList, type ApprovalEvent } from '../../../domain/events/approval'
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { finishProfileFirst, mustFinishProfile } from '../../utils/finishProfile'
@@ -73,6 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       early_discount: number | null
       late_after: string | null
       late_fee: number | null
+      is_visible: number | null
     }>()
   if (!tournament) return errorResponse('Tournament not found', 404)
 
@@ -84,6 +86,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (tournament.status === 'completed') {
     return errorResponse('This tournament has finished, so entries are closed', 400)
   }
+  // An event still waiting for LCA approval takes no entry, whatever its registration says: approval is what opens it.
+  if (!mayList(tournament as unknown as ApprovalEvent)) {
+    return errorResponse('Registration is not open for this tournament', 400)
+  }
+  // A hidden draft (is_visible = 0) is not on any public page, and its own page answers 404 to everyone but its
+  // managers. It takes no entry and starts no card payment either, whatever its registration status says: answered
+  // as an event that does not exist.
+  if (tournament.is_visible === 0) return errorResponse('Tournament not found', 404)
   if (hasPassed(tournament.registration_closes_at)) {
     return errorResponse('Registration is closed for this tournament', 400)
   }

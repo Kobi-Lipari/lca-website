@@ -35,7 +35,7 @@ const points = (result: string, side: 'w' | 'b'): number => {
 
 const esc = (v: string | number | null | undefined) => {
   const s = v === null || v === undefined ? '' : String(v)
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
 /** One row per active player: section, rank in the section, name, USCF ID, rating and score. */

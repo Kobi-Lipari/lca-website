@@ -33,6 +33,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   return jsonResponse({ ticket, messages: messages.results })
 }
 
+const TICKET_STATUSES = ['open', 'in_progress', 'resolved']
+
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const authResult = await requireAdminView(context.request, context.env)
   if (isResponse(authResult)) return authResult
@@ -41,6 +43,10 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const body = await parseJsonBody<{ status: string }>(context.request)
 
   if (!body?.status) return errorResponse('Status is required', 400)
+  // Only the statuses the table takes (its CHECK): any other text is refused here in words, not by the database as a 500.
+  if (typeof body.status !== 'string' || !TICKET_STATUSES.includes(body.status)) {
+    return errorResponse('status must be open, in_progress, or resolved', 400)
+  }
 
   await context.env.DB.prepare(
     `UPDATE support_tickets SET status = ?, updated_at = datetime('now') WHERE id = ?`,

@@ -76,6 +76,9 @@ describe('GET /api/instagram-posts contract', () => {
   it('holds for the kept copy, marked stale with the time it was kept', async () => {
     expect((await ask()).status).toBe(200)
     graph.refuse = true
+    // A copy a few minutes old is answered as it is, without asking Instagram; an older one, with Instagram
+    // refusing, is the kept copy marked stale.
+    await env.DB.prepare(`UPDATE instagram_feed_cache SET cached_at = datetime('now', '-11 minutes') WHERE id = 1`).run()
     const res = await ask()
     const body = await expectContract(res, contract.response)
     expect('stale' in body && body.stale).toBe(true)

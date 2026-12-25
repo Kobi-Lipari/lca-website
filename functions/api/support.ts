@@ -80,6 +80,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     'SELECT email FROM members WHERE id = ?',
   ).bind(user.id).first<{ email: string }>()
 
+  // The detail's rule of whose a ticket is (./support/[id].ts): the member's own, or one a guest filed under the
+  // member's address. A ticket another signed-in member filed with this member's address typed in is that member's.
   const tickets = await context.env.DB.prepare(
     `SELECT t.*,
       b.role AS seat_role,
@@ -87,7 +89,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       (SELECT body FROM support_messages m WHERE m.ticket_id = t.id AND m.is_note = 0 ORDER BY created_at DESC LIMIT 1) as last_message
      FROM support_tickets t
      LEFT JOIN board_members b ON b.id = t.seat_id
-     WHERE t.member_id = ? OR t.email = ?
+     WHERE t.member_id = ?1 OR (t.member_id IS NULL AND lower(t.email) = lower(?2) AND ?2 != '')
      ORDER BY t.updated_at DESC`,
   ).bind(user.id, member?.email ?? '').all()
 

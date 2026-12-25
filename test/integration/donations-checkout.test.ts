@@ -94,3 +94,25 @@ describe('how many payment pages one place may open', () => {
     expect((await give('192.0.2.12', 25, { SIGNING_SECRET: '' })).status).toBe(200)
   })
 })
+
+describe('guests\' donation checkouts are counted for the whole site too', () => {
+  it('past the hour\'s count for every guest together, a guest from a new address is refused and nothing is started; a signed-in member is not counted there', async () => {
+    const { GUEST_CHECKOUTS_AN_HOUR_SITE_WIDE, TOO_MANY_CHECKOUTS } = await import('../../functions/api/donations/checkout')
+    const { bucketFor, hourStart } = await import('../../functions/utils/rateLimit')
+    const { env } = await import('cloudflare:test')
+    const secret = (env as unknown as { SIGNING_SECRET: string }).SIGNING_SECRET
+    const hour = hourStart(new Date())
+    // The whole site's count stands at its limit, as after that many guests from as many addresses.
+    await env.DB.prepare('INSERT OR REPLACE INTO rate_limits (bucket, hits, window_start) VALUES (?, ?, ?)')
+      .bind(await bucketFor(secret, 'donations/checkout:all', 'member:every-guest', hour), GUEST_CHECKOUTS_AN_HOUR_SITE_WIDE, hour).run()
+    const before = stripeSessions.length
+    const refused = await invoke(donationPost, { method: 'POST', body: { amount: 1 }, headers: { 'CF-Connecting-IP': '203.0.113.77', 'Content-Type': 'application/json' } })
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toEqual({ error: TOO_MANY_CHECKOUTS })
+    expect(stripeSessions.length).toBe(before)
+    const { seedMember } = await import('./factories')
+    const member = await seedMember()
+    expect((await invoke(donationPost, { method: 'POST', as: member, body: { amount: 5 } })).status).toBe(200)
+    await env.DB.prepare('DELETE FROM rate_limits').run()
+  })
+})

@@ -11,6 +11,8 @@
 // - while paused, each endpoint of the paused part answers 503 with the visitor's words before it reads, writes or
 //   calls anything, and the other parts keep running; turned back on, the part runs again.
 // Every person, address and event here is made up.
+import { onRequestPost as clubContactPost } from '../../functions/api/clubs/[id]/contact'
+import { onRequestPost as clubReportPost } from '../../functions/api/clubs/[id]/reports'
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAUSE_SETTINGS, PAUSE_VISITOR_WORDS, type PauseSetting } from '../../domain/settings/siteSettings'
@@ -237,6 +239,9 @@ describe('while a part is paused', () => {
     await refused(await invoke(reportPost, { method: 'POST', body: { clubId: 'none', message: 'x' } }), 'formsPaused', 'club report')
     await refused(await invoke(supportPost, { method: 'POST', as: await seedMember(), body: { subject: 'Help', message: 'A made-up message.' } }), 'formsPaused', 'support')
     await refused(await invoke(feedPost, { method: 'POST', body: {} }), 'formsPaused', 'feed report')
+    // A message to one club, and a report about one club's listing: paused with the rest, before the body is read.
+    await refused(await invoke(clubContactPost, { method: 'POST', params: { id: 'any-club' }, body: {} }), 'formsPaused', 'message to a club')
+    await refused(await invoke(clubReportPost, { method: 'POST', params: { id: 'any-club' }, body: {} }), 'formsPaused', 'report about a club')
     expect({ contact: await count('contact_messages'), tickets: await count('support_tickets') }).toEqual(before)
     await storePause('formsPaused', 'off')
     for (const [what, post] of [['contact', contactPost], ['club report', reportPost], ['feed report', feedPost]] as const) {

@@ -26,6 +26,7 @@
 // The answer is the same for every reader: the sign-in is never read, and no
 // role opens another path. It never says which keeper took the message and
 // never carries an address.
+import { pauseRefusal } from '../../../utils/pauses'
 import type { Env } from '../../../types'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { CLUB_PAGES_ON } from '../../../utils/clubs/pages'
@@ -60,6 +61,10 @@ function refuse(words: string, status: number): Response {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // Public forms paused on Admin (sitePauses): nothing is read or written, as on the contact form and the form that
+  // suggests a club. This form once went on taking messages, and mailing them on, while the pause was set.
+  const paused = await pauseRefusal(context.env.DB, 'formsPaused')
+  if (paused) return paused
   if (!CLUB_PAGES_ON) return errorResponse(CONTACT_CLOSED, 403)
   const { env, request } = context
 

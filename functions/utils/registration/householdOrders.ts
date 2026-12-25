@@ -252,6 +252,16 @@ export async function settleHouseholdOrder(
       refunds.push({ memberId: l.member_id, registrationId: s.id, label: `Refund needed: ${l.label}`, cents: l.amount_cents })
     }
   }
+  // Each entry is still due what its line of the order says. A fee that moved after the order was made (a section
+  // change) is not what the order's total paid for, so the order is checked by a person.
+  if (!finishing && paymentIds.length > 0) {
+    const { results: dueRows } = await db.prepare(`SELECT id, amount FROM payments WHERE id IN (SELECT value FROM json_each(?))`)
+      .bind(JSON.stringify(paymentIds)).all<{ id: string; amount: number }>()
+    const due = new Map((dueRows ?? []).map((r) => [r.id, Math.round(r.amount * 100)]))
+    if (entryLines.some((l) => l.payment_id && due.has(l.payment_id) && due.get(l.payment_id) !== l.amount_cents)) {
+      problems.push("An entry's fee changed after the order was made.")
+    }
+  }
   const membershipLines = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id)
   if (membershipLines.length > 0) {
     const { results: held } = await db.prepare(`SELECT id FROM members WHERE id IN (SELECT value FROM json_each(?))`)

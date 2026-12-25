@@ -229,8 +229,15 @@ export async function createTicket(
     })
   }
 
+  // The typed words go back only to an address known to be the writer's: a signed-in member's own account address.
+  // Anyone can type any address into the form, so a guest's acknowledgement, and a member's to another address,
+  // repeats nothing that was typed.
+  const account = memberId ? await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(memberId).first<{ email: string | null }>() : null
+  const ownAddress = !!account?.email && account.email.trim().toLowerCase() === input.email.trim().toLowerCase()
+
   await sendKept(env, 'support_ticket', {
     ...supportTicketConfirmationEmail({
+      echo: ownAddress,
       name: input.name,
       ticketId,
       subject: input.subject,
