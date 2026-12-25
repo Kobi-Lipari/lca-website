@@ -35,7 +35,7 @@ import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
-import { useNow } from '@/hooks/useNow'
+import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
@@ -59,7 +59,7 @@ const goldBtn = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 function RegistrationModal({
   tournament, member, selectedSection, byeRounds, grade, price, waitlist,
-  onConfirm, onCancel, registering, error, returnTo,
+  onConfirm, onCancel, registering, error, returnTo, leaving = false,
 }: {
   tournament: ApiTournamentDetail
   member: { full_name: string; email: string; uscf_id?: string | null; uscf_rating?: number | null }
@@ -74,8 +74,11 @@ function RegistrationModal({
   error: string | null
   /** Where the focus goes when the dialog closes: the confirmation once sent, otherwise the button that opened it. */
   returnTo: () => HTMLElement | null
+  /** The entry is in and the browser is on its way to the payment page (payAfterEntry). */
+  leaving?: boolean
 }) {
   const title = waitlist ? 'Join the waitlist' : 'Confirm registration'
+  const payNext = FEATURES.payAfterEntry && !waitlist && price.amount > 0
   return (
     <DialogPrimitive.Root
       open
@@ -161,12 +164,16 @@ function RegistrationModal({
                 {!waitlist && <PriceLines price={price} />}
               </div>
               {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
-              <div className="flex gap-3">
-                <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={registering}>
+              {payNext && !leaving && (
+                <p className="mb-3 text-sm text-muted-foreground">Next you pay by card on Stripe's secure page. Your spot is confirmed once you have paid.</p>
+              )}
+              <p role="status" aria-live="polite" className={leaving ? 'mb-3 text-sm text-ink' : 'sr-only'}>{leaving ? "You're registered. Opening the payment page…" : ''}</p>
+              <div className={cn('flex gap-3', payNext && 'flex-col-reverse sm:flex-row')}>
+                <Button type="button" variant="outline" className={cn('flex-1', payNext && 'min-h-11')} onClick={onCancel} disabled={registering}>
                   Cancel
                 </Button>
-                <Button type="button" className={cn('flex-1', goldBtn)} onClick={onConfirm} disabled={registering}>
-                  {registering ? 'Submitting…' : waitlist ? 'Join waitlist' : 'Confirm'}
+                <Button type="button" className={cn('flex-1', payNext && 'min-h-11', goldBtn)} onClick={onConfirm} disabled={registering}>
+                  {confirmButtonWords({ switchOn: FEATURES.payAfterEntry, waitlist, amount: price.amount, registering, leaving })}
                 </Button>
               </div>
           </DialogPrimitive.Content>
@@ -324,6 +331,26 @@ export function TournamentDetailPage() {
   const modalOpener = useRef<HTMLElement | null>(null)
   const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
+  // The entry is in and the browser was sent on to the payment page (payAfterEntry): the dialog stays, saying so,
+  // until the browser leaves. If it has not left in ten seconds, or comes back with the Back button, the dialog
+  // closes and the "Registration submitted" box under it offers the payment.
+  const [leavingToPay, setLeavingToPay] = useState(false)
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      if (leaveTimer.current !== null) clearTimeout(leaveTimer.current)
+      leaveTimer.current = null
+      setLeavingToPay(false)
+      setRegistering(false)
+      setShowModal(false)
+    }
+    window.addEventListener('pageshow', back)
+    return () => {
+      window.removeEventListener('pageshow', back)
+      if (leaveTimer.current !== null) clearTimeout(leaveTimer.current)
+    }
+  }, [])
   const [confirmation, setConfirmation] = useState<{
     message: string; paymentUrl: string | null; section: string; waitlisted: boolean
   } | null>(null)
@@ -410,6 +437,8 @@ export function TournamentDetailPage() {
     if (!id || !selectedSection) return
     setRegistering(true)
     setRegisterError(null)
+    // Set once the browser has been sent to the payment page: the dialog's buttons then stay off.
+    let leaving = false
     try {
       const full = !!tournament?.max_players && roster.filter((p) => !p.withdrawn_at).length >= tournament.max_players
       const section = tournament?.sections.find((s) => s.name === selectedSection)
@@ -420,7 +449,22 @@ export function TournamentDetailPage() {
       })
       setWarnings(result.warnings ?? [])
       setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted })
-      setShowModal(false)
+      // Straight to the payment page (payAfterEntry), as the family panel goes. The dialog stays open, saying so,
+      // and the box it would have shown is in place under it for a browser that does not leave or comes back.
+      const payAt = paymentAfterEntry(result, FEATURES.payAfterEntry)
+      if (payAt) {
+        leaving = true
+        setLeavingToPay(true)
+        window.location.assign(payAt)
+        leaveTimer.current = setTimeout(() => {
+          leaveTimer.current = null
+          setLeavingToPay(false)
+          setRegistering(false)
+          setShowModal(false)
+        }, PAY_AFTER_ENTRY_GIVE_UP_MS)
+      } else {
+        setShowModal(false)
+      }
       const data = await getTournament(id)
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
@@ -438,7 +482,7 @@ export function TournamentDetailPage() {
         setMyRegistration(data.myRegistration ?? null)
       } catch { /* the refusal stays on screen */ }
     } finally {
-      setRegistering(false)
+      if (!leaving) setRegistering(false)
     }
   }
 
@@ -669,6 +713,7 @@ export function TournamentDetailPage() {
           returnTo={() => submittedBox.current ?? modalOpener.current}
           registering={registering}
           error={registerError}
+          leaving={leavingToPay}
         />
       )}
 
