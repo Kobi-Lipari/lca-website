@@ -12,6 +12,8 @@ import { FeeNotice } from '@/areas/admin/components/FeeNotice'
 import { WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { gradeNote } from '@/areas/events/manageForm'
 import type { ApiManageRosterPlayer, ApiTournamentDetail } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
+import { CheckInList } from './CheckInList'
 import { CHOSEN, DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
@@ -38,6 +40,19 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
   return (
     <ViewOnlyFieldset viewOnly={viewOnly}>
     <div className="space-y-8">
+      {/* Check-in for a phone at the door (the checkInList switch): first on the tab, since on event day it is the tab's work. */}
+      {FEATURES.checkInList && (
+        <CheckInList
+          roster={roster}
+          sections={sections.map((s) => s.name)}
+          saving={rosterSaving}
+          onCheckIn={(player, checkedIn) => {
+            // Taking a check-in back is asked about first: on a phone the button is easy to press twice.
+            if (!checkedIn && !window.confirm(`Undo check-in for ${player.full_name}?`)) return
+            void handleRosterUpdate(player, { checkedIn })
+          }}
+        />
+      )}
       <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-bold text-ink">Visibility &amp; registration</h2>
