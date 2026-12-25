@@ -44,6 +44,7 @@
 // gone but whose picture the bucket did not take out writes one log line,
 // naming no club and no key, and answers as a success, since nothing serves
 // a picture its row no longer names. A picture's bytes are never logged.
+import { withoutCameraDetails } from '../../../../utils/imageBytes'
 import type { Env } from '../../../../types'
 import { isResponse, requireClubRep, requireClubView, type AuthedMember } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -117,7 +118,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // The key is the club's stored id and an id made here, never the request's words.
   const key = `photos/${clubId}/${crypto.randomUUID()}.jpg`
-  await context.env.CLUB_LOGOS.put(key, body, { httpMetadata: { contentType: 'image/jpeg' } })
+  await context.env.CLUB_LOGOS.put(key, withoutCameraDetails(body), { httpMetadata: { contentType: 'image/jpeg' } })
 
   // Added only while the club has fewer than six, in the one statement, at the end of the order.
   let added: { id: number } | null

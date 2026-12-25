@@ -62,7 +62,7 @@ export function crosstableCsv(rows: LiveStanding[], games: LiveGame[], sectionNa
   const finished = lastGameRound(games, sectionName)
   const q = (v: string | number) => {
     const s = String(v)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const head = ['Place', 'Player', 'Rating', 'Score', 'W-D-L',
     ...Array.from({ length: last }, (_, i) => `Round ${i + 1}`),

@@ -3,6 +3,7 @@ import type { Env } from '../../../types'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { SEAT_SEES, sendsAsSeatOnly } from '../../../utils/admin/chosenPeople'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
+import { maskAddress } from '../../../../domain/mail/address'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -33,5 +34,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     .bind(campaignId)
     .all()
 
-  return jsonResponse({ campaign, failedRecipients: failedRecipients.results ?? [] })
+  // The seat's holder picks people by name and is shown no address: theirs are masked.
+  const failed = ((failedRecipients.results ?? []) as Array<{ email: string; error: string | null }>)
+    .map((r) => (seatOnly ? { ...r, email: maskAddress(r.email) } : r))
+  return jsonResponse({ campaign, failedRecipients: failed })
 }

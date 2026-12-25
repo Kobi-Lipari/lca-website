@@ -60,6 +60,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (otpError || !otpData.session) {
     return errorResponse('Failed to redeem impersonation session', 500)
   }
+  // The session was looked up by the address this site holds for the member. Where the sign-in service holds that
+  // address for another account (an address changed there and not yet here), or made a new one for it, the session is
+  // not this member's: it is closed and not handed out, and nothing is recorded as a view of them.
+  if ((otpData.user?.id ?? otpData.session.user?.id) !== target.id) {
+    console.warn('view as member: the session made was for another account, so it was closed and not handed out')
+    await supabaseAdmin.auth.admin.signOut(otpData.session.access_token, 'local').catch(() => undefined)
+    return errorResponse('This member\'s email here does not match their sign-in. Ask them to sign in once, then try again.', 409)
+  }
 
   // Recorded in admin_audit_log rather than the old impersonation_log: that
   // table was never read by anything and its ended_at was never written, so

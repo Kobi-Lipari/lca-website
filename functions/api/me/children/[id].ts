@@ -20,6 +20,7 @@ import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { FAMILY_VIEW_ON } from '../../../utils/familyView'
+import { removeScansOf } from '../../../utils/scan/remove'
 
 /** The one log line for the club references of migration 0066 a child profile's delete could not clear; it names no one. */
 export const CHILD_CLUB_REFERENCES_UNCLEARED_LOG = 'child profile delete: the club tables of migration 0066 could not be read; the delete goes on without them'
@@ -206,6 +207,10 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // read that changes nothing asks first whether the table is there; before
   // 0077 has run it is not, the clear is left out of both batches and the
   // delete goes on with one log line of its own.
+  // The scanner's rows and photos of this child go first (removeScansOf): scanned games and their kept photos, which
+  // nothing else removes and which would otherwise stop the delete below.
+  await removeScansOf(context.env, childId)
+
   let photosClear: D1PreparedStatement[] = []
   try {
     await context.env.DB.prepare('SELECT added_by FROM club_photos LIMIT 0').all()

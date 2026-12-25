@@ -104,6 +104,9 @@ async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0],
   }
 }
 
+/** The refusal for a parent who picks Scholastic for themselves. */
+export const SCHOLASTIC_NOT_FOR_PARENT = 'A Scholastic membership is for a student under 18. Choose Adult, Senior or Family for yourself; you can buy Scholastic for a child from their page.'
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -133,6 +136,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (await alreadyPaid(context.env, child.id)) {
       return errorResponse(`A payment for ${child.full_name}'s membership has just come through. Nothing more is due.`, 409)
     }
+  }
+  // Scholastic is the students' price, a third of Adult. LCA stores no age, so the tier is the buyer's own word, but
+  // one case the server can tell: an account with children of its own is a parent's. Such a member buys Scholastic for
+  // a child (childId above), never for themselves.
+  if (!child && tier === 'scholastic') {
+    const parent = await context.env.DB.prepare('SELECT 1 AS found FROM members WHERE guardian_id = ? LIMIT 1')
+      .bind(authed.member.id).first()
+    if (parent) return errorResponse(SCHOLASTIC_NOT_FOR_PARENT, 400)
   }
   const memberId = child?.id ?? authed.member.id
   const paymentId = `pay-membership-${memberId}-${Date.now().toString(36)}`

@@ -1,4 +1,5 @@
 // functions/api/admin/members/[id].ts
+import { removeScansOf } from '../../../utils/scan/remove'
 import type { Env, MemberRow } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { auditId } from '../../../utils/admin/auditId'
@@ -697,6 +698,12 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
      SELECT ?, a.id, a.email, 'member_delete', NULL, ?, ? FROM members a WHERE a.id = ?`,
   ).bind(auditId(), existing.full_name, JSON.stringify(detail), authResult.member.id)
 
+  // The scanner's rows and photos of this member go first (removeScansOf): none has a delete action of its own, so a
+  // member who had ever scanned a sheet could not be deleted, and the photos had no way out of the bucket. Every
+  // refusal that needs no write has been answered by now; the guard below can still refuse, and then the scans are
+  // gone while the member stays, which a second try completes.
+  await removeScansOf(context.env, memberId)
+
   // One batch, all or nothing, led by the guard.
   try {
     await context.env.DB.batch([
@@ -733,6 +740,16 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     ])
   } catch (err) {
     return failedBatch(err, db, conds, memberId, choicesJson, expected, parts, today)
+  }
+
+  // The member is gone: the portrait kept for the Board page leaves the bucket with them. Its address was public
+  // (/api/officer-photos/member-<id>) and is served from the bucket alone, so a file left there would go on showing
+  // a deleted person's face to anyone who kept the address. A bucket that cannot be reached leaves the delete as it
+  // was, with one log line.
+  try {
+    await context.env.CLUB_LOGOS?.delete(`officers/member-${memberId}.jpg`)
+  } catch {
+    console.warn('member delete: the portrait could not be removed from the bucket')
   }
 
   // A list send's rows name no member, so the delete above leaves them: once the member is gone, the send in progress

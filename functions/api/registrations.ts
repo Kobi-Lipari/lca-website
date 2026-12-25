@@ -5,6 +5,7 @@
 // no new entries), and every entry written here carries its section_id. The
 // 0053 trigger that fills section_id from the name stays installed as a
 // safety net and leaves an id set here alone.
+import { mayList, type ApprovalEvent } from '../../domain/events/approval'
 import type { Env } from '../types'
 import { isResponse, requireAuthedMember } from '../utils/auth'
 import { finishProfileFirst, mustFinishProfile } from '../utils/finishProfile'
@@ -82,6 +83,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       late_fee: number | null
       rounds: number
       is_rated: number
+      is_visible: number | null
     }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
@@ -89,6 +91,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (tournament.registration_status !== 'open') {
     return errorResponse('Registration is not open for this tournament', 400)
   }
+  // An event still waiting for LCA approval takes no entry, whatever its registration says: approval is what opens it.
+  if (!mayList(tournament as unknown as ApprovalEvent)) {
+    return errorResponse('Registration is not open for this tournament', 400)
+  }
+  // A hidden draft (is_visible = 0) is not on any public page, and its own page answers 404 to everyone but its
+  // managers. It takes no entry and starts no card payment either, whatever its registration status says: answered
+  // as an event that does not exist.
+  if (tournament.is_visible === 0) return errorResponse('Tournament not found', 404)
 
   // A finished event takes no more entries, whatever its registration switch still says: nobody closes the switch
   // when the last round ends, and a page left open from before could otherwise start a checkout for it.

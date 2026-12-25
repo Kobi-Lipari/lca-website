@@ -77,8 +77,9 @@ async function expectLinked(tournamentId: string, memberId: string, section: str
   expect(entry?.schedule_id).toBe((await primaryOf(tournamentId)).id)
 }
 
+// The admin POST makes a hidden draft, and a hidden draft takes no entries, so the event is published as it is opened.
 const openEntries = (tournamentId: string) =>
-  env.DB.prepare(`UPDATE tournaments SET registration_status = 'open' WHERE id = ?`).bind(tournamentId).run()
+  env.DB.prepare(`UPDATE tournaments SET registration_status = 'open', is_visible = 1 WHERE id = ?`).bind(tournamentId).run()
 
 describe('tournaments made by the factory and the admin POST', () => {
   it('a seeded tournament has its section rows and one primary schedule', async () => {

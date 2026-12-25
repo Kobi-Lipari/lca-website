@@ -8,7 +8,7 @@
 // (SCANNER_SPEC §2.2), so this endpoint applies no chess knowledge at all.
 
 import type { Env } from '../../types'
-import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { isResponse, requireActiveMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
 import { pictureTypeOf } from '../../utils/imageBytes'
 import { extractRawScan, type ImageMediaType } from '../../utils/scan/extract'
@@ -63,7 +63,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (paused) return paused
   const { request, env } = context
 
-  const authed = await requireAuthedMember(request, env)
+  // A current membership, as POST /api/scan/jobs asks (decision 28): each reading is paid for on LCA's key and counts
+  // against one allowance for the whole site, so a free account made for the purpose must not be able to spend it.
+  const authed = await requireActiveMember(request, env)
   if (isResponse(authed)) return authed
 
   if (!env.ANTHROPIC_API_KEY) {
@@ -111,7 +113,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     await releaseScan(env.DB, memberId, day)
 
     if (result.kind === 'malformed') {
-      console.error('scan: unusable model reply:', result.reason, '| starts:', JSON.stringify(result.sample))
+      // The reason alone: the start of the reply can hold the players' names off the sheet, a child's among them.
+      console.error('scan: unusable model reply:', result.reason)
       // 424, not 502: on the live domain the host puts its own page in place of a 502 (decision 84).
       return errorResponse("The scan didn't come back readable. Please try again.", 424)
     }

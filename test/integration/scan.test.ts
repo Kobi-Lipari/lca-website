@@ -246,3 +246,16 @@ describe('POST /api/scan: paid readings', () => {
     expect(await usageToday(member)).toBe(0)
   })
 })
+
+describe('POST /api/scan asks for a current membership', () => {
+  it('refuses an account with no current membership before anything is read or counted', async () => {
+    for (const membershipStatus of ['none', 'expired', 'pending']) {
+      const member = await seedMember({ membershipStatus })
+      const res = await scan(member)
+      expect(res.status, membershipStatus).toBe(403)
+      expect(await res.json(), membershipStatus).toMatchObject({ code: 'membership_required' })
+      expect(await usageToday(member), membershipStatus).toBe(0)
+    }
+    expect(anthropicRequests).toHaveLength(0)
+  })
+})

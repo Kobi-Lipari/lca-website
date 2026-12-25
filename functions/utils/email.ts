@@ -359,7 +359,35 @@ export function supportTicketConfirmationEmail(data: {
   seatLabel?: string | null
   /** Signed-in submitters can follow the conversation on the site. */
   hasAccount: boolean
+  /**
+   * Whether the address this goes to is known to be the writer's own: a signed-in member's account address. Only then
+   * does the email repeat the name, the subject and the message. A form anyone can fill lets its writer type any
+   * address, so repeating typed words to it would let a stranger send their own text to someone else from the
+   * association's address. Left out, the words are repeated, as before.
+   */
+  echo?: boolean
 }): EmailMessage {
+  if (data.echo === false) {
+    const plainRouted = data.seatLabel ? `It has gone to our ${data.seatLabel}.` : 'Someone will get back to you.'
+    const closing = data.hasAccount ? 'You can follow the conversation and reply on the site.' : 'To add anything, just reply to this email.'
+    return {
+      to: '',
+      subject: 'We got your message',
+      html: renderEmail({
+        siteUrl: data.siteUrl,
+        heading: 'Thanks, we got your message',
+        preheader: 'The Louisiana Chess Association received a message sent with this address.',
+        body: p('Hello,') +
+          p(data.seatLabel
+            ? `It has gone to our <strong>${escapeHtml(data.seatLabel)}</strong>, who will get back to you.`
+            : 'Someone from the association will get back to you.') +
+          p(closing) +
+          p('If you did not write to us, someone typed your address into our contact form by mistake, and you can ignore this email.'),
+        cta: data.hasAccount ? { label: 'View the conversation', url: memberTicketUrl(data.siteUrl, data.ticketId) } : undefined,
+      }),
+      text: `Hello,\n\nThanks, we got your message.\n${plainRouted}\n\n${data.hasAccount ? `Follow it here: ${memberTicketUrl(data.siteUrl, data.ticketId)}` : closing}\n\nIf you did not write to us, someone typed your address into our contact form by mistake, and you can ignore this email.\n\n— Louisiana Chess Association`,
+    }
+  }
   const routed = data.seatLabel
     ? `It has gone to our <strong>${escapeHtml(data.seatLabel)}</strong>, who will get back to you.`
     : 'Someone from the association will get back to you.'

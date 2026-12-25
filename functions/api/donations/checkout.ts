@@ -10,6 +10,8 @@ import { pauseRefusal } from '../../utils/pauses'
 
 /** How many gift checkouts one place may open in an hour: far more than a room of donors on one connection needs. */
 export const CHECKOUTS_AN_HOUR = 30
+/** How many payment pages visitors who are not signed in may open in an hour, all together. */
+export const GUEST_CHECKOUTS_AN_HOUR_SITE_WIDE = 300
 export const TOO_MANY_CHECKOUTS = 'Too many payment pages were opened from here. Please try again in an hour.'
 
 /**
@@ -64,6 +66,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Counted by place, once the amount is one that can be given. A count that cannot be kept never stops a gift.
   const counted = await limit(context.env, context.request, 'donations/checkout', { perHour: CHECKOUTS_AN_HOUR })
   if (!counted.ok && counted.status === 429) return errorResponse(TOO_MANY_CHECKOUTS, 429)
+  // And counted once for the whole site, for a visitor who is not signed in: this door takes no sign-in and no spam
+  // check, each call opens a payment page at the card processor and writes a row, and a count by place alone is one
+  // a sender with many addresses walks around. Far more gifts than a real hour brings stop the door for that hour.
+  if (!authed) {
+    const all = await limit(context.env, context.request, 'donations/checkout:all', { perHour: GUEST_CHECKOUTS_AN_HOUR_SITE_WIDE, key: 'every-guest' })
+    if (!all.ok && all.status === 429) return errorResponse(TOO_MANY_CHECKOUTS, 429)
+  }
 
   const paymentId = `pay-donation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const origin = new URL(context.request.url).origin

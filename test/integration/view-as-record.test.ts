@@ -9,6 +9,8 @@ import * as audit from '../../functions/utils/admin/audit'
 
 // The sign-in service's two calls that make the viewed session, which the harness does not play.
 const closed = vi.hoisted(() => [] as string[])
+// The account the sign-in service says the viewed session is for; a test names it.
+const viewed = vi.hoisted(() => ({ id: '' }))
 vi.mock('@supabase/supabase-js', async (importOriginal) => {
   const real = await importOriginal<typeof import('@supabase/supabase-js')>()
   return {
@@ -20,7 +22,7 @@ vi.mock('@supabase/supabase-js', async (importOriginal) => {
         signOut: async (token: string) => { closed.push(token); return { data: null, error: null } },
       })
       Object.assign(client.auth, {
-        verifyOtp: async () => ({ data: { session: { access_token: 'tok-viewed', refresh_token: 'refresh' } }, error: null }),
+        verifyOtp: async () => ({ data: { user: { id: viewed.id }, session: { access_token: 'tok-viewed', refresh_token: 'refresh' } }, error: null }),
       })
       return client
     },
@@ -36,6 +38,7 @@ describe('starting a view of a member', () => {
   it('hands out no session when the start cannot be recorded', async () => {
     const admin = await seedAdmin()
     const target = await seedMember()
+    viewed.id = target
     const go = () => invoke(impersonate, { method: 'POST', as: admin, params: { memberId: target } })
     const failing = vi.spyOn(audit, 'writeAdminAction').mockRejectedValueOnce(new Error('no log'))
     const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -48,5 +51,21 @@ describe('starting a view of a member', () => {
     quiet.mockRestore()
     expect((await go()).status).toBe(200)
     expect(await starts()).toBe(1)
+  })
+
+  it('hands out no session when the sign-in service made it for another account', async () => {
+    closed.length = 0
+    const before = await starts()
+    const admin = await seedAdmin()
+    const target = await seedMember()
+    // The member's address here is held by a different account at the sign-in service.
+    viewed.id = await seedMember()
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const refused = await invoke(impersonate, { method: 'POST', as: admin, params: { memberId: target } })
+    quiet.mockRestore()
+    expect(refused.status).toBe(409)
+    expect(JSON.stringify(await refused.json())).not.toContain('tok-viewed')
+    expect(closed).toEqual(['tok-viewed'])
+    expect(await starts()).toBe(before)
   })
 })

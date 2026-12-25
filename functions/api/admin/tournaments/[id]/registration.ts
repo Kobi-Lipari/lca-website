@@ -13,6 +13,7 @@ import { getDb } from '../../../../db/client'
 import { loadSections, toTournamentResponse } from '../../../../utils/events/sectionsRepo'
 import { loadSchedules } from '../../../../utils/events/schedulesRepo'
 import { registrationSettingsRequestSchema } from '../../../../../domain/contracts/events'
+import { WAITING_FOR_APPROVAL, mayList, type ApprovalEvent } from '../../../../../domain/events/approval'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -30,6 +31,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   ).bind(tournamentId).first<{ registration_status: string; name: string }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // Entry opens only once LCA has approved an event that waits for it, as its listing does; nothing is written.
+  if (body.registration_status === 'open' && !mayList(tournament as unknown as ApprovalEvent)) {
+    return errorResponse(WAITING_FOR_APPROVAL, 409)
+  }
 
   await context.env.DB.prepare(
     `UPDATE tournaments SET

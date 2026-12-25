@@ -1,6 +1,6 @@
 // functions/api/admin/clubs/[id]/logo.ts
 import type { Env } from '../../../../types'
-import { pictureTypeOf } from '../../../../utils/imageBytes'
+import { pictureTypeOf, withoutCameraDetails } from '../../../../utils/imageBytes'
 import { isResponse, requireClubRep } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
@@ -28,7 +28,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // file in R2 instead of accumulating orphaned objects over time.
   const key = `clubs/${clubId}/logo.jpg`
 
-  await context.env.CLUB_LOGOS.put(key, body, {
+  await context.env.CLUB_LOGOS.put(key, withoutCameraDetails(body), {
     httpMetadata: { contentType: type },
   })
 
