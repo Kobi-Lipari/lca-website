@@ -104,3 +104,46 @@ describe('a dispute (chargeback)', () => {
     expect(toOrganizers()[0].subject).toBe('Dispute closed (won): $30')
   })
 })
+
+/** Two entries paid by one $60 charge, as a family checkout records them. */
+async function familyEntries() {
+  const first = await cardEntry('Child One')
+  const second = await cardEntry('Child Two')
+  await env.DB.prepare('UPDATE payments SET stripe_payment_intent = ? WHERE reference_id = ?').bind(first.intent, second.reg).run()
+  return { regs: [first.reg, second.reg], intent: first.intent }
+}
+
+describe('a dispute lost over part of a charge', () => {
+  it('marks nothing, since which entry it was is not known, and tells the organizers', async () => {
+    const { regs, intent } = await familyEntries()
+    expect((await send('charge.dispute.closed', { id: 'dp_8', payment_intent: intent, amount: 3000, status: 'lost' })).status).toBe(200)
+    for (const reg of regs) expect((await entryStatus(reg)).payment_status).toBe('paid')
+    expect(toOrganizers()).toHaveLength(1)
+    expect(toOrganizers()[0].subject).toBe('Dispute lost: $30 went back to the cardholder')
+    expect(toOrganizers()[0].text).toContain('That is part of the $60 this payment was for, so nothing was marked refunded on the site.')
+    expect(toOrganizers()[0].text).not.toContain('now marked refunded')
+  })
+
+  it('over the whole charge marks every entry on it', async () => {
+    const { regs, intent } = await familyEntries()
+    await send('charge.dispute.closed', { id: 'dp_9', payment_intent: intent, amount: 6000, status: 'lost' })
+    for (const reg of regs) expect((await entryStatus(reg)).payment_status).toBe('refunded')
+  })
+})
+
+describe('a refund the site could not record the first time', () => {
+  it('is recorded when Stripe sends the event again', async () => {
+    const { reg, intent } = await cardEntry('Player Ten')
+    const charge = { id: 'ch_10', payment_intent: intent, amount: 3000, amount_refunded: 3000, refunded: true }
+    await env.DB.prepare("CREATE TRIGGER refuse_entry_write BEFORE UPDATE ON registrations BEGIN SELECT RAISE(ABORT, 'database busy'); END").run()
+    try {
+      await expect(send('charge.refunded', charge, 'evt_refund_10')).rejects.toThrow()
+    } finally {
+      await env.DB.prepare('DROP TRIGGER refuse_entry_write').run()
+    }
+    expect((await send('charge.refunded', charge, 'evt_refund_10')).status).toBe(200)
+    expect((await entryStatus(reg)).payment_status).toBe('refunded')
+    expect(toOrganizers()).toHaveLength(1)
+    expect(toOrganizers()[0].text).toContain('The entry is now marked refunded on the site.')
+  })
+})

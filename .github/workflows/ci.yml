@@ -150,6 +150,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
+          # The local server's own log. When it stops mid-run its console line can be empty; this file says why.
+          WRANGLER_LOG_PATH: ${{ github.workspace }}/wrangler-logs
 
       - name: Keep the Playwright report
         if: failure()
@@ -157,6 +159,16 @@ jobs:
         with:
           name: playwright-report-${{ strategy.job-index }}
           path: playwright-report/
+          retention-days: 14
+
+      # Made-up keys only: this job is given no secret, and the servers hold every real one empty.
+      - name: Keep the local server's log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wrangler-logs-${{ strategy.job-index }}
+          path: wrangler-logs/
+          if-no-files-found: ignore
           retention-days: 14
 
   # The one accessibility check a merge waits for, under the name it has

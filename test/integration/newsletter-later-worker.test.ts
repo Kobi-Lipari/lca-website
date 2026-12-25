@@ -44,6 +44,7 @@ import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
+import { FIVE_MINUTES } from './helpers/quietRun'
 
 const flags = vi.hoisted(() => ({ pageOn: true, sendOn: true, listsOn: true, laterOn: true, sender: 'ses', plan: 'paid', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -76,7 +77,6 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
 
 type Row = Record<string, unknown>
 
-const FIVE_MINUTES = { cron: '*/5 * * * *' } as ScheduledController
 const MONTH = 'January 2027'
 const SUBJECT = 'Sample subject one'
 const LETTER = '<h2>Sample heading one</h2><p>Example words for a sample letter.</p>'

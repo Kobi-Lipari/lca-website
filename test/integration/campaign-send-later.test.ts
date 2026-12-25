@@ -55,6 +55,7 @@ import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
+import { FIVE_MINUTES } from './helpers/quietRun'
 
 const flags = vi.hoisted(() => ({ laterOn: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -69,7 +70,6 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
 
 type Row = Record<string, unknown>
 
-const FIVE_MINUTES = { cron: '*/5 * * * *' } as ScheduledController
 const MINUTE = 60_000
 const SUBJECT = 'Sample chosen people letter'
 const LETTER = '<p>Example words for the people picked by hand.</p>'
