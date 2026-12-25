@@ -33,7 +33,7 @@ import { createCampaign, sendTestCampaignEmail, type ApiCampaignRecipient } from
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
-import { FootBar, SheetSendRow, type BarSaid } from '@/areas/admin/newsletter/FootBar'
+import { FootBar, SheetSendRow, SheetTestNotice, type BarSaid } from '@/areas/admin/newsletter/FootBar'
 import { useFocusCarry } from '@/areas/admin/newsletter/focusCarry'
 import { FromSubjectRow } from '@/areas/admin/newsletter/FromSubjectRow'
 import { HelpWalkthrough } from '@/areas/admin/newsletter/HelpWalkthrough'
@@ -443,6 +443,8 @@ function LetterDesk({ sender }: { sender: MailSender }) {
         render={peopleEmail}
         title={THEY_WILL_GET}
         returnFocus={() => [opener.current, carry.find('see')]}
+        // The bar's line is behind the sheet, so what a test or a send answers is said in the sheet too.
+        notice={<SheetTestNotice said={barSaid} />}
         sends={
           phone ? (
             <SheetSendRow

@@ -143,6 +143,17 @@ export function emailListFooter(reason: string, links: Array<{ label: string; ur
               <p style="margin:0 0 10px;font-size:12px;color:${INK};">${anchors.join(' &nbsp;·&nbsp; ')}</p>`
 }
 
+/**
+ * A letter someone wrote by hand, wrapped so that a long web address or word breaks inside the message. Without it one
+ * long link makes the whole email wider than a phone's screen, and the mail program shrinks every word of it to fit.
+ * The server (wrapBrandedEmail in functions/utils/admin/campaigns.ts) and the letter page's preview
+ * (src/areas/admin/mail/peopleEmail.ts) both pass the letter through here, so the preview is the email sent. The
+ * layout itself is unchanged, so every other email keeps its bytes.
+ */
+export function writtenBody(bodyHtml: string): string {
+  return `<div style="overflow-wrap:anywhere;word-break:break-word;">${bodyHtml}</div>`
+}
+
 export function renderEmail(layout: EmailLayout): string {
   const siteUrl = layout.siteUrl.replace(/\/+$/, '')
   const heading = escapeHtml(layout.heading)

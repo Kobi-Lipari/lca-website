@@ -924,3 +924,18 @@ export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, car
     </div>
   )
 }
+
+/**
+ * What the email's sheet says of a test while it hides the page, whose bar line is then out of a screen reader's reach:
+ * only what the bar has come to say since the sheet opened, once, in a polite line of the sheet's own. A test on its
+ * way is heard and not drawn, as on the bar.
+ */
+export function SheetTestNotice({ said }: { said: BarSaid | null }) {
+  const [asOpened] = useState(said)
+  const now = said !== asOpened ? said : null
+  return (
+    <p role="status" aria-atomic="true" className={cn('text-[15px] leading-snug text-ink', now && now.tone !== 'busy' && 'mt-2')} data-slot="sheet-test-said">
+      {now && <span className={now.tone === 'busy' ? 'sr-only' : undefined}>{now.words}</span>}
+    </p>
+  )
+}

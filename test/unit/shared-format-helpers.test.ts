@@ -139,8 +139,10 @@ describe('the shared HTML escapes', () => {
 })
 
 describe('one copy of each', () => {
+  // The people picker and the newsletter's extra addresses box read addresses through domain/mail/pastedAddresses.ts,
+  // which is the place that imports the pattern for both; neither writes a pattern of its own (checked below).
   const EMAIL_PLACES = [
-    'src/areas/admin/mail/PeoplePicker.tsx', 'src/areas/admin/newsletter/SendQuestion.tsx', 'src/areas/clubs/editor.ts', 'src/pages/AdminEmailPage.tsx',
+    'domain/mail/pastedAddresses.ts', 'src/areas/clubs/editor.ts', 'src/pages/AdminEmailPage.tsx',
     'functions/api/admin/clubs.ts', 'functions/api/admin/clubs/[id].ts', 'functions/api/admin/campaigns/test.ts', 'functions/utils/admin/campaigns.ts',
     'functions/utils/clubs/relay.ts', 'domain/events/manual.ts', 'domain/contracts/mail.ts',
   ]
@@ -156,6 +158,14 @@ describe('one copy of each', () => {
       const code = read(file)
       expect(code, file).not.toContain(OLD_EMAIL.source)
       expect(code, file).toMatch(/import \{ EMAIL_ADDRESS \} from '(@domain|(\.\.\/)+domain|\.\.)\/format\/emailAddress'/)
+    }
+  })
+
+  it('the two boxes that take pasted addresses read them through the shared reader, with no pattern of their own', () => {
+    for (const file of ['src/areas/admin/mail/PeoplePicker.tsx', 'src/areas/admin/newsletter/SendQuestion.tsx']) {
+      const code = read(file)
+      expect(code, file).not.toContain(OLD_EMAIL.source)
+      expect(code, file).toMatch(/import \{ pastedAddresses \} from '@domain\/mail\/pastedAddresses'/)
     }
   })
 
