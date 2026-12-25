@@ -194,6 +194,9 @@ export interface MembersTableAdminProps {
   onMembershipChange: (memberId: string, field: 'status' | 'expiry', value: string) => void
   onNameChange: (memberId: string, fullName: string) => Promise<boolean>
   onDelete: (m: ApiAdminMember) => void
+  onChangeEmail: (m: ApiAdminMember) => void
+  /** The admin's own member id: their own email is changed on My LCA. */
+  selfId?: string
   onImpersonate: (m: ApiAdminMember) => void
   onSeatAdd: (seatId: string, memberId: string) => void
   onSeatRemove: (seatId: string, memberId: string) => void
@@ -373,7 +376,19 @@ export function MembersTable({ members, admin, page }: {
                       m.full_name
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-muted-foreground">{m.email}</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">
+                    {m.email}
+                    {canEdit && !m.guardian_id && m.id !== admin!.selfId && (
+                      <button
+                        type="button"
+                        onClick={() => admin!.onChangeEmail(m)}
+                        className="flex min-h-11 items-center whitespace-nowrap rounded-md text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                        aria-label={`Change email for ${rowName(m)}`}
+                      >
+                        Change email
+                      </button>
+                    )}
+                  </td>
                   <td className="px-3 py-2.5">
                     {canEdit ? (
                       <select

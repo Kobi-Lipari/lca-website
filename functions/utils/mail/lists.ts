@@ -739,6 +739,40 @@ export function forgetEmptyContact(db: D1Database, email: string | null): D1Prep
 }
 
 /**
+ * A person's email choices go with them to a new address (moveMemberEmail in ../admin/members): the stop all, a spam
+ * report's mark and each list choice the old address holds are written for the new one. Where the new address already
+ * has its own, a stop all or a mark it holds stays, and an 'out' wins over anything else. The old address keeps what it
+ * had, since another account may still hold it and mail already sent carries its links. The do-not-send list is about
+ * dead mailboxes, so it never moves. Both addresses are as normalizeAddress writes them.
+ */
+export function carryChoices(db: D1Database, from: string, to: string): D1PreparedStatement[] {
+  return [
+    db.prepare(
+      `INSERT OR IGNORE INTO mail_contacts (id, address)
+       SELECT lower(hex(randomblob(16))), ?2 FROM mail_contacts c
+        WHERE c.address = ?1 AND (c.optional_off_at IS NOT NULL OR c.complained_at IS NOT NULL
+              OR EXISTS (SELECT 1 FROM mail_list_choices ch WHERE ch.contact_id = c.id))`,
+    ).bind(from, to),
+    db.prepare(
+      `UPDATE mail_contacts
+          SET optional_off_at = COALESCE(optional_off_at, (SELECT o.optional_off_at FROM mail_contacts o WHERE o.address = ?1)),
+              complained_at = COALESCE(complained_at, (SELECT o.complained_at FROM mail_contacts o WHERE o.address = ?1))
+        WHERE address = ?2`,
+    ).bind(from, to),
+    db.prepare(
+      `INSERT INTO mail_list_choices (contact_id, list_id, choice, source, updated_at)
+       SELECT n.id, ch.list_id, ch.choice, ch.source, ch.updated_at
+         FROM mail_contacts o
+         JOIN mail_list_choices ch ON ch.contact_id = o.id
+         JOIN mail_contacts n ON n.address = ?2
+        WHERE o.address = ?1
+       ON CONFLICT (contact_id, list_id) DO UPDATE SET choice = excluded.choice, source = excluded.source, updated_at = excluded.updated_at
+        WHERE excluded.choice = ?3 AND mail_list_choices.choice <> ?3`,
+    ).bind(from, to, OUT),
+  ]
+}
+
+/**
  * The statement that makes the contact for one address when it has none, which puts the address on no list: its id 32
  * random hex characters. contactFor runs it on its own, and the receiver of Amazon's reports in the batch of a spam
  * report (./sesEvents, WS16 step 8), so every contact is made the one way.

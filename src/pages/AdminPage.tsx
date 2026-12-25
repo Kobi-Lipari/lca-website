@@ -33,6 +33,7 @@ import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
+import { ChangeEmailDialog } from '@/areas/admin/components/ChangeEmailDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
 import { useMembersPages } from '@/areas/admin/useMembersPages'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
@@ -442,7 +443,7 @@ function ErrorNote({ error }: { error: string | null }) {
 const GUARDIANS_UNREAD = 'The members to choose a guardian from could not be loaded. Close this window and try again.'
 
 function MembersSection() {
-  const { startImpersonation, role } = useAuth()
+  const { startImpersonation, role, user } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
@@ -478,6 +479,9 @@ function MembersSection() {
   }, [needsGuardian, guardianPool, guardiansFailed])
   // What the last delete did, or why it did nothing, in words; drawn only once there is something to say.
   const [deleteNote, setDeleteNote] = useState<{ words: string; failed: boolean } | null>(null)
+  // The member whose sign-in email is being changed, and the button that asked.
+  const [changingEmail, setChangingEmail] = useState<ApiAdminMember | null>(null)
+  const emailFrom = useRef<HTMLElement | null>(null)
   // The row's Delete button the delete started from, where the focus goes back to.
   const deleteFrom = useRef<HTMLElement | null>(null)
   const deleteNoteRef = useRef<HTMLParagraphElement>(null)
@@ -681,6 +685,19 @@ function MembersSection() {
         onCancel={() => setDeleting(null)}
         returnTo={() => deleteNoteRef.current ?? (deleteFrom.current?.isConnected ? deleteFrom.current : null)}
       />
+      {changingEmail && (
+        <ChangeEmailDialog
+          key={changingEmail.id}
+          member={changingEmail}
+          onChanged={(email) => {
+            const { id, email: before } = changingEmail
+            // The member's row, and their children's profiles that held the address, as the server moved them.
+            setMembers((prev) => prev.map((m) => (m.id === id || (m.guardian_id === id && m.email.toLowerCase() === before.toLowerCase()) ? { ...m, email } : m)))
+          }}
+          onClose={() => setChangingEmail(null)}
+          returnTo={() => emailFrom.current}
+        />
+      )}
       <SectionHeading
         title="Members"
         guide="members"
@@ -748,6 +765,11 @@ function MembersSection() {
             onMembershipChange: handleMembershipChange,
             onNameChange: handleNameChange,
             onDelete: handleDeleteMember,
+            onChangeEmail: (m) => {
+              emailFrom.current = document.activeElement as HTMLElement | null
+              setChangingEmail(m)
+            },
+            selfId: user?.id,
             onImpersonate: handleImpersonate,
             onSeatAdd: handleSeatAdd,
             onSeatRemove: handleSeatRemove,

@@ -46,7 +46,7 @@ const ANSWERS: ReadonlyArray<{ q: string; a: ReactNode }> = [
   },
   {
     q: 'How do I change my email address?',
-    a: 'Log in, open My LCA, and edit your Profile. Enter the new address and your password, then save. We send a link to the new address, and your email does not change until you open it.',
+    a: 'Log in, open My LCA, choose Profile, then Change email. Enter the new address and your password, then save. We send a link to the new address, and your email does not change until you open it. If a link also arrives at your current address, open both. If you cannot sign in, write to us and an LCA admin can change it.',
   },
   {
     q: 'Who do I contact to list or update a club?',
