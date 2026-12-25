@@ -18,7 +18,19 @@ import { onRequestPost as batchPost } from '../../functions/api/registrations/ba
 import { onRequestPost as walkInsPost } from '../../functions/api/admin/tournaments/[id]/walk-ins'
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
 
-beforeEach(resetHarness)
+// changeSection's server half, as the app ships it (set), except where a block holds it unset: a parent's move then
+// keeps the fee on an open family checkout. Set, the page is closed first instead (section-change.test.ts).
+const flags = vi.hoisted(() => ({ on: true }))
+vi.mock('../../functions/utils/registration/sectionChange', () => ({
+  get SECTION_CHANGE_ON() {
+    return flags.on
+  },
+}))
+
+beforeEach(() => {
+  resetHarness()
+  flags.on = true
+})
 
 const RATED_SECTIONS = [{ name: 'Open', entryFee: 30 }, { name: 'U1200', entryFee: 15 }, { name: 'K-5', entryFee: 10 }]
 
@@ -244,6 +256,10 @@ describe('once registration has closed, only a director or an LCA admin moves an
 })
 
 describe('an entry on a family checkout keeps its fee while that checkout can be paid', () => {
+  beforeEach(() => {
+    flags.on = false
+  })
+
   const FAMILY_SECTIONS = [{ name: 'Open', entryFee: 30 }, { name: 'Reserve', entryFee: 15 }, { name: 'Side', entryFee: 30 }, { name: 'Free', entryFee: 0 }]
 
   /** A parent enters two children in Open, $30 each, in one checkout of $60. */

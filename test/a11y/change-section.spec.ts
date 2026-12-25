@@ -9,8 +9,8 @@
 // change, once, and the page then says where the entry is and what the fee
 // is now. A refusal is shown in words and the entry stays as it was.
 //
-// changeSection ships off, so the switches file the build serves is rewritten
-// in the browser to turn it on, checked to hold it off exactly once. The
+// changeSection ships on: the switches file the build serves is checked to hold it
+// on, once. The
 // parent is the one of test/unit/fixtures/navPersonas.ts (made up); the
 // event and the child's entry are made up here and answered in the browser.
 // Nothing reaches a database and no payment call is made.
@@ -23,13 +23,14 @@ import { navPersona } from '../unit/fixtures/navPersonas'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const NOW = new Date('2026-10-01T17:00:00Z')
 
+/** Holds the served build to what the app ships: the switches file has changeSection on, once. Nothing is rewritten. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/changeSection:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected changeSection:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('changeSection:!1', 'changeSection:!0') })
+    const found = text.match(/changeSection:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected changeSection:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 

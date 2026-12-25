@@ -97,10 +97,10 @@ async function familyCheckout() {
 const move = (as: string, reg: string, body: Record<string, unknown>) =>
   invoke(registrationPatch, { method: 'PATCH', as, params: { id: reg }, body })
 
-async function payCheckout(session: { id: string; metadata: Record<string, string> }) {
+async function payCheckout(session: { id: string; metadata: Record<string, string> }, amountCents?: number) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { payment_status: 'paid', id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
+    data: { object: { payment_status: 'paid', ...(amountCents === undefined ? {} : { amount_total: amountCents }), id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
   })
   return invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
 }
@@ -295,6 +295,25 @@ describe('a fee on a family payment page that is still open', () => {
     expect(stripeExpireCalls).toEqual([])
     expect(await entryState(regA)).toEqual(before)
     expect(before?.session).toBe(session.id)
+  })
+})
+
+describe('a Pay now page opened while the entry was on a family page', () => {
+  // The entry's row keeps the family checkout's id then, so the Pay now checkout is on record nowhere and the move
+  // cannot close it. Paid afterwards at the old price, it settles the entry at its own fee and no higher, and the
+  // rest is written down as an extra charge for the organizers to refund.
+  it('records what was paid over the new fee as a charge of its own, never as the fee', async () => {
+    const { parent, regA, session } = await familyCheckout()
+    expect((await invoke(payPost, { method: 'POST', as: parent, params: { id: regA } })).status).toBe(200)
+    const payNow = stripeSessions.at(-1)!
+    expect(payNow.id).not.toBe(session.id)
+
+    expect((await move(parent, regA, { section: 'Reserve' })).status).toBe(200)
+    expect((await payCheckout(payNow, 3000)).status).toBe(200)
+
+    expect(await entryState(regA)).toMatchObject({ section: 'Reserve', amount: 15, payment_status: 'paid', pay_status: 'completed' })
+    const extra = await env.DB.prepare('SELECT amount, status FROM payments WHERE reference_id = ?').bind(`extra:${regA}`).all()
+    expect(extra.results).toEqual([{ amount: 15, status: 'completed' }])
   })
 })
 

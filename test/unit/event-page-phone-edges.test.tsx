@@ -27,6 +27,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
     FEATURES: {
       ...real.FEATURES,
       newEventPage: false,
+      // The one "Who is playing?" list and straight to payment are held off: this file reads the register form as it is without them
+      // (who-is-playing.test.tsx, pay-after-entry.test.tsx and member-features-together.test.tsx read them on).
+      whoIsPlaying: false,
+      payAfterEntry: false,
       get newLook() {
         return flags.newLook
       },

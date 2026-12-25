@@ -8,8 +8,8 @@
 // sideways; and the one press enters everyone ticked, once, and sends the
 // same tab to the one payment page.
 //
-// whoIsPlaying ships off, so the switches file the build serves is rewritten
-// in the browser to turn it on, checked to hold it off exactly once. The
+// whoIsPlaying ships on: the switches file the build serves is checked to hold it
+// on, once. The
 // parent is the one of test/unit/fixtures/navPersonas.ts (made up); the
 // event, the children's entries and the payment address are made up here and
 // answered in the browser. Nothing reaches a database, and the payment
@@ -24,13 +24,14 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const NOW = new Date('2026-10-01T17:00:00Z')
 const PAY_PAGE = 'https://pay.example.org/family-1'
 
+/** Holds the served build to what the app ships: the switches file has whoIsPlaying on, once. Nothing is rewritten. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/whoIsPlaying:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected whoIsPlaying:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('whoIsPlaying:!1', 'whoIsPlaying:!0') })
+    const found = text.match(/whoIsPlaying:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected whoIsPlaying:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 

@@ -6,7 +6,7 @@
 // are held equal here in the ways test/unit/member-card-qr-switch.test.ts holds its pair: as the
 // modules export them; as each file writes its value, once; by the comment above the constant, which
 // says what it turns on and names the switch and this file; and by the constant's file reading no
-// setting of its surroundings and importing nothing. Both ship off. The handler reads the constant at
+// setting of its surroundings and importing nothing. Both ship on. The handler reads the constant at
 // each call, never copied into a variable of its own module.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,11 +35,11 @@ const PAIR = { feature: 'changeSection', constant: 'SECTION_CHANGE_ON', file: 'f
 const HANDLER = 'functions/api/registrations/[id].ts'
 
 describe('SECTION_CHANGE_ON follows changeSection', () => {
-  it('SECTION_CHANGE_ON equals FEATURES.changeSection, and both ship off', () => {
+  it('SECTION_CHANGE_ON equals FEATURES.changeSection, and both ship on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(DECLARED_SWITCHES[PAIR.feature]).toBe(false)
-    expect(PAIR.value).toBe(false)
+    expect(DECLARED_SWITCHES[PAIR.feature]).toBe(true)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/registration/sectionChange.ts writes SECTION_CHANGE_ON as src/lib/features.ts writes changeSection', () => {

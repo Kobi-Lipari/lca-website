@@ -104,8 +104,8 @@ afterEach(() => {
 })
 
 describe('the switch', () => {
-  it('is declared off', () => {
-    expect(DECLARED_SWITCHES.changeSection).toBe(false)
+  it('is declared on', () => {
+    expect(DECLARED_SWITCHES.changeSection).toBe(true)
   })
 })
 

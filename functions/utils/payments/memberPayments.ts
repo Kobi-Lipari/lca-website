@@ -27,7 +27,7 @@
  * each answers 404 before it reads anything. Follows the site's switch memberPayments in src/lib/features.ts, turned
  * on in the same change; test/unit/member-payments-switch.test.ts holds the two equal.
  */
-export const MEMBER_PAYMENTS_ON = false
+export const MEMBER_PAYMENTS_ON = true
 
 /** The most payments one answer lists. */
 export const MEMBER_PAYMENTS_LIMIT = 200

@@ -8,9 +8,8 @@
 // tall, the page never scrolls sideways, opening a receipt puts it in the
 // address and moves the focus to its heading, and "All payments" goes back.
 //
-// memberPayments ships off, so the switches file the build serves is
-// rewritten in the browser to turn it on, checked to hold it off exactly
-// once. The person is the parent of test/unit/fixtures/navPersonas.ts (made
+// memberPayments ships on: the switches file the build serves is checked to hold it
+// on, once. The person is the parent of test/unit/fixtures/navPersonas.ts (made
 // up); the payments are made up here and answered in the browser; nothing
 // reaches a database and no payment call is made.
 import AxeBuilder from '@axe-core/playwright'
@@ -28,13 +27,14 @@ const PAYMENTS = [
   { id: 'pay-fx-1', kind: 'entry', what: 'Entry: Sample Fall Open, Open', forName: 'Pat Fixture', forSelf: true, amountCents: 3000, paidAt: '2026-09-12 15:00:00', method: 'recorded', refunded: true, eventId: 'fx-t-past' },
 ]
 
+/** Holds the served build to what the app ships: the switches file has memberPayments on, once. Nothing is rewritten. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/memberPayments:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected memberPayments:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('memberPayments:!1', 'memberPayments:!0') })
+    const found = text.match(/memberPayments:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected memberPayments:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 
@@ -149,12 +149,19 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 }
 
-test.describe('Payments with the switch off, as the site ships', () => {
+test.describe('Payments with the switch off', () => {
   test('there is no Payments item, and its address opens Home', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.clock.setFixedTime(NOW)
     const person = navPersona('parent', NOW)
     const asked: string[] = []
+    // The switches file is rewritten in the browser to turn memberPayments off again.
+    await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+      const response = await route.fetch()
+      const text = await response.text()
+      expect(text.match(/memberPayments:!0/g) ?? []).toHaveLength(1)
+      await route.fulfill({ response, body: text.replace('memberPayments:!0', 'memberPayments:!1') })
+    })
     await page.route((url) => url.pathname.startsWith('/api/me/payments'), (route) => { asked.push(route.request().url()); return route.abort() })
     await page.route((url) => url.pathname === '/api/me/children', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ children: person.answers?.me.children ?? [] }) }))
     await page.route((url) => url.pathname === '/api/support', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tickets: [] }) }))

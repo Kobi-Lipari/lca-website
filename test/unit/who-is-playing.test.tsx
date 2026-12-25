@@ -37,7 +37,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'whoIsPlaying' ? flags.on : key === 'householdCheckout' ? false : Reflect.get(target, key)),
+      get: (target, key) => (key === 'whoIsPlaying' ? flags.on : key === 'householdCheckout' || key === 'changeSection' ? false : Reflect.get(target, key)),
     }),
   }
 })
@@ -138,8 +138,8 @@ const tick = (root: HTMLElement, name: string) => fireEvent.click(within(root).g
 const goldButtons = () => Array.from(document.querySelectorAll('button')).filter((b) => /bg-lca-gold|bg-brand-gold/.test(b.className) && !b.closest('[hidden]'))
 
 describe('the switch', () => {
-  it('is declared off', () => {
-    expect(DECLARED_SWITCHES.whoIsPlaying).toBe(false)
+  it('is declared on', () => {
+    expect(DECLARED_SWITCHES.whoIsPlaying).toBe(true)
   })
 })
 

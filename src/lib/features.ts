@@ -245,29 +245,29 @@ const DECLARED = {
    * card draws one list in place of the single Register form and the "Register your family" panel under it: the person
    * and each child, a box to tick for each, a section and byes for each one ticked, the total, and one gold button that
    * enters everyone ticked and goes to one payment. Someone already entered is listed with where their entry stands.
-   * A person with no children, a full event (the waitlist) and a signed-out visitor keep the form as it is. Off until
-   * checked on a preview. Site only: the entries go through POST /api/registrations/batch, as the family panel's do.
+   * A person with no children, a full event (the waitlist) and a signed-out visitor keep the form as it is. On since
+   * December 25, 2026. Site only: the entries go through POST /api/registrations/batch, as the family panel's do.
    */
-  whoIsPlaying: false,
+  whoIsPlaying: true,
 
   /**
    * A Payments list in My LCA. A Payments item under Account lists what the person has paid on the site, and what was
    * paid for their children: what for, for whom, the day and the amount, newest first, each with a receipt that can be
-   * printed or saved as a PDF. It only reads; it moves no money and asks nothing of Stripe. Off until checked on a
-   * preview, with MEMBER_PAYMENTS_ON in functions/utils/payments/memberPayments.ts, which makes the two endpoints
+   * printed or saved as a PDF. It only reads; it moves no money and asks nothing of Stripe. On since December 25,
+   * 2026, with MEMBER_PAYMENTS_ON in functions/utils/payments/memberPayments.ts, which makes the two endpoints
    * answer; test/unit/member-payments-switch.test.ts holds the two equal.
    */
-  memberPayments: false,
+  memberPayments: true,
 
   /**
    * Straight to payment after entering yourself. On an event with a fee, the confirmation dialog's button reads
    * "Register and pay $30", and once the entry is in the page goes to the payment page in the same tab, as the family
    * panel does, instead of stopping at "Registration submitted" with a second button that opens the payment in a new
    * tab. A free section and the waitlist are as they were. If the browser does not leave, or comes back with the Back
-   * button, the "Registration submitted" box offers the payment as before. Off until checked on a preview. Site only:
+   * button, the "Registration submitted" box offers the payment as before. On since December 25, 2026. Site only:
    * the server needs no switch, and no call, price or payment changes.
    */
-  payAfterEntry: false,
+  payAfterEntry: true,
 
   /**
    * Change section on an entry that is not paid yet. On the event page, the person's own unpaid entry and each unpaid
@@ -275,10 +275,10 @@ const DECLARED = {
    * one, and save, without asking the director. The server checks the rating and the grade as an entry does and says
    * what the fee is now. A fee on a family payment page that is still open changes only after that page is closed, so
    * nothing can be paid at the old price. A paid entry, a closed registration and a player already paired are refused
-   * as before. Off until checked on a preview, with SECTION_CHANGE_ON in
+   * as before. On since December 25, 2026, with SECTION_CHANGE_ON in
    * functions/utils/registration/sectionChange.ts; test/unit/section-change-switch.test.ts holds the two equal.
    */
-  changeSection: false,
+  changeSection: true,
 
   /** The public festival page and the festivals admin. */
   festivals: false,

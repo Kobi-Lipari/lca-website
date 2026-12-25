@@ -17,4 +17,4 @@
  * refused as before. Turned on with changeSection in src/lib/features.ts, in the same change;
  * test/unit/section-change-switch.test.ts holds the two equal.
  */
-export const SECTION_CHANGE_ON = false
+export const SECTION_CHANGE_ON = true

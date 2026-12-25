@@ -100,14 +100,15 @@ async function draw(players = 1) {
 
 /** Picks a section, opens the dialog and answers it. */
 async function openDialog(sectionName = 'Open') {
-  fireEvent.change(screen.getByLabelText('Section'), { target: { value: sectionName } })
+  // The form is drawn once the children on the account have been read (whoIsPlaying).
+  fireEvent.change(await screen.findByLabelText('Section'), { target: { value: sectionName } })
   fireEvent.click(screen.getByRole('button', { name: /Register now|Join the waitlist/ }))
   return screen.findByRole('dialog')
 }
 
 describe('the switch', () => {
-  it('is declared off', () => {
-    expect(DECLARED_SWITCHES.payAfterEntry).toBe(false)
+  it('is declared on', () => {
+    expect(DECLARED_SWITCHES.payAfterEntry).toBe(true)
   })
 })
 

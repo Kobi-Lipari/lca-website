@@ -7,9 +7,8 @@
 // both buttons 44 pixels tall and never scrolls sideways. Pressing the button
 // makes the entry once and sends the same tab to the payment page.
 //
-// payAfterEntry ships off, so the switches file the build serves is
-// rewritten in the browser to turn it on, checked to hold it off exactly
-// once. The member is the one of test/unit/fixtures/navPersonas.ts (made up),
+// payAfterEntry ships on: the switches file the build serves is checked to hold it
+// on, once. The member is the one of test/unit/fixtures/navPersonas.ts (made up),
 // the event and the payment address are made up here, and the calls are
 // answered in the browser: nothing reaches a database, and the payment
 // address is refused by the test page, so no payment page is ever opened.
@@ -23,13 +22,14 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const NOW = new Date('2026-10-01T17:00:00Z')
 const PAY_PAGE = 'https://pay.example.org/session-1'
 
+/** Holds the served build to what the app ships: the switches file has payAfterEntry on, once. Nothing is rewritten. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/payAfterEntry:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected payAfterEntry:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('payAfterEntry:!1', 'payAfterEntry:!0') })
+    const found = text.match(/payAfterEntry:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected payAfterEntry:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 

@@ -6,7 +6,7 @@
 // held equal here in the ways test/unit/member-card-qr-switch.test.ts holds its pair: as the modules
 // export them; as each file writes its value, once; by the comment above the constant, which says
 // what it turns on and names the switch and this file; and by the constant's file reading no setting
-// of its surroundings. Both ship off. Each of the two handlers reads it first, before anything else,
+// of its surroundings. Both ship on. Each of the two handlers reads it first, before anything else,
 // and the page asks for the item only through the switch.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,11 +35,11 @@ const PAIR = { feature: 'memberPayments', constant: 'MEMBER_PAYMENTS_ON', file: 
 const HANDLERS = ['functions/api/me/payments.ts', 'functions/api/me/payments/[id].ts'] as const
 
 describe('MEMBER_PAYMENTS_ON follows memberPayments', () => {
-  it('MEMBER_PAYMENTS_ON equals FEATURES.memberPayments, and both ship off', () => {
+  it('MEMBER_PAYMENTS_ON equals FEATURES.memberPayments, and both ship on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(DECLARED_SWITCHES[PAIR.feature]).toBe(false)
-    expect(PAIR.value).toBe(false)
+    expect(DECLARED_SWITCHES[PAIR.feature]).toBe(true)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/payments/memberPayments.ts writes MEMBER_PAYMENTS_ON as src/lib/features.ts writes memberPayments', () => {
