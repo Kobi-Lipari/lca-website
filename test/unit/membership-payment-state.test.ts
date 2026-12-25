@@ -8,13 +8,21 @@ import { describe, expect, it } from 'vitest'
 import { paymentStateCopy, startedOn } from '../../src/areas/membership/paymentState'
 
 describe('startedOn', () => {
-  // Noon UTC, so the calendar day is the same in every time zone a test can run in.
+  // The day is Louisiana's, so it is the same in every time zone a test can run in.
   it('reads the database timestamp as UTC and writes the weekday, month, day and year', () => {
     expect(startedOn('2026-10-16 12:00:00')).toBe('Friday, October 16, 2026')
   })
 
   it('reads an ISO timestamp too', () => {
     expect(startedOn('2026-10-16T12:00:00.000Z')).toBe('Friday, October 16, 2026')
+  })
+
+  it('writes the day it was in Louisiana, which in the evening there is the day before UTC\'s', () => {
+    expect(startedOn('2026-10-17 02:00:00')).toBe('Friday, October 16, 2026')
+    expect(startedOn('2026-10-17T02:00:00.000Z')).toBe('Friday, October 16, 2026')
+    // Winter, when Louisiana is six hours behind: 5:59 AM UTC is still the day before, and 6:00 AM is the day.
+    expect(startedOn('2027-01-01 05:59:00')).toBe('Thursday, December 31, 2026')
+    expect(startedOn('2027-01-01 06:00:00')).toBe('Friday, January 1, 2027')
   })
 
   it('drops the date rather than printing Invalid Date', () => {

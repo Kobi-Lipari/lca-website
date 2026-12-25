@@ -4,6 +4,7 @@
 // and the profile both read them from here, so a member who was never
 // charged is never told "Payment received", and one whose Stripe page is
 // still open is offered the way back to it.
+import { formatDate, zonedParts } from '@domain/format/date'
 import type { confirmMembership } from './api'
 
 /** What POST /api/membership/confirm answers (the shape is declared on the call). */
@@ -31,16 +32,16 @@ export interface PaymentStateCopy {
 
 /**
  * The date a payment was started, in the site's words: weekday, month, day
- * and year. The database stores "YYYY-MM-DD HH:MM:SS" in UTC. Returns null
- * for anything it cannot read, so a bad value drops the sentence instead
- * of printing "Invalid Date".
+ * and year, on Louisiana's calendar whatever zone the reader's device is in.
+ * The database stores "YYYY-MM-DD HH:MM:SS" in UTC. Returns null for anything
+ * it cannot read, so a bad value drops the sentence instead of printing
+ * "Invalid Date".
  */
 export function startedOn(startedAt: string | null | undefined): string | null {
   if (!startedAt) return null
   const iso = startedAt.includes('T') ? startedAt : `${startedAt.replace(' ', 'T')}Z`
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  if (!zonedParts(iso)) return null
+  return formatDate(iso, { long: true, year: true })
 }
 
 export function paymentStateCopy(state: MembershipPaymentState, startedAt?: string | null): PaymentStateCopy {
