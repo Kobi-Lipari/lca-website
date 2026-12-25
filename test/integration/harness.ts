@@ -23,6 +23,8 @@ export interface SentEmail {
   headers?: Record<string, string>
   /** Amazon SES's tags on the message, keyed by name: its kind and, for list mail and a test of it, its list. */
   tags?: Record<string, string>
+  /** The reply address, kept only when it is a help request's own reply address (it carries "+help-"). */
+  replyTo?: string
   /** The catch point that took the message: Resend's or Amazon SES's. */
   via?: 'resend' | 'ses'
 }
@@ -348,6 +350,15 @@ interface SesRequestBody {
     }
   }
   EmailTags: Array<{ Name: string; Value: string }>
+  ReplyToAddresses?: string[]
+}
+
+/**
+ * A message's reply address, kept on its outbox entry only when it is a help request's own (it carries "+help-"), so
+ * every other entry is as it always was.
+ */
+function helpReplyTo(address: unknown): { replyTo?: string } {
+  return typeof address === 'string' && address.includes('+help-') ? { replyTo: address } : {}
 }
 
 /** A refusal as Amazon writes one: its code in the x-amzn-errortype header and in the body, or, with no code, a gateway's page. */
@@ -586,6 +597,7 @@ export function installFetchInterceptor(): void {
         from: body.from,
         // Kept only when the request carried it, so every entry without one is as before.
         ...(body.headers ? { headers: body.headers } : {}),
+        ...helpReplyTo(body.reply_to),
         via: 'resend',
       })
       if (emailBehavior.loseAnswer !== null && emailBehavior.loseAnswer > 0) {
@@ -625,6 +637,7 @@ export function installFetchInterceptor(): void {
         from: body.FromEmailAddress,
         ...(simple.Headers ? { headers: Object.fromEntries(simple.Headers.map(({ Name, Value }) => [Name, Value])) } : {}),
         tags: Object.fromEntries(body.EmailTags.map(({ Name, Value }) => [Name, Value])),
+        ...helpReplyTo(body.ReplyToAddresses?.[0]),
         via: 'ses',
       })
       if (emailBehavior.loseAnswer !== null && emailBehavior.loseAnswer > 0) {

@@ -302,7 +302,7 @@ export default defineConfig({
             { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             // Which day it is for an event, and what reads it, stay in one file, whichever pages ask.
             { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/]clearinghouse)\.ts$/ },
-            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)/ },
+            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
           ],
         },
       },
