@@ -123,6 +123,21 @@ describe('later rounds', () => {
     expect(['p1', 'p3']).toContain(bye?.whiteId)
   })
 
+  it('gives the bye to the lowest-rated player of the lowest score group even when colors would pair more neatly without them (28L2)', () => {
+    const players = [2000, 1900, 1800, 1700, 1600, 1500, 1400].map((rating) => ({ id: `r${rating}`, rating }))
+    // Round 1: 1700 and 1600 lost and are alone on 0; 1400 had the bye.
+    // 1700 and 1500 both had Black, so pairing them costs a color clash that giving 1700 the bye would avoid.
+    const games: SwissGame[] = [
+      { whiteId: 'r2000', blackId: 'r1700', result: '1-0' },
+      { whiteId: 'r1600', blackId: 'r1900', result: '0-1' },
+      { whiteId: 'r1800', blackId: 'r1500', result: '1/2-1/2' },
+      { whiteId: 'r1400', blackId: null, result: 'bye' },
+    ]
+    const { pairings, warnings } = pairRound(players, games, 2)
+    expect(pairings.find((p) => !p.blackId)?.whiteId).toBe('r1600')
+    expect(warnings).toEqual([])
+  })
+
   it('evens out colors: a player with two Whites gets Black', () => {
     const players = field(4)
     const games: SwissGame[] = [
