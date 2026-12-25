@@ -1,5 +1,5 @@
 // src/areas/membership/components/UscfSearchInput.tsx
-import { useId, useState, useEffect, useEffectEvent, useRef } from 'react'
+import { useId, useState, useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,9 @@ import { Loader2, AlertCircle, Search, CheckCircle, Check } from 'lucide-react'
 import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
+
+/** A whole US Chess ID: 8 digits, as the server's lookup asks (functions/api/uscf/lookup.ts). */
+const FULL_ID = /^\d{8}$/
 
 export interface UscfPlayerResult {
   uscfId: string
@@ -171,6 +174,11 @@ export default function UscfSearchInput({
   // The parent's callbacks, read when a lookup answers, so the lookup runs again only when the ID or the tab changes.
   const selected = useEffectEvent((player: UscfPlayerResult) => onSelect(player))
   const upstreamDown = useEffectEvent(() => onUpstreamUnavailable?.())
+  // The box says "you can continue without a US Chess ID", so the form around it is told no ID is waiting to be found.
+  const lookupDown = useEffectEvent(() => {
+    onIdInput?.(false)
+    upstreamDown()
+  })
 
   // ID lookup — debounced
   useEffect(() => {
@@ -178,18 +186,24 @@ export default function UscfSearchInput({
     const id = idInput.trim()
     // Clearing is handled by the change handler, where the typing actually
     // happens; here we only decline to look anything up.
-    if (!id || !/^\d{4,}$/.test(id)) return
+    // A US Chess ID is 8 digits, and the server looks up nothing shorter: asking at 4 said "no matching records"
+    // while the person was still typing.
+    if (!id || !FULL_ID.test(id)) return
 
+    // An answer for an ID the box no longer holds is dropped.
+    let stale = false
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(async () => {
       setStatus('loading')
       setResults([])
       try {
         const res = await fetch(`/api/uscf/lookup?id=${encodeURIComponent(id)}`)
-        const data = (await res.json()) as LookupResponse
-        if (data.upstreamUnavailable) {
+        const data = (await res.json().catch(() => ({}))) as LookupResponse
+        if (stale) return
+        // Too many lookups, or a fault: the lookup could not be done, which is not the same as no such player.
+        if (data.upstreamUnavailable || (!res.ok && res.status !== 400 && res.status !== 404)) {
           setStatus('upstream_down')
-          upstreamDown()
+          lookupDown()
           return
         }
         if (data.player) {
@@ -201,12 +215,16 @@ export default function UscfSearchInput({
           setStatus('not_found')
         }
       } catch {
+        if (stale) return
         setStatus('upstream_down')
-        upstreamDown()
+        lookupDown()
       }
     }, 600)
 
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
+    return () => {
+      stale = true
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
   }, [idInput, mode])
 
   const handleNameSearch = async () => {
@@ -239,6 +257,13 @@ export default function UscfSearchInput({
       setStatus('upstream_down')
       onUpstreamUnavailable?.()
     }
+  }
+
+  /** Enter in a name box searches; it never sends the form the box sits in. */
+  const searchOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    if (status !== 'loading' && lastNameInput.trim().length >= 2) void handleNameSearch()
   }
 
   const handleSelect = (player: UscfPlayerResult) => {
@@ -294,7 +319,16 @@ export default function UscfSearchInput({
               key={value}
               type="button"
               aria-pressed={mode === value}
-              onClick={() => { setMode(value); reset() }}
+              onClick={() => {
+                // The ID box is not shown under "By name": an ID left in it would hold the form up over a box nobody can see.
+                if (value === 'name' && mode === 'id' && !selectedPlayer && idInput) {
+                  setIdInput('')
+                  onIdInput?.(false)
+                  onIdChange?.('')
+                }
+                setMode(value)
+                reset()
+              }}
               className={cn(
                 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-3 font-medium transition-colors',
                 mode === value
@@ -320,14 +354,18 @@ export default function UscfSearchInput({
             onChange={(e) => {
               const next = e.target.value
               setIdInput(next)
+              // The player found for the ID as it was is no longer the one in the box: the form around it is told,
+              // or it would go on to save the first ID.
+              if (selectedPlayer) onSelect(null)
               setSelectedPlayer(null)
               onIdInput?.(next.trim().length > 0)
               onIdChange?.(next)
               // Drop a stale result the moment the id stops being a plausible
               // one, rather than leaving a green confirmation under a field
               // that no longer matches it.
-              if (!/^\d{4,}$/.test(next.trim())) reset()
+              if (!FULL_ID.test(next.trim())) reset()
             }}
+            maxLength={8}
             className={cn(
               status === 'selected' && 'border-ok-green-500',
               status === 'not_found' && 'border-destructive',
@@ -349,6 +387,7 @@ export default function UscfSearchInput({
                 id={ids.last}
                 value={lastNameInput}
                 onChange={(e) => { setLastNameInput(e.target.value); reset() }}
+                onKeyDown={searchOnEnter}
               />
             </div>
             <div className="space-y-1">
@@ -360,6 +399,7 @@ export default function UscfSearchInput({
                 id={ids.first}
                 value={firstNameInput}
                 onChange={(e) => { setFirstNameInput(e.target.value); reset() }}
+                onKeyDown={searchOnEnter}
               />
             </div>
           </div>
@@ -391,6 +431,7 @@ export default function UscfSearchInput({
           <Button
             size="sm"
             variant="outline"
+            type="button"
             className="w-full min-h-11 text-xs"
             onClick={handleNotifySupport}
           >

@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDate, membershipWords, NOT_AVAILABLE,
+  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDate, longDateRange, membershipWords, NOT_AVAILABLE,
   splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawnWords, withdrawQuestion, withdrawRefusedWords,
 } from '@/areas/households/childPageWords'
 import { ApiError } from '@/lib/api'
@@ -35,6 +35,14 @@ describe('the words of a child\'s page', () => {
     expect(longDate('2027-05-01')).toBe('Saturday, May 1, 2027')
     expect(longDate('2026-12-12 00:00:00')).toBe('Saturday, December 12, 2026')
     expect(longDate('soon')).toBe('soon')
+  })
+
+  it('writes both days of an event of more than one day, and the one day of any other', () => {
+    expect(longDateRange('2027-01-17', '2027-01-18')).toBe('Sunday, January 17 to Monday, January 18, 2027')
+    expect(longDateRange('2026-12-31', '2027-01-01')).toBe('Thursday, December 31, 2026 to Friday, January 1, 2027')
+    expect(longDateRange('2027-01-17', null)).toBe('Sunday, January 17, 2027')
+    expect(longDateRange('2027-01-17', '2027-01-17')).toBe('Sunday, January 17, 2027')
+    expect(longDateRange('2027-01-17', undefined)).toBe('Sunday, January 17, 2027')
   })
 
   it('reads today in Central time, by the instant given', () => {

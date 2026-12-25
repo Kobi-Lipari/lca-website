@@ -40,6 +40,7 @@ import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
 import { EMAIL_REQUESTS_HREF, REGION_CARD_ID } from '@/components/dashboard/yourTools'
 import { DashboardTabList } from '@/components/dashboard/DashboardTabList'
+import { longDate } from '@/areas/households/childPageWords'
 import {
   AdminTabHead,
   AttentionList,
@@ -286,7 +287,7 @@ export function DashboardPage() {
   const email = member?.email || user?.email || ''
   const membershipStatus = (member?.membership_status ?? 'none') as MembershipStatus
   const status = statusConfig[membershipStatus]
-  const membershipExpiry = member?.membership_expiry ?? 'Not yet purchased'
+  const membershipExpiry = member?.membership_expiry ? longDate(member.membership_expiry) : 'Not yet purchased'
 
   const upcomingRegistrations = registrations.filter(
     (reg) => !reg.withdrawn_at && (reg.payment_status === 'paid' || reg.payment_status === 'pending'),
@@ -675,7 +676,7 @@ export function DashboardPage() {
           ) : membershipStatus === 'expired' ? (
             <>
               Your membership has expired
-              {member?.membership_expiry ? <> (it ran through <span className="font-medium text-ink">{member.membership_expiry}</span>)</> : null}.
+              {member?.membership_expiry ? <> (it ran through <span className="font-medium text-ink">{longDate(member.membership_expiry)}</span>)</> : null}.
               Renew to keep your member benefits.
             </>
           ) : (

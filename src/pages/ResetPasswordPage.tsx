@@ -16,6 +16,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { ACTION_SIZE } from '@/lib/brand'
+import { FIELD_CLASS } from '@/components/forms/formErrorRules'
+import { cn } from '@/lib/utils'
 
 export function ResetPasswordPage() {
   usePageTitle('Reset password')
@@ -137,7 +140,7 @@ export function ResetPasswordPage() {
             <KeyRound className="size-8 text-lca-gold sm:size-10" />
             <div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Reset Password
+                Reset password
               </h1>
               <p className="mt-2 max-w-2xl text-white/80">
                 Choose a new password for your LCA account.
@@ -167,7 +170,7 @@ export function ResetPasswordPage() {
               </CardContent>
             ) : phase === 'invalid' ? (
               <CardContent>
-                <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {linkProblem}
                 </p>
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -185,17 +188,18 @@ export function ResetPasswordPage() {
               <form onSubmit={handleSubmit}>
                 <CardContent className="space-y-4">
                   {error && (
-                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                       {error}
                     </p>
                   )}
                   <div className="space-y-2">
-                    <Label htmlFor="password">New Password</Label>
+                    <Label htmlFor="password">New password</Label>
                     <Input
                       id="password"
                       type="password"
                       placeholder="••••••••"
                       autoComplete="new-password"
+                      className={FIELD_CLASS}
                       required
                       minLength={6}
                       disabled={submitting}
@@ -204,12 +208,13 @@ export function ResetPasswordPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Label htmlFor="confirmPassword">Confirm password</Label>
                     <Input
                       id="confirmPassword"
                       type="password"
                       placeholder="••••••••"
                       autoComplete="new-password"
+                      className={FIELD_CLASS}
                       required
                       minLength={6}
                       disabled={submitting}
@@ -223,10 +228,10 @@ export function ResetPasswordPage() {
                   <Button
                     type="submit"
                     variant="do"
-                    className="w-full"
+                    className={cn('w-full', ACTION_SIZE)}
                     disabled={submitting}
                   >
-                    {submitting ? 'Updating...' : 'Update Password'}
+                    {submitting ? 'Updating…' : 'Update password'}
                   </Button>
                 </CardFooter>
               </form>

@@ -1,6 +1,6 @@
 // src/pages/MembershipPage.tsx
-import { useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, CreditCard, Shield, Trophy, Users } from 'lucide-react'
 
 import { PageHero } from '@/components/PageHero'
@@ -177,6 +177,9 @@ function startingTier(member: ApiMember | null): string {
   const hadOne = member.membership_status === 'active' || member.membership_status === 'expired'
   return hadOne && isMembershipTier(held) ? held : 'adult'
 }
+
+/** The line shown to someone who came back from the payment page without paying. */
+export const LEFT_PAYMENT = 'You left the payment page before paying, so nothing was charged. Your choice is still here when you are ready.'
 
 /** A child a guardian's family membership covers: a guardian on the record, and the family cover on it too. */
 function isCoveredChild(member: ApiMember | null): boolean {
@@ -361,8 +364,27 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
   const [tickedFor, setTickedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const start = tiers.find((tier) => tier.id === startingTier(member)) ?? tiers[0]
+  // Back from the payment page without paying (the address the server gives the payment page for Back): the
+  // membership that checkout was for is the start, so the person need not find it again, and a line says nothing was charged.
+  const [params] = useSearchParams()
+  const leftPayment = params.get('payment') === 'cancelled'
+  const leftTier = leftPayment ? params.get('tier') : null
+  const recordStart = tiers.find((tier) => tier.id === startingTier(member)) ?? tiers[0]
+  const start = tiers.find((tier) => tier.id === leftTier) ?? recordStart
   const chosen = tiers.find((tier) => tier.id === picked) ?? start
+  const leftRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    // The choice is far down a long page: bring it into view with its line.
+    if (leftPayment) leftRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [leftPayment])
+  // Coming back with the browser's Back button can restore the page from memory with the button still waiting.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoading(false)
+    }
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
   // Only a guardian whose own Family membership is active is told why the
   // start on Family matters. An expired one starts on Family too, with no
   // cover running that another tier could end.
@@ -401,13 +423,19 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
       window.location.assign(checkout.paymentUrl)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout failed')
-    } finally {
+      // Only a failure gives the button back: after a success the browser is on its way to the payment page, and a
+      // second press would make a second checkout and close the first.
       setLoading(false)
     }
   }
 
   return (
     <>
+      {leftPayment && (
+        <p ref={leftRef} role="status" className="mt-6 scroll-mt-24 rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-base text-ink">
+          {LEFT_PAYMENT}
+        </p>
+      )}
       {/* The choice, and the box with it, hold while its checkout is asked for, so the payment is for the tier the button named. */}
       <fieldset
         className="mt-6 min-w-0"
@@ -416,7 +444,9 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
       >
         <legend className="text-lg font-semibold text-ink">Choose your membership</legend>
         <p id={noteId} className="mt-2 max-w-3xl text-base text-ink">
-          {choiceNote(start, isCoveredChild(member), member?.membership_status === 'active')}
+          {start === recordStart
+            ? choiceNote(recordStart, isCoveredChild(member), member?.membership_status === 'active')
+            : `${start.short} is chosen, the membership you were about to pay for, at $${start.price} a year. ${PRICE_LIST_NOTE}`}
         </p>
         {coversChildren && (
           <p id={reasonId} className="mt-2 max-w-3xl text-base text-ink">

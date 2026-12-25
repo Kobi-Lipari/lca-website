@@ -145,7 +145,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       amountUsd: amount,
       customerEmail: authed.member.email,
       successUrl: `${origin}/membership/success?paymentId=${paymentId}`,
-      cancelUrl: child && FAMILY_VIEW_ON ? `${origin}/family/${encodeURIComponent(child.id)}?payment=cancelled` : `${origin}/membership`,
+      cancelUrl: child && FAMILY_VIEW_ON ? `${origin}/family/${encodeURIComponent(child.id)}?payment=cancelled` : `${origin}/membership?payment=cancelled&tier=${tier}`,
       clientReferenceId: paymentId,
       metadata: {
         payment_id: paymentId,
