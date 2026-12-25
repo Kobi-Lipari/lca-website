@@ -4,6 +4,7 @@
 // champions page and of the Champions tab (WS14).
 import type { ApiChampion, ApiChampionshipEvent } from './api'
 import { groupByPerson, personSlug, type ChampionEntry } from './champions'
+import { centralDay } from '@domain/events/discovery'
 
 /** One title's reigning champion(s): the latest year's winners, each with their entry on the state list. */
 export interface Reigning {
@@ -33,9 +34,10 @@ export const stateEntriesOf = (champions: ApiChampion[]): ChampionEntry[] => gro
 
 /**
  * The soonest championship that has not ended, from the page's own list of them (soonest first), or null where none is
- * listed. An event still marked upcoming whose last day has gone by is not "next".
+ * listed. An event still marked upcoming whose last day has gone by is not "next". Today is Louisiana's day, whatever
+ * zone the visitor's own clock is in.
  */
 export function nextChampionship(upcoming: readonly ApiChampionshipEvent[], now: Date = new Date()): ApiChampionshipEvent | null {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const today = centralDay(now.getTime())
   return upcoming.find((t) => (t.end_date ?? t.date).slice(0, 10) >= today) ?? null
 }
