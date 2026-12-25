@@ -6,7 +6,7 @@ import type { RailItemId } from '@/components/dashboard/rail/railAddress'
 export const RAIL_DRAWN: ReadonlyArray<RailItemId> = [
   'home', 'registrations', 'membership', 'family',
   'admin', 'email', 'inbox', 'entry', 'review', 'clubs', 'events', 'club', 'announce', 'mail',
-  'profile', 'security', 'support',
+  'profile', 'security', 'payments', 'support',
 ]
 
 /** Whether the rail draws an item itself. */

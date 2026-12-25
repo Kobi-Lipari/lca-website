@@ -76,7 +76,7 @@ describe('the groups and items of each person', () => {
     expect(groupsOf(key)).toEqual(WANT[key].map(([id, items]) => [id, items]))
   })
 
-  it('never lists an item twice, and every item is one of the seventeen', () => {
+  it('never lists an item twice, and every item is one of the rail\'s own', () => {
     for (const c of railCases()) {
       const ids = railItemIds(c.person)
       expect(new Set(ids).size, c.key).toBe(ids.length)
