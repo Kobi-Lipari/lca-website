@@ -25,7 +25,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import {
-  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDate, membershipWords, NOT_AVAILABLE,
+  canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDateRange, membershipWords, NOT_AVAILABLE,
   splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawnWords, withdrawQuestion, withdrawRefusedWords,
 } from '@/areas/households/childPageWords'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
@@ -209,6 +209,14 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
   const [status, setStatus] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  // Coming back with the browser's Back button can restore the page from memory with the buttons still waiting.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) { setBusy(null); setStatus(null) }
+    }
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
   const comingHeading = useRef<HTMLHeadingElement>(null)
   const alert = useRef<HTMLParagraphElement>(null)
   // A Pay now or a Withdraw that failed leaves its button; the focus goes to the words that say why.
@@ -226,7 +234,8 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
     } catch (err) {
       setStatus(null)
       setProblem(err instanceof Error ? err.message : 'The payment page could not be opened.')
-    } finally {
+      // Only a failure gives the buttons back: after a success the payment page is loading, and a second press
+      // would make a second checkout and close the first.
       setBusy(null)
     }
   }
@@ -267,7 +276,7 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
                     <Link to={`/tournaments/${entry.tournament_id}`} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">{entry.tournament_name}</Link>
                   </h4>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {longDate(entry.tournament_date)}
+                    {longDateRange(entry.tournament_date, entry.tournament_end_date)}
                     {entry.tournament_location ? ` · ${entry.tournament_location}` : ''} · {entry.section}
                   </p>
                 </div>

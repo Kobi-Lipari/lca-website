@@ -12,6 +12,7 @@ import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/compon
 import { usChessState } from '@/areas/membership/usChess'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { longDayWords } from '@/components/dashboard/rail/railWords'
 
 type Status = 'active' | 'expired' | 'none'
 
@@ -37,9 +38,9 @@ export function MembershipPanel({ member }: { member: ApiMember | null }) {
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
           {status === 'active' ? (
-            <>Your LCA membership is valid through <span className="font-medium text-ink">{expiry ?? 'the date on your account'}</span>.</>
+            <>Your LCA membership is valid through <span className="font-medium text-ink">{expiry ? longDayWords(expiry) : 'the date on your account'}</span>.</>
           ) : status === 'expired' ? (
-            <>Your membership has expired{expiry ? <> (it ran through <span className="font-medium text-ink">{expiry}</span>)</> : null}. Renew to keep your member benefits.</>
+            <>Your membership has expired{expiry ? <> (it ran through <span className="font-medium text-ink">{longDayWords(expiry)}</span>)</> : null}. Renew to keep your member benefits.</>
           ) : (
             <>No LCA membership on this account yet.</>
           )}

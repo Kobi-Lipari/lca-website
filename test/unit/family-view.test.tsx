@@ -482,6 +482,23 @@ describe('the child\'s page', () => {
     expect(screen.getByText('Opening the payment page…').getAttribute('role')).toBe('status')
   })
 
+  it('Pay now stays off once the payment page is loading, so a second press makes no second checkout, and comes back when the page is shown again from memory', async () => {
+    api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-due', payment_status: 'pending' })]))
+    api.payRegistration.mockResolvedValue({ paymentUrl: `${window.location.origin}/#checkout` })
+    await onChildPage()
+    const button = () => screen.getByRole('button', { name: 'Pay now for Sample Winter Open' }) as HTMLButtonElement
+    fireEvent.click(button())
+    await waitFor(() => expect(window.location.hash).toBe('#checkout'))
+    expect(button().disabled).toBe(true)
+    fireEvent.click(button())
+    expect(api.payRegistration).toHaveBeenCalledTimes(1)
+    const shown = new Event('pageshow') as PageTransitionEvent
+    Object.defineProperty(shown, 'persisted', { value: true })
+    fireEvent(window, shown)
+    await waitFor(() => expect(button().disabled).toBe(false))
+    window.location.hash = ''
+  })
+
   it('Withdraw asks first in words that name the child and the event, then sends only withdrawn: true for the child\'s entry', async () => {
     api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-paid' })]))
     api.updateRegistration.mockResolvedValue({})

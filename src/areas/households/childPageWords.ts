@@ -26,6 +26,17 @@ export function longDate(value: string): string {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
+/** "Sunday, January 17 to Monday, January 18, 2027" for an event of more than one day; the one day for one. */
+export function longDateRange(first: string, last: string | null | undefined): string {
+  if (!last || last.slice(0, 10) <= first.slice(0, 10)) return longDate(first)
+  const end = longDate(last)
+  const start = longDate(first)
+  // The first day drops its year when both days are in the same one.
+  const year = /, (\d{4})$/
+  const sameYear = year.exec(start)?.[1] !== undefined && year.exec(start)?.[1] === year.exec(end)?.[1]
+  return `${sameYear ? start.replace(year, '') : start} to ${end}`
+}
+
 /** Today's date in Central time, "YYYY-MM-DD". */
 export function todayCentral(nowMs: number = Date.now()): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' })

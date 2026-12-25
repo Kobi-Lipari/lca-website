@@ -154,7 +154,7 @@ export function RoleProtectedRoute({
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
   }
 
   // "Finish your profile" (memberImport): the same check as ProtectedRoute's, before any rule of the role.
