@@ -8,6 +8,7 @@
 // never disagree. A row with a registration_url takes entries on the
 // organizer's site, so it is closed online here whatever its switch says.
 import { eventStage } from '../../../domain/events/eventPage'
+import { hasPassed } from '../../../domain/format/centralTime'
 
 export interface RegistrationFacts {
   /** First day, YYYY-MM-DD. */
@@ -60,4 +61,14 @@ export function isClosedOnline(t: RegistrationFacts, nowMs: number): boolean {
 /** The event is announced and entry has not opened yet. */
 export function isAnnounced(t: RegistrationFacts, nowMs: number): boolean {
   return !t.registration_url && stageOf(t, nowMs) === 'before'
+}
+
+/**
+ * The registration switch as a list should read it at `nowMs`: an event still switched open whose closing time has
+ * passed is closed. The daily job turns the stored switch off once a morning, but the entry endpoints refuse an entry
+ * from the closing time itself, so a list that read the stored switch offered Register through the night after entry
+ * had ended. The closing time is Louisiana wall-clock time, as the director typed it.
+ */
+export function registrationStatusAt(status: string, closesAt: string | null | undefined, nowMs: number): string {
+  return status === 'open' && hasPassed(closesAt, nowMs) ? 'closed' : status
 }
