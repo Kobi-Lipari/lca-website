@@ -300,7 +300,7 @@ export default defineConfig({
             { name: 'form-errors', test: /[\\/]src[\\/]components[\\/]forms[\\/]formError(s|Rules)\.tsx?$/ },
             // What Admin's pages share in small pieces stays in one file.
             { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
-            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
+            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
           ],
         },
       },

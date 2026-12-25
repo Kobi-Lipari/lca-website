@@ -459,6 +459,18 @@ const DECLARED = {
   mailRequestsTab: true,
   /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
   consoleOutbox: false,
+  /**
+   * An emailed reply about a help request is filed with that request. The emails the site sends a person about their
+   * request (the confirmation, and each answer) carry a reply address that names the request; when the person replies
+   * by email, the mail archive Worker adds their words to the request as a message, marked "Sent by email" on the
+   * Support tickets, Board inbox and Support pages, and reopens it. The reply still reaches the shared inbox
+   * and the mail archive as before. Only a reply from the address the request was made with is filed; an automatic
+   * reply, likely junk and a message with no words of its own are not. Nothing new is stored. The server and the
+   * Worker read the same switch as HELP_REPLIES_ON in functions/utils/mail/helpRepliesSwitch.ts, and
+   * test/unit/help-reply-rules.test.ts holds the two equal. Off.
+   */
+  helpReplies: false,
+
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the

@@ -9,6 +9,7 @@ import {
 } from '../../../utils/response'
 import { supportReplyNotificationEmail } from '../../../utils/email'
 import { sendKept } from '../../../utils/mail/kept'
+import { helpReplyTo } from '../../../utils/mail/helpReplies'
 import { resolveSiteUrl } from '../../../utils/site'
 import { recordAdminAction } from '../../../utils/admin/audit'
 
@@ -90,7 +91,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     hasAccount: !!ticket.member_id,
     siteUrl: resolveSiteUrl(context.env, context.request),
   })
-  await sendKept(context.env, 'support_reply', { ...notification, to: ticket.email })
+  // With HELP_REPLIES_ON set, the person's reply to this email is filed with the ticket (utils/mail/helpReplies.ts).
+  const replyTo = helpReplyTo(context.env, ticketId)
+  await sendKept(context.env, 'support_reply', { ...notification, to: ticket.email, ...(replyTo ? { replyTo } : {}) })
 
   if (isObserver(authResult.member)) {
     await recordAdminAction(context.env.DB, authResult.member, {

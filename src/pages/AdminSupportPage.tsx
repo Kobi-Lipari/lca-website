@@ -18,6 +18,7 @@ import { ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { formatDate, formatTime } from '@/lib/format'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
+import { isMailMessage } from '@domain/mail/helpReply'
 
 const statusColors: Record<string, string> = {
   open: 'bg-info-100 text-info-800',
@@ -315,6 +316,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                         ? 'LCA Support'
                         : selectedTicket.ticket.name}{' '}
                       · {`${formatDate(msg.created_at, { stored: 'utc', year: true })}, ${formatTime(msg.created_at, { stored: 'utc' })}`}
+                      {isMailMessage(msg.id) ? ' · Sent by email' : ''}
                     </p>
                     <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
                   </div>
