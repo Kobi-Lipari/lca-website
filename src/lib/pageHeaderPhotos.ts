@@ -43,18 +43,18 @@ export interface HeaderPhotoSetting {
  * test/a11y/page-header-photos.spec.ts read 4.47 to 1 at 0.69.
  */
 export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {
-  tournaments: { slide: 5, focusX: 50, focusY: 58, flat: true, evenShade: 0.75, fallShade: 0.75 },
-  clubs: { slide: 4, focusX: 50, focusY: 45, evenShade: 0.66, fallShade: 0.66 },
+  tournaments: { slide: 5, focusX: 50, focusY: 58, flat: true, evenShade: 0.81, fallShade: 0.81 },
+  clubs: { slide: 4, focusX: 100, focusY: 45, evenShade: 0.66, fallShade: 0.66 },
   news: { slide: 3, focusX: 50, focusY: 50, zoom: 1.25, evenShade: 0.68, fallShade: 0.68 },
   membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.7, fallShade: 0.7 },
   scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.7, fallShade: 0.7 },
   about: { slide: 3, focusX: 85, focusY: 65, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
-  champions: { slide: 4, focusX: 80, focusY: 70, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
+  champions: { slide: 4, focusX: 80, focusY: 70, zoom: 1.6, evenShade: 0.71, fallShade: 0.71 },
   sponsor: { slide: 5, focusX: 18, focusY: 40, zoom: 1.6, evenShade: 0.65, fallShade: 0.65 },
   contact: { slide: 2, focusX: 82, focusY: 65, zoom: 1.6, evenShade: 0.69, fallShade: 0.69 },
   board: { slide: 1, focusX: 20, focusY: 45, zoom: 1.6, evenShade: 0.66, fallShade: 0.66 },
   bylaws: { slide: 4, focusX: 15, focusY: 60, zoom: 1.7, evenShade: 0.69, fallShade: 0.69 },
-  minutes: { slide: 5, focusX: 85, focusY: 70, zoom: 1.7, evenShade: 0.66, fallShade: 0.66 },
+  minutes: { slide: 5, focusX: 85, focusY: 70, zoom: 1.7, evenShade: 0.71, fallShade: 0.71 },
   results: { slide: 2, focusX: 15, focusY: 40, zoom: 1.7, evenShade: 0.65, fallShade: 0.65 },
   support: { slide: 1, focusX: 85, focusY: 60, zoom: 1.7, evenShade: 0.68, fallShade: 0.68 },
   glossary: { slide: 3, focusX: 20, focusY: 70, zoom: 1.7, evenShade: 0.64, fallShade: 0.64 },

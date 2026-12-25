@@ -94,7 +94,7 @@ describe('the pages that carry a photo', () => {
   it('pass their page to the header, directly or through GovLayout', () => {
     const direct: [string, string][] = [
       ['src/pages/TournamentsPage.tsx', 'tournaments'], ['src/areas/events/components/discovery/EventsDiscovery.tsx', 'tournaments'],
-      ['src/pages/ClubsPage.tsx', 'clubs'], ['src/areas/clubs/components/ClubDirectory.tsx', 'clubs'], ['src/areas/clubs/components/DirectoryLoading.tsx', 'clubs'],
+      ['src/areas/clubs/components/ClubDirectory.tsx', 'clubs'], ['src/areas/clubs/components/DirectoryLoading.tsx', 'clubs'],
       ['src/pages/NewsFeedPage.tsx', 'news'], ['src/pages/NewsPage.tsx', 'news'],
       ['src/pages/MembershipPage.tsx', 'membership'], ['src/pages/NewMembershipPage.tsx', 'membership'],
       ['src/pages/ScholasticPage.tsx', 'scholastic'], ['src/pages/BecomeSponsorPage.tsx', 'sponsor'], ['src/pages/ContactPage.tsx', 'contact'],
