@@ -204,10 +204,11 @@ function due(s: State, system: PairingSystem): Due {
 }
 
 /**
- * Who gets White (US Chess 29E): satisfy the stronger claim; on equal
- * claims, compare color histories from the most recent round back and give
- * each the color they had less recently; failing that the higher-ranked
- * player gets their due color.
+ * Who gets White (US Chess 29E): satisfy the stronger claim; when both are
+ * owed the same color to even up, the player further out of balance gets it;
+ * on equal claims, compare color histories from the most recent round back
+ * and give each the color they had less recently; failing that the
+ * higher-ranked player gets their due color.
  */
 function assignColors(a: State, b: State, system: PairingSystem, fallbackAWhite: boolean): { white: State; black: State } {
   const da = due(a, system)
@@ -230,6 +231,14 @@ function assignColors(a: State, b: State, system: PairingSystem, fallbackAWhite:
       const color = winner === 'a' ? da.color : db.color
       if (winner === 'a') return color === 'white' ? aWhite : bWhite
       return color === 'white' ? bWhite : aWhite
+    }
+    // Both have had more of the other color: the one further out of balance
+    // gets it, so nobody falls a third game behind while the opponent evens up.
+    if (Math.abs(a.balance) !== Math.abs(b.balance)) {
+      const further = Math.abs(a.balance) > Math.abs(b.balance) ? a : b
+      return further === a
+        ? (da.color === 'white' ? aWhite : bWhite)
+        : (db.color === 'white' ? bWhite : aWhite)
     }
     // Same strength: walk back through the histories until they differ.
     for (let i = 1; i <= Math.min(a.colors.length, b.colors.length); i++) {
@@ -392,7 +401,20 @@ export function pairRound(
   const odd = n % 2 === 1
   const BYE = n // extra vertex when the count is odd
 
-  const buildEdges = (allowRematch: boolean, allowColorBreak: boolean, anyBye: boolean): WeightedEdge[] => {
+  // Who may sit out, first choice first: the lowest score group that has
+  // someone who hasn't had an unplayed point, lowest-rated first, and under
+  // US Chess rules the unrated players of that group last (28L2).
+  const byeChoices = (): State[] => {
+    const eligible = states.filter((s) => !s.hadUnplayedPoint)
+    if (eligible.length === 0) return []
+    const lowest = Math.min(...eligible.map((s) => s.score2))
+    const unrated = (s: State) => (system === 'uscf' && s.rating <= 0 ? 1 : 0)
+    return eligible
+      .filter((s) => s.score2 === lowest)
+      .sort((a, b) => unrated(a) - unrated(b) || b.rank - a.rank)
+  }
+
+  const buildEdges = (allowRematch: boolean, allowColorBreak: boolean, anyBye: boolean, byeFor: State | null = null): WeightedEdge[] => {
     const raw: Array<[number, number, number]> = []
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -426,6 +448,7 @@ export function pairRound(
       const allHad = anyBye || states.every((s) => s.hadUnplayedPoint)
       for (let i = 0; i < n; i++) {
         const s = states[i]
+        if (byeFor && s !== byeFor) continue
         if (s.hadUnplayedPoint && !allHad) continue
         const gap = s.score2 - lowestScore
         const unrated = system === 'uscf' && s.rating <= 0 ? UNRATED_BYE_COST : 0
@@ -440,8 +463,8 @@ export function pairRound(
   }
 
   const target = odd ? n + 1 : n
-  const attempt = (allowRematch: boolean, allowColorBreak: boolean, anyBye = false) => {
-    const edges = buildEdges(allowRematch, allowColorBreak, anyBye)
+  const attempt = (allowRematch: boolean, allowColorBreak: boolean, anyBye = false, byeFor: State | null = null) => {
+    const edges = buildEdges(allowRematch, allowColorBreak, anyBye, byeFor)
     const mate = edges.length ? maxWeightMatching(edges, true) : []
     let matched = 0
     for (let v = 0; v < mate.length; v++) if (mate[v] >= 0) matched++
@@ -449,7 +472,18 @@ export function pairRound(
   }
 
   const warnings: string[] = []
-  let result = attempt(false, false)
+  let result = { mate: [] as number[], complete: false }
+  // The bye is settled before the boards: the first choice gets it whenever
+  // the rest of the section can then be paired without a rematch. Left to
+  // the weights below, a tidier top half against bottom half could hand the
+  // bye to a player in the middle of the group instead.
+  if (odd) {
+    for (const s of byeChoices()) {
+      result = attempt(false, false, false, s)
+      if (result.complete) break
+    }
+  }
+  if (!result.complete) result = attempt(false, false)
   if (!result.complete && system === 'fide') {
     result = attempt(false, true)
     if (result.complete) warnings.push('Some color rules could not be met this round.')

@@ -20,7 +20,8 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { anthropicBehavior, anthropicRequests, DEFAULT_SCAN_REPLY, flushWaitUntil, invoke, resetHarness } from './harness'
 import { seedMember, seedTournament } from './factories'
-import { inBucket, postScan, seedChild, seedPairing, usageToday } from './scannerFixtures'
+import { inBucket, jobDay, postScan, seedChild, seedPairing, usageOn, usageToday } from './scannerFixtures'
+import { scanDay } from '../../domain/scanner/scanDay'
 import { onRequestGet as jobGet } from '../../functions/api/scan/jobs/[id]'
 import { onRequestGet as myGames } from '../../functions/api/me/games'
 import { syncFamilyCoverage } from '../../functions/utils/family'
@@ -272,19 +273,23 @@ describe('scans handed back', () => {
     const { jobId, gameIds } = await (await postScan(member, [{}, {}])).json<{ jobId: string; gameIds: string[] }>()
     // The reading has not finished (as when the request's background work is cut off): age the job.
     await env.DB.prepare("UPDATE scan_jobs SET created_at = datetime('now', '-11 minutes') WHERE id = ?").bind(jobId).run()
-    expect(await usageToday(member)).toBe(2)
+    // Its scans are counted on the Louisiana day it started, which 11 minutes ago was yesterday when this runs just
+    // after midnight there: put the count on that day, where a job this old has it.
+    const day = await jobDay(jobId)
+    await env.DB.prepare('UPDATE scan_usage SET day = ? WHERE member_id = ? AND day = ?').bind(day, member, scanDay()).run()
+    expect(await usageOn(member, day)).toBe(2)
     const first = await getJob(member, jobId)
     expect(await first.json()).toEqual({
       status: 'failed', stage: 'failed', notes: ['The reading took too long and was stopped. Nothing was counted; please try again.'], gameIds,
     })
-    expect(await usageToday(member)).toBe(0)
+    expect(await usageOn(member, day)).toBe(0)
     // A late finish of the reading changes nothing, and the scans are not handed back twice.
     letGo()
     await flushWaitUntil()
     expect(await jobRow(jobId)).toMatchObject({ status: 'failed' })
-    expect(await usageToday(member)).toBe(0)
+    expect(await usageOn(member, day)).toBe(0)
     await getJob(member, jobId)
-    expect(await usageToday(member)).toBe(0)
+    expect(await usageOn(member, day)).toBe(0)
   })
 
   it('a reading that finishes sends no email, and a failed one neither (the ready email waits for the outbox)', async () => {

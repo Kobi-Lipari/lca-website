@@ -62,6 +62,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     .first<{
       id: string
       name: string
+      status: string
       registration_status: string
       registration_closes_at: string | null
       entry_fee: number
@@ -77,6 +78,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (tournament.registration_status !== 'open') {
     return errorResponse('Registration is not open for this tournament', 400)
+  }
+  // A finished event takes no more entries, whatever its registration switch still says: nobody closes the switch
+  // when the last round ends, and a page left open from before could otherwise start a checkout for it.
+  if (tournament.status === 'completed') {
+    return errorResponse('This tournament has finished, so entries are closed', 400)
   }
   if (hasPassed(tournament.registration_closes_at)) {
     return errorResponse('Registration is closed for this tournament', 400)

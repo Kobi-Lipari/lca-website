@@ -123,6 +123,21 @@ describe('later rounds', () => {
     expect(['p1', 'p3']).toContain(bye?.whiteId)
   })
 
+  it('gives the bye to the lowest-rated player of the lowest score group even when colors would pair more neatly without them (28L2)', () => {
+    const players = [2000, 1900, 1800, 1700, 1600, 1500, 1400].map((rating) => ({ id: `r${rating}`, rating }))
+    // Round 1: 1700 and 1600 lost and are alone on 0; 1400 had the bye.
+    // 1700 and 1500 both had Black, so pairing them costs a color clash that giving 1700 the bye would avoid.
+    const games: SwissGame[] = [
+      { whiteId: 'r2000', blackId: 'r1700', result: '1-0' },
+      { whiteId: 'r1600', blackId: 'r1900', result: '0-1' },
+      { whiteId: 'r1800', blackId: 'r1500', result: '1/2-1/2' },
+      { whiteId: 'r1400', blackId: null, result: 'bye' },
+    ]
+    const { pairings, warnings } = pairRound(players, games, 2)
+    expect(pairings.find((p) => !p.blackId)?.whiteId).toBe('r1600')
+    expect(warnings).toEqual([])
+  })
+
   it('evens out colors: a player with two Whites gets Black', () => {
     const players = field(4)
     const games: SwissGame[] = [
@@ -133,6 +148,23 @@ describe('later rounds', () => {
     ]
     const { pairings } = pairRound(players, games, 3)
     for (const p of pairings) expect(p.whiteId).not.toBe('p0')
+  })
+
+  it('gives the due color to the player further out of balance when both are owed it (29E4)', () => {
+    // b has had Black twice; a had a bye and then Black. Both are on 2 and owed White, b more so,
+    // though a is the higher-rated of the two.
+    const players = [{ id: 'a', rating: 1900 }, { id: 'b', rating: 1500 }, { id: 'c', rating: 1800 }, { id: 'd', rating: 1700 }]
+    const games: SwissGame[] = [
+      { whiteId: 'c', blackId: 'b', result: '0-1' },
+      { whiteId: 'a', blackId: null, result: 'bye' },
+      { whiteId: 'd', blackId: null, result: 'bye-half' },
+      { whiteId: 'd', blackId: 'b', result: '0-1' },
+      { whiteId: 'c', blackId: 'a', result: '0-1' },
+    ]
+    for (const system of ['uscf', 'fide'] as const) {
+      const { pairings } = pairRound(players, games, 3, { system })
+      expect(pairings).toContainEqual({ board: 1, whiteId: 'b', blackId: 'a' })
+    }
   })
 
   it('FIDE-style never gives anyone the same color three times running', () => {

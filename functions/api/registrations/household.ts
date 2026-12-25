@@ -130,17 +130,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (earlier) return orderAnswer(earlier)
 
   const tournament = await db.prepare(
-    `SELECT id, name, date, club_id, requires_lca_membership, registration_status, registration_closes_at, entry_fee,
+    `SELECT id, name, date, status, club_id, requires_lca_membership, registration_status, registration_closes_at, entry_fee,
             max_players, rounds, is_rated, early_deadline, early_discount, late_after, late_fee
        FROM tournaments WHERE id = ?`,
   ).bind(tournamentId).first<{
     id: string; name: string; date: string; club_id: string | null; requires_lca_membership: number | null
-    registration_status: string; registration_closes_at: string | null; entry_fee: number; max_players: number | null
+    status: string; registration_status: string; registration_closes_at: string | null; entry_fee: number; max_players: number | null
     rounds: number; is_rated: number; early_deadline: string | null; early_discount: number | null
     late_after: string | null; late_fee: number | null
   }>()
   if (!tournament) return errorResponse('Tournament not found', 404)
   if (tournament.registration_status !== 'open') return errorResponse('Registration is not open for this tournament', 400)
+  // A finished event takes no more entries, whatever its registration switch still says: nobody closes the switch
+  // when the last round ends, and a page left open from before could otherwise start a checkout for it.
+  if (tournament.status === 'completed') {
+    return errorResponse('This tournament has finished, so entries are closed', 400)
+  }
   if (hasPassed(tournament.registration_closes_at)) return errorResponse('Registration is closed for this tournament', 400)
 
   const orm = getDb(db)

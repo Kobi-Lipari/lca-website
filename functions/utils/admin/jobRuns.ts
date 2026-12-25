@@ -9,6 +9,7 @@
 // hand in its detail, and the caller writes its line in the activity log.
 import type { Env } from '../../types'
 import { runReportClock, CLOCK_JOB } from '../clubs/reportClock'
+import { scanDay } from '../../../domain/scanner/scanDay'
 import { expireLapsedMemberships } from '../membership/membershipExpiry'
 import { SCAN_SWEEP_JOB, runScanRetention, runStuckSweep } from '../scan/retention'
 import { lastRun, recordRun, type RunOutcome } from './automations'
@@ -42,7 +43,9 @@ export async function runJobByHand(env: Env, job: string, now: Date = new Date()
   }
   const ran = await recordRun(env.DB, job, async () => {
     if (job === MEMBERSHIP_EXPIRY_JOB) {
-      const { lapsed } = await expireLapsedMemberships(env.DB, now.toISOString().split('T')[0])
+      // Today is Louisiana's day. The UTC day is already tomorrow from 6:00 or 7:00 PM, and a run in the evening would
+      // end a membership that is still good today.
+      const { lapsed } = await expireLapsedMemberships(env.DB, scanDay(now))
       return { outcome: 'ok' as const, detail: byHand(`${lapsed} ${lapsed === 1 ? 'membership' : 'memberships'} marked expired.`) }
     }
     if (job === SCAN_SWEEP_JOB) {

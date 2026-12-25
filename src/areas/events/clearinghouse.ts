@@ -4,6 +4,7 @@
 // (GET /api/clearinghouse — LCA events merged with Gulf South external
 // events). Used by TournamentsPage and ScholasticPage.
 import type { ApiTournamentSection } from '@/lib/api'
+import { centralDay } from '@domain/events/discovery'
 
 export interface UnifiedTournament {
   id: string
@@ -42,13 +43,16 @@ export interface UnifiedTournament {
   registered_count?: number | null
 }
 
+/**
+ * Whether the event is over: marked completed, or its last day is before today in Louisiana. The day is Louisiana's,
+ * not the visitor's own, so an event is not called past during its last evening for a visitor east of Louisiana, nor
+ * left out of both lists after midnight for one to the west.
+ */
 export function isPastTournament(t: UnifiedTournament): boolean {
   if (t.is_lca === 1 && t.status === 'completed') return true
-  const end = new Date((t.end_date ?? t.start_date) + 'T00:00:00')
-  if (isNaN(end.getTime())) return false
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return end < today
+  const last = /^\d{4}-\d{2}-\d{2}/.exec(t.end_date ?? t.start_date ?? '')?.[0]
+  if (!last) return false
+  return last < centralDay(Date.now())
 }
 /**
  * Louisiana events first, then everything else — each group by date. The

@@ -3,6 +3,7 @@ import type { Env, MemberRow } from '../../../../types'
 import { jsonResponse, errorResponse, handleOptions } from '../../../../utils/response'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { requireAdmin, isResponse } from '../../../../utils/auth'
+import { scanDay } from '../../../../../domain/scanner/scanDay'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -47,9 +48,11 @@ export const onRequestPatch: PagesFunction<Env> = async (ctx) => {
   // expiry date without explicitly setting a status, derive the status from
   // the date: past → expired, today/future → active. An explicit status in
   // the same request still wins (so 'none' can be set by hand), and an
-  // explicit-null expiry derives nothing (no date to derive from).
+  // explicit-null expiry derives nothing (no date to derive from). Today is
+  // Louisiana's day: the UTC day is already tomorrow from 6:00 or 7:00 PM,
+  // and would read an expiry of today as past.
   if (expiryProvided && status === undefined && typeof expiry === 'string') {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = scanDay()
     status = expiry.slice(0, 10) >= today ? 'active' : 'expired'
   }
 

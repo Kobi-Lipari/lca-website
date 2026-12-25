@@ -90,6 +90,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('Registration is not open for this tournament', 400)
   }
 
+  // A finished event takes no more entries, whatever its registration switch still says: nobody closes the switch
+  // when the last round ends, and a page left open from before could otherwise start a checkout for it.
+  if (tournament.status === 'completed') {
+    return errorResponse('This tournament has finished, so entries are closed', 400)
+  }
+
   // Belt-and-suspenders deadline enforcement: even if no cron has flipped
   // registration_status yet, a past auto-close timestamp closes registration.
   if (hasPassed(tournament.registration_closes_at)) {
