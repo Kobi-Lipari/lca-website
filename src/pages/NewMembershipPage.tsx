@@ -46,7 +46,7 @@ export function NewMembershipPage() {
 
   return (
     <div>
-      <PageHero
+      <PageHero photo="membership"
         title="Join 300+ Louisiana chess players"
         trail={pageTrail('membership')}
         subtitle="From $5 a year. Every membership gets the same four things; the price depends only on who it covers."

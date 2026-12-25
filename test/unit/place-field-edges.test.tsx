@@ -128,7 +128,7 @@ describe('whatever is typed', () => {
       type(text)
       expect(address(), text.slice(0, 20)).toMatch(/^(\?near=\d{5})?$/)
       // Nothing typed is drawn as markup (the hero's logo plate is the page's own picture).
-      expect(document.querySelector('img:not([data-slot="lca-logo"]), script, b')).toBeNull()
+      expect(document.querySelector('img:not([data-slot="lca-logo"]):not([data-slot="header-photo"] img), script, b')).toBeNull()
       expect(probe().getAttribute('data-state')).toBe('null')
       expect(probe().getAttribute('data-hash')).toBe('')
       expect(names().length, text.slice(0, 20)).toBeLessThanOrEqual(6)

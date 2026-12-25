@@ -10,7 +10,7 @@ export function GlossaryPage() {
   usePageTitle('Chess words')
   return (
     <div>
-      <PageHero
+      <PageHero photo="glossary"
         title="Chess words"
         trail={[{ label: 'Home', to: '/' }, { label: 'Glossary' }]}
         subtitle="The words you will see on tournament and club pages, in plain English."

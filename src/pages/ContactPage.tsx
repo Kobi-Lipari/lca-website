@@ -177,7 +177,7 @@ export function ContactPage() {
 
   return (
     <div>
-      <PageHero
+      <PageHero photo="contact"
         title={PAGES.contact.name}
         trail={pageTrail('contact')}
         subtitle={selectedSeat ? `Your message will go to the ${roleLabel(selectedSeat.role)}.` : 'Reach the board, or ask a general question.'}

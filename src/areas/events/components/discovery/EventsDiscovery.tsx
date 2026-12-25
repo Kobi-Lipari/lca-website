@@ -193,7 +193,7 @@ export function EventsDiscovery() {
 
   return (
     <>
-      <PageHero
+      <PageHero photo="tournaments"
         title={PAGES.tournaments.name}
         trail={pageTrail('tournaments')}
         subtitle={

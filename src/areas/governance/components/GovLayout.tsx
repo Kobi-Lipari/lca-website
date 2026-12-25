@@ -185,7 +185,7 @@ export function GovLayout({
   const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero photo={page === 'about' || page === 'champions' ? page : undefined} title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
+      <PageHero photo={page === 'about' || page === 'champions' || page === 'board' || page === 'bylaws' || page === 'minutes' ? page : undefined} title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         {tabbed ? (
           <Column className="min-h-[40rem] min-w-0">

@@ -4,7 +4,7 @@
 //
 // - Off, a header is drawn exactly as it was, whether or not its page names a photo: the same markup to the character, no layer, the
 //   line under the title in white at 60 percent.
-// - On, the five pages that name a photo get the photo, an even shade below 901 pixels and a falling one from 901, and the line under the
+// - On, the pages that name a photo get the photo, an even shade below 901 pixels and a falling one from 901, and the line under the
 //   title in Home's soft line color; a header that names none is unchanged, and so is its height (the layers are placed absolutely).
 import './holdLookOff'
 import { cleanup, render } from '@testing-library/react'
@@ -26,7 +26,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
 })
 
 import { PageHero } from '@/components/PageHero'
-import { HEADER_PHOTO_PAGES, evenShadeCss, fallShadeCss } from '@/lib/pageHeaderPhotos'
+import { HEADER_PHOTOS, HEADER_PHOTO_PAGES, evenShadeCss, fallShadeCss } from '@/lib/pageHeaderPhotos'
 import { DECLARED_SWITCHES } from '@/lib/features'
 
 afterEach(() => {
@@ -95,7 +95,9 @@ describe('pageHeaderPhotos', () => {
       const flat = (el: HTMLElement) => (el.getAttribute('style') ?? '').replace(/\s/g, '')
       expect(flat(shades[0])).toContain(evenShadeCss(page))
       // jsdom does not keep a gradient written with max() in a stop, so the falling one is held by its builder alone.
-      expect(fallShadeCss(page)).toMatch(/^linear-gradient\(90deg, rgba\(13,19,34,0\.\d+\) 0px, rgba\(13,19,34,0\.\d+\) calc\(max\(0px, \(100% - 1152px\) \/ 2\) \+ 780px\), rgba\(13,19,34,0\) 100%\)$/)
+      expect(fallShadeCss(page)).toMatch(HEADER_PHOTOS[page].flat
+        ? /^linear-gradient\(90deg, rgba\(13,19,34,0\.\d+\) 0px, rgba\(13,19,34,0\.\d+\) 100%\)$/
+        : /^linear-gradient\(90deg, rgba\(13,19,34,0\.\d+\) 0px, rgba\(13,19,34,0\.\d+\) calc\(max\(0px, \(100% - 1152px\) \/ 2\) \+ 780px\), rgba\(13,19,34,0\) 100%\)$/)
       // The layers come before the header's own content, which is what keeps the header's height.
       expect(section.firstElementChild).toBe(layer)
       // Home's soft line color, as a style, in place of white at 60 percent.
