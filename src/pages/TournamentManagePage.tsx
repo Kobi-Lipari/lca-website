@@ -186,6 +186,9 @@ function useManageEditor() {
   const [walkInSaving, setWalkInSaving] = useState(false)
   const [walkInLookingUp, setWalkInLookingUp] = useState(false)
   const [walkInMarkPaid, setWalkInMarkPaid] = useState(true)
+  // With the walkInCheckIn switch on, a walk-in is checked in as it is added unless the director clears the box;
+  // the choice is kept from one walk-in to the next.
+  const [walkInCheckIn, setWalkInCheckIn] = useState(true)
 
   // Delete-round control
   const [deleteSection, setDeleteSection] = useState('')
@@ -1144,6 +1147,7 @@ function useManageEditor() {
         uscfRating: walkIn.uscfRating ? Number(walkIn.uscfRating) : null,
         section: walkIn.section,
         markPaid: walkInMarkPaid,
+        ...(FEATURES.walkInCheckIn ? { checkIn: walkInCheckIn } : {}),
       })
       setWalkIn({ fullName: '', uscfId: '', uscfRating: '', section: walkIn.section })
       walkInFilled.current = null
@@ -1224,7 +1228,7 @@ function useManageEditor() {
     setSavingStatus, savedGameId, setSavedGameId, viewOnly, nextRoundFor, pairingForm,
     setPairingForm, rosterSaving, setRosterSaving, onlyCheckedIn, setOnlyCheckedIn,
     onlyCheckedInTouched, walkIn, setWalkIn, walkInSaving, setWalkInSaving, walkInLookingUp,
-    setWalkInLookingUp, walkInMarkPaid, setWalkInMarkPaid, deleteSection, setDeleteSection,
+    setWalkInLookingUp, walkInMarkPaid, setWalkInMarkPaid, walkInCheckIn, setWalkInCheckIn, deleteSection, setDeleteSection,
     deletingRound, setDeletingRound, announce, setAnnounce, announceSending, setAnnounceSending,
     announceResult, setAnnounceResult, lastAnnouncement, setLastAnnouncement, report, setReport,
     reportLoading, setReportLoading, deleteConfirmName, setDeleteConfirmName, deletingTournament,
