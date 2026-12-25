@@ -6,6 +6,16 @@ import { requireAdmin, isResponse } from '../../../../utils/auth'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
+/** Whether an expiry is a real calendar date, as YYYY-MM-DD, from 2000 through 2100. */
+function plausibleExpiry(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  if (year < 2000 || year > 2100) return false
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
 export const onRequestPatch: PagesFunction<Env> = async (ctx) => {
   const auth = await requireAdmin(ctx.request, ctx.env)
   if (isResponse(auth)) return auth
@@ -22,6 +32,11 @@ export const onRequestPatch: PagesFunction<Env> = async (ctx) => {
   }
   if (expiryProvided && expiry !== null && typeof expiry !== 'string') {
     return errorResponse('Invalid membership expiry', 400)
+  }
+  // A whole date in a year a membership can end in. The members table once saved each key of a typed year, which wrote
+  // the year 0002 to a member; the page now saves once, and this refuses such a date from any page that still sends one.
+  if (typeof expiry === 'string' && !plausibleExpiry(expiry)) {
+    return errorResponse('The expiry must be a date between the years 2000 and 2100.', 400)
   }
   if (status === undefined && !expiryProvided) {
     return errorResponse('Nothing to update', 400)

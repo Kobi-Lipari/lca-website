@@ -97,7 +97,8 @@ export function AddPictureForm({ editor, id, change, onClose }: {
       } catch (error) {
         if (!live.current) return
         setSending(false)
-        const words = error instanceof Error && error.message.trim() !== '' && !/^Request failed/.test(error.message) ? error.message : ''
+        // A dropped connection is the browser's own TypeError ("Failed to fetch"): it gets the page's words, not the browser's.
+        const words = error instanceof Error && !(error instanceof TypeError) && error.message.trim() !== '' && !/^Request failed/.test(error.message) ? error.message : ''
         setFailed(words || 'The picture could not be added. Check the connection and try again.')
         return
       }

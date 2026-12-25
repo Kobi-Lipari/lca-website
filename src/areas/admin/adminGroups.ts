@@ -10,7 +10,7 @@ import { Activity, Award, Building2, CircleHelp, FileText, Image as ImageIcon, C
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site' | 'site-health' | 'guide' | 'meeting' | 'newsletter'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'activity'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'site-settings' | 'activity'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
 export interface HomeGroup { label: string; items: HomeItem[] }
@@ -21,8 +21,9 @@ export interface HomeGroup { label: string; items: HomeItem[] }
  * `sponsors` adds the Sponsors row to the Content group (sponsors on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  * `photos` adds the Site photos row to the Site group (sitePhotos on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  * `meeting` adds the Annual meeting row to the Content group, for who edits the meeting's details (an LCA admin, or the holder of the President or Media manager seat); its address is /admin/meeting, as before the grouped sidebar.
+ * `settings` adds the Site settings row to the Site group (siteSettings on, for an LCA admin, whose page it is alone), also with an address of its own. Until it had a row, the page was reached only by a link on the Audit log and one on Site health.
  */
-export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false, photos = false, meeting = false): HomeGroup[] {
+export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false, photos = false, meeting = false, settings = false): HomeGroup[] {
   const groups: HomeGroup[] = [
     { label: 'Overview', items: [
       { id: 'home', label: 'Home', icon: Home },
@@ -54,7 +55,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
   ]
   if (emailItems.length > 0) groups.push({ label: 'Email', items: emailItems })
   groups.push(
-    { label: 'Site', items: [...(FEATURES.controlRoom ? [{ id: 'site-health' as const, label: 'Site health', icon: Activity }] : []), { id: 'site', label: 'Scheduled jobs', icon: Settings }, ...(photos ? [{ id: 'site-photos' as const, label: 'Site photos', icon: ImageIcon }] : [])] },
+    { label: 'Site', items: [...(FEATURES.controlRoom ? [{ id: 'site-health' as const, label: 'Site health', icon: Activity }] : []), { id: 'site', label: 'Scheduled jobs', icon: Settings }, ...(photos ? [{ id: 'site-photos' as const, label: 'Site photos', icon: ImageIcon }] : []), ...(settings ? [{ id: 'site-settings' as const, label: 'Site settings', icon: Settings }] : [])] },
     { label: 'Audit', items: [{ id: 'activity', label: 'Audit log', icon: History }] },
   )
   return groups
@@ -86,7 +87,7 @@ const AREA_OF: Record<HomeSection, AreaId> = {
   clubs: 'clubs',
   news: 'content', announcements: 'content', champions: 'content', meeting: 'content', sponsors: 'content',
   email: 'email', newsletter: 'email', 'mail-archive': 'email',
-  site: 'site', 'site-health': 'site', 'site-photos': 'site', activity: 'site',
+  site: 'site', 'site-health': 'site', 'site-photos': 'site', 'site-settings': 'site', activity: 'site',
 }
 
 export interface HomeArea { id: AreaId; label: string; icon: LucideIcon; pages: HomeItem[] }

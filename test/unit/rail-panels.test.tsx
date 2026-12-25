@@ -203,6 +203,17 @@ describe('Membership', () => {
     expect(screen.getByRole('link', { name: 'Join LCA' }).className).toContain('bg-lca-gold')
     expect(screen.getByRole('link', { name: 'Check my last payment' })).toBeTruthy()
   })
+
+  it('writes the day a membership runs through in words, never as stored', () => {
+    const c = railCase('new-member')
+    const { unmount } = wrap(<MembershipPanel member={{ ...(c.facts.member as object), membership_status: 'active', membership_expiry: '2027-12-24' } as never} />)
+    expect(screen.getByText('Friday, December 24, 2027')).toBeTruthy()
+    expect(screen.queryByText(/2027-12-24/)).toBeNull()
+    unmount()
+    wrap(<MembershipPanel member={{ ...(c.facts.member as object), membership_status: 'expired', membership_expiry: '2026-03-31' } as never} />)
+    expect(screen.getByText('Tuesday, March 31, 2026')).toBeTruthy()
+    expect(screen.queryByText(/2026-03-31/)).toBeNull()
+  })
 })
 
 describe('Family', () => {

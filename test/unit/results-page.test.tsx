@@ -75,6 +75,16 @@ describe('the results index', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded')
   })
 
+  it('holds the page and leaves the footer out while the results are on their way, and lets go once they are in', async () => {
+    let answer: (value: unknown) => void = () => {}
+    api.getResults.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    open()
+    expect(document.querySelector('[data-page-hold]')).not.toBeNull()
+    answer({ events: [], years: [], year: null })
+    expect(await screen.findByText('No finished tournaments yet.')).toBeTruthy()
+    expect(document.querySelector('[data-page-hold]')).toBeNull()
+  })
+
   it('has one h1 and the events under h2', async () => {
     open()
     await screen.findByRole('heading', { name: 'Fall Sample Open' })

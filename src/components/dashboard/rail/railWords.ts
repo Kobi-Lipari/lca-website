@@ -25,6 +25,13 @@ export function dayWords(day: string, opts: { year?: boolean } = {}): string {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(opts.year === false ? {} : { year: 'numeric' }), timeZone: 'UTC' })
 }
 
+/** "Saturday, December 12, 2026" for a stored day, for a sentence; the stored text if it cannot be read. */
+export function longDayWords(day: string): string {
+  const date = utcDate(day)
+  if (!date) return day
+  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}
+
 /** "Sat, Dec 12 to Sun, Dec 13, 2026" for a two day event, the one day for one. */
 export function rangeWords(first: string, last: string | null): string {
   if (!last || last <= first) return dayWords(first)

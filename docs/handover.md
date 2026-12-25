@@ -67,9 +67,19 @@ Keep at least two people with access to everything.
 - Admin, **Board seats**: change who holds each seat. Some tools open by seat.
 - Admin, **Members and export**: change roles. Remove admin from people who
   have left.
-- Admin, **Mail archive**, **Forwarding addresses** (if the archive is in use):
-  point each address at its new holder. Check Email Routing too (runbook,
-  "Starting the mail archive").
+- The association's addresses (`president@louisianachess.org` and the like),
+  in this order, so no message goes to someone who has left:
+  1. Cloudflare, **Email**, **Email Routing**, **Destination addresses**: add
+     the new holder's own email address. They must open Cloudflare's email and
+     choose the link in it before anything can be passed on to them.
+  2. Admin, **Mail archive**, **Forwarding addresses**: choose **Change** on
+     the address's row, put the new holder's address in place of the old one,
+     and save.
+  3. Send a test message to the address from an outside account and open it
+     in the Mail archive. It should say "Passed on to everyone" (runbook,
+     "Starting the mail archive", "Checking an address").
+  The new holder does not need the old holder's inbox: every message the
+  address ever received is in the Mail archive.
 
 **Once a year**
 

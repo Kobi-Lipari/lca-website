@@ -121,10 +121,11 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const feeOf = (section: string) => priceShownSection(sectionOf(section), tournament, nowMs).amount
   const total = picked.reduce((sum, p) => sum + feeOf(choiceOf(p).section), 0)
   const missingUscf = tournament.is_rated !== 0 ? picked.filter((p) => !p.uscfId) : []
-  // The child's page holds the viewed child's ID; anyone else's is on the dashboard.
+  // The child's page holds the viewed child's ID; anyone else's is in My LCA.
   const addIdAt = viewing && missingUscf.length === 1 && missingUscf[0].memberId === viewing.childId
     ? familyPagePath(viewing.childId)
-    : '/dashboard'
+    // A child's ID is set on the family card of My LCA, the parent's own on the profile.
+    : missingUscf.some((p) => p.memberId) ? '/dashboard?tab=family' : '/dashboard?tab=profile'
   /** Rating problems; the grade box is checked separately (it sits right there). */
   const problemOf = (p: Player) => {
     const s = sectionOf(choiceOf(p).section)

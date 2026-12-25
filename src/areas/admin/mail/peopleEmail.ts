@@ -5,10 +5,10 @@
 // the subject as its heading and no list footer, since a letter to chosen people is not on a list. So the page draws the
 // very email the server sends rather than a copy of its look.
 
-import { renderEmail } from '@domain/mail/emailLayout'
+import { renderEmail, writtenBody } from '@domain/mail/emailLayout'
 import type { PreviewLetter } from '@/areas/admin/newsletter/SidePreview'
 
 /** The letter as the server sends it, for this site's own address. */
 export function peopleEmail(letter: PreviewLetter, siteUrl: string): string {
-  return renderEmail({ siteUrl, heading: letter.subject.trim(), body: letter.bodyHtml })
+  return renderEmail({ siteUrl, heading: letter.subject.trim(), body: writtenBody(letter.bodyHtml) })
 }

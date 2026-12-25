@@ -14,6 +14,7 @@ import { parseCategory, parseSource, parseYear, type NewsCategory, type NewsSour
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { PageHero } from '@/components/PageHero'
 import { PageHold } from '@/components/layout/PageHold'
+import { cn } from '@/lib/utils'
 import { CategoryChips } from '@/areas/events/components/CategoryChips'
 import { FromTheClubs } from '@/areas/events/components/FromTheClubs'
 import { LatestList } from '@/areas/events/components/LatestList'
@@ -148,7 +149,8 @@ export function NewsFeedPage() {
           {ready && !year && <FromTheClubs clubs={feed.clubs} />}
         </div>
 
-        <aside aria-label="Follow the LCA" className="space-y-6 lg:border-l lg:border-hairline lg:pl-8">
+        {/* Below 1024 pixels this sits under the list, so it waits for the list: drawn under the held wait, it would jump up the screen when a short list arrives. */}
+        <aside aria-label="Follow the LCA" className={cn('space-y-6 lg:border-l lg:border-hairline lg:pl-8', !ready && !failed && 'max-lg:hidden')}>
           <div>
             <h2 className="text-sm font-semibold text-ink">Follow</h2>
             <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink underline underline-offset-4">

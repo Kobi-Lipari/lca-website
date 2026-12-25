@@ -109,6 +109,31 @@ describe('membership PATCH regression (expiry-wipe fix)', () => {
       .bind(member).first<{ membership_expiry: string | null }>()
     expect(row?.membership_expiry).toBe('2027-06-30')
   })
+
+  it('refuses an expiry that is not a real date from 2000 through 2100, and keeps the stored one', async () => {
+    const admin = await seedAdmin()
+    const member = await seedMember()
+    await env.DB.prepare('UPDATE members SET membership_expiry = ? WHERE id = ?')
+      .bind('2027-06-30', member).run()
+
+    // The year 0002 is what a date box reports after the first key of a typed year.
+    for (const bad of ['0002-12-31', '0202-06-30', '2101-01-01', '2027-02-30', '06/30/2027', '']) {
+      const res = await invoke(membershipPatch, {
+        method: 'PATCH', as: admin, params: { id: member },
+        body: { membershipExpiry: bad },
+      })
+      expect(res.status, bad).toBe(400)
+    }
+    const row = await env.DB.prepare('SELECT membership_expiry FROM members WHERE id = ?')
+      .bind(member).first<{ membership_expiry: string | null }>()
+    expect(row?.membership_expiry).toBe('2027-06-30')
+
+    // A real date and an explicit null are still taken.
+    const ok = await invoke(membershipPatch, { method: 'PATCH', as: admin, params: { id: member }, body: { membershipExpiry: '2028-02-29' } })
+    expect(ok.status).toBe(200)
+    const cleared = await invoke(membershipPatch, { method: 'PATCH', as: admin, params: { id: member }, body: { membershipExpiry: null } })
+    expect(cleared.status).toBe(200)
+  })
 })
 
 describe('donation attribution', () => {

@@ -18,7 +18,9 @@ import { FEATURES } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
-import { TEXT_LINK } from '@/lib/brand'
+import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
+import { FIELD_CLASS } from '@/components/forms/formErrorRules'
+import { cn } from '@/lib/utils'
 
 /**
  * What the page says when the sign-in service refuses because too many reset emails were asked for lately. The same
@@ -106,6 +108,12 @@ export function ForgotPasswordPage() {
                   </p>
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
+                  Wrong address?{' '}
+                  <button type="button" className={cn(TEXT_LINK, 'inline-flex min-h-11 items-center')} onClick={() => setSent(false)}>
+                    Use a different email
+                  </button>
+                </p>
+                <p className="text-center text-sm text-muted-foreground">
                   <Link
                     to="/login"
                     className={TEXT_LINK}
@@ -118,7 +126,7 @@ export function ForgotPasswordPage() {
               <form onSubmit={handleSubmit}>
                 <CardContent className="space-y-4">
                   {error && (
-                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                       {error}
                     </p>
                   )}
@@ -129,6 +137,7 @@ export function ForgotPasswordPage() {
                       type="email"
                       placeholder="you@example.com"
                       autoComplete="email"
+                      className={FIELD_CLASS}
                       required
                       disabled={submitting}
                       value={email}
@@ -141,10 +150,10 @@ export function ForgotPasswordPage() {
                   <Button
                     type="submit"
                     variant="do"
-                    className="w-full"
+                    className={cn('w-full', ACTION_SIZE)}
                     disabled={submitting}
                   >
-                    {submitting ? 'Sending...' : 'Send reset link'}
+                    {submitting ? 'Sending…' : 'Send reset link'}
                   </Button>
                   <p className="text-center text-sm text-muted-foreground">
                     Remember your password?{' '}

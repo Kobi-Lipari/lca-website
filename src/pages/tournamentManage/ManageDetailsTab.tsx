@@ -15,6 +15,7 @@ import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { SECTION_PRESETS, TIME_CONTROL_PRESETS } from '@/areas/events/manageForm'
 import type { ApiTournamentDetail } from '@/lib/api'
+import { END_BEFORE_START_MESSAGE, endBeforeStart } from '@domain/events/basics'
 import { DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
@@ -63,7 +64,9 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
             <Label htmlFor="d-end-date">End date (optional)</Label>
             <Input id="d-end-date" type="date" className={DATE_RING} value={endDate}
               onChange={(e) => setEndDate(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>
+            {endBeforeStart(date, endDate)
+              ? <p role="alert" className="text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>
+              : <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="d-location">Location (city)</Label>
@@ -86,12 +89,12 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
               <button type="button"
                 onClick={() => setIsRated(true)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
-              >US Chess Rated</button>
+                  isRated ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}
+              >US Chess rated</button>
               <button type="button"
                 onClick={() => setIsRated(false)}
                 className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
+                  !isRated ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold' : 'border-border text-muted-foreground')}
               >Unrated</button>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
@@ -169,7 +172,7 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   timeControl === tc
-                    ? 'border-brand-navy bg-brand-navy text-white'
+                    ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold'
                     : 'border-border text-muted-foreground hover:border-lca-gold hover:text-ink',
                 )}
               >
@@ -208,7 +211,7 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   sections.some((s) => s.name === presetName)
-                    ? 'border-brand-navy bg-brand-navy text-white cursor-default'
+                    ? 'border-brand-navy bg-brand-navy text-white dark:border-lca-gold cursor-default'
                     : 'border-border text-muted-foreground hover:border-lca-gold hover:text-ink',
                 )}
               >

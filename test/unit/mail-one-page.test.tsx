@@ -326,6 +326,32 @@ describe('Sent', () => {
     expect(screen.getByText('This email is no longer waiting for its time, so there was nothing to stop.')).toBeTruthy()
   })
 
+  it('says its own words, not the browser\'s, when a stop gets no answer', async () => {
+    api.getCampaigns.mockResolvedValue([PEOPLE_WAITING])
+    api.stopCampaignSchedule.mockRejectedValue(new TypeError('Failed to fetch'))
+    draw('admin', '/admin/mail?tab=sent')
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop it: Sample note for later' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stop it' }))
+    await settle()
+    expect(document.body.textContent).not.toContain('Failed to fetch')
+    expect(screen.getByText('It could not be stopped. Try again.')).toBeTruthy()
+  })
+
+  it('keeps the list drawn when a later read fails, and says it could not be loaded only with nothing to show', async () => {
+    api.getCampaigns.mockResolvedValue([PEOPLE_WAITING])
+    api.stopCampaignSchedule.mockResolvedValue({ scheduleId: 'sched-sample', status: 'stopped', heldReason: 'Not sent: the send was stopped.', notSent: 3 })
+    draw('admin', '/admin/mail?tab=sent')
+    await settle()
+    // The read made after the stop fails: the list read before stays, and nothing says it could not be loaded.
+    api.getCampaigns.mockRejectedValue(new Error('offline'))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop it: Sample note for later' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stop it' }))
+    await settle()
+    expect(screen.queryByText('The list could not be loaded.')).toBeNull()
+    expect(screen.getByText('Sample note for later')).toBeTruthy()
+  })
+
   it('says so when nothing was sent', async () => {
     api.getCampaigns.mockResolvedValue([])
     api.getNewsletter.mockResolvedValue({

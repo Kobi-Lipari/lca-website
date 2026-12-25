@@ -1,6 +1,6 @@
 // src/pages/RegisterPage.tsx
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { PageHero } from '@/components/PageHero'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -26,11 +26,15 @@ import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, errorId, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
+import { returnPath } from '@/components/auth/profileStep'
 
 export function RegisterPage() {
   usePageMeta('register')
   const { user, loading, signUp, syncMember } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  // The page the person was on their way to (an event's Register, a page that needs a sign-in), handed on by Log in.
+  const goTo = returnPath((location.state as { from?: unknown } | null)?.from)
   const [error, setError] = useState<string | null>(null)
   // New sign-ups paused on Admin (sitePauses): the page says so and makes no account.
   const signupsPaused = useSignupsPaused()
@@ -43,7 +47,7 @@ export function RegisterPage() {
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
 
   if (!loading && user) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={goTo} replace />
   }
 
   /** A change to a field clears what was said about it. */
@@ -131,7 +135,7 @@ export function RegisterPage() {
       // Continue even if D1 sync fails
     }
 
-    navigate('/dashboard', { replace: true })
+    navigate(goTo, { replace: true })
   }
 
   return (
@@ -180,7 +184,7 @@ export function RegisterPage() {
                           <Link to="/forgot-password">Forgot password</Link>
                         </Button>
                         <Button asChild variant="outline" className={ACTION_SIZE}>
-                          <Link to="/login">Log in</Link>
+                          <Link to="/login" state={location.state}>Log in</Link>
                         </Button>
                       </div>
                     </div>
@@ -199,7 +203,7 @@ export function RegisterPage() {
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button asChild className={cn(ACTION_SIZE, PRIMARY_BUTTON)}>
-                        <Link to="/login">Log in</Link>
+                        <Link to="/login" state={location.state}>Log in</Link>
                       </Button>
                       <Button asChild variant="outline" className={ACTION_SIZE}>
                         <Link to="/forgot-password">Reset password</Link>
@@ -330,6 +334,7 @@ export function RegisterPage() {
                   Already have an account?{' '}
                   <Link
                     to="/login"
+                    state={location.state}
                     className={TEXT_LINK}
                   >
                     Log in

@@ -140,7 +140,7 @@ describe('the save notice, with CLUB_KEEPERS_ON set', () => {
     expect(notice.to).toBe(`holder.${clubId}@example.org`)
     const lines = (notice.text ?? '').split('\n')
     expect(lines.filter((l) => l.startsWith('See the club: '))).toEqual([`See the club: ${lines[lines.length - 1].slice('See the club: '.length)}`])
-    expect(lines[lines.length - 1]).toMatch(/\/admin\/clubs\//)
+    expect(lines[lines.length - 1]).toMatch(/\/workspace\/region\/clubs\//)
     expect(lines.filter((l) => l.startsWith('Saved by: '))).toEqual([`Saved by: Club Rep One ${forged} Saved by: Player Nine x`])
     expect(lines.filter((l) => l.startsWith('Club: '))).toEqual([`Club: Example Chess Club ${forged}`])
     expect(notice.subject).toBe(`Example Chess Club ${forged}: its listing was updated`)

@@ -315,3 +315,16 @@ describe('renderEmail and the list footer', () => {
     expect(templates).toHaveLength(13) // moved by change F's announcementSentEmail, then by a letter to chosen people sent later's groupEmailHeldEmail
   })
 })
+
+describe('a letter written by hand', () => {
+  it('is wrapped so a long link breaks inside the message, on the server and in the letter page\'s preview alike', async () => {
+    const { writtenBody } = await import('../../domain/mail/emailLayout')
+    const { wrapBrandedEmail } = await import('../../functions/utils/admin/campaigns')
+    const { peopleEmail } = await import('../../src/areas/admin/mail/peopleEmail')
+    const body = '<p>See https://www.example.org/a-very-long-address-with-no-space-in-it-that-is-wider-than-a-phone-screen</p>'
+    expect(writtenBody(body)).toBe(`<div style="overflow-wrap:anywhere;word-break:break-word;">${body}</div>`)
+    const sent = wrapBrandedEmail({ SITE_URL: 'https://www.example.org' }, 'A subject', body)
+    expect(sent).toContain(writtenBody(body))
+    expect(peopleEmail({ subject: 'A subject', bodyHtml: body } as never, 'https://www.example.org')).toBe(sent)
+  })
+})

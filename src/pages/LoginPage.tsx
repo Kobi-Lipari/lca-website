@@ -288,6 +288,7 @@ export function LoginPage() {
                   Don&apos;t have an account?{' '}
                   <Link
                     to="/register"
+                    state={location.state}
                     className={TEXT_LINK}
                   >
                     Create one

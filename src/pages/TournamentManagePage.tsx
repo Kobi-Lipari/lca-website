@@ -54,6 +54,7 @@ import {
   ALL_SECTIONS, TABS, TIME_CONTROL_PRESETS, VALID_TABS, amountOf, normalizeSchedule,
   pricesPaid, refusedForFees, sectionKeys, type TabId, type FormSnapshot, type PricingForm,
 } from '@/areas/events/manageForm'
+import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 import { ManageDetailsTab } from '@/pages/tournamentManage/ManageDetailsTab'
 import { ManageRegistrationTab } from '@/pages/tournamentManage/ManageRegistrationTab'
 import { ManageRoundsTab } from '@/pages/tournamentManage/ManageRoundsTab'
@@ -743,6 +744,14 @@ function useManageEditor() {
       setError('Name, start date, and location are required.')
       return
     }
+    if (endBeforeStart(date, endDate)) {
+      setError(END_BEFORE_START_MESSAGE)
+      return
+    }
+    if (!maxPlayersOk(maxPlayers)) {
+      setError(MAX_PLAYERS_MESSAGE)
+      return
+    }
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
     if (name !== s.name) body.name = name.trim()
     if (date !== s.date) body.date = date
@@ -823,7 +832,13 @@ function useManageEditor() {
     const s = snapshot
     if (!id || !s) return
     const body: Parameters<typeof adminUpdateTournament>[1] = {}
-    if (rounds !== s.rounds) body.rounds = Number(rounds)
+    if (rounds !== s.rounds) {
+      if (!roundsOk(Number(rounds))) {
+        setError(ROUNDS_MESSAGE)
+        return
+      }
+      body.rounds = Number(rounds)
+    }
     if (JSON.stringify(roundSchedule) !== s.roundSchedule) body.roundSchedule = roundSchedule
     if (Object.keys(body).length === 0) return
 
@@ -906,7 +921,18 @@ function useManageEditor() {
 
   async function handleSetStatus(status: 'active' | 'completed') {
     if (!id) return
-    if (status === 'completed' && !window.confirm('Finish this event? The public page will show final standings.')) return
+    if (status === 'completed') {
+      // A section with players that has not reached the last round: finishing now is allowed (an event cut short),
+      // but never by a stray tap, so the question names what is still unplayed.
+      const short = sections
+        .filter((sec) => roster.some((p) => !p.withdrawn_at && p.section === sec.name))
+        .map((sec) => ({ name: sec.name, paired: nextRoundFor(sec.name) - 1 }))
+        .filter((sec) => sec.paired < (tournament?.rounds ?? 0))
+      const question = short.length > 0
+        ? `Not every round has been played: ${short.map((sec) => `${sec.name} has ${sec.paired} of ${tournament?.rounds} rounds paired`).join(', ')}. Finish this event anyway? The public page will show these as final standings.`
+        : 'Finish this event? The public page will show final standings.'
+      if (!window.confirm(question)) return
+    }
     setSavingStatus(true)
     setError(null)
     try {
@@ -1117,7 +1143,9 @@ function useManageEditor() {
         markPaid: walkInMarkPaid,
       })
       setWalkIn({ fullName: '', uscfId: '', uscfRating: '', section: walkIn.section })
-      await loadManage()
+      // The roster alone is read again. A full reload blanked the page, sent the director back to its top
+      // with a line of walk-ins waiting, and threw away anything typed in the settings above.
+      await refreshLive()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add walk-in')
     } finally {
@@ -1226,6 +1254,18 @@ function ManageEditor() {
     handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv,
   } = m
 
+  // A save's button sits at the foot of a long tab, and the line that says
+  // why a save did not happen is drawn at the top: when it appears or its
+  // words change, and it is out of view, it is brought into view, so a press
+  // of Save is never followed by nothing the person can see.
+  const errorLine = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    const line = errorLine.current
+    if (!error || !line) return
+    const box = line.getBoundingClientRect()
+    if (box.top < 0 || box.bottom > window.innerHeight) line.scrollIntoView({ block: 'center' })
+  }, [error])
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-12">
@@ -1314,7 +1354,8 @@ function ManageEditor() {
       </section>
 
       {/* Tab bar */}
-      <div className="border-b bg-surface sticky top-0 z-10">
+      {/* It sticks under the site's own header, which is sticky too and writes its height to --header-h. At top-0 the tabs slid behind that header and were gone as soon as the page was scrolled. */}
+      <div className="border-b bg-surface sticky top-[var(--header-h,0px)] z-10">
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-6">
           {visibleTabs.map((t) => (
             <button
@@ -1323,7 +1364,9 @@ function ManageEditor() {
               onClick={() => selectTab(t.id)}
               aria-current={activeTab === t.id ? 'true' : undefined}
               className={cn(
-                'relative whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
+                // shrink-0: the page gives every button a least width, which would otherwise let a tab be
+                // squeezed narrower than its words on a phone, so the names ran together; the bar scrolls instead.
+                'relative shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
                 activeTab === t.id
                   ? 'border-lca-gold text-ink font-semibold'
                   : 'border-transparent text-muted-foreground hover:text-ink',
@@ -1339,17 +1382,22 @@ function ManageEditor() {
             </button>
           ))}
         </div>
+        {/* A failed action's words, kept on screen with the tabs: the director is often far down a long roster or a round's boards when something is refused, and words drawn at the top of the page were never seen. A failed payout ask is already said by the fee notice's own status line, so it is not said twice. */}
+        {error && (
+          <div role={askFailure ? undefined : 'alert'} className="mx-auto flex max-w-6xl items-start gap-2 px-6 pb-2">
+            <p ref={errorLine} className="min-w-0 flex-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+            <button type="button" onClick={() => m.setError(null)} className="shrink-0 rounded-lg border px-3 text-sm font-medium text-ink hover:border-ink/40">
+              Dismiss
+            </button>
+          </div>
+        )}
       </div>
 
       <section className="mx-auto max-w-6xl space-y-8 px-6 py-12">
         {/* With standingDirectors on, the line a screen reader hears as G1 shows, under the sections table or under the prices, and after a failed ask the red strip's words. It is visually hidden, and drawn first so that no other child's spacing changes. */}
         {FEATURES.standingDirectors && <FeeNoticeStatus shows={feeNoticeShows} failure={askFailure} />}
-        {error && (
-          <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
         {waitingEvent && approval && waitState !== 'not_marked' && (
           <ApprovalWait event={waitingEvent} maySubmit={approval.maySubmit} mayDecide={approval.mayDecide} onMoved={applyApproval} onStale={() => { void rereadWait() }} help />
         )}

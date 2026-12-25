@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input'
 import { searchMailPeople, type ApiCampaignRecipient, type ApiMailPerson } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { TWICE_ONCE, isTyped, refusalWords, sendList, whoWords } from './peopleLetter'
-import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
+import { pastedAddresses } from '@domain/mail/pastedAddresses'
 
 /** How long the box waits after the last key before it asks. */
 export const SEARCH_PAUSE_MS = 250
@@ -67,6 +67,13 @@ export interface PeoplePickerProps {
   boxId?: string
 }
 
+/** Said after Add when words typed with the addresses are no address: the addresses were added, these were left out. */
+function leftOutWords(leftOut: readonly string[]): string {
+  const shown = leftOut.slice(0, 3).join(', ')
+  const more = leftOut.length > 3 ? ` and ${(leftOut.length - 3).toLocaleString('en-US')} more` : ''
+  return `Added the addresses. Left out what is not an email address: ${shown}${more}`
+}
+
 /** Members once each, in the order first seen. */
 function once(people: readonly ApiMailPerson[]): ApiMailPerson[] {
   const seen = new Set<string>()
@@ -81,7 +88,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const finalList = sendList(picked, typed)
   const finalIds = new Set(finalList.map((r) => r.id))
   const words = search.trim()
-  const typedAddresses = typedAllowed ? search.split(/[\s,;]+/).filter((e) => EMAIL_ADDRESS.test(e.trim())) : []
+  const typedAddresses = typedAllowed ? pastedAddresses(search).addresses : []
   const longEnough = [...words].length >= SEARCH_MIN && typedAddresses.length === 0
   // Words with an @ are never sent: no member is found by an address, so they find no one here.
   const atWords = longEnough && words.includes('@')
@@ -95,6 +102,12 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const asked = useRef(0)
   /** Where the focus goes once the last page is in: the first new member by its place among those shown, or the box. */
   const focusAfter = useRef<number | 'box' | null>(null)
+  // Said after typed addresses are added when words among them were no address.
+  const [leftOut, setLeftOut] = useState<string | null>(null)
+  /** Puts the focus back in the box after a person is added or removed: the pressed button is gone by then. */
+  const refocus = () => {
+    queueMicrotask(() => document.getElementById(box)?.focus())
+  }
 
   // A quarter of a second after the last key, the server is asked; an answer to an older search is dropped.
   useEffect(() => {
@@ -156,19 +169,30 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   function removeFromList(r: ApiCampaignRecipient) {
     if (isTyped(r)) setTyped((prev) => prev.filter((e) => e !== r.email))
     else setPicked((prev) => prev.filter((p) => p.id !== r.id))
+    // The pressed Remove is gone: the next person's Remove takes the focus (the one before for the last), or the box.
+    const at = finalList.findIndex((x) => x.id === r.id)
+    queueMicrotask(() => {
+      const left = [...(document.getElementById(`${ids}-picked`)?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+      ;(left[at] ?? left[at - 1] ?? document.getElementById(box))?.focus()
+    })
   }
   function addExtra(raw: string) {
     if (!typedAllowed) return
     // Accepts one address or several pasted at once (commas, spaces, lines).
-    const typedNow = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_ADDRESS.test(e))
-    if (typedNow.length === 0) return
-    setTyped((prev) => [...new Set([...prev, ...typedNow])])
+    const read = pastedAddresses(raw)
+    if (read.addresses.length === 0) return
+    setTyped((prev) => [...new Set([...prev, ...read.addresses])])
     setSearch('')
+    // What was typed with the addresses and is no address is said, never dropped in silence.
+    setLeftOut(read.leftOut.length > 0 ? leftOutWords(read.leftOut) : null)
+    refocus()
   }
   function addManual(m: ApiMailPerson) {
     // The server answers no address: a member is sent to by id, and the server reads the address when it sends.
     setPicked((prev) => [...prev, { id: m.id, email: '', full_name: m.name, ...(m.hint ? { hint: m.hint } : {}) }])
     setSearch('')
+    setLeftOut(null)
+    refocus()
   }
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && typedAddresses.length > 0) { e.preventDefault(); addExtra(search) }
@@ -176,7 +200,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     if (!typedAllowed) return
     const text = e.clipboardData.getData('text')
-    if (/[\s,;]/.test(text.trim()) && EMAIL_ADDRESS.test(text.split(/[\s,;]+/)[0] ?? '')) {
+    if (/[\s,;]/.test(text.trim()) && pastedAddresses(text).addresses.length > 0) {
       e.preventDefault()
       addExtra(text)
     }
@@ -213,6 +237,11 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
   const moreFailedLine = moreFailedNow ? (
     <p role="alert" className={cn('mt-2 text-ink', today ? 'text-xs' : 'text-[15px]')}>
       More members could not be loaded.{moreFailedNow.why ? ` ${moreFailedNow.why}` : ''} Press Show more to try again.
+    </p>
+  ) : null
+  const leftOutLine = leftOut && search.trim() === '' ? (
+    <p role="alert" className={cn('text-ink', today ? 'mt-1.5 text-[11px]' : 'mt-2 text-[15px]')} data-slot="people-left-out">
+      {leftOut}
     </p>
   ) : null
   const status = (
@@ -323,6 +352,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
               <UserPlus className="size-3.5 flex-shrink-0 text-ink" aria-hidden="true" />
             </button>
           )}
+          {leftOutLine}
           {status}
           {results}
         </div>
@@ -347,7 +377,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
           {typedAllowed ? 'Find members by name below, or type their email addresses.' : 'Find members by name below.'}
         </p>
       ) : (
-        <ul aria-labelledby={`${ids}-to`} className="mt-2 flex max-h-64 flex-wrap gap-2 overflow-y-auto">
+        <ul id={`${ids}-picked`} aria-labelledby={`${ids}-to`} className="mt-2 flex max-h-64 flex-wrap gap-2 overflow-y-auto">
           {finalList.map((r) => {
             const typedRow = isTyped(r)
             return (
@@ -396,6 +426,7 @@ export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search,
             <UserPlus className="size-4 flex-none" aria-hidden="true" />
           </button>
         )}
+        {leftOutLine}
         {status}
         {results}
       </div>

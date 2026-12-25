@@ -35,7 +35,8 @@ import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWor
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 import { announcesWords, type AnnouncementAbout } from './announcement'
 import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
-import { EMAIL_ADDRESS } from '@domain/format/emailAddress'
+import { pastedAddresses } from '@domain/mail/pastedAddresses'
+import { SITE_DOMAIN } from '@domain/mail/address'
 
 /** The site's root, made inert while the question is open, as the chooser, Help and the email's sheet make it. */
 const SITE_ROOT_ID = 'root'
@@ -188,6 +189,22 @@ function leftOutWords(invalid: readonly string[]): string {
   return `Added the addresses. Left out what is not an email address: ${shown}${more}`
 }
 
+/** Said after Add when every address given is among the extra addresses already. */
+const ALREADY_ADDED = 'Those addresses are already added.'
+
+/** Said after Add for addresses no list email goes to: the site's own domain. */
+function offListWords(offList: readonly string[]): string {
+  const shown = offList.slice(0, 3).join(', ')
+  const more = offList.length > 3 ? ` and ${(offList.length - 3).toLocaleString('en-US')} more` : ''
+  return `Left out, because list email cannot go to an @${SITE_DOMAIN} address: ${shown}${more}`
+}
+
+/** True for an address at the site's own domain or under it. */
+function atSiteDomain(address: string): boolean {
+  const domain = address.slice(address.lastIndexOf('@') + 1)
+  return domain === SITE_DOMAIN || domain.endsWith(`.${SITE_DOMAIN}`)
+}
+
 export interface WidenControlsProps {
   choice: SendChoice
   setChoice: (next: SendChoice) => void
@@ -231,10 +248,12 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
   }
   const shown = refused ?? (leftInBox ? PRESS_ADD : null)
   const add = (text: string = typed) => {
-    const found = text.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
-    if (found.length === 0) return
-    const invalid = [...new Set(found)].filter((e) => !EMAIL_ADDRESS.test(e))
-    const valid = found.filter((e) => EMAIL_ADDRESS.test(e))
+    if (text.trim() === '') return
+    const read = pastedAddresses(text)
+    // List email never goes to the site's own domain (the server's list rule, isListAddress), so such an address is said, not dropped in silence.
+    const offList = read.addresses.filter(atSiteDomain)
+    const invalid = [...read.leftOut, ...offList]
+    const valid = read.addresses.filter((e) => !atSiteDomain(e))
     // A paste with no address at all is refused as before; else the addresses are added and the rest left out, said.
     const refuse = (words: string) => {
       // A paste that is refused stays in the box, so it can be seen and mended.
@@ -242,12 +261,12 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
       setAdded(null)
       setRefused(words)
     }
-    if (valid.length === 0) return refuse(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
+    if (valid.length === 0) return refuse(read.leftOut.length === 0 && offList.length > 0 ? offListWords(offList) : `Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
     const all = [...new Set([...choice.extraEmails, ...valid])]
     if (all.length > NEWSLETTER_MAX_EXTRA_EMAILS) return refuse(tooManyTypedWords(NEWSLETTER_MAX_EXTRA_EMAILS))
     const more = all.length - choice.extraEmails.length
-    setAdded(more === 1 ? 'Added 1 address.' : `Added ${more.toLocaleString('en-US')} addresses.`)
-    setRefused(invalid.length > 0 ? leftOutWords(invalid) : null)
+    setAdded(more === 0 ? ALREADY_ADDED : more === 1 ? 'Added 1 address.' : `Added ${more.toLocaleString('en-US')} addresses.`)
+    setRefused(read.leftOut.length > 0 ? leftOutWords(invalid) : offList.length > 0 ? offListWords(offList) : null)
     setTyped('')
     change({ ...choice, extraEmails: all })
   }

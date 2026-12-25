@@ -14,7 +14,7 @@
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Award, Building2, Crown, FileText, Handshake, Image as ImageIcon, Mail, Megaphone, MessageSquare, Newspaper, Plus, Send, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users, Video,
   type LucideIcon,
@@ -37,6 +37,7 @@ import { MembersTable } from '@/areas/admin/components/MembersTable'
 import { useMembersPages } from '@/areas/admin/useMembersPages'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { clubPagesOn } from '@/areas/clubs/switches'
+import { readNewClubStart } from '@/areas/clubs/newClubStart'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { AdminEmailPage } from '@/pages/AdminEmailPage'
@@ -97,6 +98,7 @@ import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { removeHolderQuestion } from '@/areas/admin/seatWords'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -238,7 +240,9 @@ export function AdminPage() {
       : [...groupsWithArchive, { label: 'System', items: [SITE_PHOTOS_ROW] }]
     : groupsWithArchive
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting)
+  // Site settings is an LCA admin's page alone (its route and the server's routes let nobody else in).
+  const settingsRow = FEATURES.siteSettings && role === 'lca_admin'
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting, settingsRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
@@ -427,7 +431,8 @@ function SiteSettingsLink() {
 function ErrorNote({ error }: { error: string | null }) {
   if (!error) return null
   return (
-    <p className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+    // An alert, so a change that did not save is heard, and not only seen above the table by someone looking there.
+    <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
   )
 }
 
@@ -529,6 +534,10 @@ function MembersSection() {
   }
 
   async function handleSeatRemove(seatId: string, memberId: string) {
+    // The chip's small x ended a term at one press. It asks first now, as Board seats does.
+    const holder = seatHolders.find((h) => h.seat_id === seatId && h.member_id === memberId)
+    const seat = boardSeats.find((s) => s.id === seatId)
+    if (!window.confirm(removeHolderQuestion(holder?.member_name ?? 'this member', seat?.role ?? 'this seat'))) return
     setSavingId(memberId)
     try {
       await adminRemoveBoardSeatHolder(seatId, memberId)
@@ -869,12 +878,21 @@ function ClubsSection() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void } | null>(null)
-  const [showNew, setShowNew] = useState(false)
-  const [newClub, setNewClub] = useState({ name: '', city: '', region: '' })
+  // Add the club, on a suggested club in My region, hands over what the person typed: the form opens with it filled in.
+  const location = useLocation()
+  const start = readNewClubStart(location.state)
+  const [showNew, setShowNew] = useState(start !== null)
+  const [newClub, setNewClub] = useState(start ?? { name: '', city: '', region: '' })
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
   const viewOnly = useViewOnly()
+
+  // What was handed over is used once: it is taken off this visit, so a reload or a step back opens the page as usual.
+  const handedOver = start !== null
+  useEffect(() => {
+    if (handedOver) navigate(location.pathname, { replace: true, state: null })
+  }, [handedOver, navigate, location.pathname])
 
   useEffect(() => {
     let cancelled = false
@@ -937,7 +955,7 @@ function ClubsSection() {
       />
       <ErrorNote error={error} />
 
-      {showNew && (
+      {showNew && !viewOnly && (
         <form onSubmit={handleCreate} className="mb-6 rounded-xl border bg-card p-5 shadow-sm">
           <p className="mb-4 text-sm font-semibold text-ink">New club</p>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -951,7 +969,8 @@ function ClubsSection() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-region">Region</Label>
-              <select id="nc-region" className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              {/* Asked for, as the name and city are: a club with no region is on no representative's list and gets no monthly check. */}
+              <select id="nc-region" required className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={newClub.region} onChange={(e) => setNewClub((p) => ({ ...p, region: e.target.value }))}>
                 <option value="">Select a region…</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}

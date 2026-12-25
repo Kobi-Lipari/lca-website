@@ -193,22 +193,22 @@ describe('the event page while a parent has switched to a child', () => {
     }
   })
 
-  it('points "Add it on your profile" at the child\'s page for a rated event when that child is the only one missing an ID, and at the dashboard otherwise', async () => {
+  it('points "Add it on your profile" at the child\'s page for a rated event when that child is the only one missing an ID, and at the Family part of My LCA otherwise', async () => {
     viewChild()
     api.getMyChildren.mockResolvedValue([child('c1', 'Child One', { uscf_id: null, uscf_rating: null }), child('c2', 'Child Two', { uscf_id: null, uscf_rating: null })])
     await draw({ rated: true })
     await waitFor(() => expect(box('Child One').checked).toBe(true))
     const link = () => screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')
     expect(link()).toBe('/family/c1')
-    // Another child missing an ID as well: the dashboard, where each child's ID is.
+    // Another child missing an ID as well: the Family part of My LCA, where each child's ID is.
     fireEvent.click(box('Child Two'))
-    expect(link()).toBe('/dashboard')
+    expect(link()).toBe('/dashboard?tab=family')
     // Only the other child missing one.
     fireEvent.click(box('Child One'))
-    expect(link()).toBe('/dashboard')
+    expect(link()).toBe('/dashboard?tab=family')
   })
 
-  it('points "Add it on your profile" at the dashboard when the parent is the one missing an ID', async () => {
+  it('points "Add it on your profile" at the profile in My LCA when the parent is the one missing an ID', async () => {
     viewChild()
     const parent = { ...PARENT, uscf_id: null } as unknown as ApiMember
     api.getTournament.mockResolvedValue({ tournament: event(true), roster: [], pairings: [], myRegistration: null })
@@ -223,7 +223,8 @@ describe('the event page while a parent has switched to a child', () => {
     await waitFor(() => expect(box('Child One').checked).toBe(true))
     fireEvent.click(box('Child One'))
     fireEvent.click(box('Player One (me)'))
-    expect(screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')).toBe('/dashboard')
+    // The parent's own ID is on the profile of My LCA.
+    expect(screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')).toBe('/dashboard?tab=profile')
   })
 
   it('does not pick the child again after a free entry went through', async () => {

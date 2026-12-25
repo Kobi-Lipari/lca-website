@@ -131,8 +131,8 @@ export const ADMIN_GUIDE: Record<GuideId, GuideEntry> = {
   'mail-archive': {
     title: 'Mail archive',
     about: 'Mail archive keeps every message sent to an LCA address, so a new volunteer can read the history.',
-    when: 'Use it to find an old message by address, sender, subject or date, or to set up where an LCA address forwards. It is read only, and every look is written to the audit log.',
-    check: 'If you forward an address, send a test message to it and confirm it arrives where you expect.',
+    when: 'Use Messages to find an old message by address, sender, words or date. Use Forwarding addresses to set which people an LCA address is passed on to. Every look and every change is written to Admin activity.',
+    check: 'After you change a forwarding address, send a test message to it from an outside account and open it here. It should say Passed on to everyone.',
   },
   'site-health': {
     title: 'Site health',

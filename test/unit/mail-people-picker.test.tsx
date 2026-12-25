@@ -135,6 +135,57 @@ describe.each(['today', 'letter'] as const)('the %s look', (look) => {
   })
 })
 
+describe.each(['today', 'letter'] as const)('the %s look, typed and pasted addresses', (look) => {
+  it('takes "Name <address>" without the brackets, and does not count the names as mistakes', async () => {
+    render(<Picker look={look} />)
+    type('Guest One <Guest.One@example.org>; guest.two@example.org,')
+    fireEvent.click(screen.getByRole('button', { name: 'Add guest.one@example.org, guest.two@example.org' }))
+    expect(screen.getByRole('button', { name: 'Remove guest.one@example.org' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove guest.two@example.org' })).toBeTruthy()
+    expect(document.querySelector('[data-slot="people-left-out"]')).toBeNull()
+  })
+
+  it('says what it left out when words typed with the addresses are no address', async () => {
+    render(<Picker look={look} />)
+    type('guest@example.org, nope, guest@')
+    fireEvent.click(screen.getByRole('button', { name: 'Add guest@example.org' }))
+    expect(document.querySelector('[data-slot="people-left-out"]')?.textContent).toBe('Added the addresses. Left out what is not an email address: nope, guest@')
+    type('pl')
+    expect(document.querySelector('[data-slot="people-left-out"]')).toBeNull()
+  })
+
+  it('puts the focus back in the box after an address or a member is added', async () => {
+    render(<Picker look={look} />)
+    type('guest@example.org')
+    fireEvent.click(screen.getByRole('button', { name: 'Add guest@example.org' }))
+    await wait(10)
+    expect(document.activeElement).toBe(box())
+    box().blur()
+    type('Player O')
+    await wait(PAUSED)
+    fireEvent.click(document.querySelector('button[data-match]') as HTMLButtonElement)
+    await wait(10)
+    expect(document.activeElement).toBe(box())
+  })
+})
+
+describe('the letter look, removing people', () => {
+  it('gives the focus to the next Remove, the one before for the last, and the box when nobody is left', async () => {
+    render(<Picker look="letter" />)
+    type('a@example.org b@example.org c@example.org')
+    fireEvent.click(screen.getByRole('button', { name: /^Add a@example.org/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a@example.org' }))
+    await wait(10)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove b@example.org')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove c@example.org' }))
+    await wait(10)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove b@example.org')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove b@example.org' }))
+    await wait(10)
+    expect(document.activeElement).toBe(box())
+  })
+})
+
 describe.each(['today', 'letter'] as const)('the %s look, more', (look) => {
   it('never sends words with an @, and says nobody matches', async () => {
     render(<Picker look={look} />)

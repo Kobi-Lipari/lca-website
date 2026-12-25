@@ -92,6 +92,22 @@ describe('text', () => {
     expect(text.split('\n').filter((l) => l.trim()).map((l) => l.trim())).toEqual(['One & two <b> AB  x', 'a', 'b'])
   })
 
+  it('keeps the words of two table cells apart, and each row on its own line', () => {
+    expect(htmlToText('<table><tr><th>Item</th><th>Cost</th></tr><tr><td>Entry fee</td><td>$25</td></tr></table>')).toBe('\nItem\tCost\t\n\nEntry fee\t$25\t\n\n')
+    expect(snippetOf(htmlToText('<table><tr><td>Entry fee</td><td>$25</td></tr></table>'))).toBe('Entry fee $25')
+    expect(safeText(htmlToText('<table><tr><td>Entry fee</td><td>$25</td></tr></table>'))).toBe('Entry fee\t$25')
+  })
+
+  it('reads the named signs and accented letters a message is likely to hold, each in its own case', () => {
+    expect(htmlToText('&euro;25, &pound;20, 72&deg;, &frac12; point, &laquo;a&raquo; &bull; b&middot;c 3&times;4 8&divide;2')).toBe('\u20ac25, \u00a320, 72\u00b0, 1/2 point, "a" * b\u00b7c 3x4 8/2')
+    expect(htmlToText('Ren&eacute;e &Eacute;lan, Fran&ccedil;ois, Bj&ouml;rn, Stra&szlig;e, &Agrave; &yuml;')).toBe('Ren\u00e9e \u00c9lan, Fran\u00e7ois, Bj\u00f6rn, Stra\u00dfe, \u00c0 \u00ff')
+    expect(htmlToText('soft&shy;hyphen a&ensp;b')).toBe('softhyphen a b')
+  })
+
+  it('leaves a name that is no character as it was written, a name every object answers to included', () => {
+    expect(htmlToText('&nosuchname; &constructor; &toString; &__proto__; &hasOwnProperty;')).toBe('&nosuchname; &constructor; &toString; &__proto__; &hasOwnProperty;')
+  })
+
   it('reads a numeric entity that is no character as a space', () => {
     expect(htmlToText('a&#0;b&#xD800;c&#9999999;d')).toBe('a b c d')
   })

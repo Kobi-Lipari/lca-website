@@ -26,6 +26,12 @@ import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
 import { FEATURES } from '@/lib/features'
 import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
 import { partsOf } from '@domain/members/nameParts'
+import { longDate } from '@/areas/households/childPageWords'
+
+/** Said for an ID that is not 8 digits; the server's own words (functions/api/me/children.ts). */
+export const US_CHESS_ID_LENGTH = 'A US Chess ID is 8 digits'
+/** Said before the reason when the list of children could not be read. */
+export const LOAD_FAILED = 'Your children could not be loaded.'
 
 const STATUS: Record<string, { label: string; className: string }> = {
   active: { label: 'Member', className: 'bg-ok-100 text-ok' },
@@ -60,6 +66,11 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   // With nameParts on, the name is asked for in two parts.
   const [form, setForm] = useState({ fullName: '', firstName: '', lastName: '', uscfId: '' })
   const [busy, setBusy] = useState(false)
+  // What went wrong with the form's own save, said inside the form, beside the button that was pressed.
+  const [formError, setFormError] = useState<string | null>(null)
+  // Goes up to read the list again after a read that failed.
+  const [reads, setReads] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   useEffect(() => {
     if (children) onChildrenChange?.(children)
@@ -68,16 +79,21 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   useEffect(() => {
     let cancelled = false
     getMyChildren()
-      .then((list) => { if (!cancelled) setChildren(list) })
-      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load family') })
+      .then((list) => { if (!cancelled) { setChildren(list); setLoadFailed(false); setError(null) } })
+      .catch((err) => {
+        if (cancelled) return
+        setLoadFailed(true)
+        setError(err instanceof Error ? err.message : 'Failed to load family')
+      })
     return () => { cancelled = true }
-  }, [])
+  }, [reads])
 
   function startAdd() {
     setEditingId(null)
     setForm({ fullName: '', firstName: '', lastName: '', uscfId: '' })
     setAdding(true)
     setError(null)
+    setFormError(null)
   }
 
   function startEdit(child: ApiChild) {
@@ -86,17 +102,26 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
     const parts = partsOf(child)
     setForm({ fullName: child.full_name, firstName: parts.first, lastName: parts.last, uscfId: child.uscf_id ?? '' })
     setError(null)
+    setFormError(null)
   }
 
   function cancel() {
     setAdding(false)
     setEditingId(null)
+    setFormError(null)
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    setBusy(true)
     setError(null)
+    // The server's own rule and its own words, said at once and with nothing sent.
+    const typedId = form.uscfId.trim()
+    if (typedId && !/^\d{8}$/.test(typedId)) {
+      setFormError(US_CHESS_ID_LENGTH)
+      return
+    }
+    setBusy(true)
+    setFormError(null)
     try {
       const name = FEATURES.nameParts
         ? { firstName: form.firstName.trim(), lastName: form.lastName.trim() }
@@ -105,7 +130,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
       setChildren(editingId ? await updateChild(editingId, body) : await addChild(body))
       cancel()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save')
+      setFormError(err instanceof Error ? err.message : 'Could not save')
     } finally {
       setBusy(false)
     }
@@ -154,11 +179,14 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
           onChange={(e) => setForm((p) => ({ ...p, uscfId: e.target.value.replace(/\D/g, '') }))} />
       </div>
       <div className="flex gap-2">
-        <Button type="submit" className={GOLD} disabled={busy || (FEATURES.nameParts ? !form.firstName.trim() || !form.lastName.trim() : !form.fullName.trim())}>
+        <Button type="submit" className={cn('min-h-11', GOLD)} disabled={busy || (FEATURES.nameParts ? !form.firstName.trim() || !form.lastName.trim() : !form.fullName.trim())}>
           {editingId ? 'Save' : 'Add'}
         </Button>
-        <Button type="button" variant="outline" onClick={cancel} aria-label="Cancel"><X className="size-4" /></Button>
+        <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={cancel} aria-label="Cancel"><X className="size-4" /></Button>
       </div>
+      {formError && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive sm:col-span-3">{formError}</p>
+      )}
     </form>
   )
 
@@ -215,7 +243,16 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
         </div>
       )}
 
-      {error && <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p>{loadFailed ? `${LOAD_FAILED} ${error}` : error}</p>
+          {loadFailed && (
+            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => { setError(null); setReads((n) => n + 1) }}>
+              Try again
+            </Button>
+          )}
+        </div>
+      )}
 
       {children === null ? (
         !error && <p className="mt-4 text-sm text-muted-foreground" role="status">Loading…</p>
@@ -231,12 +268,12 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       <p className="text-xs text-muted-foreground">
                         {c.uscf_id ? `US Chess ID ${c.uscf_id}` : 'No US Chess ID yet, needed for rated events'}
                         {c.uscf_rating ? ` · rating ${c.uscf_rating}` : ''}
-                        {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${c.membership_expiry}` : ''}
+                        {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${longDate(c.membership_expiry)}` : ''}
                       </p>
                       {(() => {
                         const st = usChessState(c.uscf_id, c.uscf_expiration)
                         if (st === 'none' || st === 'unknown') return null
-                        const date = (c.uscf_expiration as string).slice(0, 10)
+                        const date = longDate((c.uscf_expiration as string).slice(0, 10))
                         return (
                           <p className={cn('text-xs', st === 'expired' ? 'text-bad-700' : st === 'soon' ? 'text-warn-800' : 'text-muted-foreground')}>
                             US Chess {st === 'expired' ? `expired ${date}` : `through ${date}`}
