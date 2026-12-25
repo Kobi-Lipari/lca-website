@@ -74,7 +74,7 @@ export function MembersExportMenu() {
 
   return (
     <div className="relative" ref={box}>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <Download className="mr-1.5 size-3.5" /> Export
       </Button>
       {open && (
@@ -98,12 +98,12 @@ export function MembersExportMenu() {
 
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Who</p>
-            <select className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm" value={opts.who}
+            <select aria-label="Who to export" className="min-h-11 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm" value={opts.who}
               onChange={(e) => setOpts((o) => ({ ...o, who: e.target.value as MemberExportOptions['who'] }))}>
               {WHO.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             {opts.type === 'full' && (
-              <label className="mt-1.5 flex items-center gap-2 text-sm">
+              <label className="mt-1.5 flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" checked={!!opts.children} onChange={(e) => setOpts((o) => ({ ...o, children: e.target.checked }))} />
                 Include children on family accounts
               </label>
@@ -111,11 +111,11 @@ export function MembersExportMenu() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" disabled={busy} onClick={download}>
+            <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={download}>
               <Download className="mr-1.5 size-3.5" /> Download CSV
             </Button>
             {opts.type === 'emails' && (
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={copy}>
+              <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={busy} onClick={copy}>
                 {note?.ok && note.text.startsWith('Copied') ? <Check className="mr-1.5 size-3.5" /> : <Copy className="mr-1.5 size-3.5" />}
                 Copy addresses
               </Button>

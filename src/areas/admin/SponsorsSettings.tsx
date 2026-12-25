@@ -16,6 +16,8 @@ import { OWN_LOGO_PATH, ownLogoKey } from '@domain/settings/sponsorLogo'
 import { SPONSOR_LEVELS, dollars } from '@domain/settings/sponsorLevels'
 import { adminGetSponsors, adminRemoveSponsorLogo, adminSaveSponsors, adminUploadSponsorLogo, type AdminSponsors } from '@/areas/admin/sponsorsApi'
 import { prepareLogoFile } from '@/areas/admin/sponsorLogoFile'
+import { needsSecondStep } from '@/areas/admin/secondStep'
+import { SecondStepNeeded } from '@/areas/admin/components/SecondStepNeeded'
 
 interface Draft {
   name: string
@@ -69,6 +71,8 @@ export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | 
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [failed, setFailed] = useState(false)
+  // The server refused for want of the second sign-in step: the page says so, with the way to set it up.
+  const [secondStep, setSecondStep] = useState(false)
   const headingId = useId()
   /** The logo picture's busy row and the words under each row's picture control. */
   const [uploading, setUploading] = useState<number | null>(null)
@@ -85,7 +89,7 @@ export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | 
 
   useEffect(() => {
     let live = true
-    adminGetSponsors().then((next) => { if (live) load(next) }).catch(() => { if (live) setFailed(true) })
+    adminGetSponsors().then((next) => { if (live) load(next) }).catch((e: unknown) => { if (live) { if (needsSecondStep(e)) setSecondStep(true); else setFailed(true) } })
     return () => { live = false }
   }, [])
 
@@ -162,6 +166,7 @@ export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | 
           Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Pick a logo picture to upload (PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide; a wider one is shrunk to 600), or paste the https address of one kept elsewhere.
         </p>
         <p id={`${headingId}-logo-help`} className="sr-only">PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide.</p>
+        {secondStep && <SecondStepNeeded what="manage the sponsors" />}
         {failed && <p role="alert" className="text-sm text-destructive">The sponsors could not be loaded. Reload the page to try again.</p>}
         {data && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(false) }}>

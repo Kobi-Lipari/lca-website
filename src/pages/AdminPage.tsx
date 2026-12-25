@@ -98,6 +98,7 @@ import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 import { useSiteSwitch } from '@/lib/siteSettings'
+import { removeHolderQuestion } from '@/areas/admin/seatWords'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -239,7 +240,9 @@ export function AdminPage() {
       : [...groupsWithArchive, { label: 'System', items: [SITE_PHOTOS_ROW] }]
     : groupsWithArchive
   const queueState = useAdminQueue(homeMode)
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting)
+  // Site settings is an LCA admin's page alone (its route and the server's routes let nobody else in).
+  const settingsRow = FEATURES.siteSettings && role === 'lca_admin'
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting, settingsRow)
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
@@ -428,7 +431,8 @@ function SiteSettingsLink() {
 function ErrorNote({ error }: { error: string | null }) {
   if (!error) return null
   return (
-    <p className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+    // An alert, so a change that did not save is heard, and not only seen above the table by someone looking there.
+    <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
   )
 }
 
@@ -530,6 +534,10 @@ function MembersSection() {
   }
 
   async function handleSeatRemove(seatId: string, memberId: string) {
+    // The chip's small x ended a term at one press. It asks first now, as Board seats does.
+    const holder = seatHolders.find((h) => h.seat_id === seatId && h.member_id === memberId)
+    const seat = boardSeats.find((s) => s.id === seatId)
+    if (!window.confirm(removeHolderQuestion(holder?.member_name ?? 'this member', seat?.role ?? 'this seat'))) return
     setSavingId(memberId)
     try {
       await adminRemoveBoardSeatHolder(seatId, memberId)

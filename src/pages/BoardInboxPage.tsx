@@ -278,8 +278,10 @@ export function BoardInboxPage() {
               </button>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-              <div className="space-y-2">
+            {/* One column that may shrink (grid-cols-1), or a long subject, which is cut with an ellipsis, held the column
+                at its full width and pushed the page sideways on a phone. */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+              <div className="min-w-0 space-y-2">
                 {visible.length === 0 && (
                   <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
                     Nothing matches that filter.
@@ -332,18 +334,18 @@ export function BoardInboxPage() {
                 })}
               </div>
 
-              <div>
+              <div className="min-w-0">
                 {selected ? (
                   <div className="rounded-xl border bg-card p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink">
                           {selected.seat_role}
                         </p>
-                        <h2 className="mt-0.5 font-bold text-ink">
+                        <h2 className="mt-0.5 break-words font-bold text-ink">
                           {selected.subject}
                         </h2>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">
                           {selected.number ? `Ticket: ${selected.number} · ` : ''}{selected.name} · {selected.email}
                         </p>
                       </div>

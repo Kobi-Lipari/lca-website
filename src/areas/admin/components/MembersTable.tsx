@@ -93,7 +93,7 @@ function NameCell({
 
   return (
     <Input
-      className="h-8 w-[200px] text-sm"
+      className="h-11 w-[200px] text-sm"
       value={draft}
       disabled={disabled}
       aria-label={`Name for ${label}`}
@@ -106,6 +106,77 @@ function NameCell({
         } else if (e.key === 'Escape') {
           setDraft(value)
           e.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
+
+/** The first and last year an expiry typed in the members table may hold; the server keeps the same two (membership.ts). */
+const EXPIRY_YEARS = { first: 2000, last: 2100 }
+
+/** Whether a date box's value is a whole date in a year a membership can end in. */
+function plausibleExpiry(value: string): boolean {
+  const year = Number(value.slice(0, 4))
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && year >= EXPIRY_YEARS.first && year <= EXPIRY_YEARS.last
+}
+
+/**
+ * Inline expiry editor for the members table.
+ *
+ * A date box tells the page about every key: typing the year 2027 passes through the years 2, 20 and 202, each a whole
+ * date. Saving on each one wrote the year 0002 to the member and, because the box is held while a save runs, threw the
+ * typist out of it. So the box keeps what is typed and saves once, on leaving it or on Enter, as the name box does. A
+ * date picked from the calendar is saved the same way, when the box is left. An emptied box clears the expiry; a date
+ * in a year no membership ends in is put back as it was, and so is everything on Escape.
+ */
+function ExpiryCell({
+  value,
+  label,
+  disabled,
+  onSave,
+}: {
+  value: string
+  /** Who the box is for, as the row's other controls name them. */
+  label: string
+  disabled: boolean
+  onSave: (next: string) => void
+}) {
+  const [draft, setDraft] = useState(value)
+  const [lastSaved, setLastSaved] = useState(value)
+
+  // Follow the row when the stored date changes underneath us, as the name box does.
+  if (value !== lastSaved) {
+    setLastSaved(value)
+    setDraft(value)
+  }
+
+  const commit = () => {
+    if (draft === value) return
+    if (draft !== '' && !plausibleExpiry(draft)) {
+      setDraft(value)
+      return
+    }
+    onSave(draft)
+  }
+
+  return (
+    <Input
+      type="date"
+      className="h-11 w-[140px] text-xs"
+      value={draft}
+      min={`${EXPIRY_YEARS.first}-01-01`}
+      max={`${EXPIRY_YEARS.last}-12-31`}
+      disabled={disabled}
+      aria-label={`Expires for ${label}`}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          setDraft(value)
         }
       }}
     />
@@ -226,9 +297,10 @@ export function MembersTable({ members, admin, page }: {
             <Input
               type="search"
               placeholder="Search name, email, US Chess ID…"
+              aria-label="Search members by name, email or US Chess ID"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-8 w-56 pl-8 text-sm"
+              className="h-11 w-56 pl-8 text-sm"
             />
           </div>
           <div className={cn('flex gap-1.5 rounded-lg border p-1', typed && 'opacity-50')}>
@@ -243,8 +315,8 @@ export function MembersTable({ members, admin, page }: {
                   // With memberImport on, the choices read in sentence case ("No name yet"), and the one chosen shows
                   // a check mark too, so it is told by shape as well as by colour.
                   FEATURES.memberImport
-                    ? 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-colors'
-                    : 'rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
+                    ? 'inline-flex min-h-11 items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-colors'
+                    : 'min-h-11 rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
                   filter === f ? 'bg-brand-navy text-white' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -267,8 +339,8 @@ export function MembersTable({ members, admin, page }: {
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Role</th>}
               {clubColumn && <th className="px-3 py-2.5 font-semibold">Club</th>}
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Board seats</th>}
-              {canEdit && <th className="w-10 px-3 py-2.5" />}
-              {canEdit && <th className="w-10 px-3 py-2.5" />}
+              {canEdit && <th className="w-11 px-1 py-2.5" />}
+              {canEdit && <th className="w-11 px-1 py-2.5" />}
             </tr>
           </thead>
           <tbody>
@@ -305,7 +377,7 @@ export function MembersTable({ members, admin, page }: {
                   <td className="px-3 py-2.5">
                     {canEdit ? (
                       <select
-                        className="rounded-md border bg-background px-2 py-1 text-xs"
+                        className="min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.membership_status}
                         aria-label={`Membership for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -323,13 +395,11 @@ export function MembersTable({ members, admin, page }: {
                   </td>
                   <td className="px-3 py-2.5">
                     {canEdit ? (
-                      <Input
-                        type="date"
-                        className="h-8 w-[140px] text-xs"
+                      <ExpiryCell
                         value={m.membership_expiry ?? ''}
-                        aria-label={`Expires for ${rowName(m)}`}
+                        label={rowName(m)}
                         disabled={admin!.savingId === m.id}
-                        onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
+                        onSave={(next) => admin!.onMembershipChange(m.id, 'expiry', next)}
                       />
                     ) : (
                       <span className="text-muted-foreground">{m.membership_expiry ? formatDate(m.membership_expiry, { year: true }) : 'No expiry'}</span>
@@ -355,7 +425,7 @@ export function MembersTable({ members, admin, page }: {
                   {canEdit && (
                     <td className="px-3 py-2.5">
                       <select
-                        className="rounded-md border bg-background px-2 py-1 text-sm"
+                        className="min-h-11 rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.role}
                         aria-label={`Role for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -374,7 +444,7 @@ export function MembersTable({ members, admin, page }: {
                   {canEdit && clubColumn && (
                     <td className="px-3 py-2.5">
                       <select
-                        className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
+                        className="min-h-11 max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
                         aria-label={`Club for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -399,12 +469,12 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-1 py-2.5">
                       <button
                         type="button"
                         onClick={() => admin!.onImpersonate(m)}
                         disabled={m.role === 'lca_admin'}
-                        className="text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                         title={m.role === 'lca_admin' ? "Can't log in as another admin" : 'Log in as this member'}
                         aria-label={m.role === 'lca_admin' ? `Log in as ${rowName(m)}. Not for another admin.` : `Log in as ${rowName(m)}`}
                       >
@@ -413,8 +483,8 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
-                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
+                    <td className="px-1 py-2.5">
+                      <button type="button" onClick={() => admin!.onDelete(m)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
                         <Trash2 className="size-4" />
                       </button>
                     </td>

@@ -298,6 +298,8 @@ export default defineConfig({
             { name: 'page-header', test: /([\\/]src[\\/](components[\\/](PageHero|PageSeal|PageHeaderPhoto|LcaLogo|home[\\/]topStyle|layout[\\/](PagePlaceholder|LoadingRows))|contexts[\\/]heritage-layout|lib[\\/](pageNames|pagePlaceholders|pageHeaderPhotos|typeSwitches))\.tsx?$)|([\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](createLucideIcon|Icon|icons[\\/](arrow-left|chevron-right))\.)/ },
             // The forms' error parts and the rules they share stay in one file, whichever pages draw them.
             { name: 'form-errors', test: /[\\/]src[\\/]components[\\/]forms[\\/]formError(s|Rules)\.tsx?$/ },
+            // What Admin's pages share in small pieces stays in one file.
+            { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
           ],
         },

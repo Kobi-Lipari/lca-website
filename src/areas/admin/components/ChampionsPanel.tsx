@@ -15,6 +15,7 @@ import {
   type ApiChampion,
 } from '@/lib/api'
 import { GOLD_BUTTON as GOLD, ADMIN_SCROLL } from '@/lib/brand'
+import { cn } from '@/lib/utils'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { parsePasted, type ChampionKind } from '@/areas/events'
 
@@ -22,10 +23,10 @@ const EMPTY = { year: String(new Date().getFullYear()), title: '', champion: '',
 
 const KIND_LABEL: Record<ChampionKind, string> = { state: 'State champions', scholastic: 'Scholastic champions' }
 
-function KindSelect({ id, value, onChange, className }: { id: string; value: ChampionKind; onChange: (k: ChampionKind) => void; className?: string }) {
+function KindSelect({ id, value, onChange, className, label }: { id: string; value: ChampionKind; onChange: (k: ChampionKind) => void; className?: string; /** The select's name, where no label points at it. */ label?: string }) {
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value as ChampionKind)}
-      className={`h-9 rounded-md border bg-background px-3 text-sm text-ink ${className ?? ''}`}>
+    <select id={id} aria-label={label} value={value} onChange={(e) => onChange(e.target.value as ChampionKind)}
+      className={`h-11 rounded-md border bg-background px-3 text-sm text-ink ${className ?? ''}`}>
       <option value="state">State champions</option>
       <option value="scholastic">Scholastic champions</option>
     </select>
@@ -97,28 +98,28 @@ export function ChampionsPanel() {
             <div className="grid grid-cols-[90px_1fr] gap-3">
               <div className="space-y-1">
                 <Label htmlFor="ch-year" className="text-xs">Year</Label>
-                <Input id="ch-year" inputMode="numeric" value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} required />
+                <Input id="ch-year" className="h-11" inputMode="numeric" value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} required />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="ch-title" className="text-xs">Championship</Label>
-                <Input id="ch-title" list="champion-titles" placeholder={form.kind === 'scholastic' ? 'K-12' : 'Louisiana State Champion'} value={form.title}
+                <Input id="ch-title" className="h-11" list="champion-titles" placeholder={form.kind === 'scholastic' ? 'K-12' : 'Louisiana State Champion'} value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} required />
               </div>
             </div>
             <div className="space-y-1">
               <Label htmlFor="ch-name" className="text-xs">Champion</Label>
-              <Input id="ch-name" value={form.champion} onChange={(e) => setForm((f) => ({ ...f, champion: e.target.value }))} required />
+              <Input id="ch-name" className="h-11" value={form.champion} onChange={(e) => setForm((f) => ({ ...f, champion: e.target.value }))} required />
             </div>
             <div className="space-y-1">
               <Label htmlFor="ch-notes" className="text-xs">Note (optional)</Label>
-              <Input id="ch-notes" placeholder="e.g. co-champion, 5.5/6" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              <Input id="ch-notes" className="h-11" placeholder="e.g. co-champion, 5.5/6" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="ch-photo" className="text-xs">Photo (optional)</Label>
-              <Input id="ch-photo" placeholder="/champions/photos/name.jpg or an https address" value={form.photoUrl} onChange={(e) => setForm((f) => ({ ...f, photoUrl: e.target.value }))} />
+              <Input id="ch-photo" className="h-11" placeholder="/champions/photos/name.jpg or an https address" value={form.photoUrl} onChange={(e) => setForm((f) => ({ ...f, photoUrl: e.target.value }))} />
             </div>
             <p className="text-xs text-muted-foreground">For a tie, add each co-champion as their own line with the same year and championship. A person who won more than once is shown once on the public page, at their first win, with one photo.</p>
-            <Button type="submit" className={GOLD} disabled={busy}>Add</Button>
+            <Button type="submit" className={cn('min-h-11', GOLD)} disabled={busy}>Add</Button>
           </form>
 
           <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
@@ -140,7 +141,7 @@ export function ChampionsPanel() {
                 {parsed.bad.length > 0 && <span className="text-destructive"> · line {parsed.bad.join(', ')} not understood</span>}
               </p>
             )}
-            <Button type="button" variant="outline" disabled={busy || parsed.rows.length === 0 || parsed.bad.length > 0} onClick={addPasted}>
+            <Button type="button" variant="outline" className="min-h-11" disabled={busy || parsed.rows.length === 0 || parsed.bad.length > 0} onClick={addPasted}>
               Add {parsed.rows.length || ''} champions
             </Button>
           </div>
@@ -162,7 +163,7 @@ export function ChampionsPanel() {
                 <th className="px-3 py-2">Champion</th>
                 <th className="px-3 py-2">Note</th>
                 <th className="px-3 py-2">Photo</th>
-                <th className="w-16 px-3 py-2"></th>
+                <th className="w-24 px-1 py-2"></th>
               </tr>
             </thead>
             <tbody>
@@ -170,14 +171,14 @@ export function ChampionsPanel() {
                 <tr key={r.id} className="border-b bg-lca-gold/5">
                   <td colSpan={7} className="px-3 py-2">
                     <form onSubmit={saveEdit} className="flex flex-wrap items-center gap-2">
-                      <KindSelect id={`ch-edit-kind-${editing.id}`} value={editing.kind} onChange={(kind) => setEditing({ ...editing, kind })} className="h-8" />
-                      <Input className="h-8 w-20" aria-label="Year" value={editing.year} onChange={(e) => setEditing({ ...editing, year: Number(e.target.value) || 0 })} />
-                      <Input className="h-8 w-56" list="champion-titles" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-                      <Input className="h-8 w-48" value={editing.champion} onChange={(e) => setEditing({ ...editing, champion: e.target.value })} />
-                      <Input className="h-8 w-40" placeholder="Note" aria-label="Note" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value || null })} />
-                      <Input className="h-8 w-64" placeholder="Photo address" aria-label="Photo address" value={editing.photo_url ?? ''} onChange={(e) => setEditing({ ...editing, photo_url: e.target.value || null })} />
-                      <Button type="submit" size="sm" className={GOLD} disabled={busy}>Save</Button>
-                      <button type="button" onClick={() => setEditing(null)} aria-label="Cancel" className="text-muted-foreground"><X className="size-4" /></button>
+                      <KindSelect id={`ch-edit-kind-${editing.id}`} value={editing.kind} onChange={(kind) => setEditing({ ...editing, kind })} label="List" />
+                      <Input className="h-11 w-20" aria-label="Year" value={editing.year} onChange={(e) => setEditing({ ...editing, year: Number(e.target.value) || 0 })} />
+                      <Input className="h-11 w-56" list="champion-titles" aria-label="Championship" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+                      <Input className="h-11 w-48" aria-label="Champion" value={editing.champion} onChange={(e) => setEditing({ ...editing, champion: e.target.value })} />
+                      <Input className="h-11 w-40" placeholder="Note" aria-label="Note" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value || null })} />
+                      <Input className="h-11 w-64" placeholder="Photo address" aria-label="Photo address" value={editing.photo_url ?? ''} onChange={(e) => setEditing({ ...editing, photo_url: e.target.value || null })} />
+                      <Button type="submit" size="sm" className={cn('min-h-11', GOLD)} disabled={busy}>Save</Button>
+                      <button type="button" onClick={() => setEditing(null)} aria-label="Cancel" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground"><X className="size-4" aria-hidden="true" /></button>
                     </form>
                   </td>
                 </tr>
@@ -191,13 +192,13 @@ export function ChampionsPanel() {
                   <td className="px-3 py-2">
                     {r.photo_url ? <img src={r.photo_url} alt={`${r.champion}`} loading="lazy" className="h-10 w-8 rounded object-cover" /> : <span className="text-xs text-muted-foreground">None</span>}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-1 py-2">
                     {!viewOnly && (
-                      <span className="flex gap-2">
-                        <button type="button" onClick={() => setEditing(r)} aria-label={`Edit ${r.champion}`} className="text-muted-foreground hover:text-ink"><Pencil className="size-3.5" /></button>
+                      <span className="flex">
+                        <button type="button" onClick={() => setEditing(r)} aria-label={`Edit ${r.champion}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-ink"><Pencil className="size-4" aria-hidden="true" /></button>
                         <button type="button" disabled={busy} aria-label={`Remove ${r.champion}`}
                           onClick={() => window.confirm(`Remove ${r.champion} (${r.year} ${r.title})?`) && run(() => adminDeleteChampion(r.id), 'Removed.')}
-                          className="text-muted-foreground hover:text-destructive"><Trash2 className="size-3.5" /></button>
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"><Trash2 className="size-4" aria-hidden="true" /></button>
                       </span>
                     )}
                   </td>
