@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic } from '@domain/membership/childScholastic'
 import { hasActiveMembershipOn } from '@domain/membership/requirement'
 import { MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
+import { scanDay } from '@domain/scanner/scanDay'
 
 export interface ScholasticChild {
   id: string
@@ -27,7 +28,7 @@ export function ChildScholasticBuy({ child, className }: { child: ScholasticChil
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const id = useId()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = scanDay()
   if (!canBuyChildScholastic(child, today)) return null
   const renewing = hasActiveMembershipOn(child, today)
   const price = MEMBERSHIP_TIER_PRICES.scholastic

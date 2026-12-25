@@ -9,6 +9,7 @@ import { CHILD_ALREADY_COVERED, CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic 
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession, retrieveCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
+import { scanDay } from '../../../domain/scanner/scanDay'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { pauseRefusal } from '../../utils/pauses'
@@ -85,7 +86,7 @@ async function childFor(env: Env, payerId: string, childId: unknown, tier: Membe
   const child = await env.DB.prepare('SELECT id, full_name, membership_status, membership_expiry, membership_type FROM members WHERE id = ?')
     .bind(childId).first<Child>()
   if (!child) return errorResponse('You can only buy a membership for your own children', 403)
-  if (!canBuyChildScholastic(child, new Date().toISOString().slice(0, 10))) return errorResponse(CHILD_ALREADY_COVERED, 409)
+  if (!canBuyChildScholastic(child, scanDay())) return errorResponse(CHILD_ALREADY_COVERED, 409)
   return child
 }
 
