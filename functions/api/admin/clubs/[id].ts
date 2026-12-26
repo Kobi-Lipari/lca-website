@@ -61,7 +61,7 @@ import {
   type UpdateClubRequest,
 } from '../../../../domain/contracts/clubs'
 import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'
-import { withCancelTimes } from '../../../utils/events/cancelColumn'
+import { listedRow } from '../../../../domain/events/cancelled'
 
 /** The one log line for a club's rows in migration 0066's tables that the delete could not clear; it names no club. */
 export const CLUB_ROWS_UNCLEARED_LOG = 'club delete: the club tables of migration 0066 could not be read; the delete goes on without them'
@@ -176,14 +176,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // columns of the approval wait (WS09 step 19); the roster rule above stays
   // as it is.
   const regionEvents = REGION_EVENTS_ON
-  const tournaments = regionEvents
+  const read = regionEvents
     ? { results: await readWaitingEvents(context.env.DB, clubId) }
     : await context.env.DB.prepare(regionAlone
-      ? `SELECT id, name, date, end_date, status, is_visible, registration_status
+      ? `SELECT id, name, date, end_date, status, is_visible, registration_status, "cancelled_at" AS cancelled_at
      FROM tournaments WHERE club_id = ? AND is_visible = 1 ORDER BY date DESC`
-      : `SELECT id, name, date, end_date, status, is_visible, registration_status
+      : `SELECT id, name, date, end_date, status, is_visible, registration_status, "cancelled_at" AS cancelled_at
      FROM tournaments WHERE club_id = ? ORDER BY date DESC`,
     ).bind(clubId).all()
+  // A cancelled event carries when it was cancelled, so the list says so; an event that is on carries nothing more.
+  const tournaments = { results: ((read.results ?? []) as Record<string, unknown>[]).map(listedRow) }
 
   const answer = {
     club,
@@ -193,8 +195,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }),
     // Says the empty roster above is held back, not empty, so the admin club page can say so.
     ...(regionAlone ? { rosterKeptBack: true } : {}),
-    // A cancelled event carries when it was cancelled, so the list says so.
-    tournaments: (await withCancelTimes(context.env.DB, ((tournaments.results ?? []) as Array<{ id: string }>).map((row) => ({ ...row, tournament_id: row.id })))).map((row) => ({ ...row, tournament_id: undefined })),
+    tournaments: tournaments.results,
     // What the person may do with the club's events, for the pages, only while REGION_EVENTS_ON is set.
     ...(regionEvents ? { eventRights: await clubEventRights(context.env.DB, authResult.member, clubId) } : {}),
   }
@@ -237,7 +238,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
  */
 async function readWaitingEvents(db: D1Database, clubId: string): Promise<Record<string, unknown>[]> {
   const { results } = await db.prepare(
-    `SELECT id, name, date, end_date, status, is_visible, registration_status, needs_lca_approval, approval_requested_at, approved_at
+    `SELECT id, name, date, end_date, status, is_visible, registration_status, needs_lca_approval, approval_requested_at, approved_at, "cancelled_at" AS cancelled_at
      FROM tournaments WHERE club_id = ? ORDER BY date DESC`,
   ).bind(clubId).all<Record<string, unknown> & { needs_lca_approval: unknown; approval_requested_at: unknown; approved_at: unknown }>()
   const stamp = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value : null)

@@ -6,6 +6,7 @@
 // save, a new event, and the cancel step itself, which refuses in words. Every person and event here is made up.
 import { env } from 'cloudflare:test'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { onRequestGet as clubGet } from '../../functions/api/admin/clubs/[id]'
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
 import { onRequestDelete as restore, onRequestGet as cancelGet, onRequestPost as cancel } from '../../functions/api/admin/tournaments/[id]/cancel'
 import { onRequestPost as createTournament } from '../../functions/api/admin/tournaments'
@@ -67,6 +68,9 @@ describe('with cancelEvent on and migration 0113 not yet run', () => {
 
   it('answers the manage page and takes a setup save and a registration save', async () => {
     expect((await invoke(manageGet, { as: admin, params: { id: event } })).status).toBe(200)
+    const { club_id } = (await env.DB.prepare('SELECT club_id FROM tournaments WHERE id = ?').bind(event).first<{ club_id: string }>())!
+    const kept = await json<{ tournaments: Array<Record<string, unknown>> }>(await invoke(clubGet, { as: admin, params: { id: club_id } }))
+    expect(Object.hasOwn(kept.tournaments.find((t) => t.id === event)!, 'cancelled_at')).toBe(false)
     expect((await invoke(patchTournament, { method: 'PATCH', as: admin, params: { id: event }, body: { venue: 'Example Hall' } })).status).toBe(200)
     expect((await invoke(patchRegistration, { method: 'PATCH', as: admin, params: { id: event }, body: { registration_status: 'open' } })).status).toBe(200)
   })
