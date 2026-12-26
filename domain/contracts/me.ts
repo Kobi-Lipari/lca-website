@@ -108,6 +108,8 @@ export const childPageEntrySchema = z.strictObject({
   tournament_end_date: z.string().nullable(),
   tournament_location: z.string().nullable(),
   tournament_status: z.string(),
+  /** Only on an entry for a cancelled event (0113). */
+  cancelled_at: z.string().optional(),
 })
 
 export const childPageResponseSchema = z.strictObject({

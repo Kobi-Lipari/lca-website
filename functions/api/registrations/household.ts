@@ -29,6 +29,8 @@ import { getDb } from '../../db/client'
 import { loadSections, sectionWithRules } from '../../utils/events/sectionsRepo'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
+import { eventIsCancelled } from '../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../domain/events/cancelled'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
@@ -123,6 +125,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!KEY_PATTERN.test(key)) return errorResponse('The request needs an idempotency key of 8 to 64 letters, digits, dashes or underscores.', 400)
   if (!Array.isArray(body.players) || body.players.length === 0) return errorResponse('Choose who is playing.', 400)
   const prefer = body.prefer === 'family' || body.prefer === 'separate' ? body.prefer : undefined
+
+  // A cancelled event takes no entry and starts no card payment, an order made earlier included.
+  if (await eventIsCancelled(db, tournamentId)) return errorResponse(CANCELLED_REFUSALS.enter, 409)
 
   // The same key from the same payer is the same order.
   const earlier = await db.prepare(

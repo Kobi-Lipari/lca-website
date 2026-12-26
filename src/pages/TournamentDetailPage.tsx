@@ -46,6 +46,7 @@ import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/componen
 import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'; import { EventPageLoading } from '@/areas/events/components/event/EventPageLoading'; import { MobileRegisterBar } from '@/areas/events/components/event/MobileRegisterBar'; import { RegisterLead } from '@/areas/events/components/event/RegisterLead'; import { fromPrice, spotsWords } from '@/areas/events/registerWords'
 import { eventStage, feeLadder } from '@domain/events/eventPage'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
+import { CANCELLED_NOTICE, isCancelled } from '@domain/events/cancelled'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -684,7 +685,7 @@ export function TournamentDetailPage() {
       name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
       organizer={tournament.organizer ?? null}
       fees={feeLadder(tournament.sections, tournament, nowMs)}
-      over={stage === 'live' || stage === 'finished'}
+      over={stage === 'live' || stage === 'finished'} cancelled={isCancelled(tournament.cancelled_at)}
       format={registerFirst ? formatLine : null}
       timeControl={registerFirst && tournament.time_control ? spellTimeControl(tournament.time_control) : null}
     />
@@ -735,7 +736,7 @@ export function TournamentDetailPage() {
           <EventBand
             name={tournament.name} date={tournament.date} endDate={tournament.end_date} location={tournament.location}
             rounds={tournament.rounds} timeControl={tournament.time_control} isRated={isRated}
-            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs}
+            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs} cancelled={isCancelled(tournament.cancelled_at)}
             entered={activeRoster.length} limit={tournament.max_players ?? null}
             hasPairings={hasPairings} tournamentId={tournament.id}
           />
@@ -849,11 +850,16 @@ export function TournamentDetailPage() {
 
           {/* ── Main column ── */}
           <div className={cn('space-y-8 lg:col-span-2', registerFirst && MAIN_ON_PHONE)}>
+            {isCancelled(tournament.cancelled_at) && (
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-base font-semibold text-ink">
+                {CANCELLED_NOTICE}
+              </p>
+            )}
 
             {FEATURES.newEventPage ? (
               <>
                 <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
-                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && (
+                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && (
                     <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
                       You left the payment page before paying, so nothing was charged. An entry shows as payment pending
                       until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
@@ -865,7 +871,7 @@ export function TournamentDetailPage() {
                       <Link className="font-medium underline underline-offset-4" to="/dashboard?tab=registrations">See my registrations</Link>.
                     </p>
                   )}
-                  <StageNotice stage={stage}>{stageNote}</StageNotice>
+                  {!isCancelled(tournament.cancelled_at) && <StageNotice stage={stage}>{stageNote}</StageNotice>}
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
                 <SectionsGrid
@@ -1143,7 +1149,7 @@ export function TournamentDetailPage() {
                     )}>
                       <CheckCircle2 className="size-4" />
                       {myWaitlisted ? 'Waitlisted' : 'Registered'} · {myRegistration.section}
-                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && ' · payment pending'}
+                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && ' · payment pending'}
                     </div>
                     {myWaitlisted && (
                       <p className="text-xs text-muted-foreground">
@@ -1153,7 +1159,7 @@ export function TournamentDetailPage() {
                     {registerError && (
                       <p className="text-sm text-destructive">{registerError}</p>
                     )}
-                    {!myWaitlisted && myRegistration.payment_status === 'pending' && (
+                    {!myWaitlisted && myRegistration.payment_status === 'pending' && !isCancelled(tournament.cancelled_at) && (
                       <Button
                         type="button"
                         className={cn('w-full', goldBtn)}
@@ -1163,7 +1169,7 @@ export function TournamentDetailPage() {
                         {payingNow ? 'Redirecting…' : 'Complete payment'}
                       </Button>
                     )}
-                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && (
+                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && !isCancelled(tournament.cancelled_at) && (
                       <ChangeSection
                         tournament={tournament}
                         registrationId={myRegistration.id}
@@ -1216,7 +1222,7 @@ export function TournamentDetailPage() {
                       {warnings.map((w) => (
                         <p key={w} className="rounded-md border border-warn-300 bg-warn-50 p-2.5 text-xs text-warn-900">{w}</p>
                       ))}
-                      {confirmation.paymentUrl && (
+                      {confirmation.paymentUrl && !isCancelled(tournament.cancelled_at) && (
                         <Button asChild className={cn('w-full', goldBtn)}>
                           <a href={confirmation.paymentUrl} target="_blank" rel="noopener noreferrer">
                             Complete payment (Stripe)
@@ -1368,7 +1374,7 @@ export function TournamentDetailPage() {
                   <div className="mt-5 space-y-3">
                     <p className="text-sm text-muted-foreground">
                       {regStatus === 'closed'
-                        ? 'Registration is closed.'
+                        ? (isCancelled(tournament.cancelled_at) ? 'This event has been cancelled.' : 'Registration is closed.')
                         : 'Registration isn\'t open yet.'}
                     </p>
                     {user && regStatus !== 'closed' && !viewing && (

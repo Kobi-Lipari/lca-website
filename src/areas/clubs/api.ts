@@ -277,6 +277,8 @@ export interface ApiAdminClubOfficer {
 
 /** A club tournament including hidden drafts, for the people who manage them. */
 export interface ApiAdminClubTournament extends ApiClubTournament {
+  /** When the event was cancelled; left out for an event that is on. */
+  cancelled_at?: string
   end_date: string | null
   is_visible: number
   registration_status: string | null

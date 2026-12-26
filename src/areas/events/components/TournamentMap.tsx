@@ -56,6 +56,7 @@ import {
 } from '@/components/map/mapPlaces'
 import { lessMotion, useMapSurface } from '@/components/map/useMapSurface'
 import { cn } from '@/lib/utils'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ function EventRow({ t, selected, onSelect }: { t: UnifiedTournament; selected: b
       )}
     >
       <span className={cn('w-[6.25rem] flex-shrink-0 pt-px text-xs font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatEventDate(t.start_date)}</span>
-      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{t.name}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{t.name}{isCancelled(t.cancelled_at) && <span className="text-muted-foreground"> · {CANCELLED_WORD}</span>}</span>
       {/* LCA hosted: the map's own gold mark, the same as in its legend. */}
       {runByLca(t) && (
         <span className="mt-0.5 flex flex-shrink-0 items-center">
@@ -404,7 +405,7 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
               {unplaced.map((t, i) => (
                 <li key={keyOf(t)} className="flex items-baseline">
                   <button type="button" onClick={() => onSelect(t)} aria-current={keyOf(t) === selectedKey ? 'true' : undefined} className="-my-3 inline-flex min-h-11 items-center px-0.5 text-left underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-current">
-                    {t.name}{t.city ? ` (${t.city})` : ' (no town given)'}
+                    {t.name}{t.city ? ` (${t.city})` : ' (no town given)'}{isCancelled(t.cancelled_at) ? `, ${CANCELLED_WORD}` : ''}
                   </button>
                   {i < unplaced.length - 1 && <span aria-hidden="true">,</span>}
                 </li>

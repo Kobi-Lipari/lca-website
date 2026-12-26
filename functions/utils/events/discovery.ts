@@ -18,6 +18,7 @@ import { getDb } from '../../db/client'
 import { MANUAL_EVENTS_ON, mergeExternal, readManualRows, readNotSame, type ExternalRow } from './external'
 import { listedWhere } from './listing'
 import { registrationStatusAt } from './registrationState'
+import { CANCEL_TIME_COLUMN, isCancelled } from '../../../domain/events/cancelled'
 import { sectionResponsesFor } from './sectionsRepo'
 import { settingOn } from '../siteSettings'
 
@@ -73,6 +74,7 @@ interface LcaRow {
   eligibility: string | null
   is_rated: number
   registered_count: number
+  cancelled_at?: string
 }
 
 interface PartnerRow {
@@ -121,6 +123,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
     SELECT t.id, t.slug, t.name, t.location, t.venue, t.date, t.end_date, t.time_control, t.status,
            t.registration_status, t.registration_closes_at, t.max_players, t.early_deadline, t.late_after, t.organizer,
            t.registration_url, t.eligibility, t.is_rated, c.name AS club_name, c.region AS club_region,
+           ${CANCEL_TIME_COLUMN},
            (SELECT COUNT(*) FROM registrations r
              WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count
     FROM tournaments t
@@ -175,10 +178,12 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
           // Closed from the closing time itself, as the entry endpoints are, not from the next morning's job.
           source: 'lca', status: t.status, registrationStatus: registrationStatusAt(t.registration_status, t.registration_closes_at, nowMs),
           registered: t.registered_count, capacity: t.max_players, start: t.date, end: t.end_date,
+          cancelled: isCancelled(t.cancelled_at),
         }, today),
         external_url: safeExternalUrl(t.registration_url),
         registered_count: t.registered_count,
         capacity: t.max_players && t.max_players > 0 ? t.max_players : null,
+        ...(isCancelled(t.cancelled_at) ? { cancelled_at: t.cancelled_at } : {}),
         ...prices,
       },
     })

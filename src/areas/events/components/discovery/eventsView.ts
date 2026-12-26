@@ -11,6 +11,7 @@ import { TYPE_LABELS } from '@domain/events/discovery'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
 import { formatEventDate } from '@/lib/format'
 import { LONG_MONTHS as MONTHS } from '@domain/format/date'
+import { CANCELLED_WORD } from '@domain/events/cancelled'
 
 /** "2026-10" for a row's first day, '' when it cannot be read. */
 export function monthKey(row: Pick<EventRow, 'start_date'>): string {
@@ -125,13 +126,14 @@ export function toUnified(row: EventRow): UnifiedTournament {
     link: row.external_url,
     is_lca: lca ? 1 : 0,
     source: lca ? 'lca' : 'clearinghouse',
-    registration_status: lca ? (row.status === 'open' || row.status === 'full' ? 'open' : row.status === 'closed' ? 'closed' : 'draft') : null,
+    registration_status: lca ? (row.status === 'open' || row.status === 'full' ? 'open' : row.status === 'closed' || row.status === 'cancelled' ? 'closed' : 'draft') : null,
     entry_fee: lca ? row.price_now : null,
     sections: [],
     status: lca ? (row.status === 'completed' ? 'completed' : 'upcoming') : null,
     max_players: lca ? row.capacity : null,
     registered_count: lca ? row.registered_count : null,
     club_name: lca ? row.organizer : null,
+    ...(row.source === 'lca' && row.cancelled_at ? { cancelled_at: row.cancelled_at } : {}),
   }
 }
 
@@ -147,6 +149,7 @@ export function statusWords(row: Pick<EventRow, 'source' | 'status' | 'organizer
     case 'full': return 'Event full'
     case 'closed': return 'Registration closed'
     case 'in_progress': return 'In progress'
+    case 'cancelled': return CANCELLED_WORD
     default: return 'Completed'
   }
 }

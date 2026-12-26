@@ -9,6 +9,7 @@ import { centralDay } from '../../domain/events/discovery'
 import { settingOn } from '../utils/siteSettings'
 import { cleanLocation, hasPublicName, knownPlace } from '../../domain/events/publicName'
 import { registrationStatusAt } from '../utils/events/registrationState'
+import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -57,7 +58,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count,
       t.club_id,
       c.color AS club_color,
-      c.name AS club_name`
+      c.name AS club_name,
+      ${CANCEL_TIME_COLUMN}`
   const lcaRows = home
     ? await homeLcaRows(context.env.DB, lcaColumns)
     : await context.env.DB.prepare(`
@@ -123,7 +125,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   })
   const lcaSections = await sectionResponsesFor(getDb(context.env.DB), lcaKept.map((t) => t.id as string))
   const nowMs = Date.now()
-  const lcaTournaments = lcaKept.map((t) => ({
+  const lcaTournaments = lcaKept.map((t) => listedRow({
     ...t,
     // Closed from the closing time itself, as the entry endpoints are, not from the next morning's job.
     registration_status: registrationStatusAt(t.registration_status as string, t.registration_closes_at as string | null, nowMs),

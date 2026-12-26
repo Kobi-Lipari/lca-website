@@ -3,7 +3,7 @@ import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { EventRow } from '@/components/EventRow'
-import { actionLabel } from '@/lib/eventRowWords'
+import { actionLabel } from '@/lib/eventRowWords'; import { isCancelled } from '@domain/events/cancelled'; import { CancelledTag } from '@/components/CancelledTag'
 import { StatusDot } from '@/components/StatusBadge'
 import { eventTags } from '@/components/home/eventWords'
 import { FEATURES } from '@/lib/features'
@@ -107,7 +107,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
               >
                 {/* The state in words under the line, as the list always said it: under the new look the dot with its words for an LCA event
                     that is not over; in today's look the Open pill for an event whose registration is open. */}
-                {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && <StatusDot regStatus={t.registration_status} className="mt-1.5" />}
+                {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && (isCancelled(t.cancelled_at) ? <CancelledTag className="mt-1.5" /> : <StatusDot regStatus={t.registration_status} className="mt-1.5" />)}
                 {t.is_lca === 1 && t.registration_status === 'open' && !FEATURES.newLook && (
                   <OpenPill className="mt-1.5 inline-block" />
                 )}
@@ -154,7 +154,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
               {/* Under the new look the dot says its state in words: beside the name from 640 pixels, under the town on a
                   phone. In today's look the Open pill marks an event whose registration is open, as the calendar's list did. */}
               {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && (
-                <StatusDot
+                isCancelled(t.cancelled_at) ? <CancelledTag className="col-start-2 row-start-2 mt-1.5 justify-self-start sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0.5" /> : <StatusDot
                   regStatus={t.registration_status}
                   className="col-start-2 row-start-2 mt-1.5 justify-self-start sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0.5"
                 />

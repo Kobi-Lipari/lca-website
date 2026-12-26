@@ -1,4 +1,5 @@
 // src/pages/SupportPage.tsx
+import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Plus } from 'lucide-react'
@@ -455,6 +456,7 @@ export function SupportPage() {
                 <p className="text-xs font-medium text-muted-foreground mb-2">
                   {msg.sender_type === 'admin' ? 'LCA Support' : 'You'} ·{' '}
                   {`${formatDate(msg.created_at, { stored: 'utc', year: true })}, ${formatTime(msg.created_at, { stored: 'utc' })}`}
+                  {isMailMessage(msg.id) ? ' · Sent by email' : ''}
                 </p>
                 <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
               </div>

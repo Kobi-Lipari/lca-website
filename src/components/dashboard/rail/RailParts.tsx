@@ -4,7 +4,7 @@
 // words carry the status (the color and the icon only help), one row of an
 // entry, and the loading shape. Plain markup under the site's own tokens, so
 // the dark palette follows without a rule of its own.
-import { Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
+import { Ban, Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { ApiRegistration } from '@/areas/registration/api'
@@ -19,9 +19,10 @@ const CHIP: Record<EntryStatus, string> = {
   pending: 'bg-lca-gold/20 text-ink',
   waitlisted: 'bg-muted text-ink',
   refunded: 'bg-muted text-ink',
+  cancelled: 'bg-bad-100 text-bad-700',
 }
 
-const CHIP_ICON: Record<EntryStatus, typeof Check> = { paid: Check, pending: Clock, waitlisted: Hourglass, refunded: RotateCcw }
+const CHIP_ICON: Record<EntryStatus, typeof Check> = { paid: Check, pending: Clock, waitlisted: Hourglass, refunded: RotateCcw, cancelled: Ban }
 
 /** A chip: its icon is for the eye, its words are the status. */
 export function Chip({ children, className }: { children: React.ReactNode; className?: string }) {

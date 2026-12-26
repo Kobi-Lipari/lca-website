@@ -11,6 +11,8 @@ import { errorResponse, handleOptions, jsonResponse } from '../../../utils/respo
 import { markCheckoutStarted } from '../../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payments/staleCheckouts'
 import { pauseRefusal } from '../../../utils/pauses'
+import { eventIsCancelled } from '../../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../../domain/events/cancelled'
 
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
@@ -52,6 +54,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     )
     if (isResponse(managerResult)) return errorResponse('Forbidden', 403)
   }
+
+  // A cancelled event takes no money: no payment page is started or handed back, whatever the entry still shows.
+  if (await eventIsCancelled(context.env.DB, registration.tournament_id)) return errorResponse(CANCELLED_REFUSALS.pay, 409)
 
   if (registration.payment_status !== 'pending') {
     return errorResponse('This registration does not have a pending payment', 400)

@@ -15,6 +15,7 @@ import { isLcaOrganizer, runByLca } from '@domain/events/lcaListing'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import type { Sort } from '@domain/events/discovery'
+import { CancelledTag } from '@/components/CancelledTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { formatEventDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -80,6 +81,8 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                 <span className="block text-sm font-normal text-ink-muted">
                   {place} · {typeWords(row)} · <span className="whitespace-nowrap">{runByLca(row) ? 'LCA event' : 'Outside organizer'}</span>
                 </span>
+                {/* On a phone the Status column is off to the side of the frozen columns, so a cancelled event says so here. */}
+                {row.status === 'cancelled' && <span className="mt-1 block sm:hidden"><CancelledTag /></span>}
               </TableRowHeader>
               <TableCell className={cell}>
                 {row.source === 'lca' ? (

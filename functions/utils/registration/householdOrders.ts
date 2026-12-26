@@ -32,6 +32,10 @@ import { recordAdminAction } from '../admin/audit'
 import { coverNamedChildren } from '../family'
 import { activateMembershipPayment } from '../membership/membershipActivation'
 import { sendRegistrationConfirmations } from './registrationEmails'
+import { escapeHtml } from '../email'
+import { sendKept } from '../mail/kept'
+import { money } from '../payments/settleTournament'
+import { isCancelled } from '../../../domain/events/cancelled'
 
 /** ok: settled, already settled, or held for review. retry: the answer to Stripe that asks for the delivery again. */
 export type HouseholdSettleOutcome = 'ok' | 'retry'
@@ -186,12 +190,38 @@ async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: s
 }
 
 /**
+ * Settles the order (settleOrder). When that records money for an order whose event is cancelled, the order paid or
+ * held for review, the organizers are told to refund it.
+ */
+export async function settleHouseholdOrder(env: Env, siteUrl: string, params: Parameters<typeof settleOrder>[2]): Promise<HouseholdSettleOutcome> {
+  const before = await loadOrder(env.DB, params.orderId)
+  const outcome = await settleOrder(env, siteUrl, params)
+  if (outcome !== 'ok' || !before || before.status === 'paid' || before.status === 'review') return outcome
+  const after = await loadOrder(env.DB, params.orderId)
+  if (!after || (after.status !== 'paid' && after.status !== 'review') || after.total_cents <= 0 || !env.CONTACT_EMAIL) return outcome
+  const event = await env.DB.prepare('SELECT * FROM tournaments WHERE id = ?').bind(after.tournament_id).first<{ name: string; cancelled_at?: unknown }>()
+  if (!event || !isCancelled(event.cancelled_at)) return outcome
+  const amount = money(after.total_cents)
+  const lines = [
+    `A household order payment of ${amount} came in for ${event.name} after the event was cancelled.`,
+    'Refund the entry fees in the Stripe dashboard. A membership bought with the order is not part of the cancellation.',
+  ]
+  await sendKept(env, 'refund_note', {
+    to: env.CONTACT_EMAIL,
+    subject: `Paid for a cancelled event: ${event.name}, ${amount}`,
+    html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(''),
+    text: lines.join(' '),
+  })
+  return outcome
+}
+
+/**
  * Settles the order once. `chargedCents` is what Stripe says it charged; null, which is an answer that did not say,
  * holds the order for review, as does a charge that is not the order's total. `eventId` is the Stripe event, looked
  * up first and recorded with the claim. With `force`, an admin who confirmed the payment in Stripe settles an order
  * held in review: the amount is not checked again, everything else still is.
  */
-export async function settleHouseholdOrder(
+async function settleOrder(
   env: Env,
   siteUrl: string,
   params: { orderId: string; paymentIntent: string | null; chargedCents: number | null; eventId?: string | null; force?: boolean },

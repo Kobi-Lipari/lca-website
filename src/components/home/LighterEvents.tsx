@@ -22,6 +22,7 @@ import { useSponsors } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 // The shared row is fetched only when the eventRow switch draws it, so it (with the button, the date tile and the arrow icon it
 // shares with the lazy pages) stays out of the first load. The list is drawn after the calendar loads, so the wait is one row's height.
@@ -42,7 +43,7 @@ function SharedRow({ t }: { t: UnifiedTournament }) {
         end={t.end_date?.slice(0, 10)}
         lca={lca}
         meta={[placeLine(t), !lca && t.organizer ? `Run by ${t.organizer}` : null]}
-        tags={eventTags(t)}
+        tags={isCancelled(t.cancelled_at) ? [CANCELLED_WORD, ...eventTags(t)] : eventTags(t)}
         action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : link.external ? 'Register' : 'Details' } : null}
       />
       </Suspense>

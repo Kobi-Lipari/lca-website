@@ -11,7 +11,14 @@ import {
   boardSeatNotificationEmail,
 } from '../email'
 import { sendKept } from '../mail/kept'
+import { helpReplyTo } from '../mail/helpReplies'
 import { resolveSiteUrl, type SiteEnv } from '../site'
+
+/** The reply address of an email to the person who asked, as a field to spread into the message, or nothing. */
+function replyToOf(env: { REPLY_TO_EMAIL?: string }, ticketId: string): { replyTo?: string } {
+  const replyTo = helpReplyTo(env, ticketId)
+  return replyTo ? { replyTo } : {}
+}
 
 export interface SeatRow {
   id: string
@@ -247,6 +254,8 @@ export async function createTicket(
       siteUrl: input.siteUrl,
     }),
     to: input.email,
+    // With HELP_REPLIES_ON set, a reply to this email is filed with the ticket (../mail/helpReplies.ts).
+    ...replyToOf(env, ticketId),
   })
 
   return { ticketId, ticketNumber, seat, holders, created: true }
