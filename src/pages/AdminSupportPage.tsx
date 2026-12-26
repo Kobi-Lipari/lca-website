@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label'
 import {
   adminGetTicket,
   adminGetTickets,
-  adminUpdateTicket,
   adminReplyToTicket,
   adminDeleteTicket,
   type ApiSupportTicket,
@@ -52,6 +51,8 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
   } | null>(null)
   const [replyBody, setReplyBody] = useState('')
   const [sending, setSending] = useState(false)
+  // What came of the last reply, kept with its ticket so it never shows under another.
+  const [outcome, setOutcome] = useState<{ ticketId: string; error: string | null } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const viewOnly = useViewOnly()
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -104,6 +105,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
       messages: data.messages,
     })
     setReplyBody('')
+    setOutcome(null)
   }
 
   async function handleDelete() {
@@ -119,23 +121,38 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
     }
   }
 
+  /** Reloads the open ticket, unless another has been opened since. */
+  async function showTicket(ticketId: string) {
+    const data = await adminGetTicket(ticketId)
+    setSelectedTicket((current) => current?.ticket.id === ticketId
+      ? { ticket: data.ticket as AdminApiSupportTicket, messages: data.messages }
+      : current)
+  }
+
   async function handleReply(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedTicket) return
+    const ticketId = selectedTicket.ticket.id
     setSending(true)
+    setOutcome(null)
     try {
-      await adminReplyToTicket(selectedTicket.ticket.id, replyBody)
-      await adminUpdateTicket(selectedTicket.ticket.id, 'answered')
-      const data = await adminGetTicket(selectedTicket.ticket.id)
-      setSelectedTicket({
-        ticket: data.ticket as AdminApiSupportTicket,
-        messages: data.messages,
-      })
-      setReplyBody('')
+      // The server marks the ticket as it saves the reply, so no status change is asked for here.
+      await adminReplyToTicket(ticketId, replyBody)
+    } catch (err) {
+      // It may have been saved before the failure, so show the conversation as it now is.
+      await showTicket(ticketId).catch(() => {})
+      setOutcome({ ticketId, error: (err instanceof Error ? err.message : 'Could not send the reply').replace(/\.$/, '') })
+      setSending(false)
+      return
+    }
+    // Sent. The box empties now, so a reload that fails cannot lead to a second send.
+    setReplyBody('')
+    setOutcome({ ticketId, error: null })
+    try {
+      await showTicket(ticketId)
       await loadTickets()
     } catch {
-      // Keep whatever is already on screen; a transient failure should not
-      // blank the list out from under someone mid-read.
+      // Keep whatever is already on screen; the reply itself went.
     } finally {
       setSending(false)
     }
@@ -340,6 +357,9 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                 >
                   {sending ? 'Sending…' : 'Send reply & mark answered'}
                 </Button>
+                {outcome?.ticketId === selectedTicket.ticket.id && (outcome.error
+                  ? <p role="alert" className="text-sm text-destructive">The reply may not have been sent. {outcome.error}. Check the messages above before sending again.</p>
+                  : <p role="status" className="text-sm text-ok">Reply sent</p>)}
               </form>
             </div>
           )}
