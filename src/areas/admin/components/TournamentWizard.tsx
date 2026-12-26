@@ -16,7 +16,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, Trophy, X,
+  ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, X,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -52,7 +52,7 @@ const SECTION_PRESETS = [
 const TC_PRESETS = ['G/60+5','G/90+30','G/120+30','G/30+5','G/15+2','G/5+2','G/3+2']
 const ROUND_OPTIONS = [3,4,5,6,7]
 
-export type WizardStep = 'template' | 'basics' | 'sections' | 'schedule' | 'review'
+export type WizardStep = 'template' | 'basics' | 'sections' | 'review'
 
 interface WizardState {
   templateType: 'existing' | 'scratch'
@@ -104,7 +104,6 @@ export interface WizardFixedClub {
 const WIZARD_STEPS: { key: WizardStep; label: string }[] = [
   { key: 'basics', label: 'Basics' },
   { key: 'sections', label: 'Sections' },
-  { key: 'schedule', label: 'Schedule' },
   { key: 'review', label: 'Review' },
 ]
 
@@ -617,36 +616,8 @@ function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, c
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
             <Button type="button" className={GOLD} disabled={w.sections.length === 0} onClick={onNext}>
-              Next: Schedule <ArrowRight className="ml-1.5 size-3.5" />
+              Next: Review <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
-          </div>
-        </div>
-      </div>
-      <PreviewSidebar w={w} />
-    </div>
-  )
-}
-
-function StepSchedule({ w, onBack, onNext, onDraft, creating }: {
-  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
-}) {
-  return (
-    <div className="flex gap-6 p-5">
-      <div className="flex-1 min-w-0">
-        <PreviewBanner w={w} />
-        <div className="rounded-xl border bg-muted/20 p-6 text-center">
-          <Trophy className="mx-auto mb-3 size-8 text-gold-ink" />
-          <h3 className="text-base font-semibold text-ink">Round schedule</h3>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Round-by-round dates and times are configured in the tournament management page after creation.
-            The auto-fill tool lets you set round 1 and fill the rest automatically.
-          </p>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
-            <Button type="button" className={GOLD} onClick={onNext}>Review <ArrowRight className="ml-1.5 size-3.5" /></Button>
           </div>
         </div>
       </div>
@@ -831,12 +802,11 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} creating={creating} />}
       {step === 'sections' && (
         <StepSections
-          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} creating={creating} copiedFrom={copiedFromName}
+          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('review')} onDraft={handleCreate} creating={creating} copiedFrom={copiedFromName}
           creation={creation} payoutAsked={payoutAsked} onAskForAccount={askForPayoutAccount} fixedClub={fixedClub}
         />
       )}
-      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} creating={creating} />}
-      {step === 'review' && <StepReview w={wizard} onBack={() => setStep('schedule')} onCreate={handleCreate} creating={creating} error={createError} fixedClub={fixedClub} />}
+      {step === 'review' && <StepReview w={wizard} onBack={() => setStep('sections')} onCreate={handleCreate} creating={creating} error={createError} fixedClub={fixedClub} />}
       {createError && step !== 'review' && (
         <p className="border-t border-destructive/30 bg-destructive/10 px-5 py-2 text-sm text-destructive">{createError}</p>
       )}

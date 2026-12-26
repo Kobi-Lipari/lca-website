@@ -118,7 +118,11 @@ describe('the check-in list on the Registration tab', () => {
 
   it('gives each player one button of at least 48 pixels, named for the player and saying its state', async () => {
     await openRegistration(ROSTER)
-    const buttons = within(within(list()).getByRole('list', { name: 'Players' })).getAllByRole('button')
+    const all = within(within(list()).getByRole('list', { name: 'Players' })).getAllByRole('button')
+    // Beside it, only the player's name, which opens the row's other changes and starts closed.
+    const names = all.filter((b) => !b.hasAttribute('aria-pressed'))
+    expect(names.map((b) => [b.textContent, b.getAttribute('aria-expanded')])).toEqual([['Ada Example', 'false'], ['Ben Sample', 'false'], ['Cleo Example', 'false']])
+    const buttons = all.filter((b) => b.hasAttribute('aria-pressed'))
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Check in: Ada Example', 'Check in: Ben Sample', 'Here: Cleo Example'])
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true'])
     for (const b of buttons) {

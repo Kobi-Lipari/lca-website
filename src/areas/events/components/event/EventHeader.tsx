@@ -73,7 +73,7 @@ export function EventBand(p: EventBandProps) {
         <div className={cn(!FEATURES.pageHeaderSeal && 'mt-3', 'flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between')}>
           <WithSeal trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: p.name }]}>
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className={tag.strong ? TAG_STRONG : TAG_QUIET}>{tag.label}</span>
+              <span className={tag.strong && !p.cancelled ? TAG_STRONG : TAG_QUIET}>{p.cancelled ? 'Cancelled' : tag.label}</span>
               <span className={TAG_QUIET}>{p.isRated ? 'US Chess rated' : 'Unrated'}</span>
               {p.isStateChampionship && (
                 <Link to="/champions" className="inline-flex min-h-11 items-center rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">

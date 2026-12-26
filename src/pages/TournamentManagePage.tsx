@@ -168,9 +168,26 @@ function useManageEditor() {
   /** The round the engine will pair next in a section: one past the last paired. */
   const nextRoundFor = (section: string) =>
     games.filter((g) => g.section === section).reduce((max, g) => Math.max(max, g.round), 0) + 1
+  // A round or board left null follows the event: the section's current round, and its next free board.
   const [pairingForm, setPairingForm] = useState({
-    round: '1', section: 'Open', whiteMemberId: '', blackMemberId: '', board: '1',
+    round: null as string | null, section: 'Open', whiteMemberId: '', blackMemberId: '', board: null as string | null,
   })
+  const pairingRound = pairingForm.round ?? String(Math.max(1, nextRoundFor(pairingForm.section) - 1))
+  /** The lowest board number not used in a section's round. */
+  const freeBoard = (section: string, round: number) => {
+    const used = new Set(games.filter((g) => g.section === section && g.round === round).map((g) => g.board))
+    let board = 1
+    while (used.has(board)) board += 1
+    return board
+  }
+  const pairingBoard = pairingForm.board ?? String(freeBoard(pairingForm.section, Number(pairingRound)))
+  // Whether the notes of the last pairing were asked for beside the results, so they are said there.
+  const [notesBesideResults, setNotesBesideResults] = useState(false)
+  // Saves a dropped connection lost, each said by name with a Retry.
+  const [failed, setFailed] = useState<Array<{ key: string; words: string; retry: () => void }>>([])
+  const forget = (key: string) => setFailed((list) => list.filter((f) => f.key !== key))
+  const remember = (key: string, words: string, retry: () => void) =>
+    setFailed((list) => [...list.filter((f) => f.key !== key), { key, words, retry: () => { forget(key); retry() } }])
 
   // Roster editing
   const [rosterSaving, setRosterSaving] = useState<string | null>(null)
@@ -179,6 +196,12 @@ function useManageEditor() {
   // until the TD touches it)
   const [onlyCheckedIn, setOnlyCheckedIn] = useState(false)
   const onlyCheckedInTouched = useRef(false)
+
+  /** The director's own choice, which the default no longer overrides. */
+  const chooseOnlyCheckedIn = (only: boolean) => {
+    onlyCheckedInTouched.current = true
+    setOnlyCheckedIn(only)
+  }
 
   // Walk-in form
   const [walkIn, setWalkIn] = useState({ fullName: '', uscfId: '', uscfRating: '', section: '' })
@@ -334,7 +357,8 @@ function useManageEditor() {
     const defaultSection = nSections[0]?.name ?? 'Open'
     setGenerateForm((p) => ({ ...p, section: nSections.length > 1 ? '__all__' : defaultSection }))
     setPairingForm((p) => ({ ...p, section: defaultSection }))
-    setWalkIn((p) => ({ ...p, section: p.section || defaultSection }))
+    // A walk-in's section is chosen by the director, unless there is only one.
+    setWalkIn((p) => ({ ...p, section: p.section || (nSections.length === 1 ? defaultSection : '') }))
     setDeleteSection((p) => p || defaultSection)
   }
 
@@ -378,7 +402,9 @@ function useManageEditor() {
       setStandings(data.standings)
       setPrizes(data.prizes ?? [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to refresh')
+      // fetch throws a TypeError when the request never got an answer.
+      if (err instanceof TypeError) setError('No connection. The page could not be updated.')
+      else setError(err instanceof Error ? err.message : 'Failed to refresh')
     }
   }
 
@@ -952,21 +978,30 @@ function useManageEditor() {
     }
   }
 
-  async function handleGeneratePairings() {
+  /** Pairs the next round: of the sections named, else of the Section box's choice. A finished section is left alone. */
+  async function handleGeneratePairings(only?: string[]) {
     if (!id || !tournament) return
-    const all = generateForm.section === ALL_SECTIONS
-    // Every section with players in it, each at its own next round.
-    const targets = (all ? sections.map((s) => s.name) : [generateForm.section])
+    const all = !only && generateForm.section === ALL_SECTIONS
+    // Every section with players in it that has rounds left, each at its own next round.
+    const targets = (only ?? (all ? sections.map((s) => s.name) : [generateForm.section]))
       .filter((name) => !all || roster.some((p) => !p.withdrawn_at && p.section === name))
+      .filter((name) => nextRoundFor(name) <= tournament.rounds)
+    setNotesBesideResults(!!only)
     if (targets.length === 0) { setError('No section has players to pair.'); return }
-    const extra = targets.filter((name) => nextRoundFor(name) > tournament.rounds)
-    let allowExtraRound = false
-    if (extra.length > 0) {
-      if (!window.confirm(
-        `${tournament.name} has ${tournament.rounds} rounds. Pair an extra round (for a playoff) in ${extra.join(', ')}?`,
-      )) return
-      allowExtraRound = true
-    }
+    await pairSections(targets, false)
+  }
+
+  /** A round past the event's last, for a playoff: asked about, and only for the section named. */
+  async function handleExtraRound(section: string) {
+    if (!tournament || !window.confirm(
+      `${tournament.name} has ${tournament.rounds} rounds. Pair an extra round (for a playoff) in ${section}?`,
+    )) return
+    setNotesBesideResults(false)
+    await pairSections([section], true)
+  }
+
+  async function pairSections(targets: string[], allowExtraRound: boolean) {
+    if (!id) return
     setGenerating(true)
     setError(null)
     setPairingNotes([])
@@ -1016,7 +1051,7 @@ function useManageEditor() {
   async function savePairing(
     round: number,
     section: string,
-    pairing: { board: number; whiteMemberId: string | null; blackMemberId: string | null },
+    pairing: { board: number; whiteMemberId: string | null; blackMemberId: string | null; bye?: 'half' | 'zero' },
   ): Promise<boolean> {
     if (!id) return false
     const send = (confirmReplace: boolean) => adminCreatePairings(id, { round, section, pairings: [pairing], confirmReplace })
@@ -1050,21 +1085,29 @@ function useManageEditor() {
     }
   }
 
+  async function handleBye(section: string, round: number, memberId: string, bye: 'half' | 'zero', board = freeBoard(section, round)) {
+    setError(null)
+    try {
+      await savePairing(round, section, { board, whiteMemberId: memberId, blackMemberId: null, bye })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not give the bye')
+    }
+  }
+
   async function handleAddPairing(event: FormEvent) {
     event.preventDefault()
     if (!id) return
     setSavingPairings(true)
     setError(null)
     try {
-      const result = await savePairing(Number(pairingForm.round), pairingForm.section, {
-        board: Number(pairingForm.board),
+      const result = await savePairing(Number(pairingRound), pairingForm.section, {
+        board: Number(pairingBoard),
         whiteMemberId: pairingForm.whiteMemberId || null,
         blackMemberId: pairingForm.blackMemberId || null,
       })
       if (!result) return
       setPairingForm((p) => ({
-        ...p, whiteMemberId: '', blackMemberId: '',
-        board: String(Number(p.board) + 1),
+        ...p, whiteMemberId: '', blackMemberId: '', board: null,
       }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add pairing')
@@ -1075,7 +1118,10 @@ function useManageEditor() {
 
   async function handleResultChange(gameId: string, result: string) {
     if (!id) return
-    const before = games.find((g) => g.id === gameId)?.result
+    const game = games.find((g) => g.id === gameId)
+    const before = game?.result
+    const key = `result:${gameId}`
+    forget(key)
     // Show it straight away; put it back if the save fails.
     setGames((prev) => prev.map((g) => (g.id === gameId ? { ...g, result } : g)))
     setSavedGameId(null)
@@ -1085,7 +1131,12 @@ function useManageEditor() {
       await refreshLive()
     } catch (err) {
       setGames((prev) => prev.map((g) => (g.id === gameId ? { ...g, result: before ?? g.result } : g)))
-      setError(err instanceof Error ? err.message : 'Failed to update result')
+      if (err instanceof TypeError && game) {
+        remember(key, `No connection. The result for board ${game.board} in ${game.section}, round ${game.round}, was not saved.`,
+          () => { void handleResultChange(gameId, result) })
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to update result')
+      }
     }
   }
 
@@ -1108,6 +1159,13 @@ function useManageEditor() {
     if (patch.section && patch.section !== player.section && !window.confirm(
       `Move ${player.full_name} from ${player.section} to ${patch.section}?`,
     )) return
+    await saveRoster(player, patch)
+  }
+
+  /** The save itself, after any question has been answered, so a Retry asks nothing twice. */
+  async function saveRoster(player: ApiManageRosterPlayer, patch: Parameters<typeof handleRosterUpdate>[1]) {
+    const key = `player:${player.registration_id}:${Object.keys(patch).join()}`
+    forget(key)
     setRosterSaving(player.registration_id)
     setError(null)
     try {
@@ -1115,7 +1173,13 @@ function useManageEditor() {
       if (result.feeNote) setError(result.feeNote) // surfaced as a warning, not a failure
       await refreshLive()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update registration')
+      if (err instanceof TypeError) {
+        const words = patch.checkedIn === undefined ? `The change for ${player.full_name} was not saved.`
+          : patch.checkedIn ? `${player.full_name} was not checked in.` : `The check-in for ${player.full_name} was not undone.`
+        remember(key, `No connection. ${words}`, () => { void saveRoster(player, patch) })
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to update registration')
+      }
     } finally {
       setRosterSaving(null)
     }
@@ -1226,7 +1290,8 @@ function useManageEditor() {
     requiresMembership, setRequiresMembership, waitlist, setWaitlist, offering, setOffering, rounds,
     setRounds, roundSchedule, setRoundSchedule, autoFillGap, setAutoFillGap, snapshot, setSnapshot,
     appliedDefaultTab, generateForm, setGenerateForm, pairingNotes, setPairingNotes, savingStatus,
-    setSavingStatus, savedGameId, setSavedGameId, viewOnly, nextRoundFor, pairingForm,
+    setSavingStatus, savedGameId, setSavedGameId, viewOnly, nextRoundFor, pairingForm, pairingRound,
+    pairingBoard, chooseOnlyCheckedIn, notesBesideResults, failed, forget, handleExtraRound, handleBye,
     setPairingForm, rosterSaving, setRosterSaving, onlyCheckedIn, setOnlyCheckedIn,
     onlyCheckedInTouched, walkIn, setWalkIn, walkInSaving, setWalkInSaving, walkInLookingUp,
     setWalkInLookingUp, walkInMarkPaid, setWalkInMarkPaid, walkInCheckIn, setWalkInCheckIn, deleteSection, setDeleteSection,
@@ -1259,7 +1324,7 @@ function ManageEditor() {
     error, backHref, backToRegion, visibleTabs, isRated, sections, isVisible, registrationStatus,
     rounds, savingStatus, viewOnly, deleteSection, announce, setAnnounce, announceSending,
     announceResult, lastAnnouncement, report, reportLoading, approval, askFailure, activeTab,
-    dirtyByTab, feeNoticeShows, waitingEvent, waitState, applyApproval, rereadWait, selectTab,
+    dirtyByTab, feeNoticeShows, waitingEvent, waitState, applyApproval, rereadWait, selectTab, failed,
     handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv,
   } = m
 
@@ -1295,6 +1360,8 @@ function ManageEditor() {
   }
 
   const activeRoster = roster.filter((p) => !p.withdrawn_at)
+  // Finished or cancelled, the event has one status, and nothing about registering or coming up.
+  const over = tournament.status === 'completed' || isCancelled(tournament.cancelled_at)
   const checkedInCount = roster.filter((p) => p.checked_in_at && !p.withdrawn_at).length
   const roundsCount = Number(rounds) || tournament.rounds
   const roundsPaired = games.length > 0 ? Math.max(...games.map((g) => g.round)) : 0
@@ -1321,7 +1388,7 @@ function ManageEditor() {
               <div>
                 <h1 className="text-3xl font-bold">{tournament.name}</h1>
                 <div className="mt-1 flex items-center gap-2 flex-wrap">
-                  <span className="text-white/80 text-sm">{tournament.status}</span>
+                  {!over && <span className="text-white/80 text-sm">{tournament.status}</span>}
                   <span className={cn(
                     'rounded-full px-2 py-0.5 text-xs font-medium',
                     isVisible ? 'bg-green-500/20 text-green-300' : 'bg-white/10 text-white/50',
@@ -1330,7 +1397,7 @@ function ManageEditor() {
                       ? <><Eye className="inline size-3 mr-1" />Visible</>
                       : <><EyeOff className="inline size-3 mr-1" />Hidden</>}
                   </span>
-                  <span className={cn(
+                  {!over && <span className={cn(
                     'rounded-full px-2 py-0.5 text-xs font-medium',
                     registrationStatus === 'open'
                       ? 'bg-emerald-500/20 text-emerald-300'
@@ -1339,7 +1406,10 @@ function ManageEditor() {
                       : 'bg-white/10 text-white/50',
                   )}>
                     Reg: {registrationStatus}
-                  </span>
+                  </span>}
+                  {over && !isCancelled(tournament.cancelled_at) && (
+                    <span className="rounded-full bg-ok-100 px-2 py-0.5 text-xs font-medium text-ok-900">Finished</span>
+                  )}
                   {isCancelled(tournament.cancelled_at) && (
                     <span className="rounded-full bg-bad-100 px-2 py-0.5 text-xs font-medium text-bad-700">Cancelled</span>
                   )}
@@ -1395,6 +1465,19 @@ function ManageEditor() {
           ))}
         </div>
         {/* A failed action's words, kept on screen with the tabs: the director is often far down a long roster or a round's boards when something is refused, and words drawn at the top of the page were never seen. A failed payout ask is already said by the fee notice's own status line, so it is not said twice. */}
+        {failed.map((f) => (
+          <div key={f.key} role="alert" className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-6 pb-2">
+            <p className="min-w-0 flex-1 basis-48 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {f.words}
+            </p>
+            <button type="button" onClick={f.retry} className="shrink-0 rounded-lg border px-3 text-sm font-semibold text-ink hover:border-ink/40">
+              Retry
+            </button>
+            <button type="button" onClick={() => m.forget(f.key)} className="shrink-0 rounded-lg border px-3 text-sm font-medium text-ink hover:border-ink/40">
+              Dismiss
+            </button>
+          </div>
+        ))}
         {error && (
           <div role={askFailure ? undefined : 'alert'} className="mx-auto flex max-w-6xl items-start gap-2 px-6 pb-2">
             <p ref={errorLine} className="min-w-0 flex-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">

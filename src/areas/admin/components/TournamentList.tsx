@@ -7,6 +7,7 @@
 // list holds the events not completed, and the completed ones are read 50 at a
 // time when "Show completed" is pressed, with "Show 50 more" under them. The
 // caller scopes their lines as it scopes the list, so the count is the same.
+import { isCancelled } from '@domain/events/cancelled'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { EyeOff, Plus, Trophy, Users } from 'lucide-react'
@@ -111,7 +112,8 @@ export function TournamentList({
   }
 
   function row(t: ApiTournamentListItem) {
-    const sc = STATUS[t.status] ?? STATUS.upcoming
+    // A cancelled event says so and nothing about coming up.
+    const sc = isCancelled(t.cancelled_at) ? { label: 'Cancelled', className: 'bg-bad-100 text-bad-700' } : STATUS[t.status] ?? STATUS.upcoming
     const isDraft = t.is_visible === 0
     // A row read on demand can take the focus; every other row is drawn as before.
     const focusable = !!pages && pages.rows.some((r) => r.id === t.id)

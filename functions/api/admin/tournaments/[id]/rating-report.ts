@@ -206,7 +206,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         else if (r === '1/2-1/2') { code = 'D'; score += 0.5 }
         else if (r === '1-0 F') { code = isWhite ? 'X' : 'F'; if (isWhite) score += 1 }
         else if (r === '0-1 F') { code = isWhite ? 'F' : 'X'; if (!isWhite) score += 1 }
-        else if (r === '0-0 F') { code = 'F' }
+        else if (r === '0-0 F') { code = oppId ? 'F' : 'U' }
         else { code = 'U' }
 
         rounds.push({

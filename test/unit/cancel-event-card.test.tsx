@@ -146,7 +146,8 @@ describe('"Cancel event" on the Details tab', () => {
     // The page read the event again, and its header says so.
     await waitFor(() => expect(api.adminGetTournamentManage).toHaveBeenCalledTimes(2))
     expect(await screen.findByText('Cancelled')).toBeTruthy()
-    expect(screen.getByText('Reg: closed')).toBeTruthy()
+    // Cancelled is the one status: nothing about registration stands beside it.
+    expect(screen.queryByText(/^Reg:/)).toBeNull()
   })
 
   it('sends no note when the box is empty', async () => {

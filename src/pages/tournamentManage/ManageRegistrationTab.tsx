@@ -2,6 +2,7 @@
 // The Registration tab of the tournament manage page, moved unchanged out of
 // src/pages/TournamentManagePage.tsx. Its state and handlers come from
 // the page's useManageEditor, and the event is the one the page has loaded.
+import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,10 +41,22 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
   const canRefund = authRole === 'lca_admin'
   // A cancelled event takes no new player: no offer, no reinstatement, no walk-in.
   const cancelled = isCancelled(tournament.cancelled_at)
+  // Said at the field, in place of the browser's own bubble, which opens under the sticky header.
+  const [needsId, setNeedsId] = useState(false)
+  const goToWalkIn = () => {
+    const field = document.getElementById('wi-uscf')
+    field?.scrollIntoView({ block: 'center' })
+    field?.focus({ preventScroll: true })
+  }
   return (
     <ViewOnlyFieldset viewOnly={viewOnly}>
     <div className="space-y-8">
       {/* Check-in for a phone at the door (the checkInList switch): first on the tab, since on event day it is the tab's work. */}
+      {!cancelled && !viewOnly && (
+        <Button type="button" variant="outline" aria-label="Add walk-in: go to the form" onClick={goToWalkIn}>
+          <UserPlus className="mr-1.5 size-4 text-gold-ink" aria-hidden="true" />Add walk-in
+        </Button>
+      )}
       {FEATURES.checkInList && (
         <CheckInList
           roster={roster}
@@ -54,6 +67,9 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
             if (!checkedIn && !window.confirm(`Undo check-in for ${player.full_name}?`)) return
             void handleRosterUpdate(player, { checkedIn })
           }}
+          onChange={(player, patch) => { void handleRosterUpdate(player, patch) }}
+          rounds={roundsCount}
+          canRefund={canRefund}
         />
       )}
       <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
@@ -168,6 +184,11 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               </span>
             </label>
           </div>
+        )}
+        {registrationStatus === 'open' && !isVisible && (
+          <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 px-3 py-2 text-sm text-ink">
+            Registration is open, but this event is hidden. Players will not find it to register until you make it visible.
+          </p>
         )}
         <Button
           type="button"
@@ -401,19 +422,37 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
           <p className="mt-1 text-sm text-muted-foreground">
             Registers a player without a site account. Collect payment at the door.
           </p>
-          <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <form
+            onSubmit={(e) => { setNeedsId(false); void handleAddWalkIn(e) }}
+            onInvalidCapture={(e) => {
+              const field = e.target as HTMLInputElement
+              m.setError(null)
+              // Read from each field's validity: asking the form to check itself would fire this event again.
+              const first = Array.from(e.currentTarget.elements).find((el) => (el as HTMLInputElement).validity?.valid === false) ?? field
+              // A missing ID is said under its field, and no later field's bubble may take the focus from it.
+              if (first.id === 'wi-uscf') e.preventDefault()
+              // Only the first field the form refuses is brought into view.
+              if (field !== first) return
+              field.scrollIntoView({ block: 'center' })
+              if (field.id !== 'wi-uscf') return
+              field.focus({ preventScroll: true })
+              setNeedsId(true)
+            }}
+            className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             <div className="space-y-2">
-              <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
+              <Label htmlFor="wi-uscf">US Chess ID {isRated ? '(required)' : '(optional)'}</Label>
               <div className="flex gap-1.5">
                 <Input id="wi-uscf" value={walkIn.uscfId}
-                  onChange={(e) => setWalkIn((p) => ({ ...p, uscfId: e.target.value }))}
-                  required={isRated} />
+                  onChange={(e) => { setNeedsId(false); setWalkIn((p) => ({ ...p, uscfId: e.target.value })) }}
+                  required={isRated} aria-invalid={needsId || undefined} aria-describedby={needsId ? 'wi-uscf-error' : undefined} />
                 <Button type="button" variant="outline" size="sm" className="shrink-0"
                   onClick={handleWalkInLookup}
                   disabled={walkInLookingUp || !walkIn.uscfId.trim()}>
                   {walkInLookingUp ? '…' : 'Look up'}
                 </Button>
               </div>
+              {needsId && <p id="wi-uscf-error" role="alert" className="text-sm text-destructive">Enter a US Chess ID. Rated events require it.</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="wi-name">Full name</Label>

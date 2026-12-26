@@ -3,7 +3,7 @@
 // Entering results at the board: one round of every section at once (or
 // just one section), with one-tap buttons for the common results and a menu for forfeits and byes.
 // Each result saves on its own; the table never reloads under the director.
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeftRight, Check, Printer } from 'lucide-react'
 
@@ -31,7 +31,11 @@ const ALL = '__all__'
  */
 const CHOSEN = 'border-brand-navy bg-brand-navy text-white dark:border-ink dark:bg-ink dark:text-ground'
 
-export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds, waitingNotes, keyboard }: {
+export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, tournamentId, waitingGameIds, waitingNotes, keyboard, next, byes }: {
+  /** Pairing the next round from here, once every result shown is in. */
+  next?: { sections: (section: string) => boolean; pair: (sections: string[]) => void; busy: boolean; notes: readonly string[] }
+  /** Players with no board in a section's latest round, who may be given a bye. */
+  byes?: { unpaired: (section: string, round: number) => Array<{ id: string; name: string }>; give: (section: string, round: number, memberId: string, bye: 'half' | 'zero', board?: number) => void }
   /** Keyboard-first entry for a laptop: arrow keys move between boards, 1, 0 and D set the result, and the next board waiting is next. */
   keyboard?: boolean
   waitingNotes?: Readonly<Record<string, string>>
@@ -51,22 +55,43 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
   const [section, setSection] = useState(withGames.length > 1 ? ALL : (withGames[0] ?? sections[0] ?? ''))
   const showAll = section === ALL && withGames.length > 1
   const shownSections = showAll ? withGames : [section === ALL ? withGames[0] ?? '' : section]
-  // The sections with games, as one value, so the list below changes only
-  // when they do (the array itself is new on every render).
-  const withGamesKey = withGames.join('|')
-  const rounds = useMemo(
-    () => [...new Set(games.filter((g) => shownSections.includes(g.section)).map((g) => g.round))].sort((a, b) => a - b),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [games, section, withGamesKey],
-  )
+  // Each section opens on its own latest round, until the director picks a round for all of them.
+  const latestIn = (sec: string) => games.reduce((n, g) => (g.section === sec && g.round > n ? g.round : n), 0)
+  const rounds = [...new Set(games.filter((g) => shownSections.includes(g.section)).map((g) => g.round))].sort((a, b) => a - b)
   const [roundChoice, setRoundChoice] = useState<number | null>(null)
-  const round = roundChoice !== null && rounds.includes(roundChoice) ? roundChoice : rounds[rounds.length - 1]
+  const choice = roundChoice !== null && rounds.includes(roundChoice) ? roundChoice : null
+  const roundOf = (sec: string) => choice ?? latestIn(sec)
+  const own = new Set(shownSections.map(roundOf))
+  /** The one round on screen, or undefined when the sections shown are on different rounds. */
+  const round = own.size === 1 ? [...own][0] : undefined
 
   const boardsFor = (sec: string) => games
-    .filter((g) => g.section === sec && g.round === round)
+    .filter((g) => g.section === sec && g.round === roundOf(sec))
     .sort((a, b) => a.board - b.board)
   const missing = shownSections.reduce((n, sec) => n + boardsFor(sec).filter((g) => g.result === 'pending').length, 0)
   const printSection = showAll ? 'all' : shownSections[0]
+  const toPair = next ? shownSections.filter((sec) => roundOf(sec) === latestIn(sec) && next.sections(sec)) : []
+
+  const printLinks = (where: string, at: number) => (
+    <span className="flex gap-3 text-sm">
+      <Link to={`/tournaments/${tournamentId}/print?what=pairings&section=${encodeURIComponent(where)}&round=${at}`}
+        className="inline-flex items-center gap-1 text-ink hover:underline">
+        <Printer className="size-3.5" /> Print pairings
+      </Link>
+      <Link to={`/tournaments/${tournamentId}/print?what=alpha&section=${encodeURIComponent(where)}&round=${at}`}
+        className="text-ink hover:underline">
+        Alphabetical
+      </Link>
+    </span>
+  )
+
+  /** Swapping an unplayed board is asked about first; one with a result is asked about by the save itself. */
+  const swap = onSwap && ((g: ApiTournamentGame) => {
+    if (g.result === 'pending' && !window.confirm(
+      `Swap colors on board ${g.board}? ${g.black_name ?? 'Black'} will have White and ${g.white_name ?? 'White'} will have Black.`,
+    )) return
+    onSwap(g)
+  })
 
   if (games.length === 0) return <p className="mt-4 text-sm text-muted-foreground">No pairings yet.</p>
 
@@ -89,22 +114,24 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
             </button>
           ))}
         </div>
-        {tournamentId && round !== undefined && (
-          <span className="flex gap-3 text-sm">
-            <Link to={`/tournaments/${tournamentId}/print?what=pairings&section=${encodeURIComponent(printSection)}&round=${round}`}
-              className="inline-flex items-center gap-1 text-ink hover:underline">
-              <Printer className="size-3.5" /> Print pairings
-            </Link>
-            <Link to={`/tournaments/${tournamentId}/print?what=alpha&section=${encodeURIComponent(printSection)}&round=${round}`}
-              className="text-ink hover:underline">
-              Alphabetical
-            </Link>
+        {tournamentId && round !== undefined && printLinks(printSection, round)}
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          <span className={cn('text-sm', missing ? 'font-medium text-gold-ink-badge' : 'text-ok-700')}>
+            {missing ? `${missing} result${missing === 1 ? '' : 's'} missing` : 'All results in'}
           </span>
-        )}
-        <span className={cn('ml-auto text-sm', missing ? 'font-medium text-gold-ink-badge' : 'text-ok-700')}>
-          {missing ? `${missing} result${missing === 1 ? '' : 's'} missing` : 'All results in'}
+          {next && !missing && toPair.length > 0 && (
+            <button type="button" disabled={next.busy} onClick={() => { setRoundChoice(null); next.pair(toPair) }}
+              className="rounded-md border border-transparent bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+              {next.busy ? 'Pairing…' : 'Pair next round'}
+            </button>
+          )}
         </span>
       </div>
+      {next && next.notes.length > 0 && (
+        <ul role="status" className="mb-3 space-y-1 rounded-lg border border-lca-gold/40 bg-lca-gold/10 px-3 py-2 text-sm text-ink">
+          {next.notes.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      )}
 
       {keyboard && (
         <p id="result-keys" className="mb-3 hidden text-sm text-ink-muted sm:block">
@@ -117,11 +144,15 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
         {shownSections.map((sec) => {
           const shown = boardsFor(sec)
           const secMissing = shown.filter((g) => g.result === 'pending').length
+          const at = roundOf(sec)
+          const out = byes && at === latestIn(sec) ? byes.unpaired(sec, at) : []
           return (
             <section key={sec} aria-label={showAll ? `${sec} section` : undefined}>
               {showAll && (
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 border-b-2 border-ink pb-1">
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-ink">{sec}</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
+                    {sec}{round === undefined && <span className="ml-2 font-medium normal-case text-muted-foreground">Round {at}</span>}
+                  </h3>
                   {shown.length > 0 && (
                     <span className={cn('text-xs', secMissing ? 'font-medium text-gold-ink-badge' : 'text-ok-700')}>
                       {secMissing ? `${secMissing} missing` : 'All in'}
@@ -129,12 +160,33 @@ export function ResultsEntry({ games, sections, onResult, onSwap, savedGameId, t
                   )}
                 </div>
               )}
+              {showAll && round === undefined && tournamentId && <div className="mb-1.5">{printLinks(sec, at)}</div>}
               {shown.length === 0 ? (
                 <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                  Round {round} isn't paired in {sec} yet.
+                  Round {at} isn't paired in {sec} yet.
                 </p>
               ) : (
-                <BoardsTable shown={shown} onResult={onResult} onSwap={onSwap} savedGameId={savedGameId} waitingGameIds={waitingGameIds} waitingNotes={waitingNotes} keyboard={keyboard} />
+                <BoardsTable shown={shown} onResult={onResult} onSwap={swap} onZero={byes && ((g) => { if (g.white_member_id) byes.give(sec, g.round, g.white_member_id, 'zero', g.board) })} savedGameId={savedGameId} waitingGameIds={waitingGameIds} waitingNotes={waitingNotes} keyboard={keyboard} />
+              )}
+              {out.length > 0 && (
+                <div className="mt-2 rounded-lg border border-dashed px-3 py-2 text-sm">
+                  <p className="text-muted-foreground">No board in round {at}. A late player can take a bye.</p>
+                  <ul className="mt-1 space-y-1">
+                    {out.map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium text-ink">{p.name}</span>
+                        <span className="flex gap-2">
+                          {([['half', 'Half-point', '½ point bye'], ['zero', 'Zero-point', '0 point bye']] as const).map(([kind, words, label]) => (
+                            <button key={kind} type="button" aria-label={`${words} bye for ${p.name}`} onClick={() => byes!.give(sec, at, p.id, kind)}
+                              className="rounded-md border px-2 py-1 text-xs font-medium hover:border-ink/40">
+                              {label}
+                            </button>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </section>
           )
@@ -149,13 +201,15 @@ const PHONE_MARK = 'mr-1.5 inline-block w-3.5 text-xs font-semibold text-muted-f
 const PHONE_WHITE = <span aria-hidden="true" className={PHONE_MARK}>W</span>
 const PHONE_BLACK = <span aria-hidden="true" className={PHONE_MARK}>B</span>
 
-function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, waitingNotes, keyboard }: {
+function BoardsTable({ shown, onResult, onZero, onSwap, savedGameId, waitingGameIds, waitingNotes, keyboard }: {
   keyboard?: boolean
   waitingNotes?: Readonly<Record<string, string>>
   waitingGameIds?: readonly string[]
   shown: ApiTournamentGame[]
   onResult: (gameId: string, result: string) => void
   onSwap?: (game: ApiTournamentGame) => void
+  /** Makes a half-point bye worth nothing. */
+  onZero?: (game: ApiTournamentGame) => void
   savedGameId: string | null
 }) {
   // Under the new look each header cell says it heads its column; with
@@ -223,12 +277,18 @@ function BoardsTable({ shown, onResult, onSwap, savedGameId, waitingGameIds, wai
                   <td className="px-3 py-2 max-sm:col-span-2 max-sm:p-0 max-sm:pt-1.5">
                     {bye ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-muted-foreground">{g.result === 'bye-half' ? '½ point' : '1 point'}</span>
+                        <span className="text-muted-foreground">{g.result === 'bye-half' ? '½ point' : g.result === '0-0 F' ? '0 points' : '1 point'}</span>
                         <button type="button" onClick={() => onResult(g.id, g.result === 'bye-half' ? 'bye' : 'bye-half')}
                           aria-label={`Board ${g.board}: ${g.result === 'bye-half' ? 'make it a full-point bye' : 'make it a half-point bye'}`}
                           className="rounded-md border px-2 py-1 text-xs font-medium hover:border-ink/40">
                           {g.result === 'bye-half' ? 'Make it 1 point' : 'Make it ½ point'}
                         </button>
+                        {onZero && g.result === 'bye-half' && (
+                          <button type="button" onClick={() => onZero(g)} aria-label={`Board ${g.board}: make it a zero-point bye`}
+                            className="rounded-md border px-2 py-1 text-xs font-medium hover:border-ink/40">
+                            Make it 0 points
+                          </button>
+                        )}
                         {savedGameId === g.id && <Check className="size-4 text-ok-600" aria-label="Saved" />}
                       </div>
                     ) : (
