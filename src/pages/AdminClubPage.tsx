@@ -720,7 +720,7 @@ export function AdminClubPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{t.name}</p>
-                      <p className="flex items-center gap-2 text-sm capitalize text-muted-foreground">
+                      <p className="flex flex-wrap items-center gap-2 text-sm capitalize text-muted-foreground">
                         <span className="normal-case">{formatDate(t.date, { year: true })}</span> · {t.status}{isCancelled(t.cancelled_at) && <CancelledTag />}
                         {t.is_visible === 0 && (
                           <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs normal-case">
