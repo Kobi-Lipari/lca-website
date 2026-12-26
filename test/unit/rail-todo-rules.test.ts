@@ -213,11 +213,11 @@ describe('rank 4: role queues with a count', () => {
     const rows = todoRows(facts({ clubRequests: 3, eventsInReview: 1, reviewItem: 'review' }), NOW)
     expect(rows.map((r) => [r.id, r.rank, r.words, r.button, r.action])).toEqual([
       ['club-requests', 4, 'Review 3 club requests', 'Review', { kind: 'item', item: 'review' }],
-      ['events-in-review', 4, 'Review 1 event in review', 'Review', { kind: 'item', item: 'review' }],
+      ['events-in-review', 4, '1 event is waiting for approval', 'Review', { kind: 'item', item: 'review' }],
     ])
     expect(todoRows(facts({ clubRequests: 1, eventsInReview: 2, reviewItem: 'admin' }), NOW).map((r) => [r.words, r.action])).toEqual([
       ['Review 1 club request', { kind: 'item', item: 'admin' }],
-      ['Review 2 events in review', { kind: 'item', item: 'admin' }],
+      ['2 events are waiting for approval', { kind: 'item', item: 'admin' }],
     ])
   })
 

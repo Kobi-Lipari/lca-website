@@ -35,6 +35,55 @@ const BUTTON = 'flex min-h-14 items-center gap-2.5 rounded-lg border bg-card px-
 
 const LINK = 'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus'
 
+/** What each audit action says after the name of who did it. */
+const DID: Record<string, string> = {
+  role_change: 'changed a role', membership_override: 'changed a membership', club_change: 'changed a member\u2019s club',
+  name_change: 'changed a name', email_change: 'changed a sign-in email', member_invite: 'invited a member',
+  member_invite_resend: 'sent a member a new sign-in link', member_delete: 'deleted a member', member_turn_off: 'turned off an account',
+  member_signin_left: 'could not remove a sign-in', members_export: 'exported members', members_import: 'added past members',
+  names_split: 'split member names', member_card_checkin: 'checked in a member by card',
+  impersonation_start: 'started viewing the site as a member', impersonation_end: 'stopped viewing the site as a member',
+  seat_assign: 'filled a board seat', seat_end: 'ended a board term', seat_regions: 'changed the regions of a seat', seat_reactivate: 'brought back a board seat',
+  ticket_reply: 'answered a help request', ticket_delete: 'deleted a help request',
+  document_add: 'added a document', document_edit: 'edited a document', document_remove: 'removed a document',
+  tournament_create: 'created an event', tournament_publish: 'made an event public', tournament_unpublish: 'hid an event',
+  tournament_delete: 'deleted an event', tournament_complete: 'finished an event', tournament_submitted: 'sent an event for review',
+  tournament_approved: 'approved an event', tournament_changes_asked: 'asked for changes to an event',
+  event_cancelled: 'canceled an event', event_restored: 'restored an event',
+  round_paired: 'paired a round', round_publish: 'published a round', round_delete: 'deleted a round', pairing_edit: 'changed a pairing',
+  result_reported: 'reported a game result', result_confirmed: 'confirmed a game result', scanned_game_unlinked: 'unlinked a scanned game',
+  director_assign: 'added a director', director_remove: 'removed a director',
+  registration_withdraw: 'withdrew a player', registration_reinstate: 'reinstated a player', waitlist_offer: 'offered a waitlist spot',
+  payment_change: 'changed a payment status', announcement_sent: 'emailed entrants', registration_open_emailed: 'emailed that registration is open',
+  club_create: 'created a club', club_edit: 'edited a club', club_rep_named: 'named a club representative',
+  club_rep_request_declined: 'declined a request to run a club', club_request_handled: 'handled a club request',
+  club_suggestion_resolved: 'handled a suggested club', club_monthly_check_sent: 'sent the monthly club check',
+  club_report_clock_sent: 'sent a club report reminder', officer_add: 'added a person who runs a club', officer_remove: 'removed a person who runs a club',
+  group_email_sent: 'sent a group email', group_email_stopped: 'stopped a newsletter', group_email_send_stopped: 'stopped a group email',
+  group_email_scheduled: 'scheduled a group email', group_email_time_changed: 'changed the time of a group email',
+  group_email_unscheduled: 'unscheduled a group email', group_email_held: 'held back a group email',
+  newsletter_scheduled: 'scheduled the newsletter', newsletter_time_changed: 'changed the time of the newsletter',
+  newsletter_unscheduled: 'chose not to send the newsletter', newsletter_held: 'held back the newsletter', newsletter_removed: 'removed a past newsletter',
+  email_not_sent: 'could not send an email', announce_request_declined: 'declined an announcement request',
+  mail_address_cleared: 'allowed email to an address again', meeting_details_set: 'changed the annual meeting details',
+  site_setting_set: 'changed a site setting', needs_attention_recipients_set: 'changed who gets the Needs attention email',
+  automation_seen: 'marked a scheduled job as seen', run_job: 'ran a scheduled job', series_list_set: 'changed a series list',
+  manual_event_add: 'added an external tournament', manual_event_edit: 'changed an external tournament',
+  manual_event_approve: 'approved an external tournament', manual_event_remove: 'removed an external tournament',
+  event_merge_split: 'marked two events as not the same', event_merge_restore: 'put two events back together',
+  post_create: 'started a News post', post_publish: 'published a News post', post_delete: 'deleted a News post',
+  banner_create: 'created a site banner', banner_publish: 'turned on a site banner', banner_delete: 'deleted a site banner',
+  news_promote: 'promoted a news story',
+}
+
+/** One audit row as a sentence, naming no address of the person it is about. */
+function changeSentence(e: ApiAuditEntry): string {
+  const who = e.actor_label || e.actor_email || 'Someone'
+  const did = DID[e.action] ?? `made a change: ${e.action.replace(/_/g, ' ')}`
+  const what = e.target_label?.replace(/\s*<[^>]*>/g, '').trim()
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${did}${what ? `: ${what}` : ''}.`
+}
+
 interface Props {
   state: AdminQueueState
   canMark: boolean
@@ -123,7 +172,7 @@ export function AdminHome({ state, canMark, viewOnly, audit: given }: Props) {
               <ul className="mt-3 divide-y divide-hairline">
                 {audit.map((e) => (
                   <li key={e.id} className="py-2 text-sm text-ink">
-                    {e.action.replace(/_/g, ' ')}{e.target_label ? ` · ${e.target_label}` : ''}
+                    {changeSentence(e)}
                     <span className="block text-ink-muted">{formatDate(e.created_at, { stored: 'utc' })} · {formatTime(e.created_at, { stored: 'utc' })}</span>
                   </li>
                 ))}

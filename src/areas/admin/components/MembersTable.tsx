@@ -93,7 +93,7 @@ function NameCell({
 
   return (
     <Input
-      className="h-11 w-[200px] text-sm"
+      className="h-11 w-[150px] text-sm sm:w-[200px]"
       value={draft}
       disabled={disabled}
       aria-label={`Name for ${label}`}
@@ -335,7 +335,7 @@ export function MembersTable({ members, admin, page }: {
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-muted">
             <tr className="border-b bg-muted">
-              <th className="px-3 py-2.5 font-semibold">Name</th>
+              <th className="sticky left-0 z-10 bg-muted px-3 py-2.5 font-semibold">Name</th>
               <th className="px-3 py-2.5 font-semibold">Email</th>
               <th className="px-3 py-2.5 font-semibold">Membership</th>
               <th className="px-3 py-2.5 font-semibold">Expires</th>
@@ -364,7 +364,7 @@ export function MembersTable({ members, admin, page }: {
                   tabIndex={growing?.more.has(m.id) ? -1 : undefined}
                   className={cn('border-b last:border-0', growing?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus')}
                 >
-                  <td className="px-3 py-2.5 font-medium">
+                  <td className="sticky left-0 z-[5] bg-background px-3 py-2.5 font-medium">
                     {canEdit ? (
                       <NameCell
                         value={m.full_name}

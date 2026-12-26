@@ -14,6 +14,7 @@ import {
   adminReactivateBoardSeat,
   adminRemoveBoardSeatHolder,
   adminSetSeatRegions,
+  adminUpdateMemberRole,
   type ApiAdminBoardSeat,
   type ApiSeatAssignment,
   type ApiSeatHolder,
@@ -23,7 +24,9 @@ import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
-import { removeHolderQuestion, vacateSeatQuestion } from '@/areas/admin/seatWords'
+import { removeHolderQuestion, roleChangeQuestion, roleSavedWords, vacateSeatQuestion } from '@/areas/admin/seatWords'
+import { MEMBER_ROLES, ROLE_LABELS, type MemberRole } from '@/areas/admin/roles'
+import { useAuth } from '@/contexts/auth-context'
 
 /** A term's start or end as the site writes a date, in Louisiana, read as the UTC that datetime('now') wrote. */
 function termDate(value: string | null): string {
@@ -287,6 +290,43 @@ function SeatRow({
   )
 }
 
+/** Someone whose term just ended: the site role they still have, which ending a seat does not change, and a way to change it. */
+function RoleLeft({ holder }: { holder: ApiSeatHolder }) {
+  const { user } = useAuth()
+  const [role, setRole] = useState(holder.member_role as MemberRole)
+  const [chosen, setChosen] = useState(role)
+  const [note, setNote] = useState<{ words: string; failed: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function change() {
+    if (!window.confirm(roleChangeQuestion(holder.member_name, role, chosen, holder.member_id === user?.id).message)) return
+    setBusy(true)
+    setNote(null)
+    try {
+      await adminUpdateMemberRole(holder.member_id, chosen)
+      setRole(chosen)
+      setNote({ words: roleSavedWords(holder.member_name, chosen), failed: false })
+    } catch (err) {
+      setNote({ words: err instanceof Error ? err.message : 'Could not change the role.', failed: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-lg border bg-card p-3 text-sm">
+      <p className="text-ink">{holder.member_name} still has the site role {ROLE_LABELS[role] ?? role}. Ending a seat does not change it.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <select className="min-h-11 rounded-md border bg-background px-2 text-sm" aria-label={`Site role for ${holder.member_name}`} value={chosen} onChange={(e) => setChosen(e.target.value as MemberRole)}>
+          {MEMBER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        </select>
+        <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy || chosen === role} onClick={change}>Change role</Button>
+      </div>
+      {note && <p role={note.failed ? 'alert' : 'status'} className={cn('mt-2', note.failed ? 'text-destructive' : 'text-ok')}>{note.words}</p>}
+    </div>
+  )
+}
+
 export function BoardSeatsPanel() {
   const [seats, setSeats] = useState<ApiAdminBoardSeat[]>([])
   const [holders, setHolders] = useState<ApiSeatHolder[]>([])
@@ -298,6 +338,8 @@ export function BoardSeatsPanel() {
   // Said once a seat is back in use (the focus then goes to that seat's title), and after a holder is set or removed.
   const [status, setStatus] = useState('')
   const focusSeatId = useRef<string | null>(null)
+  // The people whose terms the last change ended.
+  const [ended, setEnded] = useState<ApiSeatHolder[]>([])
 
   useEffect(() => {
     if (!focusSeatId.current) return
@@ -332,6 +374,7 @@ export function BoardSeatsPanel() {
     setBusy(true)
     setError(null)
     setStatus('')
+    setEnded([])
     try {
       await action()
       await load()
@@ -377,6 +420,8 @@ export function BoardSeatsPanel() {
 
       <p role="status" className={status ? 'text-sm text-ink' : 'sr-only'}>{status}</p>
 
+      {ended.filter((h) => h.member_role).map((h) => <RoleLeft key={h.assignment_id} holder={h} />)}
+
       <div className={`${ADMIN_SCROLL} space-y-3 pr-1`}>
         {seats.map((seat) => (
           <SeatRow
@@ -393,25 +438,26 @@ export function BoardSeatsPanel() {
               )
             }
             onAssign={async (seatId, memberId, memberName) => {
+              const replaced = seat.is_shared ? [] : holders.filter((h) => h.seat_id === seatId && h.member_id !== memberId)
               const done = await run(
                 () => adminAssignBoardSeat(seatId, memberId),
                 'That change didn\u2019t save. Try again.',
               )
-              if (done) setStatus(`${memberName} now holds ${seat.role}.`)
+              if (done) { setStatus(`${memberName} now holds ${seat.role}.`); setEnded(replaced) }
             }}
             onRemove={async (seatId, memberId, memberName) => {
               const done = await run(
                 () => adminRemoveBoardSeatHolder(seatId, memberId),
                 'Could not remove that holder.',
               )
-              if (done) setStatus(`${memberName} no longer holds ${seat.role}.`)
+              if (done) { setStatus(`${memberName} no longer holds ${seat.role}.`); setEnded(holders.filter((h) => h.seat_id === seatId && h.member_id === memberId)) }
             }}
             onVacate={async (seatId) => {
               const done = await run(
                 () => adminAssignBoardSeat(seatId, null),
                 'Could not vacate that seat.',
               )
-              if (done) setStatus(`Nobody holds ${seat.role} now.`)
+              if (done) { setStatus(`Nobody holds ${seat.role} now.`); setEnded(holders.filter((h) => h.seat_id === seatId)) }
             }}
             onReactivate={async (seatId) => {
               // The list read after the press moves the focus to this seat's title.

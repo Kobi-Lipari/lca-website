@@ -355,7 +355,7 @@ export function GovernanceDocuments({
                   value={form.file_url}
                   onChange={(e) => setForm((p) => ({ ...p, file_url: e.target.value }))}
                 />
-                <p className="mt-1 text-xs text-muted-foreground">On the current bylaws, this shows a download button. Leave it empty for none.</p>
+                {category === 'bylaws' && <p className="mt-1 text-xs text-muted-foreground">On the current bylaws, this shows a download button. Leave it empty for none.</p>}
               </div>
             )}
 
@@ -412,8 +412,14 @@ export function GovernanceDocuments({
               </TabsContent>
             </Tabs>
 
+            {(!form.title || !form.content) && (
+              <p id={`${category}-doc-missing`} className="text-xs text-ink">
+                To save, add {!form.title && !form.content ? 'a title and the text' : !form.title ? 'a title' : 'the text'}.
+              </p>
+            )}
+
             <div className="flex gap-2">
-              <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleSave} disabled={saving || !form.title || !form.content}>
+              <Button type="button" aria-describedby={!form.title || !form.content ? `${category}-doc-missing` : undefined} className={`${GOLD} min-h-11`} size="sm" onClick={handleSave} disabled={saving || !form.title || !form.content}>
                 {editingId ? 'Save changes' : 'Save'}
               </Button>
               <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={cancelForm}>Cancel</Button>
