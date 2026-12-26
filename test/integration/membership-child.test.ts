@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { onRequestPost as membershipCheckout } from '../../functions/api/membership/checkout'
 import { onRequestPost as confirmPost } from '../../functions/api/membership/confirm'
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
+import { centralDay } from '../../domain/events/discovery'
 import { seedMember } from './factories'
 import { invoke, resetHarness, signStripePayload, stripeBehavior, stripeExpireCalls, stripeSessions } from './harness'
 
@@ -36,8 +37,9 @@ const membershipOf = (id: string) =>
 const payments = async (memberId: string) =>
   (await env.DB.prepare('SELECT id, amount, status, reference_id, stripe_session_id AS session FROM payments WHERE member_id = ? ORDER BY rowid')
     .bind(memberId).all<{ id: string; amount: number; status: string; reference_id: string; session: string }>()).results
+// A year from Louisiana's day, which is the day a membership counts from.
 const inAYear = () => {
-  const d = new Date()
+  const d = new Date(`${centralDay(Date.now())}T00:00:00Z`)
   d.setUTCFullYear(d.getUTCFullYear() + 1)
   return d.toISOString().slice(0, 10)
 }
