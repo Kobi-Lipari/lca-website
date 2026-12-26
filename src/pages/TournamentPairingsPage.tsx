@@ -1,5 +1,6 @@
 // src/pages/TournamentPairingsPage.tsx
 import { useEffect, useState } from 'react'
+import { usePhoneScreen } from '@/hooks/useWideScreen'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ChevronRight, Trophy, Printer } from 'lucide-react'
 
@@ -61,7 +62,7 @@ function RoundAccordion({
   const [open, setOpen] = useState(defaultOpen)
   const schedule = roundSchedule.find((r) => r.round === round)
   const sections = [...new Set(pairings.map((p) => p.section))].sort()
-  const hasResults = pairings.some((p) => p.result && p.result !== 'pending')
+  const complete = pairings.every((p) => !p.black_member_id || (!!p.result && p.result !== 'pending'))
 
   return (
     <div className="overflow-hidden rounded-xl border">
@@ -87,7 +88,7 @@ function RoundAccordion({
           )}
         </div>
         <span className="text-xs text-muted-foreground">
-          {hasResults ? 'Completed' : 'In progress'}
+          {complete ? 'Completed' : 'In progress'}
         </span>
       </button>
 
@@ -111,23 +112,25 @@ function RoundAccordion({
                       <span className="w-12 flex-shrink-0 text-xs text-muted-foreground">
                         Bd {game.board}
                       </span>
-                      <span className="flex-1 text-muted-foreground">
-                        {formatPlayer(game.white_name, game.white_rating)}
+                      <span className="min-w-0 flex-1 text-muted-foreground">
                         {game.black_member_id ? (
                           <>
-                            <span className="mx-2 text-border">vs</span>
-                            {formatPlayer(game.black_name, game.black_rating)}
+                            <span className="block"><span className="mr-2 inline-block w-10 text-xs font-semibold">White</span>{formatPlayer(game.white_name, game.white_rating)}</span>
+                            <span className="block"><span className="mr-2 inline-block w-10 text-xs font-semibold">Black</span>{formatPlayer(game.black_name, game.black_rating)}</span>
                           </>
                         ) : (
-                          <span className="ml-2 text-xs italic">
-                            {game.result === 'bye-half'
-                              ? 'Requested bye (½ pt)'
-                              : 'Bye (1 pt)'}
-                          </span>
+                          <>
+                            {formatPlayer(game.white_name, game.white_rating)}
+                            <span className="ml-2 text-xs italic">
+                              {game.result === 'bye-half'
+                                ? 'Requested bye (½ pt)'
+                                : game.result === '0-0 F' ? 'Not paired (0 pts)' : 'Bye (1 pt)'}
+                            </span>
+                          </>
                         )}
                       </span>
                       <span className="w-16 flex-shrink-0 text-right font-medium text-ink">
-                        {formatResult(game.result)}
+                        {!game.black_member_id && game.result === '0-0 F' ? '0' : formatResult(game.result)}
                       </span>
                     </li>
                   ))}
@@ -151,6 +154,7 @@ export function TournamentPairingsPage() {
 
 function TodaysPairingsPage() {
   const { id } = useParams<{ id: string }>()
+  const phone = usePhoneScreen()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [pairings, setPairings] = useState<ApiTournamentPairing[]>([])
@@ -225,8 +229,9 @@ function TodaysPairingsPage() {
   const sectionOrder = tournament.sections.map((s) => s.name)
   const hasScores = standings.some((s) => s.score > 0)
 
-  // Auto-open logic: open the latest paired round only
-  const latestPairedRound = pairedRounds[pairedRounds.length - 1] ?? null
+  // Auto-open logic: open each section's latest round, so a section a round behind still shows its boards.
+  const openRounds = new Set([...new Set(pairings.map((p) => p.section))]
+    .map((section) => Math.max(...pairings.filter((p) => p.section === section).map((p) => p.round))))
 
   if (pairings.length === 0) return (
     <div>
@@ -269,6 +274,95 @@ function TodaysPairingsPage() {
     </>
   )
 
+  // On a phone during the event the boards come first, in the page's own order, not only on screen.
+  const boardsFirst = phone && !isCompleted
+
+  /* Standings: live during the event, final after. */
+  const standingsBlock = hasScores && (
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold text-ink">
+          {isCompleted ? 'Final standings' : 'Current standings'}
+        </h2>
+        <div className="inline-flex rounded-lg border p-0.5 text-sm" role="tablist" aria-label="Standings view">
+          {(['standings', 'crosstable'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={view === v
+                ? 'min-h-11 rounded-md bg-brand-navy px-3 py-1 font-medium text-white underline decoration-2 underline-offset-4'
+                : 'min-h-11 rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}
+            >
+              {v === 'standings' ? 'Standings' : 'Crosstable'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {sectionOrder.map((sec) => (
+        <div key={sec}>
+          {isCompleted && <PrizeWinners prizes={prizes} standings={standings} sectionName={sec} />}
+          {view === 'standings'
+            ? <StandingsTable standings={standings} sectionName={sec} />
+            : <Crosstable standings={standings} pairings={pairings} sectionName={sec} rounds={tournament.rounds} />}
+        </div>
+      ))}
+    </div>
+  )
+
+  /* Pairings by round */
+  const roundList = (
+    <div>
+      <h2 className="mb-4 text-2xl font-bold text-ink">
+        {isCompleted ? 'Pairings' : 'Round pairings'}
+      </h2>
+      <div className="space-y-3">
+        {allRounds.map((round) => {
+          const roundPairings = pairings.filter((p) => p.round === round)
+          const isPaired = roundPairings.length > 0
+          const isLatest = openRounds.has(round)
+
+          if (!isPaired) {
+            return (
+              <div
+                key={round}
+                className="flex items-center justify-between rounded-xl border border-dashed px-4 py-3"
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronRight className="size-4 text-border" />
+                  <span className="text-sm font-medium text-muted-foreground">
+                    Round {round}
+                  </span>
+                  {(() => {
+                    const sch = roundSchedule.find((r) => r.round === round)
+                    return sch ? (
+                      <span className="text-xs text-muted-foreground">
+                        · {formatDate(sch.date, { year: true })}{sch.time ? ` · ${formatTime(sch.time)}` : ''}
+                      </span>
+                    ) : null
+                  })()}
+                </div>
+                <span className="text-xs italic text-muted-foreground">Not yet paired</span>
+              </div>
+            )
+          }
+
+          return (
+            <RoundAccordion
+              key={round}
+              round={round}
+              pairings={roundPairings}
+              roundSchedule={roundSchedule}
+              defaultOpen={isCompleted ? false : isLatest}
+            />
+          )
+        })}
+      </div>
+    </div>
+  )
+
   return (
     <div>
       {/* ── Hero ── */}
@@ -296,89 +390,7 @@ function TodaysPairingsPage() {
       {/* ── Body ── */}
       <div className="mx-auto max-w-4xl px-6 py-10 space-y-10">
 
-        {/* Standings — live during the event, final after */}
-        {hasScores && (
-          <div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-2xl font-bold text-ink">
-                {isCompleted ? 'Final standings' : 'Current standings'}
-              </h2>
-              <div className="inline-flex rounded-lg border p-0.5 text-sm" role="tablist" aria-label="Standings view">
-                {(['standings', 'crosstable'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => setView(v)}
-                    className={view === v
-                      ? 'min-h-11 rounded-md bg-brand-navy px-3 py-1 font-medium text-white underline decoration-2 underline-offset-4'
-                      : 'min-h-11 rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}
-                  >
-                    {v === 'standings' ? 'Standings' : 'Crosstable'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {sectionOrder.map((sec) => (
-              <div key={sec}>
-                {isCompleted && <PrizeWinners prizes={prizes} standings={standings} sectionName={sec} />}
-                {view === 'standings'
-                  ? <StandingsTable standings={standings} sectionName={sec} />
-                  : <Crosstable standings={standings} pairings={pairings} sectionName={sec} rounds={tournament.rounds} />}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Pairings by round */}
-        <div>
-          <h2 className="mb-4 text-2xl font-bold text-ink">
-            {isCompleted ? 'Pairings' : 'Round pairings'}
-          </h2>
-          <div className="space-y-3">
-            {allRounds.map((round) => {
-              const roundPairings = pairings.filter((p) => p.round === round)
-              const isPaired = roundPairings.length > 0
-              const isLatest = round === latestPairedRound
-
-              if (!isPaired) {
-                return (
-                  <div
-                    key={round}
-                    className="flex items-center justify-between rounded-xl border border-dashed px-4 py-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      <ChevronRight className="size-4 text-border" />
-                      <span className="text-sm font-medium text-muted-foreground">
-                        Round {round}
-                      </span>
-                      {(() => {
-                        const sch = roundSchedule.find((r) => r.round === round)
-                        return sch ? (
-                          <span className="text-xs text-muted-foreground">
-                            · {formatDate(sch.date, { year: true })}{sch.time ? ` · ${formatTime(sch.time)}` : ''}
-                          </span>
-                        ) : null
-                      })()}
-                    </div>
-                    <span className="text-xs italic text-muted-foreground">Not yet paired</span>
-                  </div>
-                )
-              }
-
-              return (
-                <RoundAccordion
-                  key={round}
-                  round={round}
-                  pairings={roundPairings}
-                  roundSchedule={roundSchedule}
-                  defaultOpen={isCompleted ? false : isLatest}
-                />
-              )
-            })}
-          </div>
-        </div>
+        {boardsFirst ? <>{roundList}{standingsBlock}</> : <>{standingsBlock}{roundList}</>}
       </div>
     </div>
   )

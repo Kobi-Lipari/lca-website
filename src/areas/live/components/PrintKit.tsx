@@ -94,7 +94,7 @@ function BoardTable({ games, scores }: { games: readonly LiveGame[]; scores: Map
             <td className="py-1.5 pr-2">{g.whiteName} <span>({rated(g.whiteRating)}) {formatScore(scores.get(g.whiteId ?? '') ?? 0)}</span></td>
             <td className="py-1.5 text-center">{resultWords(g)}</td>
             <td className={cn('py-1.5 pl-2', !g.blackId && 'italic')}>
-              {g.blackId ? <>{g.blackName} <span>({rated(g.blackRating)}) {formatScore(scores.get(g.blackId) ?? 0)}</span></> : g.result === 'bye-half' ? 'H · requested bye, ½ point' : 'B · pairing bye, 1 point'}
+              {g.blackId ? <>{g.blackName} <span>({rated(g.blackRating)}) {formatScore(scores.get(g.blackId) ?? 0)}</span></> : g.result === 'bye-half' ? 'H · requested bye, ½ point' : g.result === '0-0 F' ? 'U · not paired' : 'B · pairing bye, 1 point'}
             </td>
           </tr>
         ))}

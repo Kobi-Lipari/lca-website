@@ -443,7 +443,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       for (let r = 1; r <= lockedThrough; r++) {
         if (oldByes.includes(r) !== newByes.includes(r)) {
           return errorResponse(
-            `Round ${r} has already been paired — its bye status can't be changed. The TD can adjust results directly if needed.`,
+            isManager
+              ? `Round ${r} has already been paired, so its byes cannot be changed here. On the Rounds tab, under Pairings & results, you can give an unpaired player a half-point or zero-point bye, or change the result on their board.`
+              : `Round ${r} has already been paired, so your byes for it cannot be changed. Please tell the tournament director.`,
             400,
           )
         }

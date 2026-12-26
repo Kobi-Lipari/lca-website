@@ -169,8 +169,7 @@ describe('the creation steps from the Events tab, by who is adding', () => {
     await openStepsToBasics()
     fireEvent.click(screen.getByRole('button', { name: /Next: Sections/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Next: Schedule/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Review/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Next: Review/ }))
   }
 
   it('says in the review that an event for approval waits for LCA, and sends nothing until the person creates it', async () => {
@@ -193,8 +192,7 @@ describe('the creation steps from the Events tab, by who is adding', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
     fireEvent.change(fees()[0], { target: { value: '25' } })
     expect(screen.queryByRole('note', { name: 'Entry fees need a payout account first' })).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: /Next: Schedule/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Review/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Next: Review/ }))
     expect(screen.getByText(/hidden from the public/)).toBeTruthy()
     expect(screen.queryByText(/It waits for LCA approval/)).toBeNull()
   })
@@ -242,7 +240,7 @@ describe('the creation steps from the Events tab, by who is adding', () => {
     answers[`GET ${CLUB_URL}`] = () => json(clubAnswer(REP_RIGHTS))
     await openEventsTab()
     await toReview()
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: /Back/ }))
     expect(within(screen.getByText('Organizing club').parentElement as HTMLElement).getByText('Example Knights Club')).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
   })

@@ -10,7 +10,7 @@ const RESULT_WORDS: Record<string, string> = {
 }
 
 export function tvResult(game: LiveGame): string {
-  if (!game.blackId) return game.result === 'bye-half' ? 'Half-point bye' : 'Bye, 1 point'
+  if (!game.blackId) return game.result === 'bye-half' ? 'Half-point bye' : game.result === '0-0 F' ? 'Zero-point bye' : 'Bye, 1 point'
   return RESULT_WORDS[game.result] ?? ''
 }
 
