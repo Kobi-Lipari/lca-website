@@ -10,6 +10,7 @@ import {
   adminGetTickets,
   adminReplyToTicket,
   adminDeleteTicket,
+  adminUpdateTicket,
   type ApiSupportTicket,
   type ApiSupportMessage,
 } from '@/lib/api'
@@ -58,6 +59,9 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
   const linkedTicketId = searchParams.get('ticket')
+  // What came of marking a ticket answered with no email, kept with its ticket.
+  const [marked, setMarked] = useState<{ ticketId: string; error: string | null } | null>(null)
+  const [marking, setMarking] = useState(false)
 
   async function loadTickets() {
     setLoading(true)
@@ -106,6 +110,26 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
     })
     setReplyBody('')
     setOutcome(null)
+  }
+
+  /** For a matter handled some other way: it leaves New and Needs attention, and nobody is emailed. */
+  async function handleMarkAnswered() {
+    if (!selectedTicket) return
+    const ticketId = selectedTicket.ticket.id
+    setMarking(true)
+    setMarked(null)
+    try {
+      await adminUpdateTicket(ticketId, 'resolved')
+      setSelectedTicket((current) => current?.ticket.id === ticketId
+        ? { ...current, ticket: { ...current.ticket, status: 'resolved' } }
+        : current)
+      setMarked({ ticketId, error: null })
+      await loadTickets()
+    } catch (err) {
+      setMarked({ ticketId, error: err instanceof Error ? err.message : 'Please try again.' })
+    } finally {
+      setMarking(false)
+    }
   }
 
   async function handleDelete() {
@@ -309,6 +333,14 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   )}
                 </div>
               </div>
+              {selectedTicket.ticket.status !== 'resolved' && (
+                <Button type="button" variant="outline" className="mb-3 min-h-11" disabled={marking} onClick={handleMarkAnswered}>
+                  Mark answered without email
+                </Button>
+              )}
+              {marked?.ticketId === selectedTicket.ticket.id && (marked.error
+                ? <p role="alert" className="mb-3 text-sm text-destructive">Could not mark it answered. {marked.error}</p>
+                : <p role="status" className="mb-3 text-sm text-ok">Marked answered. No email was sent.</p>)}
               {deleteError && <p className="mb-3 text-sm text-destructive">{deleteError}</p>}
               {confirmDelete && (
                 <ConfirmDialog

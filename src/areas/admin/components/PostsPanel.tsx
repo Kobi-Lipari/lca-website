@@ -53,6 +53,12 @@ interface Draft {
   activeUntil: string
 }
 
+/** A post not yet saved: what a new one starts as, with no row on the server. */
+const UNSAVED: ApiPost = {
+  id: '', slug: '', title: 'Untitled announcement', summary: '', body_html: '', image_url: null, link_url: null, link_label: null,
+  status: 'draft', pinned: 0, published_at: null, active_until: null,
+} as unknown as ApiPost
+
 function toDraft(p: ApiPost): Draft {
   return {
     title: p.title,
@@ -92,6 +98,8 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
   const [posts, setPosts] = useState<ApiPost[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ApiPost | null>(null)
+  // Counts the editors opened, so one stays as it is when its new post first gets an id.
+  const [session, setSession] = useState(0)
 
   async function refresh() {
     try {
@@ -113,20 +121,16 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
     setError(null)
     try {
       setEditing(await adminGetPost(p.id))
+      setSession((n) => n + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to open post')
     }
   }
 
-  async function newPost() {
+  function newPost() {
     setError(null)
-    try {
-      const post = await adminCreatePost({ title: 'Untitled announcement' })
-      setEditing(post)
-      refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create post')
-    }
+    setEditing(UNSAVED)
+    setSession((n) => n + 1)
   }
 
   if (editing && viewOnly) {
@@ -146,7 +150,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
   if (editing) {
     return (
       <PostEditor
-        key={editing.id}
+        key={session}
         post={editing}
         onClose={() => { setEditing(null); refresh() }}
         onSaved={(p) => { setEditing(p); refresh() }}
@@ -229,6 +233,18 @@ function PostEditor({ post, onClose, onSaved }: {
   const [notice, setNotice] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  // Empty until a new post is first saved.
+  const postId = useRef(post.id)
+
+  /** The post's id, making the post first when it has none. */
+  async function ensureSaved(): Promise<string> {
+    if (!postId.current) {
+      const created = await adminCreatePost({ title: draft.title })
+      postId.current = created.id
+      onSaved(created)
+    }
+    return postId.current
+  }
 
   const published = post.status === 'published'
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
@@ -240,7 +256,8 @@ function PostEditor({ post, onClose, onSaved }: {
     setError(null)
     setNotice(null)
     try {
-      const updated = await adminUpdatePost(post.id, {
+      const id = await ensureSaved()
+      const updated = await adminUpdatePost(id, {
         title: draft.title,
         summary: draft.summary,
         bodyHtml: draft.bodyHtml,
@@ -272,7 +289,7 @@ function PostEditor({ post, onClose, onSaved }: {
     setError(null)
     try {
       const blob = await downscaleImage(file, 1600, 0.85)
-      const { imageUrl: url } = await adminUploadPostImage(post.id, blob)
+      const { imageUrl: url } = await adminUploadPostImage(await ensureSaved(), blob)
       setImageUrl(url)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed')
@@ -427,13 +444,13 @@ function PostEditor({ post, onClose, onSaved }: {
         ) : (
           <>
             <Button type="button" className={GOLD} disabled={busy} onClick={() => save('published')}>Publish</Button>
-            <Button type="button" variant="outline" disabled={busy || !dirty} onClick={() => save()}>Save draft</Button>
+            <Button type="button" variant="outline" disabled={busy || (!dirty && !!post.id)} onClick={() => save()}>Save draft</Button>
           </>
         )}
-        <Button type="button" variant="ghost" className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
+        {post.id && <Button type="button" variant="ghost" className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
           disabled={busy} onClick={() => setConfirmDelete(true)}>
           <Trash2 className="mr-1.5 size-4" /> Delete
-        </Button>
+        </Button>}
       </div>
       {published && FEATURES.orgNews && (
         <p className="mt-3 text-xs text-muted-foreground">

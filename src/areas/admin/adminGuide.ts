@@ -22,16 +22,16 @@ export interface GuideEntry {
 export type GuideId =
   | 'home' | 'needs-attention' | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'news' | 'announcements'
   | 'champions' | 'sponsors' | 'board-seats' | 'support' | 'email' | 'newsletter' | 'meeting' | 'mail-archive' | 'site' | 'site-health'
-  | 'site-photos' | 'site-settings' | 'activity'
+  | 'site-photos' | 'site-settings' | 'activity' | 'minutes' | 'documents' | 'payments' | 'hand-over'
 
 /** The order the guide lists them in: the way the sidebar groups them. */
 export const GUIDE_ORDER: GuideId[] = [
   'home', 'needs-attention',
   'members',
-  'tournaments', 'external-events',
+  'tournaments', 'external-events', 'payments',
   'clubs',
-  'news', 'announcements', 'champions', 'sponsors', 'meeting',
-  'board-seats', 'support',
+  'news', 'announcements', 'champions', 'sponsors', 'meeting', 'minutes', 'documents',
+  'board-seats', 'hand-over', 'support',
   'email', 'newsletter', 'mail-archive',
   'site-health', 'site', 'site-photos', 'site-settings',
   'activity',
@@ -53,7 +53,7 @@ export const ADMIN_GUIDE: Record<GuideId, GuideEntry> = {
   members: {
     title: 'Members and export',
     about: 'Members is where you find a member, change their role, club or membership, and export the list.',
-    when: 'Use it to fix a role after a board change, move a member to a club, look at what a member sees by logging in as them, invite a member, or download a list.',
+    when: 'Use it to fix a role after a board change, move a member to a club, look at what a member sees by logging in as them, or download a list.',
     check: 'After a change, search for the member again and read their row. Deleting a member cannot be undone, and the screen says when something blocks it.',
   },
   tournaments: {
@@ -109,6 +109,30 @@ export const ADMIN_GUIDE: Record<GuideId, GuideEntry> = {
     about: 'Board seats shows who holds each board seat and for how long.',
     when: 'Use it after an election or a resignation to change who holds a seat. It is the only place a seat\'s holders change, and some tools open for the person who holds a seat.',
     check: 'Open the Board page and check the name and dates. Ask the new holder to sign in and confirm they can reach what their seat allows.',
+  },
+  'hand-over': {
+    title: 'Hand over a role',
+    about: 'Handing over a role moves a board seat and its site access from one person to the next.',
+    when: 'On Board seats, assign or replace the holder. Then change the old holder\'s site role where the page offers it, and set the new holder\'s role on Members.',
+    check: 'Open the Board page for the new name. Search Members for both people and read each role.',
+  },
+  minutes: {
+    title: 'Minutes',
+    about: 'Minutes holds the board meeting records and the treasurer\'s reports that the public reads.',
+    when: 'Use it after a meeting to add the minutes, or when a report is ready. A document needs a title and its text.',
+    check: 'Read the page as a visitor would and open the new document.',
+  },
+  documents: {
+    title: 'Bylaws and documents',
+    about: 'Bylaws and documents holds the bylaws, rules and policies that the public reads.',
+    when: 'Use it when the board adopts or amends a document.',
+    check: 'Open the page and read the new text, and try the download button if the bylaws have one.',
+  },
+  payments: {
+    title: 'Card payments to check',
+    about: 'Card payments to check lists card payments the site could not settle by itself.',
+    when: 'Use it when Needs attention names a payment, or after an event is canceled.',
+    check: 'Come back and see that the payment has left the list.',
   },
   support: {
     title: 'Support tickets',
@@ -181,6 +205,10 @@ export const GUIDE_PATH: Record<GuideId, string> = {
   sponsors: '/admin/sponsors',
   meeting: '/admin/meeting',
   'board-seats': '/admin/board-seats',
+  'hand-over': '/admin/board-seats',
+  minutes: '/about/minutes',
+  documents: '/about/bylaws',
+  payments: '/admin/payments',
   support: '/admin/support',
   email: '/admin/email',
   newsletter: '/admin/newsletter',

@@ -57,7 +57,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
             a.member_id,
             a.started_at,
             m.full_name     AS member_name,
-            m.email         AS member_email
+            m.email         AS member_email,
+            m.role          AS member_role
        FROM board_seat_assignments a
        JOIN members m ON m.id = a.member_id
       WHERE a.ended_at IS NULL

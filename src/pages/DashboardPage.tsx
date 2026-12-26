@@ -378,6 +378,7 @@ export function DashboardPage() {
     announceRequests: sendsNewsletter && FEATURES.mailAsk,
     region: role === 'lca_admin' || (reviewSection === 'region' && regionalSeat),
     notDelivered: role === 'lca_admin' || holdsMediaManager,
+    queue: canAccessAdmin(role),
   }, (tabsOn || railDraws) && !loadingData && !loadError)
   const items = attentionItems({
     sections,
@@ -390,6 +391,7 @@ export function DashboardPage() {
     reviewSection,
     notDelivered: counts.notDelivered,
     notDeliveredSection: role === 'lca_admin' ? 'admin' : holdsMediaManager ? 'mail' : null,
+    needsAttention: counts.needsAttention,
   })
   const EMAIL_ITEMS = ['announce-requests', 'not-delivered']
   const itemsIn = (section: RoleSection) => items.filter((item) => item.section === section && !(emailItem && EMAIL_ITEMS.includes(item.id)))
@@ -1018,6 +1020,7 @@ export function DashboardPage() {
       announceOn: announceItem,
       announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk, hasRequest: e.state !== 'none' })) : null,
       notDelivered: counts.notDelivered,
+      needsAttention: counts.needsAttention,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
     }
     return (

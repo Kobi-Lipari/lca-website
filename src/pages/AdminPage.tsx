@@ -70,7 +70,7 @@ import {
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
-import { canAccessAdmin, holdsMailArchiveSeat, holdsPresidentSeat, holdsSponsorSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
+import { canAccessAdmin, holdsMailArchiveSeat, holdsPresidentSeat, holdsSponsorSeat, isViewOnlyAdmin, presidentMayCall, ROLE_LABELS, type MemberRole } from '@/areas/admin/roles'
 import { LIST_MAILERS_ONLY } from '@domain/mail/senders'
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers, type MemberDeleteRefusal, type MemberDeleteRequest } from '@domain/membership/memberDelete'
 import { FEATURES } from '@/lib/features'
@@ -91,7 +91,7 @@ import { AdminSidebar } from '@/areas/admin/components/AdminSidebar'
 import { AutomationHealth } from '@/areas/admin/components/AutomationHealth'
 import { SiteHealth } from '@/areas/admin/components/SiteHealth'
 import { NeedsAttentionQueue } from '@/areas/admin/components/NeedsAttentionQueue'
-import { homeGroups, type HomeSection } from '@/areas/admin/adminGroups'
+import { homeGroups, homePath, type HomeSection } from '@/areas/admin/adminGroups'
 import type { GuideId } from '@/areas/admin/adminGuide'
 import { AdminGuide } from '@/areas/admin/components/AdminGuide'
 import { QueueRecipients } from '@/areas/admin/components/QueueRecipients'
@@ -99,7 +99,8 @@ import { AdminHelpContext } from '@/areas/admin/components/adminHelpContext'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { useAdminQueue } from '@/areas/admin/useAdminQueue'
 import { useSiteSwitch } from '@/lib/siteSettings'
-import { removeHolderQuestion } from '@/areas/admin/seatWords'
+import { removeHolderQuestion, roleChangeQuestion, roleSavedWords } from '@/areas/admin/seatWords'
+import { scanDay } from '@domain/scanner/scanDay'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -243,7 +244,7 @@ export function AdminPage() {
   const queueState = useAdminQueue(homeMode)
   // Site settings is an LCA admin's page alone (its route and the server's routes let nobody else in).
   const settingsRow = FEATURES.siteSettings && role === 'lca_admin'
-  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting, settingsRow)
+  const homeList = homeGroups(EMAIL_LABEL, mailing || viewOnlyMediaManager, archiveRow, sponsorsRow, photosRow, canEditMeeting, settingsRow, role === 'lca_admin')
   const section = (LEGACY[rawSection ?? ''] ?? rawSection ?? (homeMode ? 'home' : 'members')) as AdminSection | HomeSection
   const current = homeMode
     ? homeList.flatMap((g) => g.items).find((s) => s.id === section)
@@ -253,12 +254,15 @@ export function AdminPage() {
   const guideAvailable = new Set<string>(homeList.flatMap((g) => g.items.map((i) => i.id)))
   if (FEATURES.mailPage && mailing) guideAvailable.add('newsletter')
   if (FEATURES.siteSettings && role === 'lca_admin') guideAvailable.add('site-settings')
+  if (guideAvailable.has('board-seats')) guideAvailable.add('hand-over')
 
   // With mailOnePage on, the mail section is the one Email page, which has its own address.
   if (FEATURES.mailOnePage && rawSection === 'email') return <Navigate to="/admin/mail" replace />
   // Any other Admin address, typed by hand or followed from an old link, goes to Group email before anything is drawn.
   if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !current) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
+  // Minutes and documents live on their own pages; their Admin addresses lead there.
+  if (homeMode && (section === 'minutes' || section === 'documents')) return <Navigate to={homePath(section)} replace />
   if (rawSection && LEGACY[rawSection]) return <Navigate to={`/admin/${section}`} replace />
 
   const body = (
@@ -456,7 +460,9 @@ function MembersSection() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void; confirmLabel?: string } | null>(null)
+  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void; confirmLabel?: string; other?: { label: string; onClick: () => void }; plain?: boolean } | null>(null)
+  // What the last role or seat change did, in words.
+  const [savedNote, setSavedNote] = useState<string | null>(null)
   // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
   const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -527,10 +533,20 @@ function MembersSection() {
     setSeatHolders(seatData.holders)
   }
 
+  /** After a seat is taken from someone: the site role they still have, which their row changes. */
+  function noteSeatEnded(holders: ApiSeatHolder[], seatName: string) {
+    if (holders.length === 0) return
+    setSavedNote(holders.map((h) => `${h.member_name} no longer holds ${seatName}.${h.member_role ? ` They still have the site role ${ROLE_LABELS[h.member_role as MemberRole] ?? h.member_role}, which you can change in their row.` : ''}`).join(' '))
+  }
+
   async function handleSeatAdd(seatId: string, memberId: string) {
+    const seat = boardSeats.find((s) => s.id === seatId)
+    const replaced = seat && !seat.is_shared ? seatHolders.filter((h) => h.seat_id === seatId && h.member_id !== memberId) : []
     setSavingId(memberId)
+    setSavedNote(null)
     try {
       await adminAssignBoardSeat(seatId, memberId)
+      noteSeatEnded(replaced, seat?.role ?? 'this seat')
       await refreshSeats()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to assign seat')
@@ -545,17 +561,28 @@ function MembersSection() {
     setSavingId(memberId)
     try {
       await adminRemoveBoardSeatHolder(seatId, memberId)
+      noteSeatEnded(holder ? [holder] : [], seat?.role ?? 'this seat')
       await refreshSeats()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to remove seat')
     } finally { setSavingId(null) }
   }
 
-  async function handleRoleChange(memberId: string, newRole: MemberRole) {
+  function handleRoleChange(memberId: string, newRole: MemberRole) {
+    const m = list.rows.find((x) => x.id === memberId)
+    if (!m) return
+    const question = roleChangeQuestion(m.full_name, m.role as MemberRole, newRole, memberId === user?.id)
+    setConfirm({ ...question, plain: true, onConfirm: () => { setConfirm(null); void saveRole(memberId, m.full_name, newRole) } })
+  }
+
+  async function saveRole(memberId: string, name: string, newRole: MemberRole) {
     setSavingId(memberId)
+    setSavedNote(null)
+    setError(null)
     try {
       await adminUpdateMemberRole(memberId, newRole)
       setMembers((prev) => prev.map((m) => m.id === memberId ? { ...m, role: newRole } : m))
+      setSavedNote(roleSavedWords(name, newRole))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update role')
     } finally { setSavingId(null) }
@@ -572,12 +599,28 @@ function MembersSection() {
     } finally { setSavingId(null) }
   }
 
-  async function handleMembershipChange(memberId: string, field: 'status' | 'expiry', value: string) {
+  function handleMembershipChange(memberId: string, field: 'status' | 'expiry', value: string) {
+    const body = field === 'status' ? { membershipStatus: value } : { membershipExpiry: value || null }
+    const m = list.rows.find((x) => x.id === memberId)
+    if (!(m && field === 'status' && value === 'active' && !m.membership_expiry)) {
+      void saveMembership(memberId, body)
+      return
+    }
+    const save = (chosen: { membershipStatus?: string; membershipExpiry?: string | null }) => { setConfirm(null); void saveMembership(memberId, chosen) }
+    const nextYear = new Date(`${scanDay()}T00:00:00Z`)
+    nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1)
+    setConfirm({
+      message: `Set ${m.full_name} to Active with no end date? The membership would never run out.`,
+      confirmLabel: 'Add one year',
+      plain: true,
+      onConfirm: () => save({ ...body, membershipExpiry: nextYear.toISOString().slice(0, 10) }),
+      other: { label: 'No end date', onClick: () => save(body) },
+    })
+  }
+
+  async function saveMembership(memberId: string, body: { membershipStatus?: string; membershipExpiry?: string | null }) {
     setSavingId(memberId)
     try {
-      const body = field === 'status'
-        ? { membershipStatus: value }
-        : { membershipExpiry: value || null }
       const updated = await adminUpdateMemberMembership(memberId, body)
       setMembers((prev) => prev.map((m) =>
         m.id === memberId ? { ...m, membership_status: updated.membership_status, membership_expiry: updated.membership_expiry } : m))
@@ -675,7 +718,7 @@ function MembersSection() {
 
   return (
     <>
-      {confirm && <ConfirmDialog message={confirm.message} confirmLabel={confirm.confirmLabel} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      {confirm && <ConfirmDialog message={confirm.message} confirmLabel={confirm.confirmLabel} other={confirm.other} plain={confirm.plain} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
       <MemberDeleteDialog
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
@@ -741,6 +784,7 @@ function MembersSection() {
         />
       )}
       <ErrorNote error={error ?? list.error} />
+      {savedNote && <p role="status" className="mb-5 rounded-lg bg-ok-100 px-3 py-2 text-sm text-ok">{savedNote}</p>}
       {deleteNote && (
         <p
           ref={deleteNoteRef}

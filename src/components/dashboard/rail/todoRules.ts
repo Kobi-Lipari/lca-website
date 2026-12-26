@@ -99,6 +99,8 @@ export interface TodoFacts {
   /** True when the Board entry has no photo or no bio. */
   readonly boardEntryMissing: boolean | null
   readonly notDelivered: number | null
+  /** How many items Needs attention holds, for who has the Admin panel. */
+  readonly needsAttention?: number | null
 }
 
 /** Nothing known: the facts of a page that has not loaded. */
@@ -283,8 +285,13 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
       add({ id: 'club-requests', rank: 4, words: `Review ${many(facts.clubRequests, 'club request', 'club requests')}`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
     if (typeof facts.eventsInReview === 'number' && facts.eventsInReview > 0) {
-      add({ id: 'events-in-review', rank: 4, words: `Review ${many(facts.eventsInReview, 'event', 'events')} in review`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
+      add({ id: 'events-in-review', rank: 4, words: `${many(facts.eventsInReview, 'event is', 'events are')} waiting for approval`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
+  }
+
+  // 4 as well: everything Needs attention holds, so an officer is not told they are caught up while it holds something.
+  if (typeof facts.needsAttention === 'number' && facts.needsAttention > 0) {
+    add({ id: 'needs-attention', rank: 4, words: `${many(facts.needsAttention, 'item', 'items')} in Needs attention`, button: 'Open', action: { kind: 'link', href: '/admin/needs-attention' }, date: null, requestedAt: null })
   }
 
   // 5: requests to announce an event, waiting for a sender.
