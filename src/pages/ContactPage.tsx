@@ -1,6 +1,6 @@
 // src/pages/ContactPage.tsx
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Mail, MapPin, MessageSquare, Users } from 'lucide-react'
 import { holderNameOf } from '@/areas/governance/seatHolder'
@@ -21,7 +21,7 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { ACTION_SIZE } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
-import { cn } from '@/lib/utils'
+import { clearDraft, cn, readDraft, writeDraft } from '@/lib/utils'
 import { useContactEmail, useSiteNote } from '@/lib/siteSettings'
 import { chromeOn, navLabel, type NavId } from '@/lib/nav'
 
@@ -91,13 +91,24 @@ export function ContactPage() {
   const chrome = chromeOn()
   const centered = FEATURES.centeredForms
   const asked = chrome ? subjectAsked(search) : null
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    subject: asked ?? '',
-    body: '',
-    seatRef: initialSeatRef(),
+  // A message half written before leaving the page comes back; what the address names still wins.
+  const [form, setForm] = useState(() => {
+    const kept = readDraft<{ name: string; email: string; subject: string; body: string; seatRef: string }>('contact')
+    return {
+      name: kept?.name ?? '',
+      email: kept?.email ?? '',
+      subject: asked ?? kept?.subject ?? '',
+      body: kept?.body ?? '',
+      seatRef: initialSeatRef() || (kept?.seatRef ?? ''),
+    }
   })
+  // Only what the person typed is kept, not what the address filled in.
+  const typed = useRef(false)
+  useEffect(() => {
+    // A subject a link filled in, with no message under it, is not the person's words.
+    const linked = !form.body && [...SUBJECTS.values()].some((id) => navLabel(id) === form.subject)
+    if (typed.current) writeDraft('contact', linked ? { ...form, subject: '' } : form)
+  }, [form])
   // A new address while the page stays, as a footer link pressed here, resets
   // the seat from its own ?to= and fills the subject when it names one, the
   // person's own words staying otherwise; adjusted while drawing.
@@ -167,6 +178,8 @@ export function ContactPage() {
     try {
       await submitContact({ ...form, token: spam.token })
       setStatus('success')
+      typed.current = false
+      clearDraft('contact')
       setForm({ name: '', email: '', subject: '', body: '', seatRef: '' })
     } catch (err) {
       spam.renew()
@@ -207,7 +220,7 @@ export function ContactPage() {
                   <select
                     id="seatRef"
                     value={form.seatRef}
-                    onChange={(e) => setForm((f) => ({ ...f, seatRef: e.target.value }))}
+                    onChange={(e) => { typed.current = true; setForm((f) => ({ ...f, seatRef: e.target.value })) }}
                     className="flex min-h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
                   >
                     <option value="">General inquiry</option>
@@ -226,23 +239,23 @@ export function ContactPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" className={FIELD_CLASS} value={form.name} onChange={(e) => { clearProblem('name'); setForm((f) => ({ ...f, name: e.target.value })) }} {...invalidProps(problems, 'name')} />
+                    <Input id="name" className={FIELD_CLASS} value={form.name} onChange={(e) => { clearProblem('name'); typed.current = true; setForm((f) => ({ ...f, name: e.target.value })) }} {...invalidProps(problems, 'name')} />
                     <FieldError field="name" problems={problems} />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" className={FIELD_CLASS} value={form.email} onChange={(e) => { clearProblem('email'); setForm((f) => ({ ...f, email: e.target.value })) }} {...invalidProps(problems, 'email')} />
+                    <Input id="email" type="email" className={FIELD_CLASS} value={form.email} onChange={(e) => { clearProblem('email'); typed.current = true; setForm((f) => ({ ...f, email: e.target.value })) }} {...invalidProps(problems, 'email')} />
                     <FieldError field="email" problems={problems} />
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="subject">Subject</Label>
-                  <Input id="subject" className={FIELD_CLASS} value={form.subject} onChange={(e) => { clearProblem('subject'); setForm((f) => ({ ...f, subject: e.target.value })) }} {...invalidProps(problems, 'subject')} />
+                  <Input id="subject" className={FIELD_CLASS} value={form.subject} onChange={(e) => { clearProblem('subject'); typed.current = true; setForm((f) => ({ ...f, subject: e.target.value })) }} {...invalidProps(problems, 'subject')} />
                   <FieldError field="subject" problems={problems} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="body">Message</Label>
-                  <Textarea id="body" rows={6} value={form.body} onChange={(e) => { clearProblem('body'); setForm((f) => ({ ...f, body: e.target.value })) }} {...invalidProps(problems, 'body')} className="aria-invalid:border-destructive" />
+                  <Textarea id="body" rows={6} value={form.body} onChange={(e) => { clearProblem('body'); typed.current = true; setForm((f) => ({ ...f, body: e.target.value })) }} {...invalidProps(problems, 'body')} className="aria-invalid:border-destructive" />
                   <FieldError field="body" problems={problems} />
                 </div>
                 <div>

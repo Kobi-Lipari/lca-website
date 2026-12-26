@@ -31,7 +31,12 @@ for (const width of [375, 1280]) {
       const box = group.getByRole('checkbox', { name: 'I am 65 or older.' })
       const button = page.getByRole('button', { name: /^Renew as Senior, \$\d+ a year$/ })
       await expect(box).not.toBeChecked()
-      await expect(button).toBeDisabled()
+      // It can be pressed while it waits, and says what it is waiting for; a press goes to the box.
+      await expect(button).toBeEnabled()
+      await expect(button).toHaveAccessibleDescription('Tick the box above to continue.')
+      await button.click()
+      await expect(box).toBeFocused()
+      await expect(box).not.toBeChecked()
 
       const boxSize = (await box.boundingBox())!
       expect(boxSize.width).toBeGreaterThanOrEqual(24)
@@ -53,7 +58,7 @@ for (const width of [375, 1280]) {
       const at = (await panel.boundingBox())!
       await panel.click({ position: { x: at.width - 8, y: at.height / 2 } })
       await expect(box).toBeChecked()
-      await expect(button).toBeEnabled()
+      await expect(button).toHaveAccessibleDescription('')
       expect(visit.signInCalls).toEqual([])
       expect(external).toEqual([])
     })

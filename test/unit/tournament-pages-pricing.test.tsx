@@ -108,10 +108,24 @@ async function renderDetail(tournament: ApiTournamentDetail, who: ApiMember | nu
       <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
     </MemoryRouter>
   )))
-  return (await screen.findByLabelText('Section')) as HTMLSelectElement
+  const select = (await screen.findByLabelText('Section')) as HTMLSelectElement
+  chooseFirst(select)
+  return select
 }
 
-const optionTexts = (select: HTMLElement) => within(select).queryAllByRole('option').map((o) => o.textContent)
+/** No section is chosen for the person, so the first is chosen here. */
+function chooseFirst(select: HTMLElement) {
+  const box = select as HTMLSelectElement
+  if (!box.value && box.options[1]) fireEvent.change(box, { target: { value: box.options[1].value } })
+}
+/** Ticks a player in the family list and chooses the first section for them. */
+function tickPlayer(name: string) {
+  fireEvent.click(screen.getByRole('checkbox', { name }))
+  const select = screen.queryByLabelText(`Section for ${name}`)
+  if (select) chooseFirst(select)
+}
+
+const optionTexts = (select: HTMLElement) => within(select).queryAllByRole('option').map((o) => o.textContent).filter((t) => t !== 'Choose a section')
 /** The right-hand value of a line in the price box (the section table has an "Entry fee" heading too). */
 const rowValue = (label: string) => {
   const span = screen.getAllByText(label).find((el) => el.tagName === 'SPAN')!
@@ -221,7 +235,7 @@ describe('the family panel prices each player from the section objects in the an
     )
     await screen.findByText('Register your family')
   }
-  const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }))
+  const tick = (name: string) => tickPlayer(name)
 
   it('the button totals each selected player at the section price, member or not', async () => {
     await renderPanel(tournamentAnswer(), [child('c1', 'Sam Player'), child('c2', 'Kit Player', { membership_status: 'active' })])
@@ -377,6 +391,7 @@ describe('the tournament page price follows the clock while the page is open', (
       </MemoryRouter>
     )))
     const first = (await screen.findByLabelText('Section')) as HTMLSelectElement
+    chooseFirst(first)
     expect(optionTexts(first)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
 
     // The route element is reused for the new id (the same select stays in
@@ -409,7 +424,7 @@ describe('the family panel total follows the clock while the page is open', () =
     )
     await screen.findByText('Register your family')
   }
-  const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }))
+  const tick = (name: string) => tickPlayer(name)
   const registerButton = () => screen.getByRole('button', { name: /^Register (\d|Pat Player)/ }).textContent
 
   it('opened before the early deadline and used after it: ticking a player and changing a section price at the regular fee', async () => {

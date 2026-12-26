@@ -77,7 +77,7 @@ describe('changing your own email on My LCA', () => {
   it('opens at the email box, checks the password and asks for the change with where the link returns', async () => {
     draw()
     fireEvent.click(await screen.findByRole('button', { name: 'Change email' }, { timeout: 5000 }))
-    const box = screen.getByLabelText('Email', { selector: 'input' })
+    const box = screen.getByLabelText('New email', { selector: 'input' })
     await waitFor(() => expect(document.activeElement).toBe(box))
     fireEvent.change(box, { target: { value: 'ava.new@example.org' } })
     fireEvent.change(screen.getByLabelText('Confirm your password to change your email'), { target: { value: 'made-up-password' } })

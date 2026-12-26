@@ -237,10 +237,11 @@ export function registrationConfirmationEmail(data: {
       heading: "You're registered",
       preheader: `${t.name} · ${when}`,
       body: hi(data.recipientName) + p(intro) + entryBlock +
-        p("We'll send a reminder before the event. If your plans change, just reply to this email and let us know."),
+        p("We'll send a reminder before the event. If your plans change, just reply to this email and let us know.") +
+        p(`See your entries in <a href="${escapeHtml(`${data.siteUrl}/dashboard#registrations`)}">My registrations</a>.`),
       cta: { label: 'View the tournament', url: t.url },
     }),
-    text: `Hi ${firstName(data.recipientName)},\n\nYou're registered for ${t.name}.\n\nPlayers: ${names}\nDate: ${when}${place ? `\nWhere: ${place}` : ''}${total > 0 ? `\nPaid: $${total.toFixed(2)}` : ''}\n\nTournament page: ${t.url}\n\nQuestions? Just reply to this email.\n— Louisiana Chess Association`,
+    text: `Hi ${firstName(data.recipientName)},\n\nYou're registered for ${t.name}.\n\nPlayers: ${names}\nDate: ${when}${place ? `\nWhere: ${place}` : ''}${total > 0 ? `\nPaid: $${total.toFixed(2)}` : ''}\n\nTournament page: ${t.url}\nMy registrations: ${data.siteUrl}/dashboard#registrations\n\nQuestions? Just reply to this email.\n— Louisiana Chess Association`,
   }
 }
 

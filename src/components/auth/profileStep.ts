@@ -56,3 +56,44 @@ export function returnPath(from: unknown): string {
   if (from === FINISH_PROFILE_PATH || from.startsWith(`${FINISH_PROFILE_PATH}?`) || from.startsWith(`${FINISH_PROFILE_PATH}/`)) return '/dashboard'
   return from
 }
+
+/** Where someone who had to confirm their address was going, kept in this browser until they sign in. */
+const PLACE_KEY = 'lca_after_confirm'
+/** How long a kept place is used for. */
+const PLACE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Keeps the page a new account was on its way to, under its email address. */
+export function keepPlace(path: string, email: string): void {
+  try {
+    localStorage.setItem(PLACE_KEY, JSON.stringify({ path, email: email.trim().toLowerCase(), at: Date.now() }))
+  } catch {
+    // Refused storage: only the way back is lost.
+  }
+}
+
+/** The kept page for this email address, or null when there is none or it is old. */
+export function keptPlace(email: string | null | undefined): string | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as { path?: unknown; email?: unknown; at?: unknown } | null
+    if (!kept || !email || kept.email !== email.trim().toLowerCase()) return null
+    if (typeof kept.at !== 'number' || Date.now() - kept.at > PLACE_MS) return null
+    const path = returnPath(kept.path)
+    return path === '/dashboard' ? null : path
+  } catch {
+    return null
+  }
+}
+
+/** The membership picked before the confirmation, when the kept page is the join page. */
+export function keptTier(email: string | null | undefined): string | null {
+  const path = keptPlace(email)
+  return path?.startsWith('/join?') ? new URLSearchParams(path.slice(path.indexOf('?'))).get('tier') : null
+}
+
+export function forgetPlace(): void {
+  try {
+    localStorage.removeItem(PLACE_KEY)
+  } catch {
+    // Nothing kept, nothing to forget.
+  }
+}

@@ -87,6 +87,8 @@ export async function upsertMemberFromAuth(
     // confirmation flow, so the auth record is genuinely ahead of D1.
     await moveMemberEmail(db, existing, email)
   } else {
+    // Two requests can both find no row here (a first sign-in asks more than
+    // once), so the insert leaves a row the other one made as it is.
     // No row yet, so metadata is all there is to seed one from: the first
     // and last name when the sign-up form gave them, else the one-line name,
     // else the address, whose name is only ever a guess to check.
@@ -107,14 +109,16 @@ export async function upsertMemberFromAuth(
       () => db
         .prepare(
           `INSERT INTO members (id, email, full_name, first_name, last_name, name_check, uscf_id, membership_status, role)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member')`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member')
+           ON CONFLICT (id) DO NOTHING`,
         )
         .bind(user.id, email, name.fullName, name.firstName, name.lastName, name.nameCheck, uscfId)
         .run(),
       () => db
         .prepare(
           `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role)
-           VALUES (?, ?, ?, ?, 'none', 'member')`,
+           VALUES (?, ?, ?, ?, 'none', 'member')
+           ON CONFLICT (id) DO NOTHING`,
         )
         .bind(user.id, email, name.fullName, uscfId)
         .run(),

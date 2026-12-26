@@ -14,7 +14,7 @@
 
 import type { Env } from '../../types'
 import { handleOptions, jsonResponse } from '../response'
-import { readLink, type LinkPurpose } from './links'
+import { readLink, signLink, type LinkPurpose } from './links'
 import { listLinksLive } from './rules'
 
 /** The words of every answer to a link that does not open. */
@@ -70,4 +70,15 @@ export async function openLink(env: Env, token: string, purpose: LinkPurpose): P
     .bind(holder.contactId)
     .first<LinkContact>()
   return contact ? { contact, listId: holder.listId } : null
+}
+
+/**
+ * The preferences token for a signed-in person's own address, so My LCA can open the page the link under every optional
+ * email opens. Null where this deployment cannot make a link that would open.
+ */
+export async function ownPreferencesToken(env: Env, address: string): Promise<string | null> {
+  if (!address || !env.MAIL_LINK_SECRET || !(await listLinksLive(env.DB))) return null
+  await env.DB.prepare('INSERT OR IGNORE INTO mail_contacts (id, address) VALUES (lower(hex(randomblob(16))), ?1)').bind(address).run()
+  const contact = await env.DB.prepare('SELECT id FROM mail_contacts WHERE address = ?1').bind(address).first<{ id: string }>()
+  return contact ? signLink(env.MAIL_LINK_SECRET, contact.id, 'preferences') : null
 }

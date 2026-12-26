@@ -85,6 +85,9 @@ async function draw({ over = {}, players = 3, who = null, mine = null, search = 
     </AuthContext.Provider>,
   )
   await screen.findByRole('heading', { level: 1, name: 'Example Winter Open' })
+  // No section is chosen for the person, so someone signed in chooses one here.
+  const section = who ? screen.queryByLabelText('Section') : null
+  if (section) fireEvent.change(section, { target: { value: 'Open' } })
   return view
 }
 const lead = () => document.querySelector<HTMLElement>('[data-slot="register-lead"]')!

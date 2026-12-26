@@ -1,5 +1,5 @@
 // src/pages/LoginPage.tsx
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { PageHero } from '@/components/PageHero'
@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
@@ -23,6 +23,7 @@ import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, 
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES } from '@/lib/pageNames'
+import { forgetPlace, keptPlace } from '@/components/auth/profileStep'
 
 export function LoginPage() {
   usePageMeta('login')
@@ -33,6 +34,11 @@ export function LoginPage() {
   /** Set while the error shown is the sign-in's own refusal of the address and password, not a refused code. */
   const [passwordRefused, setPasswordRefused] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // A refusal takes the focus, so it is read and seen wherever the person was.
+  const refusal = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (error) refusal.current?.focus()
+  }, [error])
   // What is wrong with the fields, in words, shown under each and in a summary; the focus goes to the first.
   const [problems, setProblems] = useState<FieldProblem[]>([])
   /** Set once the password is accepted but a second factor is still owed. */
@@ -42,8 +48,10 @@ export function LoginPage() {
   // One card with no page header over it (switch centeredForms): its title is the page's h1, and only the button says Log in.
   const centered = FEATURES.centeredForms
 
-  const redirectTo =
-    (location.state as { from?: string } | null)?.from ?? '/dashboard'
+  // The page handed on, else the one a new account was on its way to before it confirmed its email.
+  const [typedEmail, setTypedEmail] = useState('')
+  const keptFor = (email: string) => ((location.state as { from?: string } | null)?.from ? null : keptPlace(email))
+  const redirectTo = keptFor(user?.email ?? typedEmail) ?? (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
   // Two things have to be true before it is safe to redirect away.
   //
@@ -89,6 +97,7 @@ export function LoginPage() {
 
     setError(null)
     setPasswordRefused(false)
+    setTypedEmail(email)
     setSubmitting(true)
 
     const { error: signInError } = await signIn(email, password)
@@ -119,16 +128,19 @@ export function LoginPage() {
       // anything that genuinely needs aal2.
     }
 
-    await finishLogin()
+    await finishLogin(email)
   }
 
-  async function finishLogin() {
+  async function finishLogin(email: string) {
     try {
       await syncMember()
     } catch {
       // Continue even if D1 sync fails
     }
-    navigate(redirectTo, { replace: true })
+    const to = keptFor(email) ?? (location.state as { from?: string } | null)?.from ?? '/dashboard'
+    // A kept join page stays for the membership it names, until a payment starts.
+    if (!to.startsWith('/join')) forgetPlace()
+    navigate(to, { replace: true })
   }
 
   async function handleChallenge(event: FormEvent<HTMLFormElement>) {
@@ -140,7 +152,7 @@ export function LoginPage() {
     try {
       await verifyTotpCode(challengeFactorId, code)
       await refreshAssurance()
-      await finishLogin()
+      await finishLogin(typedEmail)
     } catch {
       setError('That code was not accepted. Codes change every 30 seconds, so try the current one.')
       setSubmitting(false)
@@ -199,7 +211,7 @@ export function LoginPage() {
                     <FieldError field="totp" problems={problems} />
                   </div>
                   {/* Just above the button, so a refused code is in sight wherever the button is, and read out when it comes. */}
-                  <SendFailure>{error}</SendFailure>
+                  <SendFailure>{error && <span ref={refusal} tabIndex={-1} className="block">{error}</span>}</SendFailure>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4">
                   <Button
@@ -246,12 +258,10 @@ export function LoginPage() {
                       Forgot password?
                     </Link>
                   </div>
-                  <Input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     className={FIELD_CLASS}
-                    placeholder="••••••••"
                     autoComplete="current-password"
                     disabled={submitting}
                     onChange={() => clearProblem('password')}
@@ -264,7 +274,7 @@ export function LoginPage() {
                 <SendFailure>
                   {error && (
                     <>
-                      <span className="block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2">{error}</span>
+                      <span ref={refusal} tabIndex={-1} className="block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2">{error}</span>
                       {FEATURES.memberImport && passwordRefused && (
                         <span className="mt-2 block font-normal text-muted-foreground">
                           No password yet? Use Forgot password to set one.

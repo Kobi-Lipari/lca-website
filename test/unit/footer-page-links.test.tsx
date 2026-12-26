@@ -82,6 +82,8 @@ beforeEach(() => {
   }
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
 })
+// A half-written message is kept for the tab, so each case starts with none.
+afterEach(() => sessionStorage.clear())
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
