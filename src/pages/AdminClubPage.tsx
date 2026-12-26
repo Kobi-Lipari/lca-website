@@ -25,6 +25,8 @@ import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { clubPagesOn, keepersOn, regionEventsOn } from '@/areas/clubs/switches'
 import { ClubSuggestionsBanner, type OpenSuggestion } from '@/areas/clubs/components/SuggestionRows'
 import { formatDate } from '@/lib/format'
+import { CancelledTag } from '@/components/CancelledTag'
+import { isCancelled } from '@domain/events/cancelled'
 // The one club editor, fetched only when the Details tab draws it, with clubKeepers on.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
 
@@ -722,6 +724,7 @@ export function AdminClubPage() {
                       <p className="truncate font-medium text-ink">{t.name}</p>
                       <p className="flex items-center gap-2 text-sm capitalize text-muted-foreground">
                         <span className="normal-case">{formatDate(t.date, { year: true })}</span> · {t.status}
+                        {isCancelled(t.cancelled_at) && <CancelledTag />}
                         {t.is_visible === 0 && (
                           <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs normal-case">
                             <EyeOff className="size-3" /> Draft

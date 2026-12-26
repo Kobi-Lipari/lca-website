@@ -2,6 +2,8 @@
 //
 // What the column of migration 0113 needs of the database's side.
 //
+// Reading whether an event is cancelled reads its row whole, which answers before and after the migration.
+//
 // Creating an event in the short window between the site's build going live and migration 0113 (tournaments.cancelled_at)
 // running on the database. Drizzle names every column of the schema in an insert, so the create's insert names
 // cancelled_at, which the database does not have yet, and D1 refuses it. Reads need nothing like this: D1 reads a
@@ -10,6 +12,12 @@
 // Once 0113 has run everywhere this file can go, with its one caller's use of it.
 
 import { isCancelled } from '../../../domain/events/cancelled'
+
+/** Whether this event is cancelled. The row is read whole, so a database migration 0113 has not reached says no. */
+export async function eventIsCancelled(db: D1Database, tournamentId: string): Promise<boolean> {
+  const row = await db.prepare('SELECT * FROM tournaments WHERE id = ?').bind(tournamentId).first<{ cancelled_at?: unknown }>()
+  return isCancelled(row?.cancelled_at)
+}
 
 /**
  * Entry rows with the cancel time on those whose event was cancelled. The events are read whole, so a database the

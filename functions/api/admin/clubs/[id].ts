@@ -61,6 +61,7 @@ import {
   type UpdateClubRequest,
 } from '../../../../domain/contracts/clubs'
 import { EMAIL_ADDRESS } from '../../../../domain/format/emailAddress'
+import { withCancelTimes } from '../../../utils/events/cancelColumn'
 
 /** The one log line for a club's rows in migration 0066's tables that the delete could not clear; it names no club. */
 export const CLUB_ROWS_UNCLEARED_LOG = 'club delete: the club tables of migration 0066 could not be read; the delete goes on without them'
@@ -192,7 +193,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }),
     // Says the empty roster above is held back, not empty, so the admin club page can say so.
     ...(regionAlone ? { rosterKeptBack: true } : {}),
-    tournaments: tournaments.results,
+    // A cancelled event carries when it was cancelled, so the list says so.
+    tournaments: (await withCancelTimes(context.env.DB, ((tournaments.results ?? []) as Array<{ id: string }>).map((row) => ({ ...row, tournament_id: row.id })))).map((row) => ({ ...row, tournament_id: undefined })),
     // What the person may do with the club's events, for the pages, only while REGION_EVENTS_ON is set.
     ...(regionEvents ? { eventRights: await clubEventRights(context.env.DB, authResult.member, clubId) } : {}),
   }

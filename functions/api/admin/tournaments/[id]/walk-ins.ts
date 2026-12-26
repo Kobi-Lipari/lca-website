@@ -36,6 +36,8 @@ import { loadSections } from '../../../../utils/events/sectionsRepo'
 import { isValidUscfId } from '../../../../utils/uscf'
 import { guardedEntryStatements } from '../../../../utils/registration/guardedEntries'
 import { walkInRequestSchema } from '../../../../../domain/contracts/registration'
+import { eventIsCancelled } from '../../../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../../../domain/events/cancelled'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -62,6 +64,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+  // A cancelled event takes no new player and no money at a door.
+  if (await eventIsCancelled(context.env.DB, tournament.id)) return errorResponse(CANCELLED_REFUSALS.manage, 409)
 
   // Same rule as online registration: rated games need a US Chess ID for the report
   if (tournament.is_rated && !uscfId) {

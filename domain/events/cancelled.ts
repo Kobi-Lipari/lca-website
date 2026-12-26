@@ -33,5 +33,13 @@ export function listedRow<Row extends object>(row: Row): Row {
 /** What a list calls a cancelled event. */
 export const CANCELLED_WORD = 'Cancelled'
 
+/** What a cancelled event answers to anything that would ask for money or make a new place in it. */
+export const CANCELLED_REFUSALS = {
+  pay: 'This event has been cancelled, so there is nothing to pay.',
+  enter: 'This event has been cancelled, so it takes no entries. Nothing was charged.',
+  change: 'This event has been cancelled, so its entries cannot be changed this way.',
+  manage: 'This event is cancelled. Restore it first.',
+} as const
+
 /** What a cancelled event's public page says at its top. */
 export const CANCELLED_NOTICE = 'This event has been cancelled. It will not be played.'

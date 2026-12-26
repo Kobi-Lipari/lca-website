@@ -33,6 +33,7 @@ import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { pauseRefusal } from '../../utils/pauses'
+import { CANCELLED_REFUSALS, isCancelled } from '../../../domain/events/cancelled'
 
 const MAX_ENTRIES = 9
 
@@ -77,6 +78,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       is_visible: number | null
     }>()
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // A cancelled event takes no entry and no waitlist place, and starts no card payment. A hidden draft still answers as
+  // no event at all, below.
+  if (isCancelled((tournament as { cancelled_at?: unknown }).cancelled_at) && tournament.is_visible !== 0) {
+    return errorResponse(CANCELLED_REFUSALS.enter, 409)
+  }
 
   if (tournament.registration_status !== 'open') {
     return errorResponse('Registration is not open for this tournament', 400)

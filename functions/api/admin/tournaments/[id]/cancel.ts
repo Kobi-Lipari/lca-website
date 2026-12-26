@@ -24,6 +24,8 @@
 // then answered 409, before the database is read for the event. No money moves here: a
 // refund is made by hand in Stripe and then marked on the Registration tab,
 // as before. The list only says whom to refund and how much they paid.
+// While the event is cancelled nothing asks for money or makes a new place:
+// no checkout, waitlist offer, reinstatement, section move or walk-in.
 //
 // A finished event cannot be cancelled, and an event already cancelled is
 // refused, so the email cannot go twice. While an earlier email to the
@@ -35,6 +37,7 @@ import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../..
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { runStartedSend, startEntrantSend } from '../../../../utils/mail/entrantSends'
 import { CANCEL_EVENT_ON } from '../../../../utils/events/cancelSwitch'
+import { eventCheckoutSessions, expireCheckoutsLater } from '../../../../utils/payments/staleCheckouts'
 import { ENTRANT_SEND_REFUSED_WORDS } from '../../../../../domain/mail/groupSendWords'
 import { formatEventDates } from '../../../../../domain/format'
 import {
@@ -143,6 +146,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if ((marked.meta.changes ?? 0) === 0) return errorResponse(CANCEL_WORDS.already, 409)
 
   const people = await entrants(db, tournamentId)
+  // Payment pages still open for unpaid entries are closed, after the entrants are read: a household order whose page
+  // closes gives its unpaid entries back, as it does when the page lapses. A page that cannot be closed and is paid is
+  // still recorded, and the organizers are told (utils/payments/settleTournament.ts).
+  expireCheckoutsLater(context, await eventCheckoutSessions(db, tournamentId))
   const note = cancelNote(body?.note)
   let email: CancelAnswer['email'] = null
   let emailProblem: string | null = null

@@ -859,7 +859,7 @@ export function TournamentDetailPage() {
             {FEATURES.newEventPage ? (
               <>
                 <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
-                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && (
+                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && (
                     <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
                       You left the payment page before paying, so nothing was charged. An entry shows as payment pending
                       until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
@@ -1149,7 +1149,7 @@ export function TournamentDetailPage() {
                     )}>
                       <CheckCircle2 className="size-4" />
                       {myWaitlisted ? 'Waitlisted' : 'Registered'} · {myRegistration.section}
-                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && ' · payment pending'}
+                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && ' · payment pending'}
                     </div>
                     {myWaitlisted && (
                       <p className="text-xs text-muted-foreground">
@@ -1159,7 +1159,7 @@ export function TournamentDetailPage() {
                     {registerError && (
                       <p className="text-sm text-destructive">{registerError}</p>
                     )}
-                    {!myWaitlisted && myRegistration.payment_status === 'pending' && (
+                    {!myWaitlisted && myRegistration.payment_status === 'pending' && !isCancelled(tournament.cancelled_at) && (
                       <Button
                         type="button"
                         className={cn('w-full', goldBtn)}
@@ -1169,7 +1169,7 @@ export function TournamentDetailPage() {
                         {payingNow ? 'Redirecting…' : 'Complete payment'}
                       </Button>
                     )}
-                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && (
+                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && !isCancelled(tournament.cancelled_at) && (
                       <ChangeSection
                         tournament={tournament}
                         registrationId={myRegistration.id}
@@ -1222,7 +1222,7 @@ export function TournamentDetailPage() {
                       {warnings.map((w) => (
                         <p key={w} className="rounded-md border border-warn-300 bg-warn-50 p-2.5 text-xs text-warn-900">{w}</p>
                       ))}
-                      {confirmation.paymentUrl && (
+                      {confirmation.paymentUrl && !isCancelled(tournament.cancelled_at) && (
                         <Button asChild className={cn('w-full', goldBtn)}>
                           <a href={confirmation.paymentUrl} target="_blank" rel="noopener noreferrer">
                             Complete payment (Stripe)
