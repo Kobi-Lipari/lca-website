@@ -31,6 +31,7 @@ import type { Env, MemberRow } from '../../types'
 import { recordAdminAction } from '../admin/audit'
 import { coverNamedChildren } from '../family'
 import { activateMembershipPayment } from '../membership/membershipActivation'
+import { sendMembershipConfirmation } from '../membership/confirmationEmail'
 import { sendRegistrationConfirmations } from './registrationEmails'
 import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
@@ -161,10 +162,12 @@ export async function logOrderAction(
  * Activates the order's memberships and covers the children it names. Each membership is claimed by its own payment
  * row, so running it again changes nothing that is done. Throws when an activation does.
  */
-async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: OrderLineRow[], paymentIntent: string | null): Promise<void> {
+async function activateOrderMemberships(env: Env, siteUrl: string, order: OrderRow, lines: OrderLineRow[], paymentIntent: string | null): Promise<void> {
+  const db = env.DB
   const membershipLines = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id)
   for (const m of membershipLines) {
-    await activateMembershipPayment(db, { paymentId: m.payment_id as string, memberId: m.member_id as string, paymentIntent })
+    const activation = await activateMembershipPayment(db, { paymentId: m.payment_id as string, memberId: m.member_id as string, paymentIntent })
+    if (activation === 'activated') await sendMembershipConfirmation(env, siteUrl, m.payment_id as string)
   }
   const covers = lines.some((l) => l.kind === 'family_covered' && l.member_id)
   // Whoever activated the Family membership first (a late retry, an admin), the sync that follows covers the children
@@ -173,7 +176,8 @@ async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: 
 }
 
 /** Activates the memberships of a paid order that are still waiting; nothing when there are none. 'retry' when one could not be. */
-async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: string | null): Promise<HouseholdSettleOutcome> {
+async function finishPaidOrder(env: Env, siteUrl: string, order: OrderRow, paymentIntent: string | null): Promise<HouseholdSettleOutcome> {
+  const db = env.DB
   const lines = await loadOrderLines(db, order.id)
   const membershipPayments = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id).map((l) => l.payment_id as string)
   if (membershipPayments.length === 0) return 'ok'
@@ -181,7 +185,7 @@ async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: s
     .bind(JSON.stringify(membershipPayments)).first()
   if (!waiting) return 'ok'
   try {
-    await activateOrderMemberships(db, order, lines, paymentIntent)
+    await activateOrderMemberships(env, siteUrl, order, lines, paymentIntent)
     return 'ok'
   } catch (err) {
     console.error('household order membership activation failed:', err)
@@ -231,7 +235,7 @@ async function settleOrder(
   if (!order) return 'ok'
   // Paid, with a membership on it still waiting: an earlier run was cut off after the claim. It is finished here, before the
   // event is looked up, because that run recorded the event with the claim.
-  if (order.status === 'paid') return finishPaidOrder(db, order, params.paymentIntent)
+  if (order.status === 'paid') return finishPaidOrder(env, siteUrl, order, params.paymentIntent)
   if (params.eventId) {
     const seen = await db.prepare('SELECT 1 AS seen FROM stripe_events WHERE id = ?').bind(params.eventId).first()
     if (seen) return 'ok'
@@ -372,7 +376,7 @@ async function settleOrder(
   // ── After the claim: the memberships, safe to repeat ────────────────────
   const claimed = await loadOrder(db, order.id)
   try {
-    await activateOrderMemberships(db, claimed ?? order, lines, params.paymentIntent)
+    await activateOrderMemberships(env, siteUrl, claimed ?? order, lines, params.paymentIntent)
   } catch (err) {
     console.error('household order membership activation failed:', err)
     await holdForReview(db, claimed ?? order, `Activating a membership failed: ${err instanceof Error ? err.message : String(err)}. The entries are paid; settle the order again to finish.`, params.paymentIntent, [], ['paid'])

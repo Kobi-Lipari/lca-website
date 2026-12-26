@@ -35,7 +35,7 @@ import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
-import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
+import { useMyEntryMarks } from '@/areas/events/myEntries'; import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
@@ -211,11 +211,15 @@ function PriceLines({ price }: { price: Price }) {
 
 // ── Bye rounds editor ────────────────────────────────────────────────────────
 
-function ByeRoundsEditor({
-  registration, totalRounds, onSave,
+// Changing the byes of an entry already made. A round already paired cannot be
+// ticked or unticked: the director changes those.
+export function ByeRoundsEditor({
+  registration, totalRounds, pairedThrough = 0, onSave,
 }: {
   registration: ApiMyRegistration
   totalRounds: number
+  /** The last round already paired in this entry's section; 0 before the first. */
+  pairedThrough?: number
   onSave: (byeRounds: number[]) => Promise<void>
 }) {
   const [selected, setSelected] = useState<number[]>(registration.bye_rounds ?? [])
@@ -253,21 +257,23 @@ function ByeRoundsEditor({
       <div className="flex flex-wrap gap-1.5">
         {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => {
           const isSel = selected.includes(round)
+          const locked = round <= pairedThrough
           const wouldExceed = !isSel && selected.length >= maxByes
           return (
             <button
               key={round}
               type="button"
               aria-pressed={isSel}
-              disabled={wouldExceed}
+              disabled={locked || wouldExceed}
               onClick={() => toggle(round)}
               className={cn(
                 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 isSel
                   ? 'border-brand-navy bg-brand-navy text-white'
-                  : wouldExceed
+                  : locked || wouldExceed
                   ? 'cursor-not-allowed border-border text-muted-foreground/40'
                   : 'border-border text-muted-foreground hover:border-ink/40',
+                isSel && locked && 'cursor-not-allowed opacity-70',
               )}
             >
               {isSel && <Check className="size-3.5" aria-hidden="true" />}
@@ -276,10 +282,17 @@ function ByeRoundsEditor({
           )
         })}
       </div>
+      {pairedThrough > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {pairedThrough === 1 ? 'Round 1 is' : `Rounds 1 to ${pairedThrough} are`} already paired. Ask the director to change a bye there.
+        </p>
+      )}
       {saveError && <p className="text-xs text-destructive">{saveError}</p>}
-      <Button type="button" size="sm" variant="do" className="min-h-11" onClick={handleSave} disabled={saving}>
-        {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
-      </Button>
+      {pairedThrough < totalRounds && (
+        <Button type="button" size="sm" variant="do" className="min-h-11" onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
+        </Button>
+      )}
     </div>
   )
 }
@@ -366,6 +379,7 @@ export function TournamentDetailPage() {
   // it does at checkout.
   const [nowMs, refreshNow] = useNow()
 
+  const entryMarkHere = useMyEntryMarks().get(id ?? '')
   const [reminderOptedIn, setReminderOptedIn] = useState(false)
   const [reminderRefusal, setReminderRefusal] = useState<string | null>(null)
   const [togglingReminder, setTogglingReminder] = useState(false)
@@ -670,6 +684,15 @@ export function TournamentDetailPage() {
   const myWithdrawn = !!myRegistration?.withdrawn_at
   const myWaitlisted = !!myRegistration?.waitlisted_at && !myWithdrawn
   const mySectionPaired = !!myRegistration && pairings.some((g) => g.section === myRegistration.section)
+  // The last round paired in the person's section: byes up to it are the director's to change.
+  const pairedThrough = tournament.status === 'completed' ? tournament.rounds
+    : pairings.reduce((n, g) => (g.section === myRegistration?.section && g.round > n ? g.round : n), 0)
+  // What the top of the page says to someone already entered, their own entry first. The entry read with the event is
+  // the fresh one for the person; their children's come from GET /api/me.
+  const childMark = entryMarkHere && !entryMarkHere.self ? entryMarkHere.words : null
+  const enteredWords = !myRegistration ? childMark
+    : myRegistration.withdrawn_at || myRegistration.payment_status === 'refunded' ? null
+      : myRegistration.waitlisted_at ? 'You’re on the waitlist' : 'You’re entered'
   const expiresBefore = isRated && authMember?.uscf_expiration && authMember.uscf_expiration.slice(0, 10) < tournament.date.slice(0, 10)
     ? authMember.uscf_expiration.slice(0, 10) : null
 
@@ -871,6 +894,12 @@ export function TournamentDetailPage() {
                       <Link className="font-medium underline underline-offset-4" to="/dashboard?tab=registrations">See my registrations</Link>.
                     </p>
                   )}
+                  {enteredWords && !viewing && !isCancelled(tournament.cancelled_at) && (
+                    <p data-slot="entered-note" className="flex items-center gap-2 rounded-xl border border-ok-200 bg-ok-50 p-4 text-base font-semibold text-ink">
+                      <CheckCircle2 className="size-5 shrink-0 text-ok-700" aria-hidden="true" />
+                      {enteredWords}
+                    </p>
+                  )}
                   {!isCancelled(tournament.cancelled_at) && <StageNotice stage={stage}>{stageNote}</StageNotice>}
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
@@ -958,33 +987,6 @@ export function TournamentDetailPage() {
             </div>
 
               </>
-            )}
-
-            {/* My registration — bye rounds */}
-            {myRegistration && (
-              <div className="rounded-xl border border-ink/20 bg-ink/5 p-6">
-                <h2 className="text-lg font-bold text-ink">{viewing ? authMember?.full_name ?? 'Your registration' : 'Your registration'}</h2>
-                <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex gap-4">
-                    <dt className="font-medium text-ink">Section</dt>
-                    <dd className="text-muted-foreground">{myRegistration.section}</dd>
-                  </div>
-                  <div className="flex gap-4">
-                    <dt className="font-medium text-ink">{myWithdrawn || myWaitlisted ? 'Status' : 'Payment'}</dt>
-                    <dd className="text-muted-foreground">
-                      {myWithdrawn ? 'Withdrawn' : myWaitlisted ? 'On the waitlist' : myRegistration.payment_status}
-                    </dd>
-                  </div>
-                </dl>
-                {!myWithdrawn && !viewing && <div className="mt-4">
-                  <p className="mb-2 text-sm font-medium text-ink">Bye rounds</p>
-                  <ByeRoundsEditor
-                    registration={myRegistration}
-                    totalRounds={tournament.rounds}
-                    onSave={handleUpdateByes}
-                  />
-                </div>}
-              </div>
             )}
 
             {/* Registered players — by section, sorted by name */}
@@ -1182,16 +1184,15 @@ export function TournamentDetailPage() {
                         }}
                       />
                     )}
-                    {!myWaitlisted && (
-                      <div>
-                        <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
-                        <ByeRoundsEditor
-                          registration={myRegistration}
-                          totalRounds={tournament.rounds}
-                          onSave={handleUpdateByes}
-                        />
-                      </div>
-                    )}
+                    <div>
+                      <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
+                      <ByeRoundsEditor
+                        registration={myRegistration}
+                        totalRounds={tournament.rounds}
+                        pairedThrough={pairedThrough}
+                        onSave={handleUpdateByes}
+                      />
+                    </div>
                     {!mySectionPaired && tournament.status !== 'completed' && (
                       <button
                         type="button"

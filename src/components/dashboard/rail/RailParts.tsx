@@ -4,6 +4,7 @@
 // words carry the status (the color and the icon only help), one row of an
 // entry, and the loading shape. Plain markup under the site's own tokens, so
 // the dark palette follows without a rule of its own.
+import { RoundLine, ScoreLine } from '@/components/dashboard/rail/PlayLine'
 import { Ban, Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -54,6 +55,8 @@ export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?
       <div className="min-w-0">
         <p className="break-words font-semibold text-ink">{name}</p>
         <p className="break-words text-sm text-muted-foreground">{detail.join(' · ')}</p>
+        <RoundLine reg={reg} />
+        <ScoreLine reg={reg} />
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusChip status={entryStatus(reg)} />

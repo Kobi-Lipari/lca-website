@@ -71,6 +71,7 @@ import {
   type TabsHolder,
 } from '@/components/dashboard/dashboardTabs'
 import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
+import { RoundLine } from '@/components/dashboard/rail/PlayLine'
 import { useDashboardData } from '@/components/dashboard/useDashboardData'
 import { AnnouncePanel } from '@/components/dashboard/rail/AnnouncePanel'
 import { useAnnounceEvents } from '@/components/dashboard/rail/useAnnounceEvents'
@@ -1193,6 +1194,7 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
                   {reg.tournament_location ? `· ${reg.tournament_location}` : ''}{' '}
                   · {reg.section}
                 </p>
+                <RoundLine reg={reg} />
               </div>
               <div className="flex items-center gap-3">
                 <span

@@ -134,6 +134,7 @@ function NewCrosstable({ standings, pairings, sectionName, rounds, showHeading =
   if (rows.length === 0) return null
   const games = pairings.filter((p) => p.section === sectionName)
   const lastRound = Math.max(rounds, ...games.map((g) => g.round))
+  const paired = Math.max(0, ...games.map((g) => g.round))
   const roundList = Array.from({ length: lastRound }, (_, i) => i + 1)
   const num = new Map(rows.map((r, i) => [r.member_id, i + 1]))
 
@@ -168,6 +169,8 @@ function NewCrosstable({ standings, pairings, sectionName, rounds, showHeading =
               <TableCell className="px-2 py-1.5 text-right font-mono text-muted-foreground">{p.rating ?? 'Unr.'}</TableCell>
               {roundList.map((r) => {
                 const game = games.find((g) => g.round === r && (g.white_member_id === p.member_id || g.black_member_id === p.member_id))
+                // A round not paired yet is blank, never "did not play".
+                if (!game && r > paired) return <TableCell key={r} />
                 const c = cellFor(game, p.member_id, num)
                 return (
                   <TableCell key={r} className="px-2 py-1 text-center">

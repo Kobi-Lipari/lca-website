@@ -394,6 +394,8 @@ function modelLinks(person: NavPersona, pathname: string, next: [string, string]
     if (section.rows.length === 0) out.push([section.title, tileEntry(section.section, FEATURES).href])
     if (section.section === 'news') out.push([navLabel('stateChampions'), entry('stateChampions').href])
   }
+  // Results has its own card under the sections on a phone.
+  link('results')
   model.roles.forEach(link)
   model.more.forEach(link)
   for (const section of model.sections) for (const row of section.rows) out.push([sheetRowLabel(row), entry(row.entry).href])

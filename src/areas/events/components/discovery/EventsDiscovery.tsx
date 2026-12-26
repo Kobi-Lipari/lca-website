@@ -21,6 +21,7 @@ import { STATE_OPTIONS } from '@/areas/events/tournamentFilters'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { apiQueryString, centralDay, type View } from '@domain/events/discovery'
 import type { EventRow } from '@domain/contracts'
+import { MyEntriesContext, useMyEntryMarks } from '@/areas/events/myEntries'
 import { CalendarView } from './CalendarView'
 import { FilterBar } from './FilterBar'
 import { FeedBlock } from './FeedBlock'
@@ -81,6 +82,7 @@ function EmptyBody({ narrowed, results, onClear }: { narrowed: boolean; results:
 export function EventsDiscovery() {
   usePageMeta('tournaments')
   const phone = usePhoneScreen()
+  const myEntries = useMyEntryMarks()
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => parsePageQuery(params), [params])
   const query = page.events
@@ -136,9 +138,11 @@ export function EventsDiscovery() {
       if (e.key === 'Escape' && selectedKey) { close(); return }
       if ((e.key !== 'j' && e.key !== 'k') || query.view === 'map') return
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
-      if (rows.length === 0) return
-      const at = rows.findIndex((r) => eventKey(r) === movedTo.current)
-      const next = rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'j' ? 1 : -1)))]
+      // The calendar's list starts at the month on show, so the keys move through what is drawn.
+      const drawn = query.view === 'calendar' ? rows.filter((r) => document.querySelector(`[data-event-row="${eventKey(r)}"]`)) : rows
+      if (drawn.length === 0) return
+      const at = drawn.findIndex((r) => eventKey(r) === movedTo.current)
+      const next = drawn[Math.max(0, Math.min(drawn.length - 1, at + (e.key === 'j' ? 1 : -1)))]
       if (next) {
         e.preventDefault()
         movedTo.current = eventKey(next)
@@ -192,7 +196,7 @@ export function EventsDiscovery() {
   const feedHref = query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null
 
   return (
-    <>
+    <MyEntriesContext.Provider value={myEntries}>
       <PageHero photo="tournaments"
         title={PAGES.tournaments.name}
         trail={pageTrail('tournaments')}
@@ -251,6 +255,6 @@ export function EventsDiscovery() {
           </>
         )}
       </div>
-    </>
+    </MyEntriesContext.Provider>
   )
 }

@@ -709,6 +709,12 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                         ]
                       })}
                     </ul>
+                    {/* Finished events, one tap from the phone's Menu; also a row under Tournaments. */}
+                    {shape === 'full' && navEntry('results').href !== null && (
+                      <ul data-slot="menu-sheet-results" className={cn(CARD, 'mt-2.5')}>
+                        <EntryRow id="results" onFollow={follow} onDonate={donate} />
+                      </ul>
+                    )}
                   </section>
 
                   {twoButtons && (

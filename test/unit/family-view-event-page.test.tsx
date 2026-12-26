@@ -275,7 +275,7 @@ describe('the event page with no switched view, or with the switch off', () => {
     expect(box('Child One').checked).toBe(false)
     expect(screen.getByRole('button', { name: 'Complete payment' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Withdraw from this tournament' })).toBeTruthy()
-    expect(screen.getAllByRole('heading', { name: 'Your registration' }).length).toBe(2)
+    expect(screen.getAllByRole('heading', { name: 'Your registration' }).length).toBe(1)
     cleanup()
     await draw()
     expect(screen.getByRole('button', { name: 'Register now' })).toBeTruthy()

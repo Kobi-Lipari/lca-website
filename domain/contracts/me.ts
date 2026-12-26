@@ -158,6 +158,21 @@ export const myRegistrationExtrasSchema = z.strictObject({
   first_round_at: z.string().nullable(),
 })
 
+/**
+ * The two read-only fields about the games on each GET /api/me registration
+ * row (functions/utils/events/myPlay.ts): the latest posted round on a day of
+ * the event, with board and color (both null for a bye), and the points once
+ * the event is over.
+ */
+export const myRegistrationPlaySchema = z.strictObject({
+  current_pairing: z.strictObject({
+    round: z.number().int().min(1),
+    board: z.number().int().min(1).nullable(),
+    color: z.enum(['white', 'black']).nullable(),
+  }).nullable(),
+  my_score: z.number().min(0).nullable(),
+})
+
 export type CreationGrant = z.infer<typeof creationGrantSchema>
 export type TournamentCreationResponse = z.infer<typeof tournamentCreationResponseSchema>
 export type PayoutRequestRequest = z.infer<typeof payoutRequestRequestSchema>
@@ -166,3 +181,4 @@ export type MediaManagerResponse = z.infer<typeof mediaManagerResponseSchema>
 export type ChildPageEntry = z.infer<typeof childPageEntrySchema>
 export type ChildPageResponse = z.infer<typeof childPageResponseSchema>
 export type MyRegistrationExtras = z.infer<typeof myRegistrationExtrasSchema>
+export type MyRegistrationPlay = z.infer<typeof myRegistrationPlaySchema>

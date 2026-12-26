@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 
 import type { ApiRegistration } from '@/areas/registration/api'
 import { Button } from '@/components/ui/button'
+import { RoundLine } from '@/components/dashboard/rail/PlayLine'
 import { Chip, EntryList, EntryRow, StatusChip } from '@/components/dashboard/rail/RailParts'
 import { searchForItem } from '@/components/dashboard/rail/railAddress'
 import { PayNowButton, PayNowNotice } from '@/components/dashboard/rail/payNow'
@@ -109,10 +110,11 @@ export function NextEventCard({ reg, now, primary }: { reg: ApiRegistration; now
         {when && (
           <p className="mt-1 break-words text-sm text-muted-foreground">
             {when}
-            {round?.time ? `, Round 1 at ${round.time} Central time` : ''}
+            {!reg.current_pairing && round?.time ? `, Round 1 at ${round.time} Central time` : ''}
           </p>
         )}
         {reg.tournament_location && <p className="break-words text-sm text-muted-foreground">{reg.tournament_location}</p>}
+        <RoundLine reg={reg} />
         <p className="mt-3 flex items-start gap-2 break-words text-sm text-ink">
           <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           {nextStep(reg, now)}

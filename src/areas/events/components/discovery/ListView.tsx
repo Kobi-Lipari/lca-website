@@ -10,6 +10,8 @@
 // ring in the gold-ink token (brand gold on a light ground reads 2.28:1, under
 // the 3:1 a mark that carries meaning needs) and says so with aria-current.
 import { isLcaOrganizer } from '@domain/events/lcaListing'
+import { useContext } from 'react'
+import { MyEntriesContext, useEntryMark } from '@/areas/events/myEntries'
 import { ExternalLink } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import { DateBlock } from '@/components/DateBlock'
@@ -31,6 +33,7 @@ interface ListViewProps {
 }
 
 function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; selected: boolean; onSelect: (row: EventRow) => void; renderOpen?: ListViewProps['renderOpen']; quiet: boolean }) {
+  const mark = useEntryMark(row.id)
   const lca = row.source === 'lca'
   const registered = registeredWords(row)
   const fill = fillPercent(row)
@@ -52,7 +55,7 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
           meta={[placeOf(row), lca ? null : (row.organizer ? `Run by ${row.organizer}` : null), price]}
           tags={typeTag}
           action={lca
-            ? { href: eventPath(row), external: false, label: actionLabel(row.status === 'open') }
+            ? { href: eventPath(row), external: false, label: actionLabel(row.status === 'open' && !mark?.self) }
             : row.external_url ? { href: row.external_url, external: true, label: 'Register' } : { href: eventPath(row), external: false, label: 'Details' }}
           onSelect={() => onSelect(row)}
           selected={selected}
@@ -61,8 +64,9 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
           rowKey={eventKey(row)}
           quiet={quiet}
         >
-          {lca && (registered || row.status !== 'open') && (
+          {lca && (registered || mark || row.status !== 'open') && (
             <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {mark && <span className="text-sm font-semibold text-ink">{mark.words}</span>}
               {registered && <span className="text-sm text-ink">{registered}</span>}
               {row.status !== 'open' && <LcaStatusTag status={row.status} />}
             </span>
@@ -112,6 +116,7 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
                 : <>Registers on the organizer&apos;s site <ExternalLink className="size-3.5" aria-hidden="true" /></>}
             </span>
           )}
+          {mark && <span className="mt-1.5 block text-sm font-semibold text-ink">{mark.words}</span>}
           <span className="mt-2 block"><EventStatus row={row} /></span>
         </span>
       </button>
@@ -131,7 +136,8 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
 export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', renderOpen }: ListViewProps) {
   // One gold button for the whole list: the first LCA event open for registration, and none while a row is picked, since the
   // pane (or the row opened in place) then carries the Register button. Every other row's action is the outline button.
-  const goldKey = selectedKey ? null : (() => { const first = rows.find((r) => r.source === 'lca' && r.status === 'open'); return first ? eventKey(first) : null })()
+  const marks = useContext(MyEntriesContext)
+  const goldKey = selectedKey ? null : (() => { const first = rows.find((r) => r.source === 'lca' && r.status === 'open' && !marks.get(r.id)?.self); return first ? eventKey(first) : null })()
   if (rows.length === 0) {
     return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }

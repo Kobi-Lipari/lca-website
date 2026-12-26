@@ -303,7 +303,7 @@ export async function confirmMembership(paymentId?: string | null): Promise<{
   /** The Stripe page to finish paying on, only while the checkout is still open. */
   paymentUrl?: string
   /** Set when the payment is for a child of the signed-in parent. */
-  child?: { id: string; fullName: string }
+  child?: { id: string; fullName: string; membershipExpiry?: string | null }
   alreadyConfirmed?: boolean
   pending?: boolean
 }> {
