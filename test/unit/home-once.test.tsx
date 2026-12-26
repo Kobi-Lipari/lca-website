@@ -187,12 +187,14 @@ describe('homeOnce, the page', () => {
   // No tournament on the coming weekend, so the weekend card shows its "Next tournament" line when it keeps it.
   const LATER = EVENTS.filter((e) => !['a', 'b', 'c'].includes(e.id))
 
-  it('on, no sponsor, nothing this weekend: the weekend card has no Next tournament line and still holds the finder', async () => {
+  it('on, no sponsor, nothing this weekend: the weekend card shows the next tournament, the clubs that meet, and the finder', async () => {
+    api.clubs.mockResolvedValue([{ id: 'k1', name: 'Sample Knights', city: 'Baton Rouge', meeting_schedule: 'Saturdays at 10am', color: null, image_url: null, region: 'Baton Rouge / East Central' }])
     api.clearinghouse.mockResolvedValue({ tournaments: LATER })
     setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
     draw()
     await waitFor(() => expect(screen.getByRole('group', { name: 'This weekend' })).toBeTruthy())
-    expect(screen.queryByText(/Next tournament:/)).toBeNull()
+    await waitFor(() => expect(screen.getByText('Sample Knights')).toBeTruthy())
+    expect(screen.getByText(/Next tournament:/)).toBeTruthy()
     expect(within(screen.getByRole('group', { name: 'This weekend' })).getByRole('search', { name: 'Find a club' })).toBeTruthy()
   })
 

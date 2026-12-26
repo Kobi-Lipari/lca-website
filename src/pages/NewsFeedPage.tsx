@@ -6,6 +6,9 @@
 // on Facebook and the feed's link in the rail. Today's page, src/pages/NewsPage.tsx,
 // is what the address shows with the switch off. Standings and crosstables are
 // never on this page: each tournament card links to the event's own results page.
+import { Button } from '@/components/ui/button'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Rss } from 'lucide-react'
@@ -46,6 +49,7 @@ export function NewsFeedPage() {
   const current = useRef(key)
   useEffect(() => { current.current = key }, [key])
 
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let cancelled = false
     getNewsFeed({ source, category: category ?? undefined, year })
@@ -55,7 +59,7 @@ export function NewsFeedPage() {
       })
       .catch(() => { if (!cancelled) { setFailed(true); setLoadedKey(key) } })
     return () => { cancelled = true }
-  }, [source, category, year, key])
+  }, [source, category, year, key, attempt])
 
   const change = (patch: { source?: NewsSourceFilter; category?: NewsCategory | null }) => {
     const nextParams = new URLSearchParams(params)
@@ -78,6 +82,8 @@ export function NewsFeedPage() {
   }
 
   const ready = feed !== null && loadedKey === key
+  const [slow, restartSlow] = useSlow(!failed && !ready)
+  const askAgain = () => { restartSlow(); setFailed(false); setLoadedKey(null); setAttempt((n) => n + 1) }
   const items = ready ? [...feed.latest.items, ...more] : []
   // Chips that all read 0 are clutter: with orgNews off they wait until a post has a category (or one is chosen).
   const showChips = FEATURES.orgNews || category !== null || (feed !== null && Object.values(feed.latest.categories).some((n) => n > 0))
@@ -108,10 +114,15 @@ export function NewsFeedPage() {
             )}
             <div className="mt-6">
               {failed ? (
+                <div className="space-y-3 text-center">
                 <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">
                   The news could not be loaded right now. Try again in a moment, or see our posts on{' '}
                   <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">Facebook<span className="sr-only"> (opens in a new tab)</span></a>.
                 </p>
+                <Button type="button" variant="outline" className="min-h-11" onClick={askAgain}>Try again</Button>
+                </div>
+              ) : slow ? (
+                <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
               ) : !ready ? (
                 <PageHold><LoadingList words="Loading the news…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
               ) : (

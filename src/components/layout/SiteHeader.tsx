@@ -335,7 +335,7 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
               )
             )}
             {joinEntry?.href && (
-              <Button asChild variant="gold" size="lg" className="px-3.5">
+              <Button asChild variant="gold" size="lg" className="min-h-11 px-3.5">
                 <Link to={joinEntry.href}>{joinEntry.label}</Link>
               </Button>
             )}

@@ -95,24 +95,24 @@ const opensAtStart = (column: FooterColumn) => column.links.length < 0
 
 /**
  * A column's link: white, underlined on hover and when focused, 44 pixels
- * high in the phone's layout and 34 in the wider two. A word too long for
+ * high. A word too long for
  * its line, such as the email address in a narrow column, breaks rather
  * than spill.
  */
 const linkClass = (folds: boolean) =>
   cn(
     'inline-flex min-w-0 items-center gap-2 text-left [overflow-wrap:anywhere] underline-offset-4 hover:underline focus-visible:underline',
-    folds ? 'min-h-11 text-[15px]' : 'min-h-[34px] text-[14.5px]',
+    folds ? 'min-h-11 text-[15px]' : 'min-h-11 text-[14.5px]',
   )
 
-/** The brand block's two buttons: 48 pixels high in the phone's layout, side by side across the width, and 40 in the wider two. */
-const brandButtonClass = (folds: boolean) => (folds ? 'h-12 px-4 text-[15px] font-semibold' : 'h-10 px-4 text-sm font-semibold')
+/** The brand block's two buttons: 48 pixels high in the phone's layout, side by side across the width, and 44 in the wider two. */
+const brandButtonClass = (folds: boolean) => (folds ? 'h-12 px-4 text-[15px] font-semibold' : 'h-11 px-4 text-sm font-semibold')
 
 /** Donate in the brand block: outlined in white on the navy, its line full white on hover, never a fill. */
 const OUTLINED = 'inline-flex items-center justify-center rounded-lg border border-white/70 hover:border-white'
 
 /** A link of the trust line: white and underlined, 44 pixels high in the phone's layout, where each is a line of its own. */
-const trustLinkClass = (folds: boolean) => cn('inline-flex items-center underline decoration-white/55 underline-offset-[3px]', folds && 'min-h-11')
+const trustLinkClass = (folds: boolean) => cn('inline-flex items-center underline decoration-white/55 underline-offset-[3px] min-h-11', folds && 'min-h-11')
 
 /** What a footer link or button does when pressed: Donate opens the dialog, handed the button the focus goes back to. */
 type OpenDonate = (from: HTMLElement) => void
@@ -182,7 +182,7 @@ function FooterGroup({ column, folds, open, onToggle, onDonate, onFoldFocus, onF
           </button>
         </h2>
       ) : (
-        <h2 id={headingId} className="mt-1 mb-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-lca-gold">
+        <h2 id={headingId} className="mt-1 mb-2.5 text-sm font-semibold uppercase tracking-[0.08em] text-lca-gold">
           {column.title}
         </h2>
       )}
@@ -370,7 +370,7 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
           {/* Its size before its line height: a size class that comes after one drops it when the two are joined. From 768
               to 1023 pixels the row wraps with its last fact first on the second line, so a gap parts the facts there and the
               dots between them are drawn from 1024 pixels up alone. */}
-          <ul aria-label="About this site" data-slot="trust-line" className={cn(folds ? 'text-sm' : 'flex flex-wrap items-center text-[13.5px]', !folds && !wide && 'gap-x-6', 'leading-[1.45] text-white/80')}>
+          <ul aria-label="About this site" data-slot="trust-line" className={cn(folds ? 'text-sm' : 'flex flex-wrap items-center text-sm', !folds && !wide && 'gap-x-6', 'leading-[1.45] text-white/80')}>
             {trust.map(({ key, item }, i) => (
               <li key={key} className="flex min-h-[26px] items-center">
                 {wide && i > 0 && (

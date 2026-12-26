@@ -71,7 +71,7 @@ test.describe('the Become a sponsor page', () => {
 
   test('the button goes to the Contact page, and the page writes no email address or phone number', async ({ page }) => {
     await open(page, SIZES[0], 'light')
-    await expect(page.getByRole('link', { name: 'Talk with us about sponsoring' })).toHaveAttribute('href', '/contact')
+    await expect(page.getByRole('link', { name: 'Talk with us about sponsoring' })).toHaveAttribute('href', '/contact?subject=sponsorship')
     const text = await page.locator('main').innerText()
     expect(text).not.toMatch(/@/)
     expect(text).not.toMatch(/\d{3}[ .)-]+\d{3}[ .-]\d{4}/)

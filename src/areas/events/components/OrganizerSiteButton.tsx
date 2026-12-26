@@ -5,9 +5,9 @@
 // "opens in a new tab" note for screen readers are the same wherever it shows.
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 
-/** The words on the button. */
-export const ORGANIZER_SITE_WORDS = "Register on the organizer's site"
+export { ORGANIZER_SITE_WORDS }
 
 export function OrganizerSiteButton({ href }: { href: string }) {
   return (

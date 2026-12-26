@@ -56,7 +56,7 @@ export function AppearanceControl({ className, labelId = 'appearance-label', on 
   if (line) {
     return (
       <div data-slot="appearance-control" data-form="line" className={cn('flex flex-wrap items-center justify-center gap-x-1', className)}>
-        <span id={labelId} className="text-[13px] text-(--hh-mute)">
+        <span id={labelId} className="text-sm text-(--hh-mute)">
           Appearance:
         </span>
         <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center justify-center">
@@ -74,7 +74,7 @@ export function AppearanceControl({ className, labelId = 'appearance-label', on 
                   aria-pressed={pressed}
                   onClick={() => setAppearance(option)}
                   className={cn(
-                    'inline-flex min-h-11 items-center rounded-md px-2 text-[13px] underline-offset-4 hover:underline focus-visible:underline',
+                    'inline-flex min-h-11 items-center rounded-md px-2 text-sm underline-offset-4 hover:underline focus-visible:underline',
                     pressed ? 'font-bold underline' : 'font-medium text-(--hh-mute)',
                   )}
                 >
@@ -105,7 +105,7 @@ export function AppearanceControl({ className, labelId = 'appearance-label', on 
                 aria-pressed={pressed}
                 onClick={() => setAppearance(option)}
                 className={cn(
-                  'min-h-11 flex-1 rounded-[9px] border px-2.5 text-[13.5px] transition-colors',
+                  'min-h-11 flex-1 rounded-[9px] border px-2.5 text-sm transition-colors',
                   pressed ? 'border-hairline bg-surface font-semibold shadow-sm' : 'border-transparent font-medium text-ink-muted hover:text-ink',
                 )}
               >

@@ -41,7 +41,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       'LA' AS state,
       t.venue,
       t.time_control AS rating_system,
-      NULL AS eligibility,
+      t.eligibility,
       NULL AS contact,
       NULL AS link,
       1 AS is_lca,

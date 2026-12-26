@@ -7,7 +7,7 @@
 // words is underlined, never set apart by colour alone.
 import { Link } from 'react-router-dom'
 
-const LINK = 'font-medium text-ink underline underline-offset-2 hover:no-underline'
+const LINK = 'inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2 hover:no-underline'
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (

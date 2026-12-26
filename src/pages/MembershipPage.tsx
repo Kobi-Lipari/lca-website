@@ -287,7 +287,7 @@ export function TierChooser() {
                 className={cn(
                   'flex min-h-[4.5rem] cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-col sm:items-stretch sm:gap-0 sm:p-5',
                   tier.id === 'family' && HOUSEHOLD_CARD,
-                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
+                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
                 <span className="flex shrink-0 items-center gap-3 sm:mb-3">
@@ -466,7 +466,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                   'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
                   tier.id === 'family' && HOUSEHOLD_CARD,
-                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
+                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
                 {/* The whole card is the radio's label. The spaces between its parts keep the radio's spoken name in words, as the card reads. */}

@@ -12,7 +12,7 @@ const RECORDS: ReadonlyArray<{ category: ApiGovernanceDocument['category']; labe
   { category: 'bylaws', label: 'Bylaws', to: '/about/bylaws' },
   { category: 'rules', label: 'Rules and policies', to: '/about/bylaws#rules' },
   { category: 'minutes', label: 'Meeting minutes', to: '/about/minutes' },
-  { category: 'treasurer', label: "Treasurer's reports", to: '/about/minutes' },
+  { category: 'treasurer', label: "Treasurer's reports", to: '/about/minutes#treasurer' },
 ]
 
 export function RecordsList() {
@@ -31,11 +31,13 @@ export function RecordsList() {
         {RECORDS.map((r) => {
           const docs = lists?.[r.category]
           const stamp = docs ? latestStamp(docs.map((d) => d.created_at)) : null
+          // The Bylaws page always holds the tournament rules, posted rules document or not.
+          const builtIn = r.category === 'rules' && docs?.length === 0
           return (
             <li key={r.category} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-              <Link to={r.to} className="min-h-11 py-2 text-sm font-medium text-ink underline underline-offset-2">{r.label}</Link>
+              <Link to={builtIn ? '/about/bylaws#tournament-rules' : r.to} className="min-h-11 py-2 text-sm font-medium text-ink underline underline-offset-2">{r.label}</Link>
               <span className="text-xs text-muted-foreground">
-                {!docs ? 'Loading…' : docs.length === 0 ? 'Not published yet' : `${docs.length} published. ${lastUpdatedWords(stamp)}`}
+                {!docs ? 'Loading…' : docs.length === 0 ? (builtIn ? 'Tournament rules are on the Bylaws page' : 'Not published yet') : `${docs.length} published. ${lastUpdatedWords(stamp)}`}
               </span>
             </li>
           )

@@ -64,7 +64,10 @@ const SUBJECTS: ReadonlyMap<string, NavId> = new Map([
 
 /** The subject an address names with ?subject=, as its entry's label, or null for none and for any other value. */
 function subjectAsked(search: string): string | null {
-  const id = SUBJECTS.get(new URLSearchParams(search).get('subject') ?? '')
+  const asked = new URLSearchParams(search).get('subject') ?? ''
+  // The Become a sponsor page's Contact links, which have no footer entry of their own.
+  if (asked === 'sponsorship') return 'Sponsorship'
+  const id = SUBJECTS.get(asked)
   return id ? navLabel(id) : null
 }
 
@@ -218,7 +221,7 @@ export function ContactPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     A message to a board role goes to the person who holds that role now. The next person in the role can read it too.
                   </p>
                 </div>
@@ -265,7 +268,7 @@ export function ContactPage() {
                 <Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
                   <p className="font-medium text-foreground">Email</p>
-                  <a href={`mailto:${email}`} className="text-muted-foreground hover:underline">{email}</a>
+                  <a href={`mailto:${email}`} className="inline-flex min-h-11 items-center text-muted-foreground hover:underline">{email}</a>
                 </div>
               </div>
               {mailingAddress && (
@@ -282,7 +285,7 @@ export function ContactPage() {
                 <div>
                   <p className="font-medium text-foreground">Board and regions</p>
                   <p className="text-muted-foreground">
-                    <Link to="/governance/board" className="text-ink underline underline-offset-2 hover:no-underline">Contact a board member or regional representative</Link>
+                    <Link to="/governance/board" className="inline-flex min-h-11 items-center text-ink underline underline-offset-2 hover:no-underline">Contact a board member or regional representative</Link>
                   </p>
                 </div>
               </div>

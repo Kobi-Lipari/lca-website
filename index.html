@@ -29,7 +29,20 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the scripts arrive, then replaced by the app: the name, a loading line and plain links. -->
+    <div id="root">
+      <header style="background:#1a2744;color:#fff;padding:16px;font:700 16px system-ui,sans-serif">Louisiana Chess Association</header>
+      <div style="padding:16px;font:16px/1.5 system-ui,sans-serif">
+        <p role="status">Loading...</p>
+        <ul style="list-style:none;margin:8px 0 0;padding:0">
+          <li><a href="/tournaments" style="display:inline-block;padding:10px 0;text-decoration:underline">Tournaments</a></li>
+          <li><a href="/clubs" style="display:inline-block;padding:10px 0;text-decoration:underline">Clubs</a></li>
+          <li><a href="/scholastic" style="display:inline-block;padding:10px 0;text-decoration:underline">Scholastic</a></li>
+          <li><a href="/membership" style="display:inline-block;padding:10px 0;text-decoration:underline">Membership</a></li>
+          <li><a href="/contact" style="display:inline-block;padding:10px 0;text-decoration:underline">Contact</a></li>
+        </ul>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -183,6 +183,29 @@ export function heroPreloadPlugin(featuresFile = path.resolve(__dirname, 'src/li
   }
 }
 
+/** A style sheet with the older .woff source of each font face taken off; the .woff2 before it stays. */
+export function withoutWoff(sheet: string): string {
+  return sheet.replace(/,\s*url\(["']?[^"')]+\.woff["']?\)\s*format\(["']woff["']\)/g, '')
+}
+
+/**
+ * Leaves the .woff copies of the fonts out of the build. Every browser that runs the site reads .woff2, so they were
+ * never fetched, and each took one of the files scripts/check-chunks.ts counts.
+ */
+export function woff2OnlyPlugin(): Plugin {
+  return {
+    name: 'lca-woff2-only',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const [name, file] of Object.entries(bundle)) {
+        if (file.type !== 'asset') continue
+        if (name.endsWith('.woff')) delete bundle[name]
+        else if (name.endsWith('.css')) file.source = withoutWoff(String(file.source))
+      }
+    },
+  }
+}
+
 /**
  * The public routes whose page file is asked for as soon as the page's
  * address is known: the page's own file and the shared files it needs that
@@ -268,6 +291,7 @@ export default defineConfig({
     prepaintPlugin(),
     heroPreloadPlugin(),
     routePreloadPlugin(),
+    woff2OnlyPlugin(),
   ],
   build: {
     // The logo's sized copies stay files of their own (inlineAsset).
@@ -302,7 +326,7 @@ export default defineConfig({
             { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             // Which day it is for an event, and what reads it, stay in one file, whichever pages ask.
             { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/]clearinghouse)\.ts$/ },
-            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
+            { name: 'utils', test: /([\\/]src[\\/]components[\\/]ui[\\/]button\.tsx$)|([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
           ],
         },
       },

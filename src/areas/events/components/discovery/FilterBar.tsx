@@ -218,8 +218,8 @@ export function FilterBar({ page, onChange, count, q, onQ, hasLca = true, onView
     return (
       <div role="group" aria-label="Search and filter" className="space-y-2">
         <p role="status" className="sr-only">{count === null ? '' : `Showing ${countWords}`}</p>
-        <div className="flex items-center gap-2">
-          {events.tab === 'upcoming' && <ViewSwitcher view={events.view} onChange={onView} className="min-w-0 flex-1" />}
+        <div className="flex flex-wrap items-center gap-2">
+          {events.tab === 'upcoming' && <ViewSwitcher view={events.view} onChange={onView} className="flex-1" />}
           <button
             type="button"
             aria-expanded={open}

@@ -6,7 +6,7 @@
 import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { EventRow } from '@/components/EventRow'
 import { StatusBadge } from '@/components/StatusBadge'
-import { actionLabel } from '@/lib/eventRowWords'
+import { actionLabel, ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
 import { eventStatus, placesLeft } from '@/areas/events/scholasticEvents'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -20,7 +20,7 @@ function town(t: UnifiedTournament): string {
 function actionOf(t: UnifiedTournament) {
   return t.is_lca === 1
     ? { href: `/tournaments/${t.id}`, external: false, label: actionLabel(t.registration_status === 'open') }
-    : t.link ? { href: t.link, external: true, label: 'Register' }
+    : t.link ? { href: t.link, external: true, label: ORGANIZER_SITE_WORDS }
       : isLcaOrganizer(t.organizer) ? { href: `/tournaments/p/${t.id}`, external: false, label: 'Details' } : null
 }
 

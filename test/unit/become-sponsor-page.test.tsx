@@ -85,8 +85,8 @@ describe('the page', () => {
   it('has a button to the Contact page named "Talk with us about sponsoring"', () => {
     draw()
     const link = screen.getByRole('link', { name: 'Talk with us about sponsoring' })
-    expect(link.getAttribute('href')).toBe(navEntry('contact').href)
-    expect(link.getAttribute('href')).toBe('/contact')
+    expect(link.getAttribute('href')).toBe(`${navEntry('contact').href}?subject=sponsorship`)
+    expect(link.getAttribute('href')).toBe('/contact?subject=sponsorship')
     expect(link.className).toContain('h-11')
   })
 
