@@ -27,6 +27,7 @@ import type { ApiMember } from '@/areas/membership/api'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { longDate, todayCentral } from '@/areas/households/childPageWords'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
+import { isCancelled } from '@domain/events/cancelled'
 
 /** The days before an event that a payment still owing comes first. */
 export const PAY_SOON_DAYS = 7
@@ -153,7 +154,7 @@ export function isUpcoming(reg: ApiRegistration, now: Date): boolean {
 
 /** An entry that is on: not withdrawn, not waiting on the waitlist and not refunded. */
 function isOn(reg: ApiRegistration): boolean {
-  return !reg.withdrawn_at && !reg.waitlisted_at && reg.payment_status !== 'refunded'
+  return !reg.withdrawn_at && !reg.waitlisted_at && reg.payment_status !== 'refunded' && !isCancelled(reg.cancelled_at)
 }
 
 /** An entry that can still ask something of the person: on, and not yet checked in. */

@@ -17,6 +17,7 @@ import { listedWhere } from './listing'
 import { selectHeroMode, type HomeEvents, type LcaRow, type PartnerRow } from './homeHero'
 import { settingOn } from '../siteSettings'
 import { pagePostWhere } from '../news/readers'
+import { CANCEL_TIME_COLUMN, isCancelled } from '../../../domain/events/cancelled'
 
 /** Seconds the edge keeps an answer: a minute, and fifteen seconds while an event is being played. */
 export const HOME_TTL = 60
@@ -60,7 +61,7 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
       `SELECT t.id, t.name, t.location, t.date, t.end_date, t.status, t.organizer, t.time_control, t.rounds, t.entry_fee,
               t.registration_status, t.registration_opens_at,
               COALESCE(t.registration_closes_at, t.registration_deadline) AS registration_closes_at,
-              t.registration_url, t.early_deadline, t.max_players,
+              t.registration_url, t.early_deadline, t.max_players, ${CANCEL_TIME_COLUMN},
               (SELECT COUNT(*) FROM registrations r
                 WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered
          FROM tournaments t
@@ -77,7 +78,8 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
     ).bind(since),
     db.prepare(`SELECT MAX(synced_at) AS newest FROM clearinghouse WHERE is_lca = 0`),
   ])
-  const lcaRows = (lcaRes.results ?? []) as unknown as LcaDbRow[]
+  // A cancelled event is not offered at the top of the homepage.
+  const lcaRows = ((lcaRes.results ?? []) as unknown as Array<LcaDbRow & { cancelled_at?: string }>).filter((r) => !isCancelled(r.cancelled_at))
 
   const sections = new Map<string, SectionDbRow[]>()
   if (lcaRows.length > 0) {

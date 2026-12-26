@@ -82,6 +82,7 @@ import { NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 import { confirmationFromHash, emailDiffers } from '@/components/dashboard/emailChange'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
@@ -1194,14 +1195,14 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
                 <span
                   className={cn(
                     'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    reg.waitlisted_at
+                    reg.waitlisted_at || isCancelled(reg.cancelled_at)
                       ? 'bg-muted text-muted-foreground'
                       : reg.payment_status === 'paid'
                       ? 'bg-ok-100 text-ok'
                       : 'bg-lca-gold/20 text-ink',
                   )}
                 >
-                  {reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
+                  {isCancelled(reg.cancelled_at) ? CANCELLED_WORD : reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
                 </span>
                 <Button asChild variant="outline" size="sm" className="min-h-11">
                   <Link to={`/tournaments/${reg.tournament_id}`}>View</Link>

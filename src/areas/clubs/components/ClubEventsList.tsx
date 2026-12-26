@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button'
 import type { ApiAdminClubTournament } from '@/lib/api'
 import { formatEventDates } from '@/lib/format'
 import { waitWords } from '@domain/events/approvalWords'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 /** Where an event's row may lead this person: its manage page, its public page, or nowhere. */
 export type EventLink = 'manage' | 'public' | null
@@ -96,7 +97,7 @@ export function ClubEventsList({ clubName, events, linkOf, draftsKeptBack, onAdd
         <ul className="space-y-3">
           {events.map((event) => {
             const link = linkOf(event)
-            const registration = registrationWords(event.registration_status)
+            const registration = isCancelled(event.cancelled_at) ? CANCELLED_WORD : registrationWords(event.registration_status)
             const wait = showWait && event.needs_lca_approval !== undefined
               ? waitWords({ needs_lca_approval: event.needs_lca_approval, approval_requested_at: event.approval_requested_at ?? null, approved_at: event.approved_at ?? null })
               : null

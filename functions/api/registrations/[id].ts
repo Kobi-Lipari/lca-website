@@ -37,6 +37,8 @@ import { resolveSiteUrl } from '../../utils/site'
 import { hasPassed } from '../../utils/time'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { checkByeRequest } from '../../utils/registration/byes'
+import { eventIsCancelled } from '../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../domain/events/cancelled'
 import {
   expireUnneededCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions,
 } from '../../utils/payments/staleCheckouts'
@@ -136,6 +138,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }).from(tournaments).where(eq(tournaments.id, registration.tournament_id))
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // A cancelled event takes nobody back in and moves nobody: a reinstatement is a new place, and a section move
+  // reprices a fee nobody is to pay. Withdrawing, byes, check-in and recording money stay as they were.
+  if ((body.withdrawn === false || (body.section !== undefined && body.section !== registration.section))
+    && (await eventIsCancelled(context.env.DB, registration.tournament_id))) {
+    return errorResponse(isManager ? CANCELLED_REFUSALS.manage : CANCELLED_REFUSALS.change, 409)
+  }
 
   const changes: Partial<typeof registrations.$inferInsert> = {}
   // A repriced payment, written in the same batch as the entry.

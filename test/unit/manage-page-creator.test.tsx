@@ -103,6 +103,8 @@ const ADMIN: Person = { role: 'lca_admin', id: 'm-admin', directed: [] }
 
 /** Opens the manage page on a tab for a person, the manage answer and GET /api/me answered, and waits until both are read. */
 async function openManage(who: Person, tab: string, over: Record<string, unknown> = {}, roster: unknown[] = []) {
+  // The Details tab's Cancel event card reads how the event stands: on, with nothing paid.
+  answers[`GET ${EVENT}/cancel`] = { status: 200, body: { cancelledAt: null, refunds: { lines: [], totals: { card: 0, door: 0 } }, emailCount: 0, noEmail: [] } }
   answers[`GET ${MANAGE}`] = { status: 200, body: { tournament: tournament(over), roster, games: [], standings: [], prizes: [], directors: [] } }
   const member = { id: who.id, role: who.role, club_id: null, full_name: 'Avery Thibodeaux' }
   answers['GET /api/me'] = { status: 200, body: { member, registrations: [], directedTournaments: [] } }
@@ -222,7 +224,7 @@ describe('the Danger zone for the creator of a draft', () => {
     await openManage(PRESIDENT, 'details')
     const remove = screen.getByRole('button', { name: /Delete tournament/ }) as HTMLButtonElement
     expect(remove.matches(':disabled')).toBe(true)
-    fireEvent.change(screen.getByLabelText(/to confirm/), { target: { value: 'Lafayette Winter Quads' } })
+    fireEvent.change(screen.getByLabelText(/to confirm/, { selector: '#delete-confirm' }), { target: { value: 'Lafayette Winter Quads' } })
     expect(remove.matches(':disabled')).toBe(false)
     fireEvent.click(remove)
     await screen.findByText('Tournaments list')

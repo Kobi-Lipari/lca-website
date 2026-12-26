@@ -183,6 +183,8 @@ export interface TournamentRow {
   scan_allowance: number | null
   /** The linked scanned game shown as the Key game; null until one is chosen (0098). */
   key_game_id: string | null
+  /** When the event was cancelled, or null for an event that is on (0113). */
+  cancelled_at: string | null
   /** 'idle', 'live' or 'finished' (0094). */
   live_state: string
   /** The round last published; null until one is (0094). */

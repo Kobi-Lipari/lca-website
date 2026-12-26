@@ -499,6 +499,53 @@ const DECLARED = {
   mailRequestsTab: true,
   /** The director console's outbox: results and check-ins are saved on the device first and upload when the connection allows, with an offline copy of the event to open without one. Shown only while tdConsole is on as well. */
   consoleOutbox: false,
+  /**
+   * A walk-in is checked in as soon as they are added: the "Add walk-in player" form on an event's Registration tab
+   * gets a "Check in now" box, ticked to start with, and the walk-in is marked present in the same step unless the
+   * director clears it. On. Off, the form has no box and a walk-in is added not checked in, as before. Site only: the
+   * server checks a walk-in in only when the form asks (checkIn in the request) and stores nothing new.
+   */
+  walkInCheckIn: true,
+
+  /**
+   * Check-in on a director's phone: a Check-in list at the top of an event's Registration tab, with a search box
+   * (name or US Chess ID), Everyone / Not here / Here filters, a section filter when the event has several, and one
+   * large Check in button for each player. It uses the tab's own check-in, so the table under it shows the same. On.
+   * Site only: the server needs no switch and stores nothing new.
+   */
+  checkInList: true,
+
+  /**
+   * The Rounds tab in the order of event day: once round 1 is paired in any section, "Pairings & results" comes first
+   * on an event's Rounds tab, then "Pair the next round", then publishing and the manual override, and "Rounds &
+   * schedule" goes last. Before the first pairing the tab keeps its order. Every card stays; only the order changes.
+   * On. Site only: the server needs no switch.
+   */
+  roundsResultsFirst: true,
+
+  /**
+   * Cancel an event in one step: a "Cancel event" card on an event's Details tab, for the people who manage it. The
+   * director types the event's name and may add a note; the event is marked cancelled, its registration is closed,
+   * every entrant with an address is emailed once, and the card lists the entries whose fee was paid, with what each
+   * paid and how, for refunding by hand. Nothing is deleted and no money moves; the event can be restored. A cancelled
+   * event says so on its public page and sends no reminders. Needs migration 0113 (tournaments.cancelled_at). The
+   * server reads the same switch as CANCEL_EVENT_ON in functions/utils/events/cancelSwitch.ts, and
+   * test/unit/cancel-event-rules.test.ts holds the two equal. On.
+   */
+  cancelEvent: true,
+
+  /**
+   * An emailed reply about a help request is filed with that request. The emails the site sends a person about their
+   * request (the confirmation, and each answer) carry a reply address that names the request; when the person replies
+   * by email, the mail archive Worker adds their words to the request as a message, marked "Sent by email" on the
+   * Support tickets, Board inbox and Support pages, and reopens it. The reply still reaches the shared inbox
+   * and the mail archive as before. Only a reply from the address the request was made with is filed; an automatic
+   * reply, likely junk and a message with no words of its own are not. Nothing new is stored. The server and the
+   * Worker read the same switch as HELP_REPLIES_ON in functions/utils/mail/helpRepliesSwitch.ts, and
+   * test/unit/help-reply-rules.test.ts holds the two equal. On.
+   */
+  helpReplies: true,
+
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the

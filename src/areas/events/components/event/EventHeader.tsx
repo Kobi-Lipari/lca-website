@@ -45,6 +45,8 @@ export interface EventBandProps {
   limit: number | null
   hasPairings: boolean
   tournamentId: string
+  /** A cancelled event has no Round 1 to count down to. */
+  cancelled?: boolean
 }
 
 /** "12 days to Round 1", "Round 1 is tomorrow" or nothing once the event has begun. */
@@ -58,7 +60,7 @@ function countdown(stage: EventStage, date: string, nowMs: number): string | nul
 
 export function EventBand(p: EventBandProps) {
   const tag = STAGE_TAG[p.stage]
-  const left = countdown(p.stage, p.date, p.nowMs)
+  const left = p.cancelled ? null : countdown(p.stage, p.date, p.nowMs)
   return (
     <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
       <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10">

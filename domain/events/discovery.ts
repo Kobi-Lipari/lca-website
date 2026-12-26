@@ -232,7 +232,7 @@ export function inRegion(region: string, e: RegionInput): boolean {
 // ── The event's words ────────────────────────────────────────────────────────
 
 /** How an LCA event reads in the list: in words, never a code. */
-export const EVENT_STATUS = ['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed'] as const
+export const EVENT_STATUS = ['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed', 'cancelled'] as const
 export type EventStatus = (typeof EVENT_STATUS)[number]
 
 export interface StatusInput {
@@ -243,10 +243,12 @@ export interface StatusInput {
   capacity: number | null
   start: string
   end: string | null
+  /** An LCA event that was cancelled. */
+  cancelled?: boolean
 }
 
 /**
- * The status of an event today: `completed` once it is marked so or its last
+ * The status of an event today: `cancelled` for an LCA event that was called off, whatever else it says; `completed` once it is marked so or its last
  * day has gone, `in_progress` while it is under way, `open`, `full` or
  * `closed` for an LCA event that has opened registration, `announced` for one
  * that has not; every partner listing is `listed`, which says nothing of
@@ -255,6 +257,7 @@ export interface StatusInput {
 export function eventStatus(input: StatusInput, today: string): EventStatus {
   const last = input.end && input.end >= input.start ? input.end : input.start
   if (input.source === 'partner') return last < today ? 'completed' : 'listed'
+  if (input.cancelled) return 'cancelled'
   if (input.status === 'completed' || last < today) return 'completed'
   if (input.status === 'active' || (input.start <= today && today <= last)) return 'in_progress'
   if (input.registrationStatus === 'open') {

@@ -11,6 +11,7 @@ import {
 import { signupsPausedResponse } from '../utils/pauses'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
+import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
 import { syncSupabaseUserFullName } from '../utils/supabase'
 import { getDirectedTournamentIds } from '../utils/admin/permissions'
 import { listChildren } from '../utils/family'
@@ -60,6 +61,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
             COALESCE(t.registration_closes_at, t.registration_deadline) AS registration_closes_at,
             t.end_date AS tournament_end_date,
             t.is_rated AS tournament_is_rated,
+            ${CANCEL_TIME_COLUMN},
             (SELECT CASE WHEN TRIM(COALESCE(sr.date, '')) = '' THEN NULL
                          WHEN TRIM(COALESCE(sr.time, '')) = '' THEN TRIM(sr.date)
                          ELSE TRIM(sr.date) || ' ' || TRIM(sr.time) END
@@ -96,7 +98,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   return jsonResponse({
     member,
-    registrations: registrations.results ?? [],
+    registrations: (registrations.results ?? []).map((r) => listedRow(r as Record<string, unknown>)),
     directedTournaments,
     children,
   })

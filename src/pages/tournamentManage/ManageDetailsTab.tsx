@@ -15,7 +15,9 @@ import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { SECTION_PRESETS, TIME_CONTROL_PRESETS } from '@/areas/events/manageForm'
 import type { ApiTournamentDetail } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { END_BEFORE_START_MESSAGE, endBeforeStart } from '@domain/events/basics'
+import { CancelEventCard } from './CancelEventCard'
 import { DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
@@ -37,6 +39,13 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
     resetFormsFromSnapshot, id, waitState, myRole, creatorMayDelete, deleteConfirmName,
     setDeleteConfirmName, deletingTournament, handleDeleteTournament,
   } = m
+  // After a cancel or a restore the event is read again. Either leaves registration closed, so the Registration tab's
+  // form and its saved copy are set to match, and the tab does not show an unsaved change nobody made.
+  const onCancelChanged = async () => {
+    await m.refreshLive()
+    m.setRegistrationStatus('closed')
+    m.setSnapshot((now) => (now ? { ...now, registrationStatus: 'closed' } : now))
+  }
   return (
     <ViewOnlyFieldset viewOnly={viewOnly}>
     {/* A box of its own, so the gaps between the sections hold inside the view-only fieldset as well. */}
@@ -372,6 +381,11 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
 
       {/* With mailAsk on, "Ask LCA to announce this" (change G of the mail work), under the event's details, where the approval panel above has already said whether LCA approved it. The server decides who sees it; an observer sees its state line only. It is read again when the approval moves, since that decides whether LCA may be asked. */}
       {id && <AnnounceAskPanel key={waitState} eventId={id} eventName={tournament.name} viewOnly={viewOnly} />}
+
+      {/* Cancel event (the cancelEvent switch): for everyone who manages the event; the server decides. It deletes nothing, so it sits above the danger zone, not in it. */}
+      {FEATURES.cancelEvent && id && (
+        <CancelEventCard tournamentId={id} viewOnly={viewOnly} eventName={tournament.name} finished={tournament.status === 'completed'} cancelledAt={tournament.cancelled_at ?? null} canRefund={m.authRole === 'lca_admin'} onChanged={onCancelChanged} />
+      )}
 
       {/* Danger zone: an LCA admin sees it, and with standingDirectors on so does the creator of an unpublished draft with no entries. The server's DELETE decides who may delete. */}
       {(myRole === 'lca_admin' || creatorMayDelete) && (

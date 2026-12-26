@@ -22,6 +22,8 @@ export interface ApiRegistration {
   tournament_name?: string
   tournament_date?: string
   tournament_location?: string
+  /** Present only when the entry's event was cancelled, with when. */
+  cancelled_at?: string
   /** Who the entry is for — set when it may be one of the member's children. */
   player_name?: string
   is_child_entry?: number
@@ -157,6 +159,8 @@ export async function adminAddWalkIn(
     uscfRating?: number | null
     section: string
     markPaid?: boolean
+    /** Check the player in as the entry is made (the walkInCheckIn switch); left out, the entry is not checked in. */
+    checkIn?: boolean
   },
 ): Promise<{ registration: ApiRegistration; guestId: string }> {
   const response = await fetch(`/api/admin/tournaments/${tournamentId}/walk-ins`, {
