@@ -685,7 +685,7 @@ export function TournamentDetailPage() {
       name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
       organizer={tournament.organizer ?? null}
       fees={feeLadder(tournament.sections, tournament, nowMs)}
-      over={stage === 'live' || stage === 'finished'}
+      over={stage === 'live' || stage === 'finished'} cancelled={isCancelled(tournament.cancelled_at)}
       format={registerFirst ? formatLine : null}
       timeControl={registerFirst && tournament.time_control ? spellTimeControl(tournament.time_control) : null}
     />
@@ -736,7 +736,7 @@ export function TournamentDetailPage() {
           <EventBand
             name={tournament.name} date={tournament.date} endDate={tournament.end_date} location={tournament.location}
             rounds={tournament.rounds} timeControl={tournament.time_control} isRated={isRated}
-            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs}
+            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs} cancelled={isCancelled(tournament.cancelled_at)}
             entered={activeRoster.length} limit={tournament.max_players ?? null}
             hasPairings={hasPairings} tournamentId={tournament.id}
           />
@@ -871,7 +871,7 @@ export function TournamentDetailPage() {
                       <Link className="font-medium underline underline-offset-4" to="/dashboard?tab=registrations">See my registrations</Link>.
                     </p>
                   )}
-                  <StageNotice stage={stage}>{stageNote}</StageNotice>
+                  {!isCancelled(tournament.cancelled_at) && <StageNotice stage={stage}>{stageNote}</StageNotice>}
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
                 <SectionsGrid

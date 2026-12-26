@@ -4,9 +4,12 @@
 // What the lists' rules and words say of a cancelled event (the cancelEvent switch): "Cancelled", never Register, never
 // a payment asked for, and never put forward at the top of the homepage. Every person and event here is made up.
 import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { offersRegister, eventState } from '@/areas/clubs/clubPageRows'
 import { EventStatus } from '@/areas/events/components/discovery/EventStatus'
+import { TableView } from '@/areas/events/components/discovery/TableView'
+import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'
 import { statusWords, toUnified } from '@/areas/events/components/discovery/eventsView'
 import { canPayNow, entryStatusWords } from '@/areas/households/childPageWords'
 import { entryStatus, STATUS_WORDS } from '@/components/dashboard/rail/railWords'
@@ -46,6 +49,20 @@ describe('a cancelled event', () => {
     expect(screen.getByText('Cancelled')).toBeTruthy()
     expect(statusWords(row)).toBe('Cancelled')
     expect(toUnified(row)).toMatchObject({ registration_status: 'closed', cancelled_at: AT })
+  })
+
+  it('says Cancelled under its name in the table, where a phone can see it', () => {
+    render(<TableView rows={[row]} selectedKey={null} onSelect={() => {}} sort="soonest" onSort={() => {}} />)
+    expect(screen.getByRole('rowheader').textContent).toContain('Cancelled')
+  })
+
+  it('is not offered for a calendar on its own page', () => {
+    const facts = { name: 'Example Open', date: '2030-03-09', endDate: null, venue: null, location: 'Kenner, LA', organizer: null, fees: [], over: false }
+    const view = render(<MemoryRouter><EventFactsCard {...facts} /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: /Add to calendar/ })).toBeTruthy()
+    view.unmount()
+    render(<MemoryRouter><EventFactsCard {...facts} cancelled /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /Add to calendar/ })).toBeNull()
   })
 
   it('says Cancelled on its club\'s page, with no Register', () => {
