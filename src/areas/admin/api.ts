@@ -960,6 +960,8 @@ export interface ApiAuditEntry {
   actor_id: string | null
   actor_email: string | null
   actor_label?: string | null
+  /** The name on the account of the member who acted, while they have one. */
+  actor_name?: string | null
   action: string
   target_member_id: string | null
   target_label: string | null

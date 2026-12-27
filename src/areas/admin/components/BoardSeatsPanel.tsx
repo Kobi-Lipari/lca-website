@@ -162,7 +162,12 @@ function SeatRow({
           )}
 
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {seat.ticket_count} {seat.ticket_count === 1 ? 'message' : 'messages'} on file{seat.is_listed !== 0 && ` · /contact?to=${seat.slug}`}
+            {seat.ticket_count} {seat.ticket_count === 1 ? 'message' : 'messages'} on file{seat.is_listed !== 0 && (
+              <>
+                {' · '}
+                <a href={`/contact?to=${seat.slug}`} className="text-ink underline underline-offset-2">Contact form for this seat</a>
+              </>
+            )}
           </p>
 
           {!seat.is_active && seat.is_listed !== 0 && (

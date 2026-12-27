@@ -298,7 +298,7 @@ export function AuditLogPanel() {
     <div>
       <div className="mb-4 flex items-center gap-2">
         <ShieldAlert className="size-5 text-gold-ink" />
-        <h2 className="text-xl font-bold text-ink">Admin activity</h2>
+        <h3 className="text-base font-bold text-ink">Newest changes</h3>
       </div>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
         Admin actions plus what club reps and directors change (events, payments,

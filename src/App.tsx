@@ -148,7 +148,9 @@ function ChampionsTabRedirect() {
 /** With newAbout on, an old /governance/<page> address opens the About page's matching tab. */
 function GovernanceTabRedirect() {
   const { tab } = useParams()
-  return <Navigate to={tab === 'board' || tab === 'bylaws' || tab === 'minutes' ? `/about/${tab}` : '/about'} replace />
+  const { search, hash } = useLocation()
+  const to = tab === 'board' || tab === 'bylaws' || tab === 'minutes' ? `/about/${tab}` : '/about'
+  return <Navigate to={`${to}${search}${hash}`} replace />
 }
 /** The page's main, where "Skip to content" takes the focus. */
 const MAIN_ID = 'main-content'

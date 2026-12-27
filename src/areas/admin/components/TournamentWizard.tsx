@@ -41,6 +41,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
 import { formatDate } from '@/lib/format'
+import { centralDay } from '@domain/events/discovery'
 import { END_BEFORE_START_MESSAGE, MAX_PLAYERS_MESSAGE, ROUNDS_MAX, ROUNDS_MESSAGE, ROUNDS_MIN, endBeforeStart, maxPlayersOk, roundsOk } from '@domain/events/basics'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -343,6 +344,8 @@ function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClu
   const basicsComplete = !!(w.name.trim() && w.startDate && w.location.trim()) && !endProblem && !roundsProblem && !maxProblem
   // Next and Save draft can always be pressed: a press with something missing marks it.
   const [tried, setTried] = useState(false)
+  // Today in Louisiana, read once as the step opens.
+  const [today] = useState(() => centralDay(Date.now()))
   const missing = ([
     ['t-name', 'tournament name', !w.name.trim()],
     ['t-start', 'start date', !w.startDate],
@@ -367,7 +370,10 @@ function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClu
           {required('t-name')}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" {...mark('t-start')} />{required('t-start')}</div>
+          <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" {...mark('t-start')} />{required('t-start')}
+            {/* A warning only: an event already played can still be entered. */}
+            {w.startDate && w.startDate < today && <p role="status" className="mt-1 text-xs text-ink">This start date has already passed. Check the year.</p>}
+          </div>
           <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" aria-invalid={endProblem || undefined} aria-describedby={endProblem ? 't-end-problem' : undefined} />
             {endProblem && <p id="t-end-problem" role="alert" className="mt-1 text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>}
           </div>

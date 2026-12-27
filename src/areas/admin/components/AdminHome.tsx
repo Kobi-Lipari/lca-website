@@ -18,6 +18,7 @@ import { FEATURES } from '@/lib/features'
 import { waitingIsAmber, waitingWords } from '@/areas/admin/queueWords'
 import type { AdminQueueState } from '@/areas/admin/useAdminQueue'
 import { formatDate, formatTime } from '@domain/format'
+import { PAST_MEMBER_NAME } from '@domain/members/pastMember'
 import { cn } from '@/lib/utils'
 
 const SHORTCUTS: { to: string; label: string; icon: LucideIcon }[] = [
@@ -78,10 +79,13 @@ const DID: Record<string, string> = {
 
 /** One audit row as a sentence, naming no address of the person it is about. */
 function changeSentence(e: ApiAuditEntry): string {
-  const who = e.actor_label || e.actor_email || 'Someone'
+  const name = e.actor_name === PAST_MEMBER_NAME ? null : e.actor_name
+  const who = e.actor_label || name || e.actor_email || 'Someone'
   const did = DID[e.action] ?? `made a change: ${e.action.replace(/_/g, ' ')}`
   const what = e.target_label?.replace(/\s*<[^>]*>/g, '').trim()
-  return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${did}${what ? `: ${what}` : ''}.`
+  // An address stays as it is written.
+  const said = who.includes('@') ? who : `${who.charAt(0).toUpperCase()}${who.slice(1)}`
+  return `${said} ${did}${what ? `: ${what}` : ''}.`
 }
 
 interface Props {

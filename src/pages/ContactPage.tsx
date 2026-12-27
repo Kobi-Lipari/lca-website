@@ -1,11 +1,13 @@
 // src/pages/ContactPage.tsx
 
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Mail, MapPin, MessageSquare, Users } from 'lucide-react'
 import { holderNameOf } from '@/areas/governance/seatHolder'
 import { roleLabel } from '@/areas/governance/roleLabel'
 import { PageHero } from '@/components/PageHero'
+import { AuthContext } from '@/contexts/auth-context'
+import { needsProfile } from '@domain/members/pastMember'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -120,6 +122,15 @@ export function ContactPage() {
     setLastSearch(search)
     setForm((f) => ({ ...f, seatRef: new URLSearchParams(search).get('to') ?? '', ...(asked ? { subject: asked } : {}) }))
   }
+  // Signed in, an empty name and email are filled from the account, once it has come; what was typed stays.
+  const auth = useContext(AuthContext)
+  const ownName = auth?.member && !needsProfile(auth.member) ? auth.member.full_name ?? '' : ''
+  const ownEmail = auth?.user?.email ?? ''
+  const [filled, setFilled] = useState('')
+  if (filled !== `${ownName}\n${ownEmail}` && (ownName || ownEmail)) {
+    setFilled(`${ownName}\n${ownEmail}`)
+    setForm((f) => ({ ...f, name: f.name || ownName, email: f.email || ownEmail }))
+  }
   const [seats, setSeats] = useState<ApiBoardSeat[]>([])
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -130,7 +141,8 @@ export function ContactPage() {
     // A failed seat load isn't fatal: the form still sends as a general
     // inquiry, which is what an unrecognised ?to= does on the server anyway.
     getBoardSeats()
-      .then(setSeats)
+      // Officers, then the regional representatives, each in the board's own order.
+      .then((list) => setSeats([...list].sort((a, b) => Number(a.category === 'regional_rep') - Number(b.category === 'regional_rep'))))
       .catch(() => setSeats([]))
   }, [])
 
@@ -183,7 +195,7 @@ export function ContactPage() {
       setStatus('success')
       typed.current = false
       clearDraft('contact')
-      setForm({ name: '', email: '', subject: '', body: '', seatRef: '' })
+      setForm({ name: ownName, email: ownEmail, subject: '', body: '', seatRef: '' })
     } catch (err) {
       spam.renew()
       setStatus('error')

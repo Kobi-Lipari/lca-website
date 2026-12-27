@@ -6,7 +6,7 @@
 // no em or en dash or old initials in the pages' words.
 import './holdChampionsPageOff'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -66,6 +66,24 @@ describe('the tabs', () => {
   it.each(['/governance', '/governance/board', '/governance/bylaws', '/governance/minutes', '/governance/rules'])('%s redirects to a tab', async (path) => {
     await site(path)
     expect(screen.getByRole('navigation', { name: 'About' }).querySelector('[aria-current="page"]')).not.toBeNull()
+  }, 20_000)
+
+  it('an old address keeps the part of the page it named', async () => {
+    let at = ''
+    function Where() {
+      const { pathname, hash } = useLocation()
+      at = `${pathname}${hash}`
+      return null
+    }
+    await act(async () => {
+      render(
+        <AuthContext.Provider value={visitor()}>
+          <MemoryRouter initialEntries={['/governance/board#seat-card-example']}><App /><Where /></MemoryRouter>
+        </AuthContext.Provider>,
+      )
+    })
+    await screen.findByRole('navigation', { name: 'About' }, { timeout: 10_000 })
+    expect(at).toBe('/about/board#seat-card-example')
   }, 20_000)
 })
 

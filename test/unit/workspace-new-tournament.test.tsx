@@ -8,9 +8,10 @@
 // the role "Standing director", and the list holds the events they direct
 // and the ones they created, a draft made since they signed in among them.
 // The wizard's draft sends no club, so the event is LCA-run. With the switch
-// off the page is today's: no New tournament, today's badge, the list read
-// signed out, and no request to the creation endpoint. A club rep's page is
-// the same with the switch on and off. The real page runs through the real
+// off the page is today's: no New tournament, today's badge and no request to
+// the creation endpoint. The list is read signed in whatever the switch says,
+// so a director's assigned drafts and a club rep's club's drafts are in it. A
+// club rep's page is the same with the switch on and off. The real page runs through the real
 // client, with fetch stubbed, so every request it makes is seen.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -45,6 +46,7 @@ function event(id: string, name: string, over: Record<string, unknown> = {}) {
 const DIRECTED = event('t-directed', 'Acadiana Open', { created_by: 'm-admin' })
 const CREATED = event('t-created', 'Lafayette Winter Quads', { is_visible: 0, created_by: 'm-sd' })
 const OTHER = event('t-other', 'Shreveport Swiss')
+const CLUB_DRAFT = event('t-club-draft', 'Kenner Club Draft', { club_id: 'club-k', club_name: 'Kenner Chess Club', is_visible: 0 })
 const CLUB_EVENT = event('t-club', 'Kenner Club Quads', { club_id: 'club-k', club_name: 'Kenner Chess Club' })
 
 interface Seen {
@@ -167,7 +169,7 @@ describe('New tournament on /workspace for a standing director', () => {
     expect(screen.queryByText('Server error')).toBeNull()
   })
 
-  it('with the switch off, is today\'s page: no New tournament, today\'s badge, the list read signed out, the directed events alone, and no request to the creation endpoint', async () => {
+  it('with the switch off, is today\'s page: no New tournament, today\'s badge, the list read signed in, the directed events alone, and no request to the creation endpoint', async () => {
     flags.standingDirectors = false
     await openEvents(STANDING)
     expect(screen.queryByRole('button', { name: /New tournament/ })).toBeNull()
@@ -176,7 +178,7 @@ describe('New tournament on /workspace for a standing director', () => {
     expect(requestsTo(CREATION)).toEqual([])
     const list = requestsTo('/api/tournaments')
     expect(list).toHaveLength(1)
-    expect(list[0].headers).toEqual({})
+    expect(list[0].headers.Authorization).toBe('Bearer tok-ws')
     expect(screen.getByText('Acadiana Open')).toBeTruthy()
     expect(screen.queryByText('Lafayette Winter Quads')).toBeNull()
     // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
@@ -192,16 +194,41 @@ describe('New tournament on /workspace for a standing director', () => {
 })
 
 describe('a club rep\'s Events list, the same with the switch on and off', () => {
-  it.each([true, false])('with the switch %s, shows New tournament for the club, today\'s badge, the club\'s events read signed out, and asks nothing of the creation endpoint', async (on) => {
+  it.each([true, false])('with the switch %s, shows New tournament for the club, today\'s badge, the club\'s events read signed in, its drafts among them, and asks nothing of the creation endpoint', async (on) => {
     flags.standingDirectors = on
+    answers['/api/tournaments'] = { status: 200, body: { tournaments: [DIRECTED, CREATED, OTHER, CLUB_EVENT, CLUB_DRAFT] } }
     await openEvents(REP)
     expect(screen.getByRole('button', { name: /New tournament/ })).toBeTruthy()
     expect(screen.getByText('Club Representative')).toBeTruthy()
     expect(screen.queryByText('Standing director')).toBeNull()
     expect(requestsTo(CREATION)).toEqual([])
-    expect(requestsTo('/api/tournaments').map((s) => s.headers)).toEqual([{}])
+    expect(requestsTo('/api/tournaments').map((s) => s.headers.Authorization)).toEqual(['Bearer tok-ws'])
     expect(screen.getByText('Kenner Club Quads')).toBeTruthy()
+    expect(screen.getByText('Kenner Club Draft')).toBeTruthy()
     expect(screen.queryByText('Lafayette Winter Quads')).toBeNull()
+    expect(screen.getByText('Tournaments · 2 current')).toBeTruthy()
+  })
+})
+
+describe('a director assigned to a draft, with the switch off', () => {
+  it('sees the draft they direct and no other draft', async () => {
+    flags.standingDirectors = false
+    await openEvents({ role: 'member', id: 'm-sd', directed: ['t-created'] })
+    expect(screen.getByText('Lafayette Winter Quads')).toBeTruthy()
+    expect(screen.queryByText('Acadiana Open')).toBeNull()
     expect(screen.getByText('Tournaments · 1 current')).toBeTruthy()
+  })
+})
+
+describe('the wizard\'s start date', () => {
+  it('warns about a date already passed, and not about one to come', async () => {
+    await openEvents(REP)
+    fireEvent.click(screen.getByRole('button', { name: /New tournament/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Continue/ }))
+    const words = 'This start date has already passed. Check the year.'
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2020-03-01' } })
+    expect(screen.getByText(words)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2099-03-01' } })
+    expect(screen.queryByText(words)).toBeNull()
   })
 })
