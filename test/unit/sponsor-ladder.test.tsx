@@ -86,7 +86,7 @@ describe('the sponsor ladder', () => {
     draw()
     const band = document.querySelector<HTMLElement>('[data-slot="sponsor-band"]')!
     expect(within(band).getByText('Talk to us about sponsoring')).toBeTruthy()
-    expect(within(band).getByRole('link', { name: 'Contact LCA' }).getAttribute('href')).toBe('/contact')
+    expect(within(band).getByRole('link', { name: 'Contact LCA' }).getAttribute('href')).toBe('/contact?subject=sponsorship')
     expect(within(band).queryByRole('link', { name: /Package/ })).toBeNull()
     cleanup()
     held.pdf = 'https://example.org/package.pdf'
@@ -101,7 +101,7 @@ describe('the sponsor ladder', () => {
     draw()
     const bar = document.querySelector<HTMLElement>('[data-slot="sponsor-bar"]')!
     expect(bar.textContent).toContain('From $250 · seven levels')
-    expect(within(bar).getByRole('link', { name: 'Contact LCA' }).getAttribute('href')).toBe('/contact')
+    expect(within(bar).getByRole('link', { name: 'Contact LCA' }).getAttribute('href')).toBe('/contact?subject=sponsorship')
     expect(bar.className).toContain('bottom-[var(--bottom-chrome-h,0px)]')
     expect(bar.className).toContain('md:hidden')
   })

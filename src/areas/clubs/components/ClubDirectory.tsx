@@ -242,7 +242,7 @@ function knownAddress(search: string): DirectoryAddress {
 }
 
 export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
-  const { pathname, search, hash, key: arrival } = useLocation()
+  const { pathname, search, hash, key: arrival, state: arrivedWith } = useLocation()
   const navigate = useNavigate()
   const address = knownAddress(search)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -250,7 +250,11 @@ export function ClubDirectory({ clubs }: { clubs: ApiClubDirectoryItem[] }) {
   // What is in the field, and what was in it when the typing last paused: the name the list is narrowed by.
   const [text, setText] = useState('')
   const [name, setName] = useState('')
-  const [note, setNote] = useState<Note | null>(null)
+  // Sent here by the homepage's Clubs near me with no location to use: the note says why and asks for a town or ZIP.
+  const [note, setNote] = useState<Note | null>(() => {
+    const why = (arrivedWith as { nearMe?: unknown } | null)?.nearMe
+    return why === 'no_support' || why === 'not_found' || why === 'outside' ? { kind: why } : null
+  })
   // Counts each place taken, so the map moves to a place taken again.
   const [takes, setTakes] = useState(0)
   const pause = useRef<number | undefined>(undefined)

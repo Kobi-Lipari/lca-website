@@ -64,7 +64,7 @@ export function newestStateChampion(rows: readonly ApiChampion[]): ApiChampion |
 /** The next scholastic event still to come, and the one after it. */
 export function nextScholastic(events: readonly UnifiedTournament[], now: Date): ScholasticData | null {
   const today = centralDay(now)
-  const list = upcomingInLouisiana(events).filter((e) => eventSpan(e).last >= today && isScholasticTournament(e.name, e.sections))
+  const list = upcomingInLouisiana(events).filter((e) => eventSpan(e).last >= today && isScholasticTournament(e.name, e.sections, e.eligibility))
   return list.length === 0 ? null : { event: list[0], then: list[1] ?? null }
 }
 

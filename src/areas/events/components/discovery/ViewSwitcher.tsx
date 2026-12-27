@@ -27,7 +27,7 @@ const VIEW_ICONS = { list: List, calendar: CalendarDays, map: MapIcon, table: Ta
 
 export function ViewSwitcher({ view, onChange, className }: { view: View; onChange: (view: View) => void; className?: string }) {
   return (
-    <div role="group" aria-label="Display" className={cn('flex w-full overflow-hidden rounded-md border border-white/40 sm:inline-flex sm:w-auto', className)}>
+    <div role="group" aria-label="Display" className={cn('flex w-full flex-wrap overflow-hidden rounded-md border border-white/40 sm:inline-flex sm:w-auto', className)}>
       {VIEW_VALUES.map((value, i) => {
         const Icon = VIEW_ICONS[value]
         const picked = view === value
@@ -39,7 +39,7 @@ export function ViewSwitcher({ view, onChange, className }: { view: View; onChan
             aria-label={VIEW_WORDS[value]}
             onClick={() => onChange(value)}
             className={cn(
-              'inline-flex min-h-11 min-w-11 flex-auto items-center justify-center gap-1.5 px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus sm:flex-none sm:px-3',
+              'inline-flex min-h-11 min-w-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus sm:flex-none sm:px-3',
               i > 0 && 'border-l border-white/30',
               value === 'table' && 'max-sm:hidden',
               picked ? 'bg-surface text-ink' : 'bg-transparent text-white/80 hover:text-white',

@@ -289,7 +289,8 @@ test.describe('newLook on: Appearance', () => {
       look: document.documentElement.getAttribute('data-look'),
       dark: document.documentElement.classList.contains('dark'),
       body: getComputedStyle(document.body).backgroundColor,
-      app: document.getElementById('root')?.childElementCount ?? 0,
+      // The app draws a main; the shell shown before the scripts run has none.
+      app: document.querySelectorAll('#root main').length,
     }))
     expect(state).toEqual({ look: 'new', dark: true, body: 'rgb(19, 28, 49)', app: 0 })
   })

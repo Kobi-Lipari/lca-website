@@ -205,7 +205,7 @@ function NewsBandOld({ posts, loading }: { posts: ApiPost[]; loading: boolean })
           </div>
         </div>
         <div className="self-start overflow-hidden rounded-xl border border-hairline bg-surface">
-          <SocialFeed variant="compact" limit={4} tallLink />
+          <SocialFeed variant="compact" limit={4} />
         </div>
       </div>
     </section>

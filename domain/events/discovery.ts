@@ -190,13 +190,15 @@ export interface TypeInput {
   ratingSystem?: string | null
   /** An LCA event's section names, where a name like "K-3" says the event is for schools. */
   sectionNames?: readonly string[]
+  /** Who the event is open to, in the organizer's words: "Scholastic", "K-12 only". */
+  eligibility?: string | null
 }
 
 /**
  * The one type an event is listed under. FIDE when its rating system or name
  * says so; blitz for a name that says blitz or bullet, or a clock under 15
  * minutes; quick for a name that says rapid or quick, or a clock from 15 to
- * 59 minutes; scholastic when the name or a section says it is for students;
+ * 59 minutes; scholastic when the name, a section or the eligibility says it is for students;
  * else classical. A partner listing has only its name and rating system to go
  * by, so the clock rules apply to LCA events alone.
  */
@@ -207,7 +209,7 @@ export function eventType(input: TypeInput): EventType {
   const minutes = playerMinutes(input.timeControl)
   if (minutes !== null && minutes < 15) return 'blitz'
   if (FAST_NAME.test(input.name) || (minutes !== null && minutes < 60)) return 'quick'
-  if (SCHOLASTIC_NAME.test(input.name) || (input.sectionNames ?? []).some((n) => /\b(k-?\d{1,2}|grades?|u\d{1,2})\b/i.test(n))) return 'scholastic'
+  if (SCHOLASTIC_NAME.test(input.name) || SCHOLASTIC_NAME.test(input.eligibility ?? '') || (input.sectionNames ?? []).some((n) => /\b(k-?\d{1,2}|grades?|u\d{1,2})\b/i.test(n))) return 'scholastic'
   return 'classical'
 }
 

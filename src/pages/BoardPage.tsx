@@ -176,7 +176,7 @@ function MemberCard({
         </div>
       ) : (
         <>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink">
+          <p className="text-sm font-semibold uppercase tracking-wide text-ink">
             {roleLabel(seat.role)}
           </p>
           {isVacant ? (
@@ -186,7 +186,7 @@ function MemberCard({
               </p>
               <Link
                 to={contactHref}
-                className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-ink hover:underline"
+                className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink hover:underline"
               >
                 Interested in serving? Contact us →
               </Link>

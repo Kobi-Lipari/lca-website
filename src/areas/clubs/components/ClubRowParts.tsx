@@ -37,10 +37,24 @@ export function ClubBadge({ name, logo = null, size = 'row' }: {
 }) {
   // The logo that did not load, so a new logo is tried afresh.
   const [failed, setFailed] = useState<string | null>(null)
+  // The logo that has arrived; until then the initials stand under it.
+  const [loaded, setLoaded] = useState<string | null>(null)
   const src = logo && logo.startsWith('/') && !logo.startsWith('//') && logo !== failed ? logo : null
   const box = size === 'row' ? 'size-10 text-sm' : 'size-16 text-2xl sm:size-20 sm:text-3xl'
-  if (src) {
-    return (
+  const initials = (
+    <span
+      data-slot={src ? 'club-badge-initials' : 'club-badge'}
+      aria-hidden="true"
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none', box, size === 'row' && 'bg-brand-navy text-white ring-1 ring-hairline')}
+      style={size === 'header' ? { backgroundColor: LCA.cream, color: LCA.navy } : undefined}
+    >
+      {clubInitials(name)}
+    </span>
+  )
+  if (!src) return initials
+  return (
+    <span className={cn('relative inline-flex shrink-0 rounded-full', box)}>
+      {loaded !== src && initials}
       <img
         data-slot="club-badge"
         src={src}
@@ -49,19 +63,10 @@ export function ClubBadge({ name, logo = null, size = 'row' }: {
         height={SIDE[size]}
         loading={size === 'row' ? 'lazy' : undefined}
         decoding="async"
+        onLoad={() => setLoaded(src)}
         onError={() => setFailed(src)}
-        className={cn('shrink-0 rounded-full object-cover', box)}
+        className={cn('absolute inset-0 rounded-full object-cover', box)}
       />
-    )
-  }
-  return (
-    <span
-      data-slot="club-badge"
-      aria-hidden="true"
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none', box, size === 'row' && 'bg-brand-navy text-white ring-1 ring-hairline')}
-      style={size === 'header' ? { backgroundColor: LCA.cream, color: LCA.navy } : undefined}
-    >
-      {clubInitials(name)}
     </span>
   )
 }

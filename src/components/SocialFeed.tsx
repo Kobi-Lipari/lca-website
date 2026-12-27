@@ -378,8 +378,8 @@ function SocialRow({ post, onBroken }: { post: SocialPost; onBroken?: (src: stri
         <img src={post.images[0]} alt="" loading="lazy" decoding="async" onError={() => onBroken?.(post.images[0])} className="size-14 shrink-0 rounded-md bg-muted object-cover" />
       )}
       <span className="min-w-0">
-        <span className="line-clamp-2 block text-[13px] font-medium text-foreground">{text}</span>
-        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="line-clamp-2 block text-sm font-medium text-foreground">{text}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
           <SourceMark post={post} className="size-3" />
           {FEATURES.newsTidy
             ? <><span className="sr-only">{sourceTag(post.source)}</span>{plainDay(post.createdAt)}</>
@@ -404,15 +404,13 @@ function StaleDots({ savedAt, labeled = false }: { savedAt: FeedState['savedAt']
 interface SocialFeedProps {
   variant: 'compact' | 'full'
   limit?: number
-  /** Draws the Follow us link as a 44 pixel high target (the new home page). */
-  tallLink?: boolean
   /** Holds the window's height, with the footer left out, while the posts load (the News page). */
   hold?: boolean
   /** The full variant as one lead card and a short list of older posts (the News page with newsLeadCard on). */
   lead?: boolean
 }
 
-export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tallLink = false, hold = false, lead = false }: SocialFeedProps) {
+export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, hold = false, lead = false }: SocialFeedProps) {
   const { posts: fetched, failed, savedAt } = useSocialFeed(limit)
   // A picture that does not load (an old Facebook address that has expired) is taken out of its post: the card is
   // then words alone with no empty frame, and a photo with no words is dropped from the list.
@@ -430,14 +428,14 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
           <div className="flex items-center gap-2">
             <FacebookIcon className="size-3.5 text-gold-ink" />
             {instagram && <InstagramIcon className="size-3.5 text-gold-ink" />}
-            <span className="text-[13px] font-semibold text-foreground">{instagram ? 'Facebook and Instagram' : 'Facebook'}</span>
+            <span className="text-sm font-semibold text-foreground">{instagram ? 'Facebook and Instagram' : 'Facebook'}</span>
           </div>
           <div className="flex items-center gap-1">
             <a
               href={FACEBOOK_PAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex items-center gap-0.5 text-xs text-ink hover:underline${tallLink ? ' min-h-11' : ''}`}
+              className="flex min-h-11 items-center gap-0.5 text-sm text-ink hover:underline"
             >
               Follow us <ArrowRight className="size-3" />
             </a>
@@ -447,15 +445,15 @@ export function SocialFeed({ variant, limit = variant === 'compact' ? 4 : 9, tal
         <div>
           {failed ? (
             <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-              <p className="text-xs text-muted-foreground">Couldn't load posts right now.</p>
-              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="text-xs text-ink hover:underline">
+              <p className="text-sm text-muted-foreground">Couldn't load posts right now.</p>
+              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-ink underline">
                 Visit our Facebook page
               </a>
             </div>
           ) : posts === null ? (
-            <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
+            <div className="px-4 py-6 text-sm text-muted-foreground">Loading…</div>
           ) : posts.length === 0 ? (
-            <div className="px-4 py-6 text-xs text-muted-foreground">No recent posts.</div>
+            <div className="px-4 py-6 text-sm text-muted-foreground">No recent posts.</div>
           ) : (
             posts.map((post) => <SocialRow key={post.key} post={post} onBroken={onBroken} />)
           )}

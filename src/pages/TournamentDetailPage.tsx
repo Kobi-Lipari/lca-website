@@ -1,4 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -396,8 +398,19 @@ export function TournamentDetailPage() {
   // Stripe's Back link lands here; without a word the page looks as if nothing happened.
   const leftPayment = new URLSearchParams(location.search).get('payment') === 'cancelled'
 
+  const [attempt, setAttempt] = useState(0)
+  const [slow, restartSlow] = useSlow(loading)
+  const askAgain = () => {
+    restartSlow()
+    setError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
   useEffect(() => {
     if (!id) return
+    // An answer a later ask has overtaken is let go.
+    let current = true
     async function load() {
       try {
         if (backFromStripe && user) {
@@ -406,6 +419,7 @@ export function TournamentDetailPage() {
           } catch { /* the event is read as it stands; the page still offers Complete payment */ }
         }
         const data = await getTournament(id!)
+        if (!current) return
         setTournament(data.tournament)
         setRoster(data.roster)
         setPairings(data.pairings ?? [])
@@ -424,15 +438,17 @@ export function TournamentDetailPage() {
           } catch { /* ignore */ }
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load tournament'
+        if (!current) return
+        const msg = err instanceof Error ? err.message : ''
         if (msg.toLowerCase().includes('not found')) setNotFound(true)
-        else setError(msg)
+        else setError('This event could not be loaded. Check your connection and try again.')
       } finally {
-        setLoading(false)
+        if (current) setLoading(false)
       }
     }
     load()
-  }, [id, user, refreshNow, backFromStripe])
+    return () => { current = false }
+  }, [id, user, refreshNow, backFromStripe, attempt])
 
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()
@@ -600,6 +616,11 @@ export function TournamentDetailPage() {
 
   // ── Loading / error states ───────────────────────────────────────────────
 
+  if (slow) return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
+    </div>
+  )
   if (loading && registerFirst) return <EventPageLoading />
   if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
@@ -609,8 +630,8 @@ export function TournamentDetailPage() {
   )
 
   if (error) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
-      <p className="text-destructive">{error}</p>
+    <div className="mx-auto max-w-3xl px-6 py-12 text-center">
+      <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to="/tournaments"><ArrowLeft className="size-4" /> Back</Link>
       </Button>

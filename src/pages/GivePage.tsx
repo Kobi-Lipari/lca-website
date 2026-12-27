@@ -19,7 +19,7 @@ function keptAmount(raw: string | null): number {
 }
 
 export function GivePage() {
-  usePageTitle('Give')
+  usePageTitle('Donate')
   const [params] = useSearchParams()
   const cancelled = params.get('cancelled') === '1'
   const amount = keptAmount(params.get('amount'))
@@ -35,8 +35,8 @@ export function GivePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Give</p>
-      <h1 className="mt-1 text-3xl font-bold text-ink">Give to Louisiana chess</h1>
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Donate</p>
+      <h1 className="mt-1 text-3xl font-bold text-ink">Donate to Louisiana chess</h1>
       <p className="mt-3 text-muted-foreground">
         Most people support LCA by joining and playing: dues and entry fees pay for nearly everything a volunteer board
         and 300+ members do. If you&rsquo;d like to give beyond that, this is the place, and thank you.
@@ -56,7 +56,7 @@ export function GivePage() {
         <h2 id="where-money" className="text-xl font-bold text-ink">Where the money goes</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {report ? (
-            <Link to="/about/minutes" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">
+            <Link to="/about/minutes#treasurer" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">
               The figures are in the treasurer&rsquo;s report{report.year ? `, ${report.year}` : ''} &rarr;
             </Link>
           ) : (

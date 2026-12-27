@@ -20,7 +20,7 @@ export const DONATE_DEFAULT_AMOUNT = 25
  */
 export const DONATE_IMPACT_LINE = 'Your gift helps pay for scholastic programs and tournaments for players across Louisiana.'
 
-/** The line under the Give button on how a card payment is taken. */
+/** The line under the Donate button on how a card payment is taken. */
 export const DONATE_PAYMENT_LINE = 'Card payment is handled by Stripe.'
 
 /** The lead-in to the Become a sponsor link, for a business or a school. */
@@ -45,5 +45,5 @@ export { checkOtherAmount }
 
 /** The final button's words for an amount. */
 export function giveLabel(amount: number): string {
-  return `Give $${amount}`
+  return `Donate $${amount}`
 }

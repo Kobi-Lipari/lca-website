@@ -319,7 +319,7 @@ describe('the tab bar', () => {
       expect(tab.hasAttribute('aria-label')).toBe(false)
       expect(tab.querySelector('.sr-only')).toBeNull()
       const classes = tab.className.split(/\s+/)
-      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'min-w-[44px]', 'h-full', 'w-full', 'flex-col', 'text-xs', 'max-[360px]:text-[11px]']))
+      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'min-w-[44px]', 'h-full', 'w-full', 'flex-col', 'text-[length:max(11px,min(0.75rem,3.34vw))]', 'max-[360px]:text-[11px]']))
     }
     expect(tabs().map((tab) => tab.getAttribute('href'))).toEqual(['/', '/tournaments', '/clubs', '/scholastic', null])
   })
@@ -829,9 +829,9 @@ describe('the app bar beside the tab bar', () => {
     const named = banner().querySelectorAll('[data-slot="app-bar-section"]')
     expect(named).toHaveLength(1)
     expect(named[0].textContent).toBe(words)
-    expect(named[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['ml-auto', 'truncate', 'text-[15px]', 'font-semibold']))
+    expect(named[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['ml-auto', 'min-w-min', 'text-[15px]', 'font-semibold']))
     // White, as the bar's other words: no colour of its own.
-    expect(named[0].className.split(/\s+/).filter((c) => /^text-(?!\[15px\])/.test(c))).toEqual([])
+    expect(named[0].className.split(/\s+/).filter((c) => /^text-(?!\[15px\]|right$)/.test(c))).toEqual([])
     expect(menuTab().getAttribute('aria-current')).toBe('page')
   })
 

@@ -24,6 +24,11 @@ const TIEBREAKS: Array<{ key: keyof ApiStanding['tiebreaks']; short: string; lon
   { key: 'oppCumulative', short: 'OppC', long: "Opponents' Cumulative" },
 ]
 
+/** A short column heading: the letters for the eye, the full name for a screen reader. */
+function Short({ text, full }: { text: string; full: string }) {
+  return <><span aria-hidden="true">{text}</span><span className="sr-only">{full}</span></>
+}
+
 interface StandingsTableProps {
   standings: ApiStanding[]
   sectionName: string
@@ -119,11 +124,11 @@ function NewStandingsTable({ standings, sectionName, showHeading = true }: Stand
             <TableHead className={cn(HEAD, 'px-3')}>Place</TableHead>
             <TableHead className={cn(HEAD, 'px-3')}>Player</TableHead>
             <TableHead className={cn(HEAD, 'px-3 text-right')}>Rating</TableHead>
-            <TableHead className={cn(HEAD, 'px-3 text-center')}>Pts</TableHead>
-            <TableHead className={cn(HEAD, 'px-3 text-center')}>W-D-L</TableHead>
+            <TableHead className={cn(HEAD, 'px-3 text-center')}><Short text="Pts" full="Points" /></TableHead>
+            <TableHead className={cn(HEAD, 'px-3 text-center')}><Short text="W-D-L" full="Wins, draws and losses" /></TableHead>
             {TIEBREAKS.map((t) => (
-              <TableHead key={t.key} className={cn(HEAD, 'px-2 text-center text-xs text-muted-foreground')} title={t.long}>
-                {t.short}
+              <TableHead key={t.key} className={cn(HEAD, 'px-2 text-center text-sm text-muted-foreground')} title={t.long}>
+                <Short text={t.short} full={t.long} />
               </TableHead>
             ))}
           </TableRow>
@@ -147,7 +152,10 @@ function NewStandingsTable({ standings, sectionName, showHeading = true }: Stand
           ))}
         </TableBody>
       </Table>
-      <p className="mt-1.5 text-xs text-muted-foreground">
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        Pts: points · W-D-L: wins, draws and losses · {TIEBREAKS.map((t) => `${t.short}: ${t.long}`).join(' · ')}
+      </p>
+      <p className="mt-1.5 text-sm text-muted-foreground">
         Ties broken by US Chess tiebreaks in order: {TIEBREAKS.map((t) => t.long).join(', ')}, then most games with Black.
       </p>
     </div>

@@ -3,7 +3,7 @@ import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { EventRow } from '@/components/EventRow'
-import { actionLabel } from '@/lib/eventRowWords'; import { isCancelled } from '@domain/events/cancelled'; import { CancelledTag } from '@/components/CancelledTag'
+import { actionLabel, ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'; import { isCancelled } from '@domain/events/cancelled'; import { CancelledTag } from '@/components/CancelledTag'
 import { StatusDot } from '@/components/StatusBadge'
 import { eventTags } from '@/components/home/eventWords'
 import { FEATURES } from '@/lib/features'
@@ -99,7 +99,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 tags={eventTags(t)}
                 action={t.is_lca === 1
                   ? { href: `/tournaments/${t.id}`, external: false, label: actionLabel(t.registration_status === 'open' && t.status !== 'completed') }
-                  : t.link ? { href: t.link, external: true, label: 'Register' } : null}
+                  : t.link ? { href: t.link, external: true, label: ORGANIZER_SITE_WORDS } : null}
                 onSelect={() => onSelect(t)}
                 selected={isSelected}
                 rowKey={key}

@@ -155,8 +155,8 @@ export function needsOutsideStates(state: StateFilter): boolean {
 const FAST_NAME = /\b(blitz|rapid|bullet|speed chess|quick chess)\b/i
 
 /** The old page's "scholastic": a name that says so, or the list's own type for it (the sections it was found by). */
-export function isScholasticRow(row: Pick<EventRow, 'name' | 'type'>): boolean {
-  return isScholasticTournament(row.name) || row.type === 'scholastic'
+export function isScholasticRow(row: Pick<EventRow, 'name' | 'type'> & Partial<Pick<EventRow, 'eligibility'>>): boolean {
+  return isScholasticTournament(row.name, null, row.eligibility) || row.type === 'scholastic'
 }
 
 /** The old page's "Blitz and rapid": a name that says so, or a clock under an hour for the whole game. */
