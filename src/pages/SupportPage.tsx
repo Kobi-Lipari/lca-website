@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { useAuth } from '@/contexts/auth-context'
 import { ACTION_SIZE } from '@/lib/brand'
-import { cn } from '@/lib/utils'
+import { clearDraft, cn, readDraft, writeDraft } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'; import { FEATURES } from '@/lib/features'; import { navEntry } from '@/lib/nav'
 import { formatDate, formatTime } from '@/lib/format'
@@ -45,7 +45,10 @@ export function SupportPage() {
   usePageMeta('support')
   const { user, member } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [view, setView] = useState<'list' | 'new' | 'ticket'>('list')
+  // A ticket half written before leaving comes back with its form open. Kept for the person it was written by.
+  const draftName = `ticket_${user?.id ?? 'guest'}`
+  const [kept] = useState(() => readDraft<{ name: string; email: string; subject: string; body: string }>(draftName))
+  const [view, setView] = useState<'list' | 'new' | 'ticket'>(kept?.subject || kept?.body ? 'new' : 'list')
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
   const [selectedTicket, setSelectedTicket] = useState<{
     ticket: ApiSupportTicket
@@ -70,11 +73,14 @@ export function SupportPage() {
   const accountEmail = user?.email ?? ''
 
   const [form, setForm] = useState({
-    name: member?.full_name ?? user?.user_metadata?.full_name ?? '',
-    email: user?.email ?? '',
-    subject: '',
-    body: '',
+    name: kept?.name || (member?.full_name ?? user?.user_metadata?.full_name ?? ''),
+    email: user?.email ?? kept?.email ?? '',
+    subject: kept?.subject ?? '',
+    body: kept?.body ?? '',
   })
+  useEffect(() => {
+    if (form.subject || form.body) writeDraft(draftName, form)
+  }, [form, draftName])
 
   // Fill the form once the profile arrives. A name already typed wins; the
   // email always tracks the account, since that is what replies go to.
@@ -118,6 +124,7 @@ export function SupportPage() {
         // on screen until there is something to replace it with.
         setTicketError(null)
         setSelectedTicket(data)
+        setReplyBody(readDraft<{ body: string }>(`reply_${data.ticket.id}`)?.body ?? '')
         setView('ticket')
       })
       .catch((err) => {
@@ -140,6 +147,8 @@ export function SupportPage() {
     try {
       await createSupportTicket({ ...form, token: spam.token })
       setSubmitStatus('success')
+      clearDraft(draftName)
+      setForm(f => ({ ...f, subject: '', body: '' }))
       if (user) {
         const data = await getMyTickets()
         setTickets(data.tickets)
@@ -155,12 +164,18 @@ export function SupportPage() {
     }
   }
 
+  /** Opens a ticket with any reply half written to it. */
+  function showTicket(data: { ticket: ApiSupportTicket; messages: ApiSupportMessage[] }) {
+    setSelectedTicket(data)
+    setReplyBody(readDraft<{ body: string }>(`reply_${data.ticket.id}`)?.body ?? '')
+    setView('ticket')
+  }
+
   async function openTicketById(ticketId: string) {
     setTicketError(null)
     try {
       const data = await getTicket(ticketId)
-      setSelectedTicket(data)
-      setView('ticket')
+      showTicket(data)
     } catch (err) {
       // Never fail silently: surface why the ticket didn't open.
       setTicketError(
@@ -192,6 +207,7 @@ export function SupportPage() {
       const data = await getTicket(selectedTicket.ticket.id)
       setSelectedTicket(data)
       setReplyBody('')
+      clearDraft(`reply_${selectedTicket.ticket.id}`)
     } catch (err) {
       setTicketError(
         err instanceof Error ? err.message : 'Failed to send reply.',
@@ -474,7 +490,10 @@ export function SupportPage() {
               id="reply"
               rows={4}
               value={replyBody}
-              onChange={e => setReplyBody(e.target.value)}
+              onChange={e => {
+                setReplyBody(e.target.value)
+                writeDraft(`reply_${selectedTicket.ticket.id}`, { body: e.target.value })
+              }}
               placeholder="Type your reply…"
               required
             />

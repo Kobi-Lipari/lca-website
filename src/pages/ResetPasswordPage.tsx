@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -194,10 +194,9 @@ export function ResetPasswordPage() {
                   )}
                   <div className="space-y-2">
                     <Label htmlFor="password">New password</Label>
-                    <Input
+                    <PasswordInput
                       id="password"
-                      type="password"
-                      placeholder="••••••••"
+                      what="new password"
                       autoComplete="new-password"
                       className={FIELD_CLASS}
                       required
@@ -209,10 +208,9 @@ export function ResetPasswordPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Confirm password</Label>
-                    <Input
+                    <PasswordInput
                       id="confirmPassword"
-                      type="password"
-                      placeholder="••••••••"
+                      what="confirm password"
                       autoComplete="new-password"
                       className={FIELD_CLASS}
                       required

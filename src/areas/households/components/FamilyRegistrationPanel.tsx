@@ -19,7 +19,7 @@ import { Link } from 'react-router-dom'
 import { Check, CheckCircle2, Users } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { createBatchRegistration, getMyChildren, type ApiChild, type ApiTournamentDetail } from '@/lib/api'
+import { createBatchRegistration, getMyChildren, updateChild, updateMe, type ApiChild, type ApiTournamentDetail } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
@@ -30,6 +30,31 @@ import { FEATURES } from '@/lib/features'
 import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
 import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
 import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
+
+/** Where someone with no US Chess ID joins and is given one. */
+const USCHESS_JOIN_URL = 'https://new.uschess.org/join-us-chess'
+
+/** A whole US Chess ID, as the server takes it. */
+export const US_CHESS_ID_TYPED = /^\d{8}$/
+
+/** The box an entry form gives for a missing US Chess ID. `who` is a child's name, null for the person signed in. */
+export function UsChessIdBox({ id, who, value, onChange }: { id: string; who: string | null; value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-medium text-ink">{who ? `US Chess ID for ${who}` : 'US Chess ID'}</label>
+      <input id={id} inputMode="numeric" maxLength={8} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-base" />
+    </div>
+  )
+}
+
+export function UsChessJoinLine() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      No ID yet? <a href={USCHESS_JOIN_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-ink underline">Join US Chess</a> to get one.
+    </p>
+  )
+}
 
 interface Player {
   /** undefined = the signed-in member */
@@ -50,7 +75,7 @@ interface Choice {
 /** What the one list says under its heading (whoIsPlaying). */
 export const WHO_IS_PLAYING_HINT = 'Tick everyone who is playing. One payment covers them all.'
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, onFamily }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, onFamily, onOwnId }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
@@ -71,11 +96,20 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   oneList?: boolean
   /** Told how many children the account has once they are read (0 when there are none or the read failed). */
   onFamily?: (children: number) => void
+  /** Told that the person's own US Chess ID was saved here. */
+  onOwnId?: () => Promise<void>
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice>>({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [typedIds, setTypedIds] = useState<Record<string, string>>({})
+  // A refusal takes the focus to its words, by the button.
+  const refusalLine = useRef<HTMLParagraphElement>(null)
+  const [refusals, setRefusals] = useState(0)
+  useEffect(() => {
+    if (refusals) refusalLine.current?.focus()
+  }, [refusals])
   const [done, setDone] = useState<{ message: string; paymentUrl: string | null } | null>(null)
   // The time the prices below are shown for. Checkout prices each entry on
   // the server when it is made, so this follows the clock (a timer, plus a
@@ -85,7 +119,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const [loadFailed, setLoadFailed] = useState(false)
   // Cleared by an entry that went through, so the switched view's child is not picked again while the page reloads.
   const [preselect, setPreselect] = useState(true)
-  const defaultSection = tournament.sections[0]?.name ?? ''
+  // Nothing is chosen for a player, but for the only section there is.
+  const defaultSection = tournament.sections.length === 1 ? tournament.sections[0].name : ''
   // The page's listener, kept in a ref so a new function on each draw does not read the children again.
   const onFamilyRef = useRef(onFamily)
   useEffect(() => { onFamilyRef.current = onFamily })
@@ -135,8 +170,9 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const sectionOf = (name: string) => tournament.sections.find((s) => s.name === name)
   // Priced as the tournament page and checkout price one entry: by the
   // section alone, the same for every player.
-  const feeOf = (section: string) => priceShownSection(sectionOf(section), tournament, nowMs).amount
-  const total = picked.reduce((sum, p) => sum + feeOf(choiceOf(p).section), 0)
+  const feeOf = (section: string) => (sectionOf(section) ? priceShownSection(sectionOf(section), tournament, nowMs).amount : 0)
+  const unsectioned = picked.filter((p) => !choiceOf(p).section)
+  const total = unsectioned.length ? 0 : picked.reduce((sum, p) => sum + feeOf(choiceOf(p).section), 0)
   const missingUscf = tournament.is_rated !== 0 ? picked.filter((p) => !p.uscfId) : []
   // The child's page holds the viewed child's ID; anyone else's is in My LCA.
   const addIdAt = viewing && missingUscf.length === 1 && missingUscf[0].memberId === viewing.childId
@@ -160,9 +196,24 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   async function submit() {
     // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
     if (finishProfile?.first()) return
+    const refuse = (words: string) => { setError(words); setRefusals((n) => n + 1) }
+    if (unsectioned.length > 0) { refuse(`Choose a section for ${unsectioned.map(nameOf).join(', ')}.`); return }
+    const idOf = (p: Player) => (typedIds[keyOf(p)] ?? '').trim()
+    const noId = missingUscf.filter((p) => !US_CHESS_ID_TYPED.test(idOf(p)))
+    if (noId.length > 0) { refuse(`Enter the 8 digit US Chess ID for ${noId.map(nameOf).join(', ')} in the box above.`); return }
     setSubmitting(true)
     setError(null)
     try {
+      for (const p of missingUscf) {
+        const uscfId = idOf(p)
+        if (p.memberId) {
+          await updateChild(p.memberId, { uscfId })
+          setChildren((list) => list && list.map((k) => (k.id === p.memberId ? { ...k, uscf_id: uscfId } : k)))
+        } else {
+          await updateMe({ uscfId })
+          await onOwnId?.()
+        }
+      }
       const result = await createBatchRegistration(
         tournament.id,
         picked.map((p) => {
@@ -186,7 +237,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       // The server's refusal of an account with no name yet sends the person to the step; while an admin is logged in
       // as them, its words show here as any failure's do.
       if (finishProfile?.refused(err)) return
-      setError(err instanceof Error ? err.message : 'Registration failed')
+      refuse(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setSubmitting(false)
     }
@@ -240,6 +291,12 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
         </p>
       )}
 
+      {tournament.status === 'upcoming' && tournament.sections.length > 1 && entered.some((c) => !c.registration!.withdrawn_at && !c.registration!.waitlisted_at && c.registration!.payment_status === 'paid') && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          To change the section of a paid entry, <Link to="/contact" className="font-medium text-ink underline">contact the organizers</Link>.
+        </p>
+      )}
+
       {done && (
         <p className="mt-3 rounded-lg border border-ok-200 bg-ok-50 p-3 text-sm text-ok">{done.message}</p>
       )}
@@ -263,11 +320,16 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                     <select aria-label={`Section for ${p.name}`}
                       className={cn('w-full rounded-md border bg-background px-2.5 py-1.5 text-sm', oneList && 'min-h-11 text-base')}
                       value={c.section} onChange={(e) => setChoice(p, { section: e.target.value, ticks: NO_TICKS })}>
+                      {tournament.sections.length > 1 && <option value="" disabled>Choose a section</option>}
                       {tournament.sections.map((s) => {
                         const fee = feeOf(s.name)
                         return <option key={s.name} value={s.name}>{s.name}{fee > 0 ? `, $${fee}` : ''}</option>
                       })}
                     </select>
+                    {missingUscf.includes(p) && (
+                      <UsChessIdBox id={`family-uscf-${keyOf(p)}`} who={nameOf(p)} value={typedIds[keyOf(p)] ?? ''}
+                        onChange={(value) => setTypedIds((now) => ({ ...now, [keyOf(p)]: value }))} />
+                    )}
                     <GradeConfirm
                       section={sectionOf(c.section)}
                       ticks={c.ticks}
@@ -305,12 +367,14 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           })}
 
           {missingUscf.length > 0 && (
-            <p className="text-xs text-destructive">
-              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
-              <Link to={addIdAt} className="underline">Add it on your profile</Link>
-            </p>
+            <>
+              <p className="text-xs text-destructive">
+                This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
+                <Link to={addIdAt} className="underline">Add it on your profile</Link>, or type it above.
+              </p>
+              <UsChessJoinLine />
+            </>
           )}
-          {error && <p role={oneList ? 'alert' : undefined} className="text-sm text-destructive">{error}</p>}
 
           {oneList && picked.length > 0 && (
             <p className="flex items-baseline justify-between border-t pt-3 text-sm text-ink">
@@ -319,8 +383,9 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
             </p>
           )}
 
+          {error && <p ref={refusalLine} role="alert" tabIndex={-1} className="text-sm text-destructive">{error}</p>}
           <Button type="button" className={cn('w-full', oneList && 'min-h-11', GOLD)}
-            disabled={submitting || picked.length === 0 || missingUscf.length > 0 || blocked}
+            disabled={submitting || picked.length === 0 || blocked}
             onClick={submit}>
             {submitting
               ? 'Registering…'

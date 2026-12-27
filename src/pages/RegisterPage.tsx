@@ -1,5 +1,5 @@
 // src/pages/RegisterPage.tsx
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { PageHero } from '@/components/PageHero'
@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
@@ -26,7 +26,7 @@ import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, errorId, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
-import { returnPath } from '@/components/auth/profileStep'
+import { keepPlace, returnPath } from '@/components/auth/profileStep'
 
 export function RegisterPage() {
   usePageMeta('register')
@@ -38,7 +38,14 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   // New sign-ups paused on Admin (sitePauses): the page says so and makes no account.
   const signupsPaused = useSignupsPaused()
-  const [success, setSuccess] = useState<string | null>(null)
+  // Set once the account is made and waits on its email: the address the link went to.
+  const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null)
+  const sentHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!confirmSentTo) return
+    sentHeading.current?.focus()
+    sentHeading.current?.scrollIntoView?.({ block: 'center' })
+  }, [confirmSentTo])
   const [existingEmail, setExistingEmail] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   // What is wrong with the fields, in words, shown under each and in a summary; the focus goes to the first.
@@ -58,7 +65,6 @@ export function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    setSuccess(null)
     setExistingEmail(null)
 
     const formData = new FormData(event.currentTarget)
@@ -104,6 +110,7 @@ export function RegisterPage() {
         fullName: name,
         ...(FEATURES.nameParts ? { firstName, lastName } : {}),
         uscfId: uscfPlayer?.uscfId,
+        ...(goTo === '/dashboard' ? {} : { returnTo: goTo }),
       })
 
     if (signUpError) {
@@ -122,9 +129,8 @@ export function RegisterPage() {
     }
 
     if (needsEmailConfirmation) {
-      setSuccess(
-        'Account created! Check your email to confirm your address, then log in.',
-      )
+      if (goTo !== '/dashboard') keepPlace(goTo, email)
+      setConfirmSentTo(email)
       setSubmitting(false)
       return
     }
@@ -147,6 +153,18 @@ export function RegisterPage() {
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         <div className="mx-auto max-w-md">
+          {confirmSentTo ? (
+          <Card>
+            <CardContent className="space-y-3 py-6">
+              <h2 ref={sentHeading} tabIndex={-1} className="text-2xl font-bold text-ink outline-none">Check your email</h2>
+              <p className="text-base text-ink">Your account is made. We sent a link to <span className="break-all font-semibold">{confirmSentTo}</span>.</p>
+              <p className="text-base text-ink">Open it to confirm your address, then log in.</p>
+              <Button asChild className={cn('w-full', ACTION_SIZE, PRIMARY_BUTTON)}>
+                <Link to="/login" state={location.state}>Log in</Link>
+              </Button>
+            </CardContent>
+          </Card>
+          ) : (
           <Card>
             <CardHeader>
               <CardTitle className="text-xl text-ink">
@@ -162,11 +180,6 @@ export function RegisterPage() {
               <CardContent className="space-y-4">
                 {signupsPaused && <p role="status" className="rounded-md bg-warn-100 px-3 py-2 text-sm text-warn-800">{signupsPaused}</p>}
                 <ErrorSummary problems={problems} />
-                {success && (
-                  <p className="rounded-lg border border-ok-200 bg-ok-50 px-3 py-2 text-sm text-ok">
-                    {success}
-                  </p>
-                )}
                 {/* With memberImport on, a live region that is on the page before the words come, so they are read out. */}
                 {FEATURES.memberImport && (
                   <div role="status">
@@ -262,12 +275,11 @@ export function RegisterPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
+                    what="password"
                     className={FIELD_CLASS}
-                    placeholder="••••••••"
                     autoComplete="new-password"
                     disabled={submitting}
                     onChange={() => clearProblem('password')}
@@ -278,12 +290,11 @@ export function RegisterPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword">Confirm password</Label>
-                  <Input
+                  <PasswordInput
                     id="confirmPassword"
                     name="confirmPassword"
-                    type="password"
+                    what="confirm password"
                     className={FIELD_CLASS}
-                    placeholder="••••••••"
                     autoComplete="new-password"
                     disabled={submitting}
                     onChange={() => clearProblem('confirmPassword')}
@@ -343,6 +354,7 @@ export function RegisterPage() {
               </CardFooter>
             </form>
           </Card>
+          )}
         </div>
       </section>
     </div>

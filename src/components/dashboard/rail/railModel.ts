@@ -167,7 +167,7 @@ const sumKnown = (...parts: Array<number | null>): number | null => {
  * item with nothing waiting, or whose answer is not known, is null.
  * - Home: the rows of To do.
  * - Registrations: entries with a payment pending for an event not past, their children's included.
- * - Membership: 1 when the LCA membership is expired or none.
+ * - Membership: 1 when the LCA membership is expired.
  * - Waiting for an admin (an LCA admin) and Review queue (a regional seat): club requests and events in review.
  * - Board page entry: 1 when the photo or bio is missing.
  * - Email: announce requests waiting and addresses not delivered, as its panel lists them.
@@ -187,7 +187,8 @@ export function railCounts(person: RailPerson, facts: TodoFacts, now: Date, dire
 
   set('home', todoRows(facts, now).length)
   set('registrations', facts.registrations ? entriesOwing(facts.registrations, now).length : null)
-  set('membership', facts.member ? (membershipState(facts.member, today) === 'active' ? 0 : 1) : null)
+  // Only a membership that ended waits to be renewed: someone who never joined has nothing to renew.
+  set('membership', facts.member ? (membershipState(facts.member, today) === 'expired' ? 1 : 0) : null)
   const queue = sumKnown(facts.clubRequests, facts.eventsInReview)
   set('admin', person.role === 'lca_admin' ? queue : null)
   set('review', facts.reviewItem === 'review' ? queue : null)

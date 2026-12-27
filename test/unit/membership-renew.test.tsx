@@ -187,6 +187,9 @@ const radio = (tier: Tier) => within(group()).getByRole('radio', { name: new Reg
 /** The card a radio sits in: its label, and the box round it that carries the ring. */
 const cardOf = (tier: Tier) => radio(tier).closest('label')!.parentElement!
 const checkoutButton = () => screen.getByRole('button', { name: /^(Join|Renew|Join or renew) as |^Starting checkout…$/ }) as HTMLButtonElement
+/** The button waits on the box: it can be pressed, and names the line that says what to do first. */
+const waiting = () => !checkoutButton().disabled && checkoutButton().hasAttribute('aria-describedby')
+const expectWaiting = () => expect(waiting()).toBe(true)
 /** The box to tick for Scholastic and Senior, drawn in the group under the cards. */
 const box = () => within(group()).getByRole('checkbox') as HTMLInputElement
 /** The paragraphs that describe the group, in the order a screen reader is given them. */
@@ -530,7 +533,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
     expect(screen.queryByText(REASON)).toBeNull()
     expect(document.body.textContent).not.toMatch(/Your family membership covers|ends their cover|since you (are|were) a child/)
     // Scholastic and Senior start with their box unticked and the button waiting for it; Adult and Family ask none.
-    expect(checkoutButton().disabled).toBe(!!BOX[tier.id])
+    expect(waiting()).toBe(!!BOX[tier.id])
     if (BOX[tier.id]) expect(box().checked).toBe(false)
   })
 
@@ -611,7 +614,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
     expectChosen(SCHOLASTIC)
     expect(described().map((p) => p.textContent)).toEqual([SCHOLASTIC_NOTE])
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
   })
 
   it('counts a press of the button as a pick: a Family record that arrives while the Adult checkout is asked for leaves the choice on Adult', async () => {
@@ -650,7 +653,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
     expectChosen(FAMILY)
     fireEvent.click(radio(SCHOLASTIC))
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     fireEvent.click(checkoutButton())
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
     fireEvent.click(box())
@@ -695,7 +698,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
       expect(aboutChildren()).toEqual([CHILD_NOTE, FAMILY_CARD])
       // The box asks whether Scholastic still fits, and the button waits for the tick.
       expect(box().checked).toBe(false)
-      expect(checkoutButton().disabled).toBe(true)
+      expectWaiting()
       // Their banner says how long the cover runs, with the weekday.
       expect(screen.getByRole('button', { name: 'View my profile' }).closest('section')!.textContent).toBe('Your membership is active through Mon, Oct 25, 2027. View my profile')
       // Adult is one click away, asks no box, and the button follows.
@@ -753,7 +756,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
       expect(note).not.toMatch(/family membership|a child on/i)
       expect(document.body.textContent).not.toMatch(/since you (are|were) a child|Your family membership covers|ends their cover/)
       expect(screen.queryByText(REASON)).toBeNull()
-      expect(checkoutButton().disabled).toBe(!!BOX[tier.id])
+      expect(waiting()).toBe(!!BOX[tier.id])
     })
 
     it('with an active Adult membership of its own reads Adult\'s line, word for word', () => {
@@ -821,7 +824,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expectChosen(tier)
     expect(within(group()).getByRole('checkbox', { name: BOX[tier.id] })).toBe(box())
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     const line = screen.getByText(WAIT)
     // Said in words in the page's plain ink, straight under the button, and given to a screen reader as the button's description.
     expect(line.tagName).toBe('P')
@@ -837,7 +840,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expectChosen(tier)
     fireEvent.click(box())
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     expect(checkoutButton().getAttribute('aria-describedby')).toBe(screen.getByText(WAIT).id)
   })
 
@@ -856,6 +859,14 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
     expect(api.createMembershipCheckout).toHaveBeenCalledWith(tier.id)
     expect(sessionStorage.getItem(KEY)).toBe(`fx-pay-ticked-${tier.id}`)
+  })
+
+  it('keeps the button pressable while the box is unticked: a press asks for nothing and puts the focus on the box', () => {
+    renderPage({ user: true, who: member('expired', '2026-10-24', 'senior') })
+    expectWaiting()
+    fireEvent.click(checkoutButton())
+    expect(api.createMembershipCheckout).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(box())
   })
 
   it('asks for nothing when a press reaches the checkout while the box is unticked: the checkout holds the rule itself, not the disabled button alone', () => {
@@ -888,14 +899,14 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     fireEvent.click(radio(SCHOLASTIC))
     expectChosen(SCHOLASTIC)
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     expect(screen.getByText(WAIT)).toBeTruthy()
     // Scholastic to Senior: the box takes Senior's words, unticked.
     fireEvent.click(box())
     fireEvent.click(radio(SENIOR))
     expectChosen(SENIOR)
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     // The arrow keys move the choice as a click does, and clear the tick as a click does: Senior back to Scholastic and on again.
     fireEvent.click(box())
     pressArrow(radio(SENIOR), 'ArrowLeft')
@@ -917,7 +928,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     view.rerender(page({ user: true, who: member('expired', '2026-10-24', 'senior') }))
     expectChosen(SENIOR)
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     expect(screen.getByText(WAIT)).toBeTruthy()
   })
 
@@ -985,13 +996,13 @@ describe('the box a member ticks for Scholastic and Senior', () => {
   it('a tap on the panel\'s words toggles the box, and the button waits until it is ticked (decision 115)', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'adult') })
     fireEvent.click(radio(SCHOLASTIC))
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     fireEvent.click(screen.getByText(BOX.scholastic!))
     expect(box().checked).toBe(true)
     expect(checkoutButton().disabled).toBe(false)
     fireEvent.click(screen.getByText(BOX.scholastic!))
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
   })
 
@@ -1049,7 +1060,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     fireEvent.click(radio(SCHOLASTIC))
     expectChosen(SCHOLASTIC)
     expect(box().checked).toBe(false)
-    expect(checkoutButton().disabled).toBe(true)
+    expectWaiting()
     expect(screen.getByText(REASON)).toBeTruthy()
     fireEvent.click(checkoutButton())
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
