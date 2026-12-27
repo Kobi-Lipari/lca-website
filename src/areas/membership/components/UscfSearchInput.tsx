@@ -312,7 +312,7 @@ export default function UscfSearchInput({
 
   return (
     <div className={cn('space-y-3', className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {/* The words name the ID box while it is shown; the name boxes carry labels of their own. */}
         <Label htmlFor={mode === 'id' ? ids.id : undefined}>
           US Chess ID{' '}
@@ -413,7 +413,7 @@ export default function UscfSearchInput({
           </div>
           <Button
             type="button"
-            className={cn('w-full', ACTION_SIZE)}
+            className={cn('w-full', ACTION_SIZE, 'h-auto min-h-11 whitespace-normal')}
             onClick={handleNameSearch}
             disabled={status === 'loading' || lastNameInput.trim().length < 2}
           >

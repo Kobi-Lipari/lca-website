@@ -53,7 +53,7 @@ function CompactMembership() {
           <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />
           <ul>
             {PRICE_LIST.map((t) => (
-              <li key={t.name} className="flex items-baseline gap-2.5 border-b border-hairline py-2.5">
+              <li key={t.name} className="flex flex-wrap items-baseline gap-x-2.5 border-b border-hairline py-2.5">
                 <span className="text-base font-semibold text-ink">{t.name}</span>
                 <span className="text-sm text-ink-muted">{t.who}</span>
                 <span className="ml-auto shrink-0 whitespace-nowrap text-lg font-bold tabular-nums text-ink">${t.price}<span className="text-sm font-normal text-ink-muted"> /yr</span></span>
@@ -105,7 +105,7 @@ function LighterMembership() {
           <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />
           <ul>
             {PRICE_LIST.map((t) => (
-              <li key={t.name} className="flex items-baseline gap-2.5 border-b border-hairline py-2">
+              <li key={t.name} className="flex flex-wrap items-baseline gap-x-2.5 border-b border-hairline py-2">
                 <span className="text-base font-semibold text-ink">{t.name}</span>
                 <span className="text-sm text-ink-muted">{t.who}</span>
                 <span className="ml-auto shrink-0 whitespace-nowrap text-xl font-bold tabular-nums text-ink">${t.price}<span className="text-sm font-normal text-ink-muted"> /yr</span></span>

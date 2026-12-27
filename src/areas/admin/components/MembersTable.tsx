@@ -8,7 +8,7 @@
 // it draws one numbered page of 50, with the count line and the page links of
 // src/components/Pager.tsx under the rows. Given a whole list alone, it filters
 // and counts it here.
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Check, LogIn, Search, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -390,7 +390,8 @@ export function MembersTable({ members, admin, page, lookup = false }: {
                     )}
                   </td>
                   <td role="cell" className={cn('px-2 py-2.5 text-muted-foreground', isAdmin && 'min-w-[150px] [overflow-wrap:anywhere]', !isAdmin && '[overflow-wrap:anywhere] max-sm:w-full max-sm:py-0.5')}>
-                    {m.email}
+                    {/* A long address breaks after the @ before it breaks inside a word. */}
+                    {m.email?.split('@').map((part, i) => <Fragment key={i}>{i > 0 && <>@<wbr /></>}{part}</Fragment>)}
                     {canEdit && !m.guardian_id && m.role !== 'lca_admin' && m.id !== admin!.selfId && (
                       <button
                         type="button"

@@ -477,7 +477,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
               <div
                 key={tier.id}
                 className={cn(
-                  'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
+                  'flex min-w-0 flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
                   tier.id === 'family' && HOUSEHOLD_CHOICE,
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
@@ -485,7 +485,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
               >
                 {/* The whole card is the radio's label. The spaces between its parts keep the radio's spoken name in words, as the card reads. */}
                 <label className="flex flex-1 cursor-pointer flex-col p-5 sm:p-6 lg:row-span-4 lg:grid lg:grid-rows-subgrid">
-                  <span className="mb-3 flex h-7 items-center gap-3">
+                  <span className="mb-3 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
                     <input
                       type="radio"
                       name="membership-tier"

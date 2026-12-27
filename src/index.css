@@ -1438,4 +1438,9 @@
   :root[data-look="new"] .max-w-6xl:has([data-admin-table]) {
     max-width: 85rem;
   }
+  /* A little less padding, so the last buttons fit beside a scrollbar. */
+  :root[data-look="new"] [data-admin-table] th,
+  :root[data-look="new"] [data-admin-table] td {
+    padding-inline: 0.375rem;
+  }
 }

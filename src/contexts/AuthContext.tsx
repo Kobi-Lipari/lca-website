@@ -241,6 +241,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadsInFlight = useRef(0)
   /** The access token of the session last set, so a load that ends marks the session that is current then. */
   const currentToken = useRef<string | null>(null)
+  /** That session's user. */
+  const currentUser = useRef<string | null>(null)
   /** The member in hand, for the sign-in listener, which outlives any one draw. */
   const memberInHand = useRef<ApiMember | null>(null)
   /** The user of the session the listener last heard, so it can tell the same person coming back from a new one. */
@@ -262,7 +264,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const refreshMember = useCallback(async () => {
-    if (!session) {
+    // Asked of the session held now, not the one of the draw that made this function: the log in page holds the
+    // function it had before signing in, and calling it must not put away the member who just signed in.
+    if (!currentToken.current) {
       setMember(null)
       setSeats([])
       setManagedClubs([])
@@ -280,7 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setManagedClubs(data.managedClubs)
       setDirectedTournaments(data.directedTournaments ?? [])
       setRegistrations(data.registrations ?? [])
-      if (FEATURES.consoleOutbox && session.user) keepOfflineIdentity(session.user.id, { member: data.member, seats: data.seats, managedClubs: data.managedClubs, directedTournaments: data.directedTournaments ?? [] })
+      if (FEATURES.consoleOutbox && currentUser.current) keepOfflineIdentity(currentUser.current, { member: data.member, seats: data.seats, managedClubs: data.managedClubs, directedTournaments: data.directedTournaments ?? [] })
     } catch (err) {
       setMember(null)
       setSeats([])
@@ -301,6 +305,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMemberLoading(false)
       profileLoadEnded()
     }
+    // The session stays in the list so the function is new with each sign-in, as its readers expect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, profileLoadStarted, profileLoadEnded])
 
   /**
@@ -333,6 +339,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setImpersonating(null)
       }
       currentToken.current = initialSession?.access_token ?? null
+      currentUser.current = initialSession?.user?.id ?? null
       setSession(initialSession)
       setUser(initialSession?.user ?? null)
       setLoading(false)
@@ -354,6 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         forgetOfflineIdentity()
       }
       currentToken.current = nextSession?.access_token ?? null
+      currentUser.current = nextSession?.user?.id ?? null
       const sameUser = !!nextSession?.user && lastUserId.current === nextSession.user.id
       lastUserId.current = nextSession?.user?.id ?? null
       setSession(nextSession)
@@ -659,6 +667,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetOfflineIdentity()
     restoredOffline.current = false
     currentToken.current = null
+    currentUser.current = null
     clearViewStash()
     clearKeptCard()
     keepEventDay(null)
