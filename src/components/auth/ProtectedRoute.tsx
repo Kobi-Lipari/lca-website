@@ -4,9 +4,14 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/auth-context'
 import { FINISH_PROFILE_PATH, profileStep } from '@/components/auth/profileStep'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { FEATURES } from '@/lib/features'
 
 function StillLoading() {
+  // A wait that goes on says so, with a way out: My LCA and My card are behind this.
+  const [slow] = useSlow(true)
+  if (slow) return <div className="mx-auto max-w-3xl px-6 py-12"><LoadNotice words={SLOW_WORDS} onRetry={() => window.location.reload()} /></div>
   if (FEATURES.loadingShapes) return <PagePlaceholder />
   return (
     <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
