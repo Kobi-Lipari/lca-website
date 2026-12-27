@@ -58,6 +58,7 @@ export const RAIL_ITEM_LABELS: Record<RailItemId, string> = {
   mail: 'Mail tools',
   profile: 'Profile',
   security: 'Security',
+  payments: 'Payments',
   support: 'Support',
 }
 
@@ -71,6 +72,8 @@ export interface RailPerson extends TabsHolder {
   readonly mailAsk: boolean
   /** The mailOnePage switch: the one Email page the requests go to. Announce an event needs both it and mailAsk. */
   readonly mailOnePage: boolean
+  /** The memberPayments switch: the Payments item, what the person has paid with its receipts. Left out, there is none. */
+  readonly payments?: boolean
 }
 
 export interface RailItem {
@@ -105,7 +108,7 @@ const item = (id: RailItemId): RailItem => ({ id, label: RAIL_ITEM_LABELS[id] })
  *   is no club rep).
  * - My club: My club, and Announce an event.
  * - Mail: Mail tools, and Email for the Media manager.
- * - Account: Profile, Security, Support.
+ * - Account: Profile, Security, Support; Payments before Support with the memberPayments switch on.
  */
 export function railGroups(person: RailPerson): RailGroup[] {
   const sections = roleTabs(person)
@@ -139,7 +142,9 @@ export function railGroups(person: RailPerson): RailGroup[] {
     if (items[home].length > 0) items[home].push('email')
   }
 
-  items.account.push('profile', 'security', 'support')
+  items.account.push('profile', 'security')
+  if (person.payments) items.account.push('payments')
+  items.account.push('support')
 
   return RAIL_GROUP_IDS.filter((id) => items[id].length > 0).map((id) => ({ id, label: RAIL_GROUP_LABELS[id], items: items[id].map(item) }))
 }
@@ -162,15 +167,16 @@ const sumKnown = (...parts: Array<number | null>): number | null => {
  * item with nothing waiting, or whose answer is not known, is null.
  * - Home: the rows of To do.
  * - Registrations: entries with a payment pending for an event not past, their children's included.
- * - Membership: 1 when the LCA membership is expired or none.
- * - Waiting for an admin (an LCA admin) and Review queue (a regional seat): club requests and events in review.
+ * - Membership: 1 when the LCA membership is expired.
+ * - Waiting for an admin (an LCA admin): club requests and events in review. Review queue (a regional seat): club
+ *   requests, since only an LCA admin approves an event.
  * - Board page entry: 1 when the photo or bio is missing.
  * - Email: announce requests waiting and addresses not delivered, as its panel lists them.
  * - Mail tools: addresses not delivered, for a person with no Email item.
  * - Announce an event: own events that can be announced and have no request yet, not past.
  * - Events you direct: the ones still to come.
  * - Support: tickets answered and waiting on the person.
- * Nothing waits on Family, My club, Clubs in your region, Board inbox (the code holds no unread count), Profile or Security.
+ * Nothing waits on Family, My club, Clubs in your region, Board inbox (the code holds no unread count), Profile, Security or Payments.
  */
 export function railCounts(person: RailPerson, facts: TodoFacts, now: Date, directed: ReadonlyArray<{ readonly date: string; readonly status: string }> = []): Partial<Record<RailItemId, number | null>> {
   const have = new Set(railItemIds(person))
@@ -182,10 +188,11 @@ export function railCounts(person: RailPerson, facts: TodoFacts, now: Date, dire
 
   set('home', todoRows(facts, now).length)
   set('registrations', facts.registrations ? entriesOwing(facts.registrations, now).length : null)
-  set('membership', facts.member ? (membershipState(facts.member, today) === 'active' ? 0 : 1) : null)
+  // Only a membership that ended waits to be renewed: someone who never joined has nothing to renew.
+  set('membership', facts.member ? (membershipState(facts.member, today) === 'expired' ? 1 : 0) : null)
   const queue = sumKnown(facts.clubRequests, facts.eventsInReview)
   set('admin', person.role === 'lca_admin' ? queue : null)
-  set('review', facts.reviewItem === 'review' ? queue : null)
+  set('review', facts.reviewItem === 'review' ? facts.clubRequests : null)
   set('entry', facts.boardEntryMissing === null ? null : facts.boardEntryMissing ? 1 : 0)
   // The Email panel lists the announce requests and the addresses not delivered, so the Email count is both; Mail tools
   // has none of its own then. Without an Email item, Mail tools keeps the not delivered count.

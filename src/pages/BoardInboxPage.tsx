@@ -15,6 +15,7 @@
 // A list that could not be loaded says so and offers another try; only a
 // refusal from the server (not signed in, not allowed) reads as "no inbox".
 
+import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, ClipboardPaste, Inbox, MailOpen, Send, Trash2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -452,7 +453,7 @@ export function BoardInboxPage() {
                         ) : (
                           <div key={m.id} className={m.sender_type === 'admin' ? 'pl-6' : ''}>
                             <p className="text-[11px] text-muted-foreground">
-                              {m.sender_type === 'admin' ? 'LCA' : selected.name} · {formatWhen(m.created_at)}
+                              {m.sender_type === 'admin' ? 'LCA' : selected.name} · {formatWhen(m.created_at)}{isMailMessage(m.id) ? ' · Sent by email' : ''}
                             </p>
                             <p className="mt-1 whitespace-pre-line text-sm text-foreground">{m.body}</p>
                           </div>

@@ -79,11 +79,14 @@ describe('pageHeaderPhotos', () => {
       cleanup()
       const c = draw(<PageHero photo={page} title="Membership" subtitle="Join and support chess." trail={TRAIL} />)
       const section = c.querySelector('section')!
-      expect(section.className).toContain('relative isolate overflow-hidden')
+      expect(section.className).toContain('relative isolate')
+      // The header itself never clips: its menus open past its foot. The photo's own layer holds the crop.
+      expect(section.className).not.toContain('overflow-hidden')
       const layer = section.querySelector('[data-slot="header-photo"]') as HTMLElement
       expect(layer.getAttribute('data-photo-page')).toBe(page)
       expect(layer.getAttribute('aria-hidden')).toBe('true')
       expect(layer.className).toContain('absolute inset-0')
+      expect(layer.className).toContain('overflow-hidden')
       const img = layer.querySelector('img') as HTMLImageElement
       expect(img.getAttribute('alt')).toBe('')
       expect(img.style.filter).toContain('blur(')

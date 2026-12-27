@@ -17,12 +17,14 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMember, ApiTournamentDetail } from '@/lib/api'
 
 const flags = vi.hoisted(() => ({ familyView: true, newEventPage: false }))
+// The one "Who is playing?" list is held off: this file reads the form and the family panel as they are without it
+// (member-features-together.test.tsx reads a switched view with the list on).
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'familyView' ? flags.familyView : key === 'newEventPage' ? flags.newEventPage : Reflect.get(target, key)),
+      get: (target, key) => (key === 'familyView' ? flags.familyView : key === 'newEventPage' ? flags.newEventPage : key === 'whoIsPlaying' || key === 'payAfterEntry' ? false : Reflect.get(target, key)),
     }),
   }
 })
@@ -273,7 +275,7 @@ describe('the event page with no switched view, or with the switch off', () => {
     expect(box('Child One').checked).toBe(false)
     expect(screen.getByRole('button', { name: 'Complete payment' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Withdraw from this tournament' })).toBeTruthy()
-    expect(screen.getAllByRole('heading', { name: 'Your registration' }).length).toBe(2)
+    expect(screen.getAllByRole('heading', { name: 'Your registration' }).length).toBe(1)
     cleanup()
     await draw()
     expect(screen.getByRole('button', { name: 'Register now' })).toBeTruthy()

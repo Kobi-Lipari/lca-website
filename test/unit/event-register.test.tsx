@@ -19,7 +19,9 @@ import type { ApiMember, ApiMyRegistration, ApiTournamentDetail } from '@/lib/ap
 const flags = vi.hoisted(() => ({ on: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newEventPage: true, get eventRegister() { return flags.on } } }
+  // The one "Who is playing?" list and straight to payment are held off: this file reads the register form as it is without them
+  // (who-is-playing.test.tsx, pay-after-entry.test.tsx and member-features-together.test.tsx read them on).
+  return { ...real, FEATURES: { ...real.FEATURES, newEventPage: true, whoIsPlaying: false, payAfterEntry: false, get eventRegister() { return flags.on } } }
 })
 const api = vi.hoisted(() => ({
   getTournament: vi.fn(),
@@ -83,6 +85,9 @@ async function draw({ over = {}, players = 3, who = null, mine = null, search = 
     </AuthContext.Provider>,
   )
   await screen.findByRole('heading', { level: 1, name: 'Example Winter Open' })
+  // No section is chosen for the person, so someone signed in chooses one here.
+  const section = who ? screen.queryByLabelText('Section') : null
+  if (section) fireEvent.change(section, { target: { value: 'Open' } })
   return view
 }
 const lead = () => document.querySelector<HTMLElement>('[data-slot="register-lead"]')!

@@ -13,12 +13,14 @@
 // - the addresses on the Not delivered list, GET
 //   /api/admin/mail/not-delivered, for an LCA admin and the Media manager,
 //   whom Group email shows the list; only while mailTools is on
+// - how many items Needs attention holds, GET /api/admin/queue, for who has the
+//   Admin panel; only while adminHome is on
 //
 // Each is asked once a visit, after the page's own answers. A count that
 // fails, or that the server answers 403 or 404 for while its switch is off,
 // is simply not shown, and nothing is said.
 import { useEffect, useState } from 'react'
-import { adminGetNotDelivered, getOpenAnnounceRequests } from '@/areas/admin/api'
+import { adminGetNotDelivered, adminGetQueue, getOpenAnnounceRequests } from '@/areas/admin/api'
 import { getWorkspaceRegion } from '@/areas/clubs/api'
 import { FEATURES } from '@/lib/features'
 
@@ -27,6 +29,7 @@ export interface WaitingAsks {
   readonly announceRequests: boolean
   readonly region: boolean
   readonly notDelivered: boolean
+  readonly queue?: boolean
 }
 
 /** The counts, each null until known or when it cannot be known. */
@@ -35,15 +38,17 @@ export interface WaitingCounts {
   readonly clubRequests: number | null
   readonly eventsInReview: number | null
   readonly notDelivered: number | null
+  readonly needsAttention: number | null
 }
 
-const NONE: WaitingCounts = { announceRequests: null, clubRequests: null, eventsInReview: null, notDelivered: null }
+const NONE: WaitingCounts = { announceRequests: null, clubRequests: null, eventsInReview: null, notDelivered: null, needsAttention: null }
 
 export function useWaitingCounts(asks: WaitingAsks, ready: boolean): WaitingCounts {
   const [counts, setCounts] = useState<WaitingCounts>(NONE)
   const region = asks.region && FEATURES.clubKeepers
   const notDelivered = asks.notDelivered && FEATURES.mailTools
   const { announceRequests } = asks
+  const queue = !!asks.queue && FEATURES.adminHome
 
   useEffect(() => {
     if (!ready) return
@@ -69,10 +74,15 @@ export function useWaitingCounts(asks: WaitingAsks, ready: boolean): WaitingCoun
         .then((answer) => merge({ notDelivered: answer.addresses.length }))
         .catch(() => {})
     }
+    if (queue) {
+      adminGetQueue()
+        .then((answer) => merge({ needsAttention: answer.total }))
+        .catch(() => {})
+    }
     return () => {
       current = false
     }
-  }, [ready, announceRequests, region, notDelivered])
+  }, [ready, announceRequests, region, notDelivered, queue])
 
   return counts
 }

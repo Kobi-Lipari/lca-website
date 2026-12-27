@@ -363,7 +363,7 @@ export function MyRegionPage() {
             headingId="region-suggestions-title"
             tools={overdueShown ? <OverdueSuggestionsButton onSent={readAgain} /> : undefined}
             onResolved={(row) => setAnswer((a) => withoutSuggestion(a, row.clubId, row.id))}
-            onApplied={(row) => navigate(`/workspace/region/clubs/${encodeURIComponent(row.clubId)}`, { state: { suggestionApplied: true } })}
+            onApplied={(row) => navigate(`/workspace/region/clubs/${encodeURIComponent(row.clubId)}`, { state: { suggestionFix: row.id } })}
           />
         )}
 

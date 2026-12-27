@@ -10,6 +10,7 @@
 
 import { registrationConfirmationEmail, type ConfirmedEntry, type EmailEnv } from '../email'
 import { sendKept } from '../mail/kept'
+import { withCancelTimes } from '../events/cancelColumn'
 
 interface EntryRow {
   id: string
@@ -67,9 +68,12 @@ export async function sendRegistrationConfirmations(
       ORDER BY m.guardian_id IS NOT NULL, m.full_name`,
   ).bind(...registrationIds).all<EntryRow>()
 
+  // Nobody is told they are registered for a cancelled event, though a late payment still marks the entry paid.
+  const going = (await withCancelTimes(env.DB, results ?? [])).filter((row) => !row.cancelled_at)
+
   // key: tournament + recipient address
   const groups = new Map<string, { to: string; name: string; rows: EntryRow[] }>()
-  for (const row of results ?? []) {
+  for (const row of going) {
     const to = (row.guardian_email ?? row.player_email ?? '').trim()
     if (!to || to.endsWith('.invalid')) continue
     const key = `${row.tournament_id}|${to.toLowerCase()}`

@@ -4,7 +4,8 @@
 // colors, fix a pairing, add a late entrant). The director has the final
 // say, but the obvious mistakes are caught: players must be in the section
 // and not withdrawn, can't play themselves, can't be on two boards, and a
-// board with a result on it isn't overwritten without confirmation.
+// board isn't overwritten without confirmation when it has a result or would
+// leave one of its players unpaired.
 // Rematches are allowed but reported.
 import type { Env } from '../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../utils/auth'
@@ -21,13 +22,15 @@ interface PairingInput {
   board?: number
   whiteMemberId?: string | null
   blackMemberId?: string | null
+  /** For a board with one player: the bye's points. A full point when left out. */
+  bye?: 'half' | 'zero'
 }
 
 interface GamesBody {
   round?: number
   section?: string
   pairings?: PairingInput[]
-  /** Replace boards that already have a result. */
+  /** Replace boards that have a result, or whose players would be left unpaired. */
   confirmReplace?: boolean
 }
 
@@ -84,6 +87,24 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
   }
   const withResults = current.filter((g) => boardsBeingSet.has(g.board) && g.result !== 'pending' && g.black_member_id)
+  // Players on a board being set who are on none of the new boards would be left unpaired.
+  const unpaired = current
+    .filter((g) => boardsBeingSet.has(g.board))
+    .flatMap((g) => [g.white_member_id, g.black_member_id])
+    .filter((id): id is string => !!id && !placed.has(id))
+  if (unpaired.length > 0 && !body.confirmReplace) {
+    // Asked of every entry, so a player who has since withdrawn is still named.
+    const all = await db.prepare(
+      `SELECT m.id, m.full_name FROM registrations r JOIN members m ON m.id = r.member_id WHERE r.tournament_id = ?`,
+    ).bind(tournamentId).all<{ id: string; full_name: string }>()
+    const known = new Map((all.results ?? []).map((r) => [r.id, r.full_name]))
+    const who = unpaired.map((id) => known.get(id) ?? 'a player').join(' and ')
+    const cleared = withResults.length > 0 ? ' The result on that board will be cleared.' : ''
+    return jsonResponse({
+      error: `This board is already paired in round ${round}. Saving will leave ${who} unpaired.${cleared} Replace it?`,
+      needsConfirm: true,
+    }, 409)
+  }
   if (withResults.length > 0 && !body.confirmReplace) {
     return jsonResponse({
       error: `Board ${withResults.map((g) => g.board).join(', ')} already has a result. Confirm to replace it; the result will be cleared.`,
@@ -107,7 +128,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (white && black && met.has([white, black].sort().join('|'))) {
       warnings.push(`Board ${board}: ${nameOf(white)} and ${nameOf(black)} have already played each other.`)
     }
-    // A board with one player is a full-point bye.
+    // A board with one player is a bye: a full point unless a half or zero point is asked for.
+    const byeResult = p.bye === 'half' ? 'bye-half' : p.bye === 'zero' ? '0-0 F' : 'bye'
     const [w, b] = white ? [white, black] : [black, null]
     // Before the upsert, so it still sees the old players: a board whose players change retires its reports (every one,
     // open or settled, becomes 'replaced' and so is shown to no one), so the new players inherit none of them.
@@ -128,7 +150,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
          result = excluded.result,
          result_confirmed_by = NULL,
          result_confirmed_at = NULL`,
-    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : 'bye', tournamentId, section))
+    ).bind(`game-${tournamentId}-r${round}-b${board}-${suffix}`, tournamentId, round, board, section, w, b, b ? 'pending' : byeResult, tournamentId, section))
   }
   // A round that has a board re-paired is not public until a director publishes it again.
   if (current.some((g) => boardsBeingSet.has(g.board))) {

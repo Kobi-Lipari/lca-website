@@ -9,6 +9,7 @@ import {
   parseJsonBody,
 } from '../../../utils/response'
 import { supportReplyNotificationEmail } from '../../../utils/email'
+import { helpReplyTo } from '../../../utils/mail/helpReplies'
 import { sendKept } from '../../../utils/mail/kept'
 import { siteUrlFromRequest } from '../../../utils/admin/tickets'
 
@@ -176,6 +177,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       siteUrl: siteUrlFromRequest(ctx.request, ctx.env),
     }),
     to: ticket.email,
+    // With HELP_REPLIES_ON set, the person's reply to this email is filed with the ticket (utils/mail/helpReplies.ts).
+    ...(helpReplyTo(ctx.env, ticket.id) ? { replyTo: helpReplyTo(ctx.env, ticket.id) } : {}),
   })
 
   if (access.isObserver) {

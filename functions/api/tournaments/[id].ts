@@ -75,8 +75,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   } catch { /* the page shows no entry of the viewer's own */ }
 
   // Public roster: payment_status is deliberately NOT selected, since whether a
-  // named individual has paid is between them and the organizer. Withdrawn
-  // players are included (with the flag) so displays can grey/exclude them.
+  // named individual has paid is between them and the organizer. A withdrawn
+  // entry is answered, with its flag, only to the people running the event.
   // guardian_link and entry_marked say whether the entrant is under 18 (D15):
   // a guardian link, or an entry that confirmed a scholastic range.
   // publicRoster reads them and leaves them out of the answer.
@@ -129,6 +129,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // entrant once the event is over): before a game exists the standings are empty, so the entry list does not leave
   // in full names through them.
   const games = (pairings.results ?? []) as unknown as { white_member_id: string | null; black_member_id: string | null }[]
+  // A player who withdrew after a game stays in the games and the standings, which are the record of play; the list of
+  // entries leaves them out for everyone who is not running the event.
+  const listed = manages ? (roster.results ?? []) : (roster.results ?? []).filter((r) => !r.withdrawn_at)
   const shorten = ROSTER_SHORT_NAMES && !manages && (await settingOn(context.env.DB, 'rosterShortNames'))
   const ranked = shorten ? publiclyRanked(roster.results ?? [], games, isOver(tournament)) : (roster.results ?? [])
   const standings = computeStandings(
@@ -148,7 +151,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       is_rated: tournament.is_rated ?? 1,
       waitlist_count: waitlist?.n ?? 0,
     },
-    roster: publicRoster(roster.results ?? [], shorten),
+    roster: publicRoster(listed, shorten),
     pairings: pairings.results ?? [],
     standings,
     prizes,

@@ -338,9 +338,9 @@ export function matchesType(t: UnifiedTournament, type: TypeFilter, lcaOnly = fa
   if (partnerOnly && runByLca(t)) return false
   switch (type) {
     case 'scholastic':
-      return isScholasticTournament(t.name, t.sections)
+      return isScholasticTournament(t.name, t.sections, t.eligibility)
     case 'open':
-      return !isScholasticTournament(t.name, t.sections)
+      return !isScholasticTournament(t.name, t.sections, t.eligibility)
     case 'blitz-rapid':
       return isBlitzOrRapid(t)
     default:

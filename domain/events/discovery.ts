@@ -190,13 +190,15 @@ export interface TypeInput {
   ratingSystem?: string | null
   /** An LCA event's section names, where a name like "K-3" says the event is for schools. */
   sectionNames?: readonly string[]
+  /** Who the event is open to, in the organizer's words: "Scholastic", "K-12 only". */
+  eligibility?: string | null
 }
 
 /**
  * The one type an event is listed under. FIDE when its rating system or name
  * says so; blitz for a name that says blitz or bullet, or a clock under 15
  * minutes; quick for a name that says rapid or quick, or a clock from 15 to
- * 59 minutes; scholastic when the name or a section says it is for students;
+ * 59 minutes; scholastic when the name, a section or the eligibility says it is for students;
  * else classical. A partner listing has only its name and rating system to go
  * by, so the clock rules apply to LCA events alone.
  */
@@ -207,7 +209,7 @@ export function eventType(input: TypeInput): EventType {
   const minutes = playerMinutes(input.timeControl)
   if (minutes !== null && minutes < 15) return 'blitz'
   if (FAST_NAME.test(input.name) || (minutes !== null && minutes < 60)) return 'quick'
-  if (SCHOLASTIC_NAME.test(input.name) || (input.sectionNames ?? []).some((n) => /\b(k-?\d{1,2}|grades?|u\d{1,2})\b/i.test(n))) return 'scholastic'
+  if (SCHOLASTIC_NAME.test(input.name) || SCHOLASTIC_NAME.test(input.eligibility ?? '') || (input.sectionNames ?? []).some((n) => /\b(k-?\d{1,2}|grades?|u\d{1,2})\b/i.test(n))) return 'scholastic'
   return 'classical'
 }
 
@@ -232,7 +234,7 @@ export function inRegion(region: string, e: RegionInput): boolean {
 // ── The event's words ────────────────────────────────────────────────────────
 
 /** How an LCA event reads in the list: in words, never a code. */
-export const EVENT_STATUS = ['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed'] as const
+export const EVENT_STATUS = ['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed', 'cancelled'] as const
 export type EventStatus = (typeof EVENT_STATUS)[number]
 
 export interface StatusInput {
@@ -243,10 +245,12 @@ export interface StatusInput {
   capacity: number | null
   start: string
   end: string | null
+  /** An LCA event that was cancelled. */
+  cancelled?: boolean
 }
 
 /**
- * The status of an event today: `completed` once it is marked so or its last
+ * The status of an event today: `cancelled` for an LCA event that was called off, whatever else it says; `completed` once it is marked so or its last
  * day has gone, `in_progress` while it is under way, `open`, `full` or
  * `closed` for an LCA event that has opened registration, `announced` for one
  * that has not; every partner listing is `listed`, which says nothing of
@@ -255,6 +259,7 @@ export interface StatusInput {
 export function eventStatus(input: StatusInput, today: string): EventStatus {
   const last = input.end && input.end >= input.start ? input.end : input.start
   if (input.source === 'partner') return last < today ? 'completed' : 'listed'
+  if (input.cancelled) return 'cancelled'
   if (input.status === 'completed' || last < today) return 'completed'
   if (input.status === 'active' || (input.start <= today && today <= last)) return 'in_progress'
   if (input.registrationStatus === 'open') {

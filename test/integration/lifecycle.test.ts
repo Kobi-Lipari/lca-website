@@ -25,6 +25,7 @@ import { onRequestPatch as resultPatch } from '../../functions/api/admin/tournam
 import { onRequestDelete as roundDelete } from '../../functions/api/admin/tournaments/[id]/rounds/[round]'
 import { onRequestGet as ratingReportGet } from '../../functions/api/admin/tournaments/[id]/rating-report'
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
+import { centralDay } from '../../domain/events/discovery'
 
 beforeEach(resetHarness)
 
@@ -130,7 +131,8 @@ describe('membership renewal', () => {
     d.setUTCFullYear(d.getUTCFullYear() + n)
     return d.toISOString().slice(0, 10)
   }
-  const todayIso = () => new Date().toISOString().slice(0, 10)
+  // Louisiana's day, which is the day a membership counts from.
+  const todayIso = () => centralDay(Date.now())
 
   it('renewing early adds a year to the existing expiry instead of discarding it', async () => {
     // The bug: this used to return one year from today, so a member renewing

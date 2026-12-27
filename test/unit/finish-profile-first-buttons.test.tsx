@@ -24,10 +24,12 @@ import { PAST_MEMBER_NAME } from '@domain/members/pastMember'
 const flags = vi.hoisted(() => ({ memberImport: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
+  // The one "Who is playing?" list and straight to payment are held off: this file reads the register form as it is without them
+  // (who-is-playing.test.tsx, pay-after-entry.test.tsx and member-features-together.test.tsx read them on).
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'memberImport' ? flags.memberImport : key === 'newTournaments' ? false : Reflect.get(target, key)),
+      get: (target, key) => (key === 'memberImport' ? flags.memberImport : key === 'newTournaments' || key === 'whoIsPlaying' || key === 'payAfterEntry' ? false : Reflect.get(target, key)),
     }),
   }
 })

@@ -19,6 +19,7 @@ import worker from '../../workers/daily-emails/src/index'
 import { seedAdmin, seedMember, seedRegistration, seedTournament } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, countingDb, dayFromToday, nextSeq, noLongerReceives, noWaits, runDaily } from './mailRuns'
+import { FIVE_MINUTES } from './helpers/quietRun'
 
 const MINUTE = 60_000
 const CONTACT = 'contact@louisianachess.org'
@@ -275,7 +276,7 @@ describe('the five-minute run', () => {
     serviceWell()
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Date.now() + (RETRY_WAITS_MIN[0] + 1) * MINUTE)
-    await worker.scheduled({ cron: '*/5 * * * *' } as ScheduledController, bindings)
+    await worker.scheduled(FIVE_MINUTES, bindings)
     expect(taken(to, PATHS[0].subject)).toHaveLength(1)
     expect(await keptRows(to)).toEqual([])
   })

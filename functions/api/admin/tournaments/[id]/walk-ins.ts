@@ -21,6 +21,13 @@
 // section_id from the name stays installed as a safety net and leaves an id
 // set here alone. The fee is the section's regular fee (else the event fee):
 // no early, late or member pricing at the door.
+//
+// A walk-in is standing at the desk, so the director may ask for the entry to
+// be checked in as it is made (checkIn true). The check-in is one more
+// statement of the same batch, after the others: it marks the entry only if
+// the entry was written, so a walk-in that missed the seat, or was a
+// duplicate, is checked in nowhere. Left out or false, the entry is made not
+// checked in, as it always was.
 import type { Env } from '../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -29,6 +36,8 @@ import { loadSections } from '../../../../utils/events/sectionsRepo'
 import { isValidUscfId } from '../../../../utils/uscf'
 import { guardedEntryStatements } from '../../../../utils/registration/guardedEntries'
 import { walkInRequestSchema } from '../../../../../domain/contracts/registration'
+import { eventIsCancelled } from '../../../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../../../domain/events/cancelled'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -55,6 +64,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+  // A cancelled event takes no new player and no money at a door.
+  if (await eventIsCancelled(context.env.DB, tournament.id)) return errorResponse(CANCELLED_REFUSALS.manage, 409)
 
   // Same rule as online registration: rated games need a US Chess ID for the report
   if (tournament.is_rated && !uscfId) {
@@ -103,6 +114,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const paymentId = `pay-${registrationId}`
   const amount = section.feeRegular ?? tournament.entry_fee
   const markPaid = body.markPaid !== false // default: paid at the door
+  const checkIn = body.checkIn === true // default: not checked in, as before
 
   const results = await context.env.DB.batch([
     // .invalid is a reserved TLD: this address can never receive mail,
@@ -141,6 +153,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       `DELETE FROM members WHERE id = ?1 AND role = 'guest'
           AND NOT EXISTS (SELECT 1 FROM registrations WHERE id = ?2)`,
     ).bind(guestId, registrationId),
+    // Checked in as it is made, when asked: last in the batch, so the results
+    // read below keep their places. It names the entry by its id, so it
+    // changes nothing when the entry was not written.
+    ...(checkIn
+      ? [context.env.DB.prepare(
+          `UPDATE registrations SET checked_in_at = ?1
+            WHERE id = ?2 AND withdrawn_at IS NULL AND waitlisted_at IS NULL AND checked_in_at IS NULL`,
+        ).bind(new Date().toISOString(), registrationId)]
+      : []),
   ])
   // results[0] is the guest record and results[1] the guarded entry. No entry
   // means nothing of this walk-in is left: either the player was entered by

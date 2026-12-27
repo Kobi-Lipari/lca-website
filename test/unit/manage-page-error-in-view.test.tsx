@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   adminGetTournamentManage: vi.fn(),
   adminUpdateTournament: vi.fn(),
   getMe: vi.fn(async () => ({})),
+  // The Details tab's Cancel event card reads how the event stands: on, with nothing paid.
+  getEventCancel: vi.fn(async () => ({ cancelledAt: null, refunds: { lines: [], totals: { card: 0, door: 0 } }, emailCount: 0, noEmail: [] })),
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))

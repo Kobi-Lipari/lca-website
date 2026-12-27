@@ -8,6 +8,7 @@
 // that look the page opens on its own large title, and in the site's own look
 // (siteHeader) on the header every other page has, with the Scholastic photo.
 
+import { ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
@@ -135,11 +136,11 @@ function EventRow({ t }: { t: UnifiedTournament }) {
               <StatusBadge status="partner" on="light" />
               {t.link ? (
                 <a href={t.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-ink underline underline-offset-2">
-                  Registers on the organizer's site <ExternalLink className="size-4" aria-hidden="true" />
+                  {ORGANIZER_SITE_WORDS} <ExternalLink className="size-4" aria-hidden="true" />
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (
-                <span className="text-base text-ink">Registers on the organizer's site</span>
+                <span className="text-base text-ink">{ORGANIZER_SITE_WORDS}</span>
               )}
             </>
           )}
@@ -257,7 +258,7 @@ export function ScholasticParents({ afterBring, siteHeader = false }: { afterBri
             <div className={card}>
               <ul className="space-y-2 text-base text-ink">
                 <li>A Scholastic membership is ${SCHOLASTIC_PRICE} a year; a Family membership is ${FAMILY_PRICE} a year.</li>
-                <li>Each event has one entry fee, the same for everyone. It is on the event's page.</li>
+                <li>Each event sets its own entry fees. An LCA event's page shows them.</li>
                 <li>LCA-run events need an LCA membership, which you can add at checkout.</li>
                 <li>Partner events set their own fees on the organizer's site.</li>
               </ul>

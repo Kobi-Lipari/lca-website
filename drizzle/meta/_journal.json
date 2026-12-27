@@ -351,6 +351,13 @@
       "when": 1797516233063,
       "tag": "0049_mail_archive_search",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1798181328450,
+      "tag": "0050_event_cancel",
+      "breakpoints": true
     }
   ]
 }

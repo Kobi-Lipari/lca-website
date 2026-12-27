@@ -186,6 +186,12 @@ export function ClubLocationPicker({
       setRefusals((n) => n + 1)
       return
     }
+    // A phone's Share link holds no coordinates, and the site cannot follow it.
+    if (/\b(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/)/i.test(paste)) {
+      setPasteError('Short links such as maps.app.goo.gl do not work here. Open the link in your browser, wait for the map to load, then copy the long address from the address bar and paste it.')
+      setRefusals((n) => n + 1)
+      return
+    }
     const parsed = parseLocation(paste)
     if (!parsed) {
       setPasteError('Couldn’t find coordinates in that. Paste something like 30.4515, -91.1871 or a Google Maps link.')

@@ -95,3 +95,11 @@ export const CONTACT_HEADING = 'Contact'
 
 /** The one line the page written before any script puts under Contact: no form, no name of a volunteer, no address. */
 export const CONTACT_WRITTEN_LINE = 'You can send the club a message through this site. Its address stays private.'
+
+/** Where the messages sent from the club's page go (functions/utils/clubs/relay.ts), by the address saved for the club. */
+export function messagesWords(savedEmail: string | null | undefined): string {
+  const address = savedEmail?.trim()
+  return address
+    ? `Messages sent from the club's page arrive by email at ${address}.`
+    : "Messages sent from the club's page go by email to the regional representative, or to LCA admins, until an address is saved here."
+}

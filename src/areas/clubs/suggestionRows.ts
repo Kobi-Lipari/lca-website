@@ -7,7 +7,10 @@
 // after 14 days carries (WS09 step 29).
 import { useState } from 'react'
 
+import { errorWords } from '@/areas/clubs/region'
+import { ApiError, resolveClubSuggestion } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { FIX_WORDS, RESOLVED_WORDS } from '@domain/clubs/suggestion'
 import type { OpenSuggestion } from '@domain/contracts'
 
 /** A row as the list draws it: the suggestion, with its club. */
@@ -41,3 +44,46 @@ export function useRowsShown(hasRows: boolean): boolean {
   return ever || hasRows
 }
 
+
+/** The status a 409 answers with: the suggestion was handled already, so the row leaves the list. */
+export function handledElsewhere(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 409 || err.status === 404)
+}
+
+/**
+ * The suggestions a keeper chose to fix on a club's page. Nothing is sent
+ * until the listing is saved; `saved` then marks each applied. `first` is a
+ * row chosen on My region before the page opened.
+ */
+export function useSuggestionFix(clubId: string, first?: number) {
+  const [pending, setPending] = useState<ReadonlySet<number>>(() => new Set(first === undefined ? [] : [first]))
+  const [closed, setClosed] = useState<ReadonlySet<number>>(() => new Set())
+  const [said, setSaid] = useState('')
+
+  function start(id: number) {
+    setPending((now) => new Set(now).add(id))
+    setSaid(FIX_WORDS)
+  }
+
+  async function saved() {
+    for (const id of pending) {
+      let words: string = RESOLVED_WORDS.applied
+      try {
+        await resolveClubSuggestion(clubId, id, { action: 'apply' })
+      } catch (err) {
+        if (!handledElsewhere(err)) {
+          setSaid(`The listing is saved, but the suggestion is still open: ${errorWords(err)} Save again to close it.`)
+          continue
+        }
+        words = errorWords(err)
+      }
+      setSaid(words)
+      setClosed((now) => new Set(now).add(id))
+      setPending((now) => new Set([...now].filter((other) => other !== id)))
+    }
+  }
+
+  return { pending, closed, said, start, saved }
+}
+
+export type SuggestionFix = ReturnType<typeof useSuggestionFix>

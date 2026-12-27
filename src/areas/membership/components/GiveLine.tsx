@@ -15,7 +15,7 @@ export function GiveLine() {
           </p>
         </div>
         <Button asChild variant="outline" className="h-11 shrink-0 px-5">
-          <Link to="/give">Give</Link>
+          <Link to="/give">Donate</Link>
         </Button>
       </div>
     </section>

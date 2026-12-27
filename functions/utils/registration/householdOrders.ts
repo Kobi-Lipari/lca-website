@@ -31,7 +31,12 @@ import type { Env, MemberRow } from '../../types'
 import { recordAdminAction } from '../admin/audit'
 import { coverNamedChildren } from '../family'
 import { activateMembershipPayment } from '../membership/membershipActivation'
+import { sendMembershipConfirmation } from '../membership/confirmationEmail'
 import { sendRegistrationConfirmations } from './registrationEmails'
+import { escapeHtml } from '../email'
+import { sendKept } from '../mail/kept'
+import { money } from '../payments/settleTournament'
+import { isCancelled } from '../../../domain/events/cancelled'
 
 /** ok: settled, already settled, or held for review. retry: the answer to Stripe that asks for the delivery again. */
 export type HouseholdSettleOutcome = 'ok' | 'retry'
@@ -157,10 +162,12 @@ export async function logOrderAction(
  * Activates the order's memberships and covers the children it names. Each membership is claimed by its own payment
  * row, so running it again changes nothing that is done. Throws when an activation does.
  */
-async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: OrderLineRow[], paymentIntent: string | null): Promise<void> {
+async function activateOrderMemberships(env: Env, siteUrl: string, order: OrderRow, lines: OrderLineRow[], paymentIntent: string | null): Promise<void> {
+  const db = env.DB
   const membershipLines = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id)
   for (const m of membershipLines) {
-    await activateMembershipPayment(db, { paymentId: m.payment_id as string, memberId: m.member_id as string, paymentIntent })
+    const activation = await activateMembershipPayment(db, { paymentId: m.payment_id as string, memberId: m.member_id as string, paymentIntent })
+    if (activation === 'activated') await sendMembershipConfirmation(env, siteUrl, m.payment_id as string)
   }
   const covers = lines.some((l) => l.kind === 'family_covered' && l.member_id)
   // Whoever activated the Family membership first (a late retry, an admin), the sync that follows covers the children
@@ -169,7 +176,8 @@ async function activateOrderMemberships(db: D1Database, order: OrderRow, lines: 
 }
 
 /** Activates the memberships of a paid order that are still waiting; nothing when there are none. 'retry' when one could not be. */
-async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: string | null): Promise<HouseholdSettleOutcome> {
+async function finishPaidOrder(env: Env, siteUrl: string, order: OrderRow, paymentIntent: string | null): Promise<HouseholdSettleOutcome> {
+  const db = env.DB
   const lines = await loadOrderLines(db, order.id)
   const membershipPayments = lines.filter((l) => l.kind === 'membership' && l.payment_id && l.member_id).map((l) => l.payment_id as string)
   if (membershipPayments.length === 0) return 'ok'
@@ -177,7 +185,7 @@ async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: s
     .bind(JSON.stringify(membershipPayments)).first()
   if (!waiting) return 'ok'
   try {
-    await activateOrderMemberships(db, order, lines, paymentIntent)
+    await activateOrderMemberships(env, siteUrl, order, lines, paymentIntent)
     return 'ok'
   } catch (err) {
     console.error('household order membership activation failed:', err)
@@ -186,12 +194,38 @@ async function finishPaidOrder(db: D1Database, order: OrderRow, paymentIntent: s
 }
 
 /**
+ * Settles the order (settleOrder). When that records money for an order whose event is cancelled, the order paid or
+ * held for review, the organizers are told to refund it.
+ */
+export async function settleHouseholdOrder(env: Env, siteUrl: string, params: Parameters<typeof settleOrder>[2]): Promise<HouseholdSettleOutcome> {
+  const before = await loadOrder(env.DB, params.orderId)
+  const outcome = await settleOrder(env, siteUrl, params)
+  if (outcome !== 'ok' || !before || before.status === 'paid' || before.status === 'review') return outcome
+  const after = await loadOrder(env.DB, params.orderId)
+  if (!after || (after.status !== 'paid' && after.status !== 'review') || after.total_cents <= 0 || !env.CONTACT_EMAIL) return outcome
+  const event = await env.DB.prepare('SELECT * FROM tournaments WHERE id = ?').bind(after.tournament_id).first<{ name: string; cancelled_at?: unknown }>()
+  if (!event || !isCancelled(event.cancelled_at)) return outcome
+  const amount = money(after.total_cents)
+  const lines = [
+    `A household order payment of ${amount} came in for ${event.name} after the event was cancelled.`,
+    'Refund the entry fees in the Stripe dashboard. A membership bought with the order is not part of the cancellation.',
+  ]
+  await sendKept(env, 'refund_note', {
+    to: env.CONTACT_EMAIL,
+    subject: `Paid for a cancelled event: ${event.name}, ${amount}`,
+    html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(''),
+    text: lines.join(' '),
+  })
+  return outcome
+}
+
+/**
  * Settles the order once. `chargedCents` is what Stripe says it charged; null, which is an answer that did not say,
  * holds the order for review, as does a charge that is not the order's total. `eventId` is the Stripe event, looked
  * up first and recorded with the claim. With `force`, an admin who confirmed the payment in Stripe settles an order
  * held in review: the amount is not checked again, everything else still is.
  */
-export async function settleHouseholdOrder(
+async function settleOrder(
   env: Env,
   siteUrl: string,
   params: { orderId: string; paymentIntent: string | null; chargedCents: number | null; eventId?: string | null; force?: boolean },
@@ -201,7 +235,7 @@ export async function settleHouseholdOrder(
   if (!order) return 'ok'
   // Paid, with a membership on it still waiting: an earlier run was cut off after the claim. It is finished here, before the
   // event is looked up, because that run recorded the event with the claim.
-  if (order.status === 'paid') return finishPaidOrder(db, order, params.paymentIntent)
+  if (order.status === 'paid') return finishPaidOrder(env, siteUrl, order, params.paymentIntent)
   if (params.eventId) {
     const seen = await db.prepare('SELECT 1 AS seen FROM stripe_events WHERE id = ?').bind(params.eventId).first()
     if (seen) return 'ok'
@@ -342,7 +376,7 @@ export async function settleHouseholdOrder(
   // ── After the claim: the memberships, safe to repeat ────────────────────
   const claimed = await loadOrder(db, order.id)
   try {
-    await activateOrderMemberships(db, claimed ?? order, lines, params.paymentIntent)
+    await activateOrderMemberships(env, siteUrl, claimed ?? order, lines, params.paymentIntent)
   } catch (err) {
     console.error('household order membership activation failed:', err)
     await holdForReview(db, claimed ?? order, `Activating a membership failed: ${err instanceof Error ? err.message : String(err)}. The entries are paid; settle the order again to finish.`, params.paymentIntent, [], ['paid'])

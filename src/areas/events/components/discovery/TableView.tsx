@@ -11,10 +11,13 @@
 // way it sorts, and aria-sort says which column is. Entries are "23 of 60"
 // with a mini bar and a partner row shows none. There is no bell column.
 // A picked row carries the gold-ink ring and aria-current.
+import { useContext } from 'react'
+import { MyEntriesContext } from '@/areas/events/myEntries'
 import { isLcaOrganizer, runByLca } from '@domain/events/lcaListing'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { EventRow } from '@domain/contracts'
 import type { Sort } from '@domain/events/discovery'
+import { CancelledTag } from '@/components/CancelledTag'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { formatEventDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -45,6 +48,7 @@ function SortHead({ label, active, direction, onClick, className }: { label: str
 }
 
 export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableViewProps) {
+  const marks = useContext(MyEntriesContext)
   if (rows.length === 0) {
     return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }
@@ -80,6 +84,9 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                 <span className="block text-sm font-normal text-ink-muted">
                   {place} · {typeWords(row)} · <span className="whitespace-nowrap">{runByLca(row) ? 'LCA event' : 'Outside organizer'}</span>
                 </span>
+                {marks.has(row.id) && <span className="block text-sm font-semibold text-ink">{marks.get(row.id)!.words}</span>}
+                {/* On a phone the Status column is off to the side of the frozen columns, so a cancelled event says so here. */}
+                {row.status === 'cancelled' && <span className="mt-1 block sm:hidden"><CancelledTag /></span>}
               </TableRowHeader>
               <TableCell className={cell}>
                 {row.source === 'lca' ? (

@@ -103,7 +103,7 @@ import {
   clubReportActionRequestSchema, clubReportActionResponseSchema, clubSuggestionRequestSchema, clubSuggestionResponseSchema,
 } from './clubReports'
 import {
-  repDecisionRequestSchema, repDecisionResponseSchema, repRequestResponseSchema, repRequestSchema,
+  repDecisionRequestSchema, repDecisionResponseSchema, repRequestAskedSchema, repRequestResponseSchema, repRequestSchema,
 } from './clubRepRequests'
 import {
   clubRequestHandledRequestSchema, clubRequestHandledResponseSchema, clubRequestResponseSchema, clubRequestSchema,
@@ -120,6 +120,9 @@ import {
   registrationSettingsRequestSchema,
   tournamentApprovalRequestSchema,
   tournamentApprovalResponseSchema,
+  eventCancelAnswerSchema,
+  eventCancelRequestSchema,
+  eventCancelStateSchema,
   tournamentDetailResponseSchema,
   tournamentDirectorRequestSchema,
   tournamentDirectorsResponseSchema,
@@ -146,7 +149,7 @@ import {
 import {
   adminMembersQuerySchema,
   adminMembersResponseSchema,
-  memberImportRequestSchema,
+  changeMemberEmailRequestSchema, changeMemberEmailResponseSchema, memberImportRequestSchema,
   memberImportResponseSchema,
   nameChecksResponseSchema,
   namesSplitRequestSchema,
@@ -212,6 +215,7 @@ import { donationCheckoutRequestSchema, donationCheckoutResponseSchema } from '.
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { eventModeResponseSchema } from './eventMode'
 import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
+import { memberPaymentReceiptResponseSchema, memberPaymentsResponseSchema } from './memberPayments'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -472,6 +476,9 @@ export const contracts = {
   'admin/members': {
     GET: { query: adminMembersQuerySchema, response: adminMembersResponseSchema },
   },
+  'admin/members/[id]': {
+    PATCH: { request: changeMemberEmailRequestSchema, response: changeMemberEmailResponseSchema },
+  },
   'admin/members/import': {
     POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
   },
@@ -491,6 +498,11 @@ export const contracts = {
   },
   'admin/tournaments/[id]/approval': {
     POST: { request: tournamentApprovalRequestSchema, response: tournamentApprovalResponseSchema },
+  },
+  'admin/tournaments/[id]/cancel': {
+    GET: { response: eventCancelStateSchema },
+    POST: { request: eventCancelRequestSchema, response: eventCancelAnswerSchema },
+    DELETE: { response: eventCancelStateSchema },
   },
   'admin/tournaments/[id]/directors': {
     GET: { response: tournamentDirectorsResponseSchema },
@@ -609,6 +621,7 @@ export const contracts = {
     POST: { request: clubSuggestionRequestSchema, response: clubSuggestionResponseSchema },
   },
   'clubs/[id]/rep-requests': {
+    GET: { response: repRequestAskedSchema },
     POST: { request: repRequestSchema, response: repRequestResponseSchema },
   },
   'clubs/confirm/[token]': {
@@ -647,6 +660,13 @@ export const contracts = {
   // The signed-in member's own card and its signed token (memberCardQr).
   'me/card': {
     GET: { response: memberCardResponseSchema },
+  },
+  // What the signed-in member has paid, and their children's payments (memberPayments); one of them for its receipt.
+  'me/payments': {
+    GET: { response: memberPaymentsResponseSchema },
+  },
+  'me/payments/[id]': {
+    GET: { response: memberPaymentReceiptResponseSchema },
   },
   // Where the person's events stand, for the event strip (WS02 step 13); 204 when there is none.
   'me/event-mode': {

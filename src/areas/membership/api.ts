@@ -123,6 +123,8 @@ export interface ApiAdminMember
   role?: string
   club_id?: string | null
   club_name?: string | null
+  /** Set on a child's profile: the member who manages it. */
+  guardian_id?: string | null
   uscf_rating?: number | null
   uscf_rating_updated_at?: string | null
   created_at?: string
@@ -301,7 +303,7 @@ export async function confirmMembership(paymentId?: string | null): Promise<{
   /** The Stripe page to finish paying on, only while the checkout is still open. */
   paymentUrl?: string
   /** Set when the payment is for a child of the signed-in parent. */
-  child?: { id: string; fullName: string }
+  child?: { id: string; fullName: string; membershipExpiry?: string | null }
   alreadyConfirmed?: boolean
   pending?: boolean
 }> {

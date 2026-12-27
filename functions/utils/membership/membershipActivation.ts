@@ -12,6 +12,7 @@
 // Both the webhook and the success page now call this, so a membership
 // activates on whichever arrives first.
 
+import { scanDay } from '../../../domain/scanner/scanDay'
 import { syncFamilyCoverage } from '../family'
 
 /**
@@ -22,6 +23,8 @@ import { syncFamilyCoverage } from '../family'
  * whatever they had left. Extending from the existing expiry is what "renew"
  * means everywhere else.
  *
+ * Today is Louisiana's day, not UTC's, which is already tomorrow from the early evening.
+ *
  * Falls back to today when there is no current expiry, or when the stored one
  * is in the past — a lapsed member starts their year now, not from the date
  * they let it slide.
@@ -30,7 +33,7 @@ export function renewalExpiry(
   currentExpiry: string | null | undefined,
   today: Date = new Date(),
 ): string {
-  const from = new Date(`${today.toISOString().slice(0, 10)}T00:00:00Z`)
+  const from = new Date(`${scanDay(today)}T00:00:00Z`)
 
   if (currentExpiry) {
     const existing = new Date(`${currentExpiry}T00:00:00Z`)
@@ -48,7 +51,7 @@ export function renewalExpiry(
  * renewalExpiry written for the UPDATE itself, so it adds the year to the expiry the row holds at that moment: two
  * payments for one member recorded together each add theirs. A test holds the two equal.
  */
-export const RENEWED_EXPIRY_SQL = "date(max(coalesce(date(membership_expiry), date('now')), date('now')), '+1 year')"
+export const RENEWED_EXPIRY_SQL = "date(max(coalesce(date(membership_expiry), ?1), ?1), '+1 year')"
 
 const KNOWN_TIERS = new Set(['adult', 'scholastic', 'family', 'senior'])
 
@@ -96,11 +99,11 @@ export async function activateMembershipPayment(
       .prepare(
         `UPDATE members
             SET membership_status = 'active', membership_expiry = ${RENEWED_EXPIRY_SQL},
-                membership_type = COALESCE(?, membership_type)
-          WHERE id = ?
-            AND EXISTS (SELECT 1 FROM payments WHERE id = ? AND status != 'completed')`,
+                membership_type = COALESCE(?2, membership_type)
+          WHERE id = ?3
+            AND EXISTS (SELECT 1 FROM payments WHERE id = ?4 AND status != 'completed')`,
       )
-      .bind(tier, params.memberId, params.paymentId),
+      .bind(scanDay(), tier, params.memberId, params.paymentId),
     db
       .prepare(
         `UPDATE payments

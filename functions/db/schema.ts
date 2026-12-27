@@ -170,6 +170,9 @@ export const tournaments = sqliteTable('tournaments', {
   // The hall TV: 'cycle' or 'all' (a CHECK in the migration), and whether it shows standings.
   tvLayout: text('tv_layout').default('cycle').notNull(),
   tvShowStandings: integer('tv_show_standings').default(1).notNull(),
+  // When the event was cancelled (0113), as datetime('now') writes it; NULL for an event that is on. A cancelled
+  // event keeps every row it had: its entries, payments, pairings and results.
+  cancelledAt: text('cancelled_at'),
 },
 (table) => [
   index('idx_tournaments_club_id').on(table.clubId),

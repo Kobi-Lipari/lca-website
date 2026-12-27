@@ -9,11 +9,12 @@
 // Nothing here moves money, and nothing is undone by guesswork:
 // - The payment rows of the charge are found by its payment intent: an entry's own row, the rows of a family
 //   checkout, an extra charge, a membership, a gift, or the rows of a household order.
-// - A charge refunded in full, or a dispute the cardholder won, marks each of its entries that reads "paid" as
-//   "refunded", the same flag an LCA admin sets by hand. The entry is not withdrawn: the organizers decide that.
+// - A charge refunded in full, or a dispute the cardholder won over the whole of it, marks each of its entries that
+//   reads "paid" as "refunded", the same flag an LCA admin sets by hand. The entry is not withdrawn: the organizers decide that.
 // - A membership is never changed here. Whether a refunded membership ends, and when, is the board's decision, so the
 //   organizers are told who it is and change it on the member's admin page.
-// - A part refund, and a dispute that has only been opened, change nothing and are told to the organizers.
+// - A part refund, a dispute lost over part of a charge, and a dispute that has only been opened, change nothing and
+//   are told to the organizers.
 // - Every case is emailed to the contact address, once: the Stripe event's id is recorded (stripe_events), so a
 //   delivery Stripe repeats neither sends again nor writes again. A database without that table yet still acts, and
 //   may then send a repeat.
@@ -69,14 +70,35 @@ function describe(row: Row): string {
   return `${who}: ${extra ? 'extra charge on the entry' : 'entry'} in ${row.event ?? 'an event no longer on the site'}, ${amount}`
 }
 
-/** Records the event's id; false when it was already recorded. A database without the table yet answers true. */
-async function firstDelivery(db: D1Database, eventId: string | null, type: string): Promise<boolean> {
-  if (!eventId) return true
+/**
+ * Marks these entries refunded, where they still read "paid", and records the event's id, in one batch: a delivery that
+ * could not be written leaves neither, so Stripe's next one does it. `first` is false for an event already recorded,
+ * which changes nothing. A database without the events table yet still marks, and answers as a first delivery.
+ */
+async function recordReturn(
+  db: D1Database,
+  eventId: string | null,
+  type: string,
+  entryIds: readonly string[],
+): Promise<{ first: boolean; marked: number }> {
+  const mark = (unlessRecorded: string | null) => db.prepare(
+    `UPDATE registrations SET payment_status = 'refunded'
+      WHERE id IN (SELECT value FROM json_each(?1)) AND payment_status = 'paid'
+        ${unlessRecorded === null ? '' : 'AND NOT EXISTS (SELECT 1 FROM stripe_events WHERE id = ?2)'}`,
+  ).bind(JSON.stringify(entryIds), ...(unlessRecorded === null ? [] : [unlessRecorded]))
+  const markAlone = async () => (entryIds.length > 0 ? (await mark(null).run()).meta.changes ?? 0 : 0)
+  if (!eventId) return { first: true, marked: await markAlone() }
   try {
-    const written = await db.prepare('INSERT OR IGNORE INTO stripe_events (id, type) VALUES (?, ?)').bind(eventId, type).run()
-    return (written.meta.changes ?? 0) > 0
+    const results = await db.batch([
+      ...(entryIds.length > 0 ? [mark(eventId)] : []),
+      db.prepare('INSERT OR IGNORE INTO stripe_events (id, type) VALUES (?, ?)').bind(eventId, type),
+    ])
+    return {
+      first: (results[results.length - 1].meta.changes ?? 0) > 0,
+      marked: entryIds.length > 0 ? results[0].meta.changes ?? 0 : 0,
+    }
   } catch (err) {
-    if (isMissingTableOrColumn(err)) return true
+    if (isMissingTableOrColumn(err)) return { first: true, marked: await markAlone() }
     throw err
   }
 }
@@ -115,28 +137,26 @@ export async function noteMoneyReturned(
     if (!isMissingTableOrColumn(err)) throw err
   }
   if (rows.size === 0) return { rows: 0, entriesMarked: 0 }
-  if (!(await firstDelivery(db, eventId, type))) return { rows: rows.size, entriesMarked: 0 }
 
   const list = [...rows.values()]
   const charged = typeof object.amount === 'number' ? object.amount : null
   const back = typeof object.amount_refunded === 'number' ? object.amount_refunded : null
   const fullRefund = type === 'charge.refunded' && (object.refunded === true || (charged !== null && back !== null && back >= charged))
   const lost = type === 'charge.dispute.closed' && object.status === 'lost'
-  const moneyGone = fullRefund || lost
+  // A bank may dispute part of a charge. A dispute's amount is what is disputed, so it is compared with what the
+  // charge's rows add up to: under that, which entry the money was for is not known.
+  const paidCents = list.reduce((sum, r) => sum + Math.round(r.amount * 100), 0)
+  const partLost = lost && charged !== null && charged < paidCents
+  const moneyGone = fullRefund || (lost && !partLost)
 
   // The entries the charge paid for that still read "paid": the flag an admin would set by hand.
-  let entriesMarked = 0
-  if (moneyGone) {
-    const entryIds = [...new Set(list
-      .filter((r) => r.type === 'tournament' && r.registration_id && !(r.reference_id ?? '').startsWith('extra:') && r.entry_status === 'paid')
-      .map((r) => r.registration_id as string))]
-    if (entryIds.length > 0) {
-      const marked = await db.prepare(
-        `UPDATE registrations SET payment_status = 'refunded' WHERE id IN (SELECT value FROM json_each(?)) AND payment_status = 'paid'`,
-      ).bind(JSON.stringify(entryIds)).run()
-      entriesMarked = marked.meta.changes ?? 0
-    }
-  }
+  const entryIds = moneyGone
+    ? [...new Set(list
+        .filter((r) => r.type === 'tournament' && r.registration_id && !(r.reference_id ?? '').startsWith('extra:') && r.entry_status === 'paid')
+        .map((r) => r.registration_id as string))]
+    : []
+  const { first, marked: entriesMarked } = await recordReturn(db, eventId, type, entryIds)
+  if (!first) return { rows: rows.size, entriesMarked: 0 }
 
   if (!env.CONTACT_EMAIL) return { rows: rows.size, entriesMarked }
   const memberships = list.filter((r) => r.type === 'membership')
@@ -157,6 +177,7 @@ export async function noteMoneyReturned(
     lines.push(lost
       ? `A dispute over a card payment of ${amountWords} was decided for the cardholder. The money went back to them.`
       : `A dispute over a card payment of ${amountWords} was closed with the result "${object.status ?? 'not given'}". Nothing was changed on the site.`)
+    if (partLost) lines.push(`That is part of the ${money(paidCents)} this payment was for, so nothing was marked refunded on the site.`)
   }
   lines.push(`What the payment was for: ${list.map(describe).join('; ')}.`)
   if (entriesMarked > 0) {

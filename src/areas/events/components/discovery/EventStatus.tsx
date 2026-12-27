@@ -9,6 +9,7 @@
 import { isLcaOrganizer } from '@domain/events/lcaListing'
 import type { EventRow } from '@domain/contracts'
 import { StatusBadge } from '@/components/StatusBadge'
+import { CancelledTag } from '@/components/CancelledTag'
 
 /** 14 pixels high enough to read, in the tag's own shape. */
 const BIG = 'h-7 text-sm'
@@ -38,6 +39,7 @@ function lcaStatus(status: EventRow['status']) {
     case 'announced': return <StatusBadge status="soon" on="light" className={BIG} />
     case 'full': return <StatusBadge status="full" on="light" className={BIG} />
     case 'closed': return <StatusBadge status="closed" on="light" className={BIG} />
+    case 'cancelled': return <CancelledTag className={BIG} />
     case 'in_progress': return <StatusBadge tone="blue" on="light" className="text-sm">In progress</StatusBadge>
     default: return <StatusBadge tone="muted" on="light" className="text-sm">Completed</StatusBadge>
   }

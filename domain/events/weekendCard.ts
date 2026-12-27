@@ -7,6 +7,7 @@
 // YYYY-MM-DD. Events are the homepage's own rows, and only the fields read
 // here are asked for.
 import { zonedParts, WEEKDAYS as SHORT_WEEKDAYS, LONG_WEEKDAYS, MONTHS as SHORT_MONTHS } from '../format/date'
+import { isCancelled } from './cancelled'
 
 /** The fields of an event this card reads. */
 export interface WeekendEvent {
@@ -17,6 +18,7 @@ export interface WeekendEvent {
   city: string | null
   state: string | null
   status?: string | null
+  cancelled_at?: string | null
 }
 
 /** The Friday, Saturday and Sunday of one weekend. */
@@ -88,7 +90,7 @@ export function longWeekday(day: string): string {
 /** The Louisiana events still to come, soonest first, longer events first on a tie. */
 export function upcomingInLouisiana<T extends WeekendEvent>(events: readonly T[]): T[] {
   return events
-    .filter((e) => e.state === 'LA' && e.status !== 'completed')
+    .filter((e) => e.state === 'LA' && e.status !== 'completed' && !isCancelled(e.cancelled_at))
     .sort((a, b) => {
       const sa = eventSpan(a)
       const sb = eventSpan(b)

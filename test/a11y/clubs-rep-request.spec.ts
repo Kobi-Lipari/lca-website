@@ -49,6 +49,8 @@ async function axeFindings(page: Page): Promise<string[]> {
 async function standIn(page: Page): Promise<string[]> {
   const sent: string[] = []
   await page.route('**/api/clubs/*/rep-requests', (route) => {
+    // A signed-in member's page also asks when they asked: not yet. Only a send is counted.
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, json: { askedOn: null } })
     sent.push(route.request().postData() ?? '')
     return route.fulfill({ status: 200, json: { sent: true } })
   })

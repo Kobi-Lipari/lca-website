@@ -2,7 +2,8 @@
 //
 // Your club's page (WS09 step 9), at /my/club/:slug while clubKeepers is on:
 // the one club editor of WS09 steps 7 and 8, its previews beside it, for the
-// person who keeps the club, with a link to the club's page as it is today
+// person who keeps the club, with its News and, with the club pages on, People
+// who run the club in tabs beside the Listing, and with a link to the club's page as it is today
 // and the last save in words, its date with its weekday and its time read in
 // Central time. The page is "Your club's page" for the club's own rep; for
 // anyone else who keeps the club, a region's representative or an LCA
@@ -22,8 +23,10 @@
 // for the address and then held to canManageClub with the club's own id, so
 // an observer's reading view is never drawn here. Once the club is drawn
 // the address becomes its page address, when it has one. The page draws the
-// club and the editor alone: never the roster, an officer or an event, so a
-// person admitted by the region alone meets nothing the server keeps back.
+// club, its editor, its news and, with the club pages on, the people who run
+// it (answered to every keeper with no email): never the roster or an event,
+// so a person admitted by the region alone meets nothing the server keeps
+// back.
 // While an answer is on the way nothing of any club is drawn.
 //
 // While a visitor's suggestion for the club is open (WS09 step 28) a banner
@@ -32,7 +35,7 @@
 // It is where a club's rep's email about a suggestion leads. With none open
 // the page is as before.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -43,6 +46,11 @@ import { formatDate, formatTime } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { ManualEventsPanel } from '@/areas/admin/components/ManualEventsPanel'
 import { ClubSuggestionsBanner } from '@/areas/clubs/components/SuggestionRows'
+import { useSuggestionFix } from '@/areas/clubs/suggestionRows'
+import { ClubNewsTab } from '@/areas/clubs/components/ClubNewsPanel'
+import { ClubPeoplePanel } from '@/areas/clubs/components/ClubPeoplePanel'
+import { clubPagesOn } from '@/areas/clubs/switches'
+import { PEOPLE_HEADING } from '@domain/clubs/pageWords'
 import { useSiteSwitch } from '@/lib/siteSettings'
 // The one club editor, fetched only when this page draws it.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
@@ -120,6 +128,13 @@ export function YourClubPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const { role, member, managedClubs } = useAuth()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab')
+  const tab = tabParam === 'news' || (tabParam === 'people' && clubPagesOn()) ? tabParam : 'listing'
+  const setTab = (next: string) => setParams(next === 'listing' ? {} : { tab: next }, { replace: true })
+  // Once drawn, the editor stays, hidden while another tab shows, so what was typed is kept.
+  const [editorSeen, setEditorSeen] = useState(tab === 'listing')
+  if (tab === 'listing' && !editorSeen) setEditorSeen(true)
   const regionalClubIds = managedClubs.map((c) => c.id)
   // A rep with no regional seat is asked about their own club alone.
   const ownClub = role === 'club_rep' && regionalClubIds.length === 0 ? member?.club_id ?? null : null
@@ -173,9 +188,11 @@ export function YourClubPage() {
   const pageName = ownsIt ? 'Your club\'s page' : 'The club\'s page'
   usePageTitle(club ? `${pageName}: ${club.name}` : pageName)
 
+  const fix = useSuggestionFix(club?.id ?? '')
+
   // Once the club is drawn the address is its page address, without asking again.
   useEffect(() => {
-    if (pageAddress && slug !== pageAddress) navigate(`/my/club/${pageAddress}`, { replace: true })
+    if (pageAddress && slug !== pageAddress) navigate({ pathname: `/my/club/${pageAddress}`, search: window.location.search }, { replace: true })
   }, [pageAddress, slug, navigate])
 
   // The focus goes to the page's heading once the page has something to say.
@@ -230,7 +247,30 @@ export function YourClubPage() {
                 <ArrowLeft className="size-4" aria-hidden="true" /> {back.label}
               </Link>
             </div>
-            <ClubSuggestionsBanner key={club.id} suggestions={data.openSuggestions ?? []} clubId={club.id} clubName={club.name} onApplied={() => {}} />
+            <ClubSuggestionsBanner key={club.id} suggestions={data.openSuggestions ?? []} clubId={club.id} clubName={club.name} fix={fix} onApplied={() => setTab('listing')} />
+            <div className="flex gap-1 overflow-x-auto border-b border-hairline">
+              {([['listing', 'Listing'], ['news', 'News'], ...(clubPagesOn() ? [['people', PEOPLE_HEADING]] : [])] as Array<[string, string]>).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  aria-current={tab === id ? 'true' : undefined}
+                  className={`flex min-h-11 flex-shrink-0 items-center border-b-2 px-3 text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus ${tab === id ? 'border-lca-gold font-semibold' : 'border-transparent'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tab === 'news' && <ClubNewsTab key={club.id} clubId={club.id} />}
+            {tab === 'people' && (
+              <div className="[&_button]:min-h-11 [&_input]:min-h-11">
+                <ClubPeoplePanel
+                  clubId={club.id} people={data.officers ?? []} reps={data.reps}
+                  onChange={(officers) => setGot((now) => (now && 'data' in now ? { ...now, data: { ...now.data, officers } } : now))}
+                />
+              </div>
+            )}
+            {editorSeen && <div hidden={tab !== 'listing'} className="space-y-6">
             <Suspense fallback={<p className="text-muted-foreground" role="status">Loading the editor…</p>}>
               <ClubEditor
                 key={club.id}
@@ -240,6 +280,7 @@ export function YourClubPage() {
                 isAdmin={role === 'lca_admin'}
                 showAdminFields={role === 'lca_admin'}
                 viewOnly={false}
+                onPublished={() => { void fix.saved() }}
                 onSaved={(saved, places) => {
                   setGot({ asked: ask, data: { ...data, club: saved, places }, from: slug })
                   const moved = saved.slug || saved.id
@@ -254,6 +295,7 @@ export function YourClubPage() {
                 <ManualEventsPanel isAdmin={false} />
               </section>
             )}
+            </div>}
           </>
         )}
       </section>

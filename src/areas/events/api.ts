@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { AdminNewsRow, ClearinghouseResponse, CompletedTournamentLine, EventsResponse, NewsFeedResponse, PartnerEventResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { AdminNewsRow, ClearinghouseResponse, EventCancelAnswer, EventCancelState, CompletedTournamentLine, EventsResponse, NewsFeedResponse, PartnerEventResponse, ResultsResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -564,6 +564,30 @@ export async function adminDeleteTournament(tournamentId: string): Promise<void>
     headers: await authHeaders(),
   })
   return handleResponse(response)
+}
+
+// ── Cancelling an event (the cancelEvent switch) ────────────────────────────
+
+/** An event's cancellation as it stands: when, the paid entries to refund, and who can be emailed. */
+export async function getEventCancel(tournamentId: string): Promise<EventCancelState> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/cancel`, { headers: await authHeaders() })
+  return handleResponse<EventCancelState>(response)
+}
+
+/** Cancels the event: marks it, closes registration and emails its entrants. Deletes nothing. */
+export async function cancelEvent(tournamentId: string, body: { confirmName: string; note?: string }): Promise<EventCancelAnswer> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/cancel`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<EventCancelAnswer>(response)
+}
+
+/** Restores a cancelled event. Registration stays closed and nobody is emailed. */
+export async function restoreEvent(tournamentId: string): Promise<EventCancelState> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/cancel`, { method: 'DELETE', headers: await authHeaders() })
+  return handleResponse<EventCancelState>(response)
 }
 
 // ── LCA news posts ──────────────────────────────────────────────────────────

@@ -54,8 +54,14 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
   const rounds = [...new Set(games.map((g) => g.round))].sort((a, b) => a - b)
   const latest = rounds[rounds.length - 1] ?? null
   const asked = Number(params.get('round'))
-  const round = rounds.includes(asked) ? asked : latest
-  const inRound = games.filter((g) => g.round === round)
+  const picked = rounds.includes(asked) ? asked : null
+  // With no round picked, each section shows its own latest round: one section may be a round behind the others.
+  const latestIn = new Map<string, number>()
+  for (const g of games) if (g.round > (latestIn.get(g.section) ?? 0)) latestIn.set(g.section, g.round)
+  const inRound = games.filter((g) => g.round === (picked ?? latestIn.get(g.section)))
+  const shownRounds = new Set(inRound.map((g) => g.round))
+  /** The one round on screen, or null when the sections are on different rounds. */
+  const round = picked ?? (shownRounds.size === 1 ? latest : null)
   const hasScores = standings.some((s) => s.score > 0)
 
   // The sections in the event's own order, then any the pairings alone name.
@@ -76,9 +82,15 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
     return next
   }, { replace: true })
 
-  const schedule = (tournament.round_schedule ?? []).find((r) => r.round === round)
-  const start = schedule?.time ? formatTime(schedule.time) : ''
-  // Only the newest round of an event that is not over can be under way.
+  const slotOf = (at: number | null | undefined) => (tournament.round_schedule ?? []).find((r) => r.round === at)
+  const startOf = (at: number | null | undefined) => {
+    const slot = slotOf(at)
+    return slot?.time ? formatTime(slot.time) : ''
+  }
+  // Only a section's newest round, in an event that is not over, can be under way.
+  const startedIn = (name: string, at: number | undefined) => !completed && at === latestIn.get(name) && roundBegan(slotOf(at), now)
+  const schedule = slotOf(round)
+  const start = startOf(round)
   const started = !completed && round === latest && roundBegan(schedule, now)
   const results = allIn(inRound)
 
@@ -95,7 +107,7 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
   const cards = typing ? found.slice(0, MOST_CARDS).map((p) => ({ ...p, who: p.name as string | null })) : own
   const lit = new Set([...own.map((p) => p.id), ...(typing ? found.map((p) => p.id) : [])])
 
-  const title = view === 'standings' ? (completed ? 'Final standings' : 'Standings') : view === 'crosstable' ? 'Crosstable' : `Round ${round} ${results ? 'results' : 'pairings'}`
+  const title = view === 'standings' ? (completed ? 'Final standings' : 'Standings') : view === 'crosstable' ? 'Crosstable' : round === null ? `Latest ${results ? 'results' : 'pairings'}` : `Round ${round} ${results ? 'results' : 'pairings'}`
   const scored = games.filter((g) => g.result && g.result !== 'pending' && g.blackId).reduce((n, g) => Math.max(n, g.round), 0)
   const subtitle = view === 'pairings'
     ? schedule?.date
@@ -121,7 +133,10 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
           {cards.length > 0 && (
             <ul aria-label={typing ? 'Players found' : 'Your players'} className={cn('grid gap-3', cards.length > 1 && 'sm:grid-cols-2')}>
               {cards.map((p) => {
-                if (view === 'pairings') return <BoardCard key={p.id} personId={p.id} who={p.who} start={start} started={started} game={inRound.find((g) => g.whiteId === p.id || g.blackId === p.id) ?? null} />
+                if (view === 'pairings') {
+                  const game = inRound.find((g) => g.whiteId === p.id || g.blackId === p.id) ?? null
+                  return <BoardCard key={p.id} personId={p.id} who={p.who} start={startOf(game?.round ?? latest)} started={!!game && startedIn(game.section, game.round)} game={game} />
+                }
                 const standing = standings.find((s) => s.member_id === p.id)
                 return standing ? <PlaceCard key={p.id} standing={standing} who={p.who} of={standings.filter((s) => s.section === standing.section).length} /> : null
               })}
@@ -164,8 +179,10 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
 
         {(view === 'pairings' || hasScores) && shown.map((name) => (
           <section key={name} aria-label={name} className="space-y-3">
-            <h2 className="text-xl font-bold text-ink">{name}</h2>
-            {view === 'pairings' && <BoardTable name={name} games={inRound.filter((g) => g.section === name)} started={started} people={lit} query={typing ? typed : ''} />}
+            <h2 className="text-xl font-bold text-ink">
+              {name}{view === 'pairings' && round === null && <span className="ml-2 text-sm font-normal text-ink-muted">Round {latestIn.get(name)}</span>}
+            </h2>
+            {view === 'pairings' && <BoardTable name={name} games={inRound.filter((g) => g.section === name)} started={startedIn(name, inRound.find((g) => g.section === name)?.round)} people={lit} query={typing ? typed : ''} />}
             {view === 'standings' && (
               <>
                 {completed && prizeWinners(name)}

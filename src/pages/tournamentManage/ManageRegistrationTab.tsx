@@ -2,18 +2,22 @@
 // The Registration tab of the tournament manage page, moved unchanged out of
 // src/pages/TournamentManagePage.tsx. Its state and handlers come from
 // the page's useManageEditor, and the event is the one the page has loaded.
+import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { FEATURES } from '@/lib/features'
 import { ViewOnlyFieldset } from '@/lib/viewOnly'
 import { FeeNotice } from '@/areas/admin/components/FeeNotice'
 import { WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { gradeNote } from '@/areas/events/manageForm'
 import type { ApiManageRosterPlayer, ApiTournamentDetail } from '@/lib/api'
+import { CheckInList } from './CheckInList'
 import { CHOSEN, DATE_RING, goldButtonClass } from './classes'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
+import { isCancelled } from '@domain/events/cancelled'
 
 interface ManageRegistrationTabProps {
   m: ManageEditorState
@@ -31,13 +35,43 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
     showMembershipSwitch, requiresMembership, setRequiresMembership, saving,
     handleSaveRegistrationSettings, roster, rosterSaving, handleRosterUpdate, isRated, sections,
     waitlist, offering, handleOfferSpot, handleAddWalkIn, walkIn, setWalkIn, handleWalkInLookup,
-    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole,
+    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole, walkInCheckIn, setWalkInCheckIn,
   } = m
   // Only an LCA admin may mark an entry refunded, or change one that is (functions/api/registrations/[id].ts).
   const canRefund = authRole === 'lca_admin'
+  // A cancelled event takes no new player: no offer, no reinstatement, no walk-in.
+  const cancelled = isCancelled(tournament.cancelled_at)
+  // Said at the field, in place of the browser's own bubble, which opens under the sticky header.
+  const [needsId, setNeedsId] = useState(false)
+  const goToWalkIn = () => {
+    const field = document.getElementById('wi-uscf')
+    field?.scrollIntoView({ block: 'center' })
+    field?.focus({ preventScroll: true })
+  }
   return (
     <ViewOnlyFieldset viewOnly={viewOnly}>
     <div className="space-y-8">
+      {/* Check-in for a phone at the door (the checkInList switch): first on the tab, since on event day it is the tab's work. */}
+      {!cancelled && !viewOnly && (
+        <Button type="button" variant="outline" aria-label="Add walk-in: go to the form" onClick={goToWalkIn}>
+          <UserPlus className="mr-1.5 size-4 text-gold-ink" aria-hidden="true" />Add walk-in
+        </Button>
+      )}
+      {FEATURES.checkInList && (
+        <CheckInList
+          roster={roster}
+          sections={sections.map((s) => s.name)}
+          saving={rosterSaving}
+          onCheckIn={(player, checkedIn) => {
+            // Taking a check-in back is asked about first: on a phone the button is easy to press twice.
+            if (!checkedIn && !window.confirm(`Undo check-in for ${player.full_name}?`)) return
+            void handleRosterUpdate(player, { checkedIn })
+          }}
+          onChange={(player, patch) => { void handleRosterUpdate(player, patch) }}
+          rounds={roundsCount}
+          canRefund={canRefund}
+        />
+      )}
       <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-bold text-ink">Visibility &amp; registration</h2>
@@ -150,6 +184,11 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               </span>
             </label>
           </div>
+        )}
+        {registrationStatus === 'open' && !isVisible && (
+          <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 px-3 py-2 text-sm text-ink">
+            Registration is open, but this event is hidden. Players will not find it to register until you make it visible.
+          </p>
         )}
         <Button
           type="button"
@@ -315,7 +354,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <Button
+                        {!(cancelled && withdrawn) && <Button
                           type="button"
                           variant="outline"
                           size="sm"
@@ -323,7 +362,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                           onClick={() => handleRosterUpdate(player, { withdrawn: !withdrawn })}
                         >
                           {withdrawn ? 'Reinstate' : 'Withdraw'}
-                        </Button>
+                        </Button>}
                       </td>
                     </tr>
                   )
@@ -354,11 +393,11 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                   </span>
                 </span>
                 <span className="flex gap-2">
-                  <Button type="button" size="sm" className={goldButtonClass}
+                  {!cancelled && <Button type="button" size="sm" className={goldButtonClass}
                     disabled={offering === p.registration_id}
                     onClick={() => handleOfferSpot(p)}>
                     {offering === p.registration_id ? 'Offering…' : 'Offer spot'}
-                  </Button>
+                  </Button>}
                   <Button type="button" size="sm" variant="outline"
                     disabled={rosterSaving === p.registration_id}
                     onClick={() => handleRosterUpdate(p, { withdrawn: true })}>
@@ -372,75 +411,115 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
       )}
 
       {/* Add walk-in */}
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-2">
-          <UserPlus className="size-5 text-gold-ink" />
-          <h2 className="text-lg font-bold text-ink">Add walk-in player</h2>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Registers a player without a site account. Collect payment at the door.
-        </p>
-        <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
-            <div className="flex gap-1.5">
-              <Input id="wi-uscf" value={walkIn.uscfId}
-                onChange={(e) => setWalkIn((p) => ({ ...p, uscfId: e.target.value }))}
-                required={isRated} />
-              <Button type="button" variant="outline" size="sm" className="shrink-0"
-                onClick={handleWalkInLookup}
-                disabled={walkInLookingUp || !walkIn.uscfId.trim()}>
-                {walkInLookingUp ? '…' : 'Look up'}
+      {cancelled ? (
+        <p className="text-sm text-muted-foreground">This event is cancelled, so no walk-in can be added and nobody can be put back in. Restore it on the Details tab first.</p>
+      ) : (
+        <div className="rounded-xl border bg-card p-6 shadow-sm">
+          <div className="flex items-center gap-2">
+            <UserPlus className="size-5 text-gold-ink" />
+            <h2 className="text-lg font-bold text-ink">Add walk-in player</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Registers a player without a site account. Collect payment at the door.
+          </p>
+          <form
+            onSubmit={(e) => { setNeedsId(false); void handleAddWalkIn(e) }}
+            onInvalidCapture={(e) => {
+              const field = e.target as HTMLInputElement
+              m.setError(null)
+              // Read from each field's validity: asking the form to check itself would fire this event again.
+              const first = Array.from(e.currentTarget.elements).find((el) => (el as HTMLInputElement).validity?.valid === false) ?? field
+              // A missing ID is said under its field, and no later field's bubble may take the focus from it.
+              if (first.id === 'wi-uscf') e.preventDefault()
+              // Only the first field the form refuses is brought into view.
+              if (field !== first) return
+              field.scrollIntoView({ block: 'center' })
+              if (field.id !== 'wi-uscf') return
+              field.focus({ preventScroll: true })
+              setNeedsId(true)
+            }}
+            className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="wi-uscf">US Chess ID {isRated ? '(required)' : '(optional)'}</Label>
+              <div className="flex gap-1.5">
+                <Input id="wi-uscf" value={walkIn.uscfId}
+                  onChange={(e) => { setNeedsId(false); setWalkIn((p) => ({ ...p, uscfId: e.target.value })) }}
+                  required={isRated} aria-invalid={needsId || undefined} aria-describedby={needsId ? 'wi-uscf-error' : undefined} />
+                <Button type="button" variant="outline" size="sm" className="shrink-0"
+                  onClick={handleWalkInLookup}
+                  disabled={walkInLookingUp || !walkIn.uscfId.trim()}>
+                  {walkInLookingUp ? '…' : 'Look up'}
+                </Button>
+              </div>
+              {needsId && <p id="wi-uscf-error" role="alert" className="text-sm text-destructive">Enter a US Chess ID. Rated events require it.</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="wi-name">Full name</Label>
+              <Input id="wi-name" value={walkIn.fullName}
+                onChange={(e) => setWalkIn((p) => ({ ...p, fullName: e.target.value }))} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="wi-rating">Rating</Label>
+              <Input id="wi-rating" type="number" value={walkIn.uscfRating}
+                onChange={(e) => setWalkIn((p) => ({ ...p, uscfRating: e.target.value }))}
+                placeholder="unrated" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="wi-section">Section</Label>
+              <select id="wi-section" required
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                value={walkIn.section}
+                onChange={(e) => setWalkIn((p) => ({ ...p, section: e.target.value }))}>
+                <option value="">Select…</option>
+                {sections.map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name}{(s.entryFee ?? 0) > 0 ? `, $${s.entryFee}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2 lg:col-span-2">
+              <Label>Payment</Label>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setWalkInMarkPaid(true)} aria-pressed={walkInMarkPaid}
+                  className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+                    walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
+                  Paid (cash/check)
+                </button>
+                <button type="button" onClick={() => setWalkInMarkPaid(false)} aria-pressed={!walkInMarkPaid}
+                  className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+                    !walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
+                  Pending
+                </button>
+              </div>
+            </div>
+            {FEATURES.walkInCheckIn && (
+              <label className="flex min-h-11 items-start gap-3 text-sm text-ink sm:col-span-2 lg:col-span-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 shrink-0"
+                  checked={walkInCheckIn}
+                  onChange={(e) => setWalkInCheckIn(e.target.checked)}
+                />
+                <span>
+                  Check in now
+                  <span className="block text-xs text-muted-foreground">
+                    {walkInCheckIn
+                      ? 'The player is here: they are marked present as they are added.'
+                      : 'The player is added but not checked in. Check them in from the list when they arrive.'}
+                  </span>
+                </span>
+              </label>
+            )}
+            <div className="sm:col-span-2 lg:col-span-3">
+              <Button type="submit" className={goldButtonClass} disabled={walkInSaving}>
+                {walkInSaving ? 'Adding…' : 'Add walk-in'}
               </Button>
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="wi-name">Full name</Label>
-            <Input id="wi-name" value={walkIn.fullName}
-              onChange={(e) => setWalkIn((p) => ({ ...p, fullName: e.target.value }))} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="wi-rating">Rating</Label>
-            <Input id="wi-rating" type="number" value={walkIn.uscfRating}
-              onChange={(e) => setWalkIn((p) => ({ ...p, uscfRating: e.target.value }))}
-              placeholder="unrated" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="wi-section">Section</Label>
-            <select id="wi-section" required
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              value={walkIn.section}
-              onChange={(e) => setWalkIn((p) => ({ ...p, section: e.target.value }))}>
-              <option value="">Select…</option>
-              {sections.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}{(s.entryFee ?? 0) > 0 ? `, $${s.entryFee}` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2 lg:col-span-2">
-            <Label>Payment</Label>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setWalkInMarkPaid(true)} aria-pressed={walkInMarkPaid}
-                className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
-                Paid (cash/check)
-              </button>
-              <button type="button" onClick={() => setWalkInMarkPaid(false)} aria-pressed={!walkInMarkPaid}
-                className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                  !walkInMarkPaid ? CHOSEN : 'border-border text-muted-foreground')}>
-                Pending
-              </button>
-            </div>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <Button type="submit" className={goldButtonClass} disabled={walkInSaving}>
-              {walkInSaving ? 'Adding…' : 'Add walk-in'}
-            </Button>
-          </div>
-        </form>
-      </div>
+          </form>
+        </div>
+      )}
     </div>
     </ViewOnlyFieldset>
   )

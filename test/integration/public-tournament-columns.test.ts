@@ -73,12 +73,14 @@ async function seedExample(): Promise<void> {
 /**
  * The answer as the base sent it: the four live mode columns of migration 0094 (live_state, current_round,
  * tv_layout, tv_show_standings), which the base had no way to carry, are taken out of each event before the
- * comparison; every other byte, in its order, is compared as it was.
+ * comparison, and so is cancelled_at of migration 0113, which an event that is on answers as null; every other byte,
+ * in its order, is compared as it was.
  */
 const LIVE_MODE = ['live_state', 'current_round', 'tv_layout', 'tv_show_standings']
+const SINCE_THE_BASE = [...LIVE_MODE, 'cancelled_at']
 function asTheBaseSentIt(text: string): string {
   const body = JSON.parse(text) as { tournaments?: Array<Record<string, unknown>>; tournament?: Record<string, unknown> }
-  for (const event of body.tournaments ?? (body.tournament ? [body.tournament] : [])) for (const column of LIVE_MODE) delete event[column]
+  for (const event of body.tournaments ?? (body.tournament ? [body.tournament] : [])) for (const column of SINCE_THE_BASE) delete event[column]
   return JSON.stringify(body)
 }
 const listText = async (as?: string) => asTheBaseSentIt(await (await invoke(tournamentsGet, { as })).response.text())
@@ -106,11 +108,12 @@ describe('with the four columns there', () => {
     member = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
   })
 
-  it('has the four columns at the end of the table, as 0070 adds them, then the events slug of 0093, live mode\'s four of 0094 and the scanner\'s two of 0098', async () => {
-    expect((await columnsOf()).slice(-11, -7)).toEqual([...FOUR])
-    expect((await columnsOf()).slice(-7, -6)).toEqual(['slug'])
-    expect((await columnsOf()).slice(-6, -2)).toEqual(LIVE_MODE)
-    expect((await columnsOf()).slice(-2)).toEqual(['scan_allowance', 'key_game_id'])
+  it('has the four columns at the end of the table, as 0070 adds them, then the events slug of 0093, live mode\'s four of 0094, the scanner\'s two of 0098 and the cancel time of 0113', async () => {
+    expect((await columnsOf()).slice(-12, -8)).toEqual([...FOUR])
+    expect((await columnsOf()).slice(-8, -7)).toEqual(['slug'])
+    expect((await columnsOf()).slice(-7, -3)).toEqual(LIVE_MODE)
+    expect((await columnsOf()).slice(-3, -1)).toEqual(['scan_allowance', 'key_game_id'])
+    expect((await columnsOf()).slice(-1)).toEqual(['cancelled_at'])
   })
 
   it('answers a signed-out visitor the public list byte for byte as the base did', async () => {

@@ -129,7 +129,7 @@ describe('the pages that draw it', () => {
   it('Home: the lighter list shows both kinds of event in the one row (fetched on first use), and the old row with the switch off', async () => {
     const { container, unmount } = wrap(<LighterEvents events={EVENTS} clubs={[]} loading={false} />)
     await waitFor(() => expect(container.querySelectorAll('[data-slot="event-row"]')).toHaveLength(2))
-    expect(screen.getByRole('link', { name: /^Register for Sample Winter Open, opens the organizer's site in a new tab/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /^Register on organizer's site for Sample Winter Open, opens the organizer's site in a new tab/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Register for Louisiana Sample Pro-Am' }).className).toMatch(/bg-lca-gold/)
     unmount()
     state.features.eventRow = false
@@ -160,7 +160,7 @@ describe('the pages that draw it', () => {
     expect(screen.getByText('Blitz')).toBeTruthy()
     expect(screen.getByText('Open: Sample Open')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Sample Open/ }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('link', { name: /^Register for Sample Open, opens the organizer's site in a new tab/ }).getAttribute('href')).toBe('https://example.test/x')
+    expect(screen.getByRole('link', { name: /^Register on organizer's site for Sample Open, opens the organizer's site in a new tab/ }).getAttribute('href')).toBe('https://example.test/x')
     expect(screen.getByRole('link', { name: 'Register for LCA Open' }).getAttribute('href')).toBe('/tournaments/l')
     expect(screen.getByText('4 of 20 registered')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /LCA Open/ }))
@@ -174,7 +174,7 @@ describe('the pages that draw it', () => {
     expect(screen.getByText('Run by LCA')).toBeTruthy()
     expect(screen.queryByText('Scholastic')).toBeNull()
     expect(screen.getByText('$25 entry', { exact: false })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Register for Sample Winter Open/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Register on organizer's site for Sample Winter Open/ })).toBeTruthy()
     cleanup()
     wrap(<ScholasticTodayRow t={{ ...PARTNER, sections: [{ name: 'K-5' }] } as unknown as UnifiedTournament} />)
     expect(screen.getByText('K-5')).toBeTruthy()

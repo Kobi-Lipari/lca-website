@@ -122,6 +122,8 @@ const STANDING: Person = { role: 'tournament_director', id: 'm-sd', directed: ['
  * the page has read them.
  */
 async function openManage(tab: string, over: Record<string, unknown> = {}, grant: unknown = ONE_EVENT_GRANT, who: Person = DIRECTOR) {
+  // The Details tab's Cancel event card reads how the event stands: on, with nothing paid.
+  answers[`GET ${EVENT}/cancel`] = { status: 200, body: { cancelledAt: null, refunds: { lines: [], totals: { card: 0, door: 0 } }, emailCount: 0, noEmail: [] } }
   answers[`GET ${MANAGE}`] = { status: 200, body: { tournament: tournament(over), roster: [], games: [], standings: [], prizes: [], directors: [] } }
   const member = { id: who.id, role: who.role, club_id: null, full_name: 'Remy Guidry' }
   answers['GET /api/me'] = { status: 200, body: { member, registrations: [], directedTournaments: [] } }
@@ -156,7 +158,8 @@ const typeIn = (input: HTMLElement, value: string) => fireEvent.change(input, { 
 const panel = () => screen.queryByRole('note', { name: G1 })
 const isDisabled = (name: string) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
 /** Every class drawn on the page that would draw red. */
-const redClasses = () => [...document.body.querySelectorAll('*')].flatMap((el) => (el.getAttribute('class') ?? '').split(/\s+/)).filter((c) => RED.test(c))
+// The Cancel event card's own button is red whatever a save answers, so the card is not part of what a refusal draws.
+const redClasses = () => [...document.body.querySelectorAll('*')].filter((el) => !el.closest('[data-slot="cancel-event"]')).flatMap((el) => (el.getAttribute('class') ?? '').split(/\s+/)).filter((c) => RED.test(c))
 /** The page's visually hidden status lines: the one a screen reader hears as G1 shows, and no other. */
 const liveLines = () => screen.queryAllByRole('status').filter((el) => el.classList.contains('sr-only'))
 /** Whether b comes after a in the page. */

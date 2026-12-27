@@ -304,7 +304,7 @@ function PresetBody({ loading, error, onGive, onLeave }: { loading: boolean; err
         className="min-h-11 w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90"
         disabled={loading}
       >
-        {loading ? 'Starting checkout…' : amount === null ? 'Give' : giveLabel(amount)}
+        {loading ? 'Starting checkout…' : amount === null ? 'Donate' : giveLabel(amount)}
       </Button>
       <p className="text-center text-sm text-muted-foreground">{DONATE_PAYMENT_LINE}</p>
       {FEATURES.becomeSponsor && (

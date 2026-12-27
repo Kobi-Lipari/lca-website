@@ -22,6 +22,7 @@ import {
 import { dollarsToCents, formatCents, isRefusal } from '@domain/registration/householdCart'
 import { priceShownSection } from '@/lib/pricing'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
+import { CANCELLED_NOTICE, isCancelled } from '@domain/events/cancelled'
 
 /** A new key for each distinct set of choices: the same choices pressed twice are one order, changed choices a new one. */
 function newKey(): string {
@@ -131,6 +132,16 @@ export function HouseholdCheckoutPage() {
     return <div className="mx-auto max-w-2xl px-4 py-8"><h1 className="text-2xl font-semibold text-ink">Register your household</h1><p role="alert" className="mt-3 text-sm text-destructive">This event could not be loaded. Reload the page to try again.</p></div>
   }
   if (!tournament) return <div className="mx-auto max-w-2xl px-4 py-8"><p className="text-sm text-muted-foreground">Loading&hellip;</p></div>
+  // A cancelled event takes no entries and no money, so there is nothing to choose or pay here.
+  if (isCancelled(tournament.cancelled_at)) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-3 px-4 py-8">
+        <h1 className="text-2xl font-semibold text-ink">Register your household for {tournament.name}</h1>
+        <p className="text-base font-semibold text-ink">{CANCELLED_NOTICE}</p>
+        <Link className="inline-flex min-h-11 items-center text-sm underline" to={`/tournaments/${id}`}>Back to the event</Link>
+      </div>
+    )
+  }
 
   const sections = tournament.sections.map((s) => ({ name: s.name, priceCents: dollarsToCents(priceShownSection(s, tournament, nowMs).amount) }))
   const cart = previewHousehold(tournament, members, choices, nowMs, { senior, forceAll })

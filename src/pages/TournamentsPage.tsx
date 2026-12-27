@@ -10,7 +10,7 @@ import { FilterDropdown } from '@/components/FilterDropdown'
 import { RegistrationReminderButton } from '@/areas/registration/components/RegistrationReminderButton'
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
-import { AgendaList } from '@/areas/events/components/AgendaList'
+import { AgendaList } from '@/areas/events/components/AgendaList'; import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 import { EventsDiscovery } from '@/areas/events/components/discovery/EventsDiscovery'
 import { getClearinghouse } from '@/areas/events/api'
 import { isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -64,7 +64,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
   const finishProfile = useFinishProfileFirst()
   const color = t.club_color || LCA_GOLD
   const regOpen = t.registration_status === 'open'
-  const isPast = t.status === 'completed'
+  const isPast = t.status === 'completed'; const cancelled = isCancelled(t.cancelled_at)
   const sections = t.sections ?? []
   const z = PANE
 
@@ -120,7 +120,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
       {t.entry_fee != null && (
         <p className={cn(z.gap, z.note, 'font-medium text-foreground')}>${t.entry_fee} entry</p>
       )}
-      {regOpen && !isPast && <p className={cn('mt-0.5 font-medium text-ok-600', z.note)}>Registration open</p>}
+      {regOpen && !isPast && <p className={cn('mt-0.5 font-medium text-ok-600', z.note)}>Registration open</p>}{cancelled && <p className={cn('mt-0.5 font-semibold text-ink', z.note)}>{CANCELLED_WORD}</p>}
       {registrationSummary(t) && (
         <p className={cn('mt-0.5 flex items-center gap-1.5 text-muted-foreground', z.note)}>
           <Users className={cn(z.icon, 'text-gold-ink')} /> {registrationSummary(t)}
@@ -137,7 +137,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
             {isPast ? 'View results' : 'Full details'}
           </Link>
         </Button>
-        {!regOpen && !isPast && <RegistrationReminderButton tournamentId={t.id} finishProfile={finishProfile} />}
+        {!regOpen && !isPast && !cancelled && <RegistrationReminderButton tournamentId={t.id} finishProfile={finishProfile} />}
       </div>
     </div>
   )

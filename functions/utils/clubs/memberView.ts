@@ -65,6 +65,15 @@ export async function listClubPeople(db: D1Database, clubId: string): Promise<Cl
   return results ?? []
 }
 
+/** The members named as a club's reps, who may edit its page: id and full name alone. */
+export async function listClubReps(db: D1Database, clubId: string): Promise<Array<{ member_id: string; full_name: string }>> {
+  const { results } = await db
+    .prepare(`SELECT id AS member_id, full_name FROM members WHERE club_id = ? AND role = 'club_rep' ORDER BY full_name, id`)
+    .bind(clubId)
+    .all<{ member_id: string; full_name: string }>()
+  return results ?? []
+}
+
 /**
  * The people who run a club as its public page may name them: role and full
  * name alone, in the order they were added. A child's profile and a walk-in

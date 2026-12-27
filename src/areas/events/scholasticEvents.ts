@@ -11,7 +11,7 @@ import { isScholasticTournament } from '@/areas/events/scholastic'
 /** The scholastic events of a feed, LCA events first, then soonest first within each group. */
 export function scholasticEvents(feed: readonly UnifiedTournament[]): UnifiedTournament[] {
   return feed
-    .filter((t) => isScholasticTournament(t.name, t.sections))
+    .filter((t) => isScholasticTournament(t.name, t.sections, t.eligibility))
     .sort((a, b) => b.is_lca - a.is_lca || (a.start_date ?? '').localeCompare(b.start_date ?? ''))
 }
 

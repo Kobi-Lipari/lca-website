@@ -97,6 +97,8 @@ export interface ApiChildPageEntry {
   tournament_end_date: string | null
   tournament_location: string | null
   tournament_status: string
+  /** Present only when the event was cancelled, with when. */
+  cancelled_at?: string
 }
 
 /** What GET /api/me/children/:id answers (childPageResponseSchema in domain/contracts/me.ts): one of your own children, with the child's entries. */

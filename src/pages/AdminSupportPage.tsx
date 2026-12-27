@@ -8,9 +8,9 @@ import { Label } from '@/components/ui/label'
 import {
   adminGetTicket,
   adminGetTickets,
-  adminUpdateTicket,
   adminReplyToTicket,
   adminDeleteTicket,
+  adminUpdateTicket,
   type ApiSupportTicket,
   type ApiSupportMessage,
 } from '@/lib/api'
@@ -18,6 +18,7 @@ import { ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { formatDate, formatTime } from '@/lib/format'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
+import { isMailMessage } from '@domain/mail/helpReply'
 
 const statusColors: Record<string, string> = {
   open: 'bg-info-100 text-info-800',
@@ -51,11 +52,16 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
   } | null>(null)
   const [replyBody, setReplyBody] = useState('')
   const [sending, setSending] = useState(false)
+  // What came of the last reply, kept with its ticket so it never shows under another.
+  const [outcome, setOutcome] = useState<{ ticketId: string; error: string | null } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const viewOnly = useViewOnly()
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
   const linkedTicketId = searchParams.get('ticket')
+  // What came of marking a ticket answered with no email, kept with its ticket.
+  const [marked, setMarked] = useState<{ ticketId: string; error: string | null } | null>(null)
+  const [marking, setMarking] = useState(false)
 
   async function loadTickets() {
     setLoading(true)
@@ -103,6 +109,27 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
       messages: data.messages,
     })
     setReplyBody('')
+    setOutcome(null)
+  }
+
+  /** For a matter handled some other way: it leaves New and Needs attention, and nobody is emailed. */
+  async function handleMarkAnswered() {
+    if (!selectedTicket) return
+    const ticketId = selectedTicket.ticket.id
+    setMarking(true)
+    setMarked(null)
+    try {
+      await adminUpdateTicket(ticketId, 'resolved')
+      setSelectedTicket((current) => current?.ticket.id === ticketId
+        ? { ...current, ticket: { ...current.ticket, status: 'resolved' } }
+        : current)
+      setMarked({ ticketId, error: null })
+      await loadTickets()
+    } catch (err) {
+      setMarked({ ticketId, error: err instanceof Error ? err.message : 'Please try again.' })
+    } finally {
+      setMarking(false)
+    }
   }
 
   async function handleDelete() {
@@ -118,23 +145,38 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
     }
   }
 
+  /** Reloads the open ticket, unless another has been opened since. */
+  async function showTicket(ticketId: string) {
+    const data = await adminGetTicket(ticketId)
+    setSelectedTicket((current) => current?.ticket.id === ticketId
+      ? { ticket: data.ticket as AdminApiSupportTicket, messages: data.messages }
+      : current)
+  }
+
   async function handleReply(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedTicket) return
+    const ticketId = selectedTicket.ticket.id
     setSending(true)
+    setOutcome(null)
     try {
-      await adminReplyToTicket(selectedTicket.ticket.id, replyBody)
-      await adminUpdateTicket(selectedTicket.ticket.id, 'answered')
-      const data = await adminGetTicket(selectedTicket.ticket.id)
-      setSelectedTicket({
-        ticket: data.ticket as AdminApiSupportTicket,
-        messages: data.messages,
-      })
-      setReplyBody('')
+      // The server marks the ticket as it saves the reply, so no status change is asked for here.
+      await adminReplyToTicket(ticketId, replyBody)
+    } catch (err) {
+      // It may have been saved before the failure, so show the conversation as it now is.
+      await showTicket(ticketId).catch(() => {})
+      setOutcome({ ticketId, error: (err instanceof Error ? err.message : 'Could not send the reply').replace(/\.$/, '') })
+      setSending(false)
+      return
+    }
+    // Sent. The box empties now, so a reload that fails cannot lead to a second send.
+    setReplyBody('')
+    setOutcome({ ticketId, error: null })
+    try {
+      await showTicket(ticketId)
       await loadTickets()
     } catch {
-      // Keep whatever is already on screen; a transient failure should not
-      // blank the list out from under someone mid-read.
+      // Keep whatever is already on screen; the reply itself went.
     } finally {
       setSending(false)
     }
@@ -291,6 +333,14 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   )}
                 </div>
               </div>
+              {selectedTicket.ticket.status !== 'resolved' && (
+                <Button type="button" variant="outline" className="mb-3 min-h-11" disabled={marking} onClick={handleMarkAnswered}>
+                  Mark answered without email
+                </Button>
+              )}
+              {marked?.ticketId === selectedTicket.ticket.id && (marked.error
+                ? <p role="alert" className="mb-3 text-sm text-destructive">Could not mark it answered. {marked.error}</p>
+                : <p role="status" className="mb-3 text-sm text-ok">Marked answered. No email was sent.</p>)}
               {deleteError && <p className="mb-3 text-sm text-destructive">{deleteError}</p>}
               {confirmDelete && (
                 <ConfirmDialog
@@ -315,6 +365,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                         ? 'LCA Support'
                         : selectedTicket.ticket.name}{' '}
                       · {`${formatDate(msg.created_at, { stored: 'utc', year: true })}, ${formatTime(msg.created_at, { stored: 'utc' })}`}
+                      {isMailMessage(msg.id) ? ' · Sent by email' : ''}
                     </p>
                     <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
                   </div>
@@ -338,6 +389,9 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                 >
                   {sending ? 'Sending…' : 'Send reply & mark answered'}
                 </Button>
+                {outcome?.ticketId === selectedTicket.ticket.id && (outcome.error
+                  ? <p role="alert" className="text-sm text-destructive">The reply may not have been sent. {outcome.error}. Check the messages above before sending again.</p>
+                  : <p role="status" className="text-sm text-ok">Reply sent</p>)}
               </form>
             </div>
           )}

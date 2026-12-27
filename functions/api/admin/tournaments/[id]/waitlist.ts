@@ -24,6 +24,7 @@ import { escapeHtml } from '../../../../utils/email'
 import { sendKept } from '../../../../utils/mail/kept'
 import { renderEmail, p } from '../../../../utils/emailLayout'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
+import { CANCELLED_REFUSALS, isCancelled } from '../../../../../domain/events/cancelled'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -56,6 +57,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     late_fee: number | null
   }>()
   if (!t) return errorResponse('Tournament not found', 404)
+  // No offers on a cancelled event.
+  if (isCancelled((t as { cancelled_at?: unknown }).cancelled_at)) return errorResponse(CANCELLED_REFUSALS.manage, 409)
 
   // Archived rows too: the entry keeps its place in a section even if the
   // section has been archived since. A live row wins over an archived one of

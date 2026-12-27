@@ -7,6 +7,7 @@
 // edit the server refused. No word here says "you" of the child: the parent
 // reads the page.
 import type { ApiChildPage, ApiChildPageEntry } from '@/areas/households/api'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 /** The child's page's Help, behind the mark beside the h1: its term and its words. */
 export const FAMILY_PAGE_HELP = [
@@ -94,6 +95,7 @@ export function splitEntries(entries: readonly ApiChildPageEntry[], today: strin
 
 /** An entry's state in words: never by colour alone. */
 export function entryStatusWords(entry: ApiChildPageEntry): string {
+  if (isCancelled(entry.cancelled_at)) return CANCELLED_WORD
   if (entry.withdrawn_at) return 'Withdrawn'
   if (entry.waitlisted_at) return 'Waitlisted'
   if (entry.payment_status === 'paid') return 'Paid'
@@ -103,7 +105,7 @@ export function entryStatusWords(entry: ApiChildPageEntry): string {
 
 /** Pay now is offered for a pending payment on a coming entry (so never a cancelled or completed event), neither waitlisted nor withdrawn. */
 export function canPayNow(entry: ApiChildPageEntry, today: string): boolean {
-  return entry.payment_status === 'pending' && !entry.waitlisted_at && !entry.withdrawn_at && isComing(entry, today)
+  return !isCancelled(entry.cancelled_at) && entry.payment_status === 'pending' && !entry.waitlisted_at && !entry.withdrawn_at && isComing(entry, today)
 }
 
 /** Withdraw is offered on a coming entry that is not withdrawn. */

@@ -464,7 +464,7 @@ describe('the My LCA menu in the tablet\'s row', () => {
 })
 
 describe('the signed-in desktop account (decision 121)', () => {
-  it('is one My LCA link to the dashboard and a small Log out button past a divider, with no menu', () => {
+  it('is one My LCA link to the dashboard and a Log out button apart from it past a divider, with no menu', () => {
     draw('/', visitor(holding('lca_admin', { isBoardMember: true })))
     const my = within(header()).getByRole('link', { name: 'My LCA' })
     expect(my.getAttribute('href')).toBe('/dashboard')
@@ -475,7 +475,7 @@ describe('the signed-in desktop account (decision 121)', () => {
     expect(divider.getAttribute('aria-hidden')).toBe('true')
     expect(divider.className.split(/\s+/)).toEqual(expect.arrayContaining(['h-[22px]', 'w-px']))
     const out = within(header()).getByRole('button', { name: 'Log out' })
-    expect(out.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'text-xs', 'text-white/70', 'hover:text-white']))
+    expect(out.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'ml-4', 'px-4', 'text-sm', 'text-white/70', 'hover:text-white']))
     // My LCA, the divider and Log out stand in that order.
     expect(my.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(divider.compareDocumentPosition(out) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -378,7 +378,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(page).not.toContain('ExternalLink')
     const basics = read('src/areas/clubs/components/EditorBasics.tsx')
     expect(basics).toContain('const PART = \'min-w-0 space-y-4 border-0 border-t border-hairline p-0 pt-6\'')
-    expect(basics).toContain('<p>Saving puts this listing\'s words on today\'s page.</p>')
+    // The box of today's words has since gone with its sentence.
+    expect(basics).not.toContain('Saving puts this listing\'s words on today\'s page.')
     expect(basics).toContain('{noColour && <p id="editor-color-none" className="text-sm text-ink">No club color chosen yet</p>}')
     const editor = read('src/areas/clubs/components/ClubEditor.tsx')
     expect(editor).toContain('el.focus({ preventScroll: true })')

@@ -6,12 +6,13 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailOutbox, expectContract, flushWaitUntil, invoke, resetHarness, signStripePayload, stripeSessions, stripeBehavior } from './harness'
-import { seedMember, seedTournament } from './factories'
+import { seedAdmin, seedMember, seedTournament } from './factories'
 import { householdCheckoutResponseSchema, householdOrderResponseSchema } from '../../domain/contracts/registration'
 
 import { onRequestPost as householdPost } from '../../functions/api/registrations/household'
 import { onRequestGet as householdGet } from '../../functions/api/registrations/household/[orderId]'
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
+import { onRequestPost as checkPost } from '../../functions/api/admin/payments-attention/check'
 
 const flags = vi.hoisted(() => ({ on: true }))
 vi.mock('../../functions/utils/registration/checkout', () => ({
@@ -169,5 +170,38 @@ describe('household checkout', () => {
     expect(await bad({ idempotencyKey: 'x', players: [{ section: 'Open' }] })).toBe(400)
     expect((await invoke(householdPost, { method: 'POST', body: { tournamentId: t } })).status).toBe(401)
     expect(stripeSessions).toHaveLength(0)
+  })
+})
+
+describe('a household order paid on Stripe whose notice never came', () => {
+  async function unheard() {
+    // Only this case's rows are waiting when Stripe is asked.
+    await env.DB.prepare("UPDATE payments SET status = 'failed' WHERE status = 'pending'").run()
+    const admin = await seedAdmin()
+    const { payer, children } = await household(1)
+    const t = await seedTournament({ sections: SECTIONS })
+    const res = await invoke(householdPost, {
+      method: 'POST', as: payer,
+      body: { tournamentId: t, idempotencyKey: key(), players: [{ section: 'Open' }, { memberId: children[0], section: 'Open' }] },
+    })
+    const { orderId } = await res.json<{ orderId: string }>()
+    stripeBehavior.sessionPaymentStatus = 'paid'
+    return { admin, payer, orderId }
+  }
+  const statusOfOrder = async (id: string) => (await one<{ status: string }>('SELECT status FROM registration_orders WHERE id = ?', id))!.status
+
+  it('is recorded by Check with Stripe now', async () => {
+    const { admin, orderId } = await unheard()
+    const checked = await invoke(checkPost, { method: 'POST', as: admin })
+    expect(await checked.json()).toEqual({ checked: 1, settled: 1, unpaid: 0, failed: 0 })
+    expect(await statusOfOrder(orderId)).toBe('paid')
+  })
+
+  it('is not counted as recorded when the charge is not the order\'s total: the order is held', async () => {
+    const { admin, orderId } = await unheard()
+    stripeBehavior.amountTotal = 100
+    const checked = await invoke(checkPost, { method: 'POST', as: admin })
+    expect(await checked.json()).toEqual({ checked: 1, settled: 0, unpaid: 0, failed: 1 })
+    expect(await statusOfOrder(orderId)).toBe('review')
   })
 })

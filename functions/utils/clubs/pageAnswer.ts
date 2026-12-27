@@ -50,6 +50,7 @@ import { nearestClubs } from './nearest'
 import { relayKind } from './relay'
 import { suggestionGoesTo } from './suggestions'
 import { listedWhere } from '../events/listing'
+import { CANCEL_TIME_COLUMN, listedRow } from '../../../domain/events/cancelled'
 import { louisianaToday } from '../news/dates'
 import { clubNewsActiveWhere } from '../../../domain/news/activeWindow'
 import { clubPageSections, filled } from '../../../domain/clubs/sections'
@@ -172,7 +173,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
 
   const { results: events } = await db
     .prepare(
-      `SELECT t.id, t.name, t.date, t.end_date, t.status, t.registration_status, t.max_players,
+      `SELECT t.id, t.name, t.date, t.end_date, t.status, t.registration_status, t.max_players, ${CANCEL_TIME_COLUMN},
               (SELECT COUNT(*) FROM registrations r
                 WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count
          FROM tournaments t
@@ -218,7 +219,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
   }
   const statement = text(club.how_we_meet_text)
   const placeRows = (places ?? []).map((p) => ({ name: p.name, street: text(p.street), note: text(p.note), latitude: p.latitude, longitude: p.longitude }))
-  const eventRows = (events ?? []).map((e) => ({
+  const eventRows = (events ?? []).map((e) => listedRow({
     id: e.id,
     name: e.name,
     date: e.date,
@@ -227,6 +228,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     registration_status: e.registration_status,
     max_players: e.max_players,
     registered_count: e.registered_count,
+    cancelled_at: e.cancelled_at,
   }))
   const newsRows = (news ?? []).map((n) => ({ id: n.id, title: n.title, excerpt: n.excerpt, news_date: n.news_date }))
 

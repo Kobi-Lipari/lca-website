@@ -23,6 +23,7 @@ import { readKeeperColumns, readPlaces } from '../../functions/utils/clubs/save'
 import { invoke, resetHarness, type Aal } from './harness'
 import { countingDb } from './mailRuns'
 import { seedAdmin, seedClub, seedMember, seedTournament, seedTournamentDirector } from './factories'
+import { listedRow } from '../../domain/events/cancelled'
 
 const flags = vi.hoisted(() => ({ keepersOn: true, regionOn: true, rolesOn: false }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
@@ -110,9 +111,10 @@ const aalOf = (who: string, admin: string): Aal => (who === admin ? 'aal2' : 'aa
 
 // The club GET's own statements as the base (57fd960) words them, copied
 // from that file, so the unset run is held to the base and not to itself.
+// The two reads of the events have since gained one column, the cancel time, which the answer drops for an event that is on.
 const BASE_OFFICERS_SQL = 'SELECT co.id, co.member_id, co.role, m.full_name, m.email\n     FROM club_officers co\n     JOIN members m ON co.member_id = m.id\n     WHERE co.club_id = ? ORDER BY co.created_at'
-const BASE_VISIBLE_EVENTS_SQL = 'SELECT id, name, date, end_date, status, is_visible, registration_status\n     FROM tournaments WHERE club_id = ? AND is_visible = 1 ORDER BY date DESC'
-const BASE_ALL_EVENTS_SQL = 'SELECT id, name, date, end_date, status, is_visible, registration_status\n     FROM tournaments WHERE club_id = ? ORDER BY date DESC'
+const BASE_VISIBLE_EVENTS_SQL = 'SELECT id, name, date, end_date, status, is_visible, registration_status, "cancelled_at" AS cancelled_at\n     FROM tournaments WHERE club_id = ? AND is_visible = 1 ORDER BY date DESC'
+const BASE_ALL_EVENTS_SQL = 'SELECT id, name, date, end_date, status, is_visible, registration_status, "cancelled_at" AS cancelled_at\n     FROM tournaments WHERE club_id = ? ORDER BY date DESC'
 
 async function club(as: string, clubId: string, aal: Aal = 'aal1', db?: D1Database) {
   return invoke(clubGet, { as, aal, params: { id: clubId }, ...(db ? { env: { DB: db } } : {}) })
@@ -224,7 +226,7 @@ describe('GET /api/admin/clubs/[id] with REGION_EVENTS_ON set: what each person 
       officers: officersWithoutEmail(officerRows),
       roster: [],
       rosterKeptBack: true,
-      tournaments: (await env.DB.prepare(BASE_VISIBLE_EVENTS_SQL).bind(p.clubId).all()).results,
+      tournaments: (await env.DB.prepare(BASE_VISIBLE_EVENTS_SQL).bind(p.clubId).all<Record<string, unknown>>()).results.map(listedRow),
       places: await readPlaces(env.DB, p.clubId),
     }
     expect(text).toBe(JSON.stringify(baseBody))
@@ -279,7 +281,7 @@ describe('GET /api/admin/clubs/[id] with REGION_EVENTS_ON set: what each person 
       officers: officersWithoutEmail(officerRows),
       roster: [],
       rosterKeptBack: true,
-      tournaments: (await env.DB.prepare(BASE_VISIBLE_EVENTS_SQL).bind(p.clubId).all()).results,
+      tournaments: (await env.DB.prepare(BASE_VISIBLE_EVENTS_SQL).bind(p.clubId).all<Record<string, unknown>>()).results.map(listedRow),
     }
     expect(text).toBe(JSON.stringify(baseBody))
     expect(JSON.parse(text).tournaments).toHaveLength(1)

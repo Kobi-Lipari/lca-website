@@ -1,5 +1,5 @@
 // src/pages/DashboardPage.tsx
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Building2,
@@ -15,22 +15,24 @@ import {
 
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import {
+  syncMember,
   updateMe,
   type ApiRegistration,
   type ApiSupportTicket,
 } from '@/lib/api'
-import { ROLE_LABELS, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
+import { ROLE_LABELS, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin, myPlaceLinks } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { NewsletterCard } from '@/areas/admin/newsletter/NewsletterCard'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
+import { clearDraft, cn, readDraft, writeDraft } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { connectionWords, NO_CONNECTION, serverWords } from '@/lib/serverWords'
 import { FamilyCard } from '@/areas/households/components/FamilyCard'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
@@ -70,19 +72,24 @@ import {
   type TabsHolder,
 } from '@/components/dashboard/dashboardTabs'
 import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
-import { useDashboardData } from '@/components/dashboard/useDashboardData'
+import { RoundLine } from '@/components/dashboard/rail/PlayLine'
+import { myEmailChoicesToken, useDashboardData } from '@/components/dashboard/useDashboardData'
 import { AnnouncePanel } from '@/components/dashboard/rail/AnnouncePanel'
 import { useAnnounceEvents } from '@/components/dashboard/rail/useAnnounceEvents'
-import { RailPage } from '@/components/dashboard/rail/RailPage'
+import { PlaceLinks, RailPage } from '@/components/dashboard/rail/RailPage'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { railItemFromAddress, searchForItem, type RailItemId } from '@/components/dashboard/rail/railAddress'
 import { RAIL_ITEM_LABELS, railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
-import { NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { centralToday, membershipState, NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
+import { confirmationFromHash, emailDiffers } from '@/components/dashboard/emailChange'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
+
+type ProfileDraft = { fullName: string; firstName: string; lastName: string; uscfId: string }
 
 const statusConfig: Record<MembershipStatus, { label: string; className: string }> = {
   active: { label: 'Active', className: 'bg-ok-100 text-ok' },
@@ -123,7 +130,10 @@ export function DashboardPage() {
   // With nameParts on, the name is asked for in two parts.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  // "Change email" is a form of its own: the new address and the password.
+  const [changingEmailAddress, setChangingEmailAddress] = useState(false)
   const [emailInput, setEmailInput] = useState('')
+  const [choicesError, setChoicesError] = useState<string | null>(null)
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
   // What is actually in the ID box. uscfPlayer only exists once US Chess has
@@ -146,11 +156,60 @@ export function DashboardPage() {
     setFullName(loaded.full_name)
     setFirstName(partsOf(loaded).first)
     setLastName(partsOf(loaded).last)
-    setEmailInput(loaded.email)
     setUscfIdDraft(loaded.uscf_id ?? '')
+    // An edit half made before leaving comes back.
+    const kept = readDraft<ProfileDraft>(`profile_${loaded.id}`)
+    if (kept) {
+      setFullName(kept.fullName ?? loaded.full_name)
+      setFirstName(kept.firstName ?? partsOf(loaded).first)
+      setLastName(kept.lastName ?? partsOf(loaded).last)
+      setUscfIdDraft(kept.uscfId ?? loaded.uscf_id ?? '')
+      setEditing(true)
+    }
   })
 
+  const draftName = member ? `profile_${member.id}` : null
+  useEffect(() => {
+    if (!editing || !draftName || !member) return
+    const parts = partsOf(member)
+    const changed = fullName !== member.full_name || firstName !== parts.first || lastName !== parts.last || uscfIdDraft !== (member.uscf_id ?? '')
+    if (changed) writeDraft(draftName, { fullName, firstName, lastName, uscfId: uscfIdDraft })
+    else clearDraft(draftName)
+  }, [editing, draftName, member, fullName, firstName, lastName, uscfIdDraft])
+
   usePageTitle('My LCA')
+
+  // What an emailed confirmation link said on the way back here, read once as the page opens.
+  const [linkWords] = useState(() => confirmationFromHash(window.location.hash))
+  // The sign-in's address is ahead of the record just after a change is confirmed: the record is synced before it is
+  // drawn as old.
+  const signInEmail = user?.email
+  const recordEmail = member?.email
+  const syncedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!signInEmail || !recordEmail || !emailDiffers(signInEmail, recordEmail) || syncedFor.current === signInEmail) return
+    syncedFor.current = signInEmail
+    syncMember()
+      .then((synced) => {
+        setMember(synced)
+      })
+      .catch(() => {
+        // The record stays as drawn; the next sign-in syncs it.
+      })
+  }, [signInEmail, recordEmail, setMember])
+
+  // A form opened by its button takes the focus at its first field.
+  const focusOnOpen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusOnOpen.current) return
+    document.getElementById(focusOnOpen.current)?.focus()
+    focusOnOpen.current = null
+  }, [editing, changingEmailAddress, changingPassword])
+  // A refused save takes the focus to its words.
+  const saveRefusal = useRef<HTMLParagraphElement>(null)
+  const passwordRefusal = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { saveRefusal.current?.focus() }, [saveError])
+  useEffect(() => { passwordRefusal.current?.focus() }, [passwordError])
   // With dashboardRail on, a window 768 pixels wide or more draws the rail (decision 126).
   const tablet = useTabletScreen()
   const location = useLocation()
@@ -177,7 +236,8 @@ export function DashboardPage() {
    * reset locks the real owner out — so both are gated the same way.
    */
   async function reauthenticate(password: string): Promise<boolean> {
-    const accountEmail = member?.email || user?.email || ''
+    // The sign-in's own address first: the record can lag a change just confirmed.
+    const accountEmail = user?.email || member?.email || ''
     if (!accountEmail) return false
     const { error } = await supabase.auth.signInWithPassword({
       email: accountEmail,
@@ -189,20 +249,10 @@ export function DashboardPage() {
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const trimmedEmail = emailInput.trim()
-    const changingEmail = !!trimmedEmail && trimmedEmail !== member?.email
-
     setSaving(true)
     setSaveError(null)
     setSaveNotice(null)
     try {
-      // Checked before anything is written, so a wrong password leaves the
-      // profile untouched rather than half-saved.
-      if (changingEmail && !(await reauthenticate(emailChangePassword))) {
-        setSaveError('That password is incorrect, so your email was not changed.')
-        return
-      }
-
       const updated = await updateMe({
         ...(FEATURES.nameParts ? { firstName, lastName } : { fullName }),
         uscfId: uscfPlayer?.uscfId ?? (uscfIdDraft.trim() || null),
@@ -213,37 +263,62 @@ export function DashboardPage() {
       setLastName(partsOf(updated).last)
       setUscfPlayer(null)
       setUscfIdDraft(updated.uscf_id ?? '')
-
-      // Email lives on the Supabase auth identity, not the D1 member row —
-      // change it separately and let Supabase's confirmation-link flow
-      // gate when it actually takes effect.
-      let emailChangeStarted = false
-      if (changingEmail) {
-        const { error: emailError } = await supabase.auth.updateUser({ email: trimmedEmail })
-        if (emailError) {
-          // The profile write above has already committed. Saying only that
-          // the email failed would read as "nothing saved", so name the part
-          // that did land — and leave the form open so they can correct the
-          // address without retyping everything.
-          setSaveError(
-            `Saved your name and US Chess details, but the email address was not changed: ${emailError.message}`,
-          )
-          return
-        }
-        emailChangeStarted = true
-      }
-
+      clearDraft(`profile_${updated.id}`)
       setEditing(false)
-      setEmailChangePassword('')
-      setSaveNotice(
-        emailChangeStarted
-          ? `Saved. Check ${trimmedEmail} for a link to confirm your new email address. It won't change until you do.`
-          : null,
-      )
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to save profile')
+      setSaveError(err instanceof Error ? connectionWords(err.message) : 'Failed to save profile')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleEmailSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmedEmail = emailInput.trim()
+    setSaving(true)
+    setSaveError(null)
+    setSaveNotice(null)
+    try {
+      if (!emailDiffers(trimmedEmail, member?.email ?? '')) {
+        setSaveError('That is already your email address.')
+        return
+      }
+      if (!(await reauthenticate(emailChangePassword))) {
+        setSaveError('That password is incorrect, so your email was not changed.')
+        return
+      }
+      // Email lives on the Supabase auth identity, not the D1 member row:
+      // its confirmation link gates when the change takes effect.
+      const { error: emailError } = await supabase.auth.updateUser(
+        { email: trimmedEmail },
+        { emailRedirectTo: `${window.location.origin}/dashboard?tab=profile` },
+      )
+      if (emailError) {
+        setSaveError(`Your email address was not changed: ${connectionWords(emailError.message)}`)
+        return
+      }
+      closeEmailForm()
+      setSaveNotice(`Check ${trimmedEmail} for a link to confirm your new email address. If a link also arrives at your current address, open both. Your email won't change until you do.`)
+    } catch (err) {
+      setSaveError(err instanceof Error ? connectionWords(err.message) : 'Your email address was not changed.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function closeEmailForm() {
+    setChangingEmailAddress(false)
+    setEmailInput('')
+    setEmailChangePassword('')
+    setSaveError(null)
+  }
+
+  async function openEmailChoices() {
+    setChoicesError(null)
+    try {
+      navigate(`/email/preferences/${encodeURIComponent(await myEmailChoicesToken())}`)
+    } catch (err) {
+      setChoicesError(serverWords(err, NO_CONNECTION))
     }
   }
 
@@ -269,7 +344,7 @@ export function DashboardPage() {
 
       const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
       if (updateError) {
-        setPasswordError(updateError.message)
+        setPasswordError(connectionWords(updateError.message))
         return
       }
 
@@ -287,6 +362,7 @@ export function DashboardPage() {
   const email = member?.email || user?.email || ''
   const membershipStatus = (member?.membership_status ?? 'none') as MembershipStatus
   const status = statusConfig[membershipStatus]
+  const childIsMember = children.some((c) => !!c.membership_status && membershipState({ membership_status: c.membership_status, membership_expiry: c.membership_expiry ?? null }, centralToday(new Date())) === 'active')
   const membershipExpiry = member?.membership_expiry ? longDate(member.membership_expiry) : 'Not yet purchased'
 
   const upcomingRegistrations = registrations.filter(
@@ -317,6 +393,7 @@ export function DashboardPage() {
     sendsNewsletter: !!sendsNewsletter,
     mailAsk: FEATURES.mailAsk,
     mailOnePage: FEATURES.mailOnePage,
+    payments: FEATURES.memberPayments,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
   const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
@@ -342,6 +419,7 @@ export function DashboardPage() {
     announceRequests: sendsNewsletter && FEATURES.mailAsk,
     region: role === 'lca_admin' || (reviewSection === 'region' && regionalSeat),
     notDelivered: role === 'lca_admin' || holdsMediaManager,
+    queue: canAccessAdmin(role),
   }, (tabsOn || railDraws) && !loadingData && !loadError)
   const items = attentionItems({
     sections,
@@ -354,6 +432,7 @@ export function DashboardPage() {
     reviewSection,
     notDelivered: counts.notDelivered,
     notDeliveredSection: role === 'lca_admin' ? 'admin' : holdsMediaManager ? 'mail' : null,
+    needsAttention: counts.needsAttention,
   })
   const EMAIL_ITEMS = ['announce-requests', 'not-delivered']
   const itemsIn = (section: RoleSection) => items.filter((item) => item.section === section && !(emailItem && EMAIL_ITEMS.includes(item.id)))
@@ -371,6 +450,7 @@ export function DashboardPage() {
   // The tools card: on the long page for whoever it offers a link to; with
   // dashboardTabs on, on Overview only for someone whose role has no part of
   // the roles tab to hold its links.
+  const places = myPlaceLinks({ role, accountRole: authMember?.role, clubId: authMember?.club_id, seats })
   const toolsOffered = canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0
   // The rail items that link to /workspace: Events you direct and My club. Without either (and without Your tools),
   // someone the tools card offers Open workspace to would have no way in, so Home draws the card.
@@ -398,7 +478,7 @@ export function DashboardPage() {
         )}
         {role === 'club_rep' && authMember?.club_id && (
           <Button asChild variant="outline">
-            <Link to={`/admin/clubs/${authMember.club_id}`}>
+            <Link to={FEATURES.clubKeepers ? `/my/club/${authMember.club_id}` : `/admin/clubs/${authMember.club_id}`}>
               <Building2 className="size-4" />
               Edit club page
             </Link>
@@ -471,29 +551,58 @@ export function DashboardPage() {
           <User className="size-5 text-gold-ink" />
           <AccountHeading className="text-lg font-bold text-ink">Profile</AccountHeading>
         </div>
-        {!editing && (
+        {!editing && !changingEmailAddress && (
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="min-h-11 min-w-11"
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              focusOnOpen.current = FEATURES.nameParts ? 'firstName' : 'fullName'
+              setSaveNotice(null)
+              setEditing(true)
+            }}
           >
             Edit
           </Button>
         )}
       </div>
 
-      {saveNotice && !editing && (
-        <p className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
+      {linkWords && (
+        <p role="status" className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
+          {linkWords}
+        </p>
+      )}
+
+      {saveNotice && !editing && !changingEmailAddress && (
+        <p role="status" className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
           {saveNotice}
         </p>
       )}
 
-      {editing ? (
+      {changingEmailAddress ? (
+        <form onSubmit={handleEmailSave} className="mt-4 max-w-sm space-y-4">
+          {saveError && (
+            <p ref={saveRefusal} role="alert" tabIndex={-1} className="text-sm text-destructive">{saveError}</p>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="email">New email</Label>
+            <Input id="email" type="email" autoComplete="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} required disabled={saving} />
+            <p className="text-xs text-muted-foreground">We send a link there. The change happens when you open it.</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="emailChangePassword">Confirm your password to change your email</Label>
+            <PasswordInput id="emailChangePassword" autoComplete="current-password" value={emailChangePassword} onChange={(e) => setEmailChangePassword(e.target.value)} required disabled={saving} />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" className={goldButtonClass} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button type="button" variant="outline" disabled={saving} onClick={closeEmailForm}>Cancel</Button>
+          </div>
+        </form>
+      ) : editing ? (
         <form onSubmit={handleProfileSave} className="mt-4 space-y-4">
           {saveError && (
-            <p className="text-sm text-destructive">{saveError}</p>
+            <p ref={saveRefusal} role="alert" tabIndex={-1} className="text-sm text-destructive">{saveError}</p>
           )}
           {FEATURES.nameParts ? (
             <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -533,45 +642,6 @@ export function DashboardPage() {
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              required
-              disabled={saving}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Changing this sends a confirmation link to the new address. It
-              won't take effect until you click it.
-            </p>
-          </div>
-
-          {/* Only asked for when the address actually changed, so
-              editing a name stays a one-field edit. */}
-          {emailInput.trim() !== (member?.email ?? '') && (
-            <div className="space-y-2 rounded-lg border border-lca-gold/40 bg-lca-gold/5 p-3">
-              <Label htmlFor="emailChangePassword" className="text-xs">
-                Confirm your password to change your email
-              </Label>
-              <Input
-                id="emailChangePassword"
-                type="password"
-                autoComplete="current-password"
-                value={emailChangePassword}
-                onChange={(e) => setEmailChangePassword(e.target.value)}
-                required
-                disabled={saving}
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Your email address is how you sign in and how you recover the
-                account, so we check it's really you.
-              </p>
-            </div>
-          )}
-
           {/* USCF lookup — replaces the old plain text input */}
           <UscfSearchInput
             onSelect={(player) => setUscfPlayer(player)}
@@ -604,9 +674,8 @@ export function DashboardPage() {
                 setFullName(member?.full_name ?? '')
                 setFirstName(member ? partsOf(member).first : '')
                 setLastName(member ? partsOf(member).last : '')
-                setEmailInput(member?.email ?? '')
-                setEmailChangePassword('')
                 setUscfPlayer(null)
+                if (draftName) clearDraft(draftName)
                 setUscfIdDraft(member?.uscf_id ?? '')
                 setSaveError(null)
               }}
@@ -623,7 +692,23 @@ export function DashboardPage() {
           </div>
           <div>
             <dt className="font-medium text-ink">Email</dt>
-            <dd className="text-muted-foreground">{email}</dd>
+            <dd className="break-all text-muted-foreground">{email}</dd>
+            <dd>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2 min-h-11"
+                onClick={() => {
+                  focusOnOpen.current = 'email'
+                  setSaveNotice(null)
+                  setSaveError(null)
+                  setChangingEmailAddress(true)
+                }}
+              >
+                Change email
+              </Button>
+            </dd>
           </div>
           {member?.uscf_id && (
             <div>
@@ -646,6 +731,14 @@ export function DashboardPage() {
             </div>
           )}
         </dl>
+      )}
+
+      {!editing && !changingEmailAddress && (
+        <div className="mt-4 border-t pt-4">
+          <p className="text-sm text-muted-foreground">Choose which emails you get from LCA.</p>
+          <Button type="button" variant="outline" size="sm" className="mt-2 min-h-11" onClick={openEmailChoices}>Email settings</Button>
+          {choicesError && <p role="alert" className="mt-2 text-sm text-destructive">{choicesError}</p>}
+        </div>
       )}
     </div>
   )
@@ -679,12 +772,14 @@ export function DashboardPage() {
               {member?.membership_expiry ? <> (it ran through <span className="font-medium text-ink">{longDate(member.membership_expiry)}</span>)</> : null}.
               Renew to keep your member benefits.
             </>
+          ) : childIsMember ? (
+            <>Your children are members. A membership of your own is optional.</>
           ) : (
             <>No LCA membership on this account yet.</>
           )}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild className={goldButtonClass}>
+          <Button asChild variant={membershipStatus === 'none' && childIsMember ? 'outline' : 'default'} className={membershipStatus === 'none' && childIsMember ? undefined : goldButtonClass}>
             <Link to="/membership">Join / Renew Membership</Link>
           </Button>
           {membershipStatus === 'none' && (
@@ -743,6 +838,7 @@ export function DashboardPage() {
             size="sm"
             className="min-h-11"
             onClick={() => {
+              focusOnOpen.current = 'currentPassword'
               setChangingPassword(true)
               setPasswordNotice(null)
               setPasswordError(null)
@@ -762,7 +858,7 @@ export function DashboardPage() {
       {changingPassword ? (
         <form onSubmit={handlePasswordChange} className="mt-4 max-w-sm space-y-4">
           {passwordError && (
-            <p className="text-sm text-destructive">{passwordError}</p>
+            <p ref={passwordRefusal} role="alert" tabIndex={-1} className="text-sm text-destructive">{passwordError}</p>
           )}
           <div className="space-y-2">
             <Label htmlFor="currentPassword">Current Password</Label>
@@ -883,7 +979,7 @@ export function DashboardPage() {
       case 'region':
         return (
           <>
-            <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} />
+            <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} onLca={counts.eventsInReview} />
             {regionClubsCard}
           </>
         )
@@ -953,6 +1049,7 @@ export function DashboardPage() {
       member: settled ? member : null,
       registrations: settled ? registrations : null,
       childCount: settled ? children.length : null,
+      childIsMember,
       canAddChildren: !!member && member.role !== 'guest' && !member.guardian_id,
       clubRequests: counts.clubRequests,
       eventsInReview: counts.eventsInReview,
@@ -962,6 +1059,7 @@ export function DashboardPage() {
       announceOn: announceItem,
       announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk, hasRequest: e.state !== 'none' })) : null,
       notDelivered: counts.notDelivered,
+      needsAttention: counts.needsAttention,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
     }
     return (
@@ -971,6 +1069,7 @@ export function DashboardPage() {
         current={railCurrent}
         navKey={location.key}
         displayName={displayName}
+        places={places}
         member={member}
         registrations={registrations}
         children={children}
@@ -986,7 +1085,7 @@ export function DashboardPage() {
           email: <>{newsletterCard}<EmailTabHead items={emailWaiting} /></>,
           inbox: <BoardTabHead seats={seats} boardInbox={isBoardMember} groupEmail={holdsPresidentSeat(seats) && !canAccessAdmin(role)} />,
           entry: <><p className="mb-4 text-sm text-muted-foreground">Your photo and bio for the Board page. Anything left to add shows below once your profile is ready.</p>{boardEntryPrompt}{boardPhotoCard}</>,
-          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} />,
+          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} onLca={counts.eventsInReview} />,
           clubs: regionClubsCard,
           events: <TournamentsTabHead events={directedTournaments} standing={FEATURES.standingDirectors && role === 'tournament_director'} />,
           club: authMember?.club_id ? <ClubTabHead clubId={authMember.club_id} creates={role === 'club_rep' && !!authMember.id} /> : null,
@@ -1017,7 +1116,7 @@ export function DashboardPage() {
         subtitle={<>Welcome back, {displayName}. Manage your membership, view registrations, and track your tournament history.</>}
         meta={
           /* Switch to sits in the heading band, so the page below has one row of navigation, its tabs (decision 119). */
-          !loadingData && !loadError ? <SwitchTo children={children} current="me" tone="hero" className="mt-3" /> : undefined
+          !loadingData && !loadError ? <><PlaceLinks places={places} /><SwitchTo children={children} current="me" tone="hero" className="mt-3" /></> : undefined
         }
       />
 
@@ -1134,19 +1233,25 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
                   {reg.tournament_location ? `· ${reg.tournament_location}` : ''}{' '}
                   · {reg.section}
                 </p>
+                <RoundLine reg={reg} />
+                {reg.payment_status === 'paid' && !reg.waitlisted_at && !isCancelled(reg.cancelled_at) && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    To change your section, <Link to="/contact" className="font-medium text-ink underline underline-offset-4">contact the organizers</Link>.
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <span
                   className={cn(
                     'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    reg.waitlisted_at
+                    reg.waitlisted_at || isCancelled(reg.cancelled_at)
                       ? 'bg-muted text-muted-foreground'
                       : reg.payment_status === 'paid'
                       ? 'bg-ok-100 text-ok'
                       : 'bg-lca-gold/20 text-ink',
                   )}
                 >
-                  {reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
+                  {isCancelled(reg.cancelled_at) ? CANCELLED_WORD : reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
                 </span>
                 <Button asChild variant="outline" size="sm" className="min-h-11">
                   <Link to={`/tournaments/${reg.tournament_id}`}>View</Link>

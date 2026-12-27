@@ -70,7 +70,15 @@ export function NewHome() {
   // the old page's list of the next few events keeps the short feed it has always asked for.
   const wantsWholeCalendar = homeV2 || homeSidePanel || homeTopV2
   const needChampions = homeChampions || homeChampionsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
-  const needClubs = homeClubsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
+  // The lighter page's This weekend card names the clubs that meet when no tournament is on.
+  const needClubs = lighter || homeClubsV2 || homeSidePanel || (homeTopV2 && homeTrustLine)
+
+  const [attempt, setAttempt] = useState(0)
+  const askAgain = () => {
+    setEvents(null)
+    setEventsFailed(false)
+    setAttempt((n) => n + 1)
+  }
 
   useEffect(() => {
     getClearinghouse(true, wantsWholeCalendar ? undefined : 'home')
@@ -82,7 +90,7 @@ export function NewHome() {
     if (!lighter && FEATURES.orgNews) getPosts(limit).then((p) => setPosts(homeNewsV2 ? p : p.slice(0, POSTS_OLD))).catch(() => setPosts([]))
     if (needChampions) getChampions().then((d) => setChampions(d.champions)).catch(() => setChampions(null))
     if (needClubs) getClubs().then(setClubs).catch(() => setClubs(null))
-  }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar])
+  }, [homeNewsV2, lighter, needChampions, needClubs, wantsWholeCalendar, attempt])
 
   const pick = useMemo(() => (events ? selectHomeHero(events) : null), [events])
   // The page's clock, read once, so the hero and the list agree on which event is the hero's (homeOnce).
@@ -109,7 +117,7 @@ export function NewHome() {
       <div>
         {hero}
         <DoorsBand />
-        <LighterEvents events={events ?? []} clubs={clubs ?? []} loading={events === null} failed={eventsFailed} hero={heroEvent} />
+        <LighterEvents events={events ?? []} clubs={clubs ?? []} loading={events === null} failed={eventsFailed} hero={heroEvent} onRetry={askAgain} />
         <ChampionsBand rows={champions ?? []} />
         <MembershipBandGate />
       </div>

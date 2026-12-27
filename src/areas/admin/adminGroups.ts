@@ -5,12 +5,13 @@
 // and site. A group with one row is drawn as that row alone. The id of a row is the Admin address after /admin;
 // Home is /admin.
 import { FEATURES } from '@/lib/features'
-import { Activity, Award, Building2, CircleHelp, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Send, Settings, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
+import { navEntry } from '@/lib/nav'
+import { Activity, Award, Building2, CircleHelp, CreditCard, FileText, Image as ImageIcon, ClipboardList, Crown, Handshake, History, Home, Mail, Megaphone, MessageSquare, Newspaper, Send, Settings, Trophy, Users, Video, type LucideIcon } from 'lucide-react'
 
 export type HomeSection =
   | 'home' | 'needs-attention' | 'site' | 'site-health' | 'guide' | 'meeting' | 'newsletter'
   | 'members' | 'tournaments' | 'external-events' | 'clubs' | 'champions'
-  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'site-settings' | 'activity'
+  | 'news' | 'announcements' | 'board-seats' | 'support' | 'email' | 'mail-archive' | 'sponsors' | 'site-photos' | 'site-settings' | 'activity' | 'minutes' | 'documents' | 'payments'
 
 export interface HomeItem { id: HomeSection; label: string; icon: LucideIcon }
 export interface HomeGroup { label: string; items: HomeItem[] }
@@ -23,7 +24,7 @@ export interface HomeGroup { label: string; items: HomeItem[] }
  * `meeting` adds the Annual meeting row to the Content group, for who edits the meeting's details (an LCA admin, or the holder of the President or Media manager seat); its address is /admin/meeting, as before the grouped sidebar.
  * `settings` adds the Site settings row to the Site group (siteSettings on, for an LCA admin, whose page it is alone), also with an address of its own. Until it had a row, the page was reached only by a link on the Audit log and one on Site health.
  */
-export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false, photos = false, meeting = false, settings = false): HomeGroup[] {
+export function homeGroups(emailLabel: string, mailing: boolean, archive = false, sponsors = false, photos = false, meeting = false, settings = false, payments = false): HomeGroup[] {
   const groups: HomeGroup[] = [
     { label: 'Overview', items: [
       { id: 'home', label: 'Home', icon: Home },
@@ -34,6 +35,7 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
     { label: 'Tournaments', items: [
       { id: 'tournaments', label: 'Tournaments', icon: Trophy },
       ...(FEATURES.selfServeAdmin ? [{ id: 'external-events' as const, label: 'External tournaments', icon: Trophy }] : []),
+      ...(payments ? [{ id: 'payments' as const, label: 'Card payments to check', icon: CreditCard }] : []),
     ] },
     { label: 'Clubs', items: [{ id: 'clubs', label: 'Clubs', icon: Building2 }] },
     { label: 'Content', items: [
@@ -42,6 +44,8 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
       { id: 'champions', label: 'State champions', icon: Crown },
       ...(meeting ? [{ id: 'meeting' as const, label: 'Annual meeting', icon: Video }] : []),
       ...(sponsors ? [{ id: 'sponsors' as const, label: 'Sponsors', icon: Handshake }] : []),
+      { id: 'minutes', label: 'Minutes', icon: FileText },
+      { id: 'documents', label: 'Bylaws and documents', icon: FileText },
     ] },
     { label: 'Board', items: [
       { id: 'board-seats', label: 'Board seats', icon: Award },
@@ -62,7 +66,13 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
 }
 
 /** The address of a row. */
-export const homePath = (id: HomeSection): string => (id === 'home' ? '/admin' : `/admin/${id}`)
+export function homePath(id: HomeSection): string {
+  if (id === 'home') return '/admin'
+  // Minutes and documents are kept on their own public pages, where Admin's viewers also edit them.
+  if (id === 'minutes') return navEntry('minutes').href ?? '/governance/minutes'
+  if (id === 'documents') return navEntry('bylawsRules').href ?? '/governance/bylaws'
+  return `/admin/${id}`
+}
 
 /** The eight items of the admin frame's menu (adminFrame). */
 type AreaId = 'home' | 'needs-attention' | 'members' | 'tournaments' | 'clubs' | 'content' | 'email' | 'site'
@@ -83,9 +93,9 @@ const AREA_OF: Record<HomeSection, AreaId> = {
   home: 'home', guide: 'home',
   'needs-attention': 'needs-attention',
   members: 'members', 'board-seats': 'members', support: 'members',
-  tournaments: 'tournaments', 'external-events': 'tournaments',
+  tournaments: 'tournaments', 'external-events': 'tournaments', payments: 'tournaments',
   clubs: 'clubs',
-  news: 'content', announcements: 'content', champions: 'content', meeting: 'content', sponsors: 'content',
+  news: 'content', announcements: 'content', champions: 'content', meeting: 'content', sponsors: 'content', minutes: 'content', documents: 'content',
   email: 'email', newsletter: 'email', 'mail-archive': 'email',
   site: 'site', 'site-health': 'site', 'site-photos': 'site', 'site-settings': 'site', activity: 'site',
 }

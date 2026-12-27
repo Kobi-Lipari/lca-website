@@ -103,7 +103,7 @@ describe('the Workspace\'s My club counts', () => {
     expect(screen.queryByText('Officers listed')).toBeNull()
     expect(document.querySelector('a[href*="tab=roster"]')).toBeNull()
     const people = screen.getByText('People who run the club').closest('a') as HTMLAnchorElement
-    expect([people.textContent, people.getAttribute('href')]).toEqual(['2People who run the club', `/admin/clubs/${CLUB_ID}?tab=people`])
+    expect([people.textContent, people.getAttribute('href')]).toEqual(['2People who run the club', `/my/club/${CLUB_ID}?tab=people`])
     expect(screen.getByText('Upcoming events')).toBeTruthy()
     expect(screen.getByRole('link', { name: /Public page/ })).toBeTruthy()
   })

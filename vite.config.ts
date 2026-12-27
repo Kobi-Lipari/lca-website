@@ -183,6 +183,29 @@ export function heroPreloadPlugin(featuresFile = path.resolve(__dirname, 'src/li
   }
 }
 
+/** A style sheet with the older .woff source of each font face taken off; the .woff2 before it stays. */
+export function withoutWoff(sheet: string): string {
+  return sheet.replace(/,\s*url\(["']?[^"')]+\.woff["']?\)\s*format\(["']woff["']\)/g, '')
+}
+
+/**
+ * Leaves the .woff copies of the fonts out of the build. Every browser that runs the site reads .woff2, so they were
+ * never fetched, and each took one of the files scripts/check-chunks.ts counts.
+ */
+export function woff2OnlyPlugin(): Plugin {
+  return {
+    name: 'lca-woff2-only',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const [name, file] of Object.entries(bundle)) {
+        if (file.type !== 'asset') continue
+        if (name.endsWith('.woff')) delete bundle[name]
+        else if (name.endsWith('.css')) file.source = withoutWoff(String(file.source))
+      }
+    },
+  }
+}
+
 /**
  * The public routes whose page file is asked for as soon as the page's
  * address is known: the page's own file and the shared files it needs that
@@ -268,6 +291,7 @@ export default defineConfig({
     prepaintPlugin(),
     heroPreloadPlugin(),
     routePreloadPlugin(),
+    woff2OnlyPlugin(),
   ],
   build: {
     // The logo's sized copies stay files of their own (inlineAsset).
@@ -292,7 +316,7 @@ export default defineConfig({
             // a request costs a round trip on a slow line (scripts/check-chunks.ts keeps the count down). The Facebook and
             // Instagram marks are here too: the header, the footer and the news feed all draw them. So is what the phone's dock
             // shares (dockParts), which the first script and the event page's register bar both read.
-            { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus)|hooks[\\/](useNow|useColorScheme)|areas[\\/]live[\\/]api|areas[\\/]clubs[\\/]newClubStart|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge|layout[\\/]dockParts|ui[\\/](FacebookIcon|SocialIcons))|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock)|scanner[\\/]scanDay)\.ts$)/ },
+            { name: 'core', test: /([\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/])|([\\/]src[\\/](lib[\\/](brand|authClient|http|nav|drawsNothing|badgeStatus|leaveGuard)|hooks[\\/](useNow|useColorScheme)|areas[\\/]live[\\/]api|areas[\\/]clubs[\\/]newClubStart|contexts[\\/]auth-context|components[\\/](LcaMark|StatusBadge|layout[\\/]dockParts|ui[\\/](FacebookIcon|SocialIcons))|areas[\\/]admin[\\/](roles|api))\.tsx?$)|([\\/]domain[\\/](mail[\\/]senders|members[\\/]pastMember|clubs[\\/]regions|format[\\/](searchText|centralTime|clock)|scanner[\\/]scanDay)\.ts$)/ },
             // The page header and the loading shapes: the first script draws them while a page's code is on its way (loadingShapes),
             // and nearly every page draws the header, so they are one file with the small modules and icons they read.
             { name: 'page-header', test: /([\\/]src[\\/](components[\\/](PageHero|PageSeal|PageHeaderPhoto|LcaLogo|home[\\/]topStyle|layout[\\/](PagePlaceholder|LoadingRows))|contexts[\\/]heritage-layout|lib[\\/](pageNames|pagePlaceholders|pageHeaderPhotos|typeSwitches))\.tsx?$)|([\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](createLucideIcon|Icon|icons[\\/](arrow-left|chevron-right))\.)/ },
@@ -301,8 +325,9 @@ export default defineConfig({
             // What Admin's pages share in small pieces stays in one file.
             { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             // Which day it is for an event, and what reads it, stay in one file, whichever pages ask.
-            { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/]clearinghouse)\.ts$/ },
-            { name: 'utils', test: /([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])/ },
+            // So does what says an event is already entered, which the Tournaments page and the event page both read.
+            { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/](clearinghouse|myEntries|entryMarks))\.ts$/ },
+            { name: 'utils', test: /([\\/]src[\\/]components[\\/]ui[\\/]button\.tsx$)|([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
           ],
         },
       },

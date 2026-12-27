@@ -18,6 +18,8 @@ import type { Env } from '../../../types'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { expireCheckoutSession, retrieveCheckoutSession } from '../../../utils/stripe'
+import { eventIsCancelled } from '../../../utils/events/cancelColumn'
+import { CANCELLED_REFUSALS } from '../../../../domain/events/cancelled'
 import { resolveSiteUrl } from '../../../utils/site'
 import {
   loadOrder, loadOrderLines, orderMessage, releaseHouseholdOrder, settleHouseholdOrder, type OrderRow,
@@ -57,12 +59,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     order = (await loadOrder(context.env.DB, order.id)) ?? order
   }
   const lines = await loadOrderLines(context.env.DB, order.id)
+  // An order still waiting when its event was cancelled is not offered for payment.
+  const cancelled = order.status === 'pending' && (await eventIsCancelled(context.env.DB, order.tournament_id))
   return jsonResponse({
     orderId: order.id,
     status: order.status,
     totalCents: order.total_cents,
-    paymentUrl: order.status === 'pending' ? paymentUrl : null,
-    message: orderMessage(order.status),
+    paymentUrl: order.status === 'pending' && !cancelled ? paymentUrl : null,
+    message: cancelled ? CANCELLED_REFUSALS.pay : orderMessage(order.status),
     lines: lines.filter((l) => l.kind !== 'refund_needed').map((l) => ({
       kind: l.kind, memberId: l.member_id, label: l.label, amountCents: l.amount_cents,
     })),

@@ -228,14 +228,17 @@ describe('no file of the site copies the labels when it loads', () => {
     .map((line, i) => ({ file, line: i + 1, text: line }))
     .filter(({ text: l }) => /\bROLE_LABELS\b/.test(l) && !/^\s*import\b/.test(l) && !/^export const ROLE_LABELS\b/.test(l) && !/^\s*\/\//.test(l)))
 
-  it('finds the five readers the record names, in four files', () => {
+  it('finds the eleven readers the record names, in seven files', () => {
     expect([...new Set(uses.map((u) => u.file))].sort()).toEqual([
       'src/areas/admin/components/AuditLogPanel.tsx',
+      'src/areas/admin/components/BoardSeatsPanel.tsx',
       'src/areas/admin/components/MembersTable.tsx',
+      'src/areas/admin/seatWords.ts',
+      'src/pages/AdminPage.tsx',
       'src/pages/DashboardPage.tsx',
       'src/pages/WorkspacePage.tsx',
     ])
-    expect(uses).toHaveLength(5)
+    expect(uses).toHaveLength(11)
   })
 
   it('reads a label by its role each time, never spreading, listing or cloning the record, and never into a value made when the file loads', () => {

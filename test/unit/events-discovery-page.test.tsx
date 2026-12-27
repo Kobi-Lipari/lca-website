@@ -101,7 +101,7 @@ describe('the new Tournaments page', () => {
     expect(within(lcaRow).getByText(/From \$30, \$40 from/)).toBeTruthy()
     const partnerRow = screen.getByText('Lafayette Open').closest('[data-slot="event-row"]') as HTMLElement
     expect(within(partnerRow).getByText(/Run by Example Partner Club/)).toBeTruthy()
-    const register = within(partnerRow).getByRole('link', { name: /^Register for Lafayette Open, opens the organizer's site in a new tab/ })
+    const register = within(partnerRow).getByRole('link', { name: /^Register on organizer's site for Lafayette Open, opens the organizer's site in a new tab/ })
     expect(register.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(register.getAttribute('target')).toBe('_blank')
     expect(within(partnerRow).queryByText(/registered/)).toBeNull()
@@ -150,10 +150,10 @@ describe('the new Tournaments page', () => {
     expect(within(pane).getByRole('button', { name: 'Add to calendar' })).toBeTruthy()
   })
 
-  it('shows a partner event the navy "Register on the organizer\'s site" button, never Register and never a count', async () => {
+  it('shows a partner event the navy "Register on organizer\'s site" button, never Register and never a count', async () => {
     open('/tournaments?event=lafayette-open-2026-11-07')
     const pane = await screen.findByRole('complementary', { name: 'Lafayette Open, preview' })
-    const link = within(pane).getByRole('link', { name: /Register on the organizer's site/ })
+    const link = within(pane).getByRole('link', { name: /Register on organizer's site/ })
     expect(link.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
@@ -167,7 +167,7 @@ describe('the new Tournaments page', () => {
     open('/tournaments?state=MS&event=gulfport-2026-12-05')
     const pane = await screen.findByRole('complementary', { name: 'Gulfport Open, preview' })
     expect(within(pane).getByRole('link', { name: 'Contact the organizer' })).toBeTruthy()
-    expect(within(pane).queryByRole('link', { name: /Register on the organizer's site/ })).toBeNull()
+    expect(within(pane).queryByRole('link', { name: /Register on organizer's site/ })).toBeNull()
   })
 
   it('puts every view and filter in the address, sends only the filters to the API, and Clear all restores the list', async () => {
@@ -535,5 +535,16 @@ describe('the right-hand column and the calendar feed', () => {
     const pane = await screen.findByRole('complementary', { name: 'Fall Open, preview' })
     expect(pane.parentElement?.className).toContain('fixed inset-0')
     expect(pane.parentElement?.className).not.toContain('xl:static')
+  })
+})
+
+describe('the calendar\'s list after a month is chosen', () => {
+  it('J selects a row the list shows, never an earlier one', () => {
+    open('/tournaments?view=calendar')
+    return waitFor(() => expect(screen.getByRole('button', { name: 'Next month' })).toBeTruthy()).then(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+      fireEvent.keyDown(document.body, { key: 'j' })
+      expect(where()).toContain('winter-quick')
+    })
   })
 })

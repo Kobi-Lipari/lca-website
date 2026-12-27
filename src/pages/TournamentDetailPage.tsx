@@ -1,4 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -20,7 +22,7 @@ import {
   getTournamentReminderStatus,
   payRegistration,
   updateRegistration,
-  updateRegistrationByes,
+  updateRegistrationByes, updateMe,
   type ApiMyRegistration,
   type ApiRosterPlayer,
   type ApiTournamentDetail,
@@ -35,8 +37,8 @@ import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
-import { useNow } from '@/hooks/useNow'
-import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
+import { useMyEntryMarks } from '@/areas/events/myEntries'; import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
+import { FamilyRegistrationPanel, UsChessIdBox, UsChessJoinLine, US_CHESS_ID_TYPED } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
@@ -46,6 +48,7 @@ import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/componen
 import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'; import { EventPageLoading } from '@/areas/events/components/event/EventPageLoading'; import { MobileRegisterBar } from '@/areas/events/components/event/MobileRegisterBar'; import { RegisterLead } from '@/areas/events/components/event/RegisterLead'; import { fromPrice, spotsWords } from '@/areas/events/registerWords'
 import { eventStage, feeLadder } from '@domain/events/eventPage'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
+import { CANCELLED_NOTICE, isCancelled } from '@domain/events/cancelled'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -59,7 +62,7 @@ const goldBtn = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 function RegistrationModal({
   tournament, member, selectedSection, byeRounds, grade, price, waitlist,
-  onConfirm, onCancel, registering, error, returnTo,
+  onConfirm, onCancel, registering, error, returnTo, leaving = false,
 }: {
   tournament: ApiTournamentDetail
   member: { full_name: string; email: string; uscf_id?: string | null; uscf_rating?: number | null }
@@ -74,8 +77,11 @@ function RegistrationModal({
   error: string | null
   /** Where the focus goes when the dialog closes: the confirmation once sent, otherwise the button that opened it. */
   returnTo: () => HTMLElement | null
+  /** The entry is in and the browser is on its way to the payment page (payAfterEntry). */
+  leaving?: boolean
 }) {
   const title = waitlist ? 'Join the waitlist' : 'Confirm registration'
+  const payNext = FEATURES.payAfterEntry && !waitlist && price.amount > 0
   return (
     <DialogPrimitive.Root
       open
@@ -161,12 +167,16 @@ function RegistrationModal({
                 {!waitlist && <PriceLines price={price} />}
               </div>
               {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
-              <div className="flex gap-3">
-                <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={registering}>
+              {payNext && !leaving && (
+                <p className="mb-3 text-sm text-muted-foreground">Next you pay by card on Stripe's secure page. Your spot is confirmed once you have paid.</p>
+              )}
+              <p role="status" aria-live="polite" className={leaving ? 'mb-3 text-sm text-ink' : 'sr-only'}>{leaving ? "You're registered. Opening the payment page…" : ''}</p>
+              <div className={cn('flex gap-3', payNext && 'flex-col-reverse sm:flex-row')}>
+                <Button type="button" variant="outline" className={cn('flex-1', payNext && 'min-h-11')} onClick={onCancel} disabled={registering}>
                   Cancel
                 </Button>
-                <Button type="button" className={cn('flex-1', goldBtn)} onClick={onConfirm} disabled={registering}>
-                  {registering ? 'Submitting…' : waitlist ? 'Join waitlist' : 'Confirm'}
+                <Button type="button" className={cn('flex-1', payNext && 'min-h-11', goldBtn)} onClick={onConfirm} disabled={registering}>
+                  {confirmButtonWords({ switchOn: FEATURES.payAfterEntry, waitlist, amount: price.amount, registering, leaving })}
                 </Button>
               </div>
           </DialogPrimitive.Content>
@@ -203,11 +213,15 @@ function PriceLines({ price }: { price: Price }) {
 
 // ── Bye rounds editor ────────────────────────────────────────────────────────
 
-function ByeRoundsEditor({
-  registration, totalRounds, onSave,
+// Changing the byes of an entry already made. A round already paired cannot be
+// ticked or unticked: the director changes those.
+export function ByeRoundsEditor({
+  registration, totalRounds, pairedThrough = 0, onSave,
 }: {
   registration: ApiMyRegistration
   totalRounds: number
+  /** The last round already paired in this entry's section; 0 before the first. */
+  pairedThrough?: number
   onSave: (byeRounds: number[]) => Promise<void>
 }) {
   const [selected, setSelected] = useState<number[]>(registration.bye_rounds ?? [])
@@ -245,21 +259,23 @@ function ByeRoundsEditor({
       <div className="flex flex-wrap gap-1.5">
         {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => {
           const isSel = selected.includes(round)
+          const locked = round <= pairedThrough
           const wouldExceed = !isSel && selected.length >= maxByes
           return (
             <button
               key={round}
               type="button"
               aria-pressed={isSel}
-              disabled={wouldExceed}
+              disabled={locked || wouldExceed}
               onClick={() => toggle(round)}
               className={cn(
                 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 isSel
                   ? 'border-brand-navy bg-brand-navy text-white'
-                  : wouldExceed
+                  : locked || wouldExceed
                   ? 'cursor-not-allowed border-border text-muted-foreground/40'
                   : 'border-border text-muted-foreground hover:border-ink/40',
+                isSel && locked && 'cursor-not-allowed opacity-70',
               )}
             >
               {isSel && <Check className="size-3.5" aria-hidden="true" />}
@@ -268,10 +284,17 @@ function ByeRoundsEditor({
           )
         })}
       </div>
+      {pairedThrough > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {pairedThrough === 1 ? 'Round 1 is' : `Rounds 1 to ${pairedThrough} are`} already paired. Ask the director to change a bye there.
+        </p>
+      )}
       {saveError && <p className="text-xs text-destructive">{saveError}</p>}
-      <Button type="button" size="sm" variant="do" className="min-h-11" onClick={handleSave} disabled={saving}>
-        {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
-      </Button>
+      {pairedThrough < totalRounds && (
+        <Button type="button" size="sm" variant="do" className="min-h-11" onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
+        </Button>
+      )}
     </div>
   )
 }
@@ -293,7 +316,7 @@ export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { user, member: authMember } = useAuth()
+  const { user, member: authMember, refreshMember } = useAuth()
   const finishProfile = useFinishProfileFirst()
   // While a parent has switched to a child's page (decision 104), the child
   // is entered through the family panel alone, and the parent's own entry and
@@ -312,18 +335,58 @@ export function TournamentDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [selectedSection, setSelectedSection] = useState('')
+  // The section the address asks for, as the router has it.
+  const askedSection = useRef<string | null>(null)
+  const { search: addressQuery } = useLocation()
+  useEffect(() => { askedSection.current = new URLSearchParams(addressQuery).get('section') }, [addressQuery])
   const [selectedByes, setSelectedByes] = useState<number[]>([])
   const [gradeTicks, setGradeTicks] = useState<GradeTicks>(NO_TICKS)
   const [warnings, setWarnings] = useState<string[]>([])
   const [withdrawing, setWithdrawing] = useState(false)
   const [registering, setRegistering] = useState(false)
   const [registerError, setRegisterError] = useState<string | null>(null)
+  // The US Chess ID typed in the form by someone whose account has none.
+  const [typedId, setTypedId] = useState('')
+  // A refusal by the form takes the focus to its words, by the button; counted, so the same words take it again.
+  const refusalBox = useRef<HTMLDivElement>(null)
+  const [refusals, setRefusals] = useState(0)
+  useEffect(() => {
+    if (refusals) refusalBox.current?.focus()
+  }, [refusals])
+  function refuse(words: string) {
+    setRegisterError(words)
+    setRefusals((n) => n + 1)
+  }
   const [showModal, setShowModal] = useState(false)
   // The button that opened the confirmation dialog, and the "Registration submitted" box that replaces the form once
   // the entry is sent: the focus goes back to one of them when the dialog closes.
   const modalOpener = useRef<HTMLElement | null>(null)
   const submittedBox = useRef<HTMLDivElement | null>(null)
   const [payingNow, setPayingNow] = useState(false)
+  // How many children the signed-in person has on their account, told by the family panel once it has read them;
+  // null until then. With whoIsPlaying on, a person with children gets the one "Who is playing?" list in the
+  // Register form's place.
+  const [familyCount, setFamilyCount] = useState<number | null>(null)
+  // The entry is in and the browser was sent on to the payment page (payAfterEntry): the dialog stays, saying so,
+  // until the browser leaves. If it has not left in ten seconds, or comes back with the Back button, the dialog
+  // closes and the "Registration submitted" box under it offers the payment.
+  const [leavingToPay, setLeavingToPay] = useState(false)
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      if (leaveTimer.current !== null) clearTimeout(leaveTimer.current)
+      leaveTimer.current = null
+      setLeavingToPay(false)
+      setRegistering(false)
+      setShowModal(false)
+    }
+    window.addEventListener('pageshow', back)
+    return () => {
+      window.removeEventListener('pageshow', back)
+      if (leaveTimer.current !== null) clearTimeout(leaveTimer.current)
+    }
+  }, [])
   const [confirmation, setConfirmation] = useState<{
     message: string; paymentUrl: string | null; section: string; waitlisted: boolean
   } | null>(null)
@@ -334,6 +397,7 @@ export function TournamentDetailPage() {
   // it does at checkout.
   const [nowMs, refreshNow] = useNow()
 
+  const entryMarkHere = useMyEntryMarks().get(id ?? '')
   const [reminderOptedIn, setReminderOptedIn] = useState(false)
   const [reminderRefusal, setReminderRefusal] = useState<string | null>(null)
   const [togglingReminder, setTogglingReminder] = useState(false)
@@ -348,8 +412,19 @@ export function TournamentDetailPage() {
   // Stripe's Back link lands here; without a word the page looks as if nothing happened.
   const leftPayment = new URLSearchParams(location.search).get('payment') === 'cancelled'
 
+  const [attempt, setAttempt] = useState(0)
+  const [slow, restartSlow] = useSlow(loading)
+  const askAgain = () => {
+    restartSlow()
+    setError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
   useEffect(() => {
     if (!id) return
+    // An answer a later ask has overtaken is let go.
+    let current = true
     async function load() {
       try {
         if (backFromStripe && user) {
@@ -358,11 +433,15 @@ export function TournamentDetailPage() {
           } catch { /* the event is read as it stands; the page still offers Complete payment */ }
         }
         const data = await getTournament(id!)
+        if (!current) return
         setTournament(data.tournament)
         setRoster(data.roster)
         setPairings(data.pairings ?? [])
         setMyRegistration(data.myRegistration ?? null)
-        setSelectedSection(data.tournament.sections[0]?.name ?? '')
+        // Nothing is chosen for the person, but for the only section there is, or the one the address brings back.
+        const names = data.tournament.sections.map((s) => s.name)
+        const asked = askedSection.current
+        setSelectedSection((now) => (names.includes(now) ? now : asked && names.includes(asked) ? asked : names.length === 1 ? names[0] : ''))
         refreshNow()
         setNotFound(false)
         setError(null)
@@ -373,36 +452,51 @@ export function TournamentDetailPage() {
           } catch { /* ignore */ }
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load tournament'
+        if (!current) return
+        const msg = err instanceof Error ? err.message : ''
         if (msg.toLowerCase().includes('not found')) setNotFound(true)
-        else setError(msg)
+        else setError('This event could not be loaded. Check your connection and try again.')
       } finally {
-        setLoading(false)
+        if (current) setLoading(false)
       }
     }
     load()
-  }, [id, user, refreshNow, backFromStripe])
+    return () => { current = false }
+  }, [id, user, refreshNow, backFromStripe, attempt])
 
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()
-    if (!id || !selectedSection) return
-    if (!user) { navigate('/login', { state: { from: location.pathname } }); return }
-    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
-    if (finishProfile.first()) return
-    if (tournament?.is_rated && !authMember?.uscf_id) {
-      setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
+    if (!id) return
+    if (!user) {
+      const kept = selectedSection ? `?${new URLSearchParams({ section: selectedSection })}` : ''
+      navigate('/login', { state: { from: `${location.pathname}${kept}` } })
       return
     }
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile.first()) return
+    if (!selectedSection) { refuse('Choose a section.'); return }
+    const needsId = tournament?.is_rated !== 0 && !authMember?.uscf_id
+    if (needsId && !US_CHESS_ID_TYPED.test(typedId.trim())) { refuse('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.'); return }
     const section = tournament?.sections.find((s) => s.name === selectedSection)
     const range = confirmedRange(section, gradeTicks)
-    if (range === 'conflict') { setRegisterError("The grade boxes you ticked can't all be true."); return }
-    const problem = section && eligibilityProblem(section, { rating: authMember?.uscf_rating ?? null, gradeRange: parseGradeRange(range) })
-    if (problem) { setRegisterError(problem); return }
-    setRegisterError(null)
-    refreshNow()
+    if (range === 'conflict') { refuse("The grade boxes you ticked can't all be true."); return }
     const submitter = (e.nativeEvent as SubmitEvent).submitter
     modalOpener.current = submitter instanceof HTMLElement ? submitter
       : document.activeElement instanceof HTMLElement ? document.activeElement : null
+    let rating = authMember?.uscf_rating ?? null
+    if (needsId) {
+      try {
+        rating = (await updateMe({ uscfId: typedId.trim() })).uscf_rating ?? null
+        await refreshMember()
+      } catch (err) {
+        refuse(err instanceof Error ? err.message : 'Your US Chess ID could not be saved.')
+        return
+      }
+    }
+    const problem = section && eligibilityProblem(section, { rating, gradeRange: parseGradeRange(range) })
+    if (problem) { refuse(problem); return }
+    setRegisterError(null)
+    refreshNow()
     setShowModal(true)
   }
 
@@ -410,6 +504,8 @@ export function TournamentDetailPage() {
     if (!id || !selectedSection) return
     setRegistering(true)
     setRegisterError(null)
+    // Set once the browser has been sent to the payment page: the dialog's buttons then stay off.
+    let leaving = false
     try {
       const full = !!tournament?.max_players && roster.filter((p) => !p.withdrawn_at).length >= tournament.max_players
       const section = tournament?.sections.find((s) => s.name === selectedSection)
@@ -420,7 +516,22 @@ export function TournamentDetailPage() {
       })
       setWarnings(result.warnings ?? [])
       setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted })
-      setShowModal(false)
+      // Straight to the payment page (payAfterEntry), as the family panel goes. The dialog stays open, saying so,
+      // and the box it would have shown is in place under it for a browser that does not leave or comes back.
+      const payAt = paymentAfterEntry(result, FEATURES.payAfterEntry)
+      if (payAt) {
+        leaving = true
+        setLeavingToPay(true)
+        window.location.assign(payAt)
+        leaveTimer.current = setTimeout(() => {
+          leaveTimer.current = null
+          setLeavingToPay(false)
+          setRegistering(false)
+          setShowModal(false)
+        }, PAY_AFTER_ENTRY_GIVE_UP_MS)
+      } else {
+        setShowModal(false)
+      }
       const data = await getTournament(id)
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
@@ -438,7 +549,7 @@ export function TournamentDetailPage() {
         setMyRegistration(data.myRegistration ?? null)
       } catch { /* the refusal stays on screen */ }
     } finally {
-      setRegistering(false)
+      if (!leaving) setRegistering(false)
     }
   }
 
@@ -519,6 +630,11 @@ export function TournamentDetailPage() {
 
   // ── Loading / error states ───────────────────────────────────────────────
 
+  if (slow) return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
+    </div>
+  )
   if (loading && registerFirst) return <EventPageLoading />
   if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
@@ -528,8 +644,8 @@ export function TournamentDetailPage() {
   )
 
   if (error) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
-      <p className="text-destructive">{error}</p>
+    <div className="mx-auto max-w-3xl px-6 py-12 text-center">
+      <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to="/tournaments"><ArrowLeft className="size-4" /> Back</Link>
       </Button>
@@ -592,6 +708,12 @@ export function TournamentDetailPage() {
     { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings${FEATURES.scoreboard ? '?view=standings' : ''}` : undefined, disabled: !hasPairings },
   ]
   const isFull = !!tournament.max_players && activeRoster.length >= tournament.max_players
+  // The one "Who is playing?" list (whoIsPlaying): for a signed-in person with children, where the event still has
+  // room. A full event keeps the form, which is the way onto the waitlist. Until the children are read the card
+  // says it is loading, so the form is not drawn and then taken away.
+  const listPossible = FEATURES.whoIsPlaying && !FEATURES.householdCheckout && !!user && !!authMember && !isFull && regStatus === 'open' && tournament.status === 'upcoming'
+  const oneList = listPossible && (familyCount ?? 0) > 0
+  const familyLoading = listPossible && familyCount === null && !viewing && !myRegistration && !confirmation
   // Priced as checkout prices it: the section's own prices where it has
   // them, else the tournament's early and late lines. Everyone pays the same
   // for a section; there is no member price. A name with no section (none
@@ -615,6 +737,15 @@ export function TournamentDetailPage() {
   const myWithdrawn = !!myRegistration?.withdrawn_at
   const myWaitlisted = !!myRegistration?.waitlisted_at && !myWithdrawn
   const mySectionPaired = !!myRegistration && pairings.some((g) => g.section === myRegistration.section)
+  // The last round paired in the person's section: byes up to it are the director's to change.
+  const pairedThrough = tournament.status === 'completed' ? tournament.rounds
+    : pairings.reduce((n, g) => (g.section === myRegistration?.section && g.round > n ? g.round : n), 0)
+  // What the top of the page says to someone already entered, their own entry first. The entry read with the event is
+  // the fresh one for the person; their children's come from GET /api/me.
+  const childMark = entryMarkHere && !entryMarkHere.self ? entryMarkHere.words : null
+  const enteredWords = !myRegistration ? childMark
+    : myRegistration.withdrawn_at || myRegistration.payment_status === 'refunded' ? null
+      : myRegistration.waitlisted_at ? 'You’re on the waitlist' : 'You’re entered'
   const expiresBefore = isRated && authMember?.uscf_expiration && authMember.uscf_expiration.slice(0, 10) < tournament.date.slice(0, 10)
     ? authMember.uscf_expiration.slice(0, 10) : null
 
@@ -630,7 +761,7 @@ export function TournamentDetailPage() {
       name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
       organizer={tournament.organizer ?? null}
       fees={feeLadder(tournament.sections, tournament, nowMs)}
-      over={stage === 'live' || stage === 'finished'}
+      over={stage === 'live' || stage === 'finished'} cancelled={isCancelled(tournament.cancelled_at)}
       format={registerFirst ? formatLine : null}
       timeControl={registerFirst && tournament.time_control ? spellTimeControl(tournament.time_control) : null}
     />
@@ -669,6 +800,7 @@ export function TournamentDetailPage() {
           returnTo={() => submittedBox.current ?? modalOpener.current}
           registering={registering}
           error={registerError}
+          leaving={leavingToPay}
         />
       )}
 
@@ -680,7 +812,7 @@ export function TournamentDetailPage() {
           <EventBand
             name={tournament.name} date={tournament.date} endDate={tournament.end_date} location={tournament.location}
             rounds={tournament.rounds} timeControl={tournament.time_control} isRated={isRated}
-            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs}
+            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs} cancelled={isCancelled(tournament.cancelled_at)}
             entered={activeRoster.length} limit={tournament.max_players ?? null}
             hasPairings={hasPairings} tournamentId={tournament.id}
           />
@@ -794,11 +926,16 @@ export function TournamentDetailPage() {
 
           {/* ── Main column ── */}
           <div className={cn('space-y-8 lg:col-span-2', registerFirst && MAIN_ON_PHONE)}>
+            {isCancelled(tournament.cancelled_at) && (
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-base font-semibold text-ink">
+                {CANCELLED_NOTICE}
+              </p>
+            )}
 
             {FEATURES.newEventPage ? (
               <>
                 <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
-                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && (
+                  {leftPayment && user && myRegistration?.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && (
                     <p role="status" className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-4 text-sm text-ink">
                       You left the payment page before paying, so nothing was charged. An entry shows as payment pending
                       until it is paid. <Link className="font-medium underline underline-offset-4" to="/dashboard">Finish paying in My LCA</Link>.
@@ -810,7 +947,13 @@ export function TournamentDetailPage() {
                       <Link className="font-medium underline underline-offset-4" to="/dashboard?tab=registrations">See my registrations</Link>.
                     </p>
                   )}
-                  <StageNotice stage={stage}>{stageNote}</StageNotice>
+                  {enteredWords && !viewing && !isCancelled(tournament.cancelled_at) && (
+                    <p data-slot="entered-note" className="flex items-center gap-2 rounded-xl border border-ok-200 bg-ok-50 p-4 text-base font-semibold text-ink">
+                      <CheckCircle2 className="size-5 shrink-0 text-ok-700" aria-hidden="true" />
+                      {enteredWords}
+                    </p>
+                  )}
+                  {!isCancelled(tournament.cancelled_at) && <StageNotice stage={stage}>{stageNote}</StageNotice>}
                   {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
                 </section>
                 <SectionsGrid
@@ -897,33 +1040,6 @@ export function TournamentDetailPage() {
             </div>
 
               </>
-            )}
-
-            {/* My registration — bye rounds */}
-            {myRegistration && (
-              <div className="rounded-xl border border-ink/20 bg-ink/5 p-6">
-                <h2 className="text-lg font-bold text-ink">{viewing ? authMember?.full_name ?? 'Your registration' : 'Your registration'}</h2>
-                <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex gap-4">
-                    <dt className="font-medium text-ink">Section</dt>
-                    <dd className="text-muted-foreground">{myRegistration.section}</dd>
-                  </div>
-                  <div className="flex gap-4">
-                    <dt className="font-medium text-ink">{myWithdrawn || myWaitlisted ? 'Status' : 'Payment'}</dt>
-                    <dd className="text-muted-foreground">
-                      {myWithdrawn ? 'Withdrawn' : myWaitlisted ? 'On the waitlist' : myRegistration.payment_status}
-                    </dd>
-                  </div>
-                </dl>
-                {!myWithdrawn && !viewing && <div className="mt-4">
-                  <p className="mb-2 text-sm font-medium text-ink">Bye rounds</p>
-                  <ByeRoundsEditor
-                    registration={myRegistration}
-                    totalRounds={tournament.rounds}
-                    onSave={handleUpdateByes}
-                  />
-                </div>}
-              </div>
             )}
 
             {/* Registered players — by section, sorted by name */}
@@ -1088,7 +1204,7 @@ export function TournamentDetailPage() {
                     )}>
                       <CheckCircle2 className="size-4" />
                       {myWaitlisted ? 'Waitlisted' : 'Registered'} · {myRegistration.section}
-                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && ' · payment pending'}
+                      {!myWaitlisted && myRegistration.payment_status !== 'paid' && !isCancelled(tournament.cancelled_at) && ' · payment pending'}
                     </div>
                     {myWaitlisted && (
                       <p className="text-xs text-muted-foreground">
@@ -1098,7 +1214,12 @@ export function TournamentDetailPage() {
                     {registerError && (
                       <p className="text-sm text-destructive">{registerError}</p>
                     )}
-                    {!myWaitlisted && myRegistration.payment_status === 'pending' && (
+                    {!myWaitlisted && myRegistration.payment_status === 'paid' && tournament.status === 'upcoming' && !isCancelled(tournament.cancelled_at) && tournament.sections.length > 1 && (
+                      <p className="text-sm text-muted-foreground">
+                        To change your section, <Link to="/contact" className="font-medium text-ink underline">contact the organizers</Link>.
+                      </p>
+                    )}
+                    {!myWaitlisted && myRegistration.payment_status === 'pending' && !isCancelled(tournament.cancelled_at) && (
                       <Button
                         type="button"
                         className={cn('w-full', goldBtn)}
@@ -1108,16 +1229,28 @@ export function TournamentDetailPage() {
                         {payingNow ? 'Redirecting…' : 'Complete payment'}
                       </Button>
                     )}
-                    {!myWaitlisted && (
-                      <div>
-                        <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
-                        <ByeRoundsEditor
-                          registration={myRegistration}
-                          totalRounds={tournament.rounds}
-                          onSave={handleUpdateByes}
-                        />
-                      </div>
+                    {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && !isCancelled(tournament.cancelled_at) && (
+                      <ChangeSection
+                        tournament={tournament}
+                        registrationId={myRegistration.id}
+                        currentSection={myRegistration.section}
+                        who={null}
+                        rating={authMember?.uscf_rating ?? null}
+                        onMoved={(section) => {
+                          setMyRegistration((prev) => (prev ? { ...prev, section } : prev))
+                          getTournament(tournament.id).then((data) => setRoster(data.roster)).catch(() => { /* the roster is read again on the next visit */ })
+                        }}
+                      />
                     )}
+                    <div>
+                      <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
+                      <ByeRoundsEditor
+                        registration={myRegistration}
+                        totalRounds={tournament.rounds}
+                        pairedThrough={pairedThrough}
+                        onSave={handleUpdateByes}
+                      />
+                    </div>
                     {!mySectionPaired && tournament.status !== 'completed' && (
                       <button
                         type="button"
@@ -1133,8 +1266,10 @@ export function TournamentDetailPage() {
 
                 {/* Registration open form */}
                 {/* The confirmation stays once the event is read back with the new entry in it. */}
-                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
-                  confirmation ? (
+                {(confirmation || !myRegistration) && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && !(oneList && !confirmation) && (
+                  familyLoading ? (
+                    <p role="status" className="mt-5 text-sm text-muted-foreground">Loading who can play…</p>
+                  ) : confirmation ? (
                     <div ref={submittedBox} tabIndex={-1} className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4 outline-none">
                       <div className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 size-5 flex-shrink-0 text-ok-700" />
@@ -1146,7 +1281,7 @@ export function TournamentDetailPage() {
                       {warnings.map((w) => (
                         <p key={w} className="rounded-md border border-warn-300 bg-warn-50 p-2.5 text-xs text-warn-900">{w}</p>
                       ))}
-                      {confirmation.paymentUrl && (
+                      {confirmation.paymentUrl && !isCancelled(tournament.cancelled_at) && (
                         <Button asChild className={cn('w-full', goldBtn)}>
                           <a href={confirmation.paymentUrl} target="_blank" rel="noopener noreferrer">
                             Complete payment (Stripe)
@@ -1159,17 +1294,6 @@ export function TournamentDetailPage() {
                     </div>
                   ) : (
                     FEATURES.householdCheckout && !isFull ? <HouseholdRegisterLinks tournamentId={tournament.id} signedIn={!!user} /> : <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
-                      {registerError && (
-                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                          {registerError}
-                          {isRated && !authMember?.uscf_id && user && (
-                            <Link to="/dashboard" className="mt-2 block font-medium underline">
-                              Add US Chess ID to your profile →
-                            </Link>
-                          )}
-                        </div>
-                      )}
-
                       <div className="space-y-1.5">
                         <Label htmlFor="section">Section</Label>
                         <select
@@ -1177,8 +1301,8 @@ export function TournamentDetailPage() {
                           className={cn('w-full rounded-md border bg-background px-3 py-2 text-sm', FEATURES.newEventPage && 'min-h-11')}
                           value={selectedSection}
                           onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); refreshNow() }}
-                          required
                         >
+                          {tournament.sections.length > 1 && <option value="" disabled>Choose a section</option>}
                           {tournament.sections.map((s) => {
                             const amount = priceFor(s.name).amount
                             return (
@@ -1188,7 +1312,7 @@ export function TournamentDetailPage() {
                             )
                           })}
                         </select>
-                        <p className="text-xs text-muted-foreground">{describeRules(chosenRules)}</p>
+                        {chosenSection && <p className="text-xs text-muted-foreground">{describeRules(chosenRules)}</p>}
                       </div>
 
                       {asksGrade(chosenSection) && (
@@ -1207,7 +1331,7 @@ export function TournamentDetailPage() {
                         </p>
                       )}
 
-                      {!isFull && (chosenPrice.lines.length > 0) && (
+                      {!isFull && chosenSection && (chosenPrice.lines.length > 0) && (
                         <div className="space-y-1 rounded-lg border bg-muted/30 p-3 text-xs">
                           <PriceLines price={chosenPrice} />
                         </div>
@@ -1260,6 +1384,26 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
+                      {isRated && user && authMember && !authMember.uscf_id && (
+                        <div className="space-y-2 rounded-lg border border-lca-gold/40 bg-lca-gold/5 p-3">
+                          <p className="text-sm font-medium text-ink">This event is US Chess rated. You need a US Chess ID to enter.</p>
+                          <UsChessIdBox id="entry-uscf-id" who={null} value={typedId} onChange={setTypedId} />
+                          <UsChessJoinLine />
+                        </div>
+                      )}
+
+                      {registerError && (
+                        <div ref={refusalBox} role="alert" tabIndex={-1} className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                          {registerError}
+                          {isRated && !authMember?.uscf_id && user && (
+                            <Link to="/dashboard" className="mt-2 block font-medium underline">
+                              Add US Chess ID to your profile →
+                            </Link>
+                          )}
+                          {isRated && !authMember?.uscf_id && user && <span className="block">Or type all 8 digits in the box above and press the button again.</span>}
+                        </div>
+                      )}
+
                       <Button type="submit" size="lg" className={cn('min-h-11 w-full', goldBtn)} disabled={registering || !!blockingProblem}>
                         {registering ? 'Submitting…' : isFull ? 'Join the waitlist' : 'Register now'}
                       </Button>
@@ -1283,6 +1427,9 @@ export function TournamentDetailPage() {
                     selfRegistered={!!myRegistration || !!confirmation}
                     finishProfile={finishProfile}
                     viewing={viewing}
+                    oneList={oneList}
+                    onFamily={setFamilyCount}
+                    onOwnId={refreshMember}
                   />
                 )}
 
@@ -1296,7 +1443,7 @@ export function TournamentDetailPage() {
                   <div className="mt-5 space-y-3">
                     <p className="text-sm text-muted-foreground">
                       {regStatus === 'closed'
-                        ? 'Registration is closed.'
+                        ? (isCancelled(tournament.cancelled_at) ? 'This event has been cancelled.' : 'Registration is closed.')
                         : 'Registration isn\'t open yet.'}
                     </p>
                     {user && regStatus !== 'closed' && !viewing && (

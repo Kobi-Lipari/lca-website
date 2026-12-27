@@ -35,7 +35,7 @@ import {
 import { ROLE_LABELS, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
-import { PEOPLE_HEADING } from '@domain/clubs/pageWords'
+import { PEOPLE_HEADING, messagesWords } from '@domain/clubs/pageWords'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
@@ -165,7 +165,7 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
             <ClubMark club={club} />
             <div className="min-w-0">
               <h2 className="truncate text-xl font-bold text-ink">{club.name}</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                 {club.city}, LA{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
               </p>
             </div>
@@ -179,6 +179,8 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
             </Button>
           </div>
         </div>
+
+        {clubPagesOn() && <p className="mt-4 text-sm text-ink [overflow-wrap:anywhere]">{messagesWords(club.contact_email)}</p>}
 
         {gaps.length > 0 && (
           <p className="mt-4 rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
@@ -194,7 +196,7 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
         {/* With the club pages on a player is no longer tied to a club: the answer carries no roster, and the
             one count is of the people who run the club (decision 19), linked to their tab on the admin club page. */}
         {clubPagesOn() ? (
-          <Stat label={PEOPLE_HEADING} value={officers?.length ?? 0} to={`/admin/clubs/${club.id}?tab=people`} />
+          <Stat label={PEOPLE_HEADING} value={officers?.length ?? 0} to={keepersOn() ? `${editTo}?tab=people` : `/admin/clubs/${club.id}?tab=people`} />
         ) : (
           <>
             <Stat label="Members on roster" value={roster?.length ?? 0} to={`/admin/clubs/${club.id}?tab=roster`} />

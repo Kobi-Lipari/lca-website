@@ -16,6 +16,7 @@
 import { zonedParts } from '@domain/format/date'
 import type { ApiMember, ApiRegistration } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { isCancelled } from '@domain/events/cancelled'
 
 /**
  * Up to two capital letters for the account card's round mark: the first
@@ -112,7 +113,7 @@ export function nextEvent(registrations: readonly ApiRegistration[] | null | und
   if (!today || !registrations) return null
   let best: { reg: ApiRegistration; day: string } | null = null
   for (const reg of registrations) {
-    if (reg.withdrawn_at || reg.waitlisted_at) continue
+    if (reg.withdrawn_at || reg.waitlisted_at || isCancelled(reg.cancelled_at)) continue
     if (reg.payment_status !== 'paid' && reg.payment_status !== 'pending') continue
     const day = reg.tournament_date ? dayKey(reg.tournament_date) : null
     if (!day || day < today) continue

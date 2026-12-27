@@ -7,6 +7,7 @@
 // has the gold Register button; any other LCA event has an outline button to
 // its own page. Everything comes from the row.
 import { isLcaOrganizer } from '@domain/events/lcaListing'
+import { useEntryMark } from '@/areas/events/myEntries'
 import { Link } from 'react-router-dom'
 import type { EventRow } from '@domain/contracts'
 import { venueAndCity } from '@domain/events/publicName'
@@ -34,6 +35,7 @@ function Fact({ term, children }: { term: string; children: React.ReactNode }) {
 }
 
 export function RowDetails({ row, id }: { row: EventRow; id: string }) {
+  const mark = useEntryMark(row.id)
   const lca = row.source === 'lca'
   const path = eventPath(row)
   const site = row.external_url ? siteName(row.external_url) : ''
@@ -44,11 +46,12 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
         <Fact term="Format">{typeWords(row)}{row.rating_system ? ` · ${ratingWords(row.rating_system)}` : ''}</Fact>
         <Fact term="Run by">{row.organizer ?? (lca ? 'Louisiana Chess Association' : 'Not listed yet')}</Fact>
       </dl>
+      {mark && <p className="text-base font-semibold text-ink">{mark.words}</p>}
       {lca ? (
-        row.status === 'open' ? (
+        row.status === 'open' && !mark?.self ? (
           <Button asChild variant="gold" className="min-h-11"><Link to={path}>Register</Link></Button>
         ) : (
-          <Button asChild variant="outline" className="min-h-11"><Link to={path}>{row.status === 'completed' ? 'View results' : 'Event details'}</Link></Button>
+          <Button asChild variant="outline" className="min-h-11"><Link to={path}>{row.status === 'completed' ? 'View results' : mark?.self ? 'View your entry' : 'Event details'}</Link></Button>
         )
       ) : row.external_url ? (
         <div className="space-y-1">

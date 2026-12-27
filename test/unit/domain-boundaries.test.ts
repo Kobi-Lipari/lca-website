@@ -195,12 +195,14 @@ describe('ESLint enforces the domain/ boundary', () => {
     expect(await eslint.isPathIgnored(join(ROOT, FIXTURE))).toBe(true)
   })
 
+  // It lints the whole folder, which grows with the site and runs beside every other suite: it gets more than the
+  // usual five seconds.
   it('passes every real file in domain/', async () => {
     const results = await eslint.lintFiles(['domain/**/*.ts'])
     expect(results.length).toBeGreaterThan(0)
     const problems = results.flatMap((r) => r.messages.map((m) => `${relative(ROOT, r.filePath)}:${m.line} ${m.ruleId} ${m.message}`))
     expect(problems).toEqual([])
-  })
+  }, 60_000)
 })
 
 describe('domain/ is wired into the site, the server functions and the workers', () => {

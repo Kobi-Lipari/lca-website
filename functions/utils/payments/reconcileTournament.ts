@@ -9,6 +9,8 @@
 // reads "payment pending". Memberships and household orders already ask Stripe
 // directly when the payer comes back; this gives entries the same second path.
 //
+// A household order's entry rows carry its checkout too: such a checkout settles its order, as the webhook would.
+//
 // Which checkouts: the session on each tournament payment row that is still
 // pending and carries a session id. For each one, Stripe is asked how the
 // checkout stands (retrieveCheckoutSession). One that Stripe says is paid is
@@ -32,6 +34,7 @@
 // Stripe now" (every pending row within a week, newest checkout first, capped).
 
 import type { Env } from '../../types'
+import { loadOrder, settleHouseholdOrder } from '../registration/householdOrders'
 import { retrieveCheckoutSession } from '../stripe'
 import { settleFamilyCheckout, settleSingleCheckout } from './settleTournament'
 
@@ -132,6 +135,16 @@ export async function reconcileTournamentCheckouts(
           paymentIntent: session.payment_intent,
           chargedCents: session.amount_total,
         })
+      } else if (type === 'household_order' && session.metadata.order_id) {
+        const orderId = session.metadata.order_id
+        outcome = await settleHouseholdOrder(env, siteUrl, {
+          orderId, paymentIntent: session.payment_intent, chargedCents: session.amount_total,
+        })
+        // An order that could not settle is held for review, on the admin's own queue: nothing was recorded as paid.
+        if (outcome === 'ok' && (await loadOrder(env.DB, orderId))?.status !== 'paid') {
+          report.failed++
+          continue
+        }
       } else {
         // A checkout of another kind on a tournament row is not one this can settle; the admin list shows the row.
         report.failed++

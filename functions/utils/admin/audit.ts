@@ -30,6 +30,10 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // An event cancelled in one step, and a cancelled event restored (functions/api/admin/tournaments/[id]/cancel.ts):
+  // the event, the email's counts and how many paid entries there were, never a name or an address.
+  | 'event_cancelled'
+  | 'event_restored'
   // One of LCA's senders declined a request to announce an event (S3 of the letter page plan): the event's name, the
   // request's id, the reason and whether the email to the person who asked went, never that person or an address.
   | 'announce_request_declined'

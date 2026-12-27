@@ -14,6 +14,7 @@ import { loadSections, toTournamentResponse } from '../../../../utils/events/sec
 import { loadSchedules } from '../../../../utils/events/schedulesRepo'
 import { registrationSettingsRequestSchema } from '../../../../../domain/contracts/events'
 import { WAITING_FOR_APPROVAL, mayList, type ApprovalEvent } from '../../../../../domain/events/approval'
+import { CANCEL_WORDS, isCancelled } from '../../../../../domain/events/cancel'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -28,13 +29,20 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   const tournament = await context.env.DB.prepare(
     'SELECT * FROM tournaments WHERE id = ?',
-  ).bind(tournamentId).first<{ registration_status: string; name: string }>()
+  ).bind(tournamentId).first<{ registration_status: string; name: string; cancelled_at?: string | null }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
 
   // Entry opens only once LCA has approved an event that waits for it, as its listing does; nothing is written.
   if (body.registration_status === 'open' && !mayList(tournament as unknown as ApprovalEvent)) {
     return errorResponse(WAITING_FOR_APPROVAL, 409)
+  }
+
+  // A cancelled event takes no entries: a save that would open its registration, or put it back to draft, from where
+  // it opens by itself at its opening time, is refused until the event is restored, and nothing is written. The row
+  // is read whole, so a database migration 0113 has not reached has no such key and holds nothing back.
+  if (isCancelled(tournament.cancelled_at) && body.registration_status !== undefined && body.registration_status !== 'closed') {
+    return errorResponse(CANCEL_WORDS.registrationHeld, 409)
   }
 
   await context.env.DB.prepare(

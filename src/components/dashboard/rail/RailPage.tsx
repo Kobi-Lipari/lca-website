@@ -22,6 +22,7 @@ import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { PaymentsPanel } from '@/components/dashboard/rail/PaymentsPanel'
 import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
@@ -40,6 +41,8 @@ export interface RailPageProps {
   /** The address's history key: the focus moves only when this changes with the open item (a click, a link or Back), not when the item list arrives late. */
   readonly navKey?: string
   readonly displayName: string
+  /** Your club and My region, for whoever has them, at the top of the page. */
+  readonly places?: ReadonlyArray<{ label: string; href: string }>
   readonly member: ApiMember | null
   readonly registrations: ReadonlyArray<ApiRegistration>
   readonly children: ReadonlyArray<{ id: string; full_name: string }>
@@ -74,8 +77,22 @@ export interface RailPageProps {
   readonly now?: Date
 }
 
+/** Your club and My region, as buttons in the heading band. */
+export function PlaceLinks({ places }: { places: ReadonlyArray<{ label: string; href: string }> }) {
+  if (places.length === 0) return null
+  return (
+    <p data-slot="my-places" className="mt-3 flex flex-wrap gap-2">
+      {places.map((place) => (
+        <Link key={place.href} to={place.href} className="inline-flex min-h-11 items-center rounded-lg border border-white/70 px-4 text-sm font-semibold text-white hover:border-white">
+          {place.label}
+        </Link>
+      ))}
+    </p>
+  )
+}
+
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools, onRefresh } = props
+  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools, onRefresh, places = [] } = props
   const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -126,10 +143,11 @@ export function RailPage(props: RailPageProps) {
   let panel: ReactNode = null
   if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />{tools && <div className="mt-8">{tools}</div>}</>
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} pay={pay} />
-  else if (current === 'membership') panel = <MembershipPanel member={member} />
+  else if (current === 'membership') panel = <MembershipPanel member={member} childIsMember={facts.childIsMember} />
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security
   else if (current === 'support') panel = account.support
+  else if (current === 'payments') panel = <PaymentsPanel />
   else if (current in roles) panel = roles[current]
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
@@ -148,8 +166,9 @@ export function RailPage(props: RailPageProps) {
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
-        meta={through || showCard ? (
+        meta={through || showCard || places.length > 0 ? (
           <>
+            <PlaceLinks places={places} />
             {through && (
               <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full border border-white/40 px-3 py-1 text-sm font-medium text-white sm:self-center">
                 <Check className="size-4" aria-hidden="true" />

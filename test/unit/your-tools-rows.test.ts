@@ -212,7 +212,7 @@ describe('the other rows', () => {
 
   it('gives a club rep their club\'s page only when the account names a club', () => {
     expect(names({ ...base, role: 'club_rep', clubId: 'sample-club' })).toEqual(['Workspace', 'Your club’s page'])
-    expect(yourToolsRows({ ...base, role: 'club_rep', clubId: 'sample-club' }).at(-1)?.href).toBe('/admin/clubs/sample-club')
+    expect(yourToolsRows({ ...base, role: 'club_rep', clubId: 'sample-club' }).at(-1)?.href).toBe('/my/club/sample-club')
     expect(names({ ...base, role: 'club_rep' })).toEqual(['Workspace'])
   })
 

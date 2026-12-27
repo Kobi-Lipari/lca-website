@@ -68,7 +68,9 @@ async function openRegistration(role: string, roster: unknown[]) {
   await screen.findByRole('heading', { name: /Registered players/ })
 }
 
-const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLTableRowElement
+// The Check-in list above the table names each player too, so a row is looked for in the table.
+const table = () => within(screen.getByRole('table'))
+const rowOf = (name: string) => table().getByText(name).closest('tr') as HTMLTableRowElement
 
 describe('the Registration tab on event day', () => {
   it('keeps a player\'s bye buttons on one line and names each for the player', async () => {
@@ -135,9 +137,9 @@ describe('the Registration tab on event day', () => {
     // While the roster is read again the list stays on screen, and the page never falls back to its loading line.
     await waitFor(() => expect(api.adminGetTournamentManage).toHaveBeenCalledTimes(2))
     expect(screen.queryByText('Loading tournament...')).toBeNull()
-    expect(screen.getByText('Ada Example')).toBeTruthy()
+    expect(table().getByText('Ada Example')).toBeTruthy()
     finish(manageAnswer([player(1, 'Ada Example'), player(2, 'Walt Example', { member_id: 'guest-1' })]))
-    expect(await screen.findByText('Walt Example')).toBeTruthy()
+    await waitFor(() => expect(table().getByText('Walt Example')).toBeTruthy())
     expect((screen.getByLabelText('Full name') as HTMLInputElement).value).toBe('')
   })
 })

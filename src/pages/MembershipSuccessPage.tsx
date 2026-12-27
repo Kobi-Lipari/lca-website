@@ -12,6 +12,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { confirmMembership } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { paymentStateCopy, type MembershipPaymentCheck } from '@/areas/membership/paymentState'
 import { cn } from '@/lib/utils'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
@@ -72,6 +73,13 @@ function MembershipSuccessContent() {
   // A parent's payment for a child's membership: the words name the child, and the way back is the child's page.
   const child = check?.child ?? null
   const childPage = child ? `/family/${encodeURIComponent(child.id)}` : null
+  const expiry = child ? child.membershipExpiry : check?.member?.membership_expiry
+  const through = expiry ? <p className="mt-2 text-lg font-semibold text-ink">Member through {formatDate(expiry, { long: true, year: true })}</p> : null
+  const receipt = check?.paymentId ? (
+    <p className="mt-3">
+      <Link to={`/dashboard?tab=payments&receipt=${encodeURIComponent(check.paymentId)}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">View your receipt</Link>
+    </p>
+  ) : null
 
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
@@ -95,6 +103,8 @@ function MembershipSuccessContent() {
         <>
           <CheckCircle2 className="mx-auto size-12 text-ok-600" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold text-ink">{copy.heading}</h1>
+          {through}
+          {receipt}
           {child && childPage ? (
             <>
               <p className="mt-2 text-muted-foreground">{child.fullName}'s LCA Scholastic membership is now active.</p>
@@ -121,12 +131,16 @@ function MembershipSuccessContent() {
           ) : (
             <>
               <p className="mt-2 text-muted-foreground">
-                Your LCA {tier ? `${tier} ` : ''}membership is now active. You can
-                register for tournaments from your profile.
+                Your LCA {tier ? `${tier} ` : ''}membership is now active.
               </p>
-              <Button asChild className={cn('mt-8', goldButtonClass)}>
-                <Link to="/dashboard">Go to my profile</Link>
-              </Button>
+              <div className="mt-8 flex flex-col items-center gap-3">
+                <Button asChild className={goldButtonClass}>
+                  <Link to="/tournaments">Find a tournament</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/dashboard">Go to My LCA</Link>
+                </Button>
+              </div>
             </>
           )}
         </>

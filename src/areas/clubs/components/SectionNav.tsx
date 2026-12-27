@@ -26,8 +26,8 @@ import { chromeOn } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 /** Where the row sticks: under the new chrome's bar, or under today's 65 pixel header. */
-const STICKS_UNDER_CHROME = 'sticky top-[var(--header-h,0px)]'
-const STICKS_UNDER_TODAYS_HEADER = 'sticky top-[var(--header-h,4.0625rem)]'
+const STICKS_UNDER_CHROME = 'sticky top-[var(--header-h,0px)] [@media(max-height:500px)]:static'
+const STICKS_UNDER_TODAYS_HEADER = 'sticky top-[var(--header-h,4.0625rem)] [@media(max-height:500px)]:static'
 
 export function SectionNav({ sections }: { sections: readonly DrawnSection[] }) {
   const reflow = useReflowFallback()

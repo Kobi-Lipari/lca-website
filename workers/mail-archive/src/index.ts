@@ -10,6 +10,8 @@
 //   3. files one row about it in the site's database (mail_archive: who, when, subject, size, a short snippet, the first 2,000
 //      characters of its text for the list's words search, a simple likely-junk flag, and how the passing on ended). The
 //      message is passed on before the slow work of reading it, so a message is never held up, or lost, by the archive.
+//   4. With HELP_REPLIES_ON set, a reply that arrives at a help request's own reply address is also added to that
+//      request (step 4 below). Unset, this step does nothing.
 //
 // Mail is never lost to the archive's own trouble:
 //   - If the bucket or the database fails, or the message cannot be read, the failure is logged and the message is still passed on.
@@ -31,6 +33,8 @@ import {
   type ForwardStatus,
 } from '../../../domain/mail/archive'
 import { parseForArchive, type ArchiveFacts } from '../../../functions/utils/mail/archiveParse'
+import { fileHelpReply } from '../../../functions/utils/mail/helpReplies'
+import { helpTicketOf } from '../../../domain/mail/helpReply'
 
 export interface Env {
   DB: D1Database
@@ -116,8 +120,10 @@ export async function handleEmail(message: MailMessage, env: Env, now: Date = ne
   const status: ForwardStatus = forwardStatusOf(accepted, plan.length)
 
   // 3. File the row, with how the forwarding ended. A message the parser cannot read still gets a row, from the top of its file.
+  let likelyJunk = false
   try {
     const facts = raw ? await parseForArchive(raw) : factsFromHeaders(message.headers)
+    likelyJunk = facts.likelyJunk
     const size = raw ? raw.byteLength : (message.rawSize ?? 0)
     await env.DB.prepare(
       `INSERT INTO mail_archive
@@ -131,6 +137,28 @@ export async function handleEmail(message: MailMessage, env: Env, now: Date = ne
       .run()
   } catch (err) {
     problem('could not file the row', id, err)
+  }
+
+  // 4. A reply about a help request, sent to the reply address the site's own email carried, is also filed with that
+  // request (functions/utils/mail/helpReplies.ts), while HELP_REPLIES_ON is set. The message has been kept and passed on
+  // already, so nothing here can hold it up or lose it; a failure is logged and the reply is simply mail, as before.
+  if (raw && helpTicketOf(to)) {
+    try {
+      const headers = message.headers
+      const verdict = await fileHelpReply(env.DB, {
+        to, raw, likelyJunk,
+        header: (name) => {
+          try {
+            return headers?.get(name) ?? null
+          } catch {
+            return null
+          }
+        },
+      })
+      if (verdict !== 'filed' && verdict !== 'off') console.log(`mail archive: a help request reply was not filed (${id}): ${verdict}`)
+    } catch (err) {
+      problem('could not file a help request reply', id, err)
+    }
   }
 
   if (accepted === 0) {

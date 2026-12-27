@@ -65,11 +65,6 @@ const LINES =
 /** A number as the page writes it, with a comma in the thousands. */
 const counted = (n: number) => n.toLocaleString('en-US')
 
-/** Today's words for a field, beside the listing's own, when the two differ. */
-export interface Differs {
-  today: string
-  listing: string
-}
 
 /**
  * One field of the editor: its label, its box, the line about today's page
@@ -82,7 +77,7 @@ export interface Differs {
  * did.
  */
 export function EditorField({
-  field, label, value, error, multiline, type, autoComplete, differs, readOnly, after, help, onChange,
+  field, label, value, error, multiline, type, autoComplete, readOnly, after, help, onChange,
 }: {
   field: FieldName
   label: ReactNode
@@ -91,7 +86,6 @@ export function EditorField({
   multiline?: boolean
   type?: 'text' | 'email' | 'url'
   autoComplete?: string
-  differs?: Differs | null
   /** Read only while a save runs, so nothing typed then is lost. */
   readOnly?: boolean
   /** A line drawn right under the box, such as About's count. */
@@ -102,8 +96,7 @@ export function EditorField({
 }) {
   const id = `editor-${field}`
   const errorId = `${id}-error`
-  const differsId = `${id}-differs`
-  const described = [differs ? differsId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  const described = error ? errorId : undefined
   const shared = {
     id,
     value,
@@ -122,41 +115,23 @@ export function EditorField({
         <Input {...shared} type={type ?? 'text'} className={LINE} onChange={(e) => onChange(e.target.value)} />
       )}
       {after}
-      {differs && (
-        <div className="relative flex items-start rounded-md border border-hairline px-3 py-2 text-sm text-ink">
-          <div id={differsId} className="min-w-0 flex-1">
-            <p className="font-medium">Today's page shows different words here</p>
-            <p>Saving puts this listing's words on today's page.</p>
-            <dl className="mt-1 space-y-1">
-              <div>
-                <dt className="font-medium">Today's page</dt>
-                <dd className="break-words">{differs.today}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">This listing</dt>
-                <dd className="break-words">{differs.listing}</dd>
-              </div>
-            </dl>
-          </div>
-          <EditorHelpMark part="differs" align="end" />
-        </div>
-      )}
       {error && <p id={errorId} className="text-sm text-destructive">{error}</p>}
     </div>
   )
 }
 
 export function EditorBasics({
-  values, errors, differs, own, waiting, where, onChange,
+  values, errors, own, waiting, where, messages, onChange,
 }: {
   values: EditorValues
   errors: Partial<Record<FieldName, string>>
-  differs: { aboutText: Differs | null; howWeMeetText: Differs | null }
   /** The club is the reader's own, as for its rep: only then do the words say "your". */
   own: boolean
   /** A save is under way: every box is read only until it ends. */
   waiting: boolean
   /** The third basic, the club's place, drawn by EditorPlaces. */
+  /** Where messages from the club's page go, in words; absent while the pages that send them are off. */
+  messages?: string
   where: ReactNode
   onChange: (field: keyof EditorValues, value: string) => void
 }) {
@@ -167,7 +142,7 @@ export function EditorBasics({
       <li>
         <EditorField
           field="aboutText" label="One sentence about the club" multiline help={<EditorHelpMark part="about" tight />}
-          value={values.aboutText} error={errors.aboutText} differs={differs.aboutText} readOnly={waiting}
+          value={values.aboutText} error={errors.aboutText} readOnly={waiting}
           after={<p className="text-sm tabular-nums text-ink">{`${counted(values.aboutText.length)} of ${counted(EDITOR_LIMITS.aboutText)} characters`}</p>}
           onChange={(v) => onChange('aboutText', v)}
         />
@@ -175,7 +150,7 @@ export function EditorBasics({
       <li>
         <EditorField
           field="howWeMeetText" label="How the club meets, in words" multiline help={<EditorHelpMark part="howWeMeet" tight />}
-          value={values.howWeMeetText} error={errors.howWeMeetText} differs={differs.howWeMeetText} readOnly={waiting}
+          value={values.howWeMeetText} error={errors.howWeMeetText} readOnly={waiting}
           onChange={(v) => onChange('howWeMeetText', v)}
         />
       </li>
@@ -197,6 +172,7 @@ export function EditorBasics({
           value={values.contactEmail} error={errors.contactEmail} readOnly={waiting}
           onChange={(v) => onChange('contactEmail', v)}
         />
+        {messages && <p data-slot="messages-arrive" className="mt-1.5 text-sm text-ink [overflow-wrap:anywhere]">{messages}</p>}
       </li>
     </ol>
   )

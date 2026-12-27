@@ -16,7 +16,7 @@ import type {
   ClubContactRequest, ClubContactResponse, ClubLinkConfirmResponse, ClubLinkResponse, ClubPageResponse, ClubReplyRequest, ClubReplyResponse, ClubReplySentResponse, MonthlyCheckResponse, ReportClockResponse,
   ClubReportActionRequest, ClubReportActionResponse, ClubSuggestionRequest, ClubSuggestionResponse, OpenSuggestion,
   ClubRequest, ClubRequestHandledResponse, ClubRequestResponse,
-  RepDecisionRequest, RepDecisionResponse, RepRequest, RepRequestResponse, RepRequestRow,
+  RepDecisionRequest, RepDecisionResponse, RepRequest, RepRequestAsked, RepRequestResponse, RepRequestRow,
   ClubDirectoryItem,
   ClubPhotoRemoveRequest, ClubPhotosResponse, ClubPhotosUpdateRequest,
 } from '@domain/contracts'
@@ -225,6 +225,12 @@ export async function sendRepRequest(address: string, body: RepRequest): Promise
   return handleResponse<RepRequestResponse>(response)
 }
 
+/** When the signed-in member asked to be a rep of the club, while that request is open. */
+export async function getRepRequestAsked(address: string): Promise<RepRequestAsked> {
+  const response = await fetch(`/api/clubs/${encodeURIComponent(address)}/rep-requests`, { headers: await authHeaders() })
+  return handleResponse<RepRequestAsked>(response)
+}
+
 /**
  * A keeper's decision on one request of Ask to be its named rep, POST
  * /api/admin/clubs/:id/rep-requests/:requestId (WS09 step 31): approve, with
@@ -277,6 +283,8 @@ export interface ApiAdminClubOfficer {
 
 /** A club tournament including hidden drafts, for the people who manage them. */
 export interface ApiAdminClubTournament extends ApiClubTournament {
+  /** When the event was cancelled; left out for an event that is on. */
+  cancelled_at?: string
   end_date: string | null
   is_visible: number
   registration_status: string | null
@@ -311,6 +319,8 @@ export async function adminGetClub(id: string): Promise<{
    * answered to everyone with no email; an answer from before that change may leave them out.
    */
   officers?: ApiAdminClubOfficer[]
+  /** The members named as the club's reps, answered with the people who run the club while there is one. */
+  reps?: Array<{ member_id: string; full_name: string }>
   /** Not answered while CLUB_PAGES_ON is set on the server: a player is no longer tied to a club. */
   roster?: ApiAdminMember[]
   /** Set only for a person a regional seat alone admits: the empty roster is held back, not empty. */

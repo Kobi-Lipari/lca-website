@@ -419,10 +419,12 @@ const MEMBER_ACTION_META: typeof ACTION_META = {
   member_delete: { label: 'Deleted member', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
   member_turn_off: { label: 'Turned off account', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
   member_signin_left: { label: 'Sign-in not removed', icon: ShieldAlert, className: 'bg-bad-100 text-bad-800' },
+  email_change: { label: 'Changed a sign-in email', icon: Pencil, className: 'bg-info-100 text-info-800' },
 }
 
-/** The detail of a member delete or turn off: the role they had; of a sign-in left, the step and the sign-in's id. */
+/** The detail of an email change, the two addresses, or of a member delete or turn off: the role they had; of a sign-in left, the step and the sign-in's id. */
 function memberDetail(entry: ApiAuditEntry): string | null {
+  if (entry.action === 'email_change') return signInDetail(entry.detail)
   if (entry.action !== 'member_delete' && entry.action !== 'member_turn_off' && entry.action !== 'member_signin_left') return null
   let parsed: Record<string, unknown>
   try {
@@ -436,6 +438,16 @@ function memberDetail(entry: ApiAuditEntry): string | null {
   }
   // A turn off leaves the role Member, so both read the role they had.
   return `Was ${roleLabel(parsed.role)}`
+}
+
+/** "old → new", marked when only part of the change was made. */
+function signInDetail(detail: string | null): string | null {
+  try {
+    const { from, to, incomplete } = JSON.parse(detail ?? '') as { from: string; to: string; incomplete?: boolean }
+    return `${from} → ${to}${incomplete ? ' (not finished)' : ''}`
+  } catch {
+    return detail
+  }
 }
 
 /**

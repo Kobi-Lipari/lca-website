@@ -17,6 +17,7 @@
 // never take a registration rung, and out-of-state events never take the hero.
 // The quiet and clubs rungs carry the three doors instead of an event.
 
+import { isCancelled } from './cancelled'
 import { runByLca } from './lcaListing'
 import { zonedParts, LONG_WEEKDAYS as WEEKDAYS, MONTHS } from '../format/date'
 
@@ -37,6 +38,8 @@ export interface HeroCandidate {
   end_date?: string | null
   state?: string | null
   status?: string | null
+  /** Present only when an LCA event was cancelled: such an event is never put forward. */
+  cancelled_at?: string | null
   registration_status?: string | null
   max_players?: number | null
   registered_count?: number | null
@@ -94,7 +97,7 @@ export function selectHomeHero<T extends HeroCandidate>(events: readonly T[] | n
   const today = centralDayNumber(now)
   const rows: Array<{ e: T; start: number; end: number }> = []
   for (const e of events ?? []) {
-    if (e.status === 'completed') continue
+    if (e.status === 'completed' || isCancelled(e.cancelled_at)) continue
     const start = dayNumber(e.start_date)
     if (start === null) continue
     const endRaw = e.end_date ? dayNumber(e.end_date) : null
@@ -232,7 +235,7 @@ export function sideEventsOf<T extends PanelEvent>(hero: T | null | undefined, e
   if (weekends.size === 0) return []
   const out: Array<{ e: T; start: number }> = []
   for (const e of events ?? []) {
-    if (e.id === hero.id || e.status === 'completed') continue
+    if (e.id === hero.id || e.status === 'completed' || isCancelled(e.cancelled_at)) continue
     const start = dayNumber(e.start_date)
     if (start === null) continue
     const endRaw = e.end_date ? dayNumber(e.end_date) : null
@@ -255,7 +258,7 @@ export function calendarSummary(events: readonly PanelEvent[] | null | undefined
   let count = 0
   let next: { n: number; day: string } | null = null
   for (const e of events ?? []) {
-    if (e.status === 'completed' || !isLouisiana(e)) continue
+    if (e.status === 'completed' || isCancelled(e.cancelled_at) || !isLouisiana(e)) continue
     const start = dayNumber(e.start_date)
     if (start === null) continue
     const endRaw = e.end_date ? dayNumber(e.end_date) : null
@@ -282,7 +285,7 @@ export function nextUpcoming<T extends PanelEvent>(events: readonly T[] | null |
   const today = centralDayNumber(now)
   let best: { e: T; start: number } | null = null
   for (const e of events ?? []) {
-    if (e.status === 'completed' || !isLouisiana(e)) continue
+    if (e.status === 'completed' || isCancelled(e.cancelled_at) || !isLouisiana(e)) continue
     const start = dayNumber(e.start_date)
     if (start === null) continue
     const endRaw = e.end_date ? dayNumber(e.end_date) : null
@@ -305,7 +308,7 @@ export function nextUpEvent<T extends HeroCandidate>(picked: T | null, events: r
   const today = centralDayNumber(now)
   let best: { e: T; start: number } | null = null
   for (const e of events ?? []) {
-    if (e.source !== 'lca' || e.status === 'completed') continue
+    if (e.source !== 'lca' || e.status === 'completed' || isCancelled(e.cancelled_at)) continue
     if (!(e.state === 'LA' || e.state == null)) continue
     const start = dayNumber(e.start_date)
     if (start === null) continue

@@ -13,6 +13,7 @@
 import type { Env } from '../../../types'
 import type { ChildPageEntry, ChildPageResponse } from '../../../../domain/contracts/me'
 import type { NameCheck } from '../../../../domain/members/nameParts'
+import { withCancelTimes } from '../../../utils/events/cancelColumn'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
 import { nameToWrite, readName, withNameParts } from '../../../utils/admin/members'
@@ -115,7 +116,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       first_name: child.first_name,
       last_name: child.last_name,
     },
-    registrations: results ?? [],
+    registrations: await withCancelTimes(context.env.DB, results ?? []),
   }
   return jsonResponse(answer, 200, { 'Cache-Control': 'no-store' })
 }

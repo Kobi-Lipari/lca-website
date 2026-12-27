@@ -268,7 +268,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     const workspace = sub(block, '  - The Workspace\'s My club tab')
     for (const piece of ['"People who run the club"', '`/admin/clubs/<id>?tab=people`', '`grid gap-4 sm:grid-cols-2`', 'today\'s three']) expect(workspace, piece).toContain(piece)
     const page = read('src/pages/WorkspacePage.tsx')
-    expect(page).toContain('to={`/admin/clubs/${club.id}?tab=people`}')
+    expect(page).toContain('to={keepersOn() ? `${editTo}?tab=people` : `/admin/clubs/${club.id}?tab=people`}')
     expect(page).toContain('<div className={clubPagesOn() ? \'grid gap-4 sm:grid-cols-2\' : \'grid gap-4 sm:grid-cols-3\'}>')
     const audit = sub(block, '  - The audit log')
     for (const piece of ['"Added a person who runs a club"', '"Removed a person who runs a club"', '`FEATURES`']) expect(audit, piece).toContain(piece)

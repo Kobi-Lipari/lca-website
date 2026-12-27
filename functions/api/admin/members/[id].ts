@@ -4,6 +4,7 @@ import type { Env, MemberRow } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { auditId } from '../../../utils/admin/auditId'
 import { recordAdminAction } from '../../../utils/admin/audit'
+import { changeMemberEmail } from '../../../utils/admin/changeMemberEmail'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
 import { ENTRANT_SENDS_UNREAD_LOG, forgetEntrantSends } from '../../../utils/mail/entrantSends'
@@ -46,6 +47,9 @@ export const APPROVALS_UNCLEARED_LOG = 'member delete: the approval column of mi
 export const MEMBER_DELETE_FAILED_LOG = 'member delete: the batch failed and nothing was changed'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/** An LCA admin changes a member's sign-in email for them (functions/utils/admin/changeMemberEmail.ts). */
+export const onRequestPatch: PagesFunction<Env> = changeMemberEmail
 
 // ── What the delete reads and checks ─────────────────────────────────────────
 //

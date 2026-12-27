@@ -242,11 +242,11 @@ describe('dashboardRail', () => {
     expect(await screen.findByRole('link', { name: 'Support, 1 waiting' })).toBeTruthy()
   })
 
-  it('the rail has an Account group with Profile, Security and Support, and the tabs page keeps its own headings', async () => {
+  it('the rail has an Account group with Profile, Payments, Security and Support, and the tabs page keeps its own headings', async () => {
     draw()
     const nav = await rail()
     const account = nav.querySelector('ul[aria-labelledby="rail-group-account"]') as HTMLElement
-    expect(account.querySelectorAll('li a')).toHaveLength(3)
+    expect(account.querySelectorAll('li a')).toHaveLength(4)
     cleanup()
     draw('/dashboard?view=classic&tab=security')
     await tabs()
@@ -297,7 +297,7 @@ describe('dashboardRail', () => {
     const nav = await rail()
     expect(nav.textContent).toContain('My club')
     expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-1')
+    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/my/club/club-1')
     expect(screen.getByRole('link', { name: 'My club' }).getAttribute('aria-current')).toBe('page')
     cleanup()
     draw('/dashboard#role-club', rep)

@@ -496,18 +496,12 @@ describe('the club editor: Save and publish', () => {
     expect(bodyOf(`PATCH ${CLUB_URL}`)).not.toHaveProperty('mapLocation')
   })
 
-  it('shows one line with both texts where today\'s page shows different words, and none where they agree', async () => {
+  it('shows no line about different words, even where today\'s page holds other words', async () => {
     serve({ ...CLUB, about_text: 'The listing\'s own words.', description: 'Words saved in the older form.' }, [{ ...PLACE_1, street: null }, PLACE_2])
     const form = await openEditor()
-    const lines = within(form).getAllByText('Today\'s page shows different words here').filter((el) => !el.closest('[data-slot="help-mark-bubble"]'))
-    expect(lines).toHaveLength(2)
-    const about = document.getElementById('editor-aboutText-differs') as HTMLElement
-    expect(about.textContent).toBe('Today\'s page shows different words hereSaving puts this listing\'s words on today\'s page.Today\'s pageWords saved in the older form.This listingThe listing\'s own words.')
-    expect(field('One sentence about the club').getAttribute('aria-describedby')).toBe('editor-aboutText-differs')
-    const place = document.getElementById('editor-placeName-differs') as HTMLElement
-    expect(within(place).getByText('Example Library, 1 Example Street')).toBeTruthy()
-    expect(within(place).getByText('Example Library')).toBeTruthy()
-    expect(document.getElementById('editor-howWeMeetText-differs')).toBeNull()
+    expect(within(form).queryByText('Today\'s page shows different words here')).toBeNull()
+    for (const id of ['aboutText', 'placeName', 'howWeMeetText']) expect(document.getElementById(`editor-${id}-differs`), id).toBeNull()
+    expect(field('One sentence about the club').getAttribute('aria-describedby')).toBeNull()
   })
 })
 

@@ -98,7 +98,7 @@ export function PageHero({
   const subtitleColor = withPhoto ? undefined : 'text-white/60'
   const subtitleStyle = withPhoto ? { color: LINE_ON_PHOTO } : undefined
   return (
-    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', withPhoto && 'relative isolate overflow-hidden', className)}>
+    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', withPhoto && 'relative isolate', className)}>
       {withPhoto && photo && <PageHeaderPhoto page={photo} />}
       <div
         className={cn(

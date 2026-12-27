@@ -108,14 +108,15 @@ import { resizeImageToFit } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
 import { ViewOnlyFieldset } from '@/lib/viewOnly'
 import {
-  EDITOR_LIMITS, LINK_FIELDS, editorProblems, placeLine,
+  EDITOR_LIMITS, LINK_FIELDS, editorProblems,
   type EditorField as FieldName, type EditorValues,
 } from '@/areas/clubs/editor'
 import type { LatLng } from '@/areas/clubs/mapLocation'
 import { ownColour, ownLogo, pageChecklist } from '@/areas/clubs/previews'
 import { clubPagesOn, photosOn } from '@/areas/clubs/switches'
+import { useLeaveGuard } from '@/areas/clubs/useLeaveGuard'
 import { CardPreview } from '@/areas/clubs/components/CardPreview'
-import { EditorBasics, EditorRest, type Differs } from '@/areas/clubs/components/EditorBasics'
+import { EditorBasics, EditorRest } from '@/areas/clubs/components/EditorBasics'
 import { EditorHelpWords, HelpMarksShut } from '@/areas/clubs/helpMarks'
 import { EditorHelpMark } from '@/areas/clubs/components/EditorHelp'
 import { EditorPhotos } from '@/areas/clubs/components/EditorPhotos'
@@ -124,6 +125,7 @@ import { PageChecklist } from '@/areas/clubs/components/PageChecklist'
 import { PagePreview } from '@/areas/clubs/components/PagePreview'
 import { SearchPreview } from '@/areas/clubs/components/SearchPreview'
 import { SharePreview } from '@/areas/clubs/components/SharePreview'
+import { messagesWords } from '@domain/clubs/pageWords'
 import type { ClubPhoto, UpdateClubRequest } from '@domain/contracts'
 
 /** What the form starts from: the listing's own words, else the words today's page shows. */
@@ -167,17 +169,6 @@ function pointOf(row: { latitude?: number | null; longitude?: number | null } | 
 }
 
 /**
- * Today's words beside the listing's, when a field the save mirrors differs:
- * for every club the seed of migration 0067 filled, from the first day, since
- * its words are longer than today's lines, and after a change in today's form.
- * A save then puts the listing's words on today's page.
- */
-function differsOf(listing: string | null | undefined, today: string | null | undefined): Differs | null {
-  if (listing == null || listing === (today ?? '')) return null
-  return { today: today ? today : 'Nothing shown', listing }
-}
-
-/**
  * The width from which the previews stand beside the form and the form's box
  * scrolls on its own: Tailwind's lg, as the layout's lg: classes use it.
  */
@@ -213,6 +204,9 @@ const UNDER_HEADER = 96
  * look's scroll padding ends that.
  */
 const CLEAR_OF_HEADER = 'max-lg:[&_:is(a,button,input,select,textarea,[tabindex])]:scroll-mt-24'
+
+/** Room under each box for the save bar, which stays at the window's foot. */
+const CLEAR_OF_SAVE_BAR = 'max-lg:[&_:is(input,select,textarea)]:scroll-mb-40'
 
 /**
  * A box of words the focus moves to is brought into view by its caret, not
@@ -262,7 +256,7 @@ const SAVING_WORDS = 'Saving. The form is read only until the save is done.'
 type LogoOutcome = { saved: true } | { saved: false; text: string }
 
 export function ClubEditor({
-  club, places, own, isAdmin, showAdminFields, viewOnly, onSaved,
+  club, places, own, isAdmin, showAdminFields, viewOnly, onSaved, onPublished,
 }: {
   club: ApiClubListing
   places: ApiClubPlace[]
@@ -274,6 +268,8 @@ export function ClubEditor({
   showAdminFields: boolean
   viewOnly: boolean
   onSaved: (club: ApiClubListing, places: ApiClubPlace[]) => void
+  /** Save and publish went through. A logo saved on its own does not call it. */
+  onPublished?: () => void
 }) {
   const [values, setValues] = useState(() => startValues(club, places))
   const [point, setPoint] = useState<LatLng | null>(() => pointOf(places[0]) ?? pointOf(club))
@@ -316,6 +312,14 @@ export function ClubEditor({
 
   /** What was stored, as the form would start from it: each field the rest of the listing adds is sent only when it differs. */
   const start = startValues(club, places)
+
+  /** Whether the form holds anything Save and publish has not sent. */
+  const dirty = !viewOnly && (
+    (Object.keys(start) as FieldName[]).some((key) => values[key] !== start[key])
+    || pointTouched
+    || JSON.stringify(point2) !== JSON.stringify(pointOf(places[1]))
+  )
+  useLeaveGuard(dirty)
 
   function change<K extends keyof EditorValues>(field: K, value: EditorValues[K]) {
     // The boxes are read only while a save runs; this holds it for any way a change might still arrive.
@@ -507,6 +511,7 @@ export function ClubEditor({
       setSaves((n) => n + 1)
       const page = clubPagesOn() && answer.club.slug ? answer.club.slug : answer.club.id
       setOutcome({ saved: true, address: `/clubs/${page}` })
+      onPublished?.()
     } catch (err) {
       setOutcome({ saved: false, text: `Nothing was saved: ${wordsOf(err)} Everything you typed is still here.` })
     } finally {
@@ -542,11 +547,6 @@ export function ClubEditor({
     if (from && from !== e.target) textBoxClear(e.target)
   }
 
-  const differs = {
-    aboutText: differsOf(club.about_text, club.description),
-    howWeMeetText: differsOf(club.how_we_meet_text, club.meeting_schedule),
-  }
-  const placeDiffers = places[0] ? differsOf(placeLine(places[0]), club.location) : null
   // The address that works today: the slug's once the new club pages are on, else the club's id.
   const todaysAddress = `/clubs/${clubPagesOn() && club.slug ? club.slug : club.id}`
   const logo = ownLogo(club.image_url)
@@ -556,7 +556,7 @@ export function ClubEditor({
   return (
     <EditorHelpWords value={{ own, emailHidden: FEATURES.clubEmailHidden, pagesOn: clubPagesOn(), showAdmin: showAdminFields }}>
     {/* From lg up the row stretches the form's column to the preview strip's height, and the form is a column the box fills up to its bound (BOX). */}
-    <div className={cn('mx-auto flex max-w-6xl flex-col gap-8 lg:flex-row lg:items-stretch', CLEAR_OF_HEADER)} onKeyDown={noteTab} onPointerDown={forgetTab} onFocus={focusMoved}>
+    <div className={cn('mx-auto flex max-w-6xl flex-col gap-8 lg:flex-row lg:items-stretch', CLEAR_OF_HEADER, CLEAR_OF_SAVE_BAR)} onKeyDown={noteTab} onPointerDown={forgetTab} onFocus={focusMoved}>
       <form onSubmit={save} noValidate className="w-full min-w-0 max-w-2xl space-y-4 lg:flex lg:flex-1 lg:flex-col">
         {/*
           The box is the first stop of Tab in the editor, and is taller than
@@ -586,16 +586,15 @@ export function ClubEditor({
                 <EditorBasics
                   values={values}
                   errors={errors}
-                  differs={differs}
                   own={own}
                   waiting={busy}
+                  messages={clubPagesOn() ? messagesWords(club.contact_email) : undefined}
                   onChange={change}
                   where={(
                     <EditorPlaces
                       clubName={club.name}
                       values={values}
                       errors={errors}
-                      differs={placeDiffers}
                       point={point}
                       point2={point2}
                       pickerKey={saves}
@@ -629,7 +628,9 @@ export function ClubEditor({
           </div>
         </ScrollPanel>
 
-        <div className="relative space-y-2">
+        {/* The bar stays in reach on a long form, above a phone's bottom bar. */}
+        <div data-slot="save-bar" className="sticky bottom-[var(--bottom-chrome-h,0px)] z-10 space-y-2 border-t border-hairline bg-ground py-2">
+          {dirty && <p data-slot="unsaved" className="text-sm font-semibold text-ink">You have unsaved changes.</p>}
           {/* Save and publish's mark stands outside the shut fieldset, so it is a button for everyone. */}
           <div className="flex items-center">
             <ViewOnlyFieldset viewOnly={viewOnly}>

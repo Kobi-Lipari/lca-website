@@ -247,6 +247,8 @@ export interface AttentionFacts {
   /** Addresses mail no longer goes to, from the Not delivered list. */
   readonly notDelivered: number | null
   readonly notDeliveredSection: RoleSection | null
+  /** How many items Needs attention holds, for who has the Admin panel. */
+  readonly needsAttention?: number | null
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('en-US')} ${many}`)
@@ -267,7 +269,8 @@ export function attentionItems(facts: AttentionFacts): AttentionItem[] {
       words: `${plural(facts.clubRequests, 'club request', 'club requests')} waiting for review`,
     })
   }
-  if (has(facts.reviewSection) && some(facts.eventsInReview)) {
+  // Only an LCA admin approves an event, so it waits on nobody else (RegionTabHead says it is waiting on LCA).
+  if (facts.reviewSection === 'admin' && has(facts.reviewSection) && some(facts.eventsInReview)) {
     items.push({
       id: 'events-in-review', tab: 'roles', section: facts.reviewSection, count: facts.eventsInReview, href: '/workspace/region',
       words: `${plural(facts.eventsInReview, 'region event', 'region events')} waiting for approval`,
@@ -284,6 +287,12 @@ export function attentionItems(facts: AttentionFacts): AttentionItem[] {
       id: 'not-delivered', tab: 'roles', section: facts.notDeliveredSection, count: facts.notDelivered, href: '/admin/email',
       words: `${plural(facts.notDelivered, 'address', 'addresses')} on the Not delivered list`,
     })
+  }
+
+  // No count of its own for the tab's number: its items can be the same ones the rows above count.
+  const needs = facts.needsAttention ?? null
+  if (has('admin') && some(needs)) {
+    items.push({ id: 'needs-attention', tab: 'roles', section: 'admin', count: null, href: '/admin/needs-attention', words: `${plural(needs, 'item', 'items')} in Needs attention` })
   }
 
   if (some(facts.ticketsAnswered)) {

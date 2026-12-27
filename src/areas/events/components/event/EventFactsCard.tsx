@@ -26,6 +26,8 @@ export interface EventFactsProps {
   /** The rounds and pairing system, and the time control in words, where the register card does not say them (eventRegister). */
   format?: React.ReactNode
   timeControl?: string | null
+  /** A cancelled event is not offered for a calendar. */
+  cancelled?: boolean
 }
 
 function Fact({ term, children }: { term: React.ReactNode; children: React.ReactNode }) {
@@ -108,7 +110,7 @@ export function EventFactsCard(p: EventFactsProps) {
         )}
       </dl>
       <div className="mt-5 space-y-3 border-t pt-4">
-        <AddToCalendar name={p.name} date={p.date} endDate={p.endDate} place={[p.venue, p.location].filter(Boolean).join(', ')} />
+        {!p.cancelled && <AddToCalendar name={p.name} date={p.date} endDate={p.endDate} place={[p.venue, p.location].filter(Boolean).join(', ')} />}
         <CopyLink />
       </div>
     </section>

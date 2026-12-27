@@ -139,7 +139,9 @@ test('after a confirmed entry the dialog closes and the focus goes to the box th
   await opener.click()
   const dialog = dialogOf(page)
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+  // On an event with a fee the button names it (payAfterEntry). The answer here carries no payment address, so the
+  // page stays and the box is shown.
+  await dialog.getByRole('button', { name: /^Register and pay \$\d+$/ }).click()
   await expect(dialog).toHaveCount(0)
   expect(sent).toHaveLength(1)
   const box = page.getByText('Registration submitted').locator('xpath=ancestor::div[@tabindex="-1"][1]')

@@ -4,7 +4,8 @@
 // words carry the status (the color and the icon only help), one row of an
 // entry, and the loading shape. Plain markup under the site's own tokens, so
 // the dark palette follows without a rule of its own.
-import { Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
+import { RoundLine, ScoreLine } from '@/components/dashboard/rail/PlayLine'
+import { Ban, Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { ApiRegistration } from '@/areas/registration/api'
@@ -19,9 +20,10 @@ const CHIP: Record<EntryStatus, string> = {
   pending: 'bg-lca-gold/20 text-ink',
   waitlisted: 'bg-muted text-ink',
   refunded: 'bg-muted text-ink',
+  cancelled: 'bg-bad-100 text-bad-700',
 }
 
-const CHIP_ICON: Record<EntryStatus, typeof Check> = { paid: Check, pending: Clock, waitlisted: Hourglass, refunded: RotateCcw }
+const CHIP_ICON: Record<EntryStatus, typeof Check> = { paid: Check, pending: Clock, waitlisted: Hourglass, refunded: RotateCcw, cancelled: Ban }
 
 /** A chip: its icon is for the eye, its words are the status. */
 export function Chip({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -39,7 +41,8 @@ export function StatusChip({ status }: { status: EntryStatus }) {
 }
 
 /** One entry as a row of a list: the event, who it is for, the day, the place and section, its status, and View. */
-export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void; pay?: PayNow }) {
+export function EntryRow({ reg, linkRef, pay, upcoming = false }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void; pay?: PayNow; upcoming?: boolean }) {
+  const changeBy = upcoming && entryStatus(reg) === 'paid'
   const name = eventNameOf(reg)
   const first = dayOf(reg.tournament_date)
   const detail = [
@@ -53,6 +56,13 @@ export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?
       <div className="min-w-0">
         <p className="break-words font-semibold text-ink">{name}</p>
         <p className="break-words text-sm text-muted-foreground">{detail.join(' · ')}</p>
+        <RoundLine reg={reg} />
+        <ScoreLine reg={reg} />
+        {changeBy && (
+          <p className="text-sm text-muted-foreground">
+            To change your section, <Link to="/contact" className="font-medium text-ink underline underline-offset-4">contact the organizers</Link>.
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusChip status={entryStatus(reg)} />

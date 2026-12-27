@@ -1,4 +1,5 @@
 // src/pages/MembershipPage.tsx
+import { forgetPlace, keptTier } from '@/components/auth/profileStep'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, CreditCard, Shield, Trophy, Users } from 'lucide-react'
@@ -175,7 +176,10 @@ function startingTier(member: ApiMember | null): string {
   if (isCoveredChild(member)) return 'scholastic'
   const held = member.membership_type
   const hadOne = member.membership_status === 'active' || member.membership_status === 'expired'
-  return hadOne && isMembershipTier(held) ? held : 'adult'
+  if (hadOne && isMembershipTier(held)) return held
+  // Never a member: the membership picked before the email was confirmed, if one was.
+  const kept = keptTier(member.email)
+  return kept && isMembershipTier(kept) ? kept : 'adult'
 }
 
 /** The line shown to someone who came back from the payment page without paying. */
@@ -287,7 +291,7 @@ export function TierChooser() {
                 className={cn(
                   'flex min-h-[4.5rem] cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-col sm:items-stretch sm:gap-0 sm:p-5',
                   tier.id === 'family' && HOUSEHOLD_CARD,
-                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
+                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
                 <span className="flex shrink-0 items-center gap-3 sm:mb-3">
@@ -408,13 +412,20 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
     // The button is disabled until the box is ticked. This holds the same
     // rule for a press that reaches here all the same, so no Scholastic or
     // Senior checkout is asked for unticked.
-    if (!ready) return
+    if (!ready) {
+      // The box that is waiting takes the focus and comes into view.
+      const box = document.getElementById(boxId)
+      box?.focus()
+      box?.scrollIntoView?.({ block: 'center' })
+      return
+    }
     setPicked(chosen.id)
     setLoading(true)
     setError(null)
     try {
       const checkout = await createMembershipCheckout(chosen.id)
       sessionStorage.setItem('lca_pending_payment_id', checkout.paymentId)
+      forgetPlace()
       // Same tab, on purpose. This used to open Stripe in a new tab after
       // the request came back, and browsers, phones above all, block a new
       // tab that is not opened straight from the tap. The button then went
@@ -466,7 +477,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                   'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
                   tier.id === 'family' && HOUSEHOLD_CARD,
-                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
+                  isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
                 {/* The whole card is the radio's label. The spaces between its parts keep the radio's spoken name in words, as the card reads. */}
@@ -524,6 +535,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
               <input
                 id={boxId}
                 type="checkbox"
+                aria-describedby={ticked ? undefined : waitId}
                 checked={ticked}
                 onChange={(event) => setTickedFor(event.target.checked ? chosen.id : null)}
                 className="size-6 shrink-0 accent-ink"
@@ -538,7 +550,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
         <Button
           type="button"
           className={cn('w-full sm:w-auto', ACTION_SIZE, 'text-base', goldButtonClass)}
-          disabled={loading || !ready}
+          disabled={loading}
           aria-describedby={ready ? undefined : waitId}
           onClick={handleCheckout}
         >

@@ -369,7 +369,9 @@ describe('Your club\'s page: its source', () => {
     expect(page).not.toMatch(/import \{[^}]*\bClubEditor\b[^}]*\} from/)
     expect(page).not.toMatch(/#[0-9a-fA-F]{3,6}\b|text-lca-gold|text-gold\b|\btext-(?:red|blue|green|gray|slate|amber|yellow)-\d/)
     // The page reads nothing of the answer's members or events.
-    expect(page).not.toMatch(/\.(?:officers|roster|rosterKeptBack|tournaments)\b/)
+    expect(page).not.toMatch(/\.(?:roster|rosterKeptBack|tournaments)\b/)
+    // The people who run the club, answered with no email, are read for their tab alone, drawn only with the club pages on.
+    expect(page).toContain("tabParam === 'people' && clubPagesOn()")
     // With the switch off the route is a plain move to the dashboard, and /manage/club keeps today's guard.
     const app = read('src/App.tsx')
     expect(app).toContain('<Route path="/my/club/:slug" element={FEATURES.clubKeepers ? <RoleProtectedRoute keepsAClub><YourClubPage /></RoleProtectedRoute> : <Navigate to="/dashboard" replace />} />')

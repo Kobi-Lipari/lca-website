@@ -50,6 +50,7 @@
 import type { Env } from '../../types'
 import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
+import { withCancelTimes } from '../events/cancelColumn'
 import { sendRegistrationConfirmations } from '../registration/registrationEmails'
 import { listCheckoutLineItems } from '../stripe'
 
@@ -384,7 +385,8 @@ export async function settleFamilyCheckout(
 
 /**
  * Tells the organizers of each payment just recorded whose entry was
- * withdrawn, or is no longer on the site, by the time the money came in.
+ * withdrawn, or is no longer on the site, or whose event was cancelled, by the
+ * time the money came in.
  *
  * The payment is still recorded, completed with its payment intent, so it can
  * be refunded from the Stripe dashboard; the withdrawn entry gets no
@@ -398,24 +400,34 @@ export async function settleFamilyCheckout(
 export async function noteLatePayments(env: Env, paymentIds: readonly string[]): Promise<void> {
   if (paymentIds.length === 0 || !env.CONTACT_EMAIL) return
   const { results } = await env.DB.prepare(
-    `SELECT p.id, p.amount, r.id AS registration_id, m.full_name, t.name AS event
+    `SELECT p.id, p.amount, r.id AS registration_id, r.tournament_id, r.withdrawn_at, m.full_name, t.name AS event
        FROM payments p
        LEFT JOIN registrations r ON r.id = p.reference_id
        LEFT JOIN members m ON m.id = p.member_id
        LEFT JOIN tournaments t ON t.id = r.tournament_id
       WHERE p.id IN (SELECT value FROM json_each(?)) AND p.amount > 0
-        AND (r.id IS NULL OR r.withdrawn_at IS NOT NULL)
       ORDER BY p.id`,
   ).bind(JSON.stringify(paymentIds)).all<{
     id: string
     amount: number
     registration_id: string | null
+    tournament_id: string
+    withdrawn_at: string | null
     full_name: string | null
     event: string | null
   }>()
-  for (const row of results ?? []) {
+  for (const row of await withCancelTimes(env.DB, results ?? [])) {
     const amount = money(cents(row.amount))
-    if (row.registration_id) {
+    if (row.registration_id && !row.withdrawn_at) {
+      if (!row.cancelled_at) continue
+      const label = labelOf(row)
+      await sendKept(env, 'refund_note', {
+        to: env.CONTACT_EMAIL,
+        subject: `Paid for a cancelled event: ${label}, ${amount}`,
+        html: `<p>A card payment of ${amount} came in for ${escapeHtml(label)} after the event was cancelled.</p><p>Refund it in the Stripe dashboard. An admin can mark it refunded on the event's Registration tab.</p>`,
+        text: `A card payment of ${amount} came in for ${label} after the event was cancelled. Refund it in the Stripe dashboard; an admin can mark it refunded on the event's Registration tab.`,
+      })
+    } else if (row.registration_id) {
       const label = labelOf(row)
       await sendKept(env, 'refund_note', {
         to: env.CONTACT_EMAIL,

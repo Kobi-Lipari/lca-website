@@ -33,6 +33,7 @@ export const RAIL_ITEM_IDS = [
   'mail',
   'profile',
   'security',
+  'payments',
   'support',
 ] as const
 

@@ -688,7 +688,8 @@ test.describe('the browser bar\'s colour follows an Appearance pick', () => {
           else window.localStorage.removeItem(key)
         }, [APPEARANCE_KEY, stored] as const)
         await page.goto('/', { waitUntil: 'load' })
-        const app = await page.evaluate(() => document.getElementById('root')?.childElementCount ?? 0)
+        // The app draws a main; the shell shown before the scripts run has none.
+        const app = await page.evaluate(() => document.querySelectorAll('#root main').length)
         expect(app, 'the app\'s script did not run').toBe(0)
         const colour = await barColour(page)
         const metas = await barMetas(page)
@@ -1429,7 +1430,7 @@ test.describe('the new desktop header with the chrome on', () => {
 
   for (const key of ['active-member', 'director', 'admin'] as const) {
     const person = navPersona(key)
-    test(`a11y-on at 1280, ${person.title}: My LCA is one link to the dashboard with no menu, a small Log out button stands past a thin divider, and Log out from the keyboard signs the person out and goes to the home page (decision 121)`, async ({ page, external, baseURL }, testInfo) => {
+    test(`a11y-on at 1280, ${person.title}: My LCA is one link to the dashboard with no menu, a Log out button stands apart past a thin divider, and Log out from the keyboard signs the person out and goes to the home page (decision 121)`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [1280], 'the new header\'s My LCA link and Log out')
       const visit = await signInAs(page, person, baseURL!)
@@ -1444,14 +1445,15 @@ test.describe('the new desktop header with the chrome on', () => {
       await expect(myLcaPanel(page)).toHaveCount(0)
       const logOut = siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })
       await expect(logOut).toBeVisible()
-      // The small control: 12 pixels of light gray blue on the navy, 44 pixels high by its padding, a thin divider before it.
+      // 14 pixels of light gray blue on the navy in an outlined button 44 pixels high, a thin divider and a wide space before it.
       const look = await logOut.evaluate((el) => {
         const s = getComputedStyle(el)
         const divider = el.previousElementSibling as HTMLElement
         const d = getComputedStyle(divider)
-        return { size: s.fontSize, height: el.getBoundingClientRect().height, divider: [d.width, d.height, divider.getAttribute('aria-hidden')] }
+        return { size: s.fontSize, height: el.getBoundingClientRect().height, gap: el.getBoundingClientRect().left - divider.getBoundingClientRect().right, divider: [d.width, d.height, divider.getAttribute('aria-hidden')] }
       })
-      expect(look.size).toBe('12px')
+      expect(look.size).toBe('14px')
+      expect(look.gap).toBeGreaterThanOrEqual(16)
       expect(look.height).toBeGreaterThanOrEqual(44)
       expect(look.divider).toEqual(['1px', '22px', 'true'])
       // Tab reaches My LCA, then Log out; Enter signs out and goes to the home page.
@@ -1511,7 +1513,7 @@ test.describe('the new desktop header with the chrome on', () => {
     await expect(dialog).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await expect(aboutPanel(page), 'the menu closed as its row was pressed').toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Donate $25' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(about).toBeFocused()
@@ -1808,7 +1810,7 @@ test.describe('the new desktop header at its edges', () => {
     await pressDonate(page)
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Give $25' }).click()
+    await dialog.getByRole('button', { name: 'Donate $25' }).click()
     await page.waitForURL(paymentUrl)
     await expect(page.getByRole('heading', { level: 1, name: 'A made-up payment page' })).toBeVisible()
     expect(page.url()).toBe(paymentUrl)
@@ -1853,7 +1855,7 @@ test.describe('the new desktop header at its edges', () => {
     await pressDonate(page)
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Give $25' }).click()
+    await dialog.getByRole('button', { name: 'Donate $25' }).click()
     await expect(dialog.getByRole('button', { name: 'Starting checkout…' })).toBeDisabled()
     // The donor changes their mind while the checkout is asked for.
     await page.keyboard.press('Escape')
@@ -1864,12 +1866,12 @@ test.describe('the new desktop header at its edges', () => {
     await answered
     // Opened again from the About menu, the button comes back once the answer has been taken in, and the tab never left.
     await pressDonate(page)
-    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: 'Donate $25' })).toBeEnabled()
     await expect(dialog.getByRole('radio', { name: '$25' })).toBeChecked()
     expect(page.url(), 'this tab stayed where it was').toBe(home)
     expect(shown, 'the payment page, never asked for').toEqual([])
     // A new press asks again, and this time the tab goes to the payment page.
-    await dialog.getByRole('button', { name: 'Give $25' }).click()
+    await dialog.getByRole('button', { name: 'Donate $25' }).click()
     await page.waitForURL(paymentUrl)
     await expect(page.getByRole('heading', { level: 1, name: 'A made-up payment page' })).toBeVisible()
     expect(asked).toEqual(['POST {"amount":25}', 'POST {"amount":25}'])
@@ -2624,7 +2626,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(dialog).toBeVisible()
     await expect(sheet).toHaveCount(0)
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Donate $25' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(menu).toBeFocused()

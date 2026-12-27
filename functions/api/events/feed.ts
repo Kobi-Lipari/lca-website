@@ -7,6 +7,7 @@
 // in it. Each event is an all-day entry with its place and its page's address.
 import type { Env } from '../../types'
 import { eventsCalendar } from '../../../domain/feeds/eventsIcs'
+import { CANCELLED_WORD } from '../../../domain/events/cancelled'
 import { loadEvents, readEventsFilter } from '../../utils/events/discovery'
 import { resolveSiteUrl } from '../../utils/site'
 
@@ -19,7 +20,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     events.map((e) => ({
       id: e.id,
       source: e.source,
-      name: e.name,
+      name: e.status === 'cancelled' ? `${CANCELLED_WORD}: ${e.name}` : e.name,
       start_date: e.start_date,
       end_date: e.end_date,
       venue: e.venue,

@@ -218,6 +218,8 @@ export interface ApiSeatHolder {
   member_id: string
   member_name: string
   member_email: string
+  /** The holder's site role, for what to offer when their term ends. */
+  member_role?: string
   started_at: string
 }
 

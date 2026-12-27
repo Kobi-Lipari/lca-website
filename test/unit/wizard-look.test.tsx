@@ -74,7 +74,7 @@ describe('the wizard\'s look and names', () => {
 
   it('lets the Back, Save draft and Next row wrap on a narrow screen', async () => {
     await toSections()
-    const next = screen.getByRole('button', { name: /Next: Schedule/ })
+    const next = screen.getByRole('button', { name: /Next: Review/ })
     expect(next.parentElement!.className).toContain('flex-wrap')
     expect(next.parentElement!.parentElement!.className).toContain('flex-wrap')
   })

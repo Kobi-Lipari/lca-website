@@ -101,6 +101,7 @@ export async function adminCreatePairings(
       board?: number
       whiteMemberId?: string | null
       blackMemberId?: string | null
+      bye?: 'half' | 'zero'
     }>
     confirmReplace?: boolean
   },

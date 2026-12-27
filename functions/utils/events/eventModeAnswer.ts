@@ -43,6 +43,7 @@ import {
   type SectionEntries,
 } from '../../../domain/events/eventModeItems'
 import { partsOf } from '../../../domain/members/nameParts'
+import { CANCEL_TIME_COLUMN, isCancelled } from '../../../domain/events/cancelled'
 import { lcaTimeToMs } from '../../../domain/format/centralTime'
 import { zonedParts } from '../../../domain/format/date'
 import { getDb } from '../../db/client'
@@ -261,12 +262,14 @@ export async function buildEventModeItems(
 
   const marks = ids.map(() => '?').join(', ')
   const tournaments = ((await db.prepare(
-    `SELECT id, name, location, venue, date, end_date, status, rounds FROM tournaments WHERE id IN (${marks})`,
-  ).bind(...ids).all()).results ?? []) as unknown as TournamentRow[]
+    `SELECT id, name, location, venue, date, end_date, status, rounds, ${CANCEL_TIME_COLUMN} FROM tournaments WHERE id IN (${marks})`,
+  ).bind(...ids).all()).results ?? []) as unknown as Array<TournamentRow & { cancelled_at?: string }>
   const schedules = await loadSchedulesFor(getDb(db), ids)
 
   const items: EventModeItem[] = []
   await Promise.all(tournaments.map(async (row) => {
+    // A cancelled event is not played, so it is on nobody's event day.
+    if (isCancelled(row.cancelled_at)) return
     const directing = directs.has(row.id)
     const following = admins.has(row.id) && adminFollows({ memberCreated: false }, directing)
     const mine = entryRows.filter((r) => r.tournament_id === row.id)

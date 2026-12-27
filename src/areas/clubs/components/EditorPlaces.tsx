@@ -20,7 +20,7 @@ import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ClubLocationPicker } from '@/areas/clubs/components/ClubLocationPicker'
-import { EditorField, type Differs } from '@/areas/clubs/components/EditorBasics'
+import { EditorField } from '@/areas/clubs/components/EditorBasics'
 import { EditorHelpMark } from '@/areas/clubs/components/EditorHelp'
 import type { EditorField as FieldName, EditorValues } from '@/areas/clubs/editor'
 import type { LatLng } from '@/areas/clubs/mapLocation'
@@ -34,13 +34,11 @@ import type { LatLng } from '@/areas/clubs/mapLocation'
 const SHUT_BUTTON = 'min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
 
 export function EditorPlaces({
-  clubName, values, errors, differs, point, point2, pickerKey, disabled, waiting, second, onChange, onPoint, onPoint2, onSecond,
+  clubName, values, errors, point, point2, pickerKey, disabled, waiting, second, onChange, onPoint, onPoint2, onSecond,
 }: {
   clubName: string
   values: EditorValues
   errors: Partial<Record<FieldName, string>>
-  /** Today's location beside place 1's line, when the two differ. */
-  differs: Differs | null
   /** Place 1's pin as the form holds it. */
   point: LatLng | null
   /** Place 2's pin as the form holds it. */
@@ -86,7 +84,7 @@ export function EditorPlaces({
       <fieldset aria-labelledby="editor-where" className="m-0 min-w-0 space-y-4 border-0 p-0">
         <EditorField
           field="placeName" label="Place name" autoComplete="organization"
-          value={values.placeName} error={errors.placeName} differs={differs} readOnly={waiting}
+          value={values.placeName} error={errors.placeName} readOnly={waiting}
           onChange={(v) => onChange('placeName', v)}
         />
         <EditorField

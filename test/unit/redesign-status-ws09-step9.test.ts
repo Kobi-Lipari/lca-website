@@ -265,7 +265,9 @@ describe('REDESIGN_STATUS.md, WS09 step 9: the parts', () => {
     expect(page).toContain('<Link to={`/clubs/${club.id}`}>')
     expect(page.match(/<h1\b/g)).toHaveLength(1)
     expect(page).toContain('usePageTitle(club ? `${pageName}: ${club.name}` : pageName)')
-    expect(page).not.toMatch(/\.(?:officers|roster|rosterKeptBack|tournaments)\b/)
+    expect(page).not.toMatch(/\.(?:roster|rosterKeptBack|tournaments)\b/)
+    // The people who run the club, answered with no email, are read for their tab alone, drawn only with the club pages on.
+    expect(page).toContain("tabParam === 'people' && clubPagesOn()")
     expect(read(API)).toContain('fetch(`/api/admin/clubs/${encodeURIComponent(id)}`')
   })
 

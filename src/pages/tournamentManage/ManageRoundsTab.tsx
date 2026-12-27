@@ -1,7 +1,10 @@
 // src/pages/tournamentManage/ManageRoundsTab.tsx
-// The Rounds tab of the tournament manage page, moved unchanged out of
+// The Rounds tab of the tournament manage page, moved out of
 // src/pages/TournamentManagePage.tsx. Its state and handlers come from
 // the page's useManageEditor, and the event is the one the page has loaded.
+// Its cards are as they were; with the roundsResultsFirst switch on, their
+// order changes once a round is paired (src/areas/events/roundsOrder.ts).
+import { Fragment, type ReactNode } from 'react'
 import { Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +14,7 @@ import { ViewOnlyFieldset } from '@/lib/viewOnly'
 import { ResultsEntry } from '@/areas/live/components/ResultsEntry'
 import { FEATURES } from '@/lib/features'
 import { ALL_SECTIONS, ROUND_GAP_OPTIONS } from '@/areas/events/manageForm'
+import { roundsOrder, type RoundsCard } from '@/areas/events/roundsOrder'
 import type { ApiTournamentDetail } from '@/lib/api'
 import { DATE_RING, goldButtonClass } from './classes'
 import { PublishCard } from './PublishCard'
@@ -28,14 +32,24 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
     viewOnly, scheduleDirty, rounds, setRounds, autoFillGap, setAutoFillGap, autoFillSchedule,
     roundSchedule, setRoundSchedule, saving, handleSaveSchedule, generateForm, sections,
     nextRoundFor, roster, setGenerateForm, generating, handleGeneratePairings, onlyCheckedIn,
-    onlyCheckedInTouched, setOnlyCheckedIn, pairingNotes, handleAddPairing, pairingForm,
+    chooseOnlyCheckedIn, pairingNotes, handleAddPairing, pairingForm,
     setPairingForm, savingPairings, deleteSection, setDeleteSection, deletingRound,
     handleDeleteLastRound, games, handleResultChange, handleSwapColors, id, savedGameId,
+    pairingRound, pairingBoard, notesBesideResults, handleExtraRound, handleBye,
   } = m
-  return (
-    <ViewOnlyFieldset viewOnly={viewOnly}>
-    <div className="space-y-8">
-      {/* Rounds count + schedule */}
+  // A section with players that has played the last round has no next one; an extra round is asked for on its own.
+  const finished = (name: string) => nextRoundFor(name) > tournament.rounds
+  const hasPlayers = (name: string) => roster.some((p) => !p.withdrawn_at && p.section === name)
+  const allSections = generateForm.section === ALL_SECTIONS
+  const chosen = allSections ? sections.map((s) => s.name).filter(hasPlayers) : [generateForm.section]
+  const extra = chosen.filter((name) => finished(name) && hasPlayers(name))
+  const toPair = chosen.filter((name) => !finished(name))
+  const nextRounds = new Set((toPair.length > 0 ? toPair : sections.map((s) => s.name)).map(nextRoundFor))
+  // Each card of the tab, built once, then drawn in the order roundsOrder gives (src/areas/events/roundsOrder.ts).
+  // The cards are moved in the page itself, not only on screen, so a keyboard and a screen reader meet them in the same order.
+  const cards: Record<RoundsCard, ReactNode> = {
+    // Rounds count + schedule
+    schedule: (
       <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-bold text-ink">Rounds &amp; schedule</h2>
@@ -119,8 +133,9 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           {saving ? 'Saving…' : 'Save schedule'}
         </Button>
       </div>
-
-      {/* Generate pairings */}
+    ),
+    // Generate pairings
+    pair: (
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex items-center gap-2">
           <Sparkles className="size-5 text-gold-ink" />
@@ -165,40 +180,50 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           </div>
           <div className="space-y-2">
             <Label>Round</Label>
-            {generateForm.section === ALL_SECTIONS && new Set(sections.map((s) => nextRoundFor(s.name))).size > 1 ? (
+            {allSections && new Set(sections.map((s) => nextRoundFor(s.name))).size > 1 ? (
               <p className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-ink">
-                {sections.map((s) => `${s.name}: Rd ${nextRoundFor(s.name)}`).join(' · ')}
+                {sections.map((s) => `${s.name}: ${finished(s.name) ? 'all rounds paired' : `Rd ${nextRoundFor(s.name)}`}`).join(' · ')}
               </p>
             ) : (
               <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium text-ink">
-                Round {nextRoundFor(generateForm.section === ALL_SECTIONS ? sections[0]?.name ?? '' : generateForm.section)}
-                <span className="font-normal text-muted-foreground"> of {tournament?.rounds}</span>
+                {finished(allSections ? sections[0]?.name ?? '' : generateForm.section) ? (
+                  `All ${tournament.rounds} rounds are paired`
+                ) : (
+                  <>
+                    Round {nextRoundFor(allSections ? sections[0]?.name ?? '' : generateForm.section)}
+                    <span className="font-normal text-muted-foreground"> of {tournament?.rounds}</span>
+                  </>
+                )}
               </p>
             )}
           </div>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              className={cn('w-full', goldButtonClass)}
-              disabled={generating}
-              onClick={handleGeneratePairings}
-            >
-              {generating
-                ? 'Pairing…'
-                : generateForm.section === ALL_SECTIONS
-                  ? (new Set(sections.map((s) => nextRoundFor(s.name))).size === 1
-                    ? `Pair round ${nextRoundFor(sections[0]?.name ?? '')}, all sections`
-                    : 'Pair next round, all sections')
-                  : `Pair round ${nextRoundFor(generateForm.section)}`}
-            </Button>
+          <div className="flex flex-col justify-end gap-2">
+            {(toPair.length > 0 || extra.length === 0) && (
+              <Button
+                type="button"
+                className={cn('w-full', goldButtonClass)}
+                disabled={generating}
+                onClick={() => handleGeneratePairings()}
+              >
+                {generating
+                  ? 'Pairing…'
+                  : allSections
+                    ? (nextRounds.size === 1 ? `Pair round ${[...nextRounds][0]}, all sections` : 'Pair next round, all sections')
+                    : `Pair round ${nextRoundFor(generateForm.section)}`}
+              </Button>
+            )}
+            {extra.map((name) => (
+              <Button key={name} type="button" variant="outline" className="w-full" disabled={generating} onClick={() => handleExtraRound(name)}>
+                Pair an extra round in {name}
+              </Button>
+            ))}
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground sm:col-span-3">
             <input
               type="checkbox"
               checked={onlyCheckedIn}
               onChange={(e) => {
-                onlyCheckedInTouched.current = true
-                setOnlyCheckedIn(e.target.checked)
+                chooseOnlyCheckedIn(e.target.checked)
               }}
             />
             Only pair checked-in players
@@ -208,17 +233,17 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
               </span>
             )}
           </label>
-          {pairingNotes.length > 0 && (
+          {!notesBesideResults && pairingNotes.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-lca-gold/40 bg-lca-gold/10 px-3 py-2 text-sm text-ink sm:col-span-3">
               {pairingNotes.map((note) => <li key={note}>{note}</li>)}
             </ul>
           )}
         </div>
       </div>
-
-      {FEATURES.publishRounds && id && <PublishCard tournamentId={id} games={games} canEdit={!viewOnly} />}
-
-      {/* Manual pairing */}
+    ),
+    publish: FEATURES.publishRounds && id ? <PublishCard tournamentId={id} games={games} canEdit={!viewOnly} /> : null,
+    // Manual pairing
+    manual: (
       <details className="rounded-xl border bg-card p-6 shadow-sm">
         <summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-ink">
           Manual pairing override
@@ -227,14 +252,14 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label>Round</Label>
-              <Input type="number" min={1} aria-label="Round" value={pairingForm.round}
+              <Input type="number" min={1} aria-label="Round" value={pairingRound}
                 onChange={(e) => setPairingForm((p) => ({ ...p, round: e.target.value }))} required />
             </div>
             <div className="space-y-2">
               <Label>Section</Label>
               <select aria-label="Section" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={pairingForm.section}
-                onChange={(e) => setPairingForm((p) => ({ ...p, section: e.target.value }))}>
+                onChange={(e) => setPairingForm((p) => ({ ...p, section: e.target.value, round: null, board: null, whiteMemberId: '', blackMemberId: '' }))}>
                 {sections.map((s) => (
                   <option key={s.name} value={s.name}>{s.name}</option>
                 ))}
@@ -242,7 +267,7 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
             </div>
             <div className="space-y-2">
               <Label>Board</Label>
-              <Input type="number" min={1} aria-label="Board" value={pairingForm.board}
+              <Input type="number" min={1} aria-label="Board" value={pairingBoard}
                 onChange={(e) => setPairingForm((p) => ({ ...p, board: e.target.value }))} required />
             </div>
             <div className="space-y-2">
@@ -281,8 +306,9 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           </Button>
         </form>
       </details>
-
-      {/* Pairings & results */}
+    ),
+    // Pairings & results
+    results: (
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-ink">Pairings &amp; results</h2>
@@ -318,10 +344,31 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           sections={sections.map((sec) => sec.name)}
           onResult={handleResultChange}
           onSwap={handleSwapColors}
+          next={{
+            sections: (name) => !finished(name) && hasPlayers(name),
+            pair: (names) => { void handleGeneratePairings(names) },
+            busy: generating,
+            notes: notesBesideResults ? pairingNotes : [],
+          }}
+          byes={{
+            unpaired: (section, round) => {
+              const placed = new Set(games.filter((g) => g.section === section && g.round === round).flatMap((g) => [g.white_member_id, g.black_member_id]))
+              return roster
+                .filter((p) => p.section === section && !p.withdrawn_at && !placed.has(p.member_id))
+                .map((p) => ({ id: p.member_id, name: p.full_name }))
+            },
+            give: (section, round, memberId, bye, board) => { void handleBye(section, round, memberId, bye, board) },
+          }}
           tournamentId={id}
           savedGameId={savedGameId}
         />
       </div>
+    ),
+  }
+  return (
+    <ViewOnlyFieldset viewOnly={viewOnly}>
+    <div className="space-y-8">
+      {roundsOrder(FEATURES.roundsResultsFirst, games.length).map((card) => <Fragment key={card}>{cards[card]}</Fragment>)}
     </div>
     </ViewOnlyFieldset>
   )

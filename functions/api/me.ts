@@ -1,4 +1,6 @@
 import type { Env, MemberRow } from '../types'
+import { normalizeAddress } from '../../domain/mail/address'
+import { ownPreferencesToken } from '../utils/mail/linkAnswers'
 import { isResponse, requireUser } from '../utils/auth'
 import {
   getMemberById,
@@ -11,9 +13,11 @@ import {
 import { signupsPausedResponse } from '../utils/pauses'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
+import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
 import { syncSupabaseUserFullName } from '../utils/supabase'
 import { getDirectedTournamentIds } from '../utils/admin/permissions'
 import { listChildren } from '../utils/family'
+import { withMyPlay } from '../utils/events/myPlay'
 import {
   errorResponse,
   handleOptions,
@@ -29,11 +33,22 @@ interface PatchMeBody {
   uscfId?: string | null
 }
 
+/** Said where the deployment cannot make the link, as on a preview. */
+const CHOICES_NOT_HERE = 'Email settings are not available just now. The link at the foot of any LCA newsletter opens them.'
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireUser(context.request, context.env)
   if (isResponse(authResult)) return authResult
+
+  // ?emailChoices: the token for the signed-in person's own email choices page, for "Email settings" on My LCA. The
+  // address is the sign-in's own, never one the request names.
+  if (new URL(context.request.url).searchParams.has('emailChoices')) {
+    const token = await ownPreferencesToken(context.env, normalizeAddress(authResult.email ?? ''))
+    if (!token) return errorResponse(CHOICES_NOT_HERE, 503)
+    return jsonResponse({ token }, 200, { 'Cache-Control': 'private, no-store' })
+  }
 
   let member = await getMemberById(context.env.DB, authResult.id)
   if (!member) {
@@ -60,6 +75,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
             COALESCE(t.registration_closes_at, t.registration_deadline) AS registration_closes_at,
             t.end_date AS tournament_end_date,
             t.is_rated AS tournament_is_rated,
+            ${CANCEL_TIME_COLUMN},
             (SELECT CASE WHEN TRIM(COALESCE(sr.date, '')) = '' THEN NULL
                          WHEN TRIM(COALESCE(sr.time, '')) = '' THEN TRIM(sr.date)
                          ELSE TRIM(sr.date) || ' ' || TRIM(sr.time) END
@@ -96,7 +112,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   return jsonResponse({
     member,
-    registrations: registrations.results ?? [],
+    registrations: await withMyPlay(context.env.DB, (registrations.results ?? []).map((r) => listedRow(r as Record<string, unknown>)) as unknown as Parameters<typeof withMyPlay>[1]),
     directedTournaments,
     children,
   })

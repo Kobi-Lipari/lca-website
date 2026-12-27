@@ -147,7 +147,7 @@ function TodaysPrintPage({ offlineCopy }: { offlineCopy: boolean }) {
               <td className={cn('py-1.5 pl-2', !p.black_member_id && 'italic')}>
                 {p.black_member_id
                   ? <>{p.black_name} <span className="text-quiet-600">({p.black_rating ?? 'unr'}) {fmt(scoreBefore.get(p.black_member_id) ?? 0)}</span></>
-                  : p.result === 'bye-half' ? 'Half-point bye' : 'Bye'}
+                  : p.result === 'bye-half' ? 'Half-point bye' : p.result === '0-0 F' ? 'Zero-point bye' : 'Bye'}
               </td>
             </tr>
           ))}

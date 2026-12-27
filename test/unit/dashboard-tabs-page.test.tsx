@@ -485,7 +485,7 @@ describe('the roles tab', () => {
     expect(within(parts[0] as HTMLElement).getByRole('heading', { level: 3, name: /Your Board seat/ })).toBeTruthy()
     expect(within(parts[1] as HTMLElement).getByRole('heading', { level: 3, name: 'Clubs in your region' })).toBeTruthy()
     expect(within(parts[2] as HTMLElement).getByRole('link', { name: 'Manage Sample Fall Open' })).toBeTruthy()
-    expect(within(parts[3] as HTMLElement).getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-a')
+    expect(within(parts[3] as HTMLElement).getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/my/club/club-a')
   })
 
   it('gives an officer seat holder Board: the seats with the weekday, the Board inbox, and from Profile a link to it', async () => {
@@ -543,7 +543,7 @@ describe('the roles tab', () => {
     draw(person({ role: 'club_rep', clubId: 'club-a' }), '/dashboard?tab=club')
     await tablist()
     const panel = screen.getByRole('tabpanel', { name: 'My club' })
-    expect(within(panel).getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-a')
+    expect(within(panel).getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/my/club/club-a')
     expect(within(panel).getByRole('link', { name: 'New tournament' }).getAttribute('href')).toBe('/workspace?tab=events')
     expect(panel.textContent).toContain('go to your regional representative and an LCA admin for review')
   })

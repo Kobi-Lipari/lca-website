@@ -33,8 +33,8 @@ const ORDERED: ReadonlyArray<RailItemId> = ['home', 'registrations', 'membership
 const ROOT = resolve(__dirname, '../..')
 
 describe('the items', () => {
-  it('are the seventeen the rail has, with the ids ?tab= names', () => {
-    expect([...RAIL_ITEM_IDS]).toEqual(['home', 'registrations', 'membership', 'family', 'club', 'announce', 'events', 'review', 'clubs', 'inbox', 'entry', 'admin', 'email', 'mail', 'profile', 'security', 'support'])
+  it('are the eighteen the rail has (Payments among them, there only with the memberPayments switch on), with the ids ?tab= names', () => {
+    expect([...RAIL_ITEM_IDS]).toEqual(['home', 'registrations', 'membership', 'family', 'club', 'announce', 'events', 'review', 'clubs', 'inbox', 'entry', 'admin', 'email', 'mail', 'profile', 'security', 'payments', 'support'])
     expect(isRailItemId('review')).toBe(true)
     expect(isRailItemId('overview')).toBe(false)
     expect(isRailItemId(null)).toBe(false)

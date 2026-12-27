@@ -159,14 +159,14 @@ describe('the club finder leaving for the Clubs page', () => {
   it('goes to the Clubs page as it is when the device will not say, cannot be asked, or is outside Louisiana', async () => {
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (_ok: unknown, no: () => void) => no() } })
     goNearMe(to)
-    expect(to).toHaveBeenLastCalledWith('/clubs')
+    expect(to).toHaveBeenLastCalledWith('/clubs', { state: { nearMe: 'not_found' } })
     vi.stubGlobal('navigator', {})
     goNearMe(to)
-    expect(to).toHaveBeenLastCalledWith('/clubs')
+    expect(to).toHaveBeenLastCalledWith('/clubs', { state: { nearMe: 'no_support' } })
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 47.6, longitude: -122.3 } }) } })
     goNearMe(to)
     await waitFor(() => expect(to).toHaveBeenCalledTimes(3))
-    expect(to).toHaveBeenLastCalledWith('/clubs')
+    expect(to).toHaveBeenLastCalledWith('/clubs', { state: { nearMe: 'outside' } })
   })
 
   it('draws a search named Find a club with a labelled box and two 44 pixel buttons, and submits to the Clubs page', async () => {

@@ -44,7 +44,9 @@ vi.mock('@/lib/supabase', () => ({
 
 const { MyRegionPage } = await import('@/pages/MyRegionPage')
 const { MyRegionClubPage } = await import('@/pages/MyRegionClubPage')
+// With the new club pages off, as here, no public page shows when a club was checked, and the help still says so.
 const normal = (html: string) => html.replace(/_r_[0-9a-z]+_/g, '_r_N_')
+  .replace('Only My region shows when a club was checked. No public page does.', 'My region shows when each club was checked. A club\'s public page also says the month it was last checked.')
 
 // The answer step 30's markup was taken from.
 const clubs: RegionClub[] = [

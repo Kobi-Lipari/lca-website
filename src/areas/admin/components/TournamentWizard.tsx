@@ -14,9 +14,9 @@
 // take it, and the review step says the event waits for approval in place of
 // the line about making it visible.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, Trophy, X,
+  ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, X,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  adminCreateTournament,
+  adminCreateTournament, moveTournamentApproval,
   getTournamentCreation,
   requestPayoutAccount,
   type ApiClubListItem,
@@ -52,7 +52,7 @@ const SECTION_PRESETS = [
 const TC_PRESETS = ['G/60+5','G/90+30','G/120+30','G/30+5','G/15+2','G/5+2','G/3+2']
 const ROUND_OPTIONS = [3,4,5,6,7]
 
-export type WizardStep = 'template' | 'basics' | 'sections' | 'schedule' | 'review'
+export type WizardStep = 'template' | 'basics' | 'sections' | 'review'
 
 interface WizardState {
   templateType: 'existing' | 'scratch'
@@ -104,7 +104,6 @@ export interface WizardFixedClub {
 const WIZARD_STEPS: { key: WizardStep; label: string }[] = [
   { key: 'basics', label: 'Basics' },
   { key: 'sections', label: 'Sections' },
-  { key: 'schedule', label: 'Schedule' },
   { key: 'review', label: 'Review' },
 ]
 
@@ -342,22 +341,39 @@ function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClu
   const roundsProblem = !roundsOk(w.rounds)
   const maxProblem = !maxPlayersOk(w.maxPlayers)
   const basicsComplete = !!(w.name.trim() && w.startDate && w.location.trim()) && !endProblem && !roundsProblem && !maxProblem
+  // Next and Save draft can always be pressed: a press with something missing marks it.
+  const [tried, setTried] = useState(false)
+  const missing = ([
+    ['t-name', 'tournament name', !w.name.trim()],
+    ['t-start', 'start date', !w.startDate],
+    ['t-loc', 'location', !w.location.trim()],
+  ] as const).filter(([, , gone]) => gone)
+  const marked = (id: string) => tried && missing.some(([field]) => field === id)
+  const mark = (id: string) => ({ 'aria-invalid': marked(id) || undefined, 'aria-describedby': marked(id) ? `${id}-missing` : undefined })
+  const required = (id: string) => marked(id) && <p id={`${id}-missing`} className="mt-1 text-xs text-destructive">Required.</p>
+  function press(go: () => void) {
+    if (basicsComplete) { go(); return }
+    setTried(true)
+    const problem = missing[0]?.[0] ?? (endProblem ? 't-end' : roundsProblem ? null : 't-max')
+    if (problem) document.getElementById(problem)?.focus()
+  }
   return (
     <div className="flex gap-6 p-5">
       <div className="flex-1 min-w-0 space-y-4">
         <PreviewBanner w={w} />
         <div>
           <Label htmlFor="t-name">Tournament name</Label>
-          <Input id="t-name" placeholder="e.g. Louisiana Open Championship 2026" value={w.name} onChange={(e) => set({ name: e.target.value })} className="mt-1" />
+          <Input id="t-name" placeholder="e.g. Louisiana Open Championship 2026" value={w.name} onChange={(e) => set({ name: e.target.value })} className="mt-1" {...mark('t-name')} />
+          {required('t-name')}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-start">Start date</Label><Input id="t-start" type="date" value={w.startDate} onChange={(e) => set({ startDate: e.target.value })} className="mt-1" {...mark('t-start')} />{required('t-start')}</div>
           <div><Label htmlFor="t-end">End date <span className="text-xs font-normal text-muted-foreground">(if multi-day)</span></Label><Input id="t-end" type="date" value={w.endDate} onChange={(e) => set({ endDate: e.target.value })} className="mt-1" aria-invalid={endProblem || undefined} aria-describedby={endProblem ? 't-end-problem' : undefined} />
             {endProblem && <p id="t-end-problem" role="alert" className="mt-1 text-xs text-destructive">{END_BEFORE_START_MESSAGE}</p>}
           </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="t-loc">Location</Label><Input id="t-loc" placeholder="Baton Rouge, LA" value={w.location} onChange={(e) => set({ location: e.target.value })} className="mt-1" /></div>
+          <div><Label htmlFor="t-loc">Location</Label><Input id="t-loc" placeholder="Baton Rouge, LA" value={w.location} onChange={(e) => set({ location: e.target.value })} className="mt-1" {...mark('t-loc')} />{required('t-loc')}</div>
           <div><Label htmlFor="t-venue">Venue <span className="text-xs font-normal text-muted-foreground">(optional)</span></Label><Input id="t-venue" placeholder="Convention Center" value={w.venue} onChange={(e) => set({ venue: e.target.value })} className="mt-1" /></div>
         </div>
         {fixedClub && (
@@ -432,11 +448,12 @@ function StepBasics({ w, set, onBack, onNext, onDraft, creating, clubs, fixedClu
             placeholder="Brief description shown on the public tournament page…"
             value={w.description} onChange={(e) => set({ description: e.target.value })} />
         </div>
+        {tried && missing.length > 0 && <p role="alert" className="text-sm text-destructive">Still needed: {missing.map(([, name]) => name).join(', ')}.</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={!basicsComplete || creating} onClick={onDraft}>Save draft</Button>
-            <Button type="button" className={GOLD} disabled={!basicsComplete} onClick={onNext}>
+            <Button type="button" variant="outline" disabled={creating} onClick={() => press(onDraft)}>Save draft</Button>
+            <Button type="button" className={GOLD} onClick={() => press(onNext)}>
               Next: Sections <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
           </div>
@@ -463,6 +480,7 @@ function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, c
   payoutAsked: boolean
   onAskForAccount: () => Promise<void>
 }) {
+  const [noSections, setNoSections] = useState(false)
   const [custom, setCustom] = useState('')
   // A failed ask's words, the wizard's error line's own, which the status
   // line says while G1 shows. The next press of the ask clears them, and they
@@ -612,12 +630,13 @@ function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, c
           <Input id="reg-closes" type="datetime-local" value={w.registrationClosesAt} onChange={(e) => set({ registrationClosesAt: e.target.value })} className="mt-1" />
           <p className="mt-1 text-xs text-muted-foreground">Registration will automatically close at this time.</p>
         </div>
+        {noSections && w.sections.length === 0 && <p role="alert" className="mt-4 text-sm text-destructive">Still needed: at least one section. Add one above.</p>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
-            <Button type="button" className={GOLD} disabled={w.sections.length === 0} onClick={onNext}>
-              Next: Schedule <ArrowRight className="ml-1.5 size-3.5" />
+            <Button type="button" className={GOLD} onClick={() => { if (w.sections.length === 0) setNoSections(true); else onNext() }}>
+              Next: Review <ArrowRight className="ml-1.5 size-3.5" />
             </Button>
           </div>
         </div>
@@ -627,36 +646,10 @@ function StepSections({ w, set, onBack, onNext, onDraft, creating, copiedFrom, c
   )
 }
 
-function StepSchedule({ w, onBack, onNext, onDraft, creating }: {
-  w: WizardState; onBack: () => void; onNext: () => void; onDraft: () => void; creating: boolean
-}) {
-  return (
-    <div className="flex gap-6 p-5">
-      <div className="flex-1 min-w-0">
-        <PreviewBanner w={w} />
-        <div className="rounded-xl border bg-muted/20 p-6 text-center">
-          <Trophy className="mx-auto mb-3 size-8 text-gold-ink" />
-          <h3 className="text-base font-semibold text-ink">Round schedule</h3>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Round-by-round dates and times are configured in the tournament management page after creation.
-            The auto-fill tool lets you set round 1 and fill the rest automatically.
-          </p>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={creating} onClick={onDraft}>Save draft</Button>
-            <Button type="button" className={GOLD} onClick={onNext}>Review <ArrowRight className="ml-1.5 size-3.5" /></Button>
-          </div>
-        </div>
-      </div>
-      <PreviewSidebar w={w} />
-    </div>
-  )
-}
-
-function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
-  w: WizardState; onBack: () => void; onCreate: () => void; creating: boolean; error: string | null
+function StepReview({ w, onBack, onCreate, onSend, creating, error, unsent, fixedClub }: {
+  w: WizardState; onBack: () => void; onCreate: () => void; onSend: () => void; creating: boolean; error: string | null
+  /** The draft that was saved but not sent for approval, so it is not made twice. */
+  unsent: string | null
   fixedClub?: WizardFixedClub
 }) {
   return (
@@ -686,7 +679,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
         </div>
         <div className="mt-3 rounded-lg border border-lca-gold/30 bg-lca-gold/8 px-4 py-3 text-xs text-gold-ink-badge">
           {fixedClub?.waitsForApproval ? (
-            <>Tournament will be created as a <strong>draft</strong> for {fixedClub.name}. It waits for LCA approval: send it for LCA review from its management page, and an LCA admin publishes it.</>
+            <>Tournament will be created as a <strong>draft</strong> for {fixedClub.name}. It waits for LCA approval: send it now, or save the draft and send it later from its management page. An LCA admin publishes it.</>
           ) : (
             <>
           Tournament will be created as a <strong>draft</strong>, hidden from the public until you make it visible in the management page.
@@ -696,9 +689,20 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack}><ArrowLeft className="mr-1.5 size-3.5" /> Back</Button>
-          <Button type="button" className={GOLD} onClick={onCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create tournament'}
-          </Button>
+          {unsent ? (
+            <Button asChild className={GOLD}><Link to={`/admin/tournaments/${unsent}`}>Open the draft</Link></Button>
+          ) : fixedClub?.waitsForApproval ? (
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={onCreate} disabled={creating}>Save draft</Button>
+              <Button type="button" className={GOLD} onClick={onSend} disabled={creating}>
+                {creating ? 'Sending…' : 'Send for LCA approval'}
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" className={GOLD} onClick={onCreate} disabled={creating}>
+              {creating ? 'Creating…' : 'Create tournament'}
+            </Button>
+          )}
         </div>
       </div>
       <PreviewSidebar w={w} />
@@ -780,7 +784,9 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
     ? templateChoices(templates, moreTemplates).find((t) => t.id === wizard.existingTournamentId)?.name
     : undefined
 
-  async function handleCreate() {
+  const [unsent, setUnsent] = useState<string | null>(null)
+
+  async function handleCreate(send = false) {
     if (createSent.current) return
     createSent.current = true
     setCreating(true)
@@ -810,6 +816,16 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       // address, since the router moves inside a transition; so it waits for
       // the switch: with it off a create is followed by no request.
       if (FEATURES.standingDirectors) await refreshMember()
+      if (send) {
+        try {
+          await moveTournamentApproval(String(result.id), { action: 'submit' })
+        } catch (err) {
+          setUnsent(String(result.id))
+          setCreateError(`The tournament was saved as a draft, but it was not sent for approval: ${err instanceof Error ? err.message : 'the request failed'} Send it from its management page.`)
+          setCreating(false)
+          return
+        }
+      }
       navigate(`/admin/tournaments/${String(result.id)}`)
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create tournament')
@@ -828,15 +844,14 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       </div>
       {step !== 'template' && <StepBar current={step} />}
       {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
-      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} creating={creating} />}
+      {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={() => { void handleCreate() }} creating={creating} />}
       {step === 'sections' && (
         <StepSections
-          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('schedule')} onDraft={handleCreate} creating={creating} copiedFrom={copiedFromName}
+          w={wizard} set={patchWizard} onBack={() => setStep('basics')} onNext={() => setStep('review')} onDraft={() => { void handleCreate() }} creating={creating} copiedFrom={copiedFromName}
           creation={creation} payoutAsked={payoutAsked} onAskForAccount={askForPayoutAccount} fixedClub={fixedClub}
         />
       )}
-      {step === 'schedule' && <StepSchedule w={wizard} onBack={() => setStep('sections')} onNext={() => setStep('review')} onDraft={handleCreate} creating={creating} />}
-      {step === 'review' && <StepReview w={wizard} onBack={() => setStep('schedule')} onCreate={handleCreate} creating={creating} error={createError} fixedClub={fixedClub} />}
+      {step === 'review' && <StepReview w={wizard} onBack={() => setStep('sections')} onCreate={() => { void handleCreate() }} onSend={() => { void handleCreate(true) }} unsent={unsent} creating={creating} error={createError} fixedClub={fixedClub} />}
       {createError && step !== 'review' && (
         <p className="border-t border-destructive/30 bg-destructive/10 px-5 py-2 text-sm text-destructive">{createError}</p>
       )}

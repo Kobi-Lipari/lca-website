@@ -127,7 +127,7 @@ describe('new membership page', () => {
     renderPage()
     await act(async () => {})
     const link = await screen.findByRole('link', { name: /treasurer.s report, 2025/ })
-    expect(link.getAttribute('href')).toBe('/about/minutes')
+    expect(link.getAttribute('href')).toBe('/about/minutes#treasurer')
   })
 
   it('says 300+ and uses no member-price wording, and the Give line points at /give with no amount', async () => {
@@ -137,7 +137,7 @@ describe('new membership page', () => {
     expect(text).toContain('300+')
     expect(text).not.toMatch(/member (price|discount|rate)s?|members save/i)
     const give = screen.getByRole('heading', { name: 'Want to give beyond your dues?' }).closest('section') as HTMLElement
-    expect(within(give).getByRole('link', { name: 'Give' }).getAttribute('href')).toBe('/give')
+    expect(within(give).getByRole('link', { name: 'Donate' }).getAttribute('href')).toBe('/give')
     expect(give.textContent).not.toMatch(/\$\d/)
   })
 

@@ -3,9 +3,12 @@
 // "Coming up" on the lighter homepage: the next four events as dated rows (name, dates and place, and a Details link;
 // no Add to calendar, which stays on the event's own page), the one side card for this weekend, and the club finder
 // line. No chips, no count line: the heading and its one link, See all tournaments, say what is here and where the rest is.
+import { Button } from '@/components/ui/button'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { actionLabel } from '@/lib/eventRowWords'
+import { actionLabel, ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 import { SubscribeCard } from '@/components/home/SubscribeCard'
 import { WeekendCard } from '@/components/home/WeekendCard'
 import { SideCard, SideCardTitle, HOME_HEADING } from '@/components/home/SideCard'
@@ -22,6 +25,7 @@ import { useSponsors } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 import { centralDay } from '@domain/events/weekendCard'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 // The shared row is fetched only when the eventRow switch draws it, so it (with the button, the date tile and the arrow icon it
 // shares with the lazy pages) stays out of the first load. The list is drawn after the calendar loads, so the wait is one row's height.
@@ -42,8 +46,8 @@ function SharedRow({ t }: { t: UnifiedTournament }) {
         end={t.end_date?.slice(0, 10)}
         lca={lca}
         meta={[placeLine(t), !lca && t.organizer ? `Run by ${t.organizer}` : null]}
-        tags={eventTags(t)}
-        action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : link.external ? 'Register' : 'Details' } : null}
+        tags={isCancelled(t.cancelled_at) ? [CANCELLED_WORD, ...eventTags(t)] : eventTags(t)}
+        action={link ? { ...link, label: lca ? actionLabel(t.registration_status === 'open' && t.status !== 'completed') : link.external ? ORGANIZER_SITE_WORDS : 'Details' } : null}
       />
       </Suspense>
     </li>
@@ -87,13 +91,17 @@ export interface LighterEventsProps {
   now?: Date
   /** homeOnce: the event the hero's card shows, which the list leaves out along with the card's "Same weekend" rows. */
   hero?: UnifiedTournament | null
+  /** Asks for the calendar again, after a failure or a long wait. */
+  onRetry?: () => void
 }
 
-export function LighterEvents({ events, clubs, loading, failed = false, now, hero = null }: LighterEventsProps) {
+export function LighterEvents({ events, clubs, loading, failed = false, now, hero = null, onRetry }: LighterEventsProps) {
+  const [slow, restartSlow] = useSlow(loading)
+  const askAgain = () => { restartSlow(); onRetry?.() }
   const [clock] = useState(() => new Date())
   const at = now ?? clock
   // homeOnce: the club finder in the weekend card needs no sponsor rule. The tournament side (the hero card owns the next event, so
-  // the list starts after it and its "Same weekend" rows, and the weekend card drops "Next tournament") applies only while no
+  // the list starts after it and its "Same weekend" rows) applies only while no
   // sponsor panel is at the top, since then there may be no tournament there; with a sponsor the list is as it was.
   const once = onceOn()
   const sponsors = useSponsors()
@@ -115,9 +123,14 @@ export function LighterEvents({ events, clubs, loading, failed = false, now, her
             </div>
             <div className="mt-3">
               {failed ? (
-                <p role="status" className="rounded-[10px] border border-hairline bg-surface px-5 py-6 text-base text-ink">
-                  The calendar could not be loaded right now. Try again in a moment, or <Link to={tournaments} className="font-semibold text-ink underline">open the tournaments page</Link>.
-                </p>
+                <div className="space-y-3">
+                  <p role="status" className="rounded-[10px] border border-hairline bg-surface px-5 py-6 text-base text-ink">
+                    The calendar could not be loaded right now. Try again in a moment, or <Link to={tournaments} className="font-semibold text-ink underline">open the tournaments page</Link>.
+                  </p>
+                  {onRetry && <Button type="button" variant="outline" className="min-h-11" onClick={onRetry}>Try again</Button>}
+                </div>
+              ) : slow && onRetry ? (
+                <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
               ) : loading ? (
                 <div className="divide-y divide-hairline overflow-hidden rounded-[10px] border border-hairline bg-surface">
                   {Array.from({ length: LIGHTER_EVENT_COUNT }, (_, i) => <div key={i} aria-hidden="true" className="h-[7.25rem] bg-surface-2/60" />)}
@@ -142,7 +155,7 @@ export function LighterEvents({ events, clubs, loading, failed = false, now, her
                   <p className="mt-1 text-sm text-ink-muted">Try again in a moment.</p>
                   {once && <ClubFinderLine inCard />}
                 </SideCard>
-              ) : <WeekendCard data={weekend} finder={once} dropNext={after} />}
+              ) : <WeekendCard data={weekend} finder={once} />}
             </div>
           )}
         </div>

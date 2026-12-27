@@ -43,14 +43,24 @@ describe('the glossary', () => {
     for (const gone of ['Partner event', 'External']) expect(terms).not.toContain(gone)
   })
 
-  it('defines the twelve words, each once, with an address of its own', () => {
-    expect(GLOSSARY_ENTRIES.map((e) => e.term)).toEqual(['Rated', 'Unrated', 'Sanctioned', 'Dual rated', 'Time control', 'Section', 'Bye', 'Outside organizer', 'Run by LCA', 'Round', 'Swiss', 'Quad'])
-    expect(new Set(GLOSSARY_ENTRIES.map((e) => e.id)).size).toBe(12)
+  it('defines the seventeen words, each once, with an address of its own', () => {
+    expect(GLOSSARY_ENTRIES.map((e) => e.term)).toEqual(['US Chess', 'US Chess ID', 'Rating', 'Rated', 'Unrated', 'Sanctioned', 'Dual rated', 'Classical', 'Time control', 'Section', 'Bye', 'Outside organizer', 'Run by LCA', 'Round', 'Swiss', 'Quad', 'Affiliate'])
+    expect(new Set(GLOSSARY_ENTRIES.map((e) => e.id)).size).toBe(17)
+  })
+
+  it('explains the words a newcomer meets first', () => {
+    const plain = (term: string) => GLOSSARY_ENTRIES.find((e) => e.term === term)?.plain ?? ''
+    expect(plain('US Chess')).toContain('national chess organization')
+    expect(plain('US Chess ID')).toContain('number')
+    expect(plain('Rating')).toContain('number')
+    expect(plain('Affiliate')).toContain('US Chess')
+    expect(plain('Classical')).toContain('an hour')
+    expect(plain('Dual rated')).toContain('“Dual”')
   })
 
   it('draws the page with one entry per word', () => {
     render(<MemoryRouter><GlossaryPage /></MemoryRouter>)
-    expect(screen.getAllByRole('term')).toHaveLength(12)
+    expect(screen.getAllByRole('term')).toHaveLength(17)
   })
 
   it('links a word to its meaning', () => {

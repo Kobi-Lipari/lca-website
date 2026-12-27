@@ -27,6 +27,7 @@ import { formatEventDate } from '@/lib/format'
 import { STATUS_LABELS, type BadgeStatus } from '@/lib/badgeStatus'
 import { zonedParts } from '@domain/format/date'
 import type { ClubPageEvent, ClubPageResponse } from '@domain/contracts'
+import { CANCELLED_WORD, isCancelled } from '@domain/events/cancelled'
 
 /** An event's state: the status tag it takes and its words beside the tag's mark. */
 export interface EventState {
@@ -43,7 +44,8 @@ export function eventFull(event: Pick<ClubPageEvent, 'max_players' | 'registered
  * An event's state in words: Finished, Under way, or how its registration
  * stands (open, full, opening soon, or closed), each beside its tag's mark.
  */
-export function eventState(event: Pick<ClubPageEvent, 'status' | 'registration_status' | 'max_players' | 'registered_count'>): EventState {
+export function eventState(event: Pick<ClubPageEvent, 'status' | 'registration_status' | 'max_players' | 'registered_count' | 'cancelled_at'>): EventState {
+  if (isCancelled(event.cancelled_at)) return { status: 'closed', words: CANCELLED_WORD }
   if (event.status === 'completed') return { status: 'closed', words: 'Finished' }
   if (event.status === 'active') return { status: 'live', words: 'Under way' }
   if (event.registration_status === 'open') {

@@ -17,7 +17,7 @@
 // is open, the window is very short, the chrome is off) the bar is drawn at the
 // page's foot in the flow, with the safe area under it.
 import { useRef, useState } from 'react'
-import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, User, Users, X } from 'lucide-react'
+import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, ReceiptText, User, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { DockBar } from '@/components/layout/BottomDock'
@@ -29,7 +29,7 @@ import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
 
-const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
+const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, payments: ReceiptText, support: LifeBuoy }
 
 const TAB = 'relative flex min-h-14 min-w-11 flex-auto flex-col items-center justify-center gap-[3px] border-t-4 px-2 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
 

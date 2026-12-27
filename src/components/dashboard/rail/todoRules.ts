@@ -27,6 +27,7 @@ import type { ApiMember } from '@/areas/membership/api'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { longDate, todayCentral } from '@/areas/households/childPageWords'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
+import { isCancelled } from '@domain/events/cancelled'
 
 /** The days before an event that a payment still owing comes first. */
 export const PAY_SOON_DAYS = 7
@@ -80,6 +81,8 @@ export interface TodoFacts {
   readonly registrations: ReadonlyArray<ApiRegistration> | null
   /** How many children are on the account. */
   readonly childCount: number | null
+  /** A child on the account holds a membership today: the parent's own is then theirs to choose. */
+  readonly childIsMember?: boolean
   /** An adult, not a guest, not a child account: who the Family item is for. */
   readonly canAddChildren: boolean
   /** The tickets the LCA team answered, each with when. */
@@ -98,6 +101,8 @@ export interface TodoFacts {
   /** True when the Board entry has no photo or no bio. */
   readonly boardEntryMissing: boolean | null
   readonly notDelivered: number | null
+  /** How many items Needs attention holds, for who has the Admin panel. */
+  readonly needsAttention?: number | null
 }
 
 /** Nothing known: the facts of a page that has not loaded. */
@@ -153,7 +158,7 @@ export function isUpcoming(reg: ApiRegistration, now: Date): boolean {
 
 /** An entry that is on: not withdrawn, not waiting on the waitlist and not refunded. */
 function isOn(reg: ApiRegistration): boolean {
-  return !reg.withdrawn_at && !reg.waitlisted_at && reg.payment_status !== 'refunded'
+  return !reg.withdrawn_at && !reg.waitlisted_at && reg.payment_status !== 'refunded' && !isCancelled(reg.cancelled_at)
 }
 
 /** An entry that can still ask something of the person: on, and not yet checked in. */
@@ -248,8 +253,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
   // 3 and 11: the LCA membership.
   if (member) {
     const state = membershipState(member, today)
-    const ownUpcoming = !!regs && regs.some((reg) => !reg.is_child_entry && isOpen(reg) && isUpcoming(reg, now))
-    if (state === 'none' || (state === 'expired' && ownUpcoming)) {
+    if ((state === 'none' && !facts.childIsMember) || state === 'expired') {
       const ended = dayOf(member.membership_expiry)
       add({
         id: 'membership',
@@ -281,9 +285,15 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
     if (typeof facts.clubRequests === 'number' && facts.clubRequests > 0) {
       add({ id: 'club-requests', rank: 4, words: `Review ${many(facts.clubRequests, 'club request', 'club requests')}`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
-    if (typeof facts.eventsInReview === 'number' && facts.eventsInReview > 0) {
-      add({ id: 'events-in-review', rank: 4, words: `Review ${many(facts.eventsInReview, 'event', 'events')} in review`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
+    // Only an LCA admin can approve an event: for a regional seat it is waiting on LCA, not a to-do.
+    if (item === 'admin' && typeof facts.eventsInReview === 'number' && facts.eventsInReview > 0) {
+      add({ id: 'events-in-review', rank: 4, words: `${many(facts.eventsInReview, 'event is', 'events are')} waiting for approval`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
+  }
+
+  // 4 as well: everything Needs attention holds, so an officer is not told they are caught up while it holds something.
+  if (typeof facts.needsAttention === 'number' && facts.needsAttention > 0) {
+    add({ id: 'needs-attention', rank: 4, words: `${many(facts.needsAttention, 'item', 'items')} in Needs attention`, button: 'Open', action: { kind: 'link', href: '/admin/needs-attention' }, date: null, requestedAt: null })
   }
 
   // 5: requests to announce an event, waiting for a sender.

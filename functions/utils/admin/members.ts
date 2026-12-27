@@ -4,6 +4,8 @@ import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/m
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { pausedNow } from '../pauses'
+import { addressChanged, carryChoicesStatements } from '../mail/carryChoices'
+import { normalizeAddress } from '../../../domain/mail/address'
 
 /**
  * The one log line when a name's two parts cannot be read or written because
@@ -83,11 +85,10 @@ export async function upsertMemberFromAuth(
     // AuthContext fires POST /api/me on each one, so a page load was
     // enough. Email is the exception: it changes through Supabase's own
     // confirmation flow, so the auth record is genuinely ahead of D1.
-    await db
-      .prepare(`UPDATE members SET email = ? WHERE id = ?`)
-      .bind(email, user.id)
-      .run()
+    await moveMemberEmail(db, existing, email)
   } else {
+    // Two requests can both find no row here (a first sign-in asks more than
+    // once), so the insert leaves a row the other one made as it is.
     // No row yet, so metadata is all there is to seed one from: the first
     // and last name when the sign-up form gave them, else the one-line name,
     // else the address, whose name is only ever a guess to check.
@@ -108,14 +109,16 @@ export async function upsertMemberFromAuth(
       () => db
         .prepare(
           `INSERT INTO members (id, email, full_name, first_name, last_name, name_check, uscf_id, membership_status, role)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member')`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member')
+           ON CONFLICT (id) DO NOTHING`,
         )
         .bind(user.id, email, name.fullName, name.firstName, name.lastName, name.nameCheck, uscfId)
         .run(),
       () => db
         .prepare(
           `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role)
-           VALUES (?, ?, ?, ?, 'none', 'member')`,
+           VALUES (?, ?, ?, ?, 'none', 'member')
+           ON CONFLICT (id) DO NOTHING`,
         )
         .bind(user.id, email, name.fullName, uscfId)
         .run(),
@@ -138,6 +141,23 @@ export async function upsertMemberFromAuth(
   }
 
   return member
+}
+
+/**
+ * Writes the sign-in's address to the member's row, on every sync. When the address has changed, in the same batch:
+ * each child's profile that holds the old address takes the new one, so mail about a child still reaches the person who
+ * manages them, and the member's choices about optional email go with them (utils/mail/carryChoices.ts). All or
+ * nothing, so a failed write is tried again whole at the next sync.
+ */
+async function moveMemberEmail(db: D1Database, existing: MemberRow, email: string): Promise<void> {
+  const writes = [
+    db.prepare(`UPDATE members SET email = ? WHERE id = ?`).bind(email, existing.id),
+    ...carryChoicesStatements(db, existing.email, email),
+  ]
+  if (addressChanged(existing.email, email)) {
+    writes.push(db.prepare(`UPDATE members SET email = ? WHERE guardian_id = ? AND lower(trim(email)) = ?`).bind(email, existing.id, normalizeAddress(existing.email)))
+  }
+  await db.batch(writes)
 }
 
 /** The words that refuse taking the LCA admin role from the only account that holds it. */

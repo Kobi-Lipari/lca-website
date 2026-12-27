@@ -239,6 +239,8 @@ async function seedEntrants() {
 
 const FULL = ['Leo Robichaux V', 'Maya Fontenot', 'Pat Grownup', 'Sam Robichaux 3rd']
 const SHORT = ['Leo R.', 'Maya F.', 'Pat Grownup', 'Sam R.']
+// Someone not running the event is answered no withdrawn entry at all, so Sam is not among their names.
+const listed = (names: string[]) => names.slice(0, 3)
 
 describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and set', () => {
   const read = async (tournamentId: string, as?: string) =>
@@ -246,7 +248,10 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
 
   it('unset: everyone is answered every name as stored, as today', async () => {
     const { tournamentId, strangers, managers } = await seedEntrants()
-    for (const as of [...strangers, ...managers]) {
+    for (const as of strangers) {
+      expect((await read(tournamentId, as)).roster.map((r) => r.full_name), label(as)).toEqual(listed(FULL))
+    }
+    for (const as of managers) {
       expect((await read(tournamentId, as)).roster.map((r) => r.full_name), label(as)).toEqual(FULL)
     }
   })
@@ -257,9 +262,9 @@ describe('GET /api/tournaments/[id]\'s roster with ROSTER_SHORT_NAMES unset and 
     for (const as of strangers) {
       const result = await invoke(tournamentGet, { as, params: { id: tournamentId } })
       const body = await expectContract(result, detailContract.response)
-      expect(body.roster.map((r) => r.full_name), label(as)).toEqual(SHORT)
-      // The withdrawn entrant keeps the flag, and the waitlisted child is not listed.
-      expect(body.roster.map((r) => r.withdrawn_at === null), label(as)).toEqual([true, true, true, false])
+      expect(body.roster.map((r) => r.full_name), label(as)).toEqual(listed(SHORT))
+      // The withdrawn entrant is left out, and the waitlisted child is not listed.
+      expect(body.roster.map((r) => r.withdrawn_at === null), label(as)).toEqual([true, true, true])
     }
   })
 

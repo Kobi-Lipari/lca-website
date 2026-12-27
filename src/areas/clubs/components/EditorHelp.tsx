@@ -51,7 +51,6 @@ function colorWords(pagesOn: boolean): string {
 function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdmin: boolean): Array<[string, string]> {
   // "Your club" only to the club's own rep; anyone else who keeps the club reads "the club's".
   const clubs = own ? 'your club\'s' : 'the club\'s'
-  const clubsAtStart = own ? 'Your club\'s' : 'The club\'s'
   return [
     [
       'One sentence about the club',
@@ -89,10 +88,6 @@ function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdm
     ],
     ['Logo and club color', `${LOGO_WORDS} ${colorWords(pagesOn)}`],
     [
-      'Today\'s page shows different words here',
-      `${clubsAtStart} page shows different words than this box holds. Saving puts this box's words on the page in their place, so read both before you save.`,
-    ],
-    [
       'Save and publish',
       `Your changes show on ${clubs} page right away. If you are not the club's regional representative, the representative gets an email saying what changed. Search results can take a few days to catch up.`,
     ],
@@ -107,7 +102,7 @@ function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdm
 export type EditorPart =
   | 'about' | 'howWeMeet' | 'where' | 'contactName' | 'email' | 'nameAndAddress' | 'adminFields'
   | 'photos' | 'photoCaption'
-  | 'cost' | 'links' | 'logo' | 'color' | 'differs' | 'save' | 'preview'
+  | 'cost' | 'links' | 'logo' | 'color' | 'save' | 'preview'
 
 /** Which part each entry of the list stands beside, by its term. The logo's and the colour's entry is shared. */
 const PART_OF: Record<string, EditorPart> = {
@@ -121,7 +116,6 @@ const PART_OF: Record<string, EditorPart> = {
   'Club name, region and page address': 'adminFields',
   'Cost and who is welcome': 'cost',
   'Links': 'links',
-  'Today\'s page shows different words here': 'differs',
   'Save and publish': 'save',
   'Preview': 'preview',
 }
