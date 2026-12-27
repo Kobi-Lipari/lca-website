@@ -4,6 +4,7 @@
 // "2026 Louisiana State Champion" and "Champions since 1915". A champion with no photo gets a ring with the
 // initials, never someone else's picture.
 import { Link } from 'react-router-dom'
+import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { navEntry } from '@/lib/nav'
 import { HOME_HEADING, SideCard } from '@/components/home/SideCard'
 import type { ApiChampion } from '@/areas/events/api'
@@ -15,7 +16,7 @@ export function ChampionCard({ champion }: { champion: ApiChampion }) {
     <SideCard label="Newest state champion" labelId="side-champion">
       <div className="mt-3 flex items-center gap-3.5">
         {champion.photo_url ? (
-          <img src={champion.photo_url} alt="" width={56} height={56} loading="lazy" className="size-14 flex-none rounded-full object-cover ring-2 ring-gold" />
+          <ChampionPhoto url={champion.photo_url} alt="" size="thumb" width={56} height={56} className="size-14 flex-none rounded-full object-cover ring-2 ring-gold" />
         ) : (
           <span aria-hidden="true" className="flex size-14 flex-none items-center justify-center rounded-full bg-surface-2 text-base font-semibold text-ink ring-2 ring-gold">{initialsOf(champion.champion)}</span>
         )}

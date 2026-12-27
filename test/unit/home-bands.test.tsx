@@ -104,6 +104,18 @@ describe('Champions band', () => {
   })
 })
 
+describe('champion portraits', () => {
+  it('take the sized copies, not the full photograph', () => {
+    flags.homeChampionsV2 = true
+    const stored = [{ ...champ(2026, 'Dr. Robert Forney'), photo_url: '/champions/photos/state-2026-dr-robert-forney.jpg' }]
+    const { container } = inRouter(<ChampionsBand rows={stored} />)
+    const img = container.querySelector('img')!
+    expect(img.getAttribute('src')).toBe('/champions/photos/state-2026-dr-robert-forney-160x208.webp')
+    expect(img.getAttribute('srcset')).toContain('state-2026-dr-robert-forney-320x416.webp 320w')
+    expect(img.getAttribute('sizes')).toContain('45vw')
+  })
+})
+
 describe('Membership band', () => {
   it('draws today\'s band with the switch off', () => {
     inRouter(<MembershipBand />)

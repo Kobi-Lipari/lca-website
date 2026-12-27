@@ -26,6 +26,7 @@ import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { seatCardId } from '@/areas/governance/boardEntries'
 import { holderNameOf, seatIsOpen } from '@/areas/governance/seatHolder'
 import { roleLabel } from '@/areas/governance/roleLabel'
+import { LoadNotice } from '@/components/LoadNotice'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -344,13 +345,15 @@ export function BoardPage() {
   const [seats, setSeats] = useState<ApiBoardSeat[]>([])
   const [members, setMembers] = useState<ApiBoardMember[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [newMember, setNewMember] = useState({ role: '', name: '' })
 
   useEffect(() => {
     Promise.all([
-      getBoardSeats().catch(() => [] as ApiBoardSeat[]),
+      getBoardSeats().catch(() => { setFailed(true); return [] as ApiBoardSeat[] }),
       getBoardMembers().catch(() => [] as ApiBoardMember[]),
     ])
       .then(([s, m]) => {
@@ -358,7 +361,13 @@ export function BoardPage() {
         setMembers(m)
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [attempt])
+
+  const askAgain = () => {
+    setFailed(false)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
 
   // A link from Admin's Board page list opens on a seat's card (#seat-card-…).
   // The card has that id only in the editable view, once the seats and the
@@ -466,6 +475,8 @@ export function BoardPage() {
           <p role="status" className="sr-only">Loading the board…</p>
           <LoadingRows count={6} rowClass="h-32" />
         </PageHold>
+      ) : failed ? (
+        <LoadNotice alert words="The board could not be loaded. Check your connection and try again." onRetry={askAgain} />
       ) : (
         <div className="space-y-10">
           {FEATURES.governanceTidy && <p data-slot="board-does" className="max-w-prose text-base leading-relaxed text-ink">{BOARD_DOES}</p>}

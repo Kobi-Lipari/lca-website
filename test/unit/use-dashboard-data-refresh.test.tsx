@@ -36,6 +36,14 @@ describe('useDashboardData refresh', () => {
     expect(result.current.children).toEqual(first.children)
   })
 
+  it('a dropped connection is said in plain words, not the browser\'s', async () => {
+    api.getMe.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    api.getMyTickets.mockResolvedValue({ tickets: [] })
+    const { result } = renderHook(() => useDashboardData('u1', vi.fn()))
+    await waitFor(() => expect(result.current.loadingData).toBe(false))
+    expect(result.current.loadError).toBe('Your page could not be loaded. Check your connection and try again.')
+  })
+
   it('DashboardPage passes it as onRefresh', () => {
     const page = readFileSync('src/pages/DashboardPage.tsx', 'utf8')
     expect(page).toMatch(/onRefresh=\{refresh\}/)

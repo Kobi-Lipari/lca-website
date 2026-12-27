@@ -6,6 +6,7 @@
 // when there is nothing to show, so the band never draws an empty frame.
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { ChampionPhoto } from '@/components/ChampionPhoto'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { championsFresh, currentChampions } from '@/components/home/homeRows'
 import { FEATURES } from '@/lib/features'
@@ -33,7 +34,7 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
             <li key={p.id}>
               <figure className="m-0 text-center">
                 <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-muted">
-                  {p.photoUrl && <img src={p.photoUrl} alt="" loading="lazy" width={320} height={400} className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
+                  {p.photoUrl && <ChampionPhoto url={p.photoUrl} alt="" size="lead" width={320} height={400} sizes="(min-width: 601px) 260px, 45vw" className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
                 </div>
                 <p style={HEADING_FONT} className="mt-3 text-[28px] leading-none text-gold-ink tabular-nums min-[601px]:text-[34px]">{p.year}</p>
                 <figcaption className="mt-1 text-[15px] text-ink min-[601px]:text-[17px]">{p.name}</figcaption>
@@ -75,7 +76,7 @@ function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
             <li key={p.id}>
               <figure className="m-0 text-center">
                 <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-muted">
-                  {p.photoUrl && <img src={p.photoUrl} alt="" loading="lazy" width={320} height={400} className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
+                  {p.photoUrl && <ChampionPhoto url={p.photoUrl} alt="" size="lead" width={320} height={400} sizes="(min-width: 601px) 140px, 45vw" className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
                 </div>
                 <p style={HEADING_FONT} className="mt-2.5 text-xl leading-none text-gold-ink tabular-nums">{p.year}</p>
                 <figcaption className="mt-1 text-sm text-ink">{p.name}</figcaption>
