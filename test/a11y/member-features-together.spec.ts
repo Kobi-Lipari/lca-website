@@ -98,6 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(list).toContainText('Robin Fixture · Reserve · payment pending')
       expect(sent.moves).toHaveLength(1)
       await list.getByRole('checkbox', { name: /Sam Fixture/ }).check()
+      await list.getByRole('combobox', { name: 'Section for Sam Fixture' }).selectOption('Open')
       // The button comes on with a short fade; axe reads it once it has its full colour.
       await expect(list.getByRole('button', { name: 'Register Sam Fixture, pay $30' })).toHaveCSS('opacity', '1')
       expect(await axeFaults(page)).toEqual([])

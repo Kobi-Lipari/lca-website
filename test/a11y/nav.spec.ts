@@ -1429,7 +1429,7 @@ test.describe('the new desktop header with the chrome on', () => {
 
   for (const key of ['active-member', 'director', 'admin'] as const) {
     const person = navPersona(key)
-    test(`a11y-on at 1280, ${person.title}: My LCA is one link to the dashboard with no menu, a small Log out button stands past a thin divider, and Log out from the keyboard signs the person out and goes to the home page (decision 121)`, async ({ page, external, baseURL }, testInfo) => {
+    test(`a11y-on at 1280, ${person.title}: My LCA is one link to the dashboard with no menu, a Log out button stands apart past a thin divider, and Log out from the keyboard signs the person out and goes to the home page (decision 121)`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [1280], 'the new header\'s My LCA link and Log out')
       const visit = await signInAs(page, person, baseURL!)
@@ -1444,14 +1444,15 @@ test.describe('the new desktop header with the chrome on', () => {
       await expect(myLcaPanel(page)).toHaveCount(0)
       const logOut = siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })
       await expect(logOut).toBeVisible()
-      // The small control: 12 pixels of light gray blue on the navy, 44 pixels high by its padding, a thin divider before it.
+      // 14 pixels of light gray blue on the navy in an outlined button 44 pixels high, a thin divider and a wide space before it.
       const look = await logOut.evaluate((el) => {
         const s = getComputedStyle(el)
         const divider = el.previousElementSibling as HTMLElement
         const d = getComputedStyle(divider)
-        return { size: s.fontSize, height: el.getBoundingClientRect().height, divider: [d.width, d.height, divider.getAttribute('aria-hidden')] }
+        return { size: s.fontSize, height: el.getBoundingClientRect().height, gap: el.getBoundingClientRect().left - divider.getBoundingClientRect().right, divider: [d.width, d.height, divider.getAttribute('aria-hidden')] }
       })
-      expect(look.size).toBe('12px')
+      expect(look.size).toBe('14px')
+      expect(look.gap).toBeGreaterThanOrEqual(16)
       expect(look.height).toBeGreaterThanOrEqual(44)
       expect(look.divider).toEqual(['1px', '22px', 'true'])
       // Tab reaches My LCA, then Log out; Enter signs out and goes to the home page.

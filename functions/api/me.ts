@@ -1,4 +1,6 @@
 import type { Env, MemberRow } from '../types'
+import { normalizeAddress } from '../../domain/mail/address'
+import { ownPreferencesToken } from '../utils/mail/linkAnswers'
 import { isResponse, requireUser } from '../utils/auth'
 import {
   getMemberById,
@@ -30,11 +32,22 @@ interface PatchMeBody {
   uscfId?: string | null
 }
 
+/** Said where the deployment cannot make the link, as on a preview. */
+const CHOICES_NOT_HERE = 'Email settings are not available just now. The link at the foot of any LCA newsletter opens them.'
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireUser(context.request, context.env)
   if (isResponse(authResult)) return authResult
+
+  // ?emailChoices: the token for the signed-in person's own email choices page, for "Email settings" on My LCA. The
+  // address is the sign-in's own, never one the request names.
+  if (new URL(context.request.url).searchParams.has('emailChoices')) {
+    const token = await ownPreferencesToken(context.env, normalizeAddress(authResult.email ?? ''))
+    if (!token) return errorResponse(CHOICES_NOT_HERE, 503)
+    return jsonResponse({ token }, 200, { 'Cache-Control': 'private, no-store' })
+  }
 
   let member = await getMemberById(context.env.DB, authResult.id)
   if (!member) {

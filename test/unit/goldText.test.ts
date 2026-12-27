@@ -1261,14 +1261,14 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
       // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
-      'src/pages/ContactPage.tsx:265 ', // 242 until the form said the server's reason for a refused message and a field that is too long (23 lines above it); 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
+      'src/pages/ContactPage.tsx:278 ', // 265 until a half-written message was kept (13 lines above it); 242 until the form said the server's reason for a refused message and a field that is too long (23 lines above it); 218 until the spam check's import, hook and widget went in above it (the public forms' spam check); 155 until the form's errors were shown in words under each field (the page's imports, field rules and summary moved it), 154 until the page's trail line above it, then 155 until the seat list's one rule (seatLabel and its import) went above it
       'is brand gold as text on a light ground',
     ],
     [
       'a style colour of #c8a94a on the support page',
       { file: 'src/pages/SupportPage.tsx', from: '<MessageSquare className="mt-0.5 size-6 shrink-0 text-gold-ink" aria-hidden="true" />', to: `<MessageSquare className="mt-0.5 size-6 shrink-0" aria-hidden="true" style={{ color: '${c('#c8a9', '4a')}' }} />` },
       // Line 224 until decision 119 drew the page under the standard hero.
-      'src/pages/SupportPage.tsx:261 ', // 258 until the New ticket button took its role as a variant (the button roles), 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
+      'src/pages/SupportPage.tsx:277 ', // 261 until half-written tickets and replies were kept (16 lines above it); 258 until the New ticket button took its role as a variant (the button roles), 251 until the Become a sponsor line went in above it (becomeSponsor), 238 until the spam check's import, hook and failure words went in above it (the public forms' spam check)
       'can be brand gold, as text on a light ground',
     ],
     [

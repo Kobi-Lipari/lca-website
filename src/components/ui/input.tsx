@@ -19,4 +19,23 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
 )
 Input.displayName = "Input"
 
-export { Input }
+/** A password box with a Show button beside it. `what` names the box for the button's spoken name. */
+function PasswordInput({ className, what = "password", ...props }: Omit<React.ComponentProps<"input">, "type"> & { what?: string }) {
+  const [shown, setShown] = React.useState(false)
+  return (
+    <div className="flex items-stretch gap-2">
+      <Input {...props} type={shown ? "text" : "password"} className={className} />
+      <button
+        type="button"
+        aria-pressed={shown}
+        aria-controls={props.id}
+        onClick={() => setShown((now) => !now)}
+        className="min-h-11 min-w-16 shrink-0 rounded-md border border-input bg-background px-3 text-sm font-medium text-ink hover:bg-muted"
+      >
+        {shown ? "Hide" : "Show"}<span className="sr-only"> {what}</span>
+      </button>
+    </div>
+  )
+}
+
+export { Input, PasswordInput }

@@ -17,6 +17,7 @@ import {
 } from '@/lib/mfa'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { connectionWords, NO_CONNECTION } from '@/lib/serverWords'
 
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -46,7 +47,7 @@ export function AccountSecurityPage() {
       setFactors(await listTotpFactors())
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load security settings')
+      setError(err instanceof Error ? connectionWords(err.message) : 'Could not load security settings')
     } finally {
       setLoading(false)
     }
@@ -73,7 +74,7 @@ export function AccountSecurityPage() {
       }
       setEnrolling(await startTotpEnrollment())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start setup')
+      setError(err instanceof Error ? connectionWords(err.message) : 'Could not start setup')
     } finally {
       setBusy(false)
     }
@@ -94,7 +95,7 @@ export function AccountSecurityPage() {
     } catch (err) {
       setError(
         err instanceof Error
-          ? err.message
+          ? connectionWords(err.message)
           : 'That code was not accepted. Codes expire quickly, so try the current one.',
       )
     } finally {
@@ -123,8 +124,9 @@ export function AccountSecurityPage() {
       setStepUpCode('')
       setNotice('This session is verified. Admin pages are available again.')
       await refreshAssurance()
-    } catch {
-      setError('That code was not accepted. Codes change every 30 seconds, so try the current one.')
+    } catch (err) {
+      const lost = err instanceof Error && connectionWords(err.message) === NO_CONNECTION
+      setError(lost ? NO_CONNECTION : 'That code was not accepted. Codes change every 30 seconds, so try the current one.')
     } finally {
       setBusy(false)
     }
@@ -139,7 +141,7 @@ export function AccountSecurityPage() {
       await load()
       await refreshAssurance()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove that factor')
+      setError(err instanceof Error ? connectionWords(err.message) : 'Could not remove that factor')
     } finally {
       setBusy(false)
     }

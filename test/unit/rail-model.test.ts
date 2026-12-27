@@ -132,7 +132,7 @@ describe('the counts of each person', () => {
   const WANT: Record<RailPersonaKey, Partial<Record<RailItemId, number>>> = {
     member: {},
     'parent-pending': { home: 3, registrations: 2, support: 1 },
-    'new-member': { home: 1, membership: 1 },
+    'new-member': { home: 1 },
     'adult-player': { home: 1 },
     'club-rep': { home: 1, announce: 2 },
     'regional-rep': { home: 2, review: 4 },
@@ -162,13 +162,13 @@ describe('the counts of each person', () => {
     expect(railCounts(c.person, c.facts, new Date('2026-12-16T06:00:00Z'), c.directed).registrations).toBe(1)
   })
 
-  it('counts Membership as 1 when the membership is expired or none, and nothing when it is active', () => {
+  it('counts Membership as 1 when the membership is expired, and nothing when it is active or was never held', () => {
     const c = railCase('member')
     const at = (status: 'active' | 'expired' | 'none', expiry: string | null) =>
       railCounts(c.person, { ...c.facts, member: { ...c.facts.member!, membership_status: status, membership_expiry: expiry } }, NOW).membership
     expect(at('active', '2027-01-01')).toBeNull()
     expect(at('expired', '2026-11-01')).toBe(1)
-    expect(at('none', null)).toBe(1)
+    expect(at('none', null)).toBeNull()
     expect(at('active', '2026-12-08')).toBe(1)
   })
 
