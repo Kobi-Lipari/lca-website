@@ -1432,3 +1432,10 @@
         accent-color: auto;
     }
 }
+
+/* Admin's members table has more columns than the page's usual width holds, so the page it is on uses the window's. */
+@media (min-width: 80rem) {
+  :root[data-look="new"] .max-w-6xl:has([data-admin-table]) {
+    max-width: 85rem;
+  }
+}

@@ -2,12 +2,13 @@
 //
 // The new club page's News (WS09 step 22): the club's news rows as the
 // answer gives them, newest first, each with its title, its full date with
-// the weekday and year, and its excerpt, drawn as text and never as markup.
+// the weekday and year, and its excerpt, drawn as text and never as markup, with web addresses as links.
 // A row whose date cannot be read as a date is drawn with no date. The page
 // draws this section only when the answer names it and carries a row
 // (drawnSections in src/areas/clubs/clubPage.ts). The rows have no page of
 // their own and no author in the answer, so neither is drawn, and there is
 // no line about the site's own news until the news pages carry club news.
+import { LinkedText } from '@/components/LinkedText'
 import { cn } from '@/lib/utils'
 import { CLEAR_OF_BARS } from '@/areas/clubs/clubPage'
 import { newsDate } from '@/areas/clubs/clubPageRows'
@@ -28,7 +29,7 @@ export function ClubNews({ id, news }: { id: string; news: readonly NewsRow[] })
               <li key={row.id} data-slot="club-news" className="space-y-1 border-b border-hairline py-4 last:border-b-0">
                 <h3 className="break-words text-lg font-semibold text-ink">{row.title}</h3>
                 {date && <p className="text-sm text-ink-muted">{date}</p>}
-                {row.excerpt.trim() && <p className="whitespace-pre-line break-words text-base text-ink">{row.excerpt.trim()}</p>}
+                {row.excerpt.trim() && <p className="whitespace-pre-line break-words text-base text-ink"><LinkedText text={row.excerpt.trim()} /></p>}
               </li>
             )
           })}

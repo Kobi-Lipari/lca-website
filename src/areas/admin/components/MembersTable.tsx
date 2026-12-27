@@ -32,13 +32,13 @@ import { formatDate } from '@/lib/format'
 
 // ── Members tab content (membership-focused, searchable + filterable; edit controls admin-only) ────
 
-/** The choices beside the search, in order, with their words. "No name yet" only with memberImport on. */
-function filterChoices(): { value: MembershipFilter; label: string }[] {
+/** The choices beside the search, in order, with their words. "No name yet" only with memberImport on, and not in the lookup. */
+function filterChoices(lookup: boolean): { value: MembershipFilter; label: string }[] {
   const choices: { value: MembershipFilter; label: string }[] = [
     { value: 'active', label: 'Active only' },
     { value: 'all', label: 'All members' },
   ]
-  if (FEATURES.memberImport) choices.push({ value: 'unclaimed', label: 'No name yet' })
+  if (FEATURES.memberImport && !lookup) choices.push({ value: 'unclaimed', label: 'No name yet' })
   return choices
 }
 
@@ -93,7 +93,7 @@ function NameCell({
 
   return (
     <Input
-      className="h-11 w-[150px] text-sm sm:w-[200px]"
+      className="h-11 w-[150px] text-sm sm:w-[160px]"
       value={draft}
       disabled={disabled}
       aria-label={`Name for ${label}`}
@@ -206,7 +206,7 @@ export interface MembersTableAdminProps {
   viewOnly?: boolean
 }
 
-export function MembersTable({ members, admin, page }: {
+export function MembersTable({ members, admin, page, lookup = false }: {
   /** The rows: with `page`, its rows; without, the whole list. */
   members: ApiAdminMember[]
   /** Pass to get the editable admin table; omit for a read-only lookup. */
@@ -216,6 +216,8 @@ export function MembersTable({ members, admin, page }: {
    * filter and count a whole list here.
    */
   page?: MembersPage | MembersPages
+  /** The Workspace's member lookup: finding a person, with nothing about accounts still to be named. */
+  lookup?: boolean
 }) {
   // Numbered pages, or "Show more": one of the two, or neither for a whole list.
   const numbered = page && 'pageCount' in page ? page : null
@@ -254,7 +256,7 @@ export function MembersTable({ members, admin, page }: {
       ? `· ${shown} active`
       : shownFilter === 'unclaimed'
         ? `· ${shown} with no name yet`
-        : unclaimed > 0
+        : unclaimed > 0 && !lookup
           ? `· ${shown} total, of which ${unclaimed} with no name yet`
           : `· ${shown} total`
 
@@ -309,7 +311,7 @@ export function MembersTable({ members, admin, page }: {
             />
           </div>
           <div className={cn('flex gap-1.5 rounded-lg border p-1', typed && 'opacity-50')}>
-            {filterChoices().map(({ value: f, label }) => (
+            {filterChoices(lookup).map(({ value: f, label }) => (
               <button
                 key={f}
                 type="button"
@@ -334,24 +336,28 @@ export function MembersTable({ members, admin, page }: {
       </div>
 
       <div ref={box} aria-busy={numbered?.loading || undefined} className={`${ADMIN_SCROLL} rounded-xl border`}>
-        <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-muted">
-            <tr className="border-b bg-muted">
-              <th className="sticky left-0 z-10 bg-muted px-3 py-2.5 font-semibold">Name</th>
-              <th className="px-3 py-2.5 font-semibold">Email</th>
-              <th className="px-3 py-2.5 font-semibold">Membership</th>
-              <th className="px-3 py-2.5 font-semibold">Expires</th>
-              {isAdmin && <th className="px-3 py-2.5 font-semibold">Role</th>}
-              {clubColumn && <th className="px-3 py-2.5 font-semibold">Club</th>}
-              {isAdmin && <th className="px-3 py-2.5 font-semibold">Board seats</th>}
-              {canEdit && <th className="w-11 px-1 py-2.5" />}
-              {canEdit && <th className="w-11 px-1 py-2.5" />}
+        {/*
+          The read-only lookup has four columns, and on a phone each member is a block, so nothing is cut off. The
+          roles are written out because a table drawn as blocks can lose them.
+        */}
+        <table role="table" data-admin-table={isAdmin || undefined} className={cn('w-full text-left text-sm', isAdmin ? 'min-w-[820px]' : 'max-sm:block sm:min-w-[640px]')}>
+          <thead role="rowgroup" className={cn('sticky top-0 z-10 bg-muted', !isAdmin && 'max-sm:sr-only')}>
+            <tr role="row" className="border-b bg-muted">
+              <th role="columnheader" className="sticky left-0 z-10 bg-muted px-2 py-2.5 font-semibold">Name</th>
+              <th role="columnheader" className="px-2 py-2.5 font-semibold">Email</th>
+              <th role="columnheader" className="px-2 py-2.5 font-semibold">Membership</th>
+              <th role="columnheader" className="px-2 py-2.5 font-semibold">Expires</th>
+              {isAdmin && <th role="columnheader" className="px-2 py-2.5 font-semibold">Role</th>}
+              {clubColumn && <th role="columnheader" className="px-2 py-2.5 font-semibold">Club</th>}
+              {isAdmin && <th role="columnheader" className="px-2 py-2.5 font-semibold">Board seats</th>}
+              {canEdit && <th role="columnheader" className="w-11 px-1 py-2.5" />}
+              {canEdit && <th role="columnheader" className="w-11 px-1 py-2.5" />}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className={isAdmin ? undefined : 'max-sm:block'}>
             {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={isAdmin ? (clubColumn ? 9 : 8) : 4} className="px-3 py-8 text-center text-muted-foreground">
+              <tr className={isAdmin ? undefined : 'max-sm:block'}>
+                <td role="cell" colSpan={isAdmin ? (clubColumn ? 9 : 8) : 4} className={cn('px-3 py-8 text-center text-muted-foreground', !isAdmin && 'max-sm:block')}>
                   {query
                     ? <>No members match "{words}".</>
                     : shownFilter === 'active' ? 'No active members found.' : 'No members found.'}
@@ -360,13 +366,18 @@ export function MembersTable({ members, admin, page }: {
             ) : (
               filtered.map((m) => (
                 <tr
+                  role="row"
                   key={m.id}
                   // A row "Show more" brought can take the focus; the first page's rows are drawn as before.
                   id={growing?.more.has(m.id) ? `member-row-${m.id}` : undefined}
                   tabIndex={growing?.more.has(m.id) ? -1 : undefined}
-                  className={cn('border-b last:border-0', growing?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus')}
+                  className={cn(
+                    'border-b last:border-0',
+                    !isAdmin && 'max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:py-2',
+                    growing?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus',
+                  )}
                 >
-                  <td className="sticky left-0 z-[5] bg-background px-3 py-2.5 font-medium">
+                  <td role="cell" className={cn('sticky left-0 z-[5] bg-background px-2 py-2.5 font-medium', !isAdmin && 'max-sm:static max-sm:w-full max-sm:py-0.5')}>
                     {canEdit ? (
                       <NameCell
                         value={m.full_name}
@@ -378,7 +389,7 @@ export function MembersTable({ members, admin, page }: {
                       m.full_name
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-muted-foreground">
+                  <td role="cell" className={cn('px-2 py-2.5 text-muted-foreground', isAdmin && 'min-w-[150px] [overflow-wrap:anywhere]', !isAdmin && '[overflow-wrap:anywhere] max-sm:w-full max-sm:py-0.5')}>
                     {m.email}
                     {canEdit && !m.guardian_id && m.role !== 'lca_admin' && m.id !== admin!.selfId && (
                       <button
@@ -391,7 +402,7 @@ export function MembersTable({ members, admin, page }: {
                       </button>
                     )}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td role="cell" className={cn('px-2 py-2.5', !isAdmin && 'max-sm:py-0.5')}>
                     {canEdit ? (
                       <select
                         className="min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
@@ -410,7 +421,10 @@ export function MembersTable({ members, admin, page }: {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td
+                    role="cell"
+                    className={cn('px-2 py-2.5', !isAdmin && "max-sm:py-0.5", !isAdmin && m.membership_expiry && "max-sm:before:mr-1 max-sm:before:text-muted-foreground max-sm:before:content-['Expires']")}
+                  >
                     {canEdit ? (
                       <ExpiryCell
                         value={m.membership_expiry ?? ''}
@@ -423,15 +437,15 @@ export function MembersTable({ members, admin, page }: {
                     )}
                   </td>
                   {isAdmin && !canEdit && (
-                    <td className="px-3 py-2.5 text-sm">{ROLE_LABELS[m.role as MemberRole] ?? m.role}</td>
+                    <td className="px-2 py-2.5 text-sm">{ROLE_LABELS[m.role as MemberRole] ?? m.role}</td>
                   )}
                   {clubColumn && !canEdit && (
-                    <td className="px-3 py-2.5 text-sm text-muted-foreground">
+                    <td className="px-2 py-2.5 text-sm text-muted-foreground">
                       {admin!.clubs.find((c) => c.id === m.club_id)?.name ?? 'No club'}
                     </td>
                   )}
                   {isAdmin && !canEdit && (
-                    <td className="px-3 py-2.5 text-sm text-muted-foreground">
+                    <td className="px-2 py-2.5 text-sm text-muted-foreground">
                       {admin!.seatHolders
                         .filter((h) => h.member_id === m.id)
                         .map((h) => admin!.boardSeats.find((b) => b.id === h.seat_id)?.role)
@@ -440,9 +454,9 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-2 py-2.5">
                       <select
-                        className="min-h-11 rounded-md border bg-background px-2 py-1 text-sm"
+                        className="min-h-11 max-w-[140px] rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.role}
                         aria-label={`Role for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
@@ -459,7 +473,7 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && clubColumn && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-2 py-2.5">
                       <select
                         className="min-h-11 max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
@@ -473,7 +487,7 @@ export function MembersTable({ members, admin, page }: {
                     </td>
                   )}
                   {canEdit && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-2 py-2.5">
                       <MemberSeatsCell
                         member={m}
                         name={rowName(m)}

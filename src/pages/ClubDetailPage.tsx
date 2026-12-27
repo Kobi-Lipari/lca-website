@@ -13,6 +13,7 @@ import {
   type ApiClubOfficer, type ApiClubTournament,
 } from '@/lib/api'
 import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/clubColors'
+import { LinkedText } from '@/components/LinkedText'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
@@ -309,7 +310,7 @@ export function ClubDetailPage() {
                         {formatEventDate(item.news_date)}
                       </p>
                       <h3 className="mt-1 font-semibold text-ink">{item.title}</h3>
-                      <p className="mt-2 text-sm text-muted-foreground">{item.excerpt}</p>
+                      <p className="mt-2 break-words text-sm text-muted-foreground"><LinkedText text={item.excerpt} /></p>
                     </li>
                   ))}
                 </ul>

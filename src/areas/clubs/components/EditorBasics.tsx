@@ -51,7 +51,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FEATURES } from '@/lib/features'
 import { REGIONS } from '@/lib/regions'
-import { EDITOR_LIMITS, addressCardName, type EditorField as FieldName, type EditorValues } from '@/areas/clubs/editor'
+import { EDITOR_LIMITS, addressCardName, withScheme, type EditorField as FieldName, type EditorValues } from '@/areas/clubs/editor'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { EditorHelpMark } from '@/areas/clubs/components/EditorHelp'
 
@@ -112,7 +112,11 @@ export function EditorField({
       {multiline ? (
         <textarea {...shared} className={LINES} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <Input {...shared} type={type ?? 'text'} className={LINE} onChange={(e) => onChange(e.target.value)} />
+        <Input
+          {...shared} type={type ?? 'text'} className={LINE} onChange={(e) => onChange(e.target.value)}
+          // A link typed as a bare domain gets https:// on leaving the box.
+          onBlur={type === 'url' && !readOnly ? () => { const whole = withScheme(value); if (whole !== value) onChange(whole) } : undefined}
+        />
       )}
       {after}
       {error && <p id={errorId} className="text-sm text-destructive">{error}</p>}

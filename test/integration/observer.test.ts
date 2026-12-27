@@ -57,7 +57,12 @@ describe('LCA Observer can see everything, without 2FA', () => {
     const { members: rows } = await members.json<{ members: Array<Record<string, unknown>> }>()
     expect(rows[0]).toHaveProperty('role')
 
-    expect((await invoke(auditGet, { as: who, aal: 'aal1', path: '/api/admin/audit' })).status).toBe(200)
+    await env.DB.prepare(`INSERT INTO admin_audit_log (id, actor_id, actor_email, action) VALUES ('aud-1', ?1, 'who@example.org', 'role_change')`).bind(who).run()
+    const log = await invoke(auditGet, { as: who, aal: 'aal1', path: '/api/admin/audit?action=role_change' })
+    expect(log.status).toBe(200)
+    // The name on the acting member's account comes with each line.
+    const name = await env.DB.prepare('SELECT full_name FROM members WHERE id = ?').bind(who).first<{ full_name: string }>()
+    expect((await log.json<{ entries: unknown[] }>()).entries).toEqual([expect.objectContaining({ id: 'aud-1', actor_name: name!.full_name })])
 
     const clubId = await seedClub()
     const draft = await seedTournament({ clubId, isVisible: false })

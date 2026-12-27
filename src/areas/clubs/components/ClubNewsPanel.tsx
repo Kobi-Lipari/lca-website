@@ -20,7 +20,7 @@
 // longer show it, or the day it shows until, and, when the page passes the
 // club's id, carries its own "Show until" field and Save button, which save
 // the day here (setClubNewsActiveUntil) and say the result beside it.
-import { useEffect, useLayoutEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Newspaper, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -201,7 +201,7 @@ export function ClubNewsPanel({
           <p id="news-active-until-hint" className="text-xs text-muted-foreground">Leave empty to show for 30 days.</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="news-excerpt">Excerpt</Label>
+          <Label htmlFor="news-excerpt">News text</Label>
           <textarea
             id="news-excerpt"
             className="min-h-[90px] w-full rounded-md border bg-background px-3 py-2 text-sm"
@@ -228,6 +228,11 @@ export function ClubNewsTab({ clubId }: { clubId: string }) {
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [said, setSaid] = useState('')
+  // The status line stands above the list and the form, so after a post it is brought into view.
+  const status = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (said === 'News posted.') status.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [said])
 
   useEffect(() => {
     let cancelled = false
@@ -270,7 +275,7 @@ export function ClubNewsTab({ clubId }: { clubId: string }) {
 
   return (
     <div className="space-y-4 [&_button]:min-h-11 [&_input]:min-h-11">
-      <p role="status" className="min-w-0 break-words text-sm text-ink">{said || (news ? '' : 'Loading the club\'s news…')}</p>
+      <p ref={status} role="status" className="min-w-0 scroll-mt-24 break-words text-sm text-ink">{said || (news ? '' : 'Loading the club\'s news…')}</p>
       {news && (
         <ClubNewsPanel
           news={news} newsForm={form} setNewsForm={setForm} newsSaving={saving} newsDeletingId={deletingId}

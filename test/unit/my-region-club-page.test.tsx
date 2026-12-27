@@ -386,10 +386,14 @@ describe('a club in My region with clubKeepers on: the page', () => {
     answers[`POST ${CLUB_URL}/news`] = () => json({ news: { id: 'n-2' } }, 201)
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Example open results' } })
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-14' } })
-    fireEvent.change(screen.getByLabelText('Excerpt'), { target: { value: 'An example weekend of chess.' } })
+    fireEvent.change(screen.getByLabelText('News text'), { target: { value: 'An example weekend of chess.' } })
     news = [{ ...NEWS[0], id: 'n-2', title: 'Example open results', news_date: '2026-11-14', excerpt: 'An example weekend of chess.' }, ...NEWS]
+    const intoView = vi.fn()
+    Element.prototype.scrollIntoView = intoView
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Post news' })) })
     await screen.findByRole('heading', { level: 2, name: 'Posted news · 2' })
+    // The status line stands above the form, so it is brought into view.
+    await waitFor(() => expect(intoView).toHaveBeenCalledWith({ block: 'nearest' }))
     expect(asked.find((a) => a.call === `POST ${CLUB_URL}/news`)?.body).toEqual({ title: 'Example open results', newsDate: '2026-11-14', excerpt: 'An example weekend of chess.' })
     expect(statusText()).toContain('News posted.')
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('')
@@ -406,7 +410,7 @@ describe('a club in My region with clubKeepers on: the page', () => {
     answers[`POST ${CLUB_URL}/news`] = () => json({ error: 'Title is required' }, 400)
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Example' } })
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-14' } })
-    fireEvent.change(screen.getByLabelText('Excerpt'), { target: { value: 'An example.' } })
+    fireEvent.change(screen.getByLabelText('News text'), { target: { value: 'An example.' } })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Post news' })) })
     await waitFor(() => expect(statusText()).toContain('The news was not posted: Title is required.'))
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Example')
@@ -476,7 +480,7 @@ describe('a club in My region with clubKeepers on: the page', () => {
   it('brings a control the keyboard reaches partly under today\'s header clear of it below lg, and leaves it be from lg up', async () => {
     open('representative', `/workspace/region/clubs/${ID}?tab=news`)
     await page()
-    const excerpt = await screen.findByLabelText('Excerpt', undefined, { timeout: 5000 })
+    const excerpt = await screen.findByLabelText('News text', undefined, { timeout: 5000 })
     const scrolled = vi.fn()
     excerpt.scrollIntoView = scrolled
     vi.spyOn(excerpt, 'getBoundingClientRect').mockReturnValue({ top: -10, bottom: 80, left: 0, right: 300, width: 300, height: 90, x: 0, y: -10, toJSON: () => ({}) })

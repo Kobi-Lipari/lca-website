@@ -32,18 +32,20 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // One action, or several separated by commas (a filter group).
   const actions = (action ?? '').split(',').map((a) => a.trim()).filter(Boolean).slice(0, 20)
   if (actions.length) {
-    where.push(`action IN (${actions.map(() => '?').join(', ')})`)
+    where.push(`a.action IN (${actions.map(() => '?').join(', ')})`)
     binds.push(...actions)
   }
 
   const { results } = await context.env.DB.prepare(
     // Every column: since 0075 that includes actor_label, the name of a member
     // who acted and whose account was deleted since. Before 0075 has run the
-    // column is not there, and the answer is as it was.
-    `SELECT *
-       FROM admin_audit_log
+    // column is not there, and the answer is as it was. actor_name is the name
+    // on the account of a member who acted and still has one.
+    `SELECT a.*, m.full_name AS actor_name
+       FROM admin_audit_log a
+       LEFT JOIN members m ON m.id = a.actor_id
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY created_at DESC, id DESC
+      ORDER BY a.created_at DESC, a.id DESC
       LIMIT ?`,
   )
     .bind(...binds, limit)

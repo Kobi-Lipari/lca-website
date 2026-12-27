@@ -56,6 +56,12 @@ export const LINK_FIELDS = ['facebookUrl', 'websiteUrl', 'otherUrl'] as const
  */
 export const WEB_ADDRESS_FORM = /^https?:\/\/[^\s\\/\p{Cc}][^\s\\\p{Cc}]*$/iu
 
+/** A link typed as a domain alone ("example.org/club") with https:// put before it; anything else as typed. */
+export function withScheme(text: string): string {
+  const link = text.trim()
+  return /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?$/i.test(link) ? `https://${link}` : text
+}
+
 /**
  * The name of the editor's card that links to today's page, which Help names
  * too: "your page" only to the club's own rep, and the club's to anyone else.

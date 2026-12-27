@@ -47,10 +47,13 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 
+/** The listed seat's line, once drawn: its link to the seat's contact form. */
+const listedLine = async () => (await screen.findAllByRole('link', { name: 'Contact form for this seat' }))[0]
+
 describe('the Board seats panel and a seat that is not shown publicly', () => {
   it('says "not shown publicly" on the unlisted seat alone', async () => {
     render(<BoardSeatsPanel />)
-    await screen.findByText('2 messages on file · /contact?to=sample-listed-seat')
+    await listedLine()
     const chips = screen.getAllByText('not shown publicly')
     expect(chips).toHaveLength(1)
     expect(chips[0].closest('p')?.textContent).toContain('Sample unlisted seat')
@@ -58,9 +61,10 @@ describe('the Board seats panel and a seat that is not shown publicly', () => {
 
   it('leaves the contact address out for the unlisted seat and keeps it for the listed one', async () => {
     render(<BoardSeatsPanel />)
-    await screen.findByText('2 messages on file · /contact?to=sample-listed-seat')
-    expect(screen.getByText('2 messages on file · /contact?to=sample-listed-seat')).toBeTruthy()
-    expect(screen.queryByText(/contact\?to=sample-unlisted-seat/)).toBeNull()
+    await listedLine()
+    const links = screen.getAllByRole('link', { name: 'Contact form for this seat' })
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/contact?to=sample-listed-seat'])
+    expect(links[0].closest('p')?.textContent).toBe('2 messages on file · Contact form for this seat')
     expect(screen.getAllByText('2 messages on file')).toHaveLength(1)
   })
 
@@ -77,7 +81,7 @@ describe('the Board seats panel and a seat that is not shown publicly', () => {
     api.adminReactivateBoardSeat.mockReset()
     api.adminReactivateBoardSeat.mockResolvedValue(undefined)
     render(<BoardSeatsPanel />)
-    await screen.findByText('2 messages on file · /contact?to=sample-listed-seat')
+    await listedLine()
     const buttons = screen.getAllByRole('button', { name: /^Bring back/ })
     expect(buttons).toHaveLength(1)
     expect(buttons[0].getAttribute('aria-label')).toBe('Bring back Sample retired seat')
@@ -136,7 +140,7 @@ describe('the Board seats panel and a seat that is not shown publicly', () => {
       regionClubs: [],
     })
     render(<BoardSeatsPanel />)
-    await screen.findByText('2 messages on file · /contact?to=sample-listed-seat')
+    await listedLine()
     const lines = screen.getAllByText(words)
     expect(lines).toHaveLength(1)
     const button = screen.getByRole('button', { name: 'Bring back Sample retired seat' })
