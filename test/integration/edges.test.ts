@@ -374,6 +374,27 @@ describe('the member directory is readable by tournament directors', () => {
     for (const key of ADMIN_ONLY) expect(Object.keys(members[0])).not.toContain(key)
   })
 
+  it('sends a club rep no address, whole or a page at a time, and finds no one by address', async () => {
+    await seedMember({ fullName: 'Verified Player', email: 'verified.player@example.org' })
+    const rep = await seedMember({ role: 'club_rep', email: 'the.rep@example.org' })
+    const director = await seedMember({ role: 'tournament_director' })
+    const ask = async (as: string, query: string) => {
+      const res = await invoke(membersGet, { as, path: `/api/admin/members${query}` })
+      expect(res.status, query).toBe(200)
+      return res.response.clone().text()
+    }
+    for (const query of ['', '?filter=all', '?q=verified', '?q=verified&match=name-email']) {
+      const body = await ask(rep, query)
+      expect(body, query).toContain('Verified Player')
+      expect(body, query).not.toContain('@')
+      // A director still reads addresses, to reach a player.
+      expect(await ask(director, query), query).toContain('verified.player@example.org')
+    }
+    for (const query of ['?q=verified.player%40', '?q=example.org', '?emails=verified.player@example.org']) {
+      expect((JSON.parse(await ask(rep, query)) as { members: unknown[] }).members, query).toEqual([])
+    }
+  })
+
   it('does not let a tournament director change anything', async () => {
     const target = await seedMember({ fullName: 'Leave Me Alone' })
     const td = await seedMember({ role: 'tournament_director' })

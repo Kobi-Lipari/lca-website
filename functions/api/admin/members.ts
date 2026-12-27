@@ -21,9 +21,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // the USCF id the search box matches on. Hiding a column in the UI is not
   // hiding it — anyone can open the network tab — so role, club and the rest
   // are left out of the response rather than out of the table.
+  // A club's rep is sent no address, and no search of theirs looks at one: the key stays, empty.
+  const hideEmails = authResult.member.role === 'club_rep'
   const columns = isAdmin
     ? 'm.*, c.name as club_name'
-    : 'm.id, m.full_name, m.email, m.uscf_id, m.membership_status, m.membership_expiry'
+    : `m.id, m.full_name, ${hideEmails ? "'' AS email" : 'm.email'}, m.uscf_id, m.membership_status, m.membership_expiry`
 
   const params = new URL(context.request.url).searchParams
   if (!PAGE_KEYS.some((key) => params.has(key))) {
@@ -48,11 +50,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const db = context.env.DB
   if (query.emails) {
     const wanted = new Set(query.emails.map((e) => e.toLowerCase()))
-    return jsonResponse(await findPage(db, columns, (m) => wanted.has(m.email.toLowerCase()), limit, offset))
+    return jsonResponse(await findPage(db, columns, hideEmails, (m) => wanted.has(m.email.toLowerCase()), limit, offset))
   }
   if (search) {
     const nameEmail = query.match === 'name-email'
-    return jsonResponse(await findPage(db, columns, (m) => (
+    return jsonResponse(await findPage(db, columns, hideEmails, (m) => (
       m.full_name.toLowerCase().includes(search) || m.email.toLowerCase().includes(search)
       || (!nameEmail && (m.uscf_id ?? '').toLowerCase().includes(search))), limit, offset))
   }
@@ -95,9 +97,9 @@ type Slim = { id: string; full_name: string; email: string; uscf_id: string | nu
  * typed, every letter's case set aside by the same toLowerCase, so "émile" finds "Émile" (SQLite's LIKE folds plain
  * letters alone). Four short columns of every member are read for the match; the page's rows are then read by id.
  */
-async function findPage(db: D1Database, columns: string, found: (m: Slim) => boolean, limit: number, offset: number) {
+async function findPage(db: D1Database, columns: string, hideEmails: boolean, found: (m: Slim) => boolean, limit: number, offset: number) {
   const { results } = await db.prepare(
-    `SELECT m.id, m.full_name, m.email, m.uscf_id
+    `SELECT m.id, m.full_name, ${hideEmails ? "'' AS email" : 'm.email'}, m.uscf_id
      FROM members m
      WHERE m.role != 'guest'
      ORDER BY m.full_name ASC, m.id ASC`,

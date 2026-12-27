@@ -103,9 +103,10 @@ const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includ
 /**
  * A new test that gained cases after this block was written, with its count now; the block keeps the count it gave.
  * `test/integration/club-people.test.ts` gains one with Add past members (decision 103): the keeper's search leaves
- * out accounts that still carry the placeholder name.
+ * out accounts that still carry the placeholder name. It gains another: a keeper who is not an LCA admin is answered
+ * only the start of a twin's address.
  */
-const GROWN_SINCE: Record<string, number> = { 'test/integration/club-people.test.ts': 25 }
+const GROWN_SINCE: Record<string, number> = { 'test/integration/club-people.test.ts': 26 }
 /** Each new test with the count of its written cases, which its run gives too. */
 const NEW_TESTS: Record<string, number> = {
   'test/integration/club-people.test.ts': 24,
