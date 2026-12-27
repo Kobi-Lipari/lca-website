@@ -17,6 +17,7 @@ import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
 import { syncSupabaseUserFullName } from '../utils/supabase'
 import { getDirectedTournamentIds } from '../utils/admin/permissions'
 import { listChildren } from '../utils/family'
+import { withMyPlay } from '../utils/events/myPlay'
 import {
   errorResponse,
   handleOptions,
@@ -111,7 +112,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   return jsonResponse({
     member,
-    registrations: (registrations.results ?? []).map((r) => listedRow(r as Record<string, unknown>)),
+    registrations: await withMyPlay(context.env.DB, (registrations.results ?? []).map((r) => listedRow(r as Record<string, unknown>)) as unknown as Parameters<typeof withMyPlay>[1]),
     directedTournaments,
     children,
   })

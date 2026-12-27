@@ -537,3 +537,14 @@ describe('the right-hand column and the calendar feed', () => {
     expect(pane.parentElement?.className).not.toContain('xl:static')
   })
 })
+
+describe('the calendar\'s list after a month is chosen', () => {
+  it('J selects a row the list shows, never an earlier one', () => {
+    open('/tournaments?view=calendar')
+    return waitFor(() => expect(screen.getByRole('button', { name: 'Next month' })).toBeTruthy()).then(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+      fireEvent.keyDown(document.body, { key: 'j' })
+      expect(where()).toContain('winter-quick')
+    })
+  })
+})

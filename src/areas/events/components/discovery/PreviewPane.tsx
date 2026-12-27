@@ -9,6 +9,7 @@
 // a partner event shows "Register on the organizer's site ↗" in navy (it opens
 // in a new tab and says so), never Register and never a count. Everything it shows comes from the row.
 import { isLcaOrganizer } from '@domain/events/lcaListing'
+import { useEntryMark } from '@/areas/events/myEntries'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarPlus, Share2, X } from 'lucide-react'
@@ -96,6 +97,7 @@ function Share({ row }: { row: EventRow }) {
 
 export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
   const finishProfile = useFinishProfileFirst()
+  const mark = useEntryMark(row.id)
   const lca = row.source === 'lca'
   const registered = registeredWords(row)
   const fill = fillPercent(row)
@@ -103,7 +105,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
   const dates = eventDatesText(row.start_date, row.end_date)
   const path = eventPath(row)
   const notOpen = lca && row.status === 'announced'
-  const canRegister = lca && row.status === 'open'
+  const canRegister = lca && row.status === 'open' && !mark?.self
 
   return (
     <aside aria-label={`${row.name}, preview`} className="rounded-xl border border-hairline bg-surface">
@@ -121,6 +123,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
         <div>
           <EventStatus row={row} />
           <h2 id="preview-name" tabIndex={-1} className="mt-2 text-xl font-bold leading-snug text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">{row.name}</h2>
+          {mark && <p className="mt-1 text-base font-semibold text-ink">{mark.words}</p>}
         </div>
 
         <dl className="grid gap-3">

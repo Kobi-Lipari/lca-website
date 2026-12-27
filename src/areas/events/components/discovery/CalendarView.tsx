@@ -74,6 +74,8 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
   while (cells.length % 7 !== 0) cells.push(null)
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
   const inMonth = (rows as readonly EventRow[]).filter((r) => daysOf(r).some((d) => d.startsWith(month)))
+  // The list beside the month starts at the month on show: earlier events are reached by going back a month.
+  const fromMonth = rows.filter((r) => daysOf(r).some((d) => d >= firstOfMonth))
 
   function go(day: string) {
     setFocusDay(day)
@@ -180,8 +182,12 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
         </div>
       ) : (
       <div>
-        <p className="mb-2 text-base text-ink-muted">{inMonth.length} {inMonth.length === 1 ? 'tournament' : 'tournaments'} in {monthLabel(month)}. The full list follows, by week.</p>
-        <ListView rows={rows} selectedKey={selectedKey} onSelect={onSelect} groupBy="week" />
+        <p className="mb-2 text-base text-ink-muted">{inMonth.length} {inMonth.length === 1 ? 'tournament' : 'tournaments'} in {monthLabel(month)}. The list starts there, by week.</p>
+        {fromMonth.length > 0 ? (
+          <ListView rows={fromMonth} selectedKey={selectedKey} onSelect={onSelect} groupBy="week" />
+        ) : (
+          <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments from {monthLabel(month)} on. Go back a month to see earlier ones.</p>
+        )}
       </div>
       )}
     </div>

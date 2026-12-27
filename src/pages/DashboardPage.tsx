@@ -72,6 +72,7 @@ import {
   type TabsHolder,
 } from '@/components/dashboard/dashboardTabs'
 import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
+import { RoundLine } from '@/components/dashboard/rail/PlayLine'
 import { myEmailChoicesToken, useDashboardData } from '@/components/dashboard/useDashboardData'
 import { AnnouncePanel } from '@/components/dashboard/rail/AnnouncePanel'
 import { useAnnounceEvents } from '@/components/dashboard/rail/useAnnounceEvents'
@@ -1230,6 +1231,7 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
                   {reg.tournament_location ? `· ${reg.tournament_location}` : ''}{' '}
                   · {reg.section}
                 </p>
+                <RoundLine reg={reg} />
                 {reg.payment_status === 'paid' && !reg.waitlisted_at && !isCancelled(reg.cancelled_at) && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     To change your section, <Link to="/contact" className="font-medium text-ink underline underline-offset-4">contact the organizers</Link>.

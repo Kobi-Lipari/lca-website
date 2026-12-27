@@ -12,6 +12,7 @@
 /** The kinds of email that are kept and tried again when the service turns them away for a passing reason. */
 export const KEPT_KINDS = [
   'registration_confirmation',
+  'membership_confirmation',
   'waitlist_offer',
   'support_reply',
   'support_ticket',
@@ -25,6 +26,7 @@ export type KeptKind = (typeof KEPT_KINDS)[number]
 /** Each kind as the activity log names it. */
 export const KEPT_KIND_WORDS: Record<KeptKind, string> = {
   registration_confirmation: 'Registration confirmation',
+  membership_confirmation: 'Membership confirmation',
   waitlist_offer: 'Waitlist spot offer',
   support_reply: 'Reply to a support message',
   support_ticket: 'New support message',

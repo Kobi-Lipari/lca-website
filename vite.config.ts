@@ -325,7 +325,8 @@ export default defineConfig({
             // What Admin's pages share in small pieces stays in one file.
             { name: 'admin-shared', test: /[\\/]src[\\/](components[\\/]ScrollPanel|areas[\\/]admin[\\/](secondStep|components[\\/]SecondStepNeeded))\.tsx?$/ },
             // Which day it is for an event, and what reads it, stay in one file, whichever pages ask.
-            { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/]clearinghouse)\.ts$/ },
+            // So does what says an event is already entered, which the Tournaments page and the event page both read.
+            { name: 'event-days', test: /([\\/]domain[\\/]events[\\/]discovery|[\\/]src[\\/]areas[\\/]events[\\/](clearinghouse|myEntries|entryMarks))\.ts$/ },
             { name: 'utils', test: /([\\/]src[\\/]components[\\/]ui[\\/]button\.tsx$)|([\\/]src[\\/]lib[\\/]utils\.ts$)|([\\/]node_modules[\\/](clsx|tailwind-merge|tslib)[\\/])|([\\/]domain[\\/]events[\\/]cancelled\.ts$)|([\\/]domain[\\/]mail[\\/]helpReply\.ts$)/ },
           ],
         },

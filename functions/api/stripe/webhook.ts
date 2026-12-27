@@ -3,6 +3,7 @@ import type { Env } from '../../types'
 import { jsonResponse, errorResponse } from '../../utils/response'
 import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
+import { sendMembershipConfirmation } from '../../utils/membership/confirmationEmail'
 import { resolveSiteUrl } from '../../utils/site'
 import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
 import { releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
@@ -130,7 +131,8 @@ async function settlePaidCheckout(
 
     // Idempotency, and the race against the success page, are both
     // handled by the conditional claim inside this.
-    await activateMembershipPayment(context.env.DB, { paymentId, memberId, paymentIntent })
+    const activation = await activateMembershipPayment(context.env.DB, { paymentId, memberId, paymentIntent })
+    if (activation === 'activated') await sendMembershipConfirmation(context.env, resolveSiteUrl(context.env, context.request), paymentId)
   }
   return 'ok'
 }

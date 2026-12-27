@@ -9,6 +9,8 @@
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
+import { sendMembershipConfirmation } from '../../utils/membership/confirmationEmail'
+import { resolveSiteUrl } from '../../utils/site'
 import { retrieveCheckoutSession } from '../../utils/stripe'
 import { errorResponse, jsonResponse, parseJsonBody } from '../../utils/response'
 import { canActFor } from '../../utils/family'
@@ -96,13 +98,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const member = await context.env.DB.prepare('SELECT * FROM members WHERE id = ?')
       .bind(authed.member.id)
       .first()
+    // Read after any activation above, so the date is the new one.
+    const childExpiry = child
+      ? (await context.env.DB.prepare('SELECT membership_expiry FROM members WHERE id = ?').bind(child.id).first<{ membership_expiry: string | null }>())?.membership_expiry ?? null
+      : null
     return jsonResponse({
       member,
       tier: payment.reference_id,
       paymentId: payment.id,
       startedAt: payment.created_at,
       paymentState,
-      ...(child ? { child: { id: child.id, fullName: child.full_name } } : {}),
+      ...(child ? { child: { id: child.id, fullName: child.full_name, membershipExpiry: childExpiry } } : {}),
       ...(paymentState === 'paid' ? { alreadyConfirmed: true } : { pending: true }),
       ...extra,
     })
@@ -143,11 +149,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!session) return respond('unknown')
 
   if (session.payment_status === 'paid') {
-    await activateMembershipPayment(context.env.DB, {
+    const activation = await activateMembershipPayment(context.env.DB, {
       paymentId: payment.id,
       memberId,
       paymentIntent: session.payment_intent,
     })
+    if (activation === 'activated') await sendMembershipConfirmation(context.env, resolveSiteUrl(context.env, context.request), payment.id)
     return respond('paid')
   }
 

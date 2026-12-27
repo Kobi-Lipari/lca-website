@@ -15,7 +15,7 @@ vi.mock('@/areas/events/api', async (importOriginal) => ({
   getEvents: vi.fn(answer), getClearinghouse: vi.fn(answer), getPartnerEvent: vi.fn(answer), getChampions: vi.fn(answer), getNewsFeed: vi.fn(answer),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), getTournament: vi.fn(answer) }))
-vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null, member: null, loading: false, role: 'member', managedClubs: [] }) }))
+vi.mock('@/contexts/auth-context', async () => ({ AuthContext: (await import('react')).createContext(null), useAuth: () => ({ user: null, member: null, loading: false, role: 'member', managedClubs: [] }) }))
 
 const { EventsDiscovery } = await import('@/areas/events/components/discovery/EventsDiscovery')
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
