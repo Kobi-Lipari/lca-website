@@ -34,6 +34,7 @@ import { admittedByRegionAlone, listClubPeople, officersWithoutEmail, ROSTER_KEP
 import { CLUB_PAGES_ON } from '../../../../utils/clubs/pages'
 import { limit } from '../../../../utils/rateLimit'
 import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
+import { SAME_EMAIL_HINT, hintKey, sameNameHints } from '../../../../../domain/mail/sameNameHints'
 
 /** The most members one find answers. */
 export const FIND_LIMIT = 10
@@ -114,6 +115,40 @@ async function findMembers(db: D1Database, text: string, keeperId: string): Prom
   return (results ?? []).map((row) => (row.email ? { id: row.id, full_name: row.full_name, email: row.email } : { id: row.id, full_name: row.full_name }))
 }
 
+/**
+ * For a keeper who is not an LCA admin, a twin's address is cut to the start that tells the twins apart
+ * (domain/mail/sameNameHints.ts), never the whole of it. It rides in the same `email` key the page shows.
+ */
+async function asHints(db: D1Database, found: Array<{ id: string; full_name: string; email?: string }>, keeperId: string) {
+  const names = [...new Set(found.filter((m) => m.email).map((m) => m.full_name))]
+  if (names.length === 0) return found
+  const { results } = await db
+    .prepare(
+      `SELECT id, full_name, email FROM members
+        WHERE role != 'guest' AND guardian_id IS NULL AND id != ? AND full_name IN (SELECT value FROM json_each(?))
+        ORDER BY id`,
+    )
+    .bind(keeperId, JSON.stringify(names))
+    .all<{ id: string; full_name: string; email: string }>()
+  const hints = new Map<string, string>()
+  for (const name of names) {
+    const twins = (results ?? []).filter((m) => m.full_name === name)
+    // One hint for each address, so two twins who share one do not read as two addresses.
+    const addresses = [...new Set(twins.map((m) => hintKey(m.email)))]
+    const worded = sameNameHints(addresses)
+    for (const twin of twins) {
+      const shared = twins.filter((m) => hintKey(m.email) === hintKey(twin.email)).length > 1
+      const hint = shared ? SAME_EMAIL_HINT : worded[addresses.indexOf(hintKey(twin.email))]
+      if (hint) hints.set(twin.id, hint)
+    }
+  }
+  return found.map((m) => {
+    if (!m.email) return m
+    const hint = hints.get(m.id)
+    return hint ? { id: m.id, full_name: m.full_name, email: hint } : { id: m.id, full_name: m.full_name }
+  })
+}
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -130,7 +165,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       // Each keeper's own count, by their id.
       const counted = await limit(context.env, context.request, FIND_LIMIT_ROUTE, { perHour: FINDS_AN_HOUR_FROM_ONE_MEMBER, key: keeper.member.id })
       if (!counted.ok) return errorResponse(counted.status === 429 ? PEOPLE_WORDS.findBusy : PEOPLE_WORDS.findCannot, counted.status)
-      return jsonResponse({ members: await findMembers(context.env.DB, text, keeper.member.id) }, 200, { 'Cache-Control': 'no-store' })
+      const found = await findMembers(context.env.DB, text, keeper.member.id)
+      const members = keeper.member.role === 'lca_admin' ? found : await asHints(context.env.DB, found, keeper.member.id)
+      return jsonResponse({ members }, 200, { 'Cache-Control': 'no-store' })
     }
   }
   const authResult = await requireClubView(context.request, context.env, clubId)

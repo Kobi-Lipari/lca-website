@@ -187,6 +187,19 @@ describe('GET ?find=: members by name, for a keeper', () => {
     expect(children.members).toEqual([])
   })
 
+  it('gives a keeper who is not an LCA admin only the start of a twin\'s address', async () => {
+    const { clubId, rep, holder } = await exampleClub()
+    await seedMember({ fullName: 'Player Hinted', email: 'player.hinted.one@example.org' })
+    await seedMember({ fullName: 'Player Hinted', email: 'player.hinted.two@example.org' })
+    for (const [who, aal] of [[rep, 'aal2'], [holder, 'aal1']] as const) {
+      const res = await invoke(officersGet, { as: who, aal, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player hinted') })
+      const body = await res.response.clone().text()
+      expect(body, who).not.toContain('@')
+      const { members } = JSON.parse(body) as { members: Array<{ email?: string }> }
+      expect(members.map((m) => m.email).sort(), who).toEqual(['player.hinted.o•••', 'player.hinted.t•••'])
+    }
+  })
+
   it('gives the email only to members who share a full name exactly with another who may be chosen, across every member and not only the ten answered', async () => {
     const { clubId, admin } = await exampleClub()
     const first = await seedMember({ fullName: 'Player Same', email: 'player.same.one@example.org' })

@@ -206,7 +206,7 @@ export interface MembersTableAdminProps {
   viewOnly?: boolean
 }
 
-export function MembersTable({ members, admin, page, lookup = false }: {
+export function MembersTable({ members, admin, page, lookup = false, noEmail = false }: {
   /** The rows: with `page`, its rows; without, the whole list. */
   members: ApiAdminMember[]
   /** Pass to get the editable admin table; omit for a read-only lookup. */
@@ -218,6 +218,8 @@ export function MembersTable({ members, admin, page, lookup = false }: {
   page?: MembersPage | MembersPages
   /** The Workspace's member lookup: finding a person, with nothing about accounts still to be named. */
   lookup?: boolean
+  /** For a viewer who is sent no addresses: no Email column, and the search does not offer it. */
+  noEmail?: boolean
 }) {
   // Numbered pages, or "Show more": one of the two, or neither for a whole list.
   const numbered = page && 'pageCount' in page ? page : null
@@ -303,8 +305,8 @@ export function MembersTable({ members, admin, page, lookup = false }: {
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search name, email, US Chess ID…"
-              aria-label="Search members by name, email or US Chess ID"
+              placeholder={noEmail ? 'Search name, US Chess ID…' : 'Search name, email, US Chess ID…'}
+              aria-label={noEmail ? 'Search members by name or US Chess ID' : 'Search members by name, email or US Chess ID'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-11 w-56 pl-8 text-sm"
@@ -344,7 +346,7 @@ export function MembersTable({ members, admin, page, lookup = false }: {
           <thead role="rowgroup" className={cn('sticky top-0 z-10 bg-muted', !isAdmin && 'max-sm:sr-only')}>
             <tr role="row" className="border-b bg-muted">
               <th role="columnheader" className="sticky left-0 z-10 bg-muted px-2 py-2.5 font-semibold">Name</th>
-              <th role="columnheader" className="px-2 py-2.5 font-semibold">Email</th>
+              {!noEmail && <th role="columnheader" className="px-2 py-2.5 font-semibold">Email</th>}
               <th role="columnheader" className="px-2 py-2.5 font-semibold">Membership</th>
               <th role="columnheader" className="px-2 py-2.5 font-semibold">Expires</th>
               {isAdmin && <th role="columnheader" className="px-2 py-2.5 font-semibold">Role</th>}
@@ -357,7 +359,7 @@ export function MembersTable({ members, admin, page, lookup = false }: {
           <tbody role="rowgroup" className={isAdmin ? undefined : 'max-sm:block'}>
             {filtered.length === 0 ? (
               <tr className={isAdmin ? undefined : 'max-sm:block'}>
-                <td role="cell" colSpan={isAdmin ? (clubColumn ? 9 : 8) : 4} className={cn('px-3 py-8 text-center text-muted-foreground', !isAdmin && 'max-sm:block')}>
+                <td role="cell" colSpan={isAdmin ? (clubColumn ? 9 : 8) : noEmail ? 3 : 4} className={cn('px-3 py-8 text-center text-muted-foreground', !isAdmin && 'max-sm:block')}>
                   {query
                     ? <>No members match "{words}".</>
                     : shownFilter === 'active' ? 'No active members found.' : 'No members found.'}
@@ -389,6 +391,7 @@ export function MembersTable({ members, admin, page, lookup = false }: {
                       m.full_name
                     )}
                   </td>
+                  {!noEmail && (
                   <td role="cell" className={cn('px-2 py-2.5 text-muted-foreground', isAdmin && 'min-w-[150px] [overflow-wrap:anywhere]', !isAdmin && '[overflow-wrap:anywhere] max-sm:w-full max-sm:py-0.5')}>
                     {/* A long address breaks after the @ before it breaks inside a word. */}
                     {m.email?.split('@').map((part, i) => <Fragment key={i}>{i > 0 && <>@<wbr /></>}{part}</Fragment>)}
@@ -403,6 +406,7 @@ export function MembersTable({ members, admin, page, lookup = false }: {
                       </button>
                     )}
                   </td>
+                  )}
                   <td role="cell" className={cn('px-2 py-2.5', !isAdmin && 'max-sm:py-0.5')}>
                     {canEdit ? (
                       <select
