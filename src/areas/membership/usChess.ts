@@ -9,6 +9,8 @@
 const SOON_DAYS = 45
 
 /** US Chess sign-in, which lands on their membership renewal form. */
+/** Where someone with no US Chess ID joins and is given one. */
+export const USCHESS_JOIN_URL = 'https://new.uschess.org/join-us-chess'
 export const USCHESS_RENEW_URL = 'https://new.uschess.org/user/login?destination=/form/membership'
 
 export type UsChessState = 'none' | 'unknown' | 'valid' | 'soon' | 'expired'

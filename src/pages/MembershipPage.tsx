@@ -133,6 +133,9 @@ const tierBenefits: Record<string, string[]> = {
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
+/** A button whose words name the choice and its price: they wrap, and it grows, where a larger text size leaves them no room on one line. */
+const WRAPPING = 'h-auto! min-h-11 py-2 text-center whitespace-normal'
+
 /**
  * Where each card and the box to tick sit in the choice's grid on a phone,
  * by the tier's place in the list: the cards on the odd places, and the box
@@ -325,7 +328,7 @@ export function TierChooser() {
         </div>
       </fieldset>
       <div className="mt-6">
-        <Button asChild variant="gold" className={cn('w-full sm:w-auto', ACTION_SIZE, 'text-base')}>
+        <Button asChild variant="gold" className={cn('w-full sm:w-auto', ACTION_SIZE, WRAPPING, 'text-base')}>
           <Link to={joinTo} state={{ from: '/membership' }}>
             Join as {chosen.short}, ${chosen.price}
           </Link>
@@ -549,7 +552,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
         {error && <p role="alert" className="mb-2 text-base text-destructive">{error}</p>}
         <Button
           type="button"
-          className={cn('w-full sm:w-auto', ACTION_SIZE, 'text-base', goldButtonClass)}
+          className={cn('w-full sm:w-auto', ACTION_SIZE, WRAPPING, 'text-base', goldButtonClass)}
           disabled={loading}
           aria-describedby={ready ? undefined : waitId}
           onClick={handleCheckout}

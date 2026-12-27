@@ -754,7 +754,7 @@ describe('the layout around the fold', () => {
     expect(drawn.brand).toEqual(['px-4', 'pt-6', 'pb-5'])
     expect(drawn.sentence).not.toContain('max-w-[270px]')
     expect(drawn.buttons).toEqual(['grid', 'grid-cols-2', 'gap-2.5'])
-    expect(drawn.donate).toEqual(expect.arrayContaining(['h-12', 'text-[15px]']))
+    expect(drawn.donate).toEqual(expect.arrayContaining(['h-12', 'text-[0.9375rem]']))
     for (const nav of drawn.columns) expect(nav).toEqual(['border-t', 'border-white/15'])
     for (const list of drawn.lists) expect(list).toEqual(['px-4', 'pb-2.5'])
     expect(drawn.link).toEqual(expect.arrayContaining(['min-h-11', 'text-[15px]']))

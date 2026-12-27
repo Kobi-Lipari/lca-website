@@ -316,8 +316,10 @@ describe('rank 11: the LCA membership ends within 30 days', () => {
   it('offers Renew early from 30 days before the end through its last day, with the weekday', () => {
     const at = (end: string) => todoRows(facts({ member: member({ membership_expiry: end }) }), NOW)
     expect(at('2027-01-08').map((r) => [r.id, r.rank, r.words, r.button, r.action])).toEqual([
-      ['membership-ends', 11, 'Your LCA membership ends Friday, January 8, 2027', 'Renew early', { kind: 'link', href: '/membership' }],
+      ['membership-ends', 11, 'Your LCA membership ends Friday, January 8, 2027', 'Renew early', { kind: 'link', href: '/renew' }],
     ])
+    // A membership that has ended is renewed there too.
+    expect(at('2026-11-01').map((r) => r.action)).toEqual([{ kind: 'link', href: '/renew' }])
     expect(at('2026-12-09')).toHaveLength(1)
     expect(at('2027-01-09')).toEqual([])
   })

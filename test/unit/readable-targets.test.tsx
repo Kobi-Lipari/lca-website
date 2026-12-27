@@ -15,7 +15,7 @@ afterEach(cleanup)
 describe('targets at least 44 pixels', () => {
   it.each([
     ['src/components/layout/SiteFooter.tsx', "folds ? 'min-h-11 text-[15px]' : 'min-h-11 text-[14.5px]'"],
-    ['src/components/layout/SiteFooter.tsx', "folds ? 'h-12 px-4 text-[15px] font-semibold' : 'h-11 px-4 text-sm font-semibold'"],
+    ['src/components/layout/SiteFooter.tsx', "folds ? 'h-12 px-4 text-[0.9375rem] font-semibold' : 'h-11 px-4 text-sm font-semibold'"],
     ['src/areas/events/components/discovery/Rail.tsx', "const LINK = 'inline-flex min-h-11 items-center"],
     ['src/components/PageSeal.tsx', 'inline-flex min-h-11 min-w-11 items-center'],
     ['src/components/SocialFeed.tsx', 'flex min-h-11 items-center gap-0.5 text-sm'],

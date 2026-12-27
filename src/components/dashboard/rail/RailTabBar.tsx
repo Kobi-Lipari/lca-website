@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils'
 
 const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, payments: ReceiptText, support: LifeBuoy }
 
-const TAB = 'relative flex min-h-14 min-w-11 flex-auto flex-col items-center justify-center gap-[3px] border-t-4 px-2 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
+const TAB = 'relative flex min-h-[56px] min-w-11 flex-auto flex-col items-center justify-center gap-[3px] border-t-4 px-2 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
 
 /** The ids of the group the bar holds as tabs: Me. Every other group is in the More sheet. */
 const TAB_GROUP = 'me'
@@ -55,7 +55,8 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
 
   const bar = (
     <nav aria-label="My LCA sections" data-slot="rail-tabs" className="border-t border-hairline bg-card pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-      <ul className="flex">
+      {/* The tabs wrap to a second row where a larger text size leaves one row no room, so More is never past the window. */}
+      <ul className="flex flex-wrap">
         {tabs.map((item) => {
           const on = item.id === current
           const count = counts[item.id] ?? null

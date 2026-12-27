@@ -111,7 +111,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
   const dayRows = byDay.get(chosen) ?? []
   return (
     <div className="grid gap-6 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
-      <div className={cn('self-start rounded-xl border border-hairline bg-surface p-3', phone && '-mx-4 rounded-none border-x-0 px-0')}>
+      <div className={cn('self-start rounded-xl border border-hairline bg-surface p-3', phone && '-mx-4 rounded-none border-x-0 px-1')}>
         <div className="mb-2 flex items-center justify-between">
           <button type="button" aria-label="Previous month" onClick={() => go(addMonths(firstOfMonth, -1))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-focus">
             <ChevronLeft className="size-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
                 const isToday = day === today
                 const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}${phone && day === chosen ? ', chosen' : ''}`
                 return (
-                  <div key={j} role="gridcell" className="flex justify-center">
+                  <div key={j} role="gridcell" className="flex min-w-0 items-center justify-center">
                     <button
                       type="button"
                       data-day={day}
@@ -144,7 +144,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
                       onClick={() => { setFocusDay(day); pick(day) }}
                       onKeyDown={(e) => onKey(e, day)}
                       className={cn(
-                        'inline-flex size-11 items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
+                        'inline-flex aspect-square size-11 h-auto! max-w-full items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
                         dayTone(events.length, lca),
                         isToday && 'ring-2 ring-gold-ink ring-offset-1 ring-offset-surface',
                         phone && day === chosen && 'outline-2 outline-offset-2 outline-ink',
