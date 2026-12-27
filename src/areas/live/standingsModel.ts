@@ -19,6 +19,12 @@ export const PHONE_COLUMNS: ColumnChoice = { rounds: true, tiebreaks: false, pri
 
 export interface RoundCell { code: ResultCode; opponentId: string | null; opponent: number | null; color: PieceColor | null; points: number | null }
 
+/** The points that came from byes: a bye is in the score, and is no win or draw. */
+export const byePoints = (p: { score: number; wins: number; draws: number }) => Math.max(0, p.score - p.wins - p.draws / 2)
+
+/** Said under a standings table where someone has points from a bye, which W-D-L does not count. */
+export const BYE_NOTE = 'Points from byes count in Pts and not in W-D-L.'
+
 /** One player's game in one round, as a cell. A game with no result yet has code ''. */
 export function roundCell(game: LiveGame | undefined, memberId: string, numbers: ReadonlyMap<string, number>): RoundCell {
   if (!game) return { code: 'U', opponentId: null, opponent: null, color: null, points: 0 }

@@ -126,7 +126,7 @@ function EventRow({ t }: { t: UnifiedTournament }) {
             <>
               <StatusBadge status={eventStatus(t)} on="light" />
               {left !== null && <span className="text-base text-ink">{left} {left === 1 ? 'place' : 'places'} left</span>}
-              {t.entry_fee != null && <span className="text-base text-ink">${t.entry_fee} entry</span>}
+              {t.entry_fee != null && <span className="text-base text-ink">{t.entry_fee > 0 ? `$${t.entry_fee} entry` : 'Free entry'}</span>}
               <Button asChild size="sm" className={cn('min-h-11', GOLD_BUTTON)}>
                 <Link to={`/tournaments/${t.id}`}>{t.registration_status === 'open' ? 'Register' : 'View'}</Link>
               </Button>

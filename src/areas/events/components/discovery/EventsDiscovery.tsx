@@ -167,7 +167,9 @@ export function EventsDiscovery() {
   }, [inPlace, selectedKey])
 
   // A list that failed counts nothing: "0 coming up" would say there are none.
-  const count = error || (loading && answer.rows.length === 0) ? null : rows.length
+  // An event finished today stays in the list, and is not counted as coming up.
+  const counted = query.tab === 'results' ? rows.length : rows.filter((r) => r.status !== 'completed').length
+  const count = error || (loading && answer.rows.length === 0) ? null : counted
   const openInPlace = inPlace ? (row: EventRow, id: string) => <RowDetails row={row} id={id} /> : undefined
   // The phone's header line: "12 coming up in Louisiana", or what the filters narrow it to.
   const whereWords = filters.region ?? (filters.state === 'all' ? '' : STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? '')

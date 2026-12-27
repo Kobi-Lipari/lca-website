@@ -109,3 +109,13 @@ describe('finishing an event', () => {
     expect(api.adminUpdateTournament).not.toHaveBeenCalled()
   })
 })
+
+describe('the rounds paired in the heading', () => {
+  it('counts only the round every section with players has reached', async () => {
+    await openStandings(
+      [game(1, 'Open'), game(2, 'Open'), game(1, 'Reserve')],
+      [player(1, 'Open'), player(2, 'Open'), player(3, 'Reserve'), player(4, 'Reserve')],
+    )
+    expect(screen.getByText('rounds paired').previousElementSibling?.textContent).toBe('1/2')
+  })
+})

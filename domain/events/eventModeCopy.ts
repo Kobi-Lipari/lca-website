@@ -161,6 +161,15 @@ function waitlistWords(p: EventModePlayer, you: boolean): string {
   return you ? `You're #${p.waitlistPosition ?? 1} on the waitlist` : `${p.firstName} is #${p.waitlistPosition ?? 1} on the waitlist`
 }
 
+/**
+ * The word of the `dayBefore` phase, which runs on until 6:00 AM of the playing day: "Tomorrow", but "Today" for an
+ * answer made after midnight on that day.
+ */
+function dayBeforeWord(facts: EventModeFacts): 'Today' | 'Tomorrow' {
+  const playing = facts.nextRoundStart ? dayOf(facts.nextRoundStart) : facts.startDate
+  return dayOf(facts.updatedAt) === playing && Number(facts.updatedAt.slice(11, 13)) < 6 ? 'Today' : 'Tomorrow'
+}
+
 /** A player's own parts before the event: where they are entered, any bye, and whether the entry is paid. */
 function ownEntryParts(p: EventModePlayer): string[] {
   if (p.waitlistPosition !== undefined) return [waitlistWords(p, true)]
@@ -223,7 +232,7 @@ function playerParts(facts: EventModeFacts, withName: boolean): string[] {
       return [...lead('This week', facts, withName), eventDays(facts.startDate, facts.endDate), ...(own ? ownEntryParts(own) : []), ...alsoEntered]
     case 'dayBefore':
       return [
-        ...lead('Tomorrow', facts, withName),
+        ...lead(dayBeforeWord(facts), facts, withName),
         ...(own?.waitlistPosition !== undefined ? [waitlistWords(own, true)] : [checkInBefore(facts), ...(facts.venue ? [facts.venue] : [])]),
         ...alsoEntered,
       ]
@@ -279,7 +288,7 @@ function guardianParts(facts: EventModeFacts): string[] {
     case 'week':
       return ['This week', facts.name, eventDays(facts.startDate, facts.endDate), ...childEntryParts(kids)]
     case 'dayBefore':
-      return ['Tomorrow', facts.name, names, ...(enteredKids(facts).length > 0 ? [checkInBefore(facts)] : [])]
+      return [dayBeforeWord(facts), facts.name, names, ...(enteredKids(facts).length > 0 ? [checkInBefore(facts)] : [])]
     case 'checkin':
       return ['Today', facts.name, ...childCheckIns(kids), ...kids.filter((k) => k.waitlistPosition !== undefined).map((k) => waitlistWords(k, false))]
     case 'eventDay':
@@ -337,7 +346,7 @@ function directorParts(facts: EventModeFacts): string[] {
     case 'week':
       return ['This week', facts.name, ...directorCounts(facts), ...(roundAt(facts, true) ? [roundAt(facts, true) as string] : [])]
     case 'dayBefore':
-      return ['Tomorrow', facts.name, ...directorCounts(facts), ...(roundAt(facts, false) ? [roundAt(facts, false) as string] : [])]
+      return [dayBeforeWord(facts), facts.name, ...directorCounts(facts), ...(roundAt(facts, false) ? [roundAt(facts, false) as string] : [])]
     case 'checkin':
       return ['Check-in', `${td?.checkedIn ?? 0} of ${td?.registered ?? 0} checked in`, ...(roundAt(facts, false) ? [roundAt(facts, false) as string] : [])]
     case 'eventDay':

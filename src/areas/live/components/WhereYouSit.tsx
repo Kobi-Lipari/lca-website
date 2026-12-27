@@ -10,6 +10,7 @@ import type { LiveGame } from '../api'
 import { ColorMark } from '@/components/ResultCell'
 import { formatScore } from '@/lib/format'
 import { outcomeFor } from '../scoreboardModel'
+import { byePoints } from '../standingsModel'
 import { isBye, playerLine } from './pairingsModel'
 
 function Card({ label, big, slot, children }: { label: string; /** The answer in big type; null when there is none. */ big: ReactNode; slot: string; children: ReactNode }) {
@@ -68,7 +69,7 @@ export function PlaceCard({ standing, who, of }: { standing: ApiStanding; who: s
     <Card label="Place" big={standing.placeLabel || standing.place} slot="place-card">
       <h2 className="text-lg leading-snug font-bold break-words">{who ? `${who} has` : 'You have'} {points} {standing.score === 1 || standing.score === 0.5 ? 'point' : 'points'}</h2>
       <p>{of} {of === 1 ? 'player' : 'players'} in {standing.section}</p>
-      <p className="text-sm">{standing.wins} won, {standing.draws} drawn, {standing.losses} lost</p>
+      <p className="text-sm">{standing.wins} won, {standing.draws} drawn, {standing.losses} lost{byePoints(standing) > 0 ? `. Byes: ${formatScore(byePoints(standing))} ${byePoints(standing) <= 1 ? 'point' : 'points'}` : ''}</p>
     </Card>
   )
 }

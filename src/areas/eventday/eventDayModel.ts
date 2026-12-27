@@ -60,7 +60,8 @@ export function dayCard(item: EventModeItem): DayCard {
     key,
     name: item.name,
     live: words.tint === 'live',
-    line: words.strip,
+    // The card's heading is the event's name, so its line leaves the name out.
+    line: words.parts.filter((part) => part !== item.name).join(' · '),
     rows: staff ? [] : item.players.map((p) => playerFacts(p, item.viewer === 'guardian')),
     links,
   }

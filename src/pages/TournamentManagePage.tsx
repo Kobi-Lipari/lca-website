@@ -209,6 +209,9 @@ function useManageEditor() {
   const walkInFilled = useRef<WalkInFilled>(null)
   const [walkInSaving, setWalkInSaving] = useState(false)
   const [walkInLookingUp, setWalkInLookingUp] = useState(false)
+  // What the last Look up found wanting, and who the last Add walk-in added.
+  const [walkInLookupNote, setWalkInLookupNote] = useState('')
+  const [walkInAdded, setWalkInAdded] = useState('')
   const [walkInMarkPaid, setWalkInMarkPaid] = useState(true)
   // With the walkInCheckIn switch on, a walk-in is checked in as it is added unless the director clears the box;
   // the choice is kept from one walk-in to the next.
@@ -1188,14 +1191,19 @@ function useManageEditor() {
   async function handleWalkInLookup() {
     if (!walkIn.uscfId.trim()) return
     setWalkInLookingUp(true)
+    setWalkInLookupNote('')
     try {
       const r = await lookupUscfRating(walkIn.uscfId.trim())
+      if (r.upstreamUnavailable) setWalkInLookupNote('US Chess could not be reached. Type the name and rating yourself.')
+      else if (!r.name && r.rating == null) setWalkInLookupNote('US Chess has no player with that ID. Check the number.')
       setWalkIn((p) => {
         const next = applyWalkInLookup(p, r, walkInFilled.current)
         walkInFilled.current = next.filled
         return next.form
       })
-    } catch { /* lookup is best-effort */ } finally {
+    } catch (err) {
+      setWalkInLookupNote(`${err instanceof Error ? err.message : 'The look up did not go through'}. Type the name and rating yourself if you need to.`)
+    } finally {
       setWalkInLookingUp(false)
     }
   }
@@ -1205,6 +1213,7 @@ function useManageEditor() {
     if (!id || !walkIn.fullName.trim() || !walkIn.section) return
     setWalkInSaving(true)
     setError(null)
+    setWalkInAdded('')
     try {
       await adminAddWalkIn(id, {
         fullName: walkIn.fullName.trim(),
@@ -1216,6 +1225,8 @@ function useManageEditor() {
       })
       setWalkIn({ fullName: '', uscfId: '', uscfRating: '', section: walkIn.section })
       walkInFilled.current = null
+      setWalkInLookupNote('')
+      setWalkInAdded(`Added ${walkIn.fullName.trim()} to ${walkIn.section}.`)
       // The roster alone is read again. A full reload blanked the page, sent the director back to its top
       // with a line of walk-ins waiting, and threw away anything typed in the settings above.
       await refreshLive()
@@ -1309,6 +1320,7 @@ function useManageEditor() {
     handleSaveSchedule, handleDeleteTournament, autoFillSchedule, addSectionPreset, addCustomSection,
     removeSection, updateSectionFee, updateSectionPrize, handleSetStatus, handleGeneratePairings,
     handleDeleteLastRound, savePairing, handleSwapColors, handleAddPairing, handleResultChange,
+    walkInLookupNote, setWalkInLookupNote, walkInAdded,
     handleRosterUpdate, handleWalkInLookup, handleAddWalkIn, handleSendAnnouncement,
     handleLoadReport, handleDownloadCsv,
   }
@@ -1325,7 +1337,7 @@ function ManageEditor() {
     rounds, savingStatus, viewOnly, deleteSection, announce, setAnnounce, announceSending,
     announceResult, lastAnnouncement, report, reportLoading, approval, askFailure, activeTab,
     dirtyByTab, feeNoticeShows, waitingEvent, waitState, applyApproval, rereadWait, selectTab, failed,
-    handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv,
+    handleSetStatus, handleSendAnnouncement, handleLoadReport, handleDownloadCsv, nextRoundFor,
   } = m
 
   // A save's button sits at the foot of a long tab, and the line that says
@@ -1364,7 +1376,11 @@ function ManageEditor() {
   const over = tournament.status === 'completed' || isCancelled(tournament.cancelled_at)
   const checkedInCount = roster.filter((p) => p.checked_in_at && !p.withdrawn_at).length
   const roundsCount = Number(rounds) || tournament.rounds
-  const roundsPaired = games.length > 0 ? Math.max(...games.map((g) => g.round)) : 0
+  // The round every section with players has reached: a section that lags is not counted past.
+  const playing = sections.filter((s) => activeRoster.some((p) => p.section === s.name))
+  const roundsPaired = games.length === 0 ? 0 : playing.length > 0
+    ? Math.min(...playing.map((s) => nextRoundFor(s.name) - 1))
+    : Math.max(...games.map((g) => g.round))
   const sectionsInGames = [...new Set(games.map((g) => g.section))]
   const deleteSectionRounds = games
     .filter((g) => g.section === deleteSection)
