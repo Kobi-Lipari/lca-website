@@ -50,13 +50,18 @@ async function openBasics() {
   fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Lafayette, LA' } })
 }
 
-const off = (name: string | RegExp) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
+/** Whether a press of the button leaves the wizard on the basics with nothing sent. */
+const off = (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  const held = sent === 0 && !!screen.queryByLabelText('Tournament name')
+  if (!held && sent === 0) fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+  return held
+}
 
 describe('the wizard\'s basics: dates and numbers', () => {
   it('goes on with the three basics and no problem', async () => {
     await openBasics()
-    expect(off(/Next: Sections/)).toBe(false)
-    expect(off('Save draft')).toBe(false)
+    for (const name of [/Next: Sections/, 'Save draft']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

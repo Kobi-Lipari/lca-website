@@ -44,11 +44,12 @@ import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../
 import { CLUB_PAGES_ON } from '../../../utils/clubs/pages'
 import { clubNamedBy } from '../../../utils/clubs/pageAnswer'
 import { REP_REQUEST_ADMINS_KEY, hasOpenRepRequest, repRequestGoesTo, saveRepRequest } from '../../../utils/clubs/repRequests'
+import { formatDate } from '../../../../domain/format/date'
 import { limit } from '../../../utils/rateLimit'
 import {
   REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY, REP_REQUEST_GUEST, REP_REQUEST_IS_REP, REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB,
 } from '../../../../domain/clubs/repRequest'
-import { repRequestSchema, type RepRequestResponse } from '../../../../domain/contracts/clubRepRequests'
+import { repRequestSchema, type RepRequestAsked, type RepRequestResponse } from '../../../../domain/contracts/clubRepRequests'
 
 /** How many requests one member may send in an hour, to every club together. */
 export const REP_REQUESTS_AN_HOUR_FROM_ONE_MEMBER = 3
@@ -66,6 +67,21 @@ function refuse(words: string, status: number): Response {
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/** The day the signed-in member asked, in words, while their request for this club is open; null otherwise. */
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  if (!CLUB_PAGES_ON) return errorResponse(REP_REQUESTS_CLOSED, 403)
+  const { env, request } = context
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  const club = await clubNamedBy(env.DB, context.params.id as string)
+  if (!club) return refuse(REP_REQUEST_NO_CLUB, 404)
+  const row = await env.DB.prepare(`SELECT created_at FROM club_rep_requests WHERE club_id = ? AND member_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1`)
+    .bind(club.id, authed.member.id)
+    .first<{ created_at: string }>()
+  const answer: RepRequestAsked = { askedOn: row ? formatDate(row.created_at, { stored: 'utc', year: true }) : null }
+  return jsonResponse(answer, 200, HEADERS)
+}
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!CLUB_PAGES_ON) return errorResponse(REP_REQUESTS_CLOSED, 403)

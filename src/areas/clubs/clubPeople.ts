@@ -27,6 +27,8 @@ export const ROLE_MAX = 60
 /** The words of the panel that a person reads, in one place. */
 export const PEOPLE_PANEL_WORDS = {
   heading: PEOPLE_HEADING,
+  noRight: 'Being listed here does not let a person edit this page. The club\'s reps, the regional representative and LCA admins can.',
+  noRep: 'This club has no rep yet.',
   intro: 'The people listed here show on the club\'s page with their role. Their email address is never shown on the club\'s page.',
   empty: 'No one is listed yet. Add the people who run this club, such as its president or its coach.',
   /** The empty state for a reader who changes nothing: its first sentence alone. */

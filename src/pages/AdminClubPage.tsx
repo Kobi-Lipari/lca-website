@@ -15,6 +15,7 @@ import { isViewOnlyAdmin, toolsHomeFor } from '@/areas/admin/roles'
 import { REGIONS } from '@/lib/regions'
 import { ClubLocationPicker } from '@/areas/clubs/components/ClubLocationPicker'
 import { ClubNewsPanel } from '@/areas/clubs/components/ClubNewsPanel' // The News tab's form and list, which a club's page in My region draws too.
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { ClubPeoplePanel } from '@/areas/clubs/components/ClubPeoplePanel' // The people who run the club (decision 19): the roster's tab with the club pages on, and My region's too.
 import { clubTextColor, clubTextOnDark } from '@/areas/clubs/clubColors'
 import { resizeImageToFit } from '@/lib/resizeImage'
@@ -24,6 +25,7 @@ import { LCA } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { clubPagesOn, keepersOn, regionEventsOn } from '@/areas/clubs/switches'
 import { ClubSuggestionsBanner, type OpenSuggestion } from '@/areas/clubs/components/SuggestionRows'
+import { useSuggestionFix } from '@/areas/clubs/suggestionRows'
 import { formatDate } from '@/lib/format'; import { CancelledTag } from '@/components/CancelledTag'; import { isCancelled } from '@domain/events/cancelled'
 // The one club editor, fetched only when the Details tab draws it, with clubKeepers on.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
@@ -64,7 +66,7 @@ export function AdminClubPage() {
   const [newsSaving, setNewsSaving] = useState(false)
   const tabParam = params.get('tab') as ClubTab | null
   const tab: ClubTab = tabParam && ['details', 'news', ...(clubPagesOn() ? ['people'] : ['roster']), 'tournaments'].includes(tabParam) && (tabParam !== 'tournaments' || showTournaments) ? tabParam : 'details' // With the club pages on there is no roster tab (WS09 step 37), and the people who run the club have their own (decision 19).
-  const setTab = (next: ClubTab) => setParams(next === 'details' ? {} : { tab: next }, { replace: true })
+  const setTab = (next: ClubTab) => (next === 'details' || mayLeavePage()) && setParams(next === 'details' ? {} : { tab: next }, { replace: true })
 
   const [logoUploading, setLogoUploading] = useState(false)
   const [logoError, setLogoError] = useState<string | null>(null)
@@ -81,12 +83,9 @@ export function AdminClubPage() {
     imageUrl: '',
     region: '',
   })
-
-  const [newsForm, setNewsForm] = useState({
-    title: '',
-    newsDate: '',
-    excerpt: '',
-  })
+  const [newsForm, setNewsForm] = useState({ title: '', newsDate: '', excerpt: '' })
+  const [reps, setReps] = useState<Array<{ member_id: string; full_name: string }>>([])
+  const fix = useSuggestionFix(id ?? '')
 
   const [news, setNews] = useState<ApiClubNews[]>([])
   const [newsDeletingId, setNewsDeletingId] = useState<string | null>(null)
@@ -116,7 +115,7 @@ export function AdminClubPage() {
         setClub(c)
         setTournaments(clubData.tournaments ?? [])
         setSuggestions(clubData.openSuggestions ?? [])
-        setOfficers(clubData.officers ?? [])
+        setOfficers(clubData.officers ?? []); setReps(clubData.reps ?? [])
         setPlaces(clubData.places ?? [])
         setForm({
           name: c.name,
@@ -159,6 +158,7 @@ export function AdminClubPage() {
         region: form.region || null,
       })
       setClub(updated)
+      await fix.saved()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save club')
     } finally {
@@ -337,7 +337,7 @@ export function AdminClubPage() {
 
         {/* A visitor's suggestions, for a keeper of the club, while any is open (WS09 step 28); with none it draws nothing. */}
         <ClubSuggestionsBanner
-          key={club.id} suggestions={suggestions} clubId={club.id} clubName={club.name}
+          key={club.id} suggestions={suggestions} clubId={club.id} clubName={club.name} fix={fix}
           onApplied={() => setTab('details')}
           className="mb-6"
         />
@@ -512,7 +512,7 @@ export function AdminClubPage() {
               isAdmin={isAdmin}
               showAdminFields={isAdmin || isViewOnlyAdmin(role)}
               viewOnly={isViewOnlyAdmin(role)}
-              onSaved={(saved, savedPlaces) => {
+              onPublished={() => { void fix.saved() }} onSaved={(saved, savedPlaces) => {
                 setClub(saved)
                 setPlaces(savedPlaces)
                 // The header's band follows a colour the editor saved.
@@ -742,7 +742,7 @@ export function AdminClubPage() {
         {/* ── People who run the club tab, with the club pages on (decision 19): every keeper adds and removes; an observer reads ── */}
         {clubPagesOn() && tab === 'people' && (
           <ViewOnlyFieldset>
-            <ClubPeoplePanel clubId={club.id} people={officers} onChange={setOfficers} viewOnly={isViewOnlyAdmin(role)} />
+            <ClubPeoplePanel clubId={club.id} people={officers} reps={reps} onChange={setOfficers} viewOnly={isViewOnlyAdmin(role)} />
           </ViewOnlyFieldset>
         )}
       </section>

@@ -76,7 +76,8 @@ async function openNews(role: string, clubId: string | null, extra: Record<strin
   await act(async () => {})
 }
 /** The page's body, below its navy band: the error line, the observer's note and the open tab. */
-const body = () => document.querySelectorAll('section')[1].outerHTML
+// The new post's date now starts at today, so its day is left out of the comparison.
+const body = () => document.querySelectorAll('section')[1].outerHTML.replace(/(id="news-date"[^>]*?) value="\d{4}-\d{2}-\d{2}"/, '$1 value=""')
 
 describe('the admin club page\'s News tab after the move', () => {
   it('draws the markup it drew before the move, for each kind of person, with news and with none', async () => {

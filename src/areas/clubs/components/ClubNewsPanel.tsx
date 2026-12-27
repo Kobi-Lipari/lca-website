@@ -20,14 +20,16 @@
 // longer show it, or the day it shows until, and, when the page passes the
 // club's id, carries its own "Show until" field and Save button, which save
 // the day here (setClubNewsActiveUntil) and say the result beside it.
-import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Newspaper, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { setClubNewsActiveUntil, type ApiClubNews } from '@/lib/api'
+import { adminCreateClubNews, adminDeleteClubNews, adminGetClubNews, setClubNewsActiveUntil, type ApiClubNews } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { errorWords } from '@/areas/clubs/region'
+import { centralDay } from '@domain/events/discovery'
 import { cn } from '@/lib/utils'
 
 /** The admin club page's gold button, moved here with the form it draws. */
@@ -72,6 +74,12 @@ export function ClubNewsPanel({
   const [untilSavingId, setUntilSavingId] = useState<string | null>(null)
   // What the last save of a post's day said, by the post's id.
   const [untilSaid, setUntilSaid] = useState<Record<string, string>>({})
+
+  // A blank form, as the page starts it and leaves it after a post, takes today's day in Louisiana.
+  const blank = !newsForm.title && !newsForm.excerpt && !newsForm.newsDate
+  useLayoutEffect(() => {
+    if (blank) setNewsForm((p) => ({ ...p, newsDate: centralDay(Date.now()) }))
+  }, [blank, setNewsForm])
 
   async function saveUntil(item: ApiClubNews) {
     const typed = untilTyped[item.id]
@@ -207,6 +215,71 @@ export function ClubNewsPanel({
         {newsSaving ? 'Posting…' : 'Post news'}
       </Button>
     </form>
+    </div>
+  )
+}
+
+const EMPTY_FORM: ClubNewsForm = { title: '', newsDate: '', excerpt: '' }
+
+/** The News tab whole, on Your club's page: it reads the club's news, posts and deletes. */
+export function ClubNewsTab({ clubId }: { clubId: string }) {
+  const [news, setNews] = useState<ApiClubNews[] | null>(null)
+  const [form, setForm] = useState<ClubNewsForm>(EMPTY_FORM)
+  const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    adminGetClubNews(clubId)
+      .then((list) => { if (!cancelled) setNews(list) })
+      .catch((err) => { if (!cancelled) setSaid(`The club's news could not be loaded: ${errorWords(err)}`) })
+    return () => { cancelled = true }
+  }, [clubId])
+
+  async function post(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    setSaid('')
+    try {
+      await adminCreateClubNews(clubId, form)
+      setForm(EMPTY_FORM)
+      setSaid('News posted.')
+      setNews(await adminGetClubNews(clubId))
+    } catch (err) {
+      setSaid(`Something went wrong: ${errorWords(err)}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove(item: ApiClubNews) {
+    if (!confirm(`Delete "${item.title}"? This cannot be undone.`)) return
+    setDeletingId(item.id)
+    setSaid('')
+    try {
+      await adminDeleteClubNews(clubId, item.id)
+      setNews((now) => now && now.filter((n) => n.id !== item.id))
+      setSaid(`"${item.title}" deleted.`)
+    } catch (err) {
+      setSaid(`"${item.title}" was not deleted: ${errorWords(err)}`)
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  return (
+    <div className="space-y-4 [&_button]:min-h-11 [&_input]:min-h-11">
+      <p role="status" className="min-w-0 break-words text-sm text-ink">{said || (news ? '' : 'Loading the club\'s news…')}</p>
+      {news && (
+        <ClubNewsPanel
+          news={news} newsForm={form} setNewsForm={setForm} newsSaving={saving} newsDeletingId={deletingId}
+          handleDeleteNews={(item) => { void remove(item) }} handlePostNews={(e) => { void post(e) }}
+          clubId={clubId}
+          onActiveUntilSaved={(saved) => setNews((now) => now && now.map((n) => (n.id === saved.id ? saved : n)))}
+          myRegion
+        />
+      )}
     </div>
   )
 }

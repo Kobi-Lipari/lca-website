@@ -135,7 +135,7 @@ describe('the counts of each person', () => {
     'new-member': { home: 1 },
     'adult-player': { home: 1 },
     'club-rep': { home: 1, announce: 2 },
-    'regional-rep': { home: 2, review: 4 },
+    'regional-rep': { home: 1, review: 3 },
     'tournament-director': { home: 1, events: 1, announce: 1 },
     'board-member': { home: 1, entry: 1 },
     officer: {},

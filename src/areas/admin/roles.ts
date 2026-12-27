@@ -184,3 +184,23 @@ export function toolsHomeFor(role: MemberRole, section?: 'tournaments'): string 
   if (WORKSPACE_ROLES.includes(role)) return section ? '/workspace?tab=events' : '/workspace'
   return '/dashboard'
 }
+
+/**
+ * The "Your club" and "My region" links, for the person who has them: the
+ * phone's Menu and the top of My LCA draw them. A club's rep has their club;
+ * a holder of a regional seat, on an account that is not a guest's, has
+ * their region while clubKeepers is on, as My region's guard reads it.
+ */
+export function myPlaceLinks(
+  person: { role: MemberRole; accountRole: string | null | undefined; clubId: string | null | undefined; seats: ReadonlyArray<{ category: string }> },
+  keepers: boolean = FEATURES.clubKeepers,
+): Array<{ label: string; href: string }> {
+  const links: Array<{ label: string; href: string }> = []
+  if (person.role === 'club_rep' && person.clubId) {
+    links.push({ label: 'Your club', href: keepers ? `/my/club/${person.clubId}` : `/admin/clubs/${person.clubId}` })
+  }
+  if (keepers && person.accountRole !== 'guest' && person.seats.some((s) => s.category === 'regional_rep')) {
+    links.push({ label: 'My region', href: '/workspace/region' })
+  }
+  return links
+}

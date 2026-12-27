@@ -99,7 +99,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     const fixture = JSON.parse(read('test/unit/fixtures/help-words.json')) as { editor: Record<string, Array<[string, string]>>; region: Record<string, Array<[string, string]>> }
     expect(Object.keys(fixture.editor)).toHaveLength(16)
     expect(Object.keys(fixture.region)).toHaveLength(2)
-    for (const list of Object.values(fixture.editor)) expect([12, 13]).toContain(list.length)
+    for (const list of Object.values(fixture.editor)) expect([11, 12]).toContain(list.length) // one fewer since the notice of different words went
     for (const list of Object.values(fixture.region)) expect(list).toHaveLength(7)
     const before = JSON.parse(read('test/unit/fixtures/help-words-before.json')) as { editor: Record<string, unknown[]> }
     expect(Object.keys(before.editor)).toHaveLength(16)

@@ -1021,7 +1021,8 @@ describe('with CLUB_PAGES_ON set, no roster, and the people who run the club sta
         // The registry's contract takes both answers, strictly.
         await expectContract({ status: result.status, json: async <T>() => answer as T }, contracts['admin/clubs/[id]'].GET.response)
         const keys = who === holder ? ['club', 'officers', 'roster', 'rosterKeptBack', 'tournaments'] : ['club', 'officers', 'roster', 'tournaments']
-        expect(Object.keys(answer), `${who} ${on}`).toEqual(on ? keys.filter((k) => k !== 'roster') : keys)
+        // With the constant set the club's reps are named too, by id and name, as who may edit the page.
+        expect(Object.keys(answer), `${who} ${on}`).toEqual(on ? keys.filter((k) => k !== 'roster').flatMap((k) => (k === 'club' ? ['club', 'reps'] : [k])) : keys)
         expect(adminClubAnswerSchema.safeParse(answer).success, `${who} ${on}`).toBe(true)
         // Today's answer still passes today's shape strictly; the answer with the constant set passes only the second.
         expect(adminClubResponseSchema.safeParse(answer).success, `${who} ${on}`).toBe(!on)

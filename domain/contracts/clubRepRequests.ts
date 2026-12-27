@@ -36,6 +36,9 @@ export const repRequestResponseSchema = z.strictObject({
 })
 
 /** One open request, as a keeper who may decide it reads it. */
+/** GET /api/clubs/[id]/rep-requests: the day the signed-in member asked, in words, while the request is open. */
+export const repRequestAskedSchema = z.strictObject({ askedOn: z.string().nullable() })
+
 export const repRequestRowSchema = z.strictObject({
   id: z.number().int().positive(),
   clubId: z.string(),
@@ -71,6 +74,7 @@ export const repDecisionResponseSchema = z.strictObject({
 })
 
 export type RepRequest = z.infer<typeof repRequestSchema>
+export type RepRequestAsked = z.infer<typeof repRequestAskedSchema>
 export type RepRequestResponse = z.infer<typeof repRequestResponseSchema>
 export type RepRequestRow = z.infer<typeof repRequestRowSchema>
 export type RepDecisionRequest = z.infer<typeof repDecisionRequestSchema>

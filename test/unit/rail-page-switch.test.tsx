@@ -297,7 +297,7 @@ describe('dashboardRail', () => {
     const nav = await rail()
     expect(nav.textContent).toContain('My club')
     expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-1')
+    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/my/club/club-1')
     expect(screen.getByRole('link', { name: 'My club' }).getAttribute('aria-current')).toBe('page')
     cleanup()
     draw('/dashboard#role-club', rep)

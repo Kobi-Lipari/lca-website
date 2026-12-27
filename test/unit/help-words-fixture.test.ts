@@ -33,18 +33,19 @@ describe('the new list\'s fixture, as a list', () => {
     for (const group of ['editor', 'region'] as const) {
       expect(Object.keys(NOW[group])).toEqual(Object.keys(OLD[group]))
       for (const key of Object.keys(OLD[group])) {
-        expect(NOW[group][key].map(([term]) => term), `${group} ${key}`).toEqual(OLD[group][key].map(([term]) => term))
+        // The notice of today's different words has since gone from the editor, and its entry with it.
+        expect(NOW[group][key].map(([term]) => term), `${group} ${key}`).toEqual(OLD[group][key].map(([term]) => term).filter((term) => term !== 'Today\'s page shows different words here'))
       }
     }
     expect(Object.keys(NOW.editor)).toHaveLength(16)
     expect(Object.keys(NOW.region)).toHaveLength(2)
   })
 
-  it('keeps every term once in a variant, and the editor\'s entries to thirteen with the admin\'s fields and twelve without', () => {
+  it('keeps every term once in a variant, and the editor\'s entries to twelve with the admin\'s fields and eleven without', () => {
     for (const [group, key, list] of [...Object.entries(NOW.editor).map(([k, l]) => ['editor', k, l] as const), ...Object.entries(NOW.region).map(([k, l]) => ['region', k, l] as const)]) {
       const terms = list.map(([term]) => term)
       expect(new Set(terms).size, `${group} ${key}`).toBe(terms.length)
-      if (group === 'editor') expect(terms.length, key).toBe(choices(key).showAdmin ? 13 : 12)
+      if (group === 'editor') expect(terms.length, key).toBe(choices(key).showAdmin ? 12 : 11)
       else expect(terms, key).toEqual(['What this page is', 'Still accurate', 'The 90 days', 'Confirm all still accurate', 'The monthly check', 'Open', 'Who sees the stamps'])
     }
   })
@@ -75,7 +76,6 @@ describe('the new list\'s fixture, as a list', () => {
       'Cost and who is welcome': { by: [], forms: 1 },
       'Links': { by: ['own'], forms: 2 },
       'Logo and club color': { by: ['pagesOn'], forms: 2 },
-      'Today\'s page shows different words here': { by: ['own'], forms: 2 },
       'Save and publish': { by: ['own'], forms: 2 },
       'Preview': { by: [], forms: 1 },
     }
@@ -124,8 +124,6 @@ describe('the new list\'s fixture, as a list', () => {
     const OTHER = 'own=false emailHidden=true pagesOn=false showAdmin=true'
     expect(one(OWN, 'Save and publish')).toMatch(/^Your changes show on your club's page right away\./)
     expect(one(OTHER, 'Save and publish')).toMatch(/^Your changes show on the club's page right away\./)
-    expect(one(OWN, 'Today\'s page shows different words here')).toMatch(/^Your club's page shows different words/)
-    expect(one(OTHER, 'Today\'s page shows different words here')).toMatch(/^The club's page shows different words/)
     expect(one(OWN, 'Links')).toContain('such as your club\'s Facebook page.')
     expect(one(OTHER, 'Links')).toContain('such as the club\'s Facebook page.')
   })
@@ -181,6 +179,6 @@ describe('the new list\'s sentences, in plain language', () => {
     expect(rep[0][1]).toBe('A card for each club in your region, with when its listing was last checked.')
     expect(admin[0][1]).toBe('A card for each club, in every region, with when its listing was last checked.')
     for (const [, text] of admin) expect(text).not.toMatch(/\byour region\b/i)
-    expect(rep[6][1]).toBe('Only My region shows when a club was checked. No public page does.')
+    expect(rep[6][1]).toBe('My region shows when each club was checked. A club\'s public page also says the month it was last checked.')
   })
 })

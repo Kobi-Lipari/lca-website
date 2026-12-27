@@ -170,8 +170,8 @@ describe('the editor\'s Help, behind a mark beside each part', () => {
       cleanup()
     }
     vi.unstubAllGlobals()
-    // Sixteen variants of fourteen or fifteen marks each, and My region's seven entries twice.
-    expect(drawn.length).toBeGreaterThan(16 * 14 + 14)
+    // Sixteen variants of twelve or thirteen marks each, and My region's seven entries twice.
+    expect(drawn.length).toBeGreaterThan(16 * 12 + 14)
     for (const [where, text] of drawn) {
       expect(text.length, where).toBeGreaterThan(0)
       expect(text.length, where).toBeLessThanOrEqual(300)
@@ -198,9 +198,8 @@ describe('the editor\'s Help, behind a mark beside each part', () => {
       expect(each.closest('legend'), name).not.toBeNull()
       expect(screen.getByRole('group', { name }).getAttribute('aria-labelledby'), name).toBe(id)
     }
-    // Each notice of today's different words, beside the words the field's description reads.
-    const notices = screen.getAllByRole('button', { name: 'Help: Today\'s page shows different words here' })
-    expect(notices.map((m) => before(m)?.id)).toEqual(['editor-aboutText-differs', 'editor-howWeMeetText-differs', 'editor-placeName-differs'])
+    // No notice of today's different words stands beside any field, though this club's words differ.
+    expect(screen.queryByRole('button', { name: 'Help: Today\'s page shows different words here' })).toBeNull()
     // Straight after Save and publish, and beside the Preview heading, outside it.
     expect(before(mark('Save and publish'))?.textContent).toBe('Save and publish')
     const preview = before(mark('Preview')) as HTMLElement
@@ -237,8 +236,8 @@ describe('the editor\'s Help, behind a mark beside each part', () => {
     const form = draw({ own: false, emailHidden: true, pagesOn: false, showAdmin: true }, true)
     for (const box of form.querySelectorAll<HTMLElement>('input, textarea, select')) expect(box.matches(':disabled'), box.id).toBe(true)
     expect(screen.getByRole('button', { name: 'Save and publish' }).matches(':disabled')).toBe(true)
-    // Thirteen parts, with a notice of today's different words beside each of the three fields whose words differ.
-    expect(marks().length).toBe(16)
+    // Thirteen parts.
+    expect(marks().length).toBe(13)
     for (const each of marks()) {
       expect(each.matches(':disabled'), nameOf(each)).toBe(false)
       fireEvent.click(each)

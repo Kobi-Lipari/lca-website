@@ -269,7 +269,8 @@ export function attentionItems(facts: AttentionFacts): AttentionItem[] {
       words: `${plural(facts.clubRequests, 'club request', 'club requests')} waiting for review`,
     })
   }
-  if (has(facts.reviewSection) && some(facts.eventsInReview)) {
+  // Only an LCA admin approves an event, so it waits on nobody else (RegionTabHead says it is waiting on LCA).
+  if (facts.reviewSection === 'admin' && has(facts.reviewSection) && some(facts.eventsInReview)) {
     items.push({
       id: 'events-in-review', tab: 'roles', section: facts.reviewSection, count: facts.eventsInReview, href: '/workspace/region',
       words: `${plural(facts.eventsInReview, 'region event', 'region events')} waiting for approval`,

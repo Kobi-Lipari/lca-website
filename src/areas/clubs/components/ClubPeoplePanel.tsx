@@ -54,10 +54,12 @@ const asPerson = (row: ClubPerson): ClubPerson => ({ id: row.id, member_id: row.
 type Found = { text: string; members: Candidate[] } | { text: string; failed: string }
 
 export function ClubPeoplePanel({
-  clubId, people, onChange, viewOnly = false,
+  clubId, people, reps = [], onChange, viewOnly = false,
 }: {
   clubId: string
   people: readonly ClubPerson[]
+  /** The club's reps, who may edit its page. */
+  reps?: ReadonlyArray<{ member_id: string; full_name: string }>
   /** The list as it stands after an addition or a removal. */
   onChange: (people: ClubPerson[]) => void
   /** For a reader who changes nothing (an LCA observer): no Add form, and the empty state's first sentence alone. */
@@ -189,7 +191,11 @@ export function ClubPeoplePanel({
           <Users aria-hidden="true" className="size-5 text-muted-foreground" />
           <h2 id="club-people-heading" ref={heading} tabIndex={-1} className="rounded-sm text-base font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">{PEOPLE_PANEL_WORDS.heading}</h2>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">{PEOPLE_PANEL_WORDS.intro}</p>
+        <p className="mb-2 text-sm text-muted-foreground">{PEOPLE_PANEL_WORDS.intro}</p>
+        <p className="mb-4 break-words text-sm text-ink">
+          {PEOPLE_PANEL_WORDS.noRight}{' '}
+          {reps.length > 0 ? `${reps.length === 1 ? 'The club rep is' : 'The club reps are'} ${reps.map((r) => r.full_name).join(', ')}.` : PEOPLE_PANEL_WORDS.noRep}
+        </p>
         {people.length === 0 ? (
           <p className="text-sm text-muted-foreground">{viewOnly ? PEOPLE_PANEL_WORDS.emptyViewOnly : PEOPLE_PANEL_WORDS.empty}</p>
         ) : (

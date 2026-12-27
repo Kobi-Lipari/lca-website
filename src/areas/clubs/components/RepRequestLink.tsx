@@ -13,12 +13,19 @@ import { lazy, Suspense } from 'react'
 
 import { cn } from '@/lib/utils'
 import { WORD_LINK } from '@/areas/clubs/clubPage'
-import { REP_INVITE_LEAD, REP_INVITE_LINK, REP_INVITE_LINK_ONE_OF } from '@domain/clubs/repRequest'
+import { repAskedWords, REP_INVITE_LEAD, REP_INVITE_LINK, REP_INVITE_LINK_ONE_OF } from '@domain/clubs/repRequest'
 
 const RepRequestSheet = lazy(() => import('@/areas/clubs/components/RepRequestSheet').then((m) => ({ default: m.RepRequestSheet })))
 
 /** The invitation's line; it hands the page the button pressed, so the focus can go back to it. */
-export function RepRequestLink({ onOpen, hasReps = false }: { onOpen: (from: HTMLElement) => void; hasReps?: boolean }) {
+export function RepRequestLink({ onOpen, hasReps = false, askedOn }: { onOpen: (from: HTMLElement) => void; hasReps?: boolean; askedOn?: string | null }) {
+  if (askedOn) {
+    return (
+      <div data-slot="rep-request-invite" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <p className="text-sm text-ink">{repAskedWords(askedOn)}</p>
+      </div>
+    )
+  }
   return (
     <div data-slot="rep-request-invite" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink">
@@ -32,7 +39,7 @@ export function RepRequestLink({ onOpen, hasReps = false }: { onOpen: (from: HTM
 }
 
 /** The sheet, drawn only while it is open; the first open fetches its file. */
-export function RepRequestHost({ from, onClose, clubName, address, hasReps = false }: {
+export function RepRequestHost({ from, onClose, clubName, address, hasReps = false, onSent }: {
   /** The button that opened the sheet, or null while it is shut. */
   from: HTMLElement | null
   onClose: () => void
@@ -41,11 +48,12 @@ export function RepRequestHost({ from, onClose, clubName, address, hasReps = fal
   address: string
   /** Whether the club has one or more reps already, for the sheet's title. */
   hasReps?: boolean
+  onSent?: () => void
 }) {
   if (!from) return null
   return (
     <Suspense fallback={null}>
-      <RepRequestSheet open onClose={onClose} clubName={clubName} address={address} hasReps={hasReps} />
+      <RepRequestSheet open onClose={onClose} clubName={clubName} address={address} hasReps={hasReps} onSent={onSent} />
     </Suspense>
   )
 }
