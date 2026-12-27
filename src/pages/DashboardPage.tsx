@@ -40,6 +40,7 @@ import { BoardEntryPrompt } from '@/areas/governance/components/BoardEntryPrompt
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
+import { RepRequestsWaiting } from '@/components/dashboard/RepRequestsWaiting'
 import { EMAIL_REQUESTS_HREF, REGION_CARD_ID } from '@/components/dashboard/yourTools'
 import { DashboardTabList } from '@/components/dashboard/DashboardTabList'
 import { longDate } from '@/areas/households/childPageWords'
@@ -152,7 +153,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh } = useDashboardData(user?.id, (loaded) => {
+  const { member, setMember, registrations, children, setChildren, tickets, repRequests, loadingData, loadError, ticketsState, reload, refresh } = useDashboardData(user?.id, (loaded) => {
     setFullName(loaded.full_name)
     setFirstName(partsOf(loaded).first)
     setLastName(partsOf(loaded).last)
@@ -556,7 +557,7 @@ export function DashboardPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 min-w-11"
+            className="text-sm min-h-11 min-w-11"
             onClick={() => {
               focusOnOpen.current = FEATURES.nameParts ? 'firstName' : 'fullName'
               setSaveNotice(null)
@@ -698,7 +699,7 @@ export function DashboardPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-2 min-h-11"
+                className="text-sm mt-2 min-h-11"
                 onClick={() => {
                   focusOnOpen.current = 'email'
                   setSaveNotice(null)
@@ -836,7 +837,7 @@ export function DashboardPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11"
+            className="text-sm min-h-11"
             onClick={() => {
               focusOnOpen.current = 'currentPassword'
               setChangingPassword(true)
@@ -1004,6 +1005,7 @@ export function DashboardPage() {
         return (
           <>
             <AttentionList items={items} rolesLabel={rolesLabel} />
+            <RepRequestsWaiting requests={repRequests} />
             <div className="mb-8">{membershipCard}</div>
             <div className="mb-8">
               <RegistrationsBlock registrations={upcomingRegistrations} heading="Upcoming registrations" />
@@ -1062,6 +1064,7 @@ export function DashboardPage() {
       needsAttention: counts.needsAttention,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
     }
+    const railTools = FEATURES.mailOnePage ? <YourTools headingLevel={3} askable={announceEvents.state === 'ready' ? announceEvents.events : []} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsOffered && (toolsCardOnOverview(tabsHolder) || !railHoldsWorkspace) ? toolsCard : null
     return (
       <RailPage
         person={railPerson}
@@ -1078,7 +1081,7 @@ export function DashboardPage() {
         onRetry={reload}
         onRefresh={refresh}
         hash={location.hash}
-        tools={FEATURES.mailOnePage ? <YourTools headingLevel={3} askable={announceEvents.state === 'ready' ? announceEvents.events : []} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsOffered && (toolsCardOnOverview(tabsHolder) || !railHoldsWorkspace) ? toolsCard : null}
+        tools={repRequests.length > 0 ? <><RepRequestsWaiting requests={repRequests} />{railTools}</> : railTools}
         directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: 'upcoming' }))}
         roles={{
           admin: <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} boardInbox={isBoardMember && !has('board')} />,
@@ -1140,6 +1143,7 @@ export function DashboardPage() {
               <>
                 {/* With mailOnePage on, Your tools takes the tools card's place and
                     holds every tool's link, the region card's way in among them. */}
+                <RepRequestsWaiting requests={repRequests} />
                 {FEATURES.mailOnePage && <YourTools />}
                 {!FEATURES.mailOnePage && toolsOffered && toolsCard}
                 {newsletterCard}

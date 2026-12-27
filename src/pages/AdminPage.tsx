@@ -602,6 +602,16 @@ function MembersSection() {
   function handleMembershipChange(memberId: string, field: 'status' | 'expiry', value: string) {
     const body = field === 'status' ? { membershipStatus: value } : { membershipExpiry: value || null }
     const m = list.rows.find((x) => x.id === memberId)
+    // Emptying the end date of an Active membership leaves it running for good, so it asks first.
+    if (m && field === 'expiry' && !value && m.membership_status === 'active') {
+      setConfirm({
+        message: `Remove the end date for ${m.full_name}? The membership is Active, so it would never run out.`,
+        confirmLabel: 'Remove end date',
+        plain: true,
+        onConfirm: () => { setConfirm(null); void saveMembership(memberId, body) },
+      })
+      return
+    }
     if (!(m && field === 'status' && value === 'active' && !m.membership_expiry)) {
       void saveMembership(memberId, body)
       return

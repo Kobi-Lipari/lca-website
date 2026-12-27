@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
+import { onRequestGet as meGet } from '../../../functions/api/me'
 import { onRequestGet as askedGet, onRequestPost as askPost } from '../../../functions/api/clubs/[id]/rep-requests'
 import { onRequestGet as clubGet } from '../../../functions/api/admin/clubs/[id]'
 import { seedClub, seedMember } from '../factories'
@@ -93,5 +94,24 @@ describe('GET /api/clubs/[id]/rep-requests keeps its contract', () => {
     await env.DB.prepare('UPDATE members SET club_id = ? WHERE id = ?').bind(clubId, rep).run()
     const after = await expectContract(await invoke(clubGet, { params: { id: clubId }, as: admin }), club.response)
     expect((after as { reps?: unknown }).reps).toEqual([{ member_id: rep, full_name: 'Player One' }])
+  })
+})
+
+describe('GET /api/me and a member\'s own open rep requests', () => {
+  const mine = async (as: string) => (await invoke(meGet, { as, path: '/api/me' })).json<{ repRequests?: Array<{ clubName: string; askedOn: string }> }>()
+
+  it('names the club and the day while a request waits, for that member alone, and nothing once it is answered', async () => {
+    flags.pagesOn = true
+    const club = await exampleClub()
+    const asker = await seedMember({ email: `asker-${crypto.randomUUID().slice(0, 6)}@example.org`, fullName: 'Player Three' })
+    const other = await seedMember({ email: `other-${crypto.randomUUID().slice(0, 6)}@example.org`, fullName: 'Player Four' })
+    expect((await mine(asker)).repRequests).toBeUndefined()
+    await env.DB.prepare(`INSERT INTO club_rep_requests (club_id, member_id, connection, note, status, created_at) VALUES (?, ?, 'runs_it', '', 'open', '2026-10-20 15:00:00')`)
+      .bind(club, asker)
+      .run()
+    expect((await mine(asker)).repRequests).toEqual([{ clubName: expect.stringMatching(/^Example Knights Club/), askedOn: expect.stringContaining('2026') }])
+    expect((await mine(other)).repRequests).toBeUndefined()
+    await env.DB.prepare(`UPDATE club_rep_requests SET status = 'declined' WHERE member_id = ?`).bind(asker).run()
+    expect((await mine(asker)).repRequests).toBeUndefined()
   })
 })

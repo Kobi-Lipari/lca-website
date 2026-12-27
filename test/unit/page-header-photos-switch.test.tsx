@@ -80,6 +80,8 @@ describe('pageHeaderPhotos', () => {
       const c = draw(<PageHero photo={page} title="Membership" subtitle="Join and support chess." trail={TRAIL} />)
       const section = c.querySelector('section')!
       expect(section.className).toContain('relative isolate')
+      // Above the list's month headings and the table's pinned cells, which would otherwise cover an open filter menu.
+      expect(section.className).toContain('z-[4]')
       // The header itself never clips: its menus open past its foot. The photo's own layer holds the crop.
       expect(section.className).not.toContain('overflow-hidden')
       const layer = section.querySelector('[data-slot="header-photo"]') as HTMLElement

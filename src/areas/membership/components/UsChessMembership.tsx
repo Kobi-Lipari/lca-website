@@ -43,7 +43,7 @@ export function UsChessMembershipDetail({ uscfId, expiration, profileHref = '#pr
         {state === 'expired' && <>Your US Chess membership expired <span className="font-medium text-ink">{fmtDate(expiration as string)}</span>. Renew it before your next rated event, or your games can't be rated.</>}
       </p>
       {state === 'none' ? (
-        <Link to={profileHref} className="mt-4 inline-block text-sm font-medium text-ink underline underline-offset-2">Add your US Chess ID</Link>
+        <Link to={profileHref} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2">Add your US Chess ID</Link>
       ) : (
         <a
           href={USCHESS_RENEW_URL}

@@ -1,5 +1,5 @@
 // src/pages/TournamentPairingsPage.tsx
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { usePhoneScreen } from '@/hooks/useWideScreen'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, ChevronRight, Trophy, Printer } from 'lucide-react'
@@ -25,6 +25,9 @@ import { Scoreboard } from '@/areas/live/components/Scoreboard'
 import { LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHero } from '@/components/PageHero'
 import { useSiteEventSetting } from '@/lib/siteSettings'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
+import { UpdatedLine } from '@/areas/live/components/UpdatedLine'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -169,22 +172,62 @@ function TodaysPairingsPage() {
 
   usePageTitle(tournament ? `${tournament.name}: Pairings` : 'Pairings')
 
+  // When the answer on screen was read; Refresh reads it again and keeps it if that fails.
+  const [checkedAt, setCheckedAt] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [slow, restartSlow] = useSlow(loading)
+
+  const take = useCallback((data: Awaited<ReturnType<typeof getTournament>>) => {
+    setTournament(data.tournament)
+    setPairings(data.pairings ?? [])
+    setStandings(data.standings ?? [])
+    setPrizes(data.prizes ?? [])
+    setCheckedAt(Date.now())
+  }, [])
+
   useEffect(() => {
     if (!id) return
+    // An answer a later ask has overtaken is let go.
+    let current = true
     getTournament(id)
       .then((data) => {
-        setTournament(data.tournament)
-        setPairings(data.pairings ?? [])
-        setStandings(data.standings ?? [])
-        setPrizes(data.prizes ?? [])
+        if (!current) return
+        take(data)
+        setError(null)
       })
       .catch((err) => {
-        const msg = err instanceof Error ? err.message : 'Failed to load'
+        if (!current) return
+        const msg = err instanceof Error ? err.message : ''
         if (msg.toLowerCase().includes('not found')) setNotFound(true)
-        else setError(msg)
+        else setError('The pairings could not be loaded. Check your connection and try again.')
       })
-      .finally(() => setLoading(false))
-  }, [id])
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [id, attempt, take])
+
+  const askAgain = () => {
+    restartSlow()
+    setError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
+  const refresh = () => {
+    if (!id) return
+    setRefreshing(true)
+    getTournament(id)
+      .then((data) => { take(data); setRefreshFailed(false) })
+      .catch(() => setRefreshFailed(true))
+      .finally(() => setRefreshing(false))
+  }
+
+  if (slow) return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
+    </div>
+  )
 
   if (loading && FEATURES.scoreboard) return (
     <div aria-busy="true">
@@ -205,7 +248,7 @@ function TodaysPairingsPage() {
 
   if (error) return (
     <div className="mx-auto max-w-4xl px-6 py-12 text-center">
-      <p className="text-destructive">{error}</p>
+      <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to={`/tournaments/${id}`}><ArrowLeft className="size-4" /> Back</Link>
       </Button>
@@ -233,6 +276,8 @@ function TodaysPairingsPage() {
   const openRounds = new Set([...new Set(pairings.map((p) => p.section))]
     .map((section) => Math.max(...pairings.filter((p) => p.section === section).map((p) => p.round))))
 
+  const updated = <UpdatedLine at={checkedAt} busy={refreshing} failed={refreshFailed} onRefresh={refresh} />
+
   if (pairings.length === 0) return (
     <div>
       <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
@@ -256,6 +301,7 @@ function TodaysPairingsPage() {
         <p className="mt-2 text-sm text-muted-foreground">
           Check back once the tournament director posts round pairings.
         </p>
+        <div className="mx-auto mt-4 max-w-md">{updated}</div>
         <Button asChild className="mt-6" variant="outline">
           <Link to={`/tournaments/${id}`}>Back to tournament details</Link>
         </Button>
@@ -268,7 +314,7 @@ function TodaysPairingsPage() {
     <>
       <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
       <Scoreboard
-        tournament={tournament} pairings={pairings} standings={standings}
+        tournament={tournament} pairings={pairings} standings={standings} updated={updated}
         prizeWinners={(sec) => <PrizeWinners prizes={prizes} standings={standings} sectionName={sec} />}
       />
     </>
@@ -390,6 +436,7 @@ function TodaysPairingsPage() {
       {/* ── Body ── */}
       <div className="mx-auto max-w-4xl px-6 py-10 space-y-10">
 
+        {updated}
         {boardsFirst ? <>{roundList}{standingsBlock}</> : <>{standingsBlock}{roundList}</>}
       </div>
     </div>

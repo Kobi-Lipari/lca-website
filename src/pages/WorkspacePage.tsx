@@ -142,7 +142,7 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
   if (error) return <p className="text-sm text-destructive">{error}</p>
   if (!data) return <p className="text-muted-foreground" role="status">Loading…</p>
 
-  const { club, roster, officers, tournaments } = data
+  const { club, roster, officers, reps, tournaments } = data
   // With clubKeepers on, editing the club opens Your club's page, by its page address or, with none, its id (WS09 step 9).
   const editTo = keepersOn() ? `/my/club/${club.slug || club.id}` : `/admin/clubs/${club.id}`
   const upcoming = tournaments.filter((t) => t.status !== 'completed')
@@ -209,6 +209,14 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
           onClick={onShowEvents}
         />
       </div>
+
+      {/* A count of nobody reads as if the club had no one in charge, so it says what the count is of. */}
+      {clubPagesOn() && !officers?.length && (
+        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          No one is listed on your club’s page yet.
+          {reps?.length ? ` ${reps.length === 1 ? 'The club rep is' : 'The club reps are'} ${reps.map((r) => r.full_name).join(', ')}.` : ''}
+        </p>
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { FEATURES } from '@/lib/features'
 import { spellTimeControl } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { daysToStart, eventDatesText, type EventStage } from '@domain/events/eventPage'
+import { spotsWords } from '../../registerWords'
 
 /** The words each stage wears on the band, and whether the tag is the strong one. */
 const STAGE_TAG: Record<EventStage, { label: string; strong: boolean }> = {
@@ -103,7 +104,7 @@ export function EventBand(p: EventBandProps) {
               <div className="inline-flex items-center gap-1.5">
                 <dt className="sr-only">Entries</dt>
                 <Users className="size-4 shrink-0 text-lca-gold" aria-hidden />
-                <dd>{p.limit ? `${p.entered} of ${p.limit} spots filled` : `${p.entered} registered`}</dd>
+                <dd>{spotsWords(p.entered, p.limit)}</dd>
               </div>
             </dl>
           </WithSeal>
@@ -163,7 +164,7 @@ export function EventSubNav({ items }: { items: readonly SubNavItem[] }) {
 
   const base = 'inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors'
   return (
-    <nav aria-label="On this page" className="sticky top-16 z-30 border-b bg-background/95 backdrop-blur print:hidden">
+    <nav aria-label="On this page" className="sticky top-16 z-30 border-b bg-background/95 backdrop-blur print:hidden [@media(max-height:500px)]:static">
       <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 sm:px-6">
         {items.map((item) => (
           <li key={item.id}>

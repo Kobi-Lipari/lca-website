@@ -52,7 +52,7 @@ export function GovernanceSearch({ onActive }: { onActive?: (active: boolean) =>
       {years.length > 0 && (
         <div role="group" aria-label="Year" className="mt-3 flex flex-wrap gap-2">
           {years.map(({ year: y, count }) => (
-            <FilterChip key={y} className={FEATURES.governanceTidy ? 'min-h-11 [&_button]:min-h-11' : undefined} label={String(y)} count={count} pressed={year === y} onPressedChange={(on) => setYear(on ? y : null)} />
+            <FilterChip key={y} large className={FEATURES.governanceTidy ? 'min-h-11 [&_button]:min-h-11' : undefined} label={String(y)} count={count} pressed={year === y} onPressedChange={(on) => setYear(on ? y : null)} />
           ))}
         </div>
       )}

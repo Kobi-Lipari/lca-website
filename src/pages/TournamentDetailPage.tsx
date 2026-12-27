@@ -335,10 +335,13 @@ export function TournamentDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [selectedSection, setSelectedSection] = useState('')
+  // The byes the address brings back after a sign-in, as the section below.
+  const askedByes = useRef<string | null>(null)
   // The section the address asks for, as the router has it.
   const askedSection = useRef<string | null>(null)
   const { search: addressQuery } = useLocation()
   useEffect(() => { askedSection.current = new URLSearchParams(addressQuery).get('section') }, [addressQuery])
+  useEffect(() => { askedByes.current = new URLSearchParams(addressQuery).get('byes') }, [addressQuery])
   const [selectedByes, setSelectedByes] = useState<number[]>([])
   const [gradeTicks, setGradeTicks] = useState<GradeTicks>(NO_TICKS)
   const [warnings, setWarnings] = useState<string[]>([])
@@ -442,6 +445,13 @@ export function TournamentDetailPage() {
         const names = data.tournament.sections.map((s) => s.name)
         const asked = askedSection.current
         setSelectedSection((now) => (names.includes(now) ? now : asked && names.includes(asked) ? asked : names.length === 1 ? names[0] : ''))
+        // Byes ticked before a sign-in come back too, held to what this event allows.
+        const rounds = data.tournament.rounds
+        const byes = [...new Set((askedByes.current ?? '').split(',').map(Number))]
+          .filter((r) => Number.isInteger(r) && r >= 1 && r <= rounds)
+          .sort((a, b) => a - b)
+          .slice(0, rounds - 1)
+        setSelectedByes((now) => (now.length > 0 ? now : byes))
         refreshNow()
         setNotFound(false)
         setError(null)
@@ -468,8 +478,11 @@ export function TournamentDetailPage() {
     e.preventDefault()
     if (!id) return
     if (!user) {
-      const kept = selectedSection ? `?${new URLSearchParams({ section: selectedSection })}` : ''
-      navigate('/login', { state: { from: `${location.pathname}${kept}` } })
+      const chosen = new URLSearchParams()
+      if (selectedSection) chosen.set('section', selectedSection)
+      if (selectedByes.length > 0) chosen.set('byes', selectedByes.join(','))
+      const kept = chosen.size > 0 ? `?${chosen}` : ''
+      navigate('/login', { state: { from: `${location.pathname}${kept}`, eventName: tournament?.name } })
       return
     }
     // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
@@ -1145,7 +1158,7 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">{tournament.max_players ? 'Spots filled' : 'Registered'}</dt>
                     <dd className="font-medium">
-                      {tournament.max_players ? `${activeRoster.length} of ${tournament.max_players}` : activeRoster.length}
+                      {tournament.max_players ? `${activeRoster.length} of ${tournament.max_players}` : activeRoster.length || 'None yet'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">

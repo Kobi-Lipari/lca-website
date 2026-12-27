@@ -113,6 +113,21 @@ describe('setting a membership Active with no end date', () => {
     await waitFor(() => expect(api.adminUpdateMemberMembership).toHaveBeenCalledWith(MEMBER.id, { membershipStatus: 'active' }))
   })
 
+  it('asks before the end date of an Active membership is emptied, and keeps the date on Cancel', async () => {
+    rows = [{ ...MEMBER, membership_status: 'active', membership_expiry: '2027-03-01' }, SELF]
+    await draw()
+    const box = () => screen.getByLabelText('Expires for Player One') as HTMLInputElement
+    const empty = () => { fireEvent.change(box(), { target: { value: '' } }); fireEvent.blur(box()) }
+    empty()
+    expect(screen.getByText(/Remove the end date for Player One\?/)).toBeTruthy()
+    expect(api.adminUpdateMemberMembership).not.toHaveBeenCalled()
+    press('Cancel')
+    expect(box().value).toBe('2027-03-01')
+    empty()
+    press('Remove end date')
+    await waitFor(() => expect(api.adminUpdateMemberMembership).toHaveBeenCalledWith(MEMBER.id, { membershipExpiry: null }))
+  })
+
   it('asks nothing when there is an end date', async () => {
     rows = [{ ...MEMBER, membership_expiry: '2027-03-01' }, SELF]
     await draw()

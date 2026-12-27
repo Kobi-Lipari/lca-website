@@ -22,7 +22,8 @@ export function fromPrice(amounts: readonly number[]): string | null {
 
 /** "38 of 60 spots filled", or "12 registered" for an event with no limit. */
 export function spotsWords(entered: number, limit: number | null): string {
-  return limit ? `${entered} of ${limit} spots filled` : `${entered} registered`
+  if (limit) return `${entered} of ${limit} spots filled`
+  return entered === 0 ? 'No players registered yet' : `${entered} registered`
 }
 
 /** The status tag at the head of the register card. */

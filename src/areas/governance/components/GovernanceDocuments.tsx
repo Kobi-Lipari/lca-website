@@ -92,7 +92,7 @@ function DocumentCard({
   const hook = useHeritageHook()
   const bodyId = `governance-doc-${doc.id}`
   const snippet = doc.content ? previewSnippet(doc.content) : ''
-  const date = doc.doc_date && <p className="text-xs text-muted-foreground">{formatDate(doc.doc_date, { year: true })}</p>
+  const date = doc.doc_date && <p className={`${FEATURES.newAbout ? 'text-sm' : 'text-xs'} text-muted-foreground`}>{formatDate(doc.doc_date, { year: true })}</p>
 
   return (
     <div data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm overflow-hidden">

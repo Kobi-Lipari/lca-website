@@ -20,7 +20,7 @@ const TIEBREAKS: ReadonlyArray<{ key: keyof ApiStanding['tiebreaks']; short: str
   { key: 'oppCumulative', short: 'OppC', long: "Opponents' cumulative" },
 ]
 
-const HEAD = 'sticky top-[var(--header-h,0px)] z-10 border-b border-hairline bg-surface-2 px-2 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-muted sm:px-3 print:static'
+const HEAD = 'sticky top-[var(--header-h,0px)] z-10 border-b border-hairline bg-surface-2 px-2 py-2.5 text-sm font-semibold uppercase tracking-wide text-ink-muted sm:px-3 print:static'
 const CELL = 'border-b border-hairline px-2 py-2.5 align-middle group-last/row:border-b-0 sm:px-3'
 
 export function PlaceTable({ name, rows, people, query = '', tiebreaks }: {
