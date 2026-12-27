@@ -201,9 +201,9 @@ async function loadEventFacts(
 const ROUND_TIMES_FIXIT = "Round times missing: players see 'time to be announced'"
 const FIXIT_PHASES: ReadonlySet<EventPhase> = new Set(['week', 'dayBefore', 'checkin', 'eventDay'])
 
-/** The ETag of an answer: a hash of everything in it but its own clock. */
+/** The ETag of an answer: a hash of everything in it but its own clock, of which only whether it is before 6:00 AM counts, and the day: the words read those. */
 async function etagOf(items: readonly EventModeItem[], pollSeconds: number): Promise<string> {
-  const body = JSON.stringify({ items: items.map((i) => ({ ...i, updatedAt: '' })), pollSeconds })
+  const body = JSON.stringify({ items: items.map((i) => ({ ...i, updatedAt: `${i.updatedAt.slice(0, 10)} ${Number(i.updatedAt.slice(11, 13)) < 6 ? 'night' : 'day'}` })), pollSeconds })
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
   const hex = [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('')
   return `"${hex}"`

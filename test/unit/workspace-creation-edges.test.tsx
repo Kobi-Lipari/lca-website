@@ -4,7 +4,7 @@
 // standingDirectors. The Events list asks GET /api/me/tournament-creation
 // for a tournament_director alone, with the switch on: a member who directs
 // one event, a club rep with or without a club and an auditor ask nothing of
-// it, and their list is read signed out, as today. A standing director keeps
+// it, and their list is read signed in, for their drafts. A standing director keeps
 // the "Standing director" badge whatever the answer says, since the label
 // follows the switch and not the grant, and keeps today's note on an empty
 // list when the answer says they may not create. A sign-in that has lapsed,
@@ -104,11 +104,11 @@ const listShown = () => screen.findByText(/Tournaments · \d+ current/)
 const STANDING = { role: 'tournament_director', id: 'm-sd', directed: ['t-directed'] }
 
 describe('who asks the creation endpoint on /workspace, with the switch on', () => {
-  it('a member who directs one event asks nothing of it, reads the list signed out and sees the event they direct alone, with no New tournament', async () => {
+  it('a member who directs one event asks nothing of it, reads the list signed in and sees the event they direct alone, with no New tournament', async () => {
     openWorkspace({ role: 'member', id: 'm-one', directed: ['t-directed'] })
     await listShown()
     expect(requestsTo(CREATION)).toEqual([])
-    expect(requestsTo(LIST).map((s) => s.headers)).toEqual([{}])
+    expect(requestsTo(LIST).map((s) => s.headers.Authorization)).toEqual(['Bearer tok-edge'])
     expect(screen.getByText('Acadiana Open')).toBeTruthy()
     expect(screen.queryByText('Lafayette Winter Quads')).toBeNull()
     expect(screen.queryByRole('button', { name: /New tournament/ })).toBeNull()
@@ -119,7 +119,7 @@ describe('who asks the creation endpoint on /workspace, with the switch on', () 
     openWorkspace({ role: 'club_rep', id: 'm-rep', club_id: null })
     await listShown()
     expect(requestsTo(CREATION)).toEqual([])
-    expect(requestsTo(LIST).map((s) => s.headers)).toEqual([{}])
+    expect(requestsTo(LIST).map((s) => s.headers.Authorization)).toEqual(['Bearer tok-edge'])
     expect(screen.queryByRole('button', { name: /New tournament/ })).toBeNull()
     expect(screen.getByText(/isn’t linked to a club yet/)).toBeTruthy()
   })
@@ -183,7 +183,7 @@ describe('a standing director\'s Events list, with the switch on', () => {
     expect(screen.getByText('Tournaments · 2 current')).toBeTruthy()
   })
 
-  it('shows none of those events with the switch off, where the list is read signed out and an event counts only by the ones read at sign-in', async () => {
+  it('shows none of those events with the switch off, where the list is read signed in and an event counts only by the ones read at sign-in', async () => {
     flags.standingDirectors = false
     openWorkspace(STANDING)
     await listShown()

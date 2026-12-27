@@ -65,6 +65,8 @@ describe('the Directors window\'s words', () => {
     const text = await openWindow()
     expect(text).toContain(TODAYS_NOTE)
     expect(text).not.toContain(DIRECTOR_NOTE)
+    // The sheet is a named dialog.
+    expect(screen.getByRole('dialog', { name: 'Tournament directors' }).getAttribute('aria-modal')).toBe('true')
   })
 
   it('with the switch on, does not tell the person naming a director that the member is given a role, since naming one never changes a role', async () => {

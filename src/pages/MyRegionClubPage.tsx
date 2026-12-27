@@ -305,6 +305,11 @@ function ClubInRegion({ id }: { id: string }) {
   const [newsSaving, setNewsSaving] = useState(false)
   const [newsDeletingId, setNewsDeletingId] = useState<string | null>(null)
   const [newsSaid, setNewsSaid] = useState('')
+  // The status line stands above the list and the form, so after a post it is brought into view.
+  const newsStatus = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (newsSaid === 'News posted.') newsStatus.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [newsSaid])
   useEffect(() => {
     if (!clubId) return
     let cancelled = false
@@ -529,7 +534,7 @@ function ClubInRegion({ id }: { id: string }) {
 
         {club && tab === 'news' && (
           <div className="space-y-4">
-            <p role="status" className="min-w-0 break-words text-sm text-ink">{newsNow && 'failed' in newsNow ? newsNow.failed : newsNow ? newsSaid : 'Loading the club\'s news…'}</p>
+            <p ref={newsStatus} role="status" className="min-w-0 scroll-mt-24 break-words text-sm text-ink">{newsNow && 'failed' in newsNow ? newsNow.failed : newsNow ? newsSaid : 'Loading the club\'s news…'}</p>
             {newsNow && 'failed' in newsNow && (
               <Button type="button" variant="outline" className="min-h-11 px-4" onClick={() => { setNews(null); setNewsAttempt((n) => n + 1) }}>
                 Try again

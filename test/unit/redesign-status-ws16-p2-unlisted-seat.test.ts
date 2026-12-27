@@ -301,7 +301,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: a seat that is not shown publicly, 
     expect(chip?.[1]).toBeTruthy()
     expect(chip?.[1]).toBe(retired?.[1])
     expect(block).toContain('looking like the "retired" chip')
-    expect(panel).toMatch(/on file\{seat\.is_listed !== 0 && ` · \/contact\?to=\$\{seat\.slug\}`\}/)
+    expect(panel).toMatch(/on file\{seat\.is_listed !== 0 && \(\s*<>\s*\{' · '\}\s*<a href=\{`\/contact\?to=\$\{seat\.slug\}`\}/)
     expect(block).toContain('the line of messages on file ends at "on file" and leaves out its contact form address')
     const button = between(panel, '{!seat.is_active && (\n            <Button', '</Button>')
     expect(button).toContain('aria-label={`Bring back ${seat.role}`}')

@@ -23,7 +23,7 @@ import { createBatchRegistration, getMyChildren, updateChild, updateMe, type Api
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
-import { confirmedRange, GradeConfirm, NO_TICKS, type GradeTicks } from '@/areas/events'
+import { confirmedRange, GradeConfirm, NO_TICKS, type ChosenEntry, type GradeTicks } from '@/areas/events'
 import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
@@ -75,7 +75,7 @@ interface Choice {
 /** What the one list says under its heading (whoIsPlaying). */
 export const WHO_IS_PLAYING_HINT = 'Tick everyone who is playing. One payment covers them all.'
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, onFamily, onOwnId }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, carried, onFamily, onOwnId }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
@@ -94,6 +94,12 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
    * pixels tall.
    */
   oneList?: boolean
+  /**
+   * What was chosen before signing in (chosenEntry). The form that asked did not say who it was for, so each player
+   * ticked starts with the section and byes, and the first one with the grade boxes: a box is a statement about one
+   * child, so it is never made for a second.
+   */
+  carried?: ChosenEntry
   /** Told how many children the account has once they are read (0 when there are none or the read failed). */
   onFamily?: (children: number) => void
   /** Told that the person's own US Chess ID was saved here. */
@@ -119,6 +125,9 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const [loadFailed, setLoadFailed] = useState(false)
   // Cleared by an entry that went through, so the switched view's child is not picked again while the page reloads.
   const [preselect, setPreselect] = useState(true)
+  // The player who took the grade boxes ticked before signing in: the first one ticked.
+  const [gradeHolder, setGradeHolder] = useState<string | null>(null)
+  const carriedTicks = !!carried && (carried.ticks.section || carried.ticks.prizes.length > 0)
   // Nothing is chosen for a player, but for the only section there is.
   const defaultSection = tournament.sections.length === 1 ? tournament.sections[0].name : ''
   // The page's listener, kept in a ref so a new function on each draw does not read the children again.
@@ -158,13 +167,31 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   /** A player's own name, without "(me)". */
   const nameOf = (p: Player) => (p.memberId ? p.name : selfName)
   // Until a choice is made for a player, the switched view's child starts chosen; players holds only those not entered.
-  const choiceOf = (p: Player): Choice => choices[keyOf(p)] ?? {
-    selected: preselect && !!viewing && p.memberId === viewing.childId, section: defaultSection, byes: [], ticks: NO_TICKS,
+  const choiceOf = (p: Player): Choice => {
+    const made = choices[keyOf(p)]
+    if (made) return made
+    const viewed = preselect && !!viewing && p.memberId === viewing.childId
+    return {
+      selected: viewed, section: carried?.section || defaultSection, byes: carried?.byes ?? [],
+      ticks: viewed && carried ? carried.ticks : NO_TICKS,
+    }
   }
   const setChoice = (p: Player, patch: Partial<Choice>) => {
-    setChoices((prev) => ({ ...prev, [keyOf(p)]: { ...choiceOf(p), ...patch } }))
+    const next = { ...choiceOf(p), ...patch }
+    if (patch.selected && carriedTicks && !viewing && gradeHolder === null && !choices[keyOf(p)]) {
+      next.ticks = carried.ticks
+      setGradeHolder(keyOf(p))
+    }
+    setChoices((prev) => ({ ...prev, [keyOf(p)]: next }))
+    setError(null)
     refreshNow()
   }
+  const rounds = carried?.byes ?? []
+  const roundWords = rounds.length > 1 ? `${rounds.slice(0, -1).join(', ')} and ${rounds[rounds.length - 1]}` : String(rounds[0])
+  const carriedWords = [
+    carried?.section && tournament.sections.length > 1 ? `the ${carried.section} section` : '',
+    rounds.length > 0 ? `${rounds.length === 1 ? 'a bye in round' : 'byes in rounds'} ${roundWords}` : '',
+  ].filter(Boolean).join(' and ')
 
   const picked = players.filter((p) => choiceOf(p).selected)
   const sectionOf = (name: string) => tournament.sections.find((s) => s.name === name)
@@ -192,6 +219,15 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
     return (!!s && needsGrade(effectiveRules(s)) && !c.ticks.section) || confirmedRange(s, c.ticks) === 'conflict'
   }
   const blocked = picked.some((p) => problemOf(p) || gradeUnconfirmed(p))
+  /** Why the button is off, in words, for each player holding it back. */
+  const blockedWhy = picked.flatMap((p) => {
+    if (problemOf(p)) return [`Choose another section for ${nameOf(p)}.`]
+    if (!gradeUnconfirmed(p)) return []
+    const c = choiceOf(p)
+    return [confirmedRange(sectionOf(c.section), c.ticks) === 'conflict'
+      ? `Untick a grade box for ${nameOf(p)}, since they cannot all be true.`
+      : `Tick the grade box for ${nameOf(p)} to continue.`]
+  })
 
   async function submit() {
     // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
@@ -297,6 +333,14 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
         </p>
       )}
 
+      {players.length > 0 && (carriedWords || carriedTicks) && (
+        <p className="mt-2 text-sm text-ink">
+          {carriedWords && `Before you signed in you chose ${carriedWords}. Each player you tick starts with that.`}
+          {carriedTicks && ' The grade box you ticked is filled in for the first player you tick only.'}
+          {' '}Check each player before you register.
+        </p>
+      )}
+
       {done && (
         <p className="mt-3 rounded-lg border border-ok-200 bg-ok-50 p-3 text-sm text-ok">{done.message}</p>
       )}
@@ -328,7 +372,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                     </select>
                     {missingUscf.includes(p) && (
                       <UsChessIdBox id={`family-uscf-${keyOf(p)}`} who={nameOf(p)} value={typedIds[keyOf(p)] ?? ''}
-                        onChange={(value) => setTypedIds((now) => ({ ...now, [keyOf(p)]: value }))} />
+                        onChange={(value) => { setError(null); setTypedIds((now) => ({ ...now, [keyOf(p)]: value })) }} />
                     )}
                     <GradeConfirm
                       section={sectionOf(c.section)}
@@ -379,13 +423,15 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           {oneList && picked.length > 0 && (
             <p className="flex items-baseline justify-between border-t pt-3 text-sm text-ink">
               <span>{picked.length === 1 ? '1 player' : `${picked.length} players`}</span>
-              <span className="text-base font-semibold tabular-nums">{total > 0 ? `Total $${total}` : 'No entry fee'}</span>
+              <span className="text-base font-semibold tabular-nums">{unsectioned.length > 0 ? 'Choose a section to see the total' : total > 0 ? `Total $${total}` : 'No entry fee'}</span>
             </p>
           )}
 
+          {blockedWhy.length > 0 && <p id="family-blocked-why" className="text-sm text-ink">{blockedWhy.join(' ')}</p>}
           {error && <p ref={refusalLine} role="alert" tabIndex={-1} className="text-sm text-destructive">{error}</p>}
           <Button type="button" className={cn('w-full', oneList && 'min-h-11', GOLD)}
             disabled={submitting || picked.length === 0 || blocked}
+            aria-describedby={blockedWhy.length > 0 ? 'family-blocked-why' : undefined}
             onClick={submit}>
             {submitting
               ? 'Registering…'

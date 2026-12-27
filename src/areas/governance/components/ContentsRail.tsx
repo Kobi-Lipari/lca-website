@@ -20,7 +20,9 @@ function useCurrentSection(ids: readonly string[]): string | null {
   const [current, setCurrent] = useState<string | null>(ids[0] ?? null)
   const key = ids.join('|')
   useEffect(() => {
-    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null)
+    // A part that sticks beside the text (the change log on a wide screen) is at the top however far the page has been
+    // scrolled, so it is never read as the part the reader is in.
+    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null && getComputedStyle(el).position !== 'sticky')
     if (sections.length === 0) return
     const read = () => {
       let found = sections[0].id

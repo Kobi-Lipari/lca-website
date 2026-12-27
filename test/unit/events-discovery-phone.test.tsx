@@ -10,14 +10,14 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventRow } from '@domain/contracts'
 
-const calls = vi.hoisted(() => ({ queries: [] as string[], fail: 0, empty: false, results: false }))
+const calls = vi.hoisted(() => ({ queries: [] as string[], fail: 0, empty: false, results: false, finished: false }))
 // Admin's Site settings word for the Results button: off until an admin turns it on.
 vi.mock('@/lib/siteSettings', () => ({ useResultsButton: () => calls.results }))
 vi.mock('@/areas/events/api', () => ({
   getEvents: vi.fn(async (query: string) => {
     calls.queries.push(query)
     if (calls.fail > 0) { calls.fail -= 1; throw new Error('Network down') }
-    return { events: calls.empty ? [] : ROWS, today: '2026-10-08' }
+    return { events: calls.empty ? [] : calls.finished ? [{ ...ROWS[0], id: 'done', slug: 'done', name: 'Done Today', start_date: '2026-10-08', status: 'completed' }, ...ROWS] : ROWS, today: '2026-10-08' }
   }),
   // The older feed, read only for the states the list's own answer leaves out.
   getClearinghouse: vi.fn(async () => ({ tournaments: FEED })),
@@ -60,7 +60,7 @@ const open = (entry = '/tournaments') => render(<MemoryRouter initialEntries={[e
 const where = () => screen.getByTestId('where').textContent
 
 beforeEach(() => {
-  calls.queries.length = 0; calls.fail = 0; calls.empty = false; calls.results = false
+  calls.queries.length = 0; calls.fail = 0; calls.empty = false; calls.results = false; calls.finished = false
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('max-width: 639'), media: query, addEventListener: () => {}, removeEventListener: () => {},
   }))
@@ -68,6 +68,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('the new Tournaments page on a phone', () => {
+  it('does not count an event that is already finished as coming up', async () => {
+    calls.finished = true
+    open()
+    await screen.findByText('Done Today')
+    expect(document.querySelector('[data-slot="tournaments-count"]')?.textContent).toBe('3 coming up in Louisiana')
+  })
+
   it('says how many are coming up in the header, with no State champions link', async () => {
     open()
     await screen.findByRole('heading', { level: 2, name: /October 2026/ })

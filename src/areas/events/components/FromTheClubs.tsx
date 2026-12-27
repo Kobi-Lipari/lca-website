@@ -4,12 +4,20 @@
 // the club's colour dot beside the club's name. The dot is decoration; the name
 // always shows, and a club with no colour of its own, or still the database's
 // default gold, gets navy. Club posts are not in Latest.
+import { useContext } from 'react'
 import { Link } from 'react-router-dom'
 import type { ClubNewsRow } from '@domain/contracts'
 import { dotColour } from '@domain/news/clubDot'
 import { formatEventDate } from '@domain/format'
+import { LinkedText } from '@/components/LinkedText'
+import { AuthContext } from '@/contexts/auth-context'
+import { FEATURES } from '@/lib/features'
 
 export function FromTheClubs({ clubs }: { clubs: readonly ClubNewsRow[] }) {
+  // A club's rep posts from their own club's page; anyone else asks LCA.
+  const auth = useContext(AuthContext)
+  const ownClub = auth?.role === 'club_rep' ? auth.member?.club_id : null
+  const postAt = ownClub && FEATURES.clubKeepers ? `/my/club/${ownClub}?tab=news` : '/contact?subject=club'
   if (clubs.length === 0) return null
   return (
     <section aria-labelledby="clubs-heading">
@@ -24,12 +32,12 @@ export function FromTheClubs({ clubs }: { clubs: readonly ClubNewsRow[] }) {
               <time dateTime={c.news_date}>{formatEventDate(c.news_date)}</time>
             </p>
             <p className="mt-1 font-semibold leading-snug text-ink">{c.title}</p>
-            {c.excerpt && <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">{c.excerpt}</p>}
+            {c.excerpt && <p className="mt-1 text-[15px] leading-relaxed text-ink-muted"><LinkedText text={c.excerpt} /></p>}
           </li>
         ))}
       </ul>
       <p className="mt-4">
-        <Link to="/contact?subject=club" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Post your club’s news</Link>
+        <Link to={postAt} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Post your club’s news</Link>
       </p>
     </section>
   )

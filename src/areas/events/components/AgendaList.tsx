@@ -95,7 +95,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                 start={t.start_date}
                 end={t.end_date}
                 lca={t.is_lca === 1}
-                meta={[place, t.is_lca === 1 ? null : (t.organizer ? `Run by ${t.organizer}` : null), t.entry_fee != null ? `$${t.entry_fee}` : null, spots]}
+                meta={[place, t.is_lca === 1 ? null : (t.organizer ? `Run by ${t.organizer}` : null), t.entry_fee != null ? (t.entry_fee > 0 ? `$${t.entry_fee}` : 'Free') : null, spots]}
                 tags={eventTags(t)}
                 action={t.is_lca === 1
                   ? { href: `/tournaments/${t.id}`, external: false, label: actionLabel(t.registration_status === 'open' && t.status !== 'completed') }
@@ -147,7 +147,7 @@ export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', 
                     </span>
                   )}
                   {host && <span className="truncate">{host}</span>}
-                  {t.entry_fee != null && <span>${t.entry_fee}</span>}
+                  {t.entry_fee != null && <span>{t.entry_fee > 0 ? `$${t.entry_fee}` : 'Free'}</span>}
                   {spots && <span>{spots}</span>}
                 </p>
               </div>

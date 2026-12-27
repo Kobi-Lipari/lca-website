@@ -257,3 +257,11 @@ describe('the sources', () => {
     }
   })
 })
+
+describe('points from a bye', () => {
+  it('are named on the place card, since a bye is no win or draw', async () => {
+    const { PlaceCard } = await import('@/areas/live/components/WhereYouSit')
+    render(<ul><PlaceCard standing={{ ...standing('z', 'Open', 1, '1', 2), wins: 1, draws: 0, losses: 0 }} who={null} of={4} /></ul>)
+    expect(screen.getByText('1 won, 0 drawn, 0 lost. Byes: 1 point')).toBeTruthy()
+  })
+})

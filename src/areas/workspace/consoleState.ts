@@ -48,6 +48,19 @@ export function roundCount(games: readonly ApiTournamentGame[], round: number): 
 }
 
 /** The highest round with any board, 0 before the first pairing. */
+/** The question before an event is finished: it names the sections with players that have rounds still unpaired. */
+export function finishQuestion(
+  sections: readonly string[], roster: readonly ApiManageRosterPlayer[], games: readonly ApiTournamentGame[], rounds: number,
+): string {
+  const short = sections
+    .filter((name) => activePlayers(roster).some((p) => p.section === name))
+    .map((name) => ({ name, paired: lastPairedRound(games.filter((g) => g.section === name)) }))
+    .filter((s) => s.paired < rounds)
+  return short.length > 0
+    ? `Not every round has been played: ${short.map((s) => `${s.name} has ${s.paired} of ${rounds} rounds paired`).join(', ')}. Finish this event anyway? The public page will show these as final standings.`
+    : 'Finish this event? The public page will show final standings.'
+}
+
 export function lastPairedRound(games: readonly ApiTournamentGame[]): number {
   return games.reduce((n, g) => Math.max(n, g.round), 0)
 }

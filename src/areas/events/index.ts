@@ -6,6 +6,7 @@
 // draw (the grade boxes and the section rules editor). Re-exports this area's
 // own modules only, so importing it never pulls in another area.
 export * from './champions'
+export * from './chosenEntry'
 export * from './clearinghouse'
 export * from './gradeConfirm'
 export * from './scholastic'

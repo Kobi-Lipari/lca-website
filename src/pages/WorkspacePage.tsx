@@ -262,19 +262,19 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   const [completedLines, setCompletedLines] = useState<ApiCompletedTournamentLine[]>([])
   const [creation, setCreation] = useState<ApiTournamentCreation | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // With standingDirectors on, a tournament director asks the server what
-  // they may create, and reads the list signed in, so it holds the drafts
-  // they direct, the ones they created among them, with who created each.
-  // A failed creation answer leaves the list without New tournament; the
-  // list itself is still read signed in.
+  // The list is read signed in, so it holds the drafts this person manages: a
+  // club rep's own club's and the ones they direct. With standingDirectors on,
+  // a tournament director also asks the server what they may create; a failed
+  // creation answer leaves the list without New tournament.
   const standing = FEATURES.standingDirectors && role === 'tournament_director'
 
   useEffect(() => {
     let cancelled = false
     // The events not completed, in full, and a line for each completed one (the paging plan's fourth part).
-    const load = standing
-      ? Promise.all([getCurrentTournaments({ signedIn: true }), getTournamentCreation().catch(() => null)])
-      : getCurrentTournaments().then((list) => [list, null] as const)
+    const load = Promise.all([
+      getCurrentTournaments({ signedIn: true }),
+      standing ? getTournamentCreation().catch(() => null) : null,
+    ])
     load
       .then(([list, answer]) => {
         if (cancelled) return
@@ -287,7 +287,7 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   }, [standing])
 
   // The completed events, read in full when Show completed is pressed, signed in as the first read was.
-  const readCompleted = useCallback((ids: string[]) => getTournamentsByIds(ids, { signedIn: standing }), [standing])
+  const readCompleted = useCallback((ids: string[]) => getTournamentsByIds(ids, { signedIn: true }), [])
   const directed = new Set(directedTournamentIds)
   // The list endpoint also returns every public event; keep only the ones
   // this person can manage: their club's, plus any they direct. A standing
@@ -335,7 +335,7 @@ function LookupPanel() {
   return (
     <>
       {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
-      <MembersTable members={list.rows} page={list} />
+      <MembersTable members={list.rows} page={list} lookup />
     </>
   )
 }

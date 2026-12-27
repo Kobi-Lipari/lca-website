@@ -14,7 +14,7 @@ import {
 } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { buildReportCsv } from './reportCsv'
-import { lastPairedRound, activePlayers } from './consoleState'
+import { lastPairedRound, activePlayers, finishQuestion } from './consoleState'
 import { backoffMs, consoleOutbox, overlayOutbox, waitingGameIds, waitingNotes, type OutboxEntry } from './consoleOutbox'
 import { loadOfflineCopy, saveOfflineCopy, saveOfflineReport } from './offlineCopy'
 import { warmPrintCopies } from './printCopy'
@@ -458,7 +458,12 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
 
   const finish = (status: 'active' | 'completed') => {
     if (!id) return Promise.resolve()
-    if (status === 'completed' && !window.confirm('Finish this event? The public page will show final standings.')) return Promise.resolve()
+    if (status === 'completed') {
+      const question = data
+        ? finishQuestion(data.tournament.sections.map((s) => s.name), data.roster, data.games, data.tournament.rounds)
+        : 'Finish this event? The public page will show final standings.'
+      if (!window.confirm(question)) return Promise.resolve()
+    }
     return save(async () => { await adminUpdateTournament(id, { status }) }, 'Could not update the event')
   }
 

@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
+const { returnPath } = await import('@/components/auth/profileStep')
 
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
@@ -42,8 +43,8 @@ function Handed() {
   return <output data-testid="handed">{`${state?.from ?? ''}|${state?.eventName ?? ''}`}</output>
 }
 
-async function draw(address: string) {
-  api.getTournament.mockResolvedValue({ tournament: EVENT, roster: [], pairings: [], myRegistration: null })
+async function draw(address: string, event: object = EVENT) {
+  api.getTournament.mockResolvedValue({ tournament: event, roster: [], pairings: [], myRegistration: null })
   const value = { user: null, member: null, session: null, role: 'member', loading: false } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={value}>
@@ -73,4 +74,45 @@ describe('bye rounds and a sign-in', () => {
     expect(bye(2).getAttribute('aria-pressed')).toBe('true')
     expect([1, 3, 4].map((r) => bye(r).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false'])
   })
+})
+
+const GRADE_EVENT = { ...EVENT, sections: [{ ...EVENT.sections[0], name: 'Elementary', gradeMin: 0, gradeMax: 5 }] }
+const gradeBox = () => screen.getByRole('checkbox') as HTMLInputElement
+
+describe('the grade box and a sign-in', () => {
+  it('hands the ticked box to Log in', async () => {
+    await draw('/tournaments/t1', GRADE_EVENT)
+    fireEvent.click(gradeBox())
+    fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
+    const handed = screen.getByTestId('handed').textContent!.split('|')[0]
+    expect(handed).toBe('/tournaments/t1?section=Elementary&grade=section')
+    // A new account is sent back to the same address, ticks and all.
+    expect(returnPath(handed)).toBe(handed)
+  })
+
+  it('ticks it again on the way back', async () => {
+    await draw('/tournaments/t1?section=Elementary&grade=section', GRADE_EVENT)
+    expect(gradeBox().checked).toBe(true)
+  })
+})
+
+describe('bye rounds once the event is over', () => {
+  const entry = { id: 'r1', tournament_id: 't1', member_id: 'm1', section: 'Open', payment_status: 'paid', bye_rounds: [], registered_at: '2020-01-01 12:00:00', withdrawn_at: null, waitlisted_at: null }
+
+  for (const [when, over] of [['completed', { status: 'completed' }], ['past its date', { date: '2020-04-10' }]] as const) {
+    it(`offers no bye buttons on an event ${when}`, async () => {
+      api.getTournament.mockResolvedValue({ tournament: { ...EVENT, ...over }, roster: [], pairings: [], myRegistration: entry })
+      const value = { user: { id: 'm1' }, member: null, session: null, role: 'member', loading: false } as unknown as AuthContextValue
+      render(
+        <AuthContext.Provider value={value}>
+          <MemoryRouter initialEntries={['/tournaments/t1']}>
+            <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>,
+      )
+      await screen.findByRole('heading', { level: 1, name: 'Example Spring Open' })
+      expect(screen.queryByRole('button', { name: 'Update bye rounds' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Round 2' })).toBeNull()
+    })
+  }
 })

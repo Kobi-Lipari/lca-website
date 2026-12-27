@@ -167,6 +167,15 @@ describe('Announce an event', () => {
     expect(await screen.findByRole('link', { name: 'Announce an event, 1 waiting' })).toBeTruthy()
   })
 
+  it('counts no finished event, and asks to announce none', async () => {
+    announce = { status: 200, body: { events: [EVENT] } }
+    draw('/dashboard?tab=announce', { ...director, directedTournaments: [{ id: 'e-1', name: 'Sample Open', date: '2099-02-01', status: 'completed' }] })
+    await rail()
+    expect(await screen.findByRole('link', { name: 'Ask LCA to announce Sample Open' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Announce an event' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Events you direct' })).toBeTruthy()
+  })
+
   it('says none can be announced for a person with events that cannot be', async () => {
     announce = { status: 200, body: { events: [{ ...EVENT, canAsk: false }] } }
     draw('/dashboard?tab=announce', director)

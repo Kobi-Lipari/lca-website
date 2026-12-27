@@ -34,7 +34,7 @@ import { FEATURES } from '@/lib/features'
 import { WithSeal } from '@/components/PageSeal'
 import { describeRules, effectiveRules, eligibilityProblem, gradeRangeText, needsGrade, parseGradeRange } from '@/lib/sectionRules'
 import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
-import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
+import { asksGrade, chosenFrom, chosenQuery, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
 import { useMyEntryMarks } from '@/areas/events/myEntries'; import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
@@ -335,13 +335,10 @@ export function TournamentDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [selectedSection, setSelectedSection] = useState('')
-  // The byes the address brings back after a sign-in, as the section below.
-  const askedByes = useRef<string | null>(null)
-  // The section the address asks for, as the router has it.
-  const askedSection = useRef<string | null>(null)
+  // The section, byes and grade boxes the address brings back after a sign-in (chosenEntry).
+  const askedQuery = useRef('')
   const { search: addressQuery } = useLocation()
-  useEffect(() => { askedSection.current = new URLSearchParams(addressQuery).get('section') }, [addressQuery])
-  useEffect(() => { askedByes.current = new URLSearchParams(addressQuery).get('byes') }, [addressQuery])
+  useEffect(() => { askedQuery.current = addressQuery }, [addressQuery])
   const [selectedByes, setSelectedByes] = useState<number[]>([])
   const [gradeTicks, setGradeTicks] = useState<GradeTicks>(NO_TICKS)
   const [warnings, setWarnings] = useState<string[]>([])
@@ -443,15 +440,11 @@ export function TournamentDetailPage() {
         setMyRegistration(data.myRegistration ?? null)
         // Nothing is chosen for the person, but for the only section there is, or the one the address brings back.
         const names = data.tournament.sections.map((s) => s.name)
-        const asked = askedSection.current
-        setSelectedSection((now) => (names.includes(now) ? now : asked && names.includes(asked) ? asked : names.length === 1 ? names[0] : ''))
-        // Byes ticked before a sign-in come back too, held to what this event allows.
-        const rounds = data.tournament.rounds
-        const byes = [...new Set((askedByes.current ?? '').split(',').map(Number))]
-          .filter((r) => Number.isInteger(r) && r >= 1 && r <= rounds)
-          .sort((a, b) => a - b)
-          .slice(0, rounds - 1)
-        setSelectedByes((now) => (now.length > 0 ? now : byes))
+        const asked = chosenFrom(askedQuery.current, data.tournament)
+        setSelectedSection((now) => (names.includes(now) ? now : asked.section || (names.length === 1 ? names[0] : '')))
+        // Byes and grade boxes ticked before a sign-in come back too.
+        setSelectedByes((now) => (now.length > 0 ? now : asked.byes))
+        setGradeTicks((now) => (now.section || now.prizes.length > 0 ? now : asked.ticks))
         refreshNow()
         setNotFound(false)
         setError(null)
@@ -478,10 +471,7 @@ export function TournamentDetailPage() {
     e.preventDefault()
     if (!id) return
     if (!user) {
-      const chosen = new URLSearchParams()
-      if (selectedSection) chosen.set('section', selectedSection)
-      if (selectedByes.length > 0) chosen.set('byes', selectedByes.join(','))
-      const kept = chosen.size > 0 ? `?${chosen}` : ''
+      const kept = chosenQuery({ section: selectedSection, byes: selectedByes, ticks: gradeTicks })
       navigate('/login', { state: { from: `${location.pathname}${kept}`, eventName: tournament?.name } })
       return
     }
@@ -1255,15 +1245,17 @@ export function TournamentDetailPage() {
                         }}
                       />
                     )}
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
-                      <ByeRoundsEditor
-                        registration={myRegistration}
-                        totalRounds={tournament.rounds}
-                        pairedThrough={pairedThrough}
-                        onSave={handleUpdateByes}
-                      />
-                    </div>
+                    {stage !== 'finished' && tournament.status !== 'completed' && (
+                      <div>
+                        <p className="mb-2 text-xs font-medium text-ink">Bye rounds</p>
+                        <ByeRoundsEditor
+                          registration={myRegistration}
+                          totalRounds={tournament.rounds}
+                          pairedThrough={pairedThrough}
+                          onSave={handleUpdateByes}
+                        />
+                      </div>
+                    )}
                     {!mySectionPaired && tournament.status !== 'completed' && (
                       <button
                         type="button"
@@ -1313,7 +1305,7 @@ export function TournamentDetailPage() {
                           id="section"
                           className={cn('w-full rounded-md border bg-background px-3 py-2 text-sm', FEATURES.newEventPage && 'min-h-11')}
                           value={selectedSection}
-                          onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); refreshNow() }}
+                          onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); setRegisterError(null); refreshNow() }}
                         >
                           {tournament.sections.length > 1 && <option value="" disabled>Choose a section</option>}
                           {tournament.sections.map((s) => {
@@ -1329,7 +1321,7 @@ export function TournamentDetailPage() {
                       </div>
 
                       {asksGrade(chosenSection) && (
-                        <GradeConfirm section={chosenSection} ticks={gradeTicks} onChange={setGradeTicks} who={null} />
+                        <GradeConfirm section={chosenSection} ticks={gradeTicks} onChange={(next) => { setGradeTicks(next); setRegisterError(null) }} who={null} />
                       )}
 
                       {blockingProblem && (
@@ -1441,6 +1433,7 @@ export function TournamentDetailPage() {
                     finishProfile={finishProfile}
                     viewing={viewing}
                     oneList={oneList}
+                    carried={chosenFrom(addressQuery, tournament)}
                     onFamily={setFamilyCount}
                     onOwnId={refreshMember}
                   />

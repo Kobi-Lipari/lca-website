@@ -11,7 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls = vi.hoisted(() => ({ contact: [] as unknown[], support: [] as unknown[], fail: false, widgets: 0, refreshes: [] as number[] }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null, member: null }) }))
+vi.mock('@/contexts/auth-context', async () => ({
+  AuthContext: (await import('react')).createContext(null),
+  useAuth: () => ({ user: null, member: null }),
+}))
 vi.mock('@/areas/clubs/components/SpamCheck', () => ({
   SpamCheck: ({ onToken, refresh = 0, reserveSpace }: { onToken: (t: string | null) => void; refresh?: number; reserveSpace?: boolean }) => {
     calls.widgets++
