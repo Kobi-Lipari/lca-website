@@ -133,7 +133,12 @@ const theList = async () => {
   await waitFor(() => expect(list()).not.toBeNull())
   return list()!
 }
-const tick = (root: HTMLElement, name: string) => fireEvent.click(within(root).getByRole('checkbox', { name }))
+/** Ticks a player and chooses the first section for them: none is chosen for anyone. */
+const tick = (root: HTMLElement, name: string) => {
+  fireEvent.click(within(root).getByRole('checkbox', { name }))
+  const section = within(root).queryByLabelText(`Section for ${name}`) as HTMLSelectElement | null
+  if (section && !section.value) fireEvent.change(section, { target: { value: 'Open' } })
+}
 /** Every gold button on the page: the commit buttons a visitor could press. */
 const goldButtons = () => Array.from(document.querySelectorAll('button')).filter((b) => /bg-lca-gold|bg-brand-gold/.test(b.className) && !b.closest('[hidden]'))
 
@@ -227,15 +232,17 @@ describe('a parent, with the switch on', () => {
 })
 
 describe('what stops the press', () => {
-  it('a rated event and a player with no US Chess ID: the button is off, the reason is said, and nothing is sent', async () => {
+  it('a rated event and a player with no US Chess ID: the reason is said, the press is refused by the button, and nothing is sent', async () => {
     api.getMyChildren.mockResolvedValue([child('c1', 'Child One', { uscf_id: null })])
     await draw({ over: { is_rated: 1 } })
     const root = await theList()
     tick(root, 'Child One')
     expect(root.textContent).toContain('This is a rated event: Child One needs a US Chess ID.')
     const button = within(root).getByRole('button', { name: 'Register Child One, pay $30' }) as HTMLButtonElement
-    expect(button.disabled).toBe(true)
     fireEvent.click(button)
+    const alert = await within(root).findByRole('alert')
+    expect(alert.textContent).toContain('US Chess ID for Child One')
+    await waitFor(() => expect(document.activeElement).toBe(alert))
     expect(api.createBatchRegistration).not.toHaveBeenCalled()
   })
 

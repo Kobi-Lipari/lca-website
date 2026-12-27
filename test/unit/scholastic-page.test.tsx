@@ -77,7 +77,7 @@ describe('the Scholastic page for parents', () => {
     // A partner row says who runs it, and its one action is a link to the organizer's own site, named so a screen reader hears that (no site registration, no LCA tag).
     expect(within(partner).getByText(/Run by Crescent City Chess/)).toBeTruthy()
     expect(within(partner).queryByText('Run by LCA')).toBeNull()
-    const outside = within(partner).getByRole('link', { name: /^Register for Youth Chess Meet, opens the organizer's site in a new tab/ })
+    const outside = within(partner).getByRole('link', { name: /^Register on organizer's site for Youth Chess Meet, opens the organizer's site in a new tab/ })
     expect(outside.getAttribute('href')).toBe('https://example.test/meet')
     expect(outside.getAttribute('target')).toBe('_blank')
     expect(within(partner).queryByRole('link', { name: /^Register$/ })).toBeNull()

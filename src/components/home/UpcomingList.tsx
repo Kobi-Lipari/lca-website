@@ -4,6 +4,7 @@
 // out: a date tile, the name, the place, an LCA or Partner tag and, on LCA
 // rows only, how full the event is. Partner rows say they register on the
 // organizer's site. A row that is full or closed says so in words.
+import { ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
@@ -45,7 +46,7 @@ function Row({ t }: { t: UnifiedTournament }) {
           {reg === 'full' && <StatusBadge status="full" on="light" />}
           {reg === 'closed' && (isCancelled(t.cancelled_at) ? <CancelledTag /> : <StatusBadge status="closed" on="light" />)}
           {spots && <span className="text-sm text-ink-muted">{spots}</span>}
-          {t.source !== 'lca' && <span className="inline-flex items-center gap-1 text-sm text-ink-muted">Registers on the organizer's site <ArrowUpRight aria-hidden="true" className="size-3.5" /></span>}
+          {t.source !== 'lca' && <span className="inline-flex items-center gap-1 text-sm text-ink-muted">{ORGANIZER_SITE_WORDS} <ArrowUpRight aria-hidden="true" className="size-3.5" /></span>}
         </span>
       </span>
     </>

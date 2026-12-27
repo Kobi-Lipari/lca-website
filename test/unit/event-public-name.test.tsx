@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What a visitor may be shown of an event's name and place (domain/events/publicName.ts), the "Needs a name" note
 // in the managers' list, the "LCA hosted" key and filter held back when no LCA event is listed, and the one
-// "Register on the organizer's site" button. Every name here is made up.
+// "Register on organizer's site" button. Every name here is made up.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -75,7 +75,7 @@ describe('the managers\' list', () => {
 describe('the register button', () => {
   it('reads the same everywhere: words, a new tab, and the note for screen readers', () => {
     render(<OrganizerSiteButton href="https://chess.example.org/entry" />)
-    const link = screen.getByRole('link', { name: /Register on the organizer's site/ })
+    const link = screen.getByRole('link', { name: /Register on organizer's site/ })
     expect(link.getAttribute('href')).toBe('https://chess.example.org/entry')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toContain('noopener')

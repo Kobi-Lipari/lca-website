@@ -22,7 +22,7 @@ const STATUS: Record<Status, { label: string; className: string }> = {
   none: { label: 'No membership', className: 'bg-muted text-ink' },
 }
 
-export function MembershipPanel({ member }: { member: ApiMember | null }) {
+export function MembershipPanel({ member, childIsMember = false }: { member: ApiMember | null; childIsMember?: boolean }) {
   const status = (member?.membership_status ?? 'none') as Status
   const badge = STATUS[status]
   const expiry = member?.membership_expiry
@@ -41,14 +41,22 @@ export function MembershipPanel({ member }: { member: ApiMember | null }) {
             <>Your LCA membership is valid through <span className="font-medium text-ink">{expiry ? longDayWords(expiry) : 'the date on your account'}</span>.</>
           ) : status === 'expired' ? (
             <>Your membership has expired{expiry ? <> (it ran through <span className="font-medium text-ink">{longDayWords(expiry)}</span>)</> : null}. Renew to keep your member benefits.</>
+          ) : childIsMember ? (
+            <>Your children are members. A membership of your own is optional.</>
           ) : (
             <>No LCA membership on this account yet.</>
           )}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild variant="gold" className="min-h-11">
-            <Link to="/membership">{status === 'active' ? 'Renew membership' : status === 'expired' ? 'Renew membership' : 'Join LCA'}</Link>
-          </Button>
+          {status === 'none' && childIsMember ? (
+            <Button asChild variant="outline" className="min-h-11">
+              <Link to="/membership">Join LCA</Link>
+            </Button>
+          ) : (
+            <Button asChild variant="gold" className="min-h-11">
+              <Link to="/membership">{status === 'none' ? 'Join LCA' : 'Renew membership'}</Link>
+            </Button>
+          )}
           {status === 'none' && (
             <Button asChild variant="outline" className="min-h-11">
               <Link to="/membership/success">Check my last payment</Link>

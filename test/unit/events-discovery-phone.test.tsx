@@ -121,7 +121,7 @@ describe('the new Tournaments page on a phone', () => {
     expect(fall.getAttribute('aria-expanded')).toBe('false')
     expect(document.querySelectorAll('[data-slot="row-details"]')).toHaveLength(1)
     const partnerDetails = document.querySelector('[data-slot="row-details"]') as HTMLElement
-    const button = within(partnerDetails).getByRole('link', { name: /Register on the organizer's site/ })
+    const button = within(partnerDetails).getByRole('link', { name: /Register on organizer's site/ })
     expect(button.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(button.getAttribute('target')).toBe('_blank')
     expect(within(partnerDetails).getByText('Opens partner.example.org in a new tab.')).toBeTruthy()

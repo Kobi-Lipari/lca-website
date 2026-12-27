@@ -103,12 +103,12 @@ export function MyLcaMenu({ buttonClassName }: MyLcaMenuProps) {
 
 /**
  * The desktop header's signed-in account (decision 121): My LCA is one link
- * to the dashboard, with no menu, and beside it, past a thin divider, a small
- * quiet Log out that signs the person out as the menu's row does. The text is
- * 12 pixels in white at 70 percent on the navy, a light gray blue over 4.5 to 1, and the
- * button is 44 pixels high by its padding, not its type; hover brightens it
- * to white, and the header's own focus ring shows on it. The tablet's row
- * keeps the menu.
+ * to the dashboard, with no menu, and well apart from it, past a thin divider,
+ * a quiet Log out that signs the person out as the menu's row does. The text is
+ * 14 pixels in white at 70 percent on the navy, over 4.5 to 1, in an outlined
+ * button 44 pixels high, so it is easy to hit and hard to hit by mistake; hover
+ * brightens it to white, and the header's own focus ring shows on it. The
+ * tablet's row keeps the menu.
  */
 export function MyLcaAccount({ linkClassName }: { linkClassName: string }) {
   const auth = useAuth()
@@ -131,7 +131,7 @@ export function MyLcaAccount({ linkClassName }: { linkClassName: string }) {
       <button
         type="button"
         onClick={logOut}
-        className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-white/70 transition-colors hover:text-white"
+        className="ml-4 inline-flex min-h-11 items-center rounded-md border border-white/30 px-4 text-sm font-medium text-white/70 transition-colors hover:text-white"
       >
         {navLabel('logOut')}
       </button>

@@ -10,6 +10,8 @@
 // in place (one at a time; tapping it again closes it; the address keeps it, so a shared link opens it), the Calendar
 // is a month with the chosen day's events under it, and there is no pane or drawer. Keyboard: J and K move through the rows, Esc closes the preview and returns
 // the rail. The filters keep decision 120's x button on each filter in force.
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
@@ -25,6 +27,7 @@ import { MyEntriesContext, useMyEntryMarks } from '@/areas/events/myEntries'
 import { CalendarView } from './CalendarView'
 import { FilterBar } from './FilterBar'
 import { FeedBlock } from './FeedBlock'
+import { EmptyWeekend } from './EmptyWeekend'
 import { ListView } from './ListView'
 import { MapView } from './MapView'
 import { PreviewPane } from './PreviewPane'
@@ -92,6 +95,7 @@ export function EventsDiscovery() {
   const [todayDay] = useState(() => centralDay(Date.now()))
   const answer = useEvents(apiQueryString(query, todayDay), needsOutsideStates(filters.state) ? query : null)
   const { loading, error } = answer
+  const [slow, restartSlow] = useSlow(loading)
   const rows = useMemo(() => {
     const found = answer.rows.filter((r) => keepsRow(r, filters, query.q))
     // Finished events are listed latest first.
@@ -162,7 +166,8 @@ export function EventsDiscovery() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-event-row="${selectedKey}"]`)?.scrollIntoView?.({ block: 'start' }))
   }, [inPlace, selectedKey])
 
-  const count = loading && answer.rows.length === 0 ? null : rows.length
+  // A list that failed counts nothing: "0 coming up" would say there are none.
+  const count = error || (loading && answer.rows.length === 0) ? null : rows.length
   const openInPlace = inPlace ? (row: EventRow, id: string) => <RowDetails row={row} id={id} /> : undefined
   // The phone's header line: "12 coming up in Louisiana", or what the filters narrow it to.
   const whereWords = filters.region ?? (filters.state === 'all' ? '' : STATE_OPTIONS.find((o) => o.value === filters.state)?.label ?? '')
@@ -218,10 +223,13 @@ export function EventsDiscovery() {
           </div>
         ) : (
           <>
+            {slow && <LoadNotice words={SLOW_WORDS} onRetry={() => { restartSlow(); answer.retry() }} className="mt-4" />}
             <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (
                   <LoadingList words="Loading tournaments…" count={5} rowClass="h-24"><LoadingBody /></LoadingList>
+                ) : rows.length === 0 && query.when === 'weekend' && query.tab === 'upcoming' ? (
+                  <EmptyWeekend query={apiQueryString({ ...query, when: 'any' }, todayDay)} keeps={(r) => keepsRow(r, filters, query.q)} onClear={clearAll} />
                 ) : rows.length === 0 ? (
                   <EmptyBody narrowed={narrowed} results={query.tab === 'results'} onClear={clearAll} />
                 ) : view === 'calendar' && query.tab === 'upcoming' ? (

@@ -493,6 +493,12 @@ export function GovernanceSections({
   const ordered = loaded ? [...sections.filter(filled), ...sections.filter((section) => !filled(section))] : sections
   const shown = (section: GovernanceSection) => !loaded || filled(section) || isAdmin || !anyFilled
 
+  // A link to one list (#treasurer) or to a part of the page lands on it: the browser cannot, while the lists are loading.
+  useEffect(() => {
+    if (!loaded || !idOf || !window.location.hash) return
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.()
+  }, [loaded, idOf])
+
   const visible = ordered.filter(shown)
   return (
     <>

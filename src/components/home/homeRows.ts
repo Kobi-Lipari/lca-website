@@ -67,7 +67,7 @@ export function filterRows(
   near: { within: (city: string | null) => boolean } | null = null,
 ): UnifiedTournament[] {
   switch (filter) {
-    case 'scholastic': return rows.filter((t) => isScholasticTournament(t.name, t.sections))
+    case 'scholastic': return rows.filter((t) => isScholasticTournament(t.name, t.sections, t.eligibility))
     case 'lca': return rows.filter((t) => t.source === 'lca')
     case 'partner': return rows.filter((t) => t.source !== 'lca')
     case 'near': return near ? rows.filter((t) => near.within(t.city)) : [...rows]

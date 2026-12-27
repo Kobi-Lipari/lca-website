@@ -16,12 +16,12 @@ export interface DayStep {
 
 /** A sample scholastic day, from check-in to awards. */
 export const SAMPLE_DAY: readonly DayStep[] = [
-  { time: '7:45 AM', title: 'Check in', note: "Give your child's name at the front table. Running late? Tell the tournament director (the number is on the event page)." },
+  { time: '7:45 AM', title: 'Check in', note: "Give your child's name at the front table. Running late? Tell the tournament director." },
   { time: '8:45 AM', title: 'Welcome and rules talk', note: 'The director explains touch-move, raising a hand for help and where parents wait.' },
   { time: '9:00 AM', title: 'Round 1', note: "Find your child on the pairings: board number and color. You may go in to help them settle." },
   { time: '~10:15 AM', title: 'Round 2', note: 'Starts when the last round 1 game ends.' },
   { time: '~11:30 AM', title: 'Round 3', note: 'Starts when the last round 2 game ends.' },
-  { time: '12:30 PM', title: 'Lunch', note: 'Pack lunch, or check the event page for food nearby.' },
+  { time: '12:30 PM', title: 'Lunch', note: 'Pack lunch, or plan where to get it.' },
   { time: '~1:15 PM', title: 'Round 4', note: 'Starts when the last round 3 game ends.' },
   { time: '~2:30 PM', title: 'Round 5', note: 'Starts when the last round 4 game ends.' },
   { time: '~3:45 PM', title: 'Awards', note: 'Trophies for the top finishers in each section. Standings go up on this site the same day.' },
@@ -38,7 +38,7 @@ export const WHAT_TO_BRING: readonly BringItem[] = [
   { id: 'water', group: 'child', label: 'Water bottle and snacks' },
   { id: 'sweater', group: 'child', label: 'A sweater: halls run cold' },
   { id: 'book', group: 'child', label: 'A book for between rounds' },
-  { id: 'set', group: 'child', label: 'A chess set and clock, only if the event page asks' },
+  { id: 'set', group: 'child', label: 'A chess set and clock, only if the organizer asks' },
   { id: 'uscf', group: 'you', label: 'US Chess ID (rated events)' },
   { id: 'lunch', group: 'you', label: 'Lunch, or a plan for it' },
   { id: 'charger', group: 'you', label: 'Phone charger' },
@@ -56,7 +56,7 @@ export const CHESS_WORDS: readonly GlossaryTerm[] = [
   { term: 'Bye', plain: 'A round with no game. You can ask for one when you register if you will miss a round.' },
   { term: 'Rated', plain: 'The games count toward an official US Chess rating, which needs a US Chess membership.' },
   { term: 'Touch-move', plain: 'A player who touches their own piece on purpose must move it. Saying "I adjust" first lets them straighten one.' },
-  { term: 'Notation', plain: 'Writing down each move. Many scholastic sections do not require it; the event page says.' },
+  { term: 'Notation', plain: 'Writing down each move. Many scholastic sections do not require it; ask the organizer.' },
 ]
 
 export interface GradeBand {
@@ -99,7 +99,7 @@ export const KEPT_ABOUT_CHILD: readonly string[] = [
 /** The questions parents ask, kept as picked (Schol-A). */
 export const QUESTIONS: readonly { q: string; a: string }[] = [
   { q: 'My child has never played in a tournament. Is that OK?', a: 'Yes. Scholastic events are full of first-timers, and nobody is knocked out, so your child plays every round.' },
-  { q: 'Does my child need a US Chess membership?', a: 'Only for events marked as US Chess rated. The event page says which.' },
+  { q: 'Does my child need a US Chess membership?', a: 'Only for events that are US Chess rated. An LCA event’s page says whether it is.' },
   { q: 'Can I register two or three kids at once?', a: 'Yes. Add your children to your LCA account, then register everyone in one checkout, each in their own section.' },
   { q: 'Can I watch the games?', a: 'Parents and coaches may come in at the start of a round to help players settle, and wait outside once games begin. It keeps play quiet and fair.' },
   { q: 'What if my child loses every game?', a: "It happens, and it's how everyone starts. Your child still plays every round. Ask about one good move on the drive home." },

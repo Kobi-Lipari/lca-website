@@ -14,6 +14,7 @@ import { AuthContext } from './auth-context'
 
 import { adminEndImpersonation, adminImpersonateMember } from '@/areas/admin/api'
 import { ApiError } from '@/lib/http'
+import { connectionWords } from '@/lib/serverWords'
 import { getMe, syncMember as apiSyncMember, type ApiDirectedTournament, type ApiMember } from '@/areas/membership/api'
 import { getMySeats, type ApiManagedClub, type ApiMySeat } from '@/areas/governance/api'
 import { type ApiRegistration } from '@/areas/registration/api'
@@ -76,7 +77,7 @@ export interface AuthContextValue {
   signUp: (
     email: string,
     password: string,
-    metadata?: { fullName?: string; uscfId?: string },
+    metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string; returnTo?: string },
   ) => Promise<{
     error: string | null
     needsEmailConfirmation: boolean
@@ -120,7 +121,7 @@ function authErrorMessage(error: AuthError | null): string | null {
   if (!message || message === '{}') {
     return 'Something went wrong on the site. Please try again, and if it keeps happening, contact support.'
   }
-  return message
+  return connectionWords(message)
 }
 
 /**
@@ -528,7 +529,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (
       email: string,
       password: string,
-      metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string },
+      metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string; returnTo?: string },
     ) => {
       let supabase: SupabaseClient
       try {
@@ -541,6 +542,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email,
         password,
         options: {
+          // The confirmation link comes back to the page the person was on their way to.
+          ...(metadata?.returnTo ? { emailRedirectTo: `${window.location.origin}${metadata.returnTo}` } : {}),
           data: {
             full_name: metadata?.fullName,
             // The two parts, when the form asked for them (nameParts): the first sign-in keeps them as typed.
@@ -659,6 +662,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearViewStash()
     clearKeptCard()
     keepEventDay(null)
+    // Half-written words (lca_draft_*, src/lib/utils.ts) are the person's own, so they go too.
+    try {
+      for (const key of Object.keys(sessionStorage)) if (key.startsWith('lca_draft_')) sessionStorage.removeItem(key)
+    } catch { /* storage refused: nothing was kept */ }
     setImpersonating(null)
     setSession(null)
     setUser(null)

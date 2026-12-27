@@ -42,7 +42,7 @@ for (const scheme of SCHEMES) {
       await expect(group.getByRole('radio')).toHaveCount(4)
       await expect(group.getByRole('radio', { name: '$25' })).toBeChecked()
       await expect(dialog.getByText('Your gift helps pay for', { exact: false })).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Give $25' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Donate $25' })).toBeVisible()
 
       // Every choice and the button are 44 pixels high at least.
       const boxes = await dialog.locator('label:has(input[type="radio"]), button[type="submit"]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
@@ -53,7 +53,7 @@ for (const scheme of SCHEMES) {
       await group.getByRole('radio', { name: '$25' }).focus()
       await page.keyboard.press('ArrowRight')
       await expect(group.getByRole('radio', { name: '$50' })).toBeChecked()
-      await expect(dialog.getByRole('button', { name: 'Give $50' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Donate $50' })).toBeVisible()
 
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
       expect(sideways, 'no sideways scroll').toBe(false)
@@ -82,18 +82,18 @@ test('Other opens a labelled box, says a bad amount in words, and sends nothing 
   expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
   await box.fill('12.50')
-  await dialog.getByRole('button', { name: 'Give' }).click()
+  await dialog.getByRole('button', { name: 'Donate' }).click()
   await expect(dialog.getByRole('alert').filter({ hasText: 'Whole dollars only, such as 40.' })).toBeVisible()
   await expect(box).toHaveAttribute('aria-invalid', 'true')
   expect(asked).toEqual([])
 
   await box.fill('10001')
-  await dialog.getByRole('button', { name: 'Give' }).click()
+  await dialog.getByRole('button', { name: 'Donate' }).click()
   await expect(dialog.getByRole('alert').filter({ hasText: 'please write to the board' })).toBeVisible()
   expect(asked).toEqual([])
 
   await box.fill('40')
-  await dialog.getByRole('button', { name: 'Give $40' }).click()
+  await dialog.getByRole('button', { name: 'Donate $40' }).click()
   await expect.poll(() => asked.length).toBe(1)
   expect(asked[0]).toEqual({ amount: 40 })
 })

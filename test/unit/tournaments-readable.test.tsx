@@ -104,9 +104,9 @@ describe('the preview', () => {
     expect(screen.queryByRole('link', { name: /^Register/ })).toBeNull()
   })
 
-  it('offers an outside organizer\'s event Register on the organizer\'s site, in a new tab, with an outbound mark and US Chess in words', () => {
+  it('offers an outside organizer\'s event Register on organizer\'s site, in a new tab, with an outbound mark and US Chess in words', () => {
     draw(partner())
-    const link = screen.getByRole('link', { name: /Register on the organizer's site/ })
+    const link = screen.getByRole('link', { name: /Register on organizer's site/ })
     expect(link.getAttribute('href')).toBe('https://partner.example.org/x')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')

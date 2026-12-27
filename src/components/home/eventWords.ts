@@ -41,11 +41,11 @@ export function rowDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>):
   return formatEventDates(start, end)
 }
 
-/** The tags a row shows on a desktop, in this order: Blitz, Rapid and Scholastic, from the event's name and sections. */
-export function eventTags(e: Pick<UnifiedTournament, 'name' | 'sections'>): string[] {
+/** The tags a row shows on a desktop, in this order: Blitz, Rapid and Scholastic, from the event's name, sections and eligibility. */
+export function eventTags(e: Pick<UnifiedTournament, 'name' | 'sections'> & Partial<Pick<UnifiedTournament, 'eligibility'>>): string[] {
   const tags: string[] = []
   if (/\b(blitz|bullet)\b/i.test(e.name)) tags.push('Blitz')
   else if (/\brapid\b/i.test(e.name)) tags.push('Rapid')
-  if (isScholasticTournament(e.name, e.sections)) tags.push('Scholastic')
+  if (isScholasticTournament(e.name, e.sections, e.eligibility)) tags.push('Scholastic')
   return tags
 }

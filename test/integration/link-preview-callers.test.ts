@@ -83,7 +83,8 @@ async function heldToBase(answer: Response): Promise<string> {
   const text = written.replace(script, '')
   expect(text).toBe(await calls[0].base)
   expect(text).not.toBe(SHELL)
-  expect(text).toContain('<div id="root"></div>')
+  // The preview leaves the app's root as the shell has it: the header, the loading line and the plain links.
+  expect(text).toContain(SHELL.slice(SHELL.indexOf('<div id="root">'), SHELL.indexOf('<script type="module"')))
   calls.length = 0
   return text
 }

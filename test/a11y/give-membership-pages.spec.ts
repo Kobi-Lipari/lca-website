@@ -43,7 +43,7 @@ async function smallTargets(page: Page): Promise<string[]> {
 
 const PAGES = [
   { route: '/membership', name: 'Join 300+ Louisiana chess players', words: 'What you get' },
-  { route: '/give', name: 'Give to Louisiana chess', words: 'Most help isn’t money' },
+  { route: '/give', name: 'Donate to Louisiana chess', words: 'Most help isn’t money' },
   { route: '/give/thanks', name: 'Thank you', words: 'Back to Membership' },
 ] as const
 

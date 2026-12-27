@@ -17,7 +17,7 @@ import type { EventRow } from '@domain/contracts'
 import { DateBlock } from '@/components/DateBlock'
 import { cn } from '@/lib/utils'
 import { EventRow as SharedEventRow } from '@/components/EventRow'
-import { actionLabel } from '@/lib/eventRowWords'
+import { actionLabel, ORGANIZER_SITE_WORDS } from '@/lib/eventRowWords'
 import { FEATURES } from '@/lib/features'
 import { EventStatus, LcaStatusTag } from './EventStatus'
 import { eventKey, eventPath, fillPercent, groupByMonth, groupByWeek, monthLabel, placeOf, priceWords, registeredWords, typeWords, weekLabel } from './eventsView'
@@ -56,7 +56,7 @@ function Row({ row, selected, onSelect, renderOpen, quiet }: { row: EventRow; se
           tags={typeTag}
           action={lca
             ? { href: eventPath(row), external: false, label: actionLabel(row.status === 'open' && !mark?.self) }
-            : row.external_url ? { href: row.external_url, external: true, label: 'Register' } : { href: eventPath(row), external: false, label: 'Details' }}
+            : row.external_url ? { href: row.external_url, external: true, label: ORGANIZER_SITE_WORDS } : { href: eventPath(row), external: false, label: 'Details' }}
           onSelect={() => onSelect(row)}
           selected={selected}
           expanded={renderOpen ? open : undefined}
@@ -154,7 +154,7 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', rende
     <div>
       {(groupBy === 'week' ? groupByWeek(rows) : groupByMonth(rows)).map((group) => (
         <section key={group.key} aria-labelledby={`${groupBy}-${group.key || 'tbc'}`} className="mb-6">
-          <h2 id={`${groupBy}-${group.key || 'tbc'}`} data-slot="list-group-heading" className="sticky top-0 z-[1] -mx-1 bg-background px-1 py-2 text-sm font-semibold text-ink">
+          <h2 id={`${groupBy}-${group.key || 'tbc'}`} data-slot="list-group-heading" className="sticky top-0 z-[1] -mx-1 bg-background px-1 py-2 text-sm font-semibold text-ink [@media(max-height:500px)]:static">
             {groupBy === 'week' ? weekLabel(group.key) : monthLabel(group.key)} <span className="font-normal text-ink-muted">· {group.rows.length}</span>
           </h2>
           <ul className="space-y-2">

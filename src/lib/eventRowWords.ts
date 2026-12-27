@@ -9,3 +9,6 @@ export const RUN_BY_LCA = 'Run by LCA'
 export function actionLabel(open: boolean): string {
   return open ? 'Register' : 'Details'
 }
+
+/** What an outside event's way to register is called, everywhere. */
+export const ORGANIZER_SITE_WORDS = "Register on organizer's site"

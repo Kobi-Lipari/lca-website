@@ -179,27 +179,12 @@ describe('rank 3: no LCA membership, or it ended', () => {
     expect(rows.map((r) => [r.id, r.rank, r.words, r.button, r.action])).toEqual([['membership', 3, 'You are not an LCA member yet', 'Join LCA', { kind: 'link', href: '/membership' }]])
   })
 
-  it('asks a member whose membership ended to renew, only while they are entered in an event to come', () => {
+  it('tells a member whose membership ended, whether or not they are entered in an event to come', () => {
     const ended = member({ membership_status: 'expired', membership_expiry: '2026-11-19' })
-    expect(todoRows(facts({ member: ended }), NOW)).toEqual([])
-    const entered = todoRows(facts({ member: ended, registrations: [owing('r', '2026-12-20', { paid: true })] }), NOW)
-    expect(entered.map((r) => [r.id, r.words, r.button])).toEqual([['membership', 'Your LCA membership ended Thursday, November 19, 2026', 'Renew membership']])
-  })
-
-  it('does not count a child\'s entry, a waitlisted one or a past one as an event to come for the parent', () => {
-    const ended = member({ membership_status: 'expired', membership_expiry: '2026-11-19' })
-    const rows = todoRows(facts({ member: ended, registrations: [
-      owing('child', '2026-12-20', { paid: true, child: true, memberId: 'm-2' }),
-      owing('wait', '2026-12-20', { paid: true, waitlisted: true }),
-      owing('past', '2026-12-01', { paid: true }),
-    ] }), NOW)
-    expect(rows).toEqual([])
-  })
-
-  it('does not count a checked in or a refunded entry as an event to come', () => {
-    const ended = member({ membership_status: 'expired', membership_expiry: '2026-11-19' })
-    const refunded = { ...owing('r', '2026-12-20', { paid: true }), payment_status: 'refunded' as const }
-    expect(todoRows(facts({ member: ended, registrations: [owing('c', '2026-12-20', { paid: true, checkedIn: true }), refunded] }), NOW)).toEqual([])
+    const row = [['membership', 'Your LCA membership ended Thursday, November 19, 2026', 'Renew membership']]
+    for (const registrations of [[], [owing('r', '2026-12-20', { paid: true })], [owing('past', '2026-12-01', { paid: true })]]) {
+      expect(todoRows(facts({ member: ended, registrations }), NOW).map((r) => [r.id, r.words, r.button])).toEqual(row)
+    }
   })
 
   it('treats an active membership whose end date has passed as ended', () => {
@@ -348,7 +333,7 @@ describe('rank 12: a family membership with no children', () => {
     expect(todoRows(facts({ member: family, canAddChildren: false, childCount: 0 }), NOW)).toEqual([])
     expect(todoRows(facts({ member: family, canAddChildren: true, childCount: null }), NOW)).toEqual([])
     expect(todoRows(facts({ member: member({ membership_type: 'adult' }), canAddChildren: true, childCount: 0 }), NOW)).toEqual([])
-    expect(todoRows(facts({ member: member({ membership_type: 'family', membership_status: 'expired', membership_expiry: '2026-11-01' }), canAddChildren: true, childCount: 0 }), NOW)).toEqual([])
+    expect(todoRows(facts({ member: member({ membership_type: 'family', membership_status: 'expired', membership_expiry: '2026-11-01' }), canAddChildren: true, childCount: 0 }), NOW).map((r) => r.id)).toEqual(['membership'])
   })
 })
 

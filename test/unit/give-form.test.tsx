@@ -107,7 +107,7 @@ describe('the Give page', () => {
   it('is one form: one radio group of amounts with Other, one button, and no name, email or address field', async () => {
     renderGive()
     await act(async () => {})
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Give to Louisiana chess')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Donate to Louisiana chess')
     const radios = screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)
     expect(radios).toEqual(['10', '25', '50', '100', 'other'])
     expect(document.querySelectorAll('input[type="email"], input[name*="name" i], input[name*="email" i]')).toHaveLength(0)

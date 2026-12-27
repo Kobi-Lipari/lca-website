@@ -37,17 +37,19 @@ import { Link, useLocation } from 'react-router-dom'
 import { useDock } from '@/components/layout/dockParts'
 import { logInFrom } from '@/components/layout/headerParts'
 import { NAV_ICONS } from '@/components/layout/navIcons'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/auth-context'
 import { currentTab, navEntry, navLabel, navTabs } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 /**
  * A tab: the whole cell, the icon over its label, 12 pixels at weight 500
- * (11 under 360 pixels, the words never changing), in the look's ink, its
+ * (11 under 360 pixels, the words never changing; a larger browser font grows
+ * it only as far as the window holds the longest word, 3.34vw, so none breaks), in the look's ink, its
  * muted ink in dark mode; the current one bold in the full ink.
  */
 const TAB =
-  'relative flex h-full min-h-11 w-full min-w-11 flex-col items-center justify-center gap-[3px] text-xs leading-[1.2] max-[360px]:text-[11px]'
+  'relative flex h-full min-h-11 w-full min-w-11 flex-col items-center justify-center gap-[3px] text-[length:max(11px,min(0.75rem,3.34vw))] leading-[1.2] max-[360px]:text-[11px]'
 
 /**
  * The current tab's bar: 3 pixels across the middle of its top, rounded
@@ -70,10 +72,18 @@ export function BottomTabs() {
   // Log in hands /login the page the person is on, its query and its hash,
   // as the header's and the sheet's do (logInFrom).
   const from = logInFrom(location)
+  // With no signal a tab keeps the page on screen and says so, in place of leaving for a page that cannot load.
+  const [noSignal, setNoSignal] = useState(false)
+  useEffect(() => {
+    const back = () => setNoSignal(false)
+    window.addEventListener('online', back)
+    return () => window.removeEventListener('online', back)
+  }, [])
 
   return (
     <nav aria-label="Main" data-slot="tab-bar" className="border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] text-ink">
-      {/* At least 56 pixels, and taller where a larger text size wraps a label, so no label runs out of the bar. */}
+      {/* At least 56 pixels, and taller where a label of two words wraps, so no label runs out of the bar. */}
+      {noSignal && <p role="status" className="border-b border-hairline bg-raised px-4 py-2 text-center text-sm font-semibold text-ink">No connection</p>}
       <ul className={cn('grid min-h-14', five ? 'grid-cols-5' : 'grid-cols-4')}>
         {tabs.map((tab) => {
           const here = current === tab.id
@@ -87,11 +97,10 @@ export function BottomTabs() {
             <>
               {shown && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
               <Icon aria-hidden="true" className={cn('size-5 flex-none', shown && 'text-gold-ink')} />
-              {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge.
+              {/* Whole words at any text size: a label wraps only between its words, never inside one.
                   Five tabs are equal fifths, 64 pixels at 320, and Tournaments in bold at 11 pixels is 70 wide (77 at 12 pixels in a 72 pixel
-                  tab), so with five tabs the letters sit closer, 0.09em under 360 (59 pixels wide) and 0.07em from 360 (67), 4 or more pixels of room, which keeps
-                  every label on one line inside its tab at the text's own size; a larger text size wraps it there. */}
-              <span className={cn('max-w-full text-center [overflow-wrap:anywhere] hyphens-auto', five && 'tracking-[-0.07em] max-[360px]:tracking-[-0.09em]')}>{words}</span>
+                  tab), so with five tabs the letters sit closer, 0.09em under 360 (59 pixels wide) and 0.07em from 360 (67), 4 or more pixels of room. */}
+              <span className={cn('max-w-full text-center', five && 'tracking-[-0.07em] max-[360px]:tracking-[-0.09em]')}>{words}</span>
             </>
           )
           if (tab.id === 'menu') {
@@ -126,6 +135,11 @@ export function BottomTabs() {
               <Link
                 to={entry.href}
                 state={tab.entry === 'logIn' ? { from } : undefined}
+                onClick={(event) => {
+                  const down = navigator.onLine === false
+                  if (down) event.preventDefault()
+                  setNoSignal(down)
+                }}
                 data-tab={tab.id}
                 aria-current={here ? 'page' : undefined}
                 className={look}

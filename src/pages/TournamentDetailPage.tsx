@@ -1,4 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -20,7 +22,7 @@ import {
   getTournamentReminderStatus,
   payRegistration,
   updateRegistration,
-  updateRegistrationByes,
+  updateRegistrationByes, updateMe,
   type ApiMyRegistration,
   type ApiRosterPlayer,
   type ApiTournamentDetail,
@@ -36,7 +38,7 @@ import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/ev
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
 import { useMyEntryMarks } from '@/areas/events/myEntries'; import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
-import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
+import { FamilyRegistrationPanel, UsChessIdBox, UsChessJoinLine, US_CHESS_ID_TYPED } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
@@ -314,7 +316,7 @@ export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { user, member: authMember } = useAuth()
+  const { user, member: authMember, refreshMember } = useAuth()
   const finishProfile = useFinishProfileFirst()
   // While a parent has switched to a child's page (decision 104), the child
   // is entered through the family panel alone, and the parent's own entry and
@@ -333,12 +335,28 @@ export function TournamentDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [selectedSection, setSelectedSection] = useState('')
+  // The section the address asks for, as the router has it.
+  const askedSection = useRef<string | null>(null)
+  const { search: addressQuery } = useLocation()
+  useEffect(() => { askedSection.current = new URLSearchParams(addressQuery).get('section') }, [addressQuery])
   const [selectedByes, setSelectedByes] = useState<number[]>([])
   const [gradeTicks, setGradeTicks] = useState<GradeTicks>(NO_TICKS)
   const [warnings, setWarnings] = useState<string[]>([])
   const [withdrawing, setWithdrawing] = useState(false)
   const [registering, setRegistering] = useState(false)
   const [registerError, setRegisterError] = useState<string | null>(null)
+  // The US Chess ID typed in the form by someone whose account has none.
+  const [typedId, setTypedId] = useState('')
+  // A refusal by the form takes the focus to its words, by the button; counted, so the same words take it again.
+  const refusalBox = useRef<HTMLDivElement>(null)
+  const [refusals, setRefusals] = useState(0)
+  useEffect(() => {
+    if (refusals) refusalBox.current?.focus()
+  }, [refusals])
+  function refuse(words: string) {
+    setRegisterError(words)
+    setRefusals((n) => n + 1)
+  }
   const [showModal, setShowModal] = useState(false)
   // The button that opened the confirmation dialog, and the "Registration submitted" box that replaces the form once
   // the entry is sent: the focus goes back to one of them when the dialog closes.
@@ -394,8 +412,19 @@ export function TournamentDetailPage() {
   // Stripe's Back link lands here; without a word the page looks as if nothing happened.
   const leftPayment = new URLSearchParams(location.search).get('payment') === 'cancelled'
 
+  const [attempt, setAttempt] = useState(0)
+  const [slow, restartSlow] = useSlow(loading)
+  const askAgain = () => {
+    restartSlow()
+    setError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
   useEffect(() => {
     if (!id) return
+    // An answer a later ask has overtaken is let go.
+    let current = true
     async function load() {
       try {
         if (backFromStripe && user) {
@@ -404,11 +433,15 @@ export function TournamentDetailPage() {
           } catch { /* the event is read as it stands; the page still offers Complete payment */ }
         }
         const data = await getTournament(id!)
+        if (!current) return
         setTournament(data.tournament)
         setRoster(data.roster)
         setPairings(data.pairings ?? [])
         setMyRegistration(data.myRegistration ?? null)
-        setSelectedSection(data.tournament.sections[0]?.name ?? '')
+        // Nothing is chosen for the person, but for the only section there is, or the one the address brings back.
+        const names = data.tournament.sections.map((s) => s.name)
+        const asked = askedSection.current
+        setSelectedSection((now) => (names.includes(now) ? now : asked && names.includes(asked) ? asked : names.length === 1 ? names[0] : ''))
         refreshNow()
         setNotFound(false)
         setError(null)
@@ -419,36 +452,51 @@ export function TournamentDetailPage() {
           } catch { /* ignore */ }
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load tournament'
+        if (!current) return
+        const msg = err instanceof Error ? err.message : ''
         if (msg.toLowerCase().includes('not found')) setNotFound(true)
-        else setError(msg)
+        else setError('This event could not be loaded. Check your connection and try again.')
       } finally {
-        setLoading(false)
+        if (current) setLoading(false)
       }
     }
     load()
-  }, [id, user, refreshNow, backFromStripe])
+    return () => { current = false }
+  }, [id, user, refreshNow, backFromStripe, attempt])
 
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()
-    if (!id || !selectedSection) return
-    if (!user) { navigate('/login', { state: { from: location.pathname } }); return }
-    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
-    if (finishProfile.first()) return
-    if (tournament?.is_rated && !authMember?.uscf_id) {
-      setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
+    if (!id) return
+    if (!user) {
+      const kept = selectedSection ? `?${new URLSearchParams({ section: selectedSection })}` : ''
+      navigate('/login', { state: { from: `${location.pathname}${kept}` } })
       return
     }
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile.first()) return
+    if (!selectedSection) { refuse('Choose a section.'); return }
+    const needsId = tournament?.is_rated !== 0 && !authMember?.uscf_id
+    if (needsId && !US_CHESS_ID_TYPED.test(typedId.trim())) { refuse('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.'); return }
     const section = tournament?.sections.find((s) => s.name === selectedSection)
     const range = confirmedRange(section, gradeTicks)
-    if (range === 'conflict') { setRegisterError("The grade boxes you ticked can't all be true."); return }
-    const problem = section && eligibilityProblem(section, { rating: authMember?.uscf_rating ?? null, gradeRange: parseGradeRange(range) })
-    if (problem) { setRegisterError(problem); return }
-    setRegisterError(null)
-    refreshNow()
+    if (range === 'conflict') { refuse("The grade boxes you ticked can't all be true."); return }
     const submitter = (e.nativeEvent as SubmitEvent).submitter
     modalOpener.current = submitter instanceof HTMLElement ? submitter
       : document.activeElement instanceof HTMLElement ? document.activeElement : null
+    let rating = authMember?.uscf_rating ?? null
+    if (needsId) {
+      try {
+        rating = (await updateMe({ uscfId: typedId.trim() })).uscf_rating ?? null
+        await refreshMember()
+      } catch (err) {
+        refuse(err instanceof Error ? err.message : 'Your US Chess ID could not be saved.')
+        return
+      }
+    }
+    const problem = section && eligibilityProblem(section, { rating, gradeRange: parseGradeRange(range) })
+    if (problem) { refuse(problem); return }
+    setRegisterError(null)
+    refreshNow()
     setShowModal(true)
   }
 
@@ -582,6 +630,11 @@ export function TournamentDetailPage() {
 
   // ── Loading / error states ───────────────────────────────────────────────
 
+  if (slow) return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
+    </div>
+  )
   if (loading && registerFirst) return <EventPageLoading />
   if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
@@ -591,8 +644,8 @@ export function TournamentDetailPage() {
   )
 
   if (error) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
-      <p className="text-destructive">{error}</p>
+    <div className="mx-auto max-w-3xl px-6 py-12 text-center">
+      <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to="/tournaments"><ArrowLeft className="size-4" /> Back</Link>
       </Button>
@@ -1161,6 +1214,11 @@ export function TournamentDetailPage() {
                     {registerError && (
                       <p className="text-sm text-destructive">{registerError}</p>
                     )}
+                    {!myWaitlisted && myRegistration.payment_status === 'paid' && tournament.status === 'upcoming' && !isCancelled(tournament.cancelled_at) && tournament.sections.length > 1 && (
+                      <p className="text-sm text-muted-foreground">
+                        To change your section, <Link to="/contact" className="font-medium text-ink underline">contact the organizers</Link>.
+                      </p>
+                    )}
                     {!myWaitlisted && myRegistration.payment_status === 'pending' && !isCancelled(tournament.cancelled_at) && (
                       <Button
                         type="button"
@@ -1236,17 +1294,6 @@ export function TournamentDetailPage() {
                     </div>
                   ) : (
                     FEATURES.householdCheckout && !isFull ? <HouseholdRegisterLinks tournamentId={tournament.id} signedIn={!!user} /> : <form onSubmit={handleRegisterClick} className="mt-5 space-y-4">
-                      {registerError && (
-                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                          {registerError}
-                          {isRated && !authMember?.uscf_id && user && (
-                            <Link to="/dashboard" className="mt-2 block font-medium underline">
-                              Add US Chess ID to your profile →
-                            </Link>
-                          )}
-                        </div>
-                      )}
-
                       <div className="space-y-1.5">
                         <Label htmlFor="section">Section</Label>
                         <select
@@ -1254,8 +1301,8 @@ export function TournamentDetailPage() {
                           className={cn('w-full rounded-md border bg-background px-3 py-2 text-sm', FEATURES.newEventPage && 'min-h-11')}
                           value={selectedSection}
                           onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); refreshNow() }}
-                          required
                         >
+                          {tournament.sections.length > 1 && <option value="" disabled>Choose a section</option>}
                           {tournament.sections.map((s) => {
                             const amount = priceFor(s.name).amount
                             return (
@@ -1265,7 +1312,7 @@ export function TournamentDetailPage() {
                             )
                           })}
                         </select>
-                        <p className="text-xs text-muted-foreground">{describeRules(chosenRules)}</p>
+                        {chosenSection && <p className="text-xs text-muted-foreground">{describeRules(chosenRules)}</p>}
                       </div>
 
                       {asksGrade(chosenSection) && (
@@ -1284,7 +1331,7 @@ export function TournamentDetailPage() {
                         </p>
                       )}
 
-                      {!isFull && (chosenPrice.lines.length > 0) && (
+                      {!isFull && chosenSection && (chosenPrice.lines.length > 0) && (
                         <div className="space-y-1 rounded-lg border bg-muted/30 p-3 text-xs">
                           <PriceLines price={chosenPrice} />
                         </div>
@@ -1337,6 +1384,26 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
+                      {isRated && user && authMember && !authMember.uscf_id && (
+                        <div className="space-y-2 rounded-lg border border-lca-gold/40 bg-lca-gold/5 p-3">
+                          <p className="text-sm font-medium text-ink">This event is US Chess rated. You need a US Chess ID to enter.</p>
+                          <UsChessIdBox id="entry-uscf-id" who={null} value={typedId} onChange={setTypedId} />
+                          <UsChessJoinLine />
+                        </div>
+                      )}
+
+                      {registerError && (
+                        <div ref={refusalBox} role="alert" tabIndex={-1} className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                          {registerError}
+                          {isRated && !authMember?.uscf_id && user && (
+                            <Link to="/dashboard" className="mt-2 block font-medium underline">
+                              Add US Chess ID to your profile →
+                            </Link>
+                          )}
+                          {isRated && !authMember?.uscf_id && user && <span className="block">Or type all 8 digits in the box above and press the button again.</span>}
+                        </div>
+                      )}
+
                       <Button type="submit" size="lg" className={cn('min-h-11 w-full', goldBtn)} disabled={registering || !!blockingProblem}>
                         {registering ? 'Submitting…' : isFull ? 'Join the waitlist' : 'Register now'}
                       </Button>
@@ -1362,6 +1429,7 @@ export function TournamentDetailPage() {
                     viewing={viewing}
                     oneList={oneList}
                     onFamily={setFamilyCount}
+                    onOwnId={refreshMember}
                   />
                 )}
 

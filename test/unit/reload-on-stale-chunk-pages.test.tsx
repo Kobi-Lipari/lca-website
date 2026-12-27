@@ -173,7 +173,7 @@ describe.each(SHAPES)('a stale page, its export read %s', (_, shape) => {
     const gone = goneError()
     draw(shape(() => Promise.reject(gone)))
     await errorScreen()
-    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Go home' })).toBeTruthy()
     expect(log).toEqual([{ screen: gone }])
   })
@@ -241,12 +241,13 @@ describe('the error screen\'s Refresh button', () => {
     draw(SHAPES[0][1](() => Promise.reject(goneError())))
     await errorScreen()
     expect(reload).not.toHaveBeenCalled()
-    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    const refresh = screen.getByRole('button', { name: 'Try again' })
     // The test page's own reload cannot be watched, so what the button does is read from the screen's code:
     // a plain reload of the page, and nothing in the error screen reads the tab's storage or the mark.
     const boundary = read('src/components/errors/ErrorBoundary.tsx')
     expect(boundary.match(/window\.location\.reload\(\)/g)).toHaveLength(1)
-    expect(boundary).toMatch(/onClick=\{\(\) => window\.location\.reload\(\)\}>\s*Refresh\s*</)
+    expect(boundary).toMatch(/else window\.location\.reload\(\)/) // skipped only with no signal, where a reload would leave the site
+    expect(boundary).toMatch(/\{file \? 'Try again' : 'Refresh'\}/)
     expect(boundary).not.toMatch(/sessionStorage|localStorage|reloadOnStaleChunk|lca-stale-reload/)
     expect(refresh.getAttribute('type')).toBe('button')
     expect(window.sessionStorage.getItem(STALE_RELOAD_KEY)).toBe('1')

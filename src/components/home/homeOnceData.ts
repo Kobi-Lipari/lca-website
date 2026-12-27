@@ -18,8 +18,7 @@ export const onceOn = (): boolean => homeOnceOn(FEATURES)
 export const sponsorTopOn = (sponsors: { items: readonly unknown[] } | null | undefined): boolean => Boolean(sponsors && sponsors.items.length > 0)
 
 /**
- * The tournament side of homeOnce: the hero card's "Same weekend" rows, "After that" without the hero event, and the weekend card
- * without its "Next tournament" line. It applies only with homeOnce on and no sponsor panel at the top; while a sponsor shows,
+ * The tournament side of homeOnce: the hero card's "Same weekend" rows, "After that" without the hero event. It applies only with homeOnce on and no sponsor panel at the top; while a sponsor shows,
  * these stay exactly as without the switch. The club strip (finder in the weekend card, no separate bar, "Clubs near me") and
  * the membership band follow onceOn() alone.
  */

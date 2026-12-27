@@ -68,11 +68,12 @@ export async function goToClubs(typed: string, navigate: NavigateFunction): Prom
 /**
  * Asks the browser where the device is once, turns the answer into the nearest ZIP code here, in the browser, and goes to
  * the Clubs page ordered from it. Only the ZIP code reaches the address; the point is kept nowhere. A device that will not
- * say, a browser that cannot ask and a point outside Louisiana go to the Clubs page as it is.
+ * say, a browser that cannot ask and a point outside Louisiana go to the Clubs page, which says why and asks for a town or ZIP.
  */
 export function goNearMe(navigate: NavigateFunction): void {
   const geolocation = typeof navigator === 'undefined' ? undefined : navigator.geolocation
-  if (!geolocation) { navigate(clubsNear(null)); return }
+  const without = (why: 'no_support' | 'not_found' | 'outside') => navigate(clubsNear(null), { state: { nearMe: why } })
+  if (!geolocation) { without('no_support'); return }
   geolocation.getCurrentPosition(
     (position) => {
       void (async () => {
@@ -82,10 +83,11 @@ export function goNearMe(navigate: NavigateFunction): void {
           const near = nearestZip({ latitude: position.coords.latitude, longitude: position.coords.longitude })
           zip = near.miles > FARTHEST_MILES ? null : near.zip
         } catch { zip = null }
-        navigate(clubsNear(zip))
+        if (zip) navigate(clubsNear(zip))
+        else without('outside')
       })()
     },
-    () => navigate(clubsNear(null)),
+    () => without('not_found'),
     { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 },
   )
 }

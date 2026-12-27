@@ -12,6 +12,7 @@
 
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '@domain/membership/tiers'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@domain/households/family'
+import { keptTier } from '@/components/auth/profileStep'
 import type { ApiMember } from './api'
 
 /** The steps of the path, in their order. */
@@ -85,7 +86,9 @@ export function renewalTier(member: ApiMember | null): MembershipTier {
   if (member.guardian_id && member.membership_type === 'family') return 'scholastic'
   const held = member.membership_type
   const hadOne = member.membership_status === 'active' || member.membership_status === 'expired'
-  return hadOne && isMembershipTier(held) ? held : 'adult'
+  if (hadOne && isMembershipTier(held)) return held
+  // Never a member: the membership picked before the email was confirmed, if one was.
+  return tierFrom(keptTier(member.email)) ?? 'adult'
 }
 
 /** One person US Chess's name search found, as much as the path keeps of them. */

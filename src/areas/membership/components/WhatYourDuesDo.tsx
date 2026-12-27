@@ -41,7 +41,7 @@ export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | nul
         </ul>
         <p className="mt-6 min-h-11 text-sm text-ink">
           {report ? (
-            <Link to="/about/minutes" className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
+            <Link to="/about/minutes#treasurer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
               The figures are in the treasurer&rsquo;s report{report.year ? `, ${report.year}` : ''} &rarr;
             </Link>
           ) : (

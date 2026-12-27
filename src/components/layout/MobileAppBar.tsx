@@ -121,7 +121,7 @@ export function MobileAppBar() {
           </span>
         </Link>
         {section && (
-          <span data-slot="app-bar-section" className="ml-auto min-w-0 truncate pr-1 text-[15px] font-semibold">
+          <span data-slot="app-bar-section" className="ml-auto min-w-min pr-1 text-right text-[15px] font-semibold leading-tight">
             {navLabel(section)}
           </span>
         )}

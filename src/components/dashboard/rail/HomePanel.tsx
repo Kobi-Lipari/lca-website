@@ -169,7 +169,7 @@ export function HomePanel({ rows, registrations, now, pay }: {
         {also.length > 0 && (
           <div className="mt-6">
             <h4 className="mb-2 text-base font-semibold text-ink">Also registered</h4>
-            <EntryList label="Also registered">{also.map((reg) => <EntryRow key={reg.id} reg={reg} />)}</EntryList>
+            <EntryList label="Also registered">{also.map((reg) => <EntryRow key={reg.id} reg={reg} upcoming />)}</EntryList>
           </div>
         )}
         {upcoming.length > 1 && (

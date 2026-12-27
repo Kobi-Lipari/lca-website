@@ -114,7 +114,7 @@ test('a member finds Change email on My LCA at 390 by 844', async ({ page, baseU
   await button.scrollIntoViewIfNeeded()
   await shot(page, '5-profile')
   await button.click()
-  await expect(page.getByLabel('Email', { exact: true })).toBeFocused()
+  await expect(page.getByLabel('New email')).toBeFocused()
   expect(await noSideScroll(page)).toBe(true)
   await shot(page, '6-profile-form')
 })

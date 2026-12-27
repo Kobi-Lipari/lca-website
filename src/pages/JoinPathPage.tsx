@@ -31,6 +31,7 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
+import { forgetPlace, keepPlace } from '@/components/auth/profileStep'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -79,6 +80,10 @@ import {
 } from '@/areas/membership/joinPath'
 
 type Mode = 'join' | 'renew'
+
+/** Said on the first question: whose name it asks, and who goes first for a young student. */
+const WHOSE_NAME = 'Enter the name of the person joining, the one who will log in.'
+const PARENT_FIRST = 'A student under 13 needs a parent or guardian to join first, in their own name, and then add the student.'
 
 /** The key the Membership page keeps a started payment's id under, read by the success page. */
 const PENDING_PAYMENT_KEY = 'lca_pending_payment_id'
@@ -327,6 +332,7 @@ function StartScreen({ tier }: { tier: MembershipTier }) {
       </p>
       <ul className="mt-4 list-disc space-y-1 pl-6 text-base text-ink">
         <li>{facts.who}</li>
+        <li>{PARENT_FIRST}</li>
         <li>You'll need your email address, and your US Chess ID if you have one</li>
         <li>It takes about 2 minutes</li>
         {tier === 'family' && <li>After you pay, add your children in My LCA and they are covered</li>}
@@ -381,6 +387,8 @@ function AboutScreen({ tier, answers, onSave, back }: { tier: MembershipTier; an
       <form onSubmit={submit} noValidate>
         <ErrorSummary errors={errors} labels={{ firstName: 'First name', lastName: 'Last name', email: 'Email' }} />
         <h1 ref={ref} className="text-3xl font-bold text-ink">About you</h1>
+        <p className="mt-2 text-base text-ink">{WHOSE_NAME}</p>
+        <p className="mt-1 text-base text-ink">{PARENT_FIRST}</p>
         <Field name="firstName" label="First name" value={firstName} onChange={setFirstName} error={errors.firstName} autoComplete="given-name" />
         <Field name="lastName" label="Last name" value={lastName} onChange={setLastName} error={errors.lastName} autoComplete="family-name" />
         <Field name="email" label="Email" type="email" inputMode="email" value={email} onChange={setEmail} error={errors.email} autoComplete="email" hint="We send your receipt here." />
@@ -612,6 +620,7 @@ function payWords(tier: MembershipTier): string {
 async function startPayment(tier: MembershipTier): Promise<void> {
   const checkout = await createMembershipCheckout(tier)
   sessionStorage.setItem(PENDING_PAYMENT_KEY, checkout.paymentId)
+  forgetPlace()
   clearAnswers(store())
   window.location.assign(checkout.paymentUrl)
 }
@@ -658,6 +667,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
       fullName: joinName(firstName, lastName),
       ...(FEATURES.nameParts ? { firstName, lastName } : {}),
       uscfId: answers.usChess?.kind === 'player' ? answers.usChess.player.uscfId : undefined,
+      returnTo: pathTo('join', null, tier),
     })
     if (result.error) {
       setProblem({ kind: 'error', message: result.error })
@@ -671,6 +681,7 @@ function JoinCheckScreen({ tier, answers, password, onConfirmEmail }: { tier: Me
       return
     }
     if (result.needsEmailConfirmation) {
+      keepPlace(pathTo('join', null, tier), answers.email)
       setBusy(false)
       onConfirmEmail()
       return

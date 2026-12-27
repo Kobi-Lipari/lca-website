@@ -41,7 +41,8 @@ export function StatusChip({ status }: { status: EntryStatus }) {
 }
 
 /** One entry as a row of a list: the event, who it is for, the day, the place and section, its status, and View. */
-export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void; pay?: PayNow }) {
+export function EntryRow({ reg, linkRef, pay, upcoming = false }: { reg: ApiRegistration; linkRef?: (el: HTMLAnchorElement | null) => void; pay?: PayNow; upcoming?: boolean }) {
+  const changeBy = upcoming && entryStatus(reg) === 'paid'
   const name = eventNameOf(reg)
   const first = dayOf(reg.tournament_date)
   const detail = [
@@ -57,6 +58,11 @@ export function EntryRow({ reg, linkRef, pay }: { reg: ApiRegistration; linkRef?
         <p className="break-words text-sm text-muted-foreground">{detail.join(' · ')}</p>
         <RoundLine reg={reg} />
         <ScoreLine reg={reg} />
+        {changeBy && (
+          <p className="text-sm text-muted-foreground">
+            To change your section, <Link to="/contact" className="font-medium text-ink underline underline-offset-4">contact the organizers</Link>.
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusChip status={entryStatus(reg)} />
