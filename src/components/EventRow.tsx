@@ -109,7 +109,7 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
               <Link to={action.href} aria-label={`${action.label} for ${name}`}>{action.label}</Link>
             </Button>
           ) : (
-            <Button asChild variant="outline" className="h-11 min-w-11 px-4 text-sm font-semibold">
+            <Button asChild variant="outline" className={cn('h-11 min-w-11 px-4 text-sm font-semibold', action.external && 'h-auto min-h-11 max-w-full whitespace-normal py-2 text-center')}>
               {action.external ? (
                 <a href={action.href} target="_blank" rel="noopener noreferrer" aria-label={`${action.label} for ${name}, opens the organizer's site in a new tab`}>
                   {action.label}

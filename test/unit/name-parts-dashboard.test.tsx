@@ -38,6 +38,8 @@ let person = { ...BASE }
 let patched: Array<Record<string, unknown>> = []
 
 beforeEach(() => {
+  // An edit left open in one case is kept for the tab, so each case starts with none.
+  sessionStorage.clear()
   flags.nameParts = true
   person = { ...BASE }
   patched = []

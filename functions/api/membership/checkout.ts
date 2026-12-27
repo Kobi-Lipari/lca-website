@@ -4,6 +4,8 @@ import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { canActFor } from '../../utils/family'
 import { finishProfileFirst, mustFinishProfile } from '../../utils/finishProfile'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
+import { sendMembershipConfirmation } from '../../utils/membership/confirmationEmail'
+import { resolveSiteUrl } from '../../utils/site'
 import { FAMILY_VIEW_ON } from '../../utils/familyView'
 import { CHILD_ALREADY_COVERED, CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic } from '../../../domain/membership/childScholastic'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
@@ -57,7 +59,7 @@ async function earlierCheckouts(db: D1Database, memberId: string, keepPaymentId:
  * Whether an earlier checkout for this child turns out to be paid, with Stripe's notice not yet in. It is recorded
  * then, so the parent is not sent to pay again. A checkout Stripe cannot be asked about is left to be closed.
  */
-async function alreadyPaid(env: Env, childId: string): Promise<boolean> {
+async function alreadyPaid(env: Env, siteUrl: string, childId: string): Promise<boolean> {
   let paid = false
   for (const earlier of await earlierCheckouts(env.DB, childId, '')) {
     let session
@@ -67,7 +69,8 @@ async function alreadyPaid(env: Env, childId: string): Promise<boolean> {
       continue
     }
     if (session?.payment_status !== 'paid') continue
-    await activateMembershipPayment(env.DB, { paymentId: earlier.id, memberId: childId, paymentIntent: session.payment_intent })
+    const activation = await activateMembershipPayment(env.DB, { paymentId: earlier.id, memberId: childId, paymentIntent: session.payment_intent })
+    if (activation === 'activated') await sendMembershipConfirmation(env, siteUrl, earlier.id)
     paid = true
   }
   return paid
@@ -133,7 +136,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const found = await childFor(context.env, authed.member.id, body.childId, tier, body.confirmed)
     if (found instanceof Response) return found
     child = found
-    if (await alreadyPaid(context.env, child.id)) {
+    if (await alreadyPaid(context.env, resolveSiteUrl(context.env, context.request), child.id)) {
       return errorResponse(`A payment for ${child.full_name}'s membership has just come through. Nothing more is due.`, 409)
     }
   }

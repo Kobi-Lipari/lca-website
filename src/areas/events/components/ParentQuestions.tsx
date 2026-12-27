@@ -107,7 +107,7 @@ export function ParentQuestions({ events, loading }: { events: readonly UnifiedT
         <div className="lg:col-start-1 lg:row-start-1">
           <h2 id="parent-questions-h" className="text-xl font-bold text-ink">Questions parents ask</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            For a child's first tournament. Each event's page gives its own times, fees and sections.
+            For a child's first tournament. Times, fees and sections differ from event to event.
           </p>
           <div className="mt-4 divide-y rounded-xl border bg-card shadow-sm">
             {PARENT_QUESTIONS.map((x, i) => (

@@ -15,9 +15,10 @@ import {
   type ApiRegistration,
   type ApiSupportTicket,
 } from '@/lib/api'
+import { authHeaders, handleResponse } from '@/lib/http'
 
 /** The children on the account, as "Switch to" and the family card need them. */
-export type DashboardChild = { id: string; full_name: string }
+export type DashboardChild = { id: string; full_name: string; membership_status?: 'active' | 'expired' | 'none'; membership_expiry?: string | null }
 
 export interface DashboardData {
   readonly member: ApiMember | null
@@ -124,4 +125,10 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
   }, [])
 
   return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh }
+}
+
+/** The token that opens the signed-in person's own email choices page ("Email settings"). */
+export async function myEmailChoicesToken(): Promise<string> {
+  const answer = await fetch('/api/me?emailChoices=1', { headers: await authHeaders() })
+  return (await handleResponse<{ token: string }>(answer)).token
 }

@@ -11,11 +11,8 @@ import { eventDaysWords, eventSpan } from '@domain/events/weekendCard'
 import { weekendHref, type WeekendData } from '@/components/home/sideCardData'
 import { ClubFinderLine } from '@/components/home/ClubFinderLine'
 
-/**
- * With `finder` (homeOnce) the card ends with the club finder. With `dropNext` (homeOnce while no sponsor panel is at the top) it
- * also drops its "Next tournament" line, the hero card having said it.
- */
-export function WeekendCard({ data, finder = false, dropNext = false }: { data: WeekendData; finder?: boolean; dropNext?: boolean }) {
+/** With `finder` (homeOnce) the card ends with the club finder. A weekend with no tournament always names the next one. */
+export function WeekendCard({ data, finder = false }: { data: WeekendData; finder?: boolean }) {
   const { main, others, clubs, next } = data
   if (main) {
     const place = placeLine(main)
@@ -52,7 +49,7 @@ export function WeekendCard({ data, finder = false, dropNext = false }: { data: 
           ))}
         </ul>
       )}
-      {!dropNext && next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
       {finder && <ClubFinderLine inCard />}
     </SideCard>
   )

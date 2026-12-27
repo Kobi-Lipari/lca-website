@@ -119,12 +119,14 @@ describe('newLook on: the crosstable\'s rarer results, read through the real tab
   /** Each row's round cells: what is seen, the mark drawn, and the words a screen reader hears. */
   function rounds(container: HTMLElement) {
     return bodyRows(container).map((row) => cellsOf(row).slice(3, -1).map((cell) => {
-      const box = cell.querySelector('[data-slot="result-cell"]')!
+      const box = cell.querySelector('[data-slot="result-cell"]')
+      // A round not paired yet has an empty cell.
+      if (!box) return { seen: (cell.textContent ?? '').trim(), mark: null, words: null }
       return { seen: seen(box), mark: box.querySelector('svg')?.getAttribute('data-color') ?? null, words: box.querySelector('.sr-only')!.textContent }
     }))
   }
 
-  it('gives each player\'s games in order: forfeits each way, a game with no result yet, a win with no number, the byes and rounds not played', () => {
+  it('gives each player\'s games in order: forfeits each way, a game with no result yet, a win with no number, the byes and rounds not played, the round not yet paired blank', () => {
     const container = drawCrosstable(true)
     expect(bodyRows(container).map((r) => seen(cellsOf(r)[1]))).toEqual(['Kai Sample (1)', 'Noa Sample (2)', 'Max Sample (3)', 'Lee Sample (4)'])
     expect(rounds(container)).toEqual([
@@ -132,25 +134,25 @@ describe('newLook on: the crosstable\'s rarer results, read through the real tab
         { seen: 'F4', mark: null, words: 'Lost by forfeit against 4' },
         { seen: '4', mark: 'black', words: 'No result yet, with Black against 4' },
         { seen: 'H', mark: null, words: 'Half-point bye' },
-        { seen: 'U', mark: null, words: 'Did not play' },
+        { seen: '', mark: null, words: null },
       ],
       [
         { seen: 'X3', mark: null, words: 'Won by forfeit against 3' },
         { seen: 'U', mark: null, words: 'Did not play' },
         { seen: 'B', mark: null, words: 'Full-point bye' },
-        { seen: 'U', mark: null, words: 'Did not play' },
+        { seen: '', mark: null, words: null },
       ],
       [
         { seen: 'F2', mark: null, words: 'Lost by forfeit against 2' },
         { seen: 'W', mark: 'white', words: 'Won with White' },
         { seen: 'U', mark: null, words: 'Did not play' },
-        { seen: 'U', mark: null, words: 'Did not play' },
+        { seen: '', mark: null, words: null },
       ],
       [
         { seen: 'F1', mark: null, words: 'Lost by forfeit against 1' },
         { seen: '1', mark: 'white', words: 'No result yet, with White against 1' },
         { seen: 'U', mark: null, words: 'Did not play' },
-        { seen: 'U', mark: null, words: 'Did not play' },
+        { seen: '', mark: null, words: null },
       ],
     ])
   })
@@ -168,7 +170,7 @@ describe('newLook on: the crosstable\'s rarer results, read through the real tab
   it('names every round cell, as a screen reader gives the cell, in the game\'s words and nothing more', () => {
     const container = drawCrosstable(true)
     const table = container.querySelector('table')!
-    const all = rounds(container).flat()
+    const all = rounds(container).flatMap((r) => r.slice(0, 3))
     for (const { words } of all) {
       expect(within(table).getAllByRole('cell', { name: words! }).length, words!).toBeGreaterThan(0)
     }

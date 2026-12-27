@@ -90,6 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('the dialog names the amount on one gold button, says what comes next, and is clean under axe', async ({ page, baseURL }) => {
       await open(page, baseURL!)
+      await page.getByRole('combobox', { name: 'Section' }).selectOption('Open')
       await page.getByRole('button', { name: 'Register now' }).click()
       const dialog = page.getByRole('dialog', { name: 'Confirm registration' })
       await expect(dialog).toBeVisible()
@@ -110,6 +111,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('pressing it makes the entry once and sends the same tab to the payment page', async ({ page, baseURL, context, external }) => {
       const calls = await open(page, baseURL!)
+      await page.getByRole('combobox', { name: 'Section' }).selectOption('Open')
       await page.getByRole('button', { name: 'Register now' }).click()
       const dialog = page.getByRole('dialog', { name: 'Confirm registration' })
       const leaving = page.waitForRequest((request) => request.url() === PAY_PAGE && request.isNavigationRequest())

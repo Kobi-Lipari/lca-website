@@ -81,6 +81,9 @@ export function PlaceTable({ name, rows, people, query = '', tiebreaks }: {
           })}
         </tbody>
       </table>
+      <p className="border-t border-hairline px-3 py-2 text-sm text-ink-muted">
+        Pl: place · Pts: points · W-D-L: wins, draws and losses<span className="hidden md:inline"> · {TIEBREAKS.map((t) => `${t.short}: ${t.long}`).join(' · ')}</span>
+      </p>
     </div>
   )
 }

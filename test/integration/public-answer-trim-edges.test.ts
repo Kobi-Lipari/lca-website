@@ -419,6 +419,8 @@ const ENTRANTS: Array<[stored: string, short: string]> = [
   ['Rémi Thibodeaux', 'Rémi Thibodeaux'],
   ['Zed', 'Zed'],
 ]
+/** Withdrawn, so only the people running the event are answered this entry. */
+const WITHDRAWN = 'Pat Grownup'
 
 /**
  * A club event that has not started, no game paired, with one section and
@@ -478,7 +480,8 @@ describe('the roster before the event, the entrants list D15 is about', () => {
   it('unset: everyone is answered every name as stored, in the roster\'s order, the waitlist left off', async () => {
     const { tournamentId, strangers, managers } = await seedUpcoming()
     for (const viewer of [...strangers, ...managers]) {
-      expect((await rosterFor(tournamentId, viewer)).map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.map(([stored]) => stored))
+      const entrants = viewer.manages ? ENTRANTS : ENTRANTS.filter(([stored]) => stored !== WITHDRAWN)
+      expect((await rosterFor(tournamentId, viewer)).map((r) => r.full_name), viewer.label).toEqual(entrants.map(([stored]) => stored))
     }
   })
 
@@ -488,7 +491,7 @@ describe('the roster before the event, the entrants list D15 is about', () => {
     await shortNamesOn()
     for (const viewer of strangers) {
       const { roster, standings } = await answerFor(tournamentId, viewer)
-      expect(roster.map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.map(([, short]) => short))
+      expect(roster.map((r) => r.full_name), viewer.label).toEqual(ENTRANTS.filter(([stored]) => stored !== WITHDRAWN).map(([, short]) => short))
       // Every other field and the order as before, but a shortened entrant's US Chess ID, which US Chess's public
       // lookup would turn back into the full name.
       const shortened = new Set(ENTRANTS.filter(([stored, short]) => stored !== short).map(([, short]) => short))
@@ -499,14 +502,15 @@ describe('the roster before the event, the entrants list D15 is about', () => {
       expect(roster.filter((r) => !under18(r.full_name)).every((r) => /^\d{8}$/.test(r.uscf_id ?? '')), viewer.label).toBe(true)
       // No game is paired, so there are no standings: ranking every entrant at no score would hand out, under the
       // roster's own member ids, the full names the roster shortens.
-      expect(before.standings.length, viewer.label).toBe(roster.length - 1)
+      expect(before.standings.length, viewer.label).toBe(roster.length)
       expect(standings, viewer.label).toEqual([])
     }
   })
 
   it('set: the event\'s managers read the roster and the standings exactly as they were', async () => {
     const { tournamentId, managers } = await seedUpcoming()
-    const before = await answerFor(tournamentId)
+    // What a manager reads with the constant unset: theirs alone holds the withdrawn entry.
+    const before = await answerFor(tournamentId, managers[0])
     await shortNamesOn()
     for (const viewer of managers) {
       const { roster, standings } = await answerFor(tournamentId, viewer)

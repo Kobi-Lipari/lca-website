@@ -794,13 +794,13 @@ describe('the layout around the fold', () => {
     expect(drawn.brand).toEqual(['col-span-2'])
     expect(drawn.sentence).toContain('max-w-[270px]')
     expect(drawn.buttons).toEqual(['flex', 'flex-wrap', 'gap-2.5'])
-    expect(drawn.donate).toEqual(expect.arrayContaining(['h-10', 'text-sm']))
+    expect(drawn.donate).toEqual(expect.arrayContaining(['h-11', 'text-sm']))
     for (const nav of drawn.columns) expect(nav).toEqual([])
     for (const list of drawn.lists) expect(list).toEqual([])
-    expect(drawn.link).toEqual(expect.arrayContaining(['min-h-[34px]', 'text-[14.5px]']))
+    expect(drawn.link).toEqual(expect.arrayContaining(['min-h-11', 'text-[14.5px]']))
     expect(drawn.base).toEqual(['border-t', 'border-white/15', 'pt-4', 'mt-[34px]', 'flex', 'flex-wrap', 'items-center', 'justify-between', 'gap-x-6', 'gap-y-3', 'pb-5'])
     // From 768 to 1023 pixels a gap parts the trust line's facts and no dot is drawn, since WS02 step 9.
-    expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-[13.5px]', 'gap-x-6', 'leading-[1.45]', 'text-white/80'])
+    expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-sm', 'gap-x-6', 'leading-[1.45]', 'text-white/80'])
     expect(drawn.dots).toBe(0)
   })
 
@@ -814,8 +814,8 @@ describe('the layout around the fold', () => {
     expect(drawn.brand).toEqual([])
     expect(drawn.buttons).toEqual(['flex', 'flex-wrap', 'gap-2.5'])
     for (const list of drawn.lists) expect(list).toEqual([])
-    expect(drawn.link).toEqual(expect.arrayContaining(['min-h-[34px]', 'text-[14.5px]']))
-    expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-[13.5px]', 'leading-[1.45]', 'text-white/80'])
+    expect(drawn.link).toEqual(expect.arrayContaining(['min-h-11', 'text-[14.5px]']))
+    expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-sm', 'leading-[1.45]', 'text-white/80'])
     expect(drawn.dots).toBe(1)
   })
 

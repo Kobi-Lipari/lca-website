@@ -105,6 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await list.getByRole('checkbox', { name: 'Robin Fixture' }).check()
       await list.getByRole('checkbox', { name: 'Sam Fixture' }).check()
+      await list.getByLabel('Section for Robin Fixture').selectOption('Open')
       await list.getByLabel('Section for Sam Fixture').selectOption('Reserve')
       await expect(list.getByText('Total $50')).toBeVisible()
       const button = list.getByRole('button', { name: 'Register 2, pay $50' })
@@ -125,6 +126,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const list = page.locator('[data-slot="who-is-playing"]')
       await list.getByRole('checkbox', { name: /\(me\)$/ }).check()
       await list.getByRole('checkbox', { name: 'Sam Fixture' }).check()
+      await list.getByRole('combobox', { name: /Section for .*\(me\)$/ }).selectOption('Open')
       await list.getByLabel('Section for Sam Fixture').selectOption('Reserve')
       const leaving = page.waitForRequest((request) => request.url() === PAY_PAGE && request.isNavigationRequest())
       await list.getByRole('button', { name: 'Register 2, pay $50' }).click()

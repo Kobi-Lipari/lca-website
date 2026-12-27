@@ -102,7 +102,7 @@ function ScholasticPageToday() {
     getClearinghouse(true)
       .then((d) => {
         const scholastic = (d.tournaments ?? [])
-          .filter((t) => isScholasticTournament(t.name, t.sections))
+          .filter((t) => isScholasticTournament(t.name, t.sections, t.eligibility))
           // LCA events first, then soonest first within each group
           .sort(
             (a, b) =>
@@ -210,7 +210,7 @@ function ScholasticPageToday() {
                 Interested in bringing chess to your school, starting a scholastic club,
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
-              <Button asChild variant="outline" className="mt-4 min-h-11 text-ink">
+              <Button asChild variant="outline" className="mt-4 h-auto min-h-11 whitespace-normal py-2 text-ink">
                 <Link to="/contact">Contact LCA about scholastic chess</Link>
               </Button>
             </div>

@@ -8,6 +8,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { BottomDock, DockProvider } from '@/components/layout/BottomDock'
+import { ErrorBoundary } from '@/components/errors/ErrorBoundary'
 import { Footer } from '@/components/layout/Footer'
 import { DonateOnAddress, DONATE_QUERY } from '@/components/DonateOnAddress'
 import { PagePlaceholder } from '@/components/layout/PagePlaceholder'
@@ -245,6 +246,12 @@ function PageFrame({ chrome, children }: { chrome: boolean; children: ReactNode 
  * but the Menu sheet, which is drawn at the body's end. With the chrome off
  * the page is today's.
  */
+/** A page that fails to draw says so inside the frame, so the header and the tabs stay; a new address puts it away. */
+function PageBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+}
+
 /** A redirect that keeps the address's query, so a payment's id survives it. */
 function RedirectKeepingQuery({ to }: { to: string }) {
   const { search } = useLocation()
@@ -270,6 +277,7 @@ function App() {
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
         <FamilyViewBanner />
+        <PageBoundary>
         <Suspense fallback={chrome && FEATURES.loadingShapes ? <PagePlaceholder /> : <LoadingLine tall={chrome} />}>
           <Routes>
             {/* ── Public ── */}
@@ -442,6 +450,7 @@ function App() {
             {chrome && <Route path="*" element={<NotFoundPage />} />}
           </Routes>
         </Suspense>
+        </PageBoundary>
       </main>
       {chrome && !adminFrame && <BottomDock />}
       {!adminFrame && <Footer />}

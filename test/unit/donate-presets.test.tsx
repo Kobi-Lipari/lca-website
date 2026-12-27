@@ -49,9 +49,9 @@ describe('the donation dialog with amount buttons', () => {
     expect(radios.map((r) => r.labels?.[0]?.textContent)).toEqual(['$25', '$50', '$100', 'Other'])
     expect(radios.map((r) => r.checked)).toEqual([true, false, false, false])
     expect(new Set(radios.map((r) => r.name)).size).toBe(1)
-    expect(screen.getByRole('button', { name: 'Give $25' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Donate $25' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('$100'))
-    expect(screen.getByRole('button', { name: 'Give $100' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Donate $100' })).toBeTruthy()
     expect(screen.queryByLabelText('Other amount, in dollars')).toBeNull()
   })
 
@@ -60,7 +60,7 @@ describe('the donation dialog with amount buttons', () => {
     const grid = screen.getByRole('group', { name: 'Amount' }).querySelector('div')!
     expect(grid.className).toContain('grid-cols-2')
     expect(grid.className).toContain('min-[360px]:grid-cols-4')
-    const form = screen.getByRole('button', { name: 'Give $25' }).closest('form')!
+    const form = screen.getByRole('button', { name: 'Donate $25' }).closest('form')!
     // Nothing between the amounts and the button holds space while there is no problem to say.
     expect(form.querySelector('[role="alert"]')).toBeNull()
   })
@@ -71,7 +71,7 @@ describe('the donation dialog with amount buttons', () => {
     expect(screen.getByText(/A business or school\?/)).toBeTruthy()
     const link = screen.getByRole('link', { name: 'Become a sponsor' })
     expect(link.getAttribute('href')).toBe('/sponsor')
-    const give = screen.getByRole('button', { name: 'Give $25' })
+    const give = screen.getByRole('button', { name: 'Donate $25' })
     expect(give.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -95,7 +95,7 @@ describe('the donation dialog with amount buttons', () => {
     const handOff = vi.fn()
     render(<Open handOff={handOff} />)
     fireEvent.click(screen.getByLabelText('$50'))
-    fireEvent.click(screen.getByRole('button', { name: 'Give $50' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Donate $50' }))
     await waitFor(() => expect(handOff).toHaveBeenCalledWith('https://checkout.stripe.example/x'))
     expect(api.createDonationCheckout).toHaveBeenCalledTimes(1)
     expect(api.createDonationCheckout).toHaveBeenCalledWith(50)
@@ -110,7 +110,7 @@ describe('the donation dialog with amount buttons', () => {
     const box = screen.getByLabelText('Other amount, in dollars')
     expect(screen.getByText(/from \$1 to \$10,000/)).toBeTruthy()
     fireEvent.change(box, { target: { value: '$1,250' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Give $1250' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Donate $1250' }))
     await waitFor(() => expect(handOff).toHaveBeenCalled())
     expect(api.createDonationCheckout).toHaveBeenCalledWith(1250)
   })
@@ -126,7 +126,7 @@ describe('the donation dialog with amount buttons', () => {
     fireEvent.click(screen.getByLabelText('Other'))
     const box = screen.getByLabelText('Other amount, in dollars')
     fireEvent.change(box, { target: { value: typed } })
-    fireEvent.click(screen.getByRole('button', { name: 'Give' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Donate' }))
     expect(screen.getByText(words)).toBeTruthy()
     expect(box.getAttribute('aria-invalid')).toBe('true')
     expect(api.createDonationCheckout).not.toHaveBeenCalled()
@@ -138,7 +138,7 @@ describe('the donation dialog with amount buttons', () => {
       const { unmount } = render(<Open handOff={vi.fn()} />)
       fireEvent.click(screen.getByLabelText('Other'))
       fireEvent.change(screen.getByLabelText('Other amount, in dollars'), { target: { value: typed } })
-      fireEvent.click(screen.getByRole('button', { name: `Give $${sent}` }))
+      fireEvent.click(screen.getByRole('button', { name: `Donate $${sent}` }))
       await waitFor(() => expect(api.createDonationCheckout).toHaveBeenLastCalledWith(sent))
       unmount()
     }
@@ -148,9 +148,9 @@ describe('the donation dialog with amount buttons', () => {
   it('shows a failed checkout in words and gives the button back', async () => {
     api.createDonationCheckout.mockRejectedValueOnce(new Error('Could not start the payment process. Please try again in a moment.'))
     render(<Open handOff={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Give $25' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Donate $25' }))
     expect(await screen.findByText('Could not start the payment process. Please try again in a moment.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Give $25' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Donate $25' }).hasAttribute('disabled')).toBe(false)
   })
 
   it('closes with Escape', async () => {

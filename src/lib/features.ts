@@ -166,7 +166,7 @@ const DECLARED = {
    * The lighter homepage says each thing once (design review item R4, work list entry W17). The hero's event card lists up to
    * two more events on the same dates and place as "Same weekend" rows under its button; "Coming up" becomes "After that" and
    * leaves out the hero's event and those rows (unchanged while the card takes turns with sponsors); the "This weekend" card
-   * drops its "Next tournament" line and holds the club finder, so the separate "Find a club near you" bar goes; the chip
+   * keeps the next tournament on an empty weekend and holds the club finder, so the separate "Find a club near you" bar goes; the chip
    * "Near me" reads "Clubs near me"; and the membership band's Join button becomes a "See membership" link, so the strip under
    * the hero holds the page's one gold Join button. Changes nothing unless the lighter homepage is on as well. Off until checked
    * on a preview. Site only, with no server constant.

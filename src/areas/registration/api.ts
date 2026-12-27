@@ -41,6 +41,10 @@ export interface ApiRegistration {
   first_round_at?: string | null
   /** When the player checked in; null before. */
   checked_in_at?: string | null
+  /** On a day of the event: the latest posted round, with board and color (both null for a bye). GET /api/me only. */
+  current_pairing?: { round: number; board: number | null; color: 'white' | 'black' | null } | null
+  /** The player's points once the event is over, null when the site holds no games. GET /api/me only. */
+  my_score?: number | null
 }
 
 export interface ApiMyRegistration {

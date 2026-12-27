@@ -7,6 +7,8 @@
 // organizer" with Add to calendar held off, a link that cannot be opened
 // replaced by "Contact the organizer", a stale sync told in words, and the
 // source line. The rules are domain/events/partnerPage.ts; this draws them.
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { RUN_BY_LCA } from '@/lib/eventRowWords'
 import { isLcaOrganizer, LCA_EMAIL, LCA_REGISTER_WORDS } from '@domain/events/lcaListing'
 import { useEffect, useState } from 'react'
@@ -47,9 +49,15 @@ export function PartnerEventPage() {
     return () => controller.abort()
   }, [slug, attempt])
 
+  const [slow, restartSlow] = useSlow(state.kind === 'loading')
   const name = state.kind === 'ready' ? state.data.listing.name : 'Tournament'
   usePageTitle(name)
 
+  if (slow) return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <LoadNotice words={SLOW_WORDS} onRetry={() => { restartSlow(); setAttempt((n) => n + 1) }} />
+    </div>
+  )
   if (state.kind === 'loading' && FEATURES.loadingShapes) return <PagePlaceholder />
   if (state.kind !== 'ready') {
     return (
@@ -144,7 +152,7 @@ export function PartnerEventPage() {
             </p>
           )}
 
-          <p className="text-sm text-ink-muted">{sourceLine(listing.synced_at, listing.manual === true)}</p>
+          <p className="text-sm text-ink-muted">{sourceLine(listing.synced_at, listing.manual === true, listing.organizer)}</p>
           <p className="text-sm text-ink">
             Something wrong with this listing? <Link to="/contact" className="font-medium underline underline-offset-2">Tell the LCA</Link>.
           </p>

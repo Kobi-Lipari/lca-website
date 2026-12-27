@@ -95,10 +95,10 @@ function Ladder({ levels }: { levels: readonly LevelWords[] }) {
 function LadderBar({ contact, count, from }: { contact: string; count: number; from: number }) {
   return (
     <>
-      <div aria-hidden="true" className="h-16 md:hidden print:hidden" />
+      <div aria-hidden="true" className="h-16 md:hidden print:hidden [@media(max-height:500px)]:hidden" />
       <div
         data-slot="sponsor-bar"
-        className="fixed inset-x-0 bottom-[var(--bottom-chrome-h,0px)] z-30 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2 md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-[var(--bottom-chrome-h,0px)] z-30 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-2 md:hidden print:hidden [@media(max-height:500px)]:hidden"
       >
         <p className="text-sm font-semibold text-ink">From {dollars(from)} · {NUMBER_WORDS[count] ?? count} levels</p>
         <Button asChild variant="do" className="min-h-11 shrink-0">
@@ -114,7 +114,7 @@ const NUMBER_WORDS: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five',
 /** `packageUrl` is for a test or a fixture; the page reads the address from the site settings when it is left out. */
 export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }) {
   usePageMeta('sponsor')
-  const contact = navEntry('contact').href ?? '/contact'
+  const contact = `${navEntry('contact').href ?? '/contact'}?subject=sponsorship`
   const read = useSponsorPackage()
   const pdf = packageUrl === undefined ? read : packageUrl
   const levels = SPONSOR_LEVELS.filter((l) => l.id !== 'other')

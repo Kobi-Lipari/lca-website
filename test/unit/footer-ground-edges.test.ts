@@ -114,7 +114,7 @@ describe('the footer\'s colours, none written out', () => {
   it('writes its gold as text-lca-gold alone, in the desktop headings\' one class string', () => {
     const golden = strings.filter((s) => /\btext-lca-gold\b/.test(s))
     expect(golden).toHaveLength(1)
-    expect(golden[0].split(/\s+/)).toEqual(expect.arrayContaining(['uppercase', 'text-xs', 'font-semibold']))
+    expect(golden[0].split(/\s+/)).toEqual(expect.arrayContaining(['uppercase', 'text-sm', 'font-semibold']))
     expect(classes.filter((c) => /(?:^|:)text-gold(?:-on-dark)?(?:-badge)?$/.test(c))).toEqual([])
     expect(source.toLowerCase()).not.toContain('#e6cf86')
   })

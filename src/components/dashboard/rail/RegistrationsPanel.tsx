@@ -42,7 +42,7 @@ function Section({ id, title, entries, empty, pay, now }: { id: string; title: s
       ) : (
         <>
           <EntryList label={title}>
-            {visible.map((reg, i) => <EntryRow key={reg.id} reg={reg} pay={owesPayment(reg, now) ? pay : undefined} linkRef={i === startOfNew && startOfNew > 0 ? (el) => { firstNew.current = el } : undefined} />)}
+            {visible.map((reg, i) => <EntryRow key={reg.id} reg={reg} upcoming={id === 'registrations-upcoming'} pay={owesPayment(reg, now) ? pay : undefined} linkRef={i === startOfNew && startOfNew > 0 ? (el) => { firstNew.current = el } : undefined} />)}
           </EntryList>
           {left > 0 && (
             <Button

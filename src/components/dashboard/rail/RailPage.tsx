@@ -143,7 +143,7 @@ export function RailPage(props: RailPageProps) {
   let panel: ReactNode = null
   if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />{tools && <div className="mt-8">{tools}</div>}</>
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} pay={pay} />
-  else if (current === 'membership') panel = <MembershipPanel member={member} />
+  else if (current === 'membership') panel = <MembershipPanel member={member} childIsMember={facts.childIsMember} />
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security
   else if (current === 'support') panel = account.support

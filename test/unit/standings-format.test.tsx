@@ -166,16 +166,17 @@ describe('newLook on: the crosstable', () => {
   it('draws each round through ResultCell, with the game in words, and no w and b line', () => {
     const container = drawCrosstable(true)
     const rounds = bodyRows(container).map((r) => cellsOf(r).slice(3, -1))
-    expect(rounds.flat().every((c) => c.querySelector('[data-slot="result-cell"]'))).toBe(true)
-    expect(rounds.map((row) => row.map((c) => c.querySelector('[data-slot="result-cell"]')!.getAttribute('data-result')))).toEqual([
-      ['W', 'W', 'pending', 'U'],
-      ['D', 'L', 'W', 'U'],
-      ['B', 'H', 'pending', 'U'],
-      ['L', 'X', 'L', 'U'],
-      ['D', 'F', 'U', 'U'],
+    // Round 4 is not paired yet, so its cells are empty.
+    expect(rounds.map((row) => row[3].childElementCount)).toEqual([0, 0, 0, 0, 0])
+    expect(rounds.map((row) => row.slice(0, 3).map((c) => c.querySelector('[data-slot="result-cell"]')!.getAttribute('data-result')))).toEqual([
+      ['W', 'W', 'pending'],
+      ['D', 'L', 'W'],
+      ['B', 'H', 'pending'],
+      ['L', 'X', 'L'],
+      ['D', 'F', 'U'],
     ])
-    expect(rounds[0].map((c) => c.querySelector('.sr-only')!.textContent)).toEqual([
-      'Won with White against 4', 'Won with Black against 2', 'No result yet, with White against 3', 'Did not play',
+    expect(rounds[0].slice(0, 3).map((c) => c.querySelector('.sr-only')!.textContent)).toEqual([
+      'Won with White against 4', 'Won with Black against 2', 'No result yet, with White against 3',
     ])
     expect(rounds[3][1].querySelector('.sr-only')!.textContent).toBe('Won by forfeit against 5')
     expect(rounds[4][1].querySelector('.sr-only')!.textContent).toBe('Lost by forfeit against 4')

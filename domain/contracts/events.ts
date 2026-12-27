@@ -900,7 +900,7 @@ const feedLcaEventSchema = z.strictObject({
   state: z.literal('LA'),
   venue: z.string().nullable(),
   rating_system: z.string().nullable(),
-  eligibility: z.null(),
+  eligibility: z.string().nullable(),
   contact: z.null(),
   link: z.null(),
   is_lca: z.literal(1),

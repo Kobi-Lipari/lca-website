@@ -43,10 +43,12 @@
 // is missing the page stays blank, and the small script in index.html applies
 // the same two reloads, with the same two marks.
 //
+// With no signal it steps aside and spends neither mark, so the page stays in
+// the site: the error screen says to check the connection.
+//
 // No switch governs it. What a visitor sees changes only when a file fails
 // to load, and only through the one reload in a tab: a stale tab mends
-// itself, a page asked for while the connection is down reloads into the
-// browser's own offline page, and the two handlers above meet the reload as
+// itself, and the two handlers above meet the reload as
 // set out here. src/main.tsx calls it before the app is drawn. Its window,
 // storage and reload are passed in, so a test can drive it without a browser.
 
@@ -85,6 +87,11 @@ function forStylesheet(event: Event): boolean {
   return payload instanceof Error && payload.message.startsWith(STYLESHEET_FAILURE)
 }
 
+/** True only when the browser knows it has no connection. */
+function offline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+}
+
 /** What the second reload needs: a timer, a clock and the address now. */
 export interface Retry {
   later(run: () => void, ms: number): void
@@ -120,7 +127,8 @@ export function reloadOnStaleChunk(
   // Set once this page has asked for a reload, so a second file failing on the same page spends nothing.
   let asked = false
   win.addEventListener(PRELOAD_ERROR_EVENT, (event) => {
-    if (asked || event.defaultPrevented || forStylesheet(event)) return
+    // With no signal a reload would leave the site for the browser's offline page: the failure goes on to the error screen.
+    if (asked || event.defaultPrevented || forStylesheet(event) || offline()) return
     try {
       const storage = getStorage()
       if (storage.getItem(STALE_RELOAD_KEY) !== null) {
@@ -129,7 +137,7 @@ export function reloadOnStaleChunk(
         storage.setItem(STALE_RETRY_KEY, 'done')
         asked = true
         const from = retry.address()
-        retry.later(() => { if (retry.address() === from) reload() }, RETRY_DELAY_MS)
+        retry.later(() => { if (retry.address() === from && !offline()) reload() }, RETRY_DELAY_MS)
         return
       }
       storage.setItem(STALE_RELOAD_KEY, '1')

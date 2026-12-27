@@ -81,6 +81,8 @@ export interface TodoFacts {
   readonly registrations: ReadonlyArray<ApiRegistration> | null
   /** How many children are on the account. */
   readonly childCount: number | null
+  /** A child on the account holds a membership today: the parent's own is then theirs to choose. */
+  readonly childIsMember?: boolean
   /** An adult, not a guest, not a child account: who the Family item is for. */
   readonly canAddChildren: boolean
   /** The tickets the LCA team answered, each with when. */
@@ -251,8 +253,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
   // 3 and 11: the LCA membership.
   if (member) {
     const state = membershipState(member, today)
-    const ownUpcoming = !!regs && regs.some((reg) => !reg.is_child_entry && isOpen(reg) && isUpcoming(reg, now))
-    if (state === 'none' || (state === 'expired' && ownUpcoming)) {
+    if ((state === 'none' && !facts.childIsMember) || state === 'expired') {
       const ended = dayOf(member.membership_expiry)
       add({
         id: 'membership',

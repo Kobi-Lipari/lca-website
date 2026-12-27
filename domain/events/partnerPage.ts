@@ -8,6 +8,7 @@
 // does not say, and never offers a button it cannot stand behind. Pure code.
 import { formatDate } from '../format/date'
 import { isDay, safeExternalUrl } from './discovery'
+import { isLcaOrganizer } from './lcaListing'
 
 /** What a blank row of facts reads. */
 export const NOT_LISTED = 'Not in the listing yet'
@@ -87,8 +88,9 @@ export function mainAction(listing: Pick<PartnerListing, 'link' | 'contact'>): M
 }
 
 /** "Listed from the Gulf South tournament calendar · updated Tue, Oct 6", or without the day when the sync never recorded one. */
-export function sourceLine(syncedAt: string | null, manual = false): string {
-  if (manual) return 'Listed by the Louisiana Chess Association'
+export function sourceLine(syncedAt: string | null, manual = false, organizer: string | null = null): string {
+  // LCA's own event never reads as someone else's calendar listing.
+  if (manual || isLcaOrganizer(organizer)) return 'Listed by the Louisiana Chess Association'
   const base = 'Listed from the Gulf South tournament calendar'
   const day = syncedAt ? formatDate(syncedAt, { stored: 'utc' }) : ''
   return day && day !== syncedAt ? `${base} · updated ${day}` : base

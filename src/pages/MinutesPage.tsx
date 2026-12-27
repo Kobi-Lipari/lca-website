@@ -36,7 +36,7 @@ export function MinutesPage() {
       {FEATURES.newAbout && <GovernanceSearch onActive={setSearching} />}
       <div className="space-y-8" hidden={searching}>
         {/* An empty list never opens the page above a filled one (decision 119). */}
-        <GovernanceSections sections={sections} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} />
+        <GovernanceSections sections={sections} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} idOf={window.location.hash ? (category) => category : undefined} />
       </div>
     </GovLayout>
   )
