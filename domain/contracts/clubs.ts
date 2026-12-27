@@ -410,6 +410,8 @@ export const clubEventRightsSchema = z.strictObject({
  * from an empty one. `places` is answered only while CLUB_KEEPERS_ON is set.
  */
 export const adminClubResponseSchema = z.strictObject({
+  /** The members named as the club's reps, beside the people who run the club; left out while there is none. */
+  reps: z.array(z.strictObject({ member_id: z.string(), full_name: z.string() })).optional(),
   club: adminClubRowSchema,
   officers: z.array(z.strictObject({
     id: idSchema,

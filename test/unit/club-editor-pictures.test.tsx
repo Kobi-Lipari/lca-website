@@ -274,15 +274,11 @@ describe('the editor as the pictures showed it', () => {
     expect(screen.queryByText('No club color chosen yet')).toBeNull()
   })
 
-  it('says in the box beside today\'s words what saving does to them, and Help says it at length', async () => {
+  it('draws no box of today\'s words beside a field, and no mark for one', async () => {
     await openEditor()
-    const box = document.getElementById('editor-howWeMeetText-differs') as HTMLElement
-    expect(within(box).getByText('Saving puts this listing\'s words on today\'s page.')).toBeTruthy()
-    const marks = screen.getAllByRole('button', { name: 'Help: Today\'s page shows different words here' })
-    expect(marks).toHaveLength(2)
-    const words = document.getElementById(marks[1].getAttribute('aria-controls')!) as HTMLElement
-    expect(box.parentElement?.contains(marks[1])).toBe(true)
-    expect(words.textContent).toBe('The club\'s page shows different words than this box holds. Saving puts this box\'s words on the page in their place, so read both before you save.')
+    expect(document.getElementById('editor-howWeMeetText-differs')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Help: Today\'s page shows different words here' })).toBeNull()
+    expect(document.body.textContent).not.toContain('Saving puts this listing\'s words on today\'s page.')
   })
 
   it('moves no focus and opens no bubble on a first visit, and lets Tab into its box without the page\'s jump', async () => {

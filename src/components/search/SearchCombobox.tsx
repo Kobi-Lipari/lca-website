@@ -16,6 +16,7 @@
 // with the text, so the keyboard reaches the page; when the text looks like
 // a name or a US Chess ID the row before it is the link out to US Chess's
 // own lookup. No name is matched here or on the server.
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -72,7 +73,7 @@ export function SearchCombobox({
   function choose(row: FlatRow) {
     onDone?.()
     if (leavesSite(row)) window.open(row.href, '_blank', 'noopener,noreferrer')
-    else navigate(row.href)
+    else if (mayLeavePage()) navigate(row.href)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -91,7 +92,7 @@ export function SearchCombobox({
       if (row) choose(row)
       else if (text.trim() !== '') {
         onDone?.()
-        navigate(searchAddress(text))
+        if (mayLeavePage()) navigate(searchAddress(text))
       }
     } else if (event.key === 'Escape' && variant === 'popup') {
       if (shown) {

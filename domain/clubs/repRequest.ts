@@ -215,3 +215,6 @@ export function declinedWords(name: string, told = true): string {
 export function repRequestRowHeading(row: { clubName: string; memberName: string; connection: string; sentOn: string }): string {
   return ['Rep request', row.clubName, row.memberName, connectionWords(row.connection), row.sentOn].join(' · ')
 }
+
+/** The line in the invitation's place while the member's request is open. */
+export const repAskedWords = (date: string) => `You asked on ${date} to be a rep of this club. You'll get an email with the answer.`

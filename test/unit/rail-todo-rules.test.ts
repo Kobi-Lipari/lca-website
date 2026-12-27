@@ -213,7 +213,7 @@ describe('rank 4: role queues with a count', () => {
     const rows = todoRows(facts({ clubRequests: 3, eventsInReview: 1, reviewItem: 'review' }), NOW)
     expect(rows.map((r) => [r.id, r.rank, r.words, r.button, r.action])).toEqual([
       ['club-requests', 4, 'Review 3 club requests', 'Review', { kind: 'item', item: 'review' }],
-      ['events-in-review', 4, '1 event is waiting for approval', 'Review', { kind: 'item', item: 'review' }],
+      // Only an LCA admin approves an event, so a regional seat has no event to-do.
     ])
     expect(todoRows(facts({ clubRequests: 1, eventsInReview: 2, reviewItem: 'admin' }), NOW).map((r) => [r.words, r.action])).toEqual([
       ['Review 1 club request', { kind: 'item', item: 'admin' }],
@@ -382,7 +382,7 @@ describe('the order of the list and the hero', () => {
   })
 
   it('shows the hero, two more and the rest behind "Show n more"', () => {
-    const rows = todoRows(facts({ notDelivered: 1, boardEntryMissing: true, announceRequests: 1, clubRequests: 1, eventsInReview: 1, reviewItem: 'review' }), NOW)
+    const rows = todoRows(facts({ notDelivered: 1, boardEntryMissing: true, announceRequests: 1, clubRequests: 1, eventsInReview: 1, reviewItem: 'admin' }), NOW)
     expect(rows).toHaveLength(5)
     const split = splitTodo(rows)
     expect(MORE_SHOWN).toBe(2)
@@ -418,7 +418,7 @@ describe('the people', () => {
     'new-member': ['membership'],
     'adult-player': ['uscf-expires'],
     'club-rep': ['announce:fx-t-club-1'],
-    'regional-rep': ['club-requests', 'events-in-review'],
+    'regional-rep': ['club-requests'],
     'tournament-director': ['announce:fx-t-open'],
     'board-member': ['board-entry'],
     officer: [],

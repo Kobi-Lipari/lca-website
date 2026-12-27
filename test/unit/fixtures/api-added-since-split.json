@@ -224,6 +224,7 @@
     "getOpenAnnounceRequest": "admin",
     "getOpenAnnounceRequests": "admin",
     "getPartnerEvent": "events",
+    "getRepRequestAsked": "clubs",
     "getResults": "events",
     "getScanJob": "scanner",
     "getSharedGame": "scanner",

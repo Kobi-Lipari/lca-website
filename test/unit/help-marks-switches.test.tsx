@@ -116,9 +116,7 @@ describe('what the editor\'s bubbles follow', () => {
     const other = drawn({ ...BASE, own: false })
     // Every mark keeps its name and its place; the words that name "your club's" or "the club's" are the ones that differ.
     const named = differ(own, other).map((d) => d.from[0])
-    const NOTICE = 'Today\'s page shows different words here'
-    // The notice beside each of the three fields whose words differ reads the same sentence.
-    expect(named).toEqual(['One sentence about the club', NOTICE, NOTICE, NOTICE, 'Name and address', 'Links', 'Save and publish'])
+    expect(named).toEqual(['One sentence about the club', 'Name and address', 'Links', 'Save and publish'])
     for (const d of differ(own, other)) {
       expect(d.from[1], d.from[0]).toMatch(/your club's|Your club's/)
       expect(d.to[1], d.from[0]).toMatch(/the club's|The club's/)

@@ -24,7 +24,7 @@ import {
   type ApiRegistration,
   type ApiSupportTicket,
 } from '@/lib/api'
-import { ROLE_LABELS, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
+import { ROLE_LABELS, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin, myPlaceLinks } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { NewsletterCard } from '@/areas/admin/newsletter/NewsletterCard'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
@@ -74,7 +74,7 @@ import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
 import { useDashboardData } from '@/components/dashboard/useDashboardData'
 import { AnnouncePanel } from '@/components/dashboard/rail/AnnouncePanel'
 import { useAnnounceEvents } from '@/components/dashboard/rail/useAnnounceEvents'
-import { RailPage } from '@/components/dashboard/rail/RailPage'
+import { PlaceLinks, RailPage } from '@/components/dashboard/rail/RailPage'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { railItemFromAddress, searchForItem, type RailItemId } from '@/components/dashboard/rail/railAddress'
 import { RAIL_ITEM_LABELS, railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
@@ -409,6 +409,7 @@ export function DashboardPage() {
   // The tools card: on the long page for whoever it offers a link to; with
   // dashboardTabs on, on Overview only for someone whose role has no part of
   // the roles tab to hold its links.
+  const places = myPlaceLinks({ role, accountRole: authMember?.role, clubId: authMember?.club_id, seats })
   const toolsOffered = canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0
   // The rail items that link to /workspace: Events you direct and My club. Without either (and without Your tools),
   // someone the tools card offers Open workspace to would have no way in, so Home draws the card.
@@ -436,7 +437,7 @@ export function DashboardPage() {
         )}
         {role === 'club_rep' && authMember?.club_id && (
           <Button asChild variant="outline">
-            <Link to={`/admin/clubs/${authMember.club_id}`}>
+            <Link to={FEATURES.clubKeepers ? `/my/club/${authMember.club_id}` : `/admin/clubs/${authMember.club_id}`}>
               <Building2 className="size-4" />
               Edit club page
             </Link>
@@ -941,7 +942,7 @@ export function DashboardPage() {
       case 'region':
         return (
           <>
-            <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} />
+            <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} onLca={counts.eventsInReview} />
             {regionClubsCard}
           </>
         )
@@ -1030,6 +1031,7 @@ export function DashboardPage() {
         current={railCurrent}
         navKey={location.key}
         displayName={displayName}
+        places={places}
         member={member}
         registrations={registrations}
         children={children}
@@ -1045,7 +1047,7 @@ export function DashboardPage() {
           email: <>{newsletterCard}<EmailTabHead items={emailWaiting} /></>,
           inbox: <BoardTabHead seats={seats} boardInbox={isBoardMember} groupEmail={holdsPresidentSeat(seats) && !canAccessAdmin(role)} />,
           entry: <><p className="mb-4 text-sm text-muted-foreground">Your photo and bio for the Board page. Anything left to add shows below once your profile is ready.</p>{boardEntryPrompt}{boardPhotoCard}</>,
-          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} />,
+          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} onLca={counts.eventsInReview} />,
           clubs: regionClubsCard,
           events: <TournamentsTabHead events={directedTournaments} standing={FEATURES.standingDirectors && role === 'tournament_director'} />,
           club: authMember?.club_id ? <ClubTabHead clubId={authMember.club_id} creates={role === 'club_rep' && !!authMember.id} /> : null,
@@ -1076,7 +1078,7 @@ export function DashboardPage() {
         subtitle={<>Welcome back, {displayName}. Manage your membership, view registrations, and track your tournament history.</>}
         meta={
           /* Switch to sits in the heading band, so the page below has one row of navigation, its tabs (decision 119). */
-          !loadingData && !loadError ? <SwitchTo children={children} current="me" tone="hero" className="mt-3" /> : undefined
+          !loadingData && !loadError ? <><PlaceLinks places={places} /><SwitchTo children={children} current="me" tone="hero" className="mt-3" /></> : undefined
         }
       />
 

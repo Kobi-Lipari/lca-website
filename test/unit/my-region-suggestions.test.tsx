@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { OpenSuggestion, RegionClub, WorkspaceRegionResponse } from '@domain/contracts'
-import { RESOLVED_WORDS } from '@domain/clubs/suggestion'
+import { FIX_WORDS, RESOLVED_WORDS } from '@domain/clubs/suggestion'
 
 vi.setConfig({ testTimeout: 15000 })
 vi.mock('@/lib/supabase', () => ({
@@ -217,8 +217,10 @@ describe('the club\'s banner', () => {
     expect(within(banner).getByRole('button', { name: 'Help: Suggestions from visitors' }).getAttribute('aria-expanded')).toBe('false')
     await act(async () => { fireEvent.click(within(rows[0]).getByRole('button', { name: /^Fix the listing/ })) })
     await waitFor(() => expect(onApplied).toHaveBeenCalledTimes(1))
-    expect(within(banner).getAllByRole('status')[0].textContent).toBe(RESOLVED_WORDS.applied)
-    expect(within(banner).getAllByRole('listitem')).toHaveLength(1)
+    // Nothing is sent yet: the row stays until the listing is saved.
+    expect(within(banner).getAllByRole('status')[0].textContent).toBe(FIX_WORDS)
+    expect(within(banner).getAllByRole('listitem')).toHaveLength(2)
+    expect(asked.filter((a) => a.call.includes('/reports/'))).toEqual([])
   })
 
   it('draws nothing at all with no suggestion', () => {

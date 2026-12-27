@@ -142,7 +142,7 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   }
 
   if (role === 'club_rep' && holder.clubId) {
-    rows.push({ id: 'club-page', name: 'Your club’s page', line: 'Edit what people see about your club.', href: `/admin/clubs/${holder.clubId}` })
+    rows.push({ id: 'club-page', name: 'Your club’s page', line: 'Edit what people see about your club.', href: features.clubKeepers ? `/my/club/${holder.clubId}` : `/admin/clubs/${holder.clubId}` })
   }
 
   // My region opens for anyone its guard lets in, which is the dashboard's own

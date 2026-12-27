@@ -83,6 +83,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   Briefcase,
   Calendar,
+  Building2,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -115,6 +116,7 @@ import { SHEET_AFFILIATE_LINE, SHEET_BUTTONS } from '@/components/layout/masthea
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { mayLeavePage } from '@/lib/leaveGuard'
+import { myPlaceLinks } from '@/areas/admin/roles'
 import {
   navEntry,
   navLabel,
@@ -534,6 +536,8 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const contactEntry = navEntry('contact')
   const moreRows = twoButtons ? sheet.more.filter((row) => !(SHEET_BUTTONS as readonly NavId[]).includes(row)) : sheet.more
   const shown = level ? (sheet.sections.find((s) => s.section === level) ?? null) : null
+  // Your club and My region, for whoever has them, above the sections.
+  const places = signedIn ? myPlaceLinks({ role: auth.role, accountRole: auth.member?.role, clubId: auth.member?.club_id, seats: auth.seats }) : []
 
   const close = () => onOpenChange(false)
   // A row followed with a plain press or Enter that opens another path of the
@@ -691,6 +695,23 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                         </span>
                         <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
                       </Link>
+                    </section>
+                  )}
+
+                  {places.length > 0 && (
+                    <section aria-labelledby={`${ids}-places`}>
+                      <h3 id={`${ids}-places`} className={GROUP_HEADING}>
+                        Club and region
+                      </h3>
+                      <ul data-slot="menu-sheet-places" className={CARD}>
+                        {places.map((place) => (
+                          <li key={place.href}>
+                            <Link to={place.href} data-ring="inset" onClick={follow} className={ROW}>
+                              <RowInside icon={<Building2 className="size-[18px]" strokeWidth={1.75} />}>{place.label}</RowInside>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
                     </section>
                   )}
 

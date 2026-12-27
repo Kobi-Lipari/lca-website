@@ -71,9 +71,10 @@ import { ClubNewsPanel, type ClubNewsForm } from '@/areas/clubs/components/ClubN
 import { ClubEventsList, type EventLink } from '@/areas/clubs/components/ClubEventsList'
 import { errorWords } from '@/areas/clubs/region'
 import { ClubSuggestionsBanner } from '@/areas/clubs/components/SuggestionRows'
+import { useSuggestionFix } from '@/areas/clubs/suggestionRows'
 import { RepRequestRows } from '@/areas/clubs/components/RepRequestRows'
 import { useRowsShown } from '@/areas/clubs/suggestionRows'
-import { RESOLVED_WORDS } from '@domain/clubs/suggestion'
+import { FIX_WORDS } from '@domain/clubs/suggestion'
 import { clubPagesOn, regionEventsOn } from '@/areas/clubs/switches'
 import { ClubPeoplePanel } from '@/areas/clubs/components/ClubPeoplePanel'
 import { PEOPLE_HEADING } from '@domain/clubs/pageWords'
@@ -264,13 +265,15 @@ function ClubInRegion({ id }: { id: string }) {
       .catch(() => {})
   }
 
-  // Opened by My region's Apply this: the page says the row was marked, once, with the focus on its heading.
+  // Opened by My region's Apply this: the row closes once the listing is saved, and the page says so, once, with the focus on its heading.
   const { state: arrival } = useLocation()
-  const appliedOnArrival = useRef((arrival as { suggestionApplied?: boolean } | null)?.suggestionApplied === true)
+  const chosen = (arrival as { suggestionFix?: number } | null)?.suggestionFix
+  const fix = useSuggestionFix(id, chosen)
+  const appliedOnArrival = useRef(chosen !== undefined)
   useEffect(() => {
     if (!club || !appliedOnArrival.current) return
     appliedOnArrival.current = false
-    setSaid(RESOLVED_WORDS.applied)
+    setSaid(FIX_WORDS)
     heading.current?.focus()
   }, [club])
 
@@ -488,7 +491,7 @@ function ClubInRegion({ id }: { id: string }) {
         )}
 
         {/* A visitor's suggestions, while any is open (WS09 step 28); with none it draws nothing. */}
-        {club && data && <ClubSuggestionsBanner key={club.id} suggestions={data.openSuggestions ?? []} clubId={club.id} clubName={club.name} onApplied={() => setTab('listing')} />}
+        {club && data && <ClubSuggestionsBanner key={club.id} suggestions={data.openSuggestions ?? []} clubId={club.id} clubName={club.name} fix={fix} onApplied={() => setTab('listing')} />}
 
         {/* A member's requests to be the club's rep, while any is open and the person may decide it (WS09 step 31); with none it draws nothing. */}
         {club && repRequestsShown && (
@@ -512,6 +515,7 @@ function ClubInRegion({ id }: { id: string }) {
                 isAdmin={isAdmin}
                 showAdminFields={isAdmin}
                 viewOnly={false}
+                onPublished={() => { void fix.saved() }}
                 onSaved={(saved, places) => {
                   setClubData(club.id, (d) => ({ ...d, club: saved, places }))
                   // A save is a check too, so the header reads the saved club's own stamp.
@@ -556,6 +560,7 @@ function ClubInRegion({ id }: { id: string }) {
             <ClubPeoplePanel
               clubId={club.id}
               people={data.officers ?? []}
+              reps={data.reps}
               onChange={(people) => setClubData(club.id, (d) => ({ ...d, officers: people }))}
             />
           </div>

@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { OpenSuggestion } from '@domain/contracts'
-import { LINK_WAITS, RESOLVED_WORDS } from '@domain/clubs/suggestion'
+import { FIX_WORDS, LINK_WAITS, RESOLVED_WORDS } from '@domain/clubs/suggestion'
 
 vi.setConfig({ testTimeout: 15000 })
 
@@ -161,7 +161,8 @@ describe('the admin club page', () => {
     expect(screen.queryByText('The club editor')).toBeNull()
     await act(async () => { fireEvent.click(within(row).getByRole('button', { name: /^Fix the listing/ })) })
     expect(await screen.findByText('The club editor', undefined, { timeout: 5000 })).toBeTruthy()
-    expect(within(banner()).getAllByRole('status')[0].textContent).toBe(RESOLVED_WORDS.applied)
+    expect(within(banner()).getAllByRole('status')[0].textContent).toBe(FIX_WORDS)
+    expect(asked.filter((a) => a.call.includes('/reports/'))).toEqual([])
   })
 
   it('draws no banner with none open', async () => {

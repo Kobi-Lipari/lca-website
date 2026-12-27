@@ -63,7 +63,7 @@ function refusalWords(err: unknown): string {
   return own === '' || own === `Request failed (${err.status})` ? REP_REQUEST_NOT_SENT : own
 }
 
-export function RepRequestSheet({ open, onClose, clubName, address, hasReps = false }: {
+export function RepRequestSheet({ open, onClose, clubName, address, hasReps = false, onSent }: {
   open: boolean
   /** Shuts the sheet; the page puts the focus back on the invitation. */
   onClose: () => void
@@ -72,6 +72,8 @@ export function RepRequestSheet({ open, onClose, clubName, address, hasReps = fa
   hasReps?: boolean
   /** The club's address part: its slug, or its id while it has none. */
   address: string
+  /** The request went: the page says so in the invitation's place. */
+  onSent?: () => void
 }) {
   const { user } = useAuth()
   const uid = 'rep-request'
@@ -121,6 +123,7 @@ export function RepRequestSheet({ open, onClose, clubName, address, hasReps = fa
       setNote('')
       focusNext.current = 'sent'
       setSent(true)
+      onSent?.()
     } catch (err) {
       // What was chosen and typed stays, for another try.
       setRefusal(refusalWords(err))

@@ -284,7 +284,8 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
     if (typeof facts.clubRequests === 'number' && facts.clubRequests > 0) {
       add({ id: 'club-requests', rank: 4, words: `Review ${many(facts.clubRequests, 'club request', 'club requests')}`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
-    if (typeof facts.eventsInReview === 'number' && facts.eventsInReview > 0) {
+    // Only an LCA admin can approve an event: for a regional seat it is waiting on LCA, not a to-do.
+    if (item === 'admin' && typeof facts.eventsInReview === 'number' && facts.eventsInReview > 0) {
       add({ id: 'events-in-review', rank: 4, words: `${many(facts.eventsInReview, 'event is', 'events are')} waiting for approval`, button: 'Review', action: { kind: 'item', item }, date: null, requestedAt: null })
     }
   }

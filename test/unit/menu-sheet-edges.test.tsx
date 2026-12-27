@@ -78,6 +78,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 const { MobileMenu } = await import('@/components/layout/MobileMenu')
 const { FEATURES } = await import('@/lib/features')
+const { myPlaceLinks } = await import('@/areas/admin/roles')
 const { FACEBOOK_URL, navEntry, navSheet, plainLabel, sheetRowLabel, tileEntry } = await import('@/lib/nav')
 const { THEME_COLOR_ATTRIBUTE, THEME_COLOR_DARK, THEME_COLOR_LIGHT } = await import('@/lib/colorScheme')
 
@@ -389,6 +390,11 @@ function modelLinks(person: NavPersona, pathname: string, next: [string, string]
     model.utilities.forEach(link)
   }
   if (next) out.push(next)
+  // Your club and My region, for whoever has them.
+  const auth = authOf(person)
+  if (signedIn) {
+    myPlaceLinks({ role: auth.role, accountRole: auth.member?.role, clubId: auth.member?.club_id, seats: auth.seats }).forEach((p) => out.push([p.label, p.href]))
+  }
   // The sections are rows, with Champions after News.
   for (const section of model.sections) {
     if (section.rows.length === 0) out.push([section.title, tileEntry(section.section, FEATURES).href])

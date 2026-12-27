@@ -127,7 +127,10 @@ export const LINK_WAITS = 'A visitor\'s suggestion for this club is waiting, so 
 
 /** What a keeper's three actions are told as once done, by the row's new status. */
 export const RESOLVED_WORDS = {
-  applied: 'Marked as applied. Make the change in the listing.',
+  applied: 'Saved. The suggestion is closed.',
   answered: 'Your reply was sent from LCA\'s own address. The visitor never saw yours.',
   dismissed: 'Marked as not an issue.',
 } as const
+
+/** Said once a keeper chooses to fix the listing: the suggestion stays open until the listing is saved. */
+export const FIX_WORDS = 'Change the listing, then press Save and publish. The suggestion closes when you save.'

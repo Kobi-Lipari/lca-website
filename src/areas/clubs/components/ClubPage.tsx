@@ -58,7 +58,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref,
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
 
-import { ApiError, getClubPage } from '@/lib/api'
+import { ApiError, getClubPage, getRepRequestAsked } from '@/lib/api'
 import { useAuth } from '@/contexts/auth-context'
 import { cn } from '@/lib/utils'
 import { PageHero } from '@/components/PageHero'
@@ -107,7 +107,7 @@ const STATUS = {
 export function ClubPage({ address }: { address: string }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { role, member, managedClubs } = useAuth()
+  const { role, member, managedClubs, user } = useAuth()
   const [attempt, setAttempt] = useState(0)
   const [got, setGot] = useState<Got | null>(null)
 
@@ -167,11 +167,25 @@ export function ClubPage({ address }: { address: string }) {
     if (settled) focusHeading()
   }, [settled])
 
+  // While a signed-in member's request to be a rep is open, the invitation says when they asked.
+  const [asked, setAsked] = useState<{ slug: string; on: string | null } | null>(null)
+  const [sends, setSends] = useState(0)
+  const askAbout = slug && user && member && clubPagesOn() && !repOfThisClub(answer!.club.id, { role, member }) ? slug : null
+  useEffect(() => {
+    if (!askAbout) return
+    let cancelled = false
+    getRepRequestAsked(askAbout)
+      .then((got) => { if (!cancelled) setAsked({ slug: askAbout, on: got?.askedOn ?? null }) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [askAbout, sends])
+  const askedOn = askAbout && asked?.slug === askAbout ? asked.on : null
+
   if (answer) {
     // While the session's member is still loading there is no member, so no line; it appears once the member is there.
     const keeper = keepersOn() ? keeperFor(answer.club, { role, member, managedClubs }) : null
     // Drawn afresh for each club, so what the status said of one club is not said of the next.
-    return <ClubPageView key={answer.club.id} answer={answer} keeper={keeper} headingRef={heading} itsRep={repOfThisClub(answer.club.id, { role, member })} />
+    return <ClubPageView key={answer.club.id} answer={answer} keeper={keeper} headingRef={heading} itsRep={repOfThisClub(answer.club.id, { role, member })} askedOn={askedOn} onAsked={() => setSends((n) => n + 1)} />
   }
 
   // Before the club: one status from the first render, which says Loading and
@@ -231,13 +245,16 @@ function useCut(box: RefObject<HTMLElement | null>): boolean {
 
 /** The page drawn from an answer. */
 export function ClubPageView({
-  answer, keeper, headingRef, itsRep = false,
+  answer, keeper, headingRef, itsRep = false, askedOn = null, onAsked,
 }: {
   answer: ClubPageResponse
   keeper: Keeper | null
   headingRef?: Ref<HTMLHeadingElement>
   /** Whether the person reading is one of this club's reps (repOfThisClub), who is not invited to ask. */
   itsRep?: boolean
+  /** When the reader asked to be a rep of this club, while that request is open. */
+  askedOn?: string | null
+  onAsked?: () => void
 }) {
   const people = answer.people ?? []
   // Only a photo at the server's own address is drawn, so Photos is never a block with nothing in it.
@@ -293,7 +310,7 @@ export function ClubPageView({
   // The two sheets, each drawn only while it is open.
   const sheets = (
     <>
-      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} />}
+      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} onSent={onAsked} />}
       <SuggestUpdateHost from={suggestFrom} onClose={closeSuggest} clubName={club.name} address={club.slug} goesTo={answer.suggestion.goes_to} region={club.region} />
     </>
   )
@@ -310,7 +327,7 @@ export function ClubPageView({
           said={said.words}
           say={(words) => setSaid({ words, from: 'cover' })}
           update={suggestLink}
-          rep={askRep ? <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} /> : null}
+          rep={askRep ? <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} askedOn={askedOn} /> : null}
         />
         {sheets}
       </>
@@ -378,7 +395,7 @@ export function ClubPageView({
           <ClubContact id={SECTION_IDS.contact} address={club.slug} region={club.region} goesTo={answer.contact.goes_to} suggest={suggestLink} />
         )}
         {answer.nearest.length > 0 && <NearbyClubs nearest={answer.nearest} />}
-        {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} />}
+        {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} askedOn={askedOn} />}
         <ClubFootLine name={club.name} city={club.city} address={link} said={said} onCopy={() => { void copyFromFoot() }} />
       </div>
       {sheets}

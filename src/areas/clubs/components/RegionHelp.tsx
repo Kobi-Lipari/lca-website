@@ -12,6 +12,7 @@
 // The sentences say only what helps a person use the page, as asked on
 // Thursday, November 19, 2026. An LCA admin never reads "your region".
 import { HelpMark, type HelpEntry } from '@/areas/clubs/components/HelpMark'
+import { clubPagesOn } from '@/areas/clubs/switches'
 
 /** Each part of the page and what it does. */
 function sentences(isAdmin: boolean): Array<[string, string]> {
@@ -44,7 +45,9 @@ function sentences(isAdmin: boolean): Array<[string, string]> {
     ],
     [
       'Who sees the stamps',
-      'Only My region shows when a club was checked. No public page does.',
+      clubPagesOn()
+        ? 'My region shows when each club was checked. A club\'s public page also says the month it was last checked.'
+        : 'Only My region shows when a club was checked. No public page does.',
     ],
   ]
 }

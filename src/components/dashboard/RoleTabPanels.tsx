@@ -15,7 +15,7 @@ import { Link, useLocation, type To } from 'react-router-dom'
 import { Bell, Building2, CheckCircle2, Mail, Shield, Trophy, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getTournamentCreation } from '@/areas/membership/api'
-import { photosOn } from '@/areas/clubs/switches'
+import { keepersOn, photosOn } from '@/areas/clubs/switches'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 import { eventDateWords } from './yourTools'
@@ -181,11 +181,19 @@ export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: Readonl
 }
 
 /** The My region part's head: what waits for review in the region. The clubs follow it. */
-export function RegionTabHead({ items, regionOpen, clubsLink }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean; clubsLink?: To }) {
+export function RegionTabHead({ items, regionOpen, clubsLink, onLca }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean; clubsLink?: To; onLca?: number | null }) {
   return (
     <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Waiting for your review">
       {regionOpen ? (
-        <WaitingList items={items} empty="Nothing in your region is waiting for your review right now." />
+        <>
+          <WaitingList items={items} empty="Nothing in your region is waiting for your review right now." />
+          {!!onLca && (
+            <p className="mt-3 text-sm text-ink">
+              {onLca === 1 ? '1 region event is' : `${onLca} region events are`} waiting on LCA.{' '}
+              <Link to="/workspace/region" className="font-medium underline underline-offset-4">Open My region</Link>
+            </p>
+          )}
+        </>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">
           {clubsLink ? (
@@ -268,7 +276,7 @@ export function ClubTabHead({ clubId, creates }: { clubId: string; creates: bool
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button asChild className={PRIMARY}>
-          <Link to={`/admin/clubs/${clubId}`}>Edit club page</Link>
+          <Link to={keepersOn() ? `/my/club/${clubId}` : `/admin/clubs/${clubId}`}>Edit club page</Link>
         </Button>
         <Button asChild variant="outline" className={LINK_BUTTON}>
           <Link to="/workspace">Open workspace</Link>

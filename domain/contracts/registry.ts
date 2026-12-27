@@ -103,7 +103,7 @@ import {
   clubReportActionRequestSchema, clubReportActionResponseSchema, clubSuggestionRequestSchema, clubSuggestionResponseSchema,
 } from './clubReports'
 import {
-  repDecisionRequestSchema, repDecisionResponseSchema, repRequestResponseSchema, repRequestSchema,
+  repDecisionRequestSchema, repDecisionResponseSchema, repRequestAskedSchema, repRequestResponseSchema, repRequestSchema,
 } from './clubRepRequests'
 import {
   clubRequestHandledRequestSchema, clubRequestHandledResponseSchema, clubRequestResponseSchema, clubRequestSchema,
@@ -621,6 +621,7 @@ export const contracts = {
     POST: { request: clubSuggestionRequestSchema, response: clubSuggestionResponseSchema },
   },
   'clubs/[id]/rep-requests': {
+    GET: { response: repRequestAskedSchema },
     POST: { request: repRequestSchema, response: repRequestResponseSchema },
   },
   'clubs/confirm/[token]': {
